@@ -53,6 +53,7 @@
 #include "ShellPalette.h"
 #include "settings/SettingsObject.h"
 #include "SettingsJavaGet.h"
+#include "PortalUpdate.h"
 #include "SettingsSourceUpdate.h"
 #include "TogetherBackend.h"
 #include "SyncedFolders.h"
@@ -146,6 +147,7 @@ void registerBackend()
     });
     qmlRegisterSingletonType<Activity>(uri, 1, 0, "Activity", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->activity() : nullptr); });
     qmlRegisterSingletonType<SourceUpdate>(uri, 1, 0, "SourceUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SourceUpdate::of(Window::active())); });
+    qmlRegisterSingletonType<PortalUpdate>(uri, 1, 0, "PortalUpdate", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PortalUpdate::of(Window::active())); });
     qmlRegisterSingletonType<SyncedFolders>(uri, 1, 0, "SyncedFolders", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SyncedFolders::of(Window::active())); });
     qmlRegisterSingletonType<WayIn>(uri, 1, 0, "WayIn", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wayIn() : nullptr); });
     qmlRegisterSingletonType<ThemeShare>(uri, 1, 0, "ThemeShare", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(ThemeShare::of(Window::active())); });
@@ -205,6 +207,8 @@ bool Window::load()
     m_settings->setFolderBytes([storage = m_storage](const QString& path) { return storage->bytesIn(path); });
     connect(m_storage, &Storage::instancesChanged, m_settings, &Settings::foldersChanged);
     m_sync = new SettingsSyncBackend(m_library, m_app, Sync::Service::instance(), this);
+    // Portal's own updates, from the start: what the last start fetched, and the first check.
+    PortalUpdate::of(this);
     // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
     new GoodSetRecorder(m_library, this);
     // Puts back any search for a broken mod the launcher was closed in the middle of.

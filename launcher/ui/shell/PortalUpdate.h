@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QObject>
+#include <QString>
+#include <QStringList>
+
+namespace SelfUpdate {
+class Service;
+}
+
+namespace Portal {
+
+class App;
+
+// Portal's own updates as the window shows them: the notice in Notifications, its toast, and the
+// rows in Settings > General. Everything here reads and moves the one service the process has
+// (SelfUpdate::Service), so the bell, the notice, Settings and the installer always agree.
+class PortalUpdate : public QObject {
+    Q_OBJECT
+    // There is a way to update this copy: the installer, or the old updater program.
+    Q_PROPERTY(bool offered READ offered NOTIFY changed)
+    // "installer", "old" (the old updater, which fetches the whole version) or "none"
+    Q_PROPERTY(QString way READ way NOTIFY changed)
+    // idle, checking, current, out, fetching, ready, pinned, failed
+    Q_PROPERTY(QString state READ state NOTIFY changed)
+    // The version that runs, and the newer one when there is one.
+    Q_PROPERTY(QString running READ running CONSTANT)
+    Q_PROPERTY(QString version READ version NOTIFY changed)
+    Q_PROPERTY(QString summary READ summary NOTIFY changed)
+    Q_PROPERTY(QString notesUrl READ notesUrl NOTIFY changed)
+    // The fetch: 0 to 1, or -1 while its size is not known yet. Bytes, and bytes a second.
+    Q_PROPERTY(double progress READ progress NOTIFY changed)
+    Q_PROPERTY(double done READ done NOTIFY changed)
+    Q_PROPERTY(double total READ total NOTIFY changed)
+    Q_PROPERTY(double speed READ speed NOTIFY changed)
+    // A fetch nobody waits on, held while a game runs.
+    Q_PROPERTY(bool paused READ paused NOTIFY changed)
+    Q_PROPERTY(QString error READ error NOTIFY changed)
+    // Update automatically: the shared Auto value.
+    Q_PROPERTY(bool autoUpdate READ autoUpdate WRITE setAutoUpdate NOTIFY changed)
+    // The version chosen on purpose, empty when none.
+    Q_PROPERTY(QString pinned READ pinned NOTIFY changed)
+    // "none", "launching" or "running": a game from Portal.
+    Q_PROPERTY(QString game READ game NOTIFY changed)
+    // Restart now was pressed while a game ran; it goes when the game closes.
+    Q_PROPERTY(bool restartArmed READ restartArmed NOTIFY changed)
+    // When Portal or the installer last looked, in milliseconds since 1970; 0 for never.
+    Q_PROPERTY(double lastCheck READ lastCheck NOTIFY changed)
+    // Something is waiting on you: the bell's dot counts it.
+    Q_PROPERTY(bool waiting READ waiting NOTIFY changed)
+
+   public:
+    explicit PortalUpdate(QObject* parent = nullptr);
+
+    // The one that belongs to a window, made the first time it is asked for.
+    static PortalUpdate* of(QObject* window);
+
+    bool offered() const;
+    QString way() const;
+    QString state() const;
+    QString running() const;
+    QString version() const;
+    QString summary() const;
+    QString notesUrl() const;
+    double progress() const;
+    double done() const;
+    double total() const;
+    double speed() const;
+    bool paused() const;
+    QString error() const;
+    bool autoUpdate() const;
+    void setAutoUpdate(bool on);
+    QString pinned() const;
+    QString game() const;
+    bool restartArmed() const;
+    double lastCheck() const;
+    bool waiting() const;
+
+    Q_INVOKABLE void check();
+    // "Update": fetch it now (or, without the installer, hand over to the old updater).
+    Q_INVOKABLE void update();
+    Q_INVOKABLE void restartNow();
+    Q_INVOKABLE void cancelRestart();
+    // Go back to updates: forgets the pinned version.
+    Q_INVOKABLE void unpin();
+    // The installer's window, to choose another version.
+    Q_INVOKABLE bool chooseVersion();
+    // The installer checks every file and fetches the broken ones. Portal closes for it.
+    Q_INVOKABLE bool repair();
+    // What the last hand-over would start, for a scripted run.
+    Q_INVOKABLE QStringList lastStart() const;
+
+   signals:
+    void changed();
+
+   private:
+    SelfUpdate::Service* service() const;
+    void announce(const QString& what);
+    void sayHeld();
+    App* app() const;
+
+    // A toast that waits for the game to close.
+    QString m_held;
+};
+
+}  // namespace Portal

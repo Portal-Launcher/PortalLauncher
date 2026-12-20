@@ -659,6 +659,15 @@ set(MODRINTH_SOURCES
     updater/ForkUpdater.h
     updater/UpdateManifest.h
     updater/UpdateTagFilter.h
+    # The launcher's own updates, through the update engine (see tools/dev/INSTALLER.md)
+    updater/SelfUpdate.cpp
+    updater/SelfUpdate.h
+    updater/SelfUpdatePort.cpp
+    updater/SelfUpdatePort.h
+    updater/SelfUpdateService.cpp
+    updater/SelfUpdateService.h
+    updater/UpdateSettings.cpp
+    updater/UpdateSettings.h
 )
 
 set(PACKWIZ_SOURCES
@@ -1729,6 +1738,8 @@ set(LAUNCHER_SOURCES
     ui/shell/SettingsJavaGet.h
     ui/shell/SettingsSourceUpdate.cpp
     ui/shell/SettingsSourceUpdate.h
+    ui/shell/PortalUpdate.cpp
+    ui/shell/PortalUpdate.h
 )
 
 # Library and instance page polish: the cover composed from an instance's own icon, and the
@@ -1968,6 +1979,17 @@ target_link_libraries(Launcher_logic
     # Required for WinRT
     $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WindowsApp>
 )
+
+# The update engine (libraries/portal-update). Until it is part of the tree, a stand-in with the
+# same header serves the fake releases of a feed folder, for the lab and the tests.
+if(TARGET portal_update)
+    target_link_libraries(Launcher_logic portal_update)
+elseif(TARGET portal-update)
+    target_link_libraries(Launcher_logic portal-update)
+else()
+    target_sources(Launcher_logic PRIVATE updater/standin/update.cpp updater/standin/portal/update.h)
+    target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/updater/standin)
+endif()
 
 # Qt Sql is only used to read the Modrinth App's instance database when
 # importing from it; builds without it just skip that launcher.

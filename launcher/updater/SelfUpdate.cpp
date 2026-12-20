@@ -1,0 +1,641 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "SelfUpdate.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
+#include <QSettings>
+#include <QVersionNumber>
+
+#include <algorithm>
+#include <climits>
+
+#include "UpdateSettings.h"
+
+namespace SelfUpdate {
+
+namespace {
+
+// A background try that did not get through is tried again after this long.
+constexpr qint64 kRetry = 30 * 60;
+
+QString bare(const QString& version)
+{
+    QString out = version.trimmed();
+    if (out.startsWith(QLatin1Char('v')) || out.startsWith(QLatin1Char('V')))
+        out.remove(0, 1);
+    return out;
+}
+
+}  // namespace
+
+bool newer(const QString& a, const QString& b)
+{
+    const QString left = bare(a);
+    const QString right = bare(b);
+    qsizetype leftEnd = 0;
+    qsizetype rightEnd = 0;
+    const QVersionNumber l = QVersionNumber::fromString(left, &leftEnd).normalized();
+    const QVersionNumber r = QVersionNumber::fromString(right, &rightEnd).normalized();
+    if (l.isNull() || r.isNull())
+        return false;
+    if (const int order = QVersionNumber::compare(l, r); order != 0)
+        return order > 0;
+    // The same numbers: a release is newer than its own previews ("2.2.0" after "2.2.0-beta2"),
+    // and previews follow each other by the number at their end.
+    const QString leftTail = left.mid(leftEnd);
+    const QString rightTail = right.mid(rightEnd);
+    if (leftTail.isEmpty() || rightTail.isEmpty())
+        return leftTail.isEmpty() && !rightTail.isEmpty();
+    static const QRegularExpression s_number(QStringLiteral("(\\d+)$"));
+    const auto lm = s_number.match(leftTail);
+    const auto rm = s_number.match(rightTail);
+    const QString leftWord = lm.hasMatch() ? leftTail.left(lm.capturedStart()) : leftTail;
+    const QString rightWord = rm.hasMatch() ? rightTail.left(rm.capturedStart()) : rightTail;
+    if (leftWord != rightWord)
+        return leftWord.compare(rightWord, Qt::CaseInsensitive) > 0;
+    return (lm.hasMatch() ? lm.captured(1).toLongLong() : 0) > (rm.hasMatch() ? rm.captured(1).toLongLong() : 0);
+}
+
+QString summaryOf(const QString& notes)
+{
+    // Release notes are Markdown: headings, lists and the generated sha256 comment are no summary.
+    QString text = notes;
+    text.remove(QRegularExpression(QStringLiteral("<!--.*?-->"), QRegularExpression::DotMatchesEverythingOption));
+    text.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    const QStringList blocks = text.split(QRegularExpression(QStringLiteral("\\n\\s*\\n")), Qt::SkipEmptyParts);
+    for (const QString& block : blocks) {
+        QString plain = block.trimmed();
+        if (plain.startsWith(QLatin1Char('#')))
+            continue;
+        static const QRegularExpression s_bullet(QStringLiteral("(?m)^\\s*[-*+]\\s+"));
+        static const QRegularExpression s_marks(QStringLiteral("[*_`]+"));
+        static const QRegularExpression s_link(QStringLiteral("\\[([^\\]]*)\\]\\([^)]*\\)"));
+        plain.replace(s_link, QStringLiteral("\\1"));
+        plain.replace(s_bullet, QString());
+        plain.remove(s_marks);
+        plain = plain.simplified();
+        if (!plain.isEmpty())
+            return plain.length() > 280 ? plain.left(277).trimmed() + QChar(0x2026) : plain;
+    }
+    return {};
+}
+
+Flow::Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent)
+    : QObject(parent), m_settings(settings), m_port(port), m_places(std::move(places))
+{
+    m_timer.setSingleShot(true);
+    connect(&m_timer, &QTimer::timeout, this, [this] { check(false); });
+}
+
+Flow::~Flow() = default;
+
+QString Flow::stateName() const
+{
+    switch (m_state) {
+        case State::Idle:
+            return QStringLiteral("idle");
+        case State::Checking:
+            return QStringLiteral("checking");
+        case State::Current:
+            return QStringLiteral("current");
+        case State::Out:
+            return QStringLiteral("out");
+        case State::Fetching:
+            return QStringLiteral("fetching");
+        case State::Ready:
+            return QStringLiteral("ready");
+        case State::Pinned:
+            return QStringLiteral("pinned");
+        case State::Failed:
+            return QStringLiteral("failed");
+    }
+    return QStringLiteral("idle");
+}
+
+Flow::Way Flow::way() const
+{
+    if (!m_places.installer.isEmpty() && m_port->exists(m_places.installer))
+        return Way::Installer;
+    if (!m_places.prismUpdater.isEmpty() && m_port->exists(m_places.prismUpdater))
+        return Way::OldUpdater;
+    return Way::None;
+}
+
+qint64 Flow::lastCheck() const
+{
+    return m_settings->lastCheck();
+}
+
+QString Flow::stagingFor(const QString& version) const
+{
+    return QDir(m_places.stagingRoot).filePath(version);
+}
+
+void Flow::set(State state)
+{
+    m_state = state;
+    emit changed();
+}
+
+void Flow::begin()
+{
+    m_lastAuto = m_settings->autoUpdate();
+    m_lastPinned = m_settings->pinned();
+    m_lastChannel = m_settings->channel();
+    connect(m_settings, &UpdateSettings::changed, this, &Flow::settingsChanged);
+    if (way() == Way::None)
+        return;
+
+    readCache();
+    if (readStaged()) {
+        set(State::Ready);
+        return;
+    }
+    // Chosen on purpose: said at once. The check still runs, to say whether something newer is out.
+    if (!m_settings->pinned().isEmpty())
+        set(State::Pinned);
+    const qint64 now = m_port->now();
+    const qint64 last = m_settings->lastCheck();
+    if (now - last >= kInterval || last > now) {
+        schedule(m_places.startDelayMs / 1000);
+        return;
+    }
+    // Checked a moment ago, here or by the installer: what was found then still holds. The
+    // installer checks as it installs, so after it there is nothing newer than what runs.
+    if (m_cacheCheckedAt >= last - 60 && m_release.valid() && newer(m_release.version, m_places.running)) {
+        decide();
+    } else {
+        m_release = {};
+        decide();
+    }
+    schedule(last + kInterval - now);
+}
+
+void Flow::schedule(qint64 inSeconds)
+{
+    const qint64 ms = std::clamp<qint64>(inSeconds * 1000, 1000, INT_MAX);
+    m_timer.start(static_cast<int>(ms));
+}
+
+void Flow::check(bool byHand)
+{
+    if (m_checking || way() == Way::None)
+        return;
+    // A fetch that is being stopped comes back first.
+    if (m_staging) {
+        m_checkWaiting = true;
+        return;
+    }
+    // A staged update goes in first; what came after it is looked for once it is in.
+    if (m_stagedReady && !byHand)
+        return;
+    // Never while a game starts, and nothing by itself while one runs.
+    if (m_game == Game::Launching || (m_game == Game::Running && !byHand)) {
+        m_checkWaiting = true;
+        return;
+    }
+    m_checkWaiting = false;
+    m_checking = true;
+    m_checkByHand = byHand;
+    m_error.clear();
+    if (byHand || m_state == State::Idle || m_state == State::Failed)
+        set(State::Checking);
+    m_port->releases(m_settings->channel() == QLatin1String("beta"),
+                     [this](const QList<Release>& releases, const QString& error) { found(releases, error); });
+}
+
+void Flow::found(const QList<Release>& releases, const QString& error)
+{
+    m_checking = false;
+    if (!error.isEmpty()) {
+        m_error = error;
+        schedule(kRetry);
+        if (m_checkByHand) {
+            set(State::Failed);
+        } else if (m_state == State::Checking) {
+            // Nobody asked: what was known before stands.
+            if (m_release.valid())
+                decide();
+            else
+                set(State::Idle);
+        } else {
+            emit changed();
+        }
+        return;
+    }
+    const qint64 now = m_port->now();
+    m_settings->setLastCheck(now);
+    m_cacheCheckedAt = now;
+    Release best;
+    const bool beta = m_settings->channel() == QLatin1String("beta");
+    for (const Release& r : releases) {
+        if (r.prerelease && !beta)
+            continue;
+        if (newer(r.version, m_places.running) && (!best.valid() || newer(r.version, best.version)))
+            best = r;
+    }
+    // A newer release than the one staged replaces it only once that one went in.
+    if (!m_stagedReady) {
+        if (best.version != m_release.version)
+            m_requested = false;
+        m_release = best;
+    }
+    writeCache();
+    schedule(kInterval);
+    decide();
+}
+
+void Flow::decide()
+{
+    if (!m_settings->pinned().isEmpty()) {
+        if (m_staging) {
+            m_paused = false;
+            m_port->stop();
+        }
+        if (m_stagedReady)
+            dropStaged();
+        m_restartArmed = false;
+        set(State::Pinned);
+        return;
+    }
+    if (m_stagedReady) {
+        set(State::Ready);
+        return;
+    }
+    if (!m_release.valid()) {
+        set(m_state == State::Failed && !m_error.isEmpty() ? State::Failed : State::Current);
+        return;
+    }
+    if (m_staging) {
+        set(State::Fetching);
+        return;
+    }
+    if (way() == Way::Installer && (m_settings->autoUpdate() || m_requested)) {
+        const bool background = !m_requested;
+        // A fetch nobody waits on keeps out of a game's way; one asked for only out of its start.
+        const bool held = background ? m_game != Game::None : m_game == Game::Launching;
+        if (held) {
+            m_paused = true;
+            set(State::Fetching);
+            return;
+        }
+        stageNow(background);
+        return;
+    }
+    set(State::Out);
+    tell(QStringLiteral("out"));
+}
+
+void Flow::stageNow(bool background)
+{
+    m_staging = true;
+    m_stagingBackground = background;
+    m_paused = false;
+    m_error.clear();
+    m_progress = Progress{};
+    set(State::Fetching);
+    const QString version = m_release.version;
+    m_port->stage(
+        m_release, stagingFor(version), background,
+        [this](const Progress& progress) {
+            m_progress = progress;
+            emit changed();
+        },
+        [this](const QString& error, bool stopped) { staged(error, stopped); });
+}
+
+void Flow::staged(const QString& error, bool stopped)
+{
+    m_staging = false;
+    if (stopped) {
+        if (m_checkWaiting && m_game == Game::None) {
+            check(true);
+            return;
+        }
+        decide();
+        return;
+    }
+    if (!error.isEmpty()) {
+        m_error = error;
+        if (m_requested) {
+            // Asked for: it says what went wrong and waits for Update to be pressed again.
+            m_requested = false;
+            set(State::Failed);
+        } else {
+            // Nobody waits on a background fetch. The notice offers Update, and it tries again later.
+            set(State::Out);
+            schedule(kRetry);
+        }
+        return;
+    }
+    m_stagedReady = true;
+    writeStaged();
+    set(State::Ready);
+    tell(QStringLiteral("ready"));
+}
+
+void Flow::fetch()
+{
+    if (m_state != State::Out && m_state != State::Failed)
+        return;
+    if (!m_release.valid()) {
+        check(true);
+        return;
+    }
+    switch (way()) {
+        case Way::Installer:
+            m_requested = true;
+            decide();
+            break;
+        case Way::OldUpdater:
+            // The old updater downloads the whole version itself, with Portal closed.
+            if (m_game != Game::None) {
+                m_restartArmed = true;
+                emit changed();
+            } else {
+                handOverToOldUpdater();
+            }
+            break;
+        case Way::None:
+            break;
+    }
+}
+
+void Flow::restartNow()
+{
+    if (m_state != State::Ready)
+        return;
+    if (m_game != Game::None) {
+        m_restartArmed = true;
+        emit changed();
+        return;
+    }
+    handOver(true);
+}
+
+void Flow::cancelRestart()
+{
+    if (!m_restartArmed)
+        return;
+    m_restartArmed = false;
+    emit changed();
+}
+
+void Flow::unpin()
+{
+    m_settings->setPinned(QString());
+    check(true);
+}
+
+void Flow::setGame(Game game)
+{
+    if (game == m_game)
+        return;
+    m_game = game;
+    if (game != Game::None) {
+        if (m_staging && (m_stagingBackground || game == Game::Launching)) {
+            m_paused = true;
+            m_port->stop();
+        }
+        emit changed();
+        return;
+    }
+    if (m_restartArmed) {
+        armedGo();
+        return;
+    }
+    if (m_checkWaiting) {
+        check(false);
+        return;
+    }
+    if (m_paused || m_state == State::Fetching) {
+        decide();
+        return;
+    }
+    emit changed();
+}
+
+void Flow::armedGo()
+{
+    m_restartArmed = false;
+    if (m_state == State::Ready)
+        handOver(true);
+    else if (way() == Way::OldUpdater && m_release.valid())
+        handOverToOldUpdater();
+    else
+        emit changed();
+}
+
+void Flow::settingsChanged()
+{
+    const bool autoOn = m_settings->autoUpdate();
+    const QString pinned = m_settings->pinned();
+    const QString channel = m_settings->channel();
+    const bool autoMoved = autoOn != m_lastAuto;
+    const bool pinMoved = pinned != m_lastPinned;
+    const bool channelMoved = channel != m_lastChannel;
+    m_lastAuto = autoOn;
+    m_lastPinned = pinned;
+    m_lastChannel = channel;
+
+    if (channelMoved) {
+        // What was found, and a preview that was staged, belong to the other channel.
+        if (m_staging) {
+            m_paused = false;
+            m_port->stop();
+        }
+        if (m_stagedReady && m_release.prerelease && channel != QLatin1String("beta"))
+            dropStaged();
+        if (!m_stagedReady) {
+            m_release = {};
+            m_requested = false;
+        }
+        writeCache();
+    }
+    if (autoMoved && !autoOn && m_staging && m_stagingBackground) {
+        // Off: Portal tells you and waits. What was fetched so far is kept for later.
+        m_paused = false;
+        m_port->stop();
+    }
+    // Back to updates, or another channel: what is newest is looked for again before anything is
+    // fetched. A pin, or the switch, moves what is known at once.
+    const bool lookAgain = channelMoved || (pinMoved && pinned.isEmpty());
+    if (lookAgain)
+        check(true);
+    if ((pinMoved || autoMoved || lookAgain) && !m_checking)
+        decide();
+    emit changed();
+}
+
+bool Flow::handOver(bool relaunch)
+{
+    if (m_handedOver || way() != Way::Installer || !m_stagedReady)
+        return false;
+    QStringList args{ QStringLiteral("--apply"), QDir::toNativeSeparators(stagingFor(m_release.version)), QStringLiteral("--pid"),
+                      QString::number(m_places.pid) };
+    if (relaunch)
+        args.append(QStringLiteral("--relaunch"));
+    m_lastStart = QStringList{ m_places.installer } + args;
+    if (!m_port->start(m_places.installer, args)) {
+        m_error = tr("The installer could not be started.");
+        emit changed();
+        return false;
+    }
+    m_handedOver = true;
+    emit changed();
+    if (relaunch)
+        m_port->quit();
+    return true;
+}
+
+bool Flow::handOverToOldUpdater()
+{
+    if (m_handedOver || !m_release.valid())
+        return false;
+    QStringList args{ QStringLiteral("--dir"), QDir::toNativeSeparators(m_places.dataDir), QStringLiteral("--install-version"),
+                      m_release.version };
+    if (m_settings->channel() == QLatin1String("beta"))
+        args.append(QStringLiteral("--pre-release"));
+    m_lastStart = QStringList{ m_places.prismUpdater } + args;
+    if (!m_port->start(m_places.prismUpdater, args)) {
+        m_error = tr("The updater could not be started.");
+        set(State::Failed);
+        return false;
+    }
+    m_handedOver = true;
+    emit changed();
+    m_port->quit();
+    return true;
+}
+
+void Flow::closing()
+{
+    if (m_handedOver || m_state != State::Ready || m_game != Game::None)
+        return;
+    // With Auto off it waits to be asked, unless Update was pressed for it.
+    if (!m_settings->autoUpdate() && !m_requested)
+        return;
+    handOver(false);
+}
+
+// ---- what waits between starts
+
+namespace {
+
+QString markerOf(const QString& root)
+{
+    return QDir(root).filePath(QStringLiteral("staged.json"));
+}
+
+}  // namespace
+
+bool Flow::readStaged()
+{
+    QFile file(markerOf(m_places.stagingRoot));
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    const QJsonObject marker = QJsonDocument::fromJson(file.readAll()).object();
+    file.close();
+    Release release;
+    release.version = marker.value(QStringLiteral("version")).toString();
+    release.published = marker.value(QStringLiteral("published")).toString();
+    release.notes = marker.value(QStringLiteral("notes")).toString();
+    release.manifestUrl = marker.value(QStringLiteral("manifestUrl")).toString();
+    release.manifestSha256 = marker.value(QStringLiteral("manifestSha256")).toString();
+    release.prerelease = marker.value(QStringLiteral("prerelease")).toBool();
+    const QString from = marker.value(QStringLiteral("from")).toString();
+    // It waits for the version it was fetched for. Once it went in, or another version came
+    // in some other way, the folder is old news.
+    const bool fits = release.valid() && bare(from) == bare(m_places.running) && newer(release.version, m_places.running) &&
+                      QFileInfo::exists(stagingFor(release.version)) && m_settings->pinned().isEmpty() &&
+                      (!release.prerelease || m_settings->channel() == QLatin1String("beta"));
+    if (!fits) {
+        dropStaged();
+        return false;
+    }
+    m_release = release;
+    m_requested = marker.value(QStringLiteral("requested")).toBool();
+    m_stagedReady = true;
+    return true;
+}
+
+void Flow::writeStaged()
+{
+    QDir().mkpath(m_places.stagingRoot);
+    const QJsonObject marker{ { QStringLiteral("version"), m_release.version },
+                              { QStringLiteral("from"), m_places.running },
+                              { QStringLiteral("published"), m_release.published },
+                              { QStringLiteral("notes"), m_release.notes },
+                              { QStringLiteral("manifestUrl"), m_release.manifestUrl },
+                              { QStringLiteral("manifestSha256"), m_release.manifestSha256 },
+                              { QStringLiteral("prerelease"), m_release.prerelease },
+                              { QStringLiteral("requested"), m_requested },
+                              { QStringLiteral("staging"), QDir::toNativeSeparators(stagingFor(m_release.version)) },
+                              { QStringLiteral("stagedAt"), m_port->now() } };
+    QFile file(markerOf(m_places.stagingRoot));
+    if (file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        file.write(QJsonDocument(marker).toJson());
+}
+
+void Flow::dropStaged()
+{
+    m_stagedReady = false;
+    QFile::remove(markerOf(m_places.stagingRoot));
+    if (QFileInfo::exists(m_places.stagingRoot))
+        m_port->discard(m_places.stagingRoot);
+}
+
+void Flow::readCache()
+{
+    if (m_places.cacheFile.isEmpty() || !QFileInfo::exists(m_places.cacheFile))
+        return;
+    QSettings cache(m_places.cacheFile, QSettings::IniFormat);
+    cache.beginGroup(QStringLiteral("portal"));
+    m_cacheCheckedAt = cache.value(QStringLiteral("checked_at")).toLongLong();
+    if (cache.value(QStringLiteral("channel")).toString() != m_settings->channel())
+        return;
+    Release release;
+    release.version = cache.value(QStringLiteral("version")).toString();
+    release.published = cache.value(QStringLiteral("published")).toString();
+    release.notes = cache.value(QStringLiteral("notes")).toString();
+    release.manifestUrl = cache.value(QStringLiteral("manifest_url")).toString();
+    release.manifestSha256 = cache.value(QStringLiteral("manifest_sha256")).toString();
+    release.prerelease = cache.value(QStringLiteral("prerelease")).toBool();
+    if (release.valid() && newer(release.version, m_places.running))
+        m_release = release;
+}
+
+void Flow::writeCache()
+{
+    if (m_places.cacheFile.isEmpty())
+        return;
+    QSettings cache(m_places.cacheFile, QSettings::IniFormat);
+    cache.beginGroup(QStringLiteral("portal"));
+    cache.setValue(QStringLiteral("checked_at"), m_cacheCheckedAt);
+    cache.setValue(QStringLiteral("channel"), m_settings->channel());
+    cache.setValue(QStringLiteral("version"), m_release.version);
+    cache.setValue(QStringLiteral("published"), m_release.published);
+    cache.setValue(QStringLiteral("notes"), m_release.notes);
+    cache.setValue(QStringLiteral("manifest_url"), m_release.manifestUrl);
+    cache.setValue(QStringLiteral("manifest_sha256"), m_release.manifestSha256);
+    cache.setValue(QStringLiteral("prerelease"), m_release.prerelease);
+}
+
+void Flow::tell(const QString& what)
+{
+    const QString key = what + QLatin1Char(':') + m_release.version;
+    if (!m_places.cacheFile.isEmpty()) {
+        QSettings cache(m_places.cacheFile, QSettings::IniFormat);
+        cache.beginGroup(QStringLiteral("portal"));
+        if (cache.value(QStringLiteral("told")).toString() == key)
+            return;
+        cache.setValue(QStringLiteral("told"), key);
+    }
+    emit announce(what);
+}
+
+}  // namespace SelfUpdate

@@ -1,0 +1,265 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "SelfUpdatePort.h"
+
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFileInfo>
+#include <QProcess>
+#include <QProcessEnvironment>
+#include <QTimer>
+
+#include <mutex>
+#include <thread>
+
+#include "portal/update.h"
+#include "portalsettings/UpdateProbe.h"
+
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
+namespace SelfUpdate {
+
+// Where a worker thread leaves its answers. Once the port is gone nothing is delivered: the
+// thread finishes on its own and its answer goes nowhere.
+struct EnginePort::Mailbox {
+    std::mutex lock;
+    QObject* receiver = nullptr;
+
+    template <class F>
+    void post(F&& f)
+    {
+        const std::lock_guard<std::mutex> guard(lock);
+        if (receiver)
+            QMetaObject::invokeMethod(receiver, std::forward<F>(f), Qt::QueuedConnection);
+    }
+};
+
+namespace {
+
+std::filesystem::path pathOf(const QString& path)
+{
+    return std::filesystem::path(QDir::toNativeSeparators(path).toStdU16String());
+}
+
+QString text(const std::string& utf8)
+{
+    return QString::fromStdString(utf8);
+}
+
+Release fromEngine(const portal::update::Release& r)
+{
+    return Release{ text(r.version), text(r.published), text(r.notes), text(r.manifestUrl), text(r.manifestSha256), r.prerelease };
+}
+
+portal::update::Release toEngine(const Release& r)
+{
+    return portal::update::Release{ r.version.toStdString(),     r.published.toStdString(),      r.notes.toStdString(),
+                                    r.manifestUrl.toStdString(), r.manifestSha256.toStdString(), r.prerelease };
+}
+
+QString phaseName(portal::update::Phase phase)
+{
+    switch (phase) {
+        case portal::update::Phase::Resolving:
+        case portal::update::Phase::Scanning:
+            return QStringLiteral("resolving");
+        case portal::update::Phase::Downloading:
+            return QStringLiteral("downloading");
+        case portal::update::Phase::Verifying:
+        case portal::update::Phase::Applying:
+        case portal::update::Phase::Done:
+            return QStringLiteral("verifying");
+    }
+    return QStringLiteral("downloading");
+}
+
+// A fetch nobody waits on asks for no more than what is left over: the lowest CPU, disk and
+// memory priority Windows has. One asked for runs a step below normal, so the window stays quick.
+void lowerPriority(bool background)
+{
+#ifdef Q_OS_WIN
+    if (background)
+        SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+    else
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+#else
+    Q_UNUSED(background)
+#endif
+}
+
+}  // namespace
+
+EnginePort::EnginePort(QString installDir, QString installer, QString oldUpdater, QString dataDir, QObject* parent)
+    : QObject(parent)
+    , m_installDir(std::move(installDir))
+    , m_installer(std::move(installer))
+    , m_oldUpdater(std::move(oldUpdater))
+    , m_dataDir(std::move(dataDir))
+    , m_mail(std::make_shared<Mailbox>())
+{
+    m_mail->receiver = this;
+}
+
+EnginePort::~EnginePort()
+{
+    m_stop.request_stop();
+    const std::lock_guard<std::mutex> guard(m_mail->lock);
+    m_mail->receiver = nullptr;
+}
+
+void EnginePort::releases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done)
+{
+    if (!m_installer.isEmpty() && exists(m_installer))
+        engineReleases(beta, std::move(done));
+    else
+        oldUpdaterReleases(beta, std::move(done));
+}
+
+void EnginePort::engineReleases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done)
+{
+    auto mail = m_mail;
+    const QString installDir = m_installDir;
+    std::thread([mail, installDir, beta, done = std::move(done)]() mutable {
+        portal::update::Engine engine(pathOf(installDir));
+        auto answer = engine.releases(beta);
+        QList<Release> list;
+        QString error;
+        if (answer) {
+            for (const auto& r : *answer)
+                list.append(fromEngine(r));
+        } else {
+            error = text(answer.error().message);
+            if (error.isEmpty())
+                error = text(answer.error().code);
+        }
+        mail->post([done = std::move(done), list = std::move(list), error = std::move(error)] { done(list, error); });
+    }).detach();
+}
+
+void EnginePort::oldUpdaterReleases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done)
+{
+    // The old updater checks GitHub itself and prints what it found.
+    if (m_probe) {
+        // One check at a time: a second one only says the same thing later.
+        QTimer::singleShot(0, this, [done = std::move(done)] { done({}, tr("A check is already running.")); });
+        return;
+    }
+    m_probe = new PortalSettings::UpdateProbe(this);
+    connect(m_probe, &PortalSettings::UpdateProbe::finished, this,
+            [this, done = std::move(done)](const PortalSettings::UpdateAnswer& answer) {
+                if (PortalSettings::UpdateProbe* probe = m_probe.data()) {
+                    m_probe.clear();
+                    probe->deleteLater();
+                }
+                using Kind = PortalSettings::UpdateAnswer::Kind;
+                if (answer.kind == Kind::Failed) {
+                    const QStringList lines = answer.error.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+                    done({}, lines.isEmpty() ? tr("The check for updates did not finish.") : lines.constLast().trimmed().left(200));
+                    return;
+                }
+                QList<Release> list;
+                if (answer.kind == Kind::Available)
+                    list.append(Release{ answer.versionTag.isEmpty() ? answer.versionName : answer.versionTag, QString(), answer.notes,
+                                         QString(), QString(), false });
+                done(list, QString());
+            });
+    m_probe->start(m_oldUpdater, m_dataDir, beta);
+}
+
+void EnginePort::stage(const Release& release,
+                       const QString& staging,
+                       bool background,
+                       std::function<void(const Progress&)> progress,
+                       std::function<void(const QString& error, bool stopped)> done)
+{
+    m_stop = std::stop_source();
+    const int run = ++m_run;
+    m_progress = std::move(progress);
+    m_done = std::move(done);
+    auto mail = m_mail;
+    const std::stop_token stop = m_stop.get_token();
+    const QString installDir = m_installDir;
+    const portal::update::Release to = toEngine(release);
+    std::thread([this, mail, run, stop, installDir, staging, background, to] {
+        lowerPriority(background);
+        portal::update::Engine engine(pathOf(installDir));
+        QString error;
+        if (auto plan = engine.plan(to); !plan) {
+            error = text(plan.error().message);
+        } else {
+            QElapsedTimer since;
+            since.start();
+            qint64 lastSaid = -1000;
+            const auto said = [&](const portal::update::Progress& p) {
+                // Thirty times a second is plenty for a bar; the last word always gets through.
+                const bool last = p.phase == portal::update::Phase::Done || (p.total > 0 && p.done >= p.total);
+                if (!last && since.elapsed() - lastSaid < 33)
+                    return;
+                lastSaid = since.elapsed();
+                Progress out{ static_cast<qint64>(p.done), static_cast<qint64>(p.total), p.bytesPerSecond, phaseName(p.phase) };
+                mail->post([this, run, out] {
+                    if (run == m_run && m_progress)
+                        m_progress(out);
+                });
+            };
+            if (auto staged = engine.stage(*plan, pathOf(staging), said, stop); !staged)
+                error = text(staged.error().message).isEmpty() ? text(staged.error().code) : text(staged.error().message);
+        }
+        const bool stopped = stop.stop_requested();
+        mail->post([this, run, error, stopped] {
+            if (run != m_run || !m_done)
+                return;
+            auto finished = std::move(m_done);
+            m_done = nullptr;
+            m_progress = nullptr;
+            finished(stopped ? QString() : error, stopped);
+        });
+    }).detach();
+}
+
+void EnginePort::stop()
+{
+    m_stop.request_stop();
+}
+
+bool EnginePort::start(const QString& program, const QStringList& args)
+{
+    QProcess process;
+    process.setProgram(program);
+    process.setArguments(args);
+    process.setWorkingDirectory(QFileInfo(program).absolutePath());
+#ifdef Q_OS_WIN
+    // The installer and the old updater both run as the person who started them: without this a
+    // program with "install" or "update" in its name makes Windows ask for an administrator.
+    auto env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("__COMPAT_LAYER"), QStringLiteral("RUNASINVOKER"));
+    process.setProcessEnvironment(env);
+#endif
+    return process.startDetached();
+}
+
+bool EnginePort::exists(const QString& path) const
+{
+    return QFileInfo(path).isFile();
+}
+
+void EnginePort::discard(const QString& path)
+{
+    std::thread([path] { QDir(path).removeRecursively(); }).detach();
+}
+
+void EnginePort::quit()
+{
+    // After the current event, so the window says what it is doing first.
+    QTimer::singleShot(0, qApp, [] { QCoreApplication::quit(); });
+}
+
+qint64 EnginePort::now() const
+{
+    return QDateTime::currentSecsSinceEpoch();
+}
+
+}  // namespace SelfUpdate

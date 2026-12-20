@@ -1,0 +1,251 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "PortalUpdate.h"
+
+#include <algorithm>
+
+#include "ShellApp.h"
+#include "ShellWindow.h"
+#include "updater/SelfUpdate.h"
+#include "updater/SelfUpdateService.h"
+#include "updater/UpdateSettings.h"
+
+namespace Portal {
+
+using SelfUpdate::Flow;
+
+PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
+{
+    SelfUpdate::Service* updates = SelfUpdate::Service::get();
+    connect(updates, &SelfUpdate::Service::changed, this, &PortalUpdate::changed);
+    connect(updates, &SelfUpdate::Service::changed, this, &PortalUpdate::sayHeld);
+    connect(updates, &SelfUpdate::Service::announce, this, &PortalUpdate::announce);
+    if (App* shell = app()) {
+        connect(shell, &App::toastActionTriggered, this, [this](const QString& key) {
+            if (key == QLatin1String("portal.update.restart"))
+                restartNow();
+            else if (key == QLatin1String("portal.update.get"))
+                update();
+        });
+    }
+}
+
+PortalUpdate* PortalUpdate::of(QObject* window)
+{
+    if (!window)
+        return nullptr;
+    if (auto* there = window->findChild<PortalUpdate*>(QString(), Qt::FindDirectChildrenOnly))
+        return there;
+    return new PortalUpdate(window);
+}
+
+SelfUpdate::Service* PortalUpdate::service() const
+{
+    return SelfUpdate::Service::get();
+}
+
+App* PortalUpdate::app() const
+{
+    auto* window = qobject_cast<Window*>(parent());
+    return window ? window->app() : nullptr;
+}
+
+bool PortalUpdate::offered() const
+{
+    return service()->offered();
+}
+
+QString PortalUpdate::way() const
+{
+    switch (service()->flow()->way()) {
+        case Flow::Way::Installer:
+            return QStringLiteral("installer");
+        case Flow::Way::OldUpdater:
+            return QStringLiteral("old");
+        case Flow::Way::None:
+            break;
+    }
+    return QStringLiteral("none");
+}
+
+QString PortalUpdate::state() const
+{
+    return service()->flow()->stateName();
+}
+
+QString PortalUpdate::running() const
+{
+    return service()->flow()->places().running;
+}
+
+QString PortalUpdate::version() const
+{
+    return service()->flow()->release().version;
+}
+
+QString PortalUpdate::summary() const
+{
+    return SelfUpdate::summaryOf(service()->flow()->release().notes);
+}
+
+QString PortalUpdate::notesUrl() const
+{
+    return service()->notesUrl(version());
+}
+
+double PortalUpdate::progress() const
+{
+    const SelfUpdate::Progress& p = service()->flow()->progress();
+    if (p.total <= 0)
+        return -1;
+    return std::clamp(static_cast<double>(p.done) / static_cast<double>(p.total), 0.0, 1.0);
+}
+
+double PortalUpdate::done() const
+{
+    return static_cast<double>(service()->flow()->progress().done);
+}
+
+double PortalUpdate::total() const
+{
+    return static_cast<double>(service()->flow()->progress().total);
+}
+
+double PortalUpdate::speed() const
+{
+    return service()->flow()->progress().bytesPerSecond;
+}
+
+bool PortalUpdate::paused() const
+{
+    return service()->flow()->paused();
+}
+
+QString PortalUpdate::error() const
+{
+    return service()->flow()->error();
+}
+
+bool PortalUpdate::autoUpdate() const
+{
+    return service()->settings()->autoUpdate();
+}
+
+void PortalUpdate::setAutoUpdate(bool on)
+{
+    service()->settings()->setAutoUpdate(on);
+}
+
+QString PortalUpdate::pinned() const
+{
+    return service()->settings()->pinned();
+}
+
+QString PortalUpdate::game() const
+{
+    switch (service()->flow()->game()) {
+        case Flow::Game::Launching:
+            return QStringLiteral("launching");
+        case Flow::Game::Running:
+            return QStringLiteral("running");
+        case Flow::Game::None:
+            break;
+    }
+    return QStringLiteral("none");
+}
+
+bool PortalUpdate::restartArmed() const
+{
+    return service()->flow()->restartArmed();
+}
+
+double PortalUpdate::lastCheck() const
+{
+    return static_cast<double>(service()->flow()->lastCheck()) * 1000.0;
+}
+
+bool PortalUpdate::waiting() const
+{
+    const Flow::State s = service()->flow()->state();
+    return s == Flow::State::Ready || s == Flow::State::Out;
+}
+
+void PortalUpdate::check()
+{
+    service()->flow()->check(true);
+}
+
+void PortalUpdate::update()
+{
+    service()->flow()->fetch();
+}
+
+void PortalUpdate::restartNow()
+{
+    service()->flow()->restartNow();
+}
+
+void PortalUpdate::cancelRestart()
+{
+    service()->flow()->cancelRestart();
+}
+
+void PortalUpdate::unpin()
+{
+    service()->flow()->unpin();
+}
+
+bool PortalUpdate::chooseVersion()
+{
+    QString why;
+    if (service()->chooseVersion(&why))
+        return true;
+    if (App* shell = app())
+        shell->toast(QStringLiteral("warning"), tr("The installer did not open"), why);
+    return false;
+}
+
+bool PortalUpdate::repair()
+{
+    QString why;
+    if (service()->repair(&why))
+        return true;
+    if (App* shell = app())
+        shell->toast(QStringLiteral("warning"), tr("Portal cannot be repaired right now"), why);
+    return false;
+}
+
+QStringList PortalUpdate::lastStart() const
+{
+    return service()->lastStart();
+}
+
+// The notice in Notifications stays; the toast says it once, gently, and never over a game.
+void PortalUpdate::announce(const QString& what)
+{
+    m_held = what;
+    sayHeld();
+}
+
+void PortalUpdate::sayHeld()
+{
+    if (m_held.isEmpty() || service()->flow()->game() != Flow::Game::None)
+        return;
+    App* shell = app();
+    if (!shell)
+        return;
+    const QString what = m_held;
+    m_held.clear();
+    const QString v = version();
+    // The toast is only said while it is still true.
+    if (what == QLatin1String("ready") && state() == QLatin1String("ready")) {
+        shell->toastAction(QStringLiteral("info"), tr("Portal %1 is ready").arg(v),
+                           tr("It goes in when you close Portal, or now with a restart."), tr("Restart now"),
+                           QStringLiteral("portal.update.restart"));
+    } else if (what == QLatin1String("out") && state() == QLatin1String("out")) {
+        const QString line = summary();
+        shell->toastAction(QStringLiteral("info"), tr("Portal %1 is out").arg(v),
+                           line.isEmpty() ? tr("See what's new under the bell.") : line, tr("Update"), QStringLiteral("portal.update.get"));
+    }
+}
+
+}  // namespace Portal
