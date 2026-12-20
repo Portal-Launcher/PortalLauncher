@@ -1046,11 +1046,18 @@
     portal.set("open");
     openingLine();
   }
+  // Portal's start, after the page's own Open Portal, or from PortalUpdate.exe (the program started with
+  // --not-opened sends this right after hello): a problem goes straight to "Portal didn't open", unless work
+  // is under way.
   function onOpened(m) {
-    if (!S.opening) return;
+    const state = String(m.state || "").toLowerCase();
+    if (!S.opening) {
+      if (state === "open" || !state || S.screen === "work") return;
+      S.opened = { state, doing: m.doing || "", code: m.code || "" };
+      return go("notopened", { replace: true });
+    }
     const at = S.opening.at;
     S.opening = null;
-    const state = String(m.state || "").toLowerCase();
     if (state === "open") {
       // let the opening finish before the window goes
       const wait = root.dataset.motion === "reduce" ? 0 : Math.max(0, 820 - (now() - at));
