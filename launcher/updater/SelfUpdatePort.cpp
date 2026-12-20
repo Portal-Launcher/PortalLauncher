@@ -10,14 +10,17 @@
 #include <QFileInfo>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QRegularExpression>
 #include <QTimer>
 
 #include <algorithm>
 #include <mutex>
 #include <thread>
 
+#include "Application.h"
 #include "portal/update.h"
 #include "portalsettings/UpdateProbe.h"
+#include "translations/TranslationsModel.h"
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -331,6 +334,52 @@ QString EnginePort::startup() const
     return lines.at(0).trimmed();
 #else
     return {};
+#endif
+}
+
+QString EnginePort::language() const
+{
+    // Not the launcher (a test): English.
+    Application* app = APPLICATION_DYN;
+    if (!app || !app->translations())
+        return {};
+    return app->translations()->selectedLanguage();
+}
+
+int EnginePort::applyExit(qint64 launcherPid) const
+{
+#ifdef Q_OS_WIN
+    // PortalUpdate.exe's log, in %TEMP% (installer/host/src/util.cpp): every line is "<time> [<its pid>] <text>".
+    // Its "started:" line carries the command line, ours with "--pid <launcherPid>"; its "exit <code>" line ends it.
+    QFile file(QDir(QDir::tempPath()).filePath(QStringLiteral("PortalUpdate.log")));
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return -1;
+    static const QRegularExpression line(QStringLiteral(R"(^\S+ \S+ \[(\d+)\] (.*)$)"));
+    const QRegularExpression ours(QStringLiteral(R"(started: .*--pid\s+%1(\s|$))").arg(launcherPid),
+                                  QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression exitLine(QStringLiteral(R"(^exit (-?\d+)\s*$)"));
+    QString helper;
+    int code = -1;
+    // Kept under 256 KB by the helper itself.
+    const QStringList lines = QString::fromUtf8(file.read(512 * 1024)).split(QLatin1Char('\n'));
+    for (const QString& raw : lines) {
+        const QRegularExpressionMatch m = line.match(raw.trimmed());
+        if (!m.hasMatch())
+            continue;
+        const QString text = m.captured(2);
+        if (ours.match(text).hasMatch()) {
+            helper = m.captured(1);  // the last run for this launcher is the one that counts
+            code = -1;
+        } else if (!helper.isEmpty() && m.captured(1) == helper) {
+            const QRegularExpressionMatch e = exitLine.match(text);
+            if (e.hasMatch())
+                code = e.captured(1).toInt();
+        }
+    }
+    return code;
+#else
+    Q_UNUSED(launcherPid)
+    return -1;
 #endif
 }
 

@@ -69,8 +69,11 @@ SettingsSection {
             readonly property bool playing: PortalUpdate.game !== "none"
             readonly property bool helper: PortalUpdate.way === "helper"
             readonly property bool back: PortalUpdate.goingBack
+            readonly property bool notIn: !back && PortalUpdate.notIn.length > 0 && PortalUpdate.notIn === next
+                                          && (phase === "ready" || phase === "out" || phase === "fetching")
 
             label: phase === "unopened" ? qsTr("Portal %1 had trouble opening after the update").arg(PortalUpdate.running)
+                 : notIn ? qsTr("Portal %1 didn't go in").arg(next)
                  : back && phase === "failed" ? qsTr("Going back to %1 did not come through").arg(PortalUpdate.pinned)
                  : back && phase === "ready" ? qsTr("Ready to go back to %1").arg(next)
                  : back && phase === "fetching" ? qsTr("Getting Portal %1 to go back").arg(next)
@@ -83,6 +86,8 @@ SettingsSection {
             searchName: qsTr("Check for updates")
             answers: qsTr("what version do i have; is portal up to date; update portal; new version")
             description: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
+                       : notIn && PortalUpdate.repaired ? qsTr("Something went wrong half way, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
+                       : notIn ? qsTr("It was undone, so nothing on this PC changed. You're still on %1.").arg(PortalUpdate.running)
                        : back && phase === "failed" ? qsTr("Nothing on this PC was changed.")
                        : back ? qsTr("You stay on it until you choose to go back to updates.")
                        : phase === "pinned" ? qsTr("You chose to stay on this version, so Portal does not update.")
@@ -112,7 +117,8 @@ SettingsSection {
                 busy: updateRow.phase === "checking"
                 enabled: updateRow.phase !== "checking"
                 iconName: updateRow.phase === "out" ? "download" : ""
-                text: updateRow.phase === "ready" ? qsTr("Restart now")
+                text: updateRow.notIn && updateRow.phase === "ready" ? qsTr("Try again")
+                    : updateRow.phase === "ready" ? qsTr("Restart now")
                     : updateRow.phase === "unopened" ? qsTr("Go back to %1").arg(PortalUpdate.backTo)
                     : updateRow.phase === "out" ? qsTr("Update")
                     : updateRow.phase === "pinned" ? qsTr("Go back to updates")
@@ -120,6 +126,7 @@ SettingsSection {
                     : updateRow.phase === "checking" ? qsTr("Checking")
                     : qsTr("Check now")
                 Accessible.name: updateRow.phase === "ready" && updateRow.back ? qsTr("Restart now to go back to Portal %1").arg(updateRow.next)
+                               : updateRow.notIn && updateRow.phase === "ready" ? qsTr("Try putting in Portal %1 again").arg(updateRow.next)
                                : updateRow.phase === "ready" ? qsTr("Restart now to put in Portal %1").arg(updateRow.next)
                                : updateRow.phase === "out" ? qsTr("Update to Portal %1").arg(updateRow.next)
                                : updateRow.phase === "failed" && updateRow.next.length > 0 ? qsTr("Try getting Portal %1 again").arg(updateRow.next)
@@ -206,8 +213,9 @@ SettingsSection {
                     visible: updateRow.phase === "ready" && !updateRow.playing && !PortalUpdate.restartArmed && !PortalUpdate.handedOver
                              && PortalUpdate.error.length === 0
                     iconName: "rotate-cw"
-                    text: PortalUpdate.autoUpdate || PortalUpdate.requested ? qsTr("It goes in when you close Portal, or now with a restart.")
-                                                                            : qsTr("It goes in when you restart Portal.")
+                    text: updateRow.notIn ? qsTr("It goes in only when you try again.")
+                        : PortalUpdate.autoUpdate || PortalUpdate.requested ? qsTr("It goes in when you close Portal, or now with a restart.")
+                        : qsTr("It goes in when you restart Portal.")
                 },
                 SettingsNote {
                     visible: PortalUpdate.leftToInstaller && updateRow.phase === "ready"

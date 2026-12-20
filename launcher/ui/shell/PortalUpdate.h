@@ -35,6 +35,9 @@ class PortalUpdate : public QObject {
     Q_PROPERTY(bool handedOver READ handedOver NOTIFY changed)
     // The installer took over this install (another version, a repair).
     Q_PROPERTY(bool leftToInstaller READ leftToInstaller NOTIFY changed)
+    // A version handed over that did not go in (PortalUpdate.exe said 13: undone, or 14: repaired). Empty: none.
+    Q_PROPERTY(QString notIn READ notIn NOTIFY changed)
+    Q_PROPERTY(bool repaired READ repaired NOTIFY changed)
     // The version that runs, and the newer one when there is one.
     Q_PROPERTY(QString running READ running CONSTANT)
     Q_PROPERTY(QString version READ version NOTIFY changed)
@@ -76,6 +79,8 @@ class PortalUpdate : public QObject {
     bool requested() const;
     bool handedOver() const;
     bool leftToInstaller() const;
+    QString notIn() const;
+    bool repaired() const;
     QString running() const;
     QString version() const;
     QString summary() const;

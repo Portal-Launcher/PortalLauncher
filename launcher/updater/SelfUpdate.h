@@ -75,6 +75,11 @@ class Port {
     // How far this start of Portal got, as StartupGuard keeps it in startup.txt: "starting", "open", "stuck" or
     // "crashed". Empty when there is no such note for this process (another system, or a start that handed over).
     virtual QString startup() const { return {}; }
+    // The language Portal speaks now ("en_US", "de"), for the words PortalUpdate.exe shows. Empty: English.
+    virtual QString language() const { return {}; }
+    // How the PortalUpdate.exe that the launcher with this pid started ended: its exit code, or -1 when that is
+    // not known (still going, no log, another system).
+    virtual int applyExit(qint64 /*launcherPid*/) const { return -1; }
 };
 
 // Where things are, decided once at start.
@@ -167,6 +172,10 @@ class Flow : public QObject {
     bool leftToInstaller() const { return m_leftToInstaller; }
     // This version came by going back, not by an update.
     bool wentBack() const { return m_wentBack; }
+    // A version handed to PortalUpdate.exe that did not go in: it was undone (13), or it could not be and the
+    // installer repaired Portal (14). Said until that version goes in, or a newer one is out. Empty: none.
+    QString notIn() const { return m_notIn; }
+    bool repaired() const { return m_repaired; }
     // "Go back to updates": forgets the pinned version and looks for the newest.
     void unpin();
     void setGame(Game game);
@@ -242,12 +251,18 @@ class Flow : public QObject {
     // pinned version the last check looked for.
     QString m_backTo;
     bool m_sayUpdated = false;
+    bool m_sayNotIn = false;
     bool m_unopened = false;
     QString m_lookedFor;
     // The version goBack() pinned, kept between starts until Portal is on it.
     QString m_goBackTo;
     bool m_wentBack = false;
     bool m_leftToInstaller = false;
+    QString m_notIn;
+    bool m_repaired = false;
+    void writeNotIn(const QString& version, bool repaired);
+    // The few lines PortalUpdate.exe's window shows, in Portal's language, beside the staged files.
+    void writeWords(const QString& staging) const;
 };
 
 }  // namespace SelfUpdate

@@ -23,8 +23,12 @@ Item {
     readonly property bool offersSwitch: helper && phase !== "pinned" && phase !== "unopened" && !PortalUpdate.goingBack
     // Back to the version before an update that did not open.
     readonly property bool back: PortalUpdate.goingBack
+    // This version was handed to PortalUpdate.exe and did not go in: undone, or repaired by the installer.
+    readonly property bool notIn: !back && PortalUpdate.notIn.length > 0 && PortalUpdate.notIn === PortalUpdate.version
+                                  && (phase === "ready" || phase === "out" || phase === "fetching")
 
     readonly property string heading: phase === "unopened" ? qsTr("Portal %1 had trouble opening after the update").arg(PortalUpdate.running)
+                                    : notIn ? qsTr("Portal %1 didn't go in").arg(PortalUpdate.version)
                                     : back && phase === "failed" ? qsTr("Going back to %1 did not come through").arg(PortalUpdate.pinned)
                                     : back && phase === "ready" ? qsTr("Ready to go back to %1").arg(PortalUpdate.version)
                                     : back && phase === "fetching" ? qsTr("Getting Portal %1 to go back").arg(PortalUpdate.version)
@@ -34,6 +38,8 @@ Item {
                                     : phase === "fetching" ? qsTr("Getting Portal %1").arg(PortalUpdate.version)
                                     : qsTr("Portal %1 is out").arg(PortalUpdate.version)
     readonly property string body: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
+                                 : notIn ? PortalUpdate.repaired ? qsTr("Something went wrong half way, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
+                                         : qsTr("It was undone, so nothing on this PC changed. You're still on %1.").arg(PortalUpdate.running)
                                  : phase === "failed" ? qsTr("Nothing on this PC was changed. %1").arg(PortalUpdate.error)
                                  : back ? qsTr("You stay on it until you choose to go back to updates.")
                                  : phase === "pinned" ? qsTr("You chose to stay on this version, so Portal does not update. Go back to updates to get the newest one again.")
@@ -42,6 +48,7 @@ Item {
     // When a ready update goes in, true to the switch and to whether Update was pressed.
     readonly property string whenLine: phase !== "ready" || playing || PortalUpdate.restartArmed || PortalUpdate.handedOver ? ""
                                      : PortalUpdate.error.length > 0 ? PortalUpdate.error
+                                     : notIn ? qsTr("It goes in only when you try again.")
                                      : PortalUpdate.autoUpdate || PortalUpdate.requested ? qsTr("It goes in when you close Portal, or now with a restart.")
                                      : qsTr("It goes in when you restart Portal.")
     readonly property string fetchLine: {
@@ -78,12 +85,12 @@ Item {
                 width: 32
                 height: 32
                 radius: 8
-                readonly property bool alarm: notice.phase === "failed" || notice.phase === "unopened"
+                readonly property bool alarm: notice.phase === "failed" || notice.phase === "unopened" || notice.notIn
                 color: alarm ? Theme.mix(Theme.raised, Theme.danger, 0.16) : Theme.accentWash
 
                 Icon {
                     anchors.centerIn: parent
-                    name: notice.phase === "unopened" ? "triangle-alert" : notice.back ? "undo-2" : notice.phase === "pinned" ? "pin"
+                    name: notice.phase === "unopened" || notice.notIn ? "triangle-alert" : notice.back ? "undo-2" : notice.phase === "pinned" ? "pin"
                         : notice.phase === "failed" ? "rotate-cw" : notice.phase === "fetching" ? "download" : "sparkles"
                     size: 16
                     color: parent.alarm ? Theme.danger : Theme.accentText
@@ -200,12 +207,14 @@ Item {
                 // Staying on a version is a choice: going back is offered, not pressed on you.
                 variant: notice.phase === "pinned" || notice.phase === "unopened" ? "secondary" : "primary"
                 size: "sm"
-                text: notice.phase === "ready" ? qsTr("Restart now")
+                text: notice.notIn && notice.phase === "ready" ? qsTr("Try again")
+                    : notice.phase === "ready" ? qsTr("Restart now")
                     : notice.phase === "unopened" ? qsTr("Go back to %1").arg(PortalUpdate.backTo)
                     : notice.phase === "pinned" ? qsTr("Go back to updates")
                     : notice.phase === "failed" ? qsTr("Try again")
                     : qsTr("Update")
-                Accessible.name: notice.phase === "ready" && notice.back ? qsTr("Restart now to go back to Portal %1").arg(PortalUpdate.version)
+                Accessible.name: notice.notIn && notice.phase === "ready" ? qsTr("Try putting in Portal %1 again").arg(PortalUpdate.version)
+                               : notice.phase === "ready" && notice.back ? qsTr("Restart now to go back to Portal %1").arg(PortalUpdate.version)
                                : notice.phase === "ready" ? qsTr("Restart now to put in Portal %1").arg(PortalUpdate.version)
                                : notice.phase === "unopened" || notice.phase === "pinned" ? text
                                : notice.phase === "failed" ? qsTr("Try getting Portal %1 again").arg(PortalUpdate.version)

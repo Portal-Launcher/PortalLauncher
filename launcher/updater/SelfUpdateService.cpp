@@ -84,6 +84,12 @@ class LabPort : public EnginePort {
         const QString state = qEnvironmentVariable("PORTAL_UPDATE_STARTUP");
         return state.isEmpty() ? QStringLiteral("open") : state;
     }
+    int applyExit(qint64 /*launcherPid*/) const override
+    {
+        bool ok = false;
+        const int code = qEnvironmentVariable("PORTAL_UPDATE_EXIT").toInt(&ok);
+        return ok ? code : -1;
+    }
 
    private:
     QString m_helperPath;

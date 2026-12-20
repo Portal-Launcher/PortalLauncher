@@ -7,6 +7,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSettings>
 #include <QVersionNumber>
 
@@ -191,6 +192,10 @@ void Flow::wasOpened()
         writeApplied({}, {}, 0);
         emit announce(QStringLiteral("updated"));
     }
+    if (m_sayNotIn) {
+        m_sayNotIn = false;
+        emit announce(QStringLiteral("notin"));
+    }
     if (m_restartArmed && m_game == Game::None)
         armedGo();
 }
@@ -206,6 +211,16 @@ void Flow::readApplied()
     const int starts = cache.value(QStringLiteral("applied_starts")).toInt();
     m_wentBack = cache.value(QStringLiteral("applied_back")).toBool();
     m_goBackTo = cache.value(QStringLiteral("going_back")).toString();
+    const qint64 appliedPid = cache.value(QStringLiteral("applied_pid")).toLongLong();
+    m_notIn = cache.value(QStringLiteral("not_in")).toString();
+    m_repaired = cache.value(QStringLiteral("not_in_repaired")).toBool();
+    if (!m_notIn.isEmpty() && bare(m_notIn) == bare(m_places.running)) {
+        // It went in after all.
+        m_notIn.clear();
+        m_repaired = false;
+        cache.remove(QStringLiteral("not_in"));
+        cache.remove(QStringLiteral("not_in_repaired"));
+    }
     if (!m_goBackTo.isEmpty() && !goingBack()) {
         // There now, or the pin moved on: the way back is done.
         m_goBackTo.clear();
@@ -215,8 +230,14 @@ void Flow::readApplied()
     if (to.isEmpty())
         return;
     if (bare(to) != bare(m_places.running)) {
-        // It did not go in, or another version came some other way since: nothing to say about it.
         writeApplied({}, {}, 0);
+        // PortalUpdate.exe says why (tools/dev/INSTALLER.md): 13, undone; 14, not undone, so the installer repaired
+        // it; 3, you closed its window while it waited. Without a code, another version came some other way.
+        const int code = appliedPid > 0 ? m_port->applyExit(appliedPid) : -1;
+        if (code > 0 && code != 3) {
+            writeNotIn(to, code == 14);
+            m_sayNotIn = true;
+        }
         return;
     }
     // A way back keeps no `from`: going back never offers to go "back" to the version that did not open.
@@ -243,12 +264,15 @@ void Flow::writeApplied(const QString& from, const QString& to, int starts, bool
         cache.remove(QStringLiteral("applied_to"));
         cache.remove(QStringLiteral("applied_starts"));
         cache.remove(QStringLiteral("applied_back"));
+        cache.remove(QStringLiteral("applied_pid"));
         return;
     }
     cache.setValue(QStringLiteral("applied_from"), from);
     cache.setValue(QStringLiteral("applied_to"), to);
     cache.setValue(QStringLiteral("applied_starts"), starts);
     cache.setValue(QStringLiteral("applied_back"), back);
+    if (starts == 0)
+        cache.setValue(QStringLiteral("applied_pid"), m_places.pid);
 }
 
 void Flow::goBack()
@@ -301,7 +325,7 @@ void Flow::begin()
         watchOpen();
         return;
     }
-    if (m_sayUpdated)
+    if (m_sayUpdated || m_sayNotIn)
         watchOpen();
     readCache();
     if (readStaged()) {
@@ -582,6 +606,9 @@ void Flow::restartNow()
             watchOpen();
         return;
     }
+    // Asked for again by hand: what went wrong last time is not said any more.
+    if (!m_notIn.isEmpty() && bare(m_notIn) == bare(m_release.version))
+        writeNotIn({}, false);
     handOver(true);
 }
 
@@ -711,6 +738,7 @@ bool Flow::handOver(bool relaunch)
                       QString::number(m_places.pid) };
     if (relaunch)
         args.append(QStringLiteral("--relaunch"));
+    writeWords(stagingFor(m_release.version));
     m_lastStart = QStringList{ m_places.helper } + args;
     if (!m_port->start(m_places.helper, args)) {
         m_error = tr("The update could not be started.");
@@ -754,7 +782,55 @@ void Flow::closing()
     // With Auto off it waits to be asked, unless Update was pressed for it.
     if (!m_settings->autoUpdate() && !m_requested)
         return;
+    // A version that did not go in last time goes in again only when asked: never a try at every close.
+    if (!m_notIn.isEmpty() && bare(m_notIn) == bare(m_release.version))
+        return;
     handOver(false);
+}
+
+void Flow::writeNotIn(const QString& version, bool repaired)
+{
+    m_notIn = version;
+    m_repaired = !version.isEmpty() && repaired;
+    if (m_places.cacheFile.isEmpty())
+        return;
+    QSettings cache(m_places.cacheFile, QSettings::IniFormat);
+    cache.beginGroup(QStringLiteral("portal"));
+    if (version.isEmpty()) {
+        cache.remove(QStringLiteral("not_in"));
+        cache.remove(QStringLiteral("not_in_repaired"));
+    } else {
+        cache.setValue(QStringLiteral("not_in"), version);
+        cache.setValue(QStringLiteral("not_in_repaired"), m_repaired);
+    }
+}
+
+void Flow::writeWords(const QString& staging) const
+{
+    // apply-words.json: PortalUpdate.exe shows these instead of its English ones. {version} is the version it
+    // brings. A key it does not find stays English; so does everything, when this file cannot be written.
+    const QString language = m_port->language();
+    const QJsonObject words{
+        { QStringLiteral("format"), 1 },
+        { QStringLiteral("language"), language.isEmpty() ? QStringLiteral("en") : language },
+        { QStringLiteral("title"), tr("Updating Portal") },
+        { QStringLiteral("title_failed"), tr("Portal didn’t update") },
+        { QStringLiteral("waiting"), tr("Waiting for Portal to close") },
+        { QStringLiteral("waiting_game"), tr("Waiting for Minecraft to close") },
+        { QStringLiteral("waiting_game_long"), tr("Close Minecraft to finish updating Portal") },
+        { QStringLiteral("swapping"), tr("Portal {version} · putting files in place") },
+        { QStringLiteral("swapping_slow"), tr("Still putting files in place. This can take a while on a slow disk.") },
+        { QStringLiteral("opening"), tr("Opening Portal") },
+        { QStringLiteral("rolled_back"), tr("Nothing changed. Opening the version you had.") },
+        { QStringLiteral("unchanged"), tr("Nothing changed.") },
+        { QStringLiteral("broken"), tr("Opening the installer to repair it.") },
+        { QStringLiteral("close"), tr("Close") },
+    };
+    QSaveFile file(QDir(staging).filePath(QStringLiteral("apply-words.json")));
+    if (!file.open(QIODevice::WriteOnly))
+        return;
+    file.write(QJsonDocument(words).toJson(QJsonDocument::Indented));
+    file.commit();
 }
 
 // ---- what waits between starts

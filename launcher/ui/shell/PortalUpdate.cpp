@@ -108,6 +108,16 @@ bool PortalUpdate::leftToInstaller() const
     return service()->flow()->leftToInstaller();
 }
 
+QString PortalUpdate::notIn() const
+{
+    return service()->flow()->notIn();
+}
+
+bool PortalUpdate::repaired() const
+{
+    return service()->flow()->repaired();
+}
+
 QString PortalUpdate::running() const
 {
     return service()->flow()->places().running;
@@ -301,7 +311,12 @@ void PortalUpdate::sayHeld()
                 from.isEmpty() ? tr("The update went in, and Portal opened as it should.") : tr("Updated from %1.").arg(from),
                 tr("What's new"), QStringLiteral("portal.update.notes"));
         }
-    } else if (what == QLatin1String("ready") && state() == QLatin1String("ready")) {
+    } else if (what == QLatin1String("notin") && !notIn().isEmpty()) {
+        // Said once Portal is open again; the notice keeps it, with Try again.
+        shell->toast(QStringLiteral("warning"), tr("Portal %1 didn't go in").arg(notIn()),
+                     repaired() ? tr("Something went wrong half way, so the installer repaired Portal. You're on %1.").arg(running())
+                                : tr("It was undone, so nothing on this PC changed. You're still on %1.").arg(running()));
+    } else if (what == QLatin1String("ready") && state() == QLatin1String("ready") && notIn() != v) {
         const bool onClose = autoUpdate() || requested();
         shell->toastAction(
             QStringLiteral("info"), tr("Portal %1 is ready").arg(v),

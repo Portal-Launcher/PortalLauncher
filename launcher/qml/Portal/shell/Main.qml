@@ -1413,7 +1413,7 @@ Item {
                                                       autoUpdate: PortalUpdate.autoUpdate, pinned: PortalUpdate.pinned, game: PortalUpdate.game,
                                                       restartArmed: PortalUpdate.restartArmed, waiting: PortalUpdate.waiting, error: PortalUpdate.error,
                                                       backTo: PortalUpdate.backTo, goingBack: PortalUpdate.goingBack, requested: PortalUpdate.requested,
-                                                      handedOver: PortalUpdate.handedOver, installer: PortalUpdate.installer,
+                                                      handedOver: PortalUpdate.handedOver, installer: PortalUpdate.installer, notIn: PortalUpdate.notIn, repaired: PortalUpdate.repaired,
                                                       lastStart: PortalUpdate.lastStart() })
         case "portalUpdateDo": {
             if (c.what === "auto")

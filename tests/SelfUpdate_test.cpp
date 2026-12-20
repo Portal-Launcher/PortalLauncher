@@ -67,6 +67,8 @@ class FakePort : public Port {
     void quit() override { quits++; }
     qint64 now() const override { return clock; }
     QString startup() const override { return startState; }
+    QString language() const override { return lang; }
+    int applyExit(qint64 launcherPid) const override { return launcherPid == exitFor ? exitCode : -1; }
 
     // Answers the check that is waiting.
     void answer(const QList<Release>& list, const QString& error = QString())
@@ -100,6 +102,9 @@ class FakePort : public Port {
     qint64 clock = 1'800'000'000;
     // This start as StartupGuard keeps it; empty is no note, which counts as open.
     QString startState;
+    QString lang;
+    qint64 exitFor = 4242;
+    int exitCode = -1;
     std::function<void(const QList<Release>&, const QString&)> pendingCheck;
     std::function<void(const Progress&)> pendingProgress;
     std::function<void(const QString&, bool)> pendingStage;
@@ -145,6 +150,18 @@ struct World {
             port.present.insert(places.prismUpdater);
     }
 };
+
+// Hands 2.2.1 to PortalUpdate.exe at close; the start after it is still 2.1.0.
+void handOverAtClose(World& w)
+{
+    Flow flow(&w.settings, &w.port, w.places);
+    flow.begin();
+    flow.check(false);
+    w.port.answer({ release(QStringLiteral("2.2.1")) });
+    w.port.finishStage();
+    flow.closing();
+    QCOMPARE(w.port.started.size(), 1);
+}
 
 }  // namespace
 
@@ -503,6 +520,104 @@ class SelfUpdateTest : public QObject {
         w.port.answer({}, QStringLiteral("offline"));
         QCOMPARE(flow.state(), Flow::State::Failed);
     }
+
+    // PortalUpdate.exe's window speaks Portal's language: its words go beside the staged files.
+    void theHelpersWordsGoBesideTheStagedFiles()
+    {
+        World w;
+        w.port.lang = QStringLiteral("de");
+        handOverAtClose(w);
+        QFile file(QDir(w.port.stagingDir).filePath(QStringLiteral("apply-words.json")));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const QJsonObject words = QJsonDocument::fromJson(file.readAll()).object();
+        QCOMPARE(words.value(QStringLiteral("format")).toInt(), 1);
+        QCOMPARE(words.value(QStringLiteral("language")).toString(), QStringLiteral("de"));
+        QCOMPARE(words.value(QStringLiteral("title")).toString(), QStringLiteral("Updating Portal"));
+        QVERIFY(words.value(QStringLiteral("swapping")).toString().contains(QStringLiteral("{version}")));
+        for (const char* key : { "title_failed", "waiting", "waiting_game", "waiting_game_long", "swapping_slow", "opening", "rolled_back",
+                                 "unchanged", "broken", "close" })
+            QVERIFY2(!words.value(QLatin1String(key)).toString().isEmpty(), key);
+    }
+
+    // 13: PortalUpdate.exe undid it. The next start says so once open, and the same version goes in again only
+    // when asked: never a try at every close.
+    void anUndoneUpdateIsSaidAndWaitsToBeAskedAgain()
+    {
+        World w;
+        handOverAtClose(w);
+        w.port.exitCode = 13;
+        w.port.started.clear();
+        Flow flow(&w.settings, &w.port, w.places);
+        QSignalSpy said(&flow, &Flow::announce);
+        flow.begin();
+        QCOMPARE(flow.notIn(), QStringLiteral("2.2.1"));
+        QVERIFY(!flow.repaired());
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        QVERIFY(said.contains(QVariantList{ QStringLiteral("notin") }));
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 0);
+        flow.restartNow();
+        QCOMPARE(w.port.started.size(), 1);
+        QCOMPARE(w.port.started.at(0).constFirst(), w.places.helper);
+        QVERIFY(flow.notIn().isEmpty());
+    }
+
+    // 14: it could not be undone, and the installer repaired Portal. 3: closed while it waited, so nothing to say.
+    void aRepairIsSaidAndAClosedWaitIsNot()
+    {
+        {
+            World w;
+            handOverAtClose(w);
+            w.port.exitCode = 14;
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            QCOMPARE(flow.notIn(), QStringLiteral("2.2.1"));
+            QVERIFY(flow.repaired());
+            // Said until that version goes in.
+            Flow again(&w.settings, &w.port, w.places);
+            again.begin();
+            QCOMPARE(again.notIn(), QStringLiteral("2.2.1"));
+            Places after = w.places;
+            after.running = QStringLiteral("2.2.1");
+            Flow in(&w.settings, &w.port, after);
+            in.begin();
+            QVERIFY(in.notIn().isEmpty());
+        }
+        {
+            World w;
+            handOverAtClose(w);
+            w.port.exitCode = 3;
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            QVERIFY(flow.notIn().isEmpty());
+        }
+    }
+
+#ifdef Q_OS_WIN
+    // The code comes from PortalUpdate.exe's log in %TEMP%: the run this launcher started, the last one.
+    void theHelpersCodeIsReadFromItsLog()
+    {
+        QTemporaryDir temp;
+        const QByteArray before = qgetenv("TMP");
+        qputenv("TMP", QDir::toNativeSeparators(temp.path()).toUtf8());
+        QFile log(QDir(temp.path()).filePath(QStringLiteral("PortalUpdate.log")));
+        QVERIFY(log.open(QIODevice::WriteOnly));
+        log.write(
+            "2026-12-19 10:00:00.000 [500] started: \"C:\\Portal\\PortalUpdate.exe\" --apply x --pid 4242 --relaunch\r\n"
+            "2026-12-19 10:00:01.000 [600] started: \"C:\\Portal\\PortalUpdate.exe\" --apply x --pid 42420\r\n"
+            "2026-12-19 10:00:02.000 [500] apply: engine.rollback: undone\r\n"
+            "2026-12-19 10:00:02.000 [600] exit 0\r\n"
+            "2026-12-19 10:00:03.000 [500] exit 13\r\n"
+            "2026-12-19 10:01:00.000 [700] started: \"C:\\Portal\\PortalUpdate.exe\" --apply y --pid 777\r\n");
+        log.close();
+        EnginePort port(temp.path(), temp.filePath(QStringLiteral("PortalUpdate.exe")), QString(), temp.path());
+        QCOMPARE(port.applyExit(4242), 13);
+        QCOMPARE(port.applyExit(42420), 0);
+        QCOMPARE(port.applyExit(777), -1);  // still going
+        QCOMPARE(port.applyExit(1), -1);
+        qputenv("TMP", before);
+    }
+#endif
 
     void keepingTheNewVersionSaysNoMore()
     {

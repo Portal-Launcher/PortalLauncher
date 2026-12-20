@@ -42,6 +42,8 @@ class EnginePort : public QObject, public Port {
     void quit() override;
     qint64 now() const override;
     QString startup() const override;
+    QString language() const override;
+    int applyExit(qint64 launcherPid) const override;
 
    protected:
     struct Mailbox;
