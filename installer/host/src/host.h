@@ -53,9 +53,12 @@ class Host {
     void startWebView();
     HRESULT onEnvironment(HRESULT hr, ICoreWebView2Environment* env);
     HRESULT onController(HRESULT hr, ICoreWebView2Controller* controller);
+    HRESULT createController();
     void configure();
     void serve(ICoreWebView2WebResourceRequestedEventArgs* args);
     void reveal();
+    // Logs how long after the process started a step of the start-up was reached.
+    void mark(const wchar_t* step) const;
     void shutdownWebView();
     void send(const json::Value& message);
 
@@ -83,6 +86,8 @@ class Host {
     HWND m_hwnd = nullptr;
     SystemLook m_look;
     bool m_closing = false;
+    bool m_servedFirst = false;
+    bool m_controllerAsked = false;
     bool m_revealed = false;
     ULONGLONG m_startedAt = 0;
 

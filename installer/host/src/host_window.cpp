@@ -72,6 +72,9 @@ bool Host::create()
         return false;
 
     m_look = readSystemLook(nullptr);
+    // WebView2's browser process takes the longest to start, and needs no window: it starts first, and the
+    // window is made and painted while it comes up.
+    startWebView();
     RECT r = placeCentered(kWidth, kHeight);
     m_hwnd = CreateWindowExW(0, kHostWindowClass, L"Portal Launcher Installer", kFrameStyle, r.left, r.top, r.right - r.left,
                              r.bottom - r.top, nullptr, nullptr, wc.hInstance, this);
@@ -82,9 +85,9 @@ bool Host::create()
     SetWindowPos(m_hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
     ShowWindow(m_hwnd, SW_SHOWNORMAL);
     UpdateWindow(m_hwnd);
-    logLine(L"backdrop painted " + std::to_wstring(GetTickCount64() - m_startedAt) + L" ms after start");
-
-    startWebView();
+    mark(L"backdrop painted");
+    if (m_env && !m_controllerAsked)
+        createController();
     SetTimer(m_hwnd, kRunningTimer, 1500, nullptr);
     return true;
 }

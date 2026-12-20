@@ -269,8 +269,8 @@ function Test-Registration([string]$box, [string]$dir, [string]$version, [bool]$
         Check ((Value $root $u 'InstallDate') -match '^\d{8}$') 'uninstall entry: InstallDate'
         Check ((Value $root $u 'Version') -match '^\d+\.\d+\.\d+\.\d+$') 'uninstall entry: Version has four parts'
         foreach ($scheme in 'portallauncher', 'portal', 'modrinth', 'curseforge') {
-            Same (Value $root "Software\Classes\$scheme\shell\open\command") "`"$exe`" `"%1`"" "$scheme:// opens Portal"
-            Check ($null -ne (Value $root "Software\Classes\$scheme" 'URL Protocol')) "$scheme:// is a URL protocol"
+            Same (Value $root "Software\Classes\$scheme\shell\open\command") "`"$exe`" `"%1`"" "${scheme}:// opens Portal"
+            Check ($null -ne (Value $root "Software\Classes\$scheme" 'URL Protocol')) "${scheme}:// is a URL protocol"
         }
         Same (Value $root 'Software\Classes\.mrpack') 'PortalLauncher.App' '.mrpack opens in Portal'
         Same (Value $root 'Software\Classes\PortalLauncher.App\shell\open\command') "`"$exe`" -I `"%1`"" 'the Portal file type opens with -I'
@@ -293,7 +293,7 @@ function Test-Removed([string]$box, [string]$dir) {
         param($root)
         Check (-not (HasKey $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher')) 'the uninstall entry is gone'
         Check (-not (HasKey $root 'Software\PortalLauncher')) 'Software\PortalLauncher is gone'
-        foreach ($scheme in 'portallauncher', 'portal', 'modrinth', 'curseforge') { Check (-not (HasKey $root "Software\Classes\$scheme")) "$scheme:// is gone" }
+        foreach ($scheme in 'portallauncher', 'portal', 'modrinth', 'curseforge') { Check (-not (HasKey $root "Software\Classes\$scheme")) "${scheme}:// is gone" }
         Check (-not (HasKey $root 'Software\Classes\PortalLauncher.App')) 'the Portal file type is gone'
         Same (Value $root 'Software\Classes\.mrpack') '' '.mrpack has its old class back'
     }

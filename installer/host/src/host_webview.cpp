@@ -48,6 +48,8 @@ void Host::startWebView()
     wchar_t name[64];
     swprintf_s(name, L"PortalLauncherInstaller.%lu.webview", GetCurrentProcessId());
     m_dataFolder = places().temp / name;
+    m_controllerAsked = false;
+    mark(L"web view starting");
 
     // Transparent from the very first frame, before the controller is there to be told.
     SetEnvironmentVariableW(L"WEBVIEW2_DEFAULT_BACKGROUND_COLOR", L"00000000");
@@ -72,11 +74,12 @@ void Host::startWebView()
 
 HRESULT Host::onEnvironment(HRESULT hr, ICoreWebView2Environment* env)
 {
-    if (FAILED(hr) || !env || !m_hwnd) {
+    if (FAILED(hr) || !env) {
         logLine(L"WebView2 environment failed: " + std::to_wstring(hr));
         return S_OK;
     }
     m_env = env;
+    mark(L"browser started");
     if (ComPtr<ICoreWebView2Environment5> env5; SUCCEEDED(m_env.As(&env5))) {
         EventRegistrationToken token;
         env5->add_BrowserProcessExited(
@@ -87,6 +90,13 @@ HRESULT Host::onEnvironment(HRESULT hr, ICoreWebView2Environment* env)
             }).Get(),
             &token);
     }
+    // The window may still be on its way: create() makes the controller once it is there.
+    return m_hwnd && !m_controllerAsked ? createController() : S_OK;
+}
+
+HRESULT Host::createController()
+{
+    m_controllerAsked = true;
     return m_env->CreateCoreWebView2Controller(
         m_hwnd,
         Callback<ICoreWebView2CreateCoreWebView2ControllerCompletedHandler>([this](HRESULT result, ICoreWebView2Controller* controller) {
@@ -101,6 +111,7 @@ HRESULT Host::onController(HRESULT hr, ICoreWebView2Controller* controller)
         return S_OK;
     }
     m_controller = controller;
+    mark(L"web view made");
     m_controller->get_CoreWebView2(m_web.ReleaseAndGetAddressOf());
     // Hidden until the page has loaded, over a transparent background: the backdrop shows until then, and
     // the page fades itself in. There is never a white frame.
@@ -253,9 +264,16 @@ void Host::serve(ICoreWebView2WebResourceRequestedEventArgs* args)
     if (SUCCEEDED(UrlUnescapeW(path.data(), decoded.data(), &n, 0)))
         path = decoded.substr(0, n);
 
+    if (!m_servedFirst) {
+        m_servedFirst = true;
+        mark(L"first file asked for");
+    }
     const UiPack::File* file = m_packReady.get() ? m_pack.find(narrow(path)) : nullptr;
     ComPtr<ICoreWebView2WebResourceResponse> response;
-    if (!file) {
+    if (!file && path == L"favicon.ico") {
+        // Asked for by every page that names no icon; the window has the program's own.
+        m_env->CreateWebResourceResponse(nullptr, 204, L"No Content", kHeaders, response.GetAddressOf());
+    } else if (!file) {
         logLine(L"the page asked for " + path + L", which it does not have");
         m_env->CreateWebResourceResponse(nullptr, 404, L"Not Found", kHeaders, response.GetAddressOf());
     } else {
@@ -275,7 +293,12 @@ void Host::reveal()
     m_controller->put_IsVisible(TRUE);
     if (GetForegroundWindow() == m_hwnd)
         m_controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
-    logLine(L"page shown " + std::to_wstring(GetTickCount64() - m_startedAt) + L" ms after start");
+    mark(L"page shown");
+}
+
+void Host::mark(const wchar_t* step) const
+{
+    logLine(std::wstring(step) + L" " + std::to_wstring(GetTickCount64() - m_startedAt) + L" ms after start");
 }
 
 void Host::send(const json::Value& message)
