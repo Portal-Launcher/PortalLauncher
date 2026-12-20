@@ -115,7 +115,9 @@ Files in neither manifest are never touched: a user's own files in the folder, `
 
 ## The engine
 
-C++20, no Qt, so the installer stays small and the launcher can use it as it is. On Windows it uses WinHTTP,
+**The real header is `libraries/portal-update/include/portal/update.h` on `update-engine`, and the formats are in `libraries/portal-update/README.md`. Where they differ from the sketch below, they win.** GitHub serves single ranges and refuses multi-range, so the engine coalesces neighbouring files into one range over 4 connections: 2.1.0 to 2.1.1 is 7 files and 16.6 MB, not the 154 MB zip.
+
+C++23, no Qt, so the installer stays small and the launcher can use it as it is. On Windows it uses WinHTTP,
 BCrypt for SHA-256 and zlib for inflate. The header is `libraries/portal-update/include/portal/update.h`. The
 API is below; the engine team may refine names and fields, but publishes the header on `update-engine` first
 and tells the lead.
