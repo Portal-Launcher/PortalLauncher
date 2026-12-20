@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <set>
+#include <unordered_map>
 
 namespace portal::update::detail {
 
@@ -49,6 +50,33 @@ bool isDirectory(const fs::path& path)
     const DWORD a = GetFileAttributesW(win::longPath(path).c_str());
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
 }
+
+/// Finds the folders inside the install that are links or junctions. Nothing is written or removed through one: an
+/// installer running as administrator would otherwise reach wherever a link someone left in the folder points.
+class Links {
+   public:
+    explicit Links(const fs::path& root) : m_root(root) {}
+
+    /// The first folder on the way to `relative` that is a link, or empty when there is none.
+    std::string_view on(std::string_view relative)
+    {
+        for (size_t slash = relative.find('/'); slash != std::string_view::npos; slash = relative.find('/', slash + 1)) {
+            const std::string_view dir = relative.substr(0, slash);
+            auto [it, fresh] = m_seen.try_emplace(std::string(dir), false);
+            if (fresh) {
+                const DWORD a = GetFileAttributesW(win::longPath(under(m_root, dir)).c_str());
+                it->second = a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT);
+            }
+            if (it->second)
+                return dir;
+        }
+        return {};
+    }
+
+   private:
+    fs::path m_root;
+    std::unordered_map<std::string, bool> m_seen;
+};
 
 /// Whether `path` is `dir` or inside it, as Windows compares names.
 bool inside(const fs::path& path, const fs::path& dir)
@@ -271,6 +299,24 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     if (auto recovered = recover(s); !recovered)
         return recovered;
 
+    // nothing goes in or comes out through a link inside the install
+    {
+        Links links(s.installDir);
+        const auto refuse = [](std::string_view dir) {
+            return failure(codes::diskWrite,
+                           "A folder inside Portal's folder points somewhere else, so nothing was changed. Remove it and try again.", false,
+                           "a link: " + std::string(dir));
+        };
+        for (const uint32_t i : plan.fetch) {
+            if (const auto dir = links.on(target.files[i].path); !dir.empty())
+                return refuse(dir);
+        }
+        for (const auto& path : plan.remove) {
+            if (const auto dir = links.on(path); !dir.empty())
+                return refuse(dir);
+        }
+    }
+
     // the install must still be the one the plan was made from
     const auto state = readInstallState(s.installDir);
     const std::string now = state ? state->manifest.version : exeVersion(s.installDir);
@@ -451,10 +497,18 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
     }
     size_t done = 0, locked = 0, failed = 0;
     std::string first;
+    Links links(s.installDir);
+    std::set<std::string> linked;
     for (const auto& path : files) {
         if (stop.stop_requested())
             return failure(codes::cancelled, "Stopped. Some of Portal's files are still there: remove it again to finish.", false);
         const fs::path live = under(s.installDir, path);
+        // what a link points to is not Portal's to remove: the link itself goes, below
+        if (const auto dir = links.on(path); !dir.empty()) {
+            linked.emplace(dir);
+            report(Phase::Applying, ++done, files.size(), 0, path);
+            continue;
+        }
         if (const DWORD e = win::deleteFile(live)) {
             ++(win::isLockError(e) ? locked : failed);
             if (first.empty())
@@ -463,6 +517,12 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
             win::pruneEmptyDirs(live.parent_path(), s.installDir);
         }
         report(Phase::Applying, ++done, files.size(), 0, path);
+    }
+    for (auto it = linked.rbegin(); it != linked.rend(); ++it) {
+        // removing a link or a junction removes only the link
+        const fs::path link = under(s.installDir, *it);
+        if (RemoveDirectoryW(win::longPath(link).c_str()) || DeleteFileW(win::longPath(link).c_str()))
+            win::pruneEmptyDirs(link.parent_path(), s.installDir);
     }
     if (locked || failed) {
         // portal-install.json stays, so removing again knows what is left

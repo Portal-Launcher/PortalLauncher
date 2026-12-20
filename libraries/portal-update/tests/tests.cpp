@@ -1078,6 +1078,49 @@ void uninstall()
     FAILS(Engine(w.root / "nowhere", w.options()).uninstall({}), codes::installMissing);
 }
 
+/// A junction, made the way a person without administrator rights can.
+bool junction(const fs::path& link, const fs::path& target)
+{
+    std::wstring command = L"cmd.exe /d /c mklink /J \"" + link.native() + L"\" \"" + target.native() + L"\" >nul";
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+        return false;
+    WaitForSingleObject(pi.hProcess, 30000);
+    DWORD code = 1;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return code == 0 && (GetFileAttributesW(link.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT);
+}
+
+void links()
+{
+    // a folder of the install that someone turned into a junction to somewhere else: nothing is written or removed there
+    World w("links");
+    w.add(make("2.2.0", "2026-11-01T00:00:00Z", { { "portallauncher.exe", "one" }, { "lib/x.dll", "x" }, { "lib/y.dll", "y" } }));
+    w.add(make("2.2.1", "2026-12-01T00:00:00Z", { { "portallauncher.exe", "two" }, { "lib/x.dll", "x, changed" } }));
+    w.update("2.2.0");
+    const fs::path elsewhere = w.root / "elsewhere";
+    fs::create_directories(elsewhere);
+    spit(elsewhere / "x.dll", "not Portal's");
+    spit(elsewhere / "y.dll", "not Portal's either");
+    fs::remove_all(w.install / "lib");
+    CHECK(junction(w.install / "lib", elsewhere));
+
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    FAILS(engine.apply(engine.stagingFor(plan), {}), codes::diskWrite);
+    CHECK(slurp(elsewhere / "x.dll") == "not Portal's" && slurp(elsewhere / "y.dll") == "not Portal's either");
+    CHECK(slurp(w.install / "portallauncher.exe") == "one");  // and nothing else changed either
+
+    OK(engine.uninstall({}));
+    CHECK(!fs::exists(w.install / "lib") && !fs::exists(w.install / "portallauncher.exe"));
+    CHECK(slurp(elsewhere / "x.dll") == "not Portal's" && slurp(elsewhere / "y.dll") == "not Portal's either");
+}
+
 void busyAndDiscard()
 {
     World w("busy");
@@ -1192,6 +1235,7 @@ constexpr Case kCases[] = {
     { "running", running },
     { "crash_recovery", crashRecovery },
     { "file_to_folder", fileToFolder },
+    { "links", links },
     { "legacy", legacy },
     { "zip_variants", zipVariants },
     { "releases_fallback", releasesFallback },
