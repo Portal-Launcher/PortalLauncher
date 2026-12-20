@@ -626,8 +626,11 @@ void InstanceLog::upload(bool agree)
     if (!m_upload) {
         m_upload = new LogUpload(this);
         connect(m_upload, &LogUpload::finished, this, [this](const QString& link, const QString& error) {
-            m_uploadLink = link;
-            m_uploadError = error;
+            // A link is for the log it was made from, not whatever is shown when it comes back.
+            if (m_item && m_item->instanceId() == m_uploadFor && m_selectedLog == m_uploadLog) {
+                m_uploadLink = link;
+                m_uploadError = error;
+            }
             emit uploadChanged();
             if (!link.isEmpty()) {
                 QGuiApplication::clipboard()->setText(link);
@@ -638,6 +641,8 @@ void InstanceLog::upload(bool agree)
         });
     }
     m_uploadError.clear();
+    m_uploadFor = m_item->instanceId();
+    m_uploadLog = m_selectedLog;
     m_upload->start(whole(), m_item->instanceId());
     emit uploadChanged();
 }

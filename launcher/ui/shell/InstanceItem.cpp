@@ -286,7 +286,9 @@ InstanceItem::InstanceItem(MinecraftInstance* instance, Library* library)
 {
     m_details = library->store()->details(m_id);
     m_ready = library->store()->hasDetails(m_id);
-    m_created = static_cast<double>(QFileInfo(instance->instanceRoot()).birthTime().toMSecsSinceEpoch());
+    // Some file systems keep no birth time; 0 then says it is not known, not that it is from 1970.
+    const QDateTime born = QFileInfo(instance->instanceRoot()).birthTime();
+    m_created = born.isValid() ? static_cast<double>(born.toMSecsSinceEpoch()) : 0;
     m_busy = instance->isRunning();
     m_shownName = instance->name();
     m_shownIcon = instance->iconKey();

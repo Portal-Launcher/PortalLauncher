@@ -1406,27 +1406,37 @@ void Friends::acceptInvite(QObject* object)
         invite->progress = std::max(invite->progress, fraction);
         emit invite->changed();
     });
-    connect(join, &PackJoin::finished, this, [this, invite, join](bool ok, const QString& error, const QString& instanceId) {
+    // A sign-out lets go of every invite, this one too, while the install carries on.
+    const QPointer<PackInvite> guard(invite);
+    connect(join, &PackJoin::finished, this, [this, guard, join](bool ok, const QString& error, const QString& instanceId) {
         join->deleteLater();
-        invite->instanceId = instanceId;
-        if (ok) {
-            invite->state = QStringLiteral("installed");
-            invite->progress = 1;
-            invite->stage.clear();
-        } else {
-            invite->state = QStringLiteral("failed");
-            invite->error = error;
+        if (!guard) {
+            if (!instanceId.isEmpty())
+                emit packInstalled(instanceId);
+            rebuildPeople();
+            return;
         }
-        emit invite->changed();
+        guard->instanceId = instanceId;
+        if (ok) {
+            guard->state = QStringLiteral("installed");
+            guard->progress = 1;
+            guard->stage.clear();
+        } else {
+            guard->state = QStringLiteral("failed");
+            guard->error = error;
+        }
+        emit guard->changed();
         if (!instanceId.isEmpty())
             emit packInstalled(instanceId);
         rebuildPeople();
-        if (ok && invite->joinAfter) {
-            invite->joinAfter = false;
-            const QString server = !invite->joinServer.isEmpty() ? invite->joinServer : (m_serverOf ? m_serverOf(instanceId) : QString());
+        if (!guard)
+            return;
+        if (ok && guard->joinAfter) {
+            guard->joinAfter = false;
+            const QString server = !guard->joinServer.isEmpty() ? guard->joinServer : (m_serverOf ? m_serverOf(instanceId) : QString());
             launchInstance(instanceId, server);
         } else if (!ok) {
-            toast(QStringLiteral("error"), tr("Could not install %1").arg(invite->pack), error);
+            toast(QStringLiteral("error"), tr("Could not install %1").arg(guard->pack), error);
         }
     });
     join->start();

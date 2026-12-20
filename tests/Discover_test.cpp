@@ -400,6 +400,16 @@ class DiscoverTest : public QObject {
         QVERIFY(!html.contains("width=300"));
     }
 
+    void descriptionLinksKeepEveryQueryPart()
+    {
+        const QString fromMarkdown = descriptionHtml("[x](https://a.b/?a=1&b=2)", true);
+        QVERIFY(fromMarkdown.contains("href=\"https://a.b/?a=1&amp;b=2\""));
+        QVERIFY(!fromMarkdown.contains("&amp;amp;"));
+        const QString fromHtml = descriptionHtml("<p><a href=\"https://a.b/?a=1&amp;b=2\">x</a></p>", false);
+        QVERIFY(fromHtml.contains("href=\"https://a.b/?a=1&amp;b=2\""));
+        QVERIFY(!fromHtml.contains("&amp;amp;"));
+    }
+
     void modrinthVersionKeepsWhatTheInstallNeeds()
     {
         const QByteArray body = "{\"id\":\"ver1\",\"project_id\":\"AANobbMI\",\"name\":\"Sodium 0.6.5\",\"version_number\":\"0.6.5+mc1.21.1\",\"version_type\":\"release\","

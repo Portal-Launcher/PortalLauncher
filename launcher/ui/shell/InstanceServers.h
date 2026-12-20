@@ -114,6 +114,7 @@ class InstanceServers : public QObject {
     bool save();
     void ping(ServerEntry* server);
     void finishPinging();
+    void stopPinging();
     void flushBatch();
     QList<ServerEntry*> entries() const;
 
@@ -125,6 +126,8 @@ class InstanceServers : public QObject {
     bool m_active = false;
     bool m_asked = false;
     int m_outstanding = 0;
+    // Pings answer only for the round they were asked in.
+    int m_round = 0;
     int m_serial = 0;
     qint64 m_savedAt = 0;
     ConcurrentTask::Ptr m_query;

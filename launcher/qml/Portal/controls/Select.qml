@@ -19,6 +19,11 @@ T.ComboBox {
     // Optional. searchable puts a filter field on top of the list, for long
     // lists such as languages. popupWidth lets the list be wider than the control.
     property bool searchable: false
+    // A list that turns searchable after it is built (its rows came in later) stays filtered:
+    // the view keeps the delegate it was given, and the plain list can't use that one.
+    property bool wasSearchable: false
+    readonly property bool filtering: searchable || wasSearchable
+    onSearchableChanged: if (searchable) wasSearchable = true
     property string searchPlaceholder: qsTr("Search")
     property real popupWidth: 0
     property string filterText: ""
@@ -28,7 +33,7 @@ T.ComboBox {
     property bool listing: false
     readonly property var filtered: {
         const out = []
-        if (!searchable || !listing)
+        if (!filtering || !listing)
             return out
         const needle = filterText.trim().toLowerCase()
         const n = count
@@ -207,17 +212,19 @@ T.ComboBox {
         width: Math.max(control.width, 160, control.popupWidth)
         implicitHeight: Math.min(contentItem.implicitHeight + 10, 320)
         padding: 5
-        focus: control.searchable
+        focus: control.filtering
         transformOrigin: T.Popup.Top
         onAboutToShow: {
-            if (!control.searchable)
+            if (!control.filtering)
                 return
+            if (contentItem.delegate !== control.filterOption)
+                contentItem.delegate = control.filterOption
             control.listing = true
             control.filterText = ""
             control.filterCursor = Math.max(0, control.filtered.indexOf(control.currentIndex))
         }
         onOpened: {
-            if (!control.searchable || !contentItem.headerItem)
+            if (!control.filtering || !contentItem.headerItem)
                 return
             contentItem.headerItem.field.clear()
             contentItem.headerItem.field.forceActiveFocus()
@@ -232,17 +239,20 @@ T.ComboBox {
         contentItem: ListView {
             clip: true
             implicitHeight: contentHeight
-            model: control.searchable ? control.filtered : control.delegateModel
+            model: control.filtering ? control.filtered : control.delegateModel
 
             // Assigning a delegate here, even null, makes the view drop the control's own
-            // delegate model and the control loses its text. So only the filtered list gets one.
+            // delegate model and the control loses its text. So only the filtered list gets one,
+            // here or when it opens if it became searchable later.
             Component.onCompleted: {
-                if (control.searchable)
+                if (control.searchable) {
+                    control.wasSearchable = true
                     delegate = control.filterOption
+                }
             }
-            header: control.searchable ? control.filterHeader : null
-            headerPositioning: control.searchable ? ListView.OverlayHeader : ListView.InlineHeader
-            currentIndex: control.searchable ? control.filterCursor : control.highlightedIndex
+            header: control.filtering ? control.filterHeader : null
+            headerPositioning: control.filtering ? ListView.OverlayHeader : ListView.InlineHeader
+            currentIndex: control.filtering ? control.filterCursor : control.highlightedIndex
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {}
         }

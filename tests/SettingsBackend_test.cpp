@@ -131,6 +131,11 @@ class SettingsBackendTest : public QObject {
         QVERIFY(isStale(neverPlayedOld, now, 6));
         QVERIFY(!isStale(neverPlayedNew, now, 6));
         QCOMPARE(staleBytes({ justInside, justOutside, neverPlayedOld, neverPlayedNew }, now, 6), qint64(600));
+        // A file system that keeps no birth time: never started and no known time it was added.
+        InstanceUse unknown{ "e", 1600, 0, 0 };
+        QVERIFY(!isStale(unknown, now, 6));
+        QCOMPARE(idleDays(unknown, now), 0);
+        QCOMPARE(staleBytes({ justOutside, unknown }, now, 6), qint64(200));
     }
 
     void biggestFirstKeepsTheOrderOfEqualSizes()

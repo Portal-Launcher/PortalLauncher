@@ -161,6 +161,41 @@ class ShellCoversTest : public QObject {
                 QVERIFY(picks.at(i) != picks.at(i - 1));
         }
     }
+
+    void coverCopy_eachPictureGetsItsOwnName()
+    {
+        const QByteArray first("first picture");
+        const QByteArray second("second picture");
+        const QString a = Portal::coverCopyName(QStringLiteral("My Pack"), QStringLiteral("PNG"), first);
+        // The same picture finds the same file, so choosing it again copies nothing new.
+        QCOMPARE(Portal::coverCopyName(QStringLiteral("My Pack"), QStringLiteral("png"), first), a);
+        // A different picture with the same extension does not take the place of the first.
+        QVERIFY(Portal::coverCopyName(QStringLiteral("My Pack"), QStringLiteral("png"), second) != a);
+        QVERIFY(Portal::coverCopyName(QStringLiteral("Other"), QStringLiteral("png"), first) != a);
+        QVERIFY(a.startsWith(QStringLiteral("My Pack-")));
+        QVERIFY(a.endsWith(QStringLiteral(".png")));
+    }
+
+    void coverCopy_ownerIsReadBack()
+    {
+        const QString name = Portal::coverCopyName(QStringLiteral("pack-1.21"), QStringLiteral("jpg"), QByteArray("bytes"));
+        QCOMPARE(Portal::coverCopyOwner(name), QStringLiteral("pack-1.21"));
+        // Copies named the older way, and anything else in the folder, belong to no one.
+        QCOMPARE(Portal::coverCopyOwner(QStringLiteral("pack-1.21.png")), QString());
+        QCOMPARE(Portal::coverCopyOwner(QStringLiteral("pack-ABCDEF012345.png")), QString());
+        QCOMPARE(Portal::coverCopyOwner(QStringLiteral("-abcdef012345.png")), QString());
+    }
+
+    void iconCopy_sameFileNameDifferentPicture()
+    {
+        const QString packA = Portal::iconCopyKey(QStringLiteral("icon"), QByteArray("pack A's icon"));
+        const QString packB = Portal::iconCopyKey(QStringLiteral("icon"), QByteArray("pack B's icon"));
+        // Two pictures both called icon.png are kept apart.
+        QVERIFY(packA != packB);
+        // The same picture chosen again finds the icon already kept.
+        QCOMPARE(Portal::iconCopyKey(QStringLiteral("icon"), QByteArray("pack A's icon")), packA);
+        QVERIFY(packA.startsWith(QStringLiteral("icon-")));
+    }
 };
 
 QTEST_GUILESS_MAIN(ShellCoversTest)

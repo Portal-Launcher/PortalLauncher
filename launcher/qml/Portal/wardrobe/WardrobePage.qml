@@ -358,7 +358,9 @@ Item {
         if (!editor.skin)
             return false
         if (!Wardrobe.saveEdited(editor.skin.skinId, editor.document)) {
-            App.toast("error", qsTr("%1 was not saved").arg(editor.skin.name), editor.document.error)
+            // Without the document's own error the backend has already said what went wrong.
+            if (editor.document.error)
+                App.toast("error", qsTr("%1 was not saved").arg(editor.skin.name), editor.document.error)
             return false
         }
         editor.skin = Wardrobe.skinById(editor.skin.skinId)

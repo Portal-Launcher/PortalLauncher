@@ -62,6 +62,8 @@ class Store : public QObject {
 
     QString cover(const QString& id) const { return m_covers.value(id); }
     void setCover(const QString& id, const QString& pathOrKey);
+    // Every chosen cover, whichever instance it is for.
+    QList<QString> covers() const { return m_covers.values(); }
 
     GroupStyle groupStyle(const QString& group) const { return m_groups.value(group); }
     void setGroupStyle(const QString& group, const GroupStyle& style);

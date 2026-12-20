@@ -124,14 +124,13 @@ Item {
         offerUndo(qsTr("Went back to %1").arg(InstanceWords.workingSetName(snapshot.when)), () => content.undo(changeId))
     }
 
-    // After a crash that began with an update: puts that one mod back.
+    // After a crash that began with an update: puts that one mod back. Going back takes the update
+    // out of History and says itself how it went, so there is nothing here to undo.
     function undoModUpdate(mod) {
         const content = info.content
         if (!mod || !content.rollback(mod))
             return
-        const changeId = content.history[0].changeId
         info.health.dismissCrash()
-        offerUndo(qsTr("%1 is back on %2").arg(mod.name).arg(mod.version), () => content.undo(changeId))
     }
 
     // Loads a tab nobody has opened yet, so it is ready by the time someone does.

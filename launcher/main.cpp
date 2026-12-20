@@ -43,6 +43,9 @@
 #include "Application.h"
 #include "StartupGuard.h"
 #include "diag/CrashGuard.h"
+#ifdef PORTAL_SIGN_IN
+#include <openssl/crypto.h>
+#endif
 
 #if defined Q_OS_WIN32
 #include "console/WindowsConsole.h"
@@ -54,6 +57,10 @@ int main(int argc, char* argv[])
     CrashGuard::install();
     // Then the start-up guard, which hands every crash on to the report above: Portal says so when it cannot open, and offers safe mode.
     StartupGuard::begin(argc, argv);
+#ifdef PORTAL_SIGN_IN
+    // Portal's own OpenSSL never reads a config file or loads modules other programs point it to (OPENSSL_CONF and the like).
+    OPENSSL_init_crypto(OPENSSL_INIT_NO_LOAD_CONFIG, nullptr);
+#endif
 #if QT_VERSION == QT_VERSION_CHECK(6, 10, 2)
     // Incremental GC in this runtime can lose property storage while pages
     // are created asynchronously. Complete passes keep those objects alive.

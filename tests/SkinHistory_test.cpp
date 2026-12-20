@@ -5,9 +5,11 @@
 #include <QFile>
 #include <QImage>
 #include <QSaveFile>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 
+#include "ui/shell/WardrobeHistory.h"
 #include "wardrobe/SkinHistory.h"
 
 using Wardrobe::SkinHistory;
@@ -275,6 +277,34 @@ class SkinHistoryTest : public QObject {
         QCOMPARE(Wardrobe::textureHashOf("https://example.com/texture/1a2b3c"), QString());
         QCOMPARE(Wardrobe::textureHashOf("https://textures.minecraft.net/texture/../x"), QString("x"));
         QCOMPARE(Wardrobe::textureHashOf(""), QString());
+    }
+
+    void undoStaysWithTheAccountItCameFrom()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        const QString first = QStringLiteral("aaaa1111");
+        const QString second = QStringLiteral("bbbb2222");
+        {
+            Portal::WardrobeHistory history(root.path());
+            history.setAccount(QStringLiteral("ready"), first, QStringLiteral("First"));
+            QTRY_COMPARE(history.state(), QStringLiteral("ready"));
+            history.sawWorn(png(shade(3)), QString(), false, QString(), QStringLiteral("account"));
+            QCOMPARE(history.count(), 1);
+
+            QSignalSpy removed(&history, &Portal::WardrobeHistory::removed);
+            history.remove(history.keyAt(0));
+            QCOMPARE(history.count(), 0);
+            QCOMPARE(removed.count(), 1);
+            const int token = removed.first().first().toInt();
+
+            // Another account comes in before the undo is pressed: the entry does not go into its record.
+            history.setAccount(QStringLiteral("ready"), second, QStringLiteral("Second"));
+            QTRY_COMPARE(history.state(), QStringLiteral("ready"));
+            history.undo(token);
+            QCOMPARE(history.count(), 0);
+        }
+        QVERIFY(QDir(root.filePath(second + "/textures")).entryList({ QStringLiteral("*.png") }, QDir::Files).isEmpty());
     }
 };
 

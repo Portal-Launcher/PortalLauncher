@@ -10,6 +10,7 @@
 #include "ui/shell/InstanceHealth.h"
 #include "ui/shell/InstanceLog.h"
 #include "ui/shell/InstanceScreenshots.h"
+#include "ui/shell/InstanceServers.h"
 #include "ui/shell/InstanceSettings.h"
 #include "ui/shell/InstanceWorlds.h"
 
@@ -20,6 +21,7 @@ using Portal::InstanceLog;
 using Portal::InstanceScreenshots;
 using Portal::InstanceSettings;
 using Portal::InstanceWorlds;
+using Portal::ServerEntry;
 
 namespace {
 
@@ -324,6 +326,22 @@ class InstanceBackendTest : public QObject {
         QCOMPARE(InstanceWorlds::reasonOf(manual), QStringLiteral("manual"));
         QCOMPARE(InstanceWorlds::reasonOf(InstanceWorlds::tagged(QStringLiteral("x.zip"), QStringLiteral("deleted"))), QStringLiteral("deleted"));
         QCOMPARE(InstanceWorlds::reasonOf(InstanceWorlds::tagged(QStringLiteral("x.zip"), QStringLiteral("restore"))), QStringLiteral("restore"));
+    }
+
+    void aServerIconThatChangesGetsANewPicture()
+    {
+        ServerEntry entry(QStringLiteral("s1"), nullptr);
+        ServerEntry::Stored stored;
+        stored.name = QStringLiteral("Homestead");
+        stored.address = QStringLiteral("play.example.net");
+        stored.icon = QByteArray("first icon").toBase64().toStdString();
+        entry.setStored(stored);
+        const QUrl first = entry.icon();
+        entry.setStored(stored);
+        QCOMPARE(entry.icon(), first);
+        stored.icon = QByteArray("second icon").toBase64().toStdString();
+        entry.setStored(stored);
+        QVERIFY(entry.icon() != first);
     }
 };
 

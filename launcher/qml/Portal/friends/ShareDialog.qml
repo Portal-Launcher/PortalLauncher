@@ -50,7 +50,11 @@ Dialog {
 
     function begin() {
         Sharing.start(instance)
-        view = "upload"
+        // There is one upload at a time; another instance's stays its own.
+        if (job.instanceId === instance.instanceId && (job.active || job.phase === "failed"))
+            view = "upload"
+        else if (job.active)
+            App.toast("info", qsTr("Another instance is still uploading"), qsTr("Share this one when that upload is done."))
     }
 
     width: Math.min(760, parent.width - 48)

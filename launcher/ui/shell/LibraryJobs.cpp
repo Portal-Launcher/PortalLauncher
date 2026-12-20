@@ -283,6 +283,7 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
     const QString root = instance->instanceRoot();
     const std::optional<QHash<QString, QByteArray>> made = InstanceExportFiles::statsFiles(instance, spec.value(QStringLiteral("playtime"), true).toBool());
     if (!made) {
+        finish();
         emit exportFailed(name, tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(name));
         return;
     }

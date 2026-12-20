@@ -41,4 +41,9 @@ void setReason(const QByteArray& reason);
 // handler sees, so the report is written here, before it does.
 void reportFatal(const QByteArray& reason);
 
+// Called once a report is written for a way out that no exception filter sees (an exception nobody caught, a pure
+// virtual call, a bad argument to the C runtime, a fatal message), just before Portal ends: the start-up guard
+// uses it to start Portal again and offer safe mode when that happened while it was opening.
+void setLastWord(void (*lastWord)(unsigned long code));
+
 }  // namespace CrashGuard

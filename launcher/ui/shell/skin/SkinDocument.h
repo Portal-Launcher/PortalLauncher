@@ -89,6 +89,8 @@ class SkinDocument : public QObject {
     Q_INVOKABLE void rewindStroke();
     // Writes the picture somewhere else and leaves the document as it is.
     Q_INVOKABLE bool saveCopy(const QUrl& file);
+    // Takes the picture as it is now as the saved one, once a copy of it is in place.
+    void markSaved();
     Q_INVOKABLE QColor pixel(int x, int y) const;
     Q_INVOKABLE void clearLayer(bool overlay);
     // Moves the arm pixels between the 4 wide and 3 wide layouts and switches the arm style.

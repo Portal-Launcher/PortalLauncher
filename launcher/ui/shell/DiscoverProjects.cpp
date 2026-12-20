@@ -1029,7 +1029,13 @@ void Discover::ensureContent(const QString& instanceId, bool force)
         return;
     Content& content = contentFor(instanceId);
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (content.scanning || (!force && content.ready && now - content.scannedAt < kRescanAfter))
+    if (content.scanning) {
+        // The running reading may have listed the folders before a new file landed.
+        if (force)
+            content.again = true;
+        return;
+    }
+    if (!force && content.ready && now - content.scannedAt < kRescanAfter)
         return;
     content.scanning = true;
     const QList<Discovery::Folder> folders = foldersFor(item);
@@ -1066,6 +1072,10 @@ void Discover::ensureContent(const QString& instanceId, bool force)
         if (hashToo) {
             content.asked = true;
             lookupUnknown(instanceId, scan.unknown);
+        }
+        if (content.again) {
+            content.again = false;
+            ensureContent(instanceId, true);
         }
     });
     watcher->setFuture(QtConcurrent::run([folders, hashToo, memo] {
