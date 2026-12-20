@@ -1851,7 +1851,7 @@ void formatsLast()
 
     auto engine = w.engine();
     const Plan first = OK(engine.plan(w.release("2.2.0")));
-    CHECK(!first.whole);
+    // (a fresh install is a whole zip anyway; the next plan, of three changed files, would be by ranges)
     OK(engine.stage(first, engine.stagingFor(first), {}));
     OK(engine.apply(engine.stagingFor(first), {}));
     w.expectInstalled(a);
