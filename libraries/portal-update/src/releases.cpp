@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 
 namespace portal::update::detail {
 
@@ -94,7 +95,40 @@ std::string notesOf(std::string body)
 
 }  // namespace
 
-std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool prereleases)
+int compareVersions(std::string_view a, std::string_view b)
+{
+    // "2.10.0" after "2.9.1": each dotted part as a number; a pre-release ("2.2.0-rc1") before its release
+    const auto split = [](std::string_view v) {
+        const size_t cut = v.find_first_of("-+");
+        return std::pair{ v.substr(0, cut), cut == std::string_view::npos ? std::string_view() : v.substr(cut) };
+    };
+    auto [coreA, tagA] = split(a);
+    auto [coreB, tagB] = split(b);
+    while (!coreA.empty() || !coreB.empty()) {
+        const auto part = [](std::string_view& core) {
+            const size_t dot = core.find('.');
+            const std::string_view p = core.substr(0, dot);
+            core = dot == std::string_view::npos ? std::string_view() : core.substr(dot + 1);
+            return p;
+        };
+        const std::string_view pa = part(coreA), pb = part(coreB);
+        uint64_t na = 0, nb = 0;
+        const bool numA = !pa.empty() && std::from_chars(pa.data(), pa.data() + pa.size(), na).ptr == pa.data() + pa.size();
+        const bool numB = !pb.empty() && std::from_chars(pb.data(), pb.data() + pb.size(), nb).ptr == pb.data() + pb.size();
+        if (numA && numB) {
+            if (na != nb)
+                return na < nb ? -1 : 1;
+        } else if (const int c = pa.compare(pb); c != 0) {
+            return c < 0 ? -1 : 1;
+        }
+    }
+    if (tagA.empty() != tagB.empty())
+        return tagA.empty() ? 1 : -1;
+    const int c = tagA.compare(tagB);
+    return c < 0 ? -1 : c > 0 ? 1 : 0;
+}
+
+std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool prereleases, std::string_view downloads)
 {
     const auto doc = json::parse(text);
     if (!doc || !doc->isArray())
@@ -129,8 +163,11 @@ std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool
             else if (*name == zipName)
                 zip = &asset;
         }
+        const auto address = [&](const json::Value& asset, std::string_view name) {
+            return downloads.empty() ? std::string(*asset.str("browser_download_url")) : releaseFileUrl(downloads, r.version, name);
+        };
         if (zip) {
-            r.archiveUrl = std::string(*zip->str("browser_download_url"));
+            r.archiveUrl = address(*zip, zipName);
             r.archiveSize = zip->u64("size").value_or(0);
             if (!agree(bodySum(body, zipName), digestOf(*zip), r.archiveSha256))
                 continue;  // the two published sums disagree: nothing about this release can be trusted
@@ -140,7 +177,7 @@ std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool
             if (!agree(bodySum(body, kManifestAsset), digestOf(*manifest), sum))
                 continue;
             if (!sum.empty()) {
-                r.manifestUrl = std::string(*manifest->str("browser_download_url"));
+                r.manifestUrl = address(*manifest, kManifestAsset);
                 r.manifestSha256 = sum;
             }
         }
@@ -149,8 +186,41 @@ std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool
             continue;
         out.push_back(std::move(r));
     }
-    std::stable_sort(out.begin(), out.end(), [](const Release& a, const Release& b) { return a.published > b.published; });
+    // newest version first, by the versions themselves: a date in a list is only a tie-break
+    std::stable_sort(out.begin(), out.end(), [](const Release& a, const Release& b) {
+        const int c = compareVersions(a.version, b.version);
+        return c != 0 ? c > 0 : a.published > b.published;
+    });
     return out;
+}
+
+std::string releaseFileUrl(std::string_view downloads, std::string_view version, std::string_view name)
+{
+    std::string url(downloads);
+    url += version;
+    url += '/';
+    url += name;
+    return url;
+}
+
+bool plainFileName(std::string_view name)
+{
+    if (name.empty() || name.size() > 255 || name.front() == '.')
+        return false;
+    return std::all_of(name.begin(), name.end(), [](char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '_' || c == '+' || c == '-';
+    });
+}
+
+bool downloadable(const Release& r, std::string_view downloads)
+{
+    if (downloads.empty())
+        return true;
+    if (!validVersion(r.version) || r.version.find("..") != std::string::npos)
+        return false;
+    return (r.manifestUrl.empty() || r.manifestUrl == releaseFileUrl(downloads, r.version, kManifestAsset)) &&
+           (r.archiveUrl.empty() ||
+            r.archiveUrl == releaseFileUrl(downloads, r.version, "PortalLauncher-Windows-MSVC-" + r.version + ".zip"));
 }
 
 std::optional<Release> parseLatestFile(std::string_view text, std::string_view latestUrl)
@@ -202,7 +272,7 @@ std::expected<std::vector<Release>, Error> fetchReleases(Http& http, const Optio
             note(source, reply->rateLimited ? "rate limited" : "status " + std::to_string(reply->status));
             return std::nullopt;
         }
-        auto list = parseReleaseList(reply->body, prereleases);
+        auto list = parseReleaseList(reply->body, prereleases, options.downloadsUrl);
         if (!list)
             note(source, "unreadable");
         return list;

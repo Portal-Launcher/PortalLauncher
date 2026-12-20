@@ -122,6 +122,7 @@ class Stager {
     std::vector<size_t> m_todo;  ///< pieces to fetch
     std::atomic<size_t> m_next{ 0 };
     std::atomic<bool> m_refused{ false };
+    std::atomic<bool> m_damaged{ false };  ///< a file did not check out: what chunks says landed is not all good
     std::atomic<uint64_t> m_landed{ 0 };
     uint64_t m_total = 0, m_before = 0;
 
@@ -154,6 +155,8 @@ void Stager::fail(Error error)
 
 std::expected<bool, Error> Stager::openStaging()
 {
+    unlinkFolder(m_s.workDir());
+    unlinkFolder(m_staging);
     if (const DWORD e = win::makeDirs(m_staging))
         return diskFailure(e, {}, "make the folder for");
     if (const DWORD e = m_lock.acquire(m_staging / "lock"); e == ERROR_SHARING_VIOLATION)
@@ -168,8 +171,20 @@ std::expected<bool, Error> Stager::openStaging()
                       before->plan.target.archiveSha256 == m_plan.target.archiveSha256 &&
                       before->plan.target.archiveSize == m_plan.target.archiveSize &&
                       before->plan.target.files.size() == m_plan.target.files.size();
-    if (same && before->complete && json::write(planJson(before->plan)) == m_planText)
-        return true;  // already done
+    unlinkFolder(m_staging / "files");
+    if (same && before->complete && json::write(planJson(before->plan)) == m_planText) {
+        // already done, unless a file went missing since (a virus scanner took it): then just those are fetched again
+        const Manifest& target = before->resolved ? *before->resolved : before->plan.target;
+        std::vector<std::string> gone;
+        for (const uint32_t i : before->plan.fetch) {
+            uint64_t size = 0, time = 0;
+            if (!win::stat(stagedFile(m_staging, target.files[i].path), size, time) || size != target.files[i].size)
+                gone.push_back(target.files[i].path);
+        }
+        if (gone.empty())
+            return true;
+        reopenStaging(m_staging, *before, gone);
+    }
     if (!same)
         clearStaging(m_staging);
     if (const DWORD e = writeStageFile(m_staging, planJson(m_plan), false, nullptr))
@@ -251,8 +266,6 @@ void Stager::loadJournals(bool fresh)
             p.end = b;
             p.done = landed.covers(a, b);
             p.from = p.done ? b : std::min(b, landed.reach(a));
-            m_total += b - a;
-            m_before += p.from - a;
             m_pieces.push_back(std::move(p));
             a = b;
         }
@@ -279,8 +292,15 @@ void Stager::loadJournals(bool fresh)
                 ++m_jobs[j].pending;
         }
     }
+    // A piece no file still to check needs is not fetched: after a damaged or missing file, only its own pieces
+    // come again. A release without a manifest needs the whole zip, to check it.
     for (size_t k = 0; k < m_pieces.size(); ++k) {
-        if (!m_pieces[k].done)
+        Piece& p = m_pieces[k];
+        if (!m_plan.target.legacy && p.jobs.empty())
+            continue;
+        m_total += p.end - p.start;
+        m_before += p.from - p.start;
+        if (!p.done)
             m_todo.push_back(k);
     }
     m_piecesLeft = m_todo.size();
@@ -336,6 +356,25 @@ bool Stager::fetch(uint64_t start, uint64_t end, uint64_t* reached)
         uint64_t generation = 0;
         {
             std::lock_guard guard(m_urlMutex);
+            if (m_url.empty()) {
+                // every piece had landed before, so nothing has asked for the address yet: a file checked again does
+                const auto probe = m_s.http->probe(m_plan.archiveUrl, m_stop.get_token());
+                if (!probe) {
+                    fail(probe.error());
+                    return false;
+                }
+                if (probe->total && probe->total != m_plan.target.archiveSize) {
+                    fail(Error{ std::string(codes::archiveChanged), "This version's download changed on the server. Try again later.", true,
+                                "size" });
+                    return false;
+                }
+                if (!probe->ranges) {
+                    m_refused = true;
+                    return false;
+                }
+                m_url = probe->url;
+                ++m_urlGeneration;
+            }
             url = m_url;
             generation = m_urlGeneration;
         }
@@ -465,14 +504,12 @@ void Stager::downloader()
 void Stager::wholeStream()
 {
     // A server that sends whole files only: one pass over the zip from its first byte, marking each piece as the
-    // stream passes its end. Pieces that are not wanted are written and ignored.
+    // stream passes its end. Bytes no piece to fetch holds are written and ignored.
     if (m_s.options.background)
         win::backgroundThread(true);
     uint64_t at = 0;
     size_t k = 0;
-    std::vector<size_t> order(m_pieces.size());
-    for (size_t i = 0; i < order.size(); ++i)
-        order[i] = i;
+    const std::vector<size_t> order = m_todo;  // in the zip's order, as the spans are
     const auto got = m_s.http->whole(
         m_plan.archiveUrl,
         [&](const uint8_t* data, size_t size) {
@@ -508,10 +545,14 @@ std::expected<Digest, Error> Stager::extract(const FileEntry& f, uint32_t* crcOu
 {
     const fs::path out = stagedFile(m_staging, f.path);
     fs::path temporary = out;
-    temporary += L".part";
+    temporary += win::kTempSuffix;
+    if (!win::linkOnWay(m_staging, out).empty())
+        return failure(codes::diskWrite, "A folder inside Portal's folder points somewhere else. Remove it and try again.", false,
+                       "a link in staging: " + f.path);
     if (const DWORD e = win::makeDirs(out.parent_path()))
         return diskFailure(e, f.path, "write");
-    win::Handle file(CreateFileW(win::longPath(temporary).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+    DeleteFileW(win::longPath(temporary).c_str());  // one a crash left, or a link: gone, never written through
+    win::Handle file(CreateFileW(win::longPath(temporary).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                                  FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr));
     if (!file)
         return diskFailure(GetLastError(), f.path, "write");
@@ -541,7 +582,8 @@ std::expected<Digest, Error> Stager::extract(const FileEntry& f, uint32_t* crcOu
         if (!view)
             return diskFailure(GetLastError(), "archive.part", "read");
         const auto* in = static_cast<const uint8_t*>(view) + (f.data - base);
-        WIN32_MEMORY_RANGE_ENTRY range{ const_cast<uint8_t*>(in), static_cast<size_t>(f.csize) };
+        // a hint, so a few MiB ahead are enough: the whole of a 200 MB file would only crowd out the other extractors
+        WIN32_MEMORY_RANGE_ENTRY range{ const_cast<uint8_t*>(in), static_cast<size_t>(std::min<uint64_t>(f.csize, uint64_t(16) << 20)) };
         PrefetchVirtualMemory(GetCurrentProcess(), 1, &range, 0);
         std::optional<Error> error;
         if (f.method == 0) {
@@ -616,6 +658,7 @@ std::expected<Digest, Error> Stager::extract(const FileEntry& f, uint32_t* crcOu
         }
     }
     const Digest digest = sha.finish();
+    // not flushed here, one file at a time: apply's last check flushes them all at once, before "committed"
     file.reset();
     const bool right = written == f.size && (crcOut ? true : digest == f.sha) && (!crcOut || crc == f.crc);
     if (!right) {
@@ -657,6 +700,7 @@ void Stager::extractor()
         auto got = extract(f, nullptr);
         if (!got && got.error().code == codes::corrupt && !m_jobs[j].retried) {
             // damaged on the way: fetch that one file's bytes once more, then check again
+            m_damaged = true;
             m_jobs[j].retried = true;
             if (!fetch(f.data, f.data + f.csize)) {
                 // a server that sends whole files only cannot send these bytes again: the damage stands
@@ -768,8 +812,8 @@ std::expected<void, Error> Stager::download()
         std::lock_guard guard(m_mutex);
         m_closing = true;
     }
-    // A failure or the caller stops everything. So does success while a piece that only bridges a gap is still
-    // coming; but not for a release without a manifest, whose files are unpacked next under this same token.
+    // A failure or the caller stops everything, and so does success; but not for a release without a manifest,
+    // whose files are unpacked next under this same token.
     if (m_error || m_callerStop.stop_requested() || !legacy)
         m_stop.request_stop();
     m_wake.notify_all();
@@ -777,8 +821,8 @@ std::expected<void, Error> Stager::download()
     extractors.clear();
     if (m_callerStop.stop_requested())
         return failure(codes::cancelled, "Stopped. What was downloaded is kept for next time.");
-    if (m_error && m_error->code == codes::corrupt) {
-        // the damaged bytes must not count as landed next time; the files already checked still do
+    if (m_error && (m_error->code == codes::corrupt || m_damaged)) {
+        // the damaged bytes must not count as landed next time, however this run ended; checked files still count
         m_chunks.reset();
         win::deleteFile(m_staging / "chunks");
     }
@@ -919,8 +963,19 @@ std::expected<void, Error> Stager::run()
         return finish();
     if (auto space = checkSpace(); !space)
         return space;
-    if (!anything)
-        return failure(codes::internal, "There is nothing to download for files that need it.", false, "no spans");
+    if (!anything) {
+        // only empty files are wanted (zip stores them with no bytes at all): nothing to fetch, just to write
+        for (const auto& job : m_jobs) {
+            if (stopping())
+                return failure(codes::cancelled, "Stopped. What was downloaded is kept for next time.");
+            const FileEntry& f = m_plan.target.files[job.file];
+            if (f.csize != 0 || m_plan.target.legacy)
+                return failure(codes::internal, "There is nothing to download for files that need it.", false, "no spans");
+            if (auto got = extract(f, nullptr); !got)
+                return std::unexpected(got.error());
+        }
+        return finish();
+    }
     m_report(Phase::Downloading, m_before, m_total, 0, {}, true);
     if (auto got = download(); !got)
         return got;
@@ -937,7 +992,7 @@ std::expected<void, Error> stagePlan(EngineState& s, const Plan& plan, const fs:
 {
     if (!plan.data)
         return failure(codes::stagingBad, "There is no plan to download.", false, "empty plan");
-    if (win::narrow(s.installDir.native()) != plan.data->installDir)
+    if (!sameFolder(fs::path(win::widen(plan.data->installDir)), s.installDir))
         return failure(codes::stagingBad, "That plan is for another install.", false, "install folder");
     Stager stager(s, *plan.data, staging, report, stop);
     return stager.run();

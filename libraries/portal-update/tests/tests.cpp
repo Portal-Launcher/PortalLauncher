@@ -7,15 +7,22 @@
 
 #include "engine.h"
 #include "internal.h"
+#include "json.h"
+#include "releases.h"
 #include "win.h"
 
 #include <portal/update.h>
 
 #include <windows.h>
 
+#include <sddl.h>
+#include <shellapi.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <functional>
 #include <iterator>
@@ -75,6 +82,8 @@ void okOr(std::expected<void, Error>&& r, const char* what, int line)
 
 #define OK(expr) okOr((expr), #expr, __LINE__)
 
+std::wstring env(const wchar_t* name);
+
 template <class T>
 void failsWith(std::expected<T, Error>&& r, std::string_view code, const char* what, int line)
 {
@@ -84,6 +93,12 @@ void failsWith(std::expected<T, Error>&& r, std::string_view code, const char* w
         fail(std::string(what) + " failed with " + describe(r.error()) + ", not " + std::string(code), line);
     if (r.error().message.empty())
         fail(std::string(what) + " failed with no words for people", line);
+    // what goes to a log never holds a full path, an address (a signed one carries a token) or the user's name
+    const std::string& detail = r.error().detail;
+    const std::string user = portal::update::win::narrow(env(L"USERNAME"));
+    if (detail.find(":\\") != std::string::npos || detail.find("://") != std::string::npos ||
+        (user.size() >= 3 && detail.find(user) != std::string::npos))
+        fail(std::string(what) + " has a path, an address or a user name in its detail: " + detail, line);
 }
 
 #define FAILS(expr, code) failsWith((expr), (code), #expr, __LINE__)
@@ -142,6 +157,7 @@ std::vector<FakeFile> filesOf220()
           "code/\xC3\x9F.qml",
           fakeBytes(5000, 8) });  // qml/Ünïcode/ß.qml
     f.push_back({ "empty.txt", "" });
+    f.push_back({ "empty-stored.txt", "", true });  // as Info-ZIP writes an empty file: stored, no bytes at all
     for (int i = 0; i < 60; ++i)
         f.push_back({ "translations/portal_" + std::to_string(i) + ".qm", fakeBytes(2000 + size_t(i) * 300, 100 + i) });
     return f;
@@ -237,6 +253,7 @@ class World {
         o.releasesUrl = server.url("/api/releases");
         o.mirrorUrl = server.url("/mirror/releases.json");
         o.latestUrl = server.url("/latest/download/portal-latest.txt");
+        o.downloadsUrl = server.url("/download/");
         o.allowLoopbackHttp = true;
         o.waitForExit = std::chrono::milliseconds(3000);
         return o;
@@ -1149,7 +1166,7 @@ void busyAndDiscard()
         // removing Portal leaves that folder to it
         Engine remover(w.install, w.options());
         OK(remover.uninstall({}));
-        CHECK(fs::exists(engine.stagingFor(plan)));
+        CHECK(fs::exists(engine.stagingFor(plan) / "stage.json"));  // what it downloaded is all still there
     }
     w.update("2.2.0");
     OK(engine.stage(plan, engine.stagingFor(plan), {}));
@@ -1160,52 +1177,783 @@ void busyAndDiscard()
     FAILS(engine.apply(w.root, {}), codes::stagingBad);
     // a plan for another install folder is refused
     Engine elsewhere(w.root / "elsewhere", w.options());
-    FAILS(elsewhere.stage(plan, w.root / "elsewhere-staging", {}), codes::stagingBad);
+    FAILS(elsewhere.stage(plan, elsewhere.stagingFor(plan), {}), codes::stagingBad);
+    // and staging anywhere but the install's own folder, where a crash could not be undone
+    FAILS(engine.stage(plan, w.root / "elsewhere-staging", {}), codes::stagingBad);
+    FAILS(engine.stage(plan, w.install / ".portal-update" / "lock" / "2.2.1", {}), codes::stagingBad);
+    FAILS(engine.discard(w.root), codes::stagingBad);
+    FAILS(engine.staged(w.install), codes::stagingBad);
+    // a release whose files are anywhere but Portal's own release pages is not installed
+    Release foreign = w.release("2.2.1");
+    foreign.manifestUrl = "http://127.0.0.1:1/download/2.2.1/portal-files.json";
+    FAILS(engine.plan(foreign), codes::untrusted);
+    Options strict = w.options();
+    strict.downloadsUrl = "https://github.com/Portal-Launcher/PortalLauncher/releases/download/";
+    // the addresses a list gives are never used: each is made from Portal's own downloads and the tag
+    const auto listed = OK(Engine(w.install, strict).releases(true));
+    CHECK(!listed.empty());
+    for (const auto& r : listed)
+        CHECK_MSG(r.manifestUrl == strict.downloadsUrl + r.version + "/portal-files.json", r.manifestUrl);
+}
+
+DWORD applyAndDie(const fs::path& install, const fs::path& staging, const wchar_t* where);
+
+void trust()
+{
+    // what a list can say about a release, and what it cannot
+    World w("trust");
+    w.add(v220());
+    w.add(v221());
+    auto engine = w.engine();
+    // one release's files under another's version
+    Release relabelled = w.release("2.2.1");
+    relabelled.version = "9.9.9";
+    FAILS(engine.plan(relabelled), codes::untrusted);
+    // under its own version they are not there
+    relabelled.manifestUrl = w.options().downloadsUrl + "9.9.9/portal-files.json";
+    relabelled.archiveUrl.clear();
+    FAILS(engine.plan(relabelled), codes::releaseNotFound);
+    // a way out of the downloads folder
+    Release dotted = w.release("2.2.1");
+    dotted.manifestUrl = w.options().downloadsUrl + "2.2.0/../2.2.1/portal-files.json";
+    FAILS(engine.plan(dotted), codes::untrusted);
+    dotted.manifestUrl = w.options().downloadsUrl + "2.2.1/%2e%2e/2.2.1/portal-files.json";
+    FAILS(engine.plan(dotted), codes::untrusted);
+    // a list whose addresses point at another release is read for its versions only
+    std::vector<const FakeRelease*> both;
+    for (const auto& r : w.releases)
+        both.push_back(r.get());
+    std::string list = releaseList(w.server, both);
+    for (size_t at = list.find("/download/2.2.0/"); at != std::string::npos; at = list.find("/download/2.2.0/", at))
+        list.replace(at, 16, "/download/2.2.1/");
+    const std::string downloads = "https://github.com/Portal-Launcher/PortalLauncher/releases/download/";
+    const auto parsed = detail::parseReleaseList(list, true, downloads);
+    CHECK(parsed && parsed->size() == 2);
+    for (const auto& r : *parsed) {
+        CHECK_MSG(r.manifestUrl == downloads + r.version + "/portal-files.json", r.manifestUrl);
+        CHECK(detail::downloadable(r, downloads));
+    }
+    // a list built to take a gigabyte to read is refused
+    std::string bomb = "[";
+    for (int i = 0; i < 600000; ++i)
+        bomb += "[],";
+    bomb += "[]]";
+    CHECK(!json::parse(bomb));
+}
+
+void emptyOnly()
+{
+    // a repair that needs nothing but an empty file, which a zip stores with no bytes: nothing to download
+    World w("empty_only");
+    const auto& a = w.add(v220());
+    w.update("2.2.0");
+    fs::remove(w.install / "empty-stored.txt");
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.0"), true));
+    CHECK(!plan.nothingToDo());
+    CHECK_MSG(plan.downloadBytes == 0, std::to_string(plan.downloadBytes));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(a);
+}
+
+void resumeLanded()
+{
+    // every piece written down as landed, but the bytes never reached the disk (a power cut): checked, found
+    // wrong, and fetched again
+    World w("resume_landed");
+    w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    const fs::path staging = engine.stagingFor(plan);
+    std::stop_source stopped;
+    stopped.request_stop();
+    FAILS(engine.stage(plan, staging, {}, stopped.get_token()), codes::cancelled);
+    CHECK(fs::exists(staging / "archive.part"));
+    const uint64_t size = fs::file_size(staging / "archive.part");
+    std::string record(16, '\0');
+    const uint64_t zero = 0;
+    std::memcpy(record.data(), &zero, 8);
+    std::memcpy(record.data() + 8, &size, 8);
+    spit(staging / "chunks", record);
+    OK(engine.stage(plan, staging, {}));
+    OK(engine.apply(staging, {}));
+    w.expectInstalled(b);
+}
+
+void interrupted()
+{
+    // an apply killed part way, then the staging folder is discarded or staged into again before any plan: the
+    // cut-off apply is undone first, by what the journal says each new file is
+    World w("interrupted");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    w.addOwnFiles();
+    for (const wchar_t* where : { L"1", L"6" }) {
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        const fs::path staging = engine.stagingFor(plan);
+        OK(engine.stage(plan, staging, {}));
+        CHECK(applyAndDie(w.install, staging, where) == 77);
+        CHECK(fs::exists(w.install / ".portal-update" / "apply.json"));
+        OK(w.engine().discard(staging));
+        CHECK(!fs::exists(staging));
+        w.expectInstalled(a);
+        w.expectOwnFiles();
+    }
+    {
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        const fs::path staging = engine.stagingFor(plan);
+        OK(engine.stage(plan, staging, {}));
+        CHECK(applyAndDie(w.install, staging, L"6") == 77);
+        // staged into again: the new files that went in come back out first
+        auto next = w.engine();
+        OK(next.stage(plan, staging, {}));
+        w.expectInstalled(a);
+        OK(next.apply(staging, {}));
+        w.expectInstalled(b);
+        w.expectOwnFiles();
+    }
+    {
+        // committed and killed before the clean-up: applying the same folder again finds it done
+        w.update("2.2.0");
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        const fs::path staging = engine.stagingFor(plan);
+        OK(engine.stage(plan, staging, {}));
+        CHECK(applyAndDie(w.install, staging, L"commit") == 77);
+        OK(w.engine().apply(staging, {}));
+        w.expectInstalled(b);
+        CHECK(!fs::exists(staging));
+    }
+}
+
+void oddPaths()
+{
+    // an install folder whose name is not ASCII and whose path is past MAX_PATH
+    World w("odd_paths");
+    w.install = w.root / fs::path(L"P\u00F6rt\u00E4l L\u00E4unch\u00E9r \u2713") / std::wstring(200, L'x');
+    CHECK(w.install.native().size() > 260);
+    w.add(v220());
+    w.add(v221());
+    w.update("2.2.0");
+    auto engine = w.engine();
+    CHECK(OK(engine.installed())->version == "2.2.0");
+    w.update("2.2.1");
+    CHECK(OK(engine.plan(w.release("2.2.1"), true)).nothingToDo());  // every file hashed: all of them right
+    OK(engine.uninstall({}));
+    CHECK(GetFileAttributesW(win::longPath(w.install).c_str()) == INVALID_FILE_ATTRIBUTES);
+}
+
+void elevatedGuard()
+{
+    // Run as administrator, the engine changes no folder a standard user can change. CI runs elevated; a person's
+    // own run of the tests usually does not, and then there is nothing to check.
+    if (!win::elevated()) {
+        std::printf("not elevated: the guard is not in force, nothing to check\n");
+        return;
+    }
+    detail::testHooks().anyFolder = false;
+    World w("elevated");
+    w.add(v220());
+    struct Gone {
+        fs::path p;
+        ~Gone()
+        {
+            std::error_code ec;
+            fs::remove_all(p, ec);
+        }
+    };
+    // a folder of its own under ProgramData, with exactly these rights
+    const auto folder = [](const std::string& name, const wchar_t* sddl) {
+        const fs::path dir = fs::path(env(L"ProgramData")) / ("portal-update-test-" + name + "-" + std::to_string(GetCurrentProcessId()));
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &descriptor, nullptr));
+        SECURITY_ATTRIBUTES attributes{ sizeof attributes, descriptor, FALSE };
+        const BOOL made = CreateDirectoryW(dir.c_str(), &attributes);
+        LocalFree(descriptor);
+        CHECK(made);
+        return dir;
+    };
+    // one anyone but the administrators may change: refused, whoever that is
+    for (const auto& [name, sddl] : { std::pair{ "users", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;BU)" },
+                                      std::pair{ "guest", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x2;;;LG)" },
+                                      std::pair{ "group", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;CIIO;FA;;;RD)" } }) {
+        const fs::path open = folder(name, sddl);
+        const Gone openGone{ open };
+        CHECK_MSG(!win::othersCanChange(open / "Portal Launcher").empty(), name);
+        FAILS(Engine(open / "Portal Launcher", w.options()).plan(w.release("2.2.0")), codes::unsafeFolder);
+    }
+    {
+        // one that is locked down, in one whose contents others may rename
+        const fs::path parent = folder("parent", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1200e9;;;BU)");
+        const Gone parentGone{ parent };
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)", SDDL_REVISION_1, &descriptor,
+                                                                   nullptr));
+        SECURITY_ATTRIBUTES attributes{ sizeof attributes, descriptor, FALSE };
+        CHECK(CreateDirectoryW((parent / "inner").c_str(), &attributes));
+        LocalFree(descriptor);
+        CHECK(win::othersCanChange(parent / "inner" / "Portal Launcher") == parent);
+    }
+    // one only administrators can change, under one standard users cannot rename: allowed
+    const fs::path safe = folder("safe", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)");
+    const Gone gone{ safe };
+    CHECK_MSG(win::othersCanChange(safe / "Portal Launcher").empty(), win::narrow(win::othersCanChange(safe / "Portal Launcher").native()));
+    Engine engine(safe / "Portal Launcher", w.options());
+    const Plan plan = OK(engine.plan(w.release("2.2.0")));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    CHECK(OK(engine.installed())->version == "2.2.0");
+    {
+        // a folder inside that someone else may change: refused from then on
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(L"O:BAD:(A;OICI;FA;;;BU)", SDDL_REVISION_1, &descriptor, nullptr));
+        SECURITY_ATTRIBUTES attributes{ sizeof attributes, descriptor, FALSE };
+        CHECK(CreateDirectoryW((safe / "Portal Launcher" / "open").c_str(), &attributes));
+        LocalFree(descriptor);
+        FAILS(engine.plan(w.release("2.2.0"), true), codes::unsafeFolder);
+        CHECK(RemoveDirectoryW((safe / "Portal Launcher" / "open").c_str()));
+    }
+    OK(engine.uninstall({}));
+    detail::testHooks().anyFolder = true;
+    std::printf("elevated: checked both sides of the guard\n");
+}
+
+void damagedStaging()
+{
+    World w("damaged_staging");
+    w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    const fs::path staging = engine.stagingFor(plan);
+    OK(engine.stage(plan, staging, {}));
+    // the other staged files, which must not be unpacked again
+    const auto others = [&] {
+        std::vector<std::pair<fs::path, fs::file_time_type>> found;
+        for (const auto& e : fs::recursive_directory_iterator(staging / "files")) {
+            if (e.is_regular_file() && e.path().filename() != "portallauncher.exe")
+                found.emplace_back(e.path(), e.last_write_time());
+        }
+        std::sort(found.begin(), found.end());
+        return found;
+    };
+    const auto before = others();
+    CHECK(!before.empty());
+    // a byte of a staged file changes after the stage finished: apply finds it, and the next stage fetches only it
+    const fs::path exe = staging / "files" / "portallauncher.exe";
+    std::string bytes = slurp(exe);
+    CHECK(bytes.size() > 100);
+    bytes[bytes.size() / 2] = static_cast<char>(bytes[bytes.size() / 2] ^ 0x5A);
+    spit(exe, bytes);
+    FAILS(engine.apply(staging, {}), codes::stagingBad);
+    CHECK(!OK(engine.staged(staging)).complete);
+    OK(engine.stage(plan, staging, {}));
+    CHECK(OK(engine.staged(staging)).complete);
+    CHECK(others() == before);  // only the damaged file was fetched and unpacked again
+    // a staged file a virus scanner took away: the next stage fetches it again
+    fs::remove(exe);
+    OK(engine.stage(plan, staging, {}));
+    CHECK(fs::exists(exe) && others() == before);
+    OK(engine.apply(staging, {}));
+    w.expectInstalled(b);
+}
+
+/// Runs this test program again, as `--apply-and-die <install> <staging> <where>`, and returns its exit code.
+DWORD applyAndDie(const fs::path& install, const fs::path& staging, const wchar_t* where)
+{
+    std::wstring self(32768, L'\0');
+    self.resize(GetModuleFileNameW(nullptr, self.data(), static_cast<DWORD>(self.size())));
+    std::wstring command = L"\"" + self + L"\" --apply-and-die \"" + install.native() + L"\" \"" + staging.native() + L"\" " + where;
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi))
+        return 0xFFFFFFFF;
+    WaitForSingleObject(pi.hProcess, 120000);
+    DWORD code = 0xFFFFFFFF;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return code;
+}
+
+/// The other side of applyAndDie: an apply in a process that ends dead at `where`, as a power cut would.
+int applyAndDieChild()
+{
+    // the paths as Windows passed them, not through the code page
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv || argc != 5)
+        return 2;
+    const std::string where = win::narrow(argv[4]);
+    if (where == "commit")
+        detail::testHooks().crashAfterCommit = true;
+    else
+        detail::testHooks().crashAfterMoves = std::atoi(where.c_str());
+    detail::testHooks().kill = true;
+    Options o;
+    o.waitForExit = std::chrono::milliseconds(1000);
+    Engine engine(fs::path(argv[2]), o);
+    const auto applied = engine.apply(fs::path(argv[3]), {});
+    LocalFree(argv);
+    std::printf("the apply returned instead of dying: %s\n", applied ? "done" : applied.error().code.c_str());
+    return 1;
+}
+
+/// Starts this test program again with these arguments; the caller waits for it and closes the handle.
+HANDLE startSelf(const std::wstring& arguments)
+{
+    std::wstring self(32768, L'\0');
+    self.resize(GetModuleFileNameW(nullptr, self.data(), static_cast<DWORD>(self.size())));
+    std::wstring command = L"\"" + self + L"\" " + arguments;
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi))
+        return nullptr;
+    CloseHandle(pi.hThread);
+    return pi.hProcess;
+}
+
+/// The other side of contended: an engine in a process of its own, changing the install back and forth.
+int churnChild()
+{
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv || argc != 5)
+        return 2;
+    const std::string base = win::narrow(argv[3]);
+    const int rounds = std::atoi(win::narrow(argv[4]).c_str());
+    Options o;
+    o.releasesUrl = base + "/api/releases";
+    o.mirrorUrl = base + "/mirror/releases.json";
+    o.latestUrl = base + "/latest/download/portal-latest.txt";
+    o.downloadsUrl = base + "/download/";
+    o.allowLoopbackHttp = true;
+    o.waitForExit = std::chrono::milliseconds(1000);
+    Engine engine(fs::path(argv[2]), o);
+    LocalFree(argv);
+    int done = 0, turnedAway = 0;
+    for (int i = 0; i < rounds; ++i) {
+        const auto list = engine.releases(true);
+        if (!list) {
+            std::printf("releases: %s\n", list.error().code.c_str());
+            return 1;
+        }
+        const std::string want = i % 2 ? "2.2.0" : "2.2.1";
+        const auto to = std::find_if(list->begin(), list->end(), [&](const Release& r) { return r.version == want; });
+        if (to == list->end())
+            return 1;
+        // another engine at work is fine, and so is an install that changed under a plan; nothing else is
+        const auto settled = [&](const Error& e) {
+            if (e.code == codes::busy || e.code == codes::stagingBad) {
+                ++turnedAway;
+                return true;
+            }
+            std::printf("round %d: %s: %s [%s]\n", i, e.code.c_str(), e.message.c_str(), e.detail.c_str());
+            return false;
+        };
+        const auto plan = engine.plan(*to);
+        if (!plan) {
+            if (!settled(plan.error()))
+                return 1;
+            continue;
+        }
+        if (plan->nothingToDo())
+            continue;
+        if (auto staged = engine.stage(*plan, engine.stagingFor(*plan), {}); !staged) {
+            if (!settled(staged.error()))
+                return 1;
+            continue;
+        }
+        if (auto applied = engine.apply(engine.stagingFor(*plan), {}); !applied) {
+            if (!settled(applied.error()))
+                return 1;
+            continue;
+        }
+        ++done;
+    }
+    std::printf("%d applied, %d turned away\n", done, turnedAway);
+    return 0;
+}
+
+void contended()
+{
+    // two engines in two processes, and this one, all changing the same install at once: they take turns
+    World w("contended");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    w.addOwnFiles();
+    const std::string url = w.options().downloadsUrl;
+    const std::wstring base = win::widen(url.substr(0, url.size() - std::string("/download/").size()));
+    HANDLE one = startSelf(L"--churn \"" + w.install.native() + L"\" " + base + L" 6");
+    HANDLE two = startSelf(L"--churn \"" + w.install.native() + L"\" " + base + L" 6");
+    CHECK(one && two);
+    for (int i = 0; i < 4; ++i) {
+        // this process only reads, and plans when it can
+        (void)w.engine().installed();
+        (void)w.engine().plan(w.release(i % 2 ? "2.2.0" : "2.2.1"));
+    }
+    HANDLE both[] = { one, two };
+    CHECK(WaitForMultipleObjects(2, both, TRUE, 170000) == WAIT_OBJECT_0);
+    DWORD codeOne = 1, codeTwo = 1;
+    GetExitCodeProcess(one, &codeOne);
+    GetExitCodeProcess(two, &codeTwo);
+    CloseHandle(one);
+    CloseHandle(two);
+    CHECK_MSG(codeOne == 0 && codeTwo == 0, std::to_string(codeOne) + ", " + std::to_string(codeTwo));
+    // whatever order they went in, the install is one version, whole
+    const auto installed = OK(w.engine().installed());
+    CHECK(installed.has_value());
+    w.expectInstalled(installed->version == "2.2.0" ? a : b);
+    w.expectOwnFiles();
+    CHECK(OK(w.engine().plan(w.release(installed->version), true)).nothingToDo());
+}
+
+std::atomic<DWORD> g_heldOpen{ 0 };
+
+void tryToStart(const fs::path& install)
+{
+    // what Windows does to run a program: open it to read and run, sharing read and delete
+    const HANDLE h = CreateFileW(win::longPath(install / "portallauncher.exe").c_str(), GENERIC_READ | FILE_EXECUTE,
+                                 FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    g_heldOpen = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    if (h != INVALID_HANDLE_VALUE)
+        CloseHandle(h);
+}
+
+void heldPrograms()
+{
+    // while an apply swaps the files, Portal's programs cannot be started
+    World w("held_programs");
+    w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    detail::testHooks().afterHold = &tryToStart;
+    g_heldOpen = 1;
+    w.update("2.2.1");
+    detail::testHooks().afterHold = nullptr;
+    CHECK_MSG(g_heldOpen.load() == ERROR_SHARING_VIOLATION, std::to_string(g_heldOpen.load()));
+    w.expectInstalled(b);
+    tryToStart(w.install);
+    CHECK(g_heldOpen.load() == 0);  // and let go after
+}
+
+void journals()
+{
+    World w("journals");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    const fs::path journal = w.install / ".portal-update" / "apply.json";
+    {
+        // an apply cut off in a folder this engine cannot lock (here: a folder where its lock file goes) is not
+        // planned over, nor staged beside
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        const fs::path staging = engine.stagingFor(plan);
+        OK(engine.stage(plan, staging, {}));
+        CHECK(applyAndDie(w.install, staging, L"4") == 77);
+        fs::create_directories(w.install / ".portal-update" / "lock");
+        FAILS(w.engine().plan(w.release("2.2.0")), codes::interrupted);
+        FAILS(w.engine().stage(plan, staging, {}), codes::interrupted);
+        fs::remove(w.install / ".portal-update" / "lock");
+        OK(w.engine().discard(staging));
+        w.expectInstalled(a);
+    }
+    {
+        // a journal the disk damaged says nothing about what to put back: everything but a repair stops
+        spit(journal, "{\"schema\":1,\"state\":\"appl");
+        FAILS(w.engine().plan(w.release("2.2.1")), codes::rollbackFailed);
+        CHECK(fs::exists(journal));
+        const Plan fix = OK(w.engine().plan(w.release("2.2.0"), true));
+        CHECK(fs::exists(w.install / ".portal-update" / "apply.json.unreadable"));
+        CHECK(!fs::exists(journal));
+        CHECK(fix.nothingToDo());
+    }
+    {
+        // applying again a staging folder whose apply finished: done, not "not finished downloading"
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        OK(engine.stage(plan, engine.stagingFor(plan), {}));
+        OK(engine.apply(engine.stagingFor(plan), {}));
+        CHECK(!fs::exists(engine.stagingFor(plan)));
+        OK(engine.apply(engine.stagingFor(plan), {}));
+        w.expectInstalled(b);
+        // and the names the engine keeps for itself are no staging folders
+        for (const char* name : { "backup", "lock", "apply.json", "APPLY.JSON.failed" })
+            FAILS(engine.apply(w.install / ".portal-update" / name, {}), codes::stagingBad);
+    }
+}
+
+void killed()
+{
+    // the process is ended for real at each point of an apply; the next engine, in another process, sorts it out
+    World w("killed");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    w.addOwnFiles();
+    for (const wchar_t* where : { L"0", L"1", L"4", L"6", L"commit" }) {
+        const std::string name = win::narrow(where);
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        const fs::path staging = engine.stagingFor(plan);
+        OK(engine.stage(plan, staging, {}));
+        CHECK_MSG(applyAndDie(w.install, staging, where) == 77, "killed at " + name);
+        CHECK_MSG(fs::exists(w.install / ".portal-update" / "apply.json"), name);
+        auto next = w.engine();
+        if (name == "commit") {
+            // committed: the new version stays, and the clean-up the dead process never did is done now
+            CHECK(OK(next.plan(w.release("2.2.1"))).nothingToDo());
+            w.expectInstalled(b);
+            CHECK(!fs::exists(w.install / ".portal-update" / "apply.json"));
+            CHECK(!fs::exists(w.install / ".portal-update" / "backup"));
+            CHECK(!fs::exists(staging));
+        } else {
+            CHECK_MSG(OK(next.plan(w.release("2.2.0"))).nothingToDo(), name);
+            w.expectInstalled(a);
+        }
+        w.expectOwnFiles();
+    }
+}
+
+void rollbackFailed()
+{
+    World w("rollback_failed");
+    const auto& a = w.add(v220());
+    w.add(v221());
+    w.update("2.2.0");
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    detail::testHooks().crashAfterMoves = 2;
+    CHECK(!engine.apply(engine.stagingFor(plan), {}));
+    detail::testHooks().crashAfterMoves = -1;
+    // a file set aside is held by another program, so the undo cannot put it back
+    fs::path held;
+    for (const auto& e : fs::recursive_directory_iterator(w.install / ".portal-update" / "backup")) {
+        if (e.is_regular_file()) {
+            held = e.path();
+            break;
+        }
+    }
+    CHECK(!held.empty());
+    {
+        win::Handle h(CreateFileW(held.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr));
+        CHECK(bool(h));
+        FAILS(w.engine().plan(w.release("2.2.0")), codes::rollbackFailed);
+        CHECK(fs::exists(w.install / ".portal-update" / "apply.json"));  // kept, so the next engine tries again
+        // a repair goes ahead anyway: it puts every file right, whatever the undo got to
+        const Plan fix = OK(w.engine().plan(w.release("2.2.0"), true));
+        CHECK(!fix.nothingToDo());
+        CHECK(fs::exists(w.install / ".portal-update" / "apply.json.failed"));
+    }
+    auto next = w.engine();
+    const Plan fix = OK(next.plan(w.release("2.2.0"), true));
+    OK(next.stage(fix, next.stagingFor(fix), {}));
+    OK(next.apply(next.stagingFor(fix), {}));
+    w.expectInstalled(a);
+    CHECK(!fs::exists(w.install / ".portal-update" / "apply.json.failed"));
+
+    // and removing Portal is not stopped by an undo that cannot finish: both versions' files go
+    const Plan again = OK(next.plan(w.release("2.2.1")));
+    OK(next.stage(again, next.stagingFor(again), {}));
+    detail::testHooks().crashAfterMoves = 5;
+    CHECK(!next.apply(next.stagingFor(again), {}));
+    detail::testHooks().crashAfterMoves = -1;
+    fs::path aside;
+    for (const auto& e : fs::recursive_directory_iterator(w.install / ".portal-update" / "backup")) {
+        if (e.is_regular_file()) {
+            aside = e.path();
+            break;
+        }
+    }
+    CHECK(!aside.empty());
+    {
+        win::Handle h(CreateFileW(aside.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr));
+        CHECK(bool(h));
+        OK(w.engine().uninstall({}));
+    }
+    for (const char* path : { "portallauncher.exe", "Qt6Core.dll", "new/added.dll", "empty.txt", "portal-install.json" })
+        CHECK_MSG(!fs::exists(w.install / path), path);
+}
+
+void cancel()
+{
+    World w("cancel");
+    const auto& a = w.add(v220());
+    w.add(v221());
+    w.update("2.2.0");
+    std::stop_source stopped;
+    stopped.request_stop();
+    auto engine = w.engine();
+    FAILS(engine.releases(true, stopped.get_token()), codes::cancelled);
+    FAILS(engine.plan(w.release("2.2.1"), false, {}, stopped.get_token()), codes::cancelled);
+    FAILS(engine.plan(w.release("2.2.0"), true, {}, stopped.get_token()), codes::cancelled);
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    const fs::path staging = engine.stagingFor(plan);
+    OK(engine.stage(plan, staging, {}));
+    FAILS(engine.apply(staging, {}, stopped.get_token()), codes::cancelled);
+    w.expectInstalled(a);
+    CHECK(OK(engine.staged(staging)).complete);  // still ready
+    FAILS(engine.uninstall({}, stopped.get_token()), codes::cancelled);
+    w.expectInstalled(a);
+    CHECK(!fs::exists(w.install / ".portal-update" / "apply.json"));
+}
+
+void hostileOffsets()
+{
+    const auto parseManifest = [](const std::string& text) { return detail::parseManifest(std::string_view(text)); };
+    const std::string zeros(64, '0');
+    const auto manifest = [&](const std::string& files, const std::string& archiveSize = "1000") {
+        return "{\"schema\":1,\"version\":\"9.0.0\",\"platform\":\"windows-x64\",\"published\":\"2026-01-01T00:00:00Z\","
+               "\"archive\":{\"name\":\"PortalLauncher-Windows-MSVC-9.0.0.zip\",\"size\":" +
+               archiveSize + ",\"sha256\":\"" + zeros + "\"},\"files\":[" + files + "]}";
+    };
+    const auto entry = [&](const std::string& path, const std::string& size, const std::string& offset, const std::string& data,
+                           const std::string& csize, const std::string& method) {
+        return "{\"path\":\"" + path + "\",\"size\":" + size + ",\"sha256\":\"" + zeros + "\",\"offset\":" + offset + ",\"data\":" + data +
+               ",\"csize\":" + csize + ",\"method\":" + method + "}";
+    };
+    const std::string a = entry("a.dll", "10", "0", "35", "10", "0");
+    const std::string b = entry("b.dll", "10", "45", "80", "10", "0");
+    CHECK(parseManifest(manifest(a + "," + b)).has_value());  // the shape every case below breaks one way
+    const std::vector<std::pair<const char*, std::string>> cases = {
+        { "data past the end", manifest(a + "," + entry("b.dll", "10", "45", "995", "10", "0")) },
+        { "csize past the end", manifest(entry("a.dll", "2000", "0", "35", "2000", "8")) },
+        { "offset past the end", manifest(entry("a.dll", "10", "1000", "1035", "10", "0")) },
+        { "data inside its own header", manifest(entry("a.dll", "10", "0", "30", "10", "0")) },
+        { "data far past its header", manifest(entry("a.dll", "10", "0", "200000", "10", "0"), "300000") },
+        { "overlap", manifest(a + "," + entry("b.dll", "10", "40", "75", "10", "0")) },
+        { "stored, sizes differ", manifest(entry("a.dll", "11", "0", "35", "10", "0")) },
+        { "unknown method", manifest(entry("a.dll", "10", "0", "35", "10", "12")) },
+        { "a file over a terabyte", manifest(entry("a.dll", "1099511627777", "0", "35", "10", "8")) },
+        { "an archive of 2^63 bytes",
+          manifest(entry("a.dll", "10", "9223372036854775000", "9223372036854775035", "10", "0"), "9223372036854775807") },
+        { "a number past 2^64", manifest(entry("a.dll", "10", "0", "35", "18446744073709551616", "0")) },
+        { "a negative number", manifest(entry("a.dll", "10", "-1", "35", "10", "0")) },
+        { "a fraction", manifest(entry("a.dll", "10", "0.5", "35", "10", "0")) },
+        { "a number as a string", manifest(entry("a.dll", "\"10\"", "0", "35", "10", "0")) },
+        { "the same path twice", manifest(a + "," + entry("A.DLL", "10", "45", "80", "10", "0")) },
+        { "no files", manifest("") },
+    };
+    for (const auto& [why, text] : cases) {
+        const auto parsed = parseManifest(text);
+        CHECK_MSG(!parsed && (parsed.error().code == codes::manifestBad || parsed.error().code == codes::manifestUnsafe), why);
+    }
+
+    // a deflate stream that unpacks to more than its declared size: refused at the declared size, never written
+    World w("hostile_offsets");
+    w.add(make("2.2.0", "2026-11-01T00:00:00Z", { { "portallauncher.exe", "one" } }));
+    w.update("2.2.0");
+    auto& r = w.add(make("2.2.1", "2026-12-01T00:00:00Z", { { "portallauncher.exe", fakeBytes(300000, 7) } }));
+    const std::string declared = "\"path\":\"portallauncher.exe\",\"size\":300000,";
+    const size_t at = r.manifest.find(declared);
+    CHECK(at != std::string::npos);
+    r.manifest.replace(at, declared.size(), "\"path\":\"portallauncher.exe\",\"size\":299999,");
+    r.manifestSha = sha256Hex(r.manifest);
+    publish(w.server, r);
+    w.serveList();
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::corrupt);
+    CHECK(!fs::exists(engine.stagingFor(plan) / "files" / "portallauncher.exe"));
+    CHECK(slurp(w.install / "portallauncher.exe") == "one");
+}
+
+void fuzz()
+{
+    // the parsers that read what a server sends, fed damaged copies of good input: they may refuse, never crash
+    FakeRelease r =
+        make("9.0.0", "2026-01-01T00:00:00Z", { { "a.dll", fakeBytes(5000, 1) }, { "b/c.dll", fakeBytes(3000, 2) }, { "d.txt", "short" } });
+    build(r);
+    const std::string& zip = *r.zip;
+    uint32_t seed = 0x2545F491;
+    const auto next = [&] {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        return seed;
+    };
+    Server server;
+    const std::string list = releaseList(server, { &r });
+    const std::string latest = latestFile(r);
+    static constexpr char kJsonish[] = "{}[]\":,-.0123456789eE\\u \"";
+    int accepted = 0, directories = 0;
+    for (int round = 0; round < 20000; ++round) {
+        std::string m = r.manifest;
+        for (uint32_t edits = 1 + next() % 4; edits > 0 && !m.empty(); --edits) {
+            const size_t at = next() % m.size();
+            switch (next() % 4) {
+                case 0:
+                    m[at] = static_cast<char>(next());
+                    break;
+                case 1:
+                    m.erase(at, 1 + next() % 8);
+                    break;
+                case 2:
+                    m.insert(at, 1 + next() % 64, kJsonish[next() % (sizeof kJsonish - 1)]);
+                    break;
+                default:
+                    m.resize(at);
+                    break;
+            }
+        }
+        if (detail::parseManifest(std::string_view(m)))
+            ++accepted;
+        // the release list and portal-latest.txt, damaged the same way
+        std::string l = list, t = latest;
+        for (uint32_t edits = 1 + next() % 4; edits > 0; --edits) {
+            l[next() % l.size()] = kJsonish[next() % (sizeof kJsonish - 1)];
+            t[next() % t.size()] = static_cast<char>(next());
+        }
+        (void)detail::parseReleaseList(l, true, "https://github.com/Portal-Launcher/PortalLauncher/releases/download/");
+        (void)detail::parseLatestFile(t, "https://github.com/Portal-Launcher/PortalLauncher/releases/latest/download/portal-latest.txt");
+        // and the zip's own directory, read as a release from before portal-files.json is
+        std::string z = zip;
+        for (uint32_t edits = 1 + next() % 3; edits > 0; --edits)
+            z[z.size() - 1 - next() % std::min<size_t>(z.size(), 512)] = static_cast<char>(next());
+        const auto* bytes = reinterpret_cast<const uint8_t*>(z.data());
+        const size_t tail = std::min<size_t>(z.size(), 70000);
+        const auto end = detail::findZipEnd(std::span(bytes + z.size() - tail, tail), z.size() - tail, z.size());
+        if (end && end->directoryOffset <= z.size() && end->directorySize <= z.size() - end->directoryOffset) {
+            ++directories;
+            (void)detail::manifestFromDirectory(std::span(bytes + end->directoryOffset, static_cast<size_t>(end->directorySize)), *end,
+                                                z.size());
+        }
+    }
+    CHECK(accepted < 20000);
+    CHECK(directories > 0);
 }
 
 void pathRules()
 {
     using detail::unsafeReason;
-    for (const char* good : { "portallauncher.exe", "a/b/c.dll", "qml/\xC3\x9C/\xC3\x9F.qml", "a b/c d.txt", " x", "COM10.txt", ".hidden",
-                              "a.b.c", "x/..y", "..y/x" }) {
-        CHECK_MSG(unsafeReason(good).empty(), std::string(good) + ": " + std::string(unsafeReason(good)));
+    // the table CI's portal-files.py checks too
+    const std::string text = slurp(fs::path(PORTAL_UPDATE_TESTS_DIR) / "path-rules.json");
+    const auto table = json::parse(text);
+    CHECK(table && table->find("good") && table->find("bad"));
+    if (!table || !table->find("good") || !table->find("bad"))
+        return;
+    size_t checked = 0;
+    for (const auto& v : table->find("good")->array) {
+        CHECK_MSG(unsafeReason(v.string).empty(), v.string + ": " + std::string(unsafeReason(v.string)));
+        ++checked;
     }
-    for (const char* bad : { "..",
-                             "../x",
-                             "a/..",
-                             "a/../b",
-                             "/x",
-                             "\\x",
-                             "x\\y",
-                             "C:x",
-                             "c:/x",
-                             "//s/x",
-                             "con",
-                             "Con.txt",
-                             "a/PRN.dll",
-                             "aux",
-                             "nul.tar.gz",
-                             "COM1",
-                             "lpt9.x",
-                             "a:b",
-                             "x.",
-                             "x ",
-                             "a//b",
-                             "./x",
-                             "x/.",
-                             "a\x01"
-                             "b",
-                             "a*b",
-                             "a?b",
-                             "a<b",
-                             "a>b",
-                             "a|b",
-                             "a\"b",
-                             "",
-                             "portal-install.json",
-                             ".Portal-Update/x" }) {
-        CHECK_MSG(!unsafeReason(bad).empty(), std::string("\"") + bad + "\" was accepted");
+    for (const auto& v : table->find("bad")->array) {
+        CHECK_MSG(!unsafeReason(v.string).empty(), "\"" + v.string + "\" was accepted");
+        ++checked;
     }
+    CHECK(checked > 40);
     CHECK(!unsafeReason(std::string(5000, 'a')).empty());
     CHECK(detail::pathKey("Qt6Core.DLL") == detail::pathKey("qt6core.dll"));
     CHECK(detail::validVersion("2.2.0") && detail::validVersion("2.3.0-beta.1") && !detail::validVersion("../2") &&
@@ -1236,12 +1984,27 @@ constexpr Case kCases[] = {
     { "crash_recovery", crashRecovery },
     { "file_to_folder", fileToFolder },
     { "links", links },
+    { "damaged_staging", damagedStaging },
+    { "killed", killed },
+    { "rollback_failed", rollbackFailed },
+    { "cancel", cancel },
+    { "hostile_offsets", hostileOffsets },
+    { "fuzz", fuzz },
     { "legacy", legacy },
     { "zip_variants", zipVariants },
     { "releases_fallback", releasesFallback },
     { "adopt", adopt },
     { "uninstall", uninstall },
     { "busy_and_discard", busyAndDiscard },
+    { "trust", trust },
+    { "empty_only", emptyOnly },
+    { "resume_landed", resumeLanded },
+    { "interrupted", interrupted },
+    { "odd_paths", oddPaths },
+    { "elevated", elevatedGuard },
+    { "contended", contended },
+    { "held_programs", heldPrograms },
+    { "journals", journals },
     { "path_rules", pathRules },
 };
 
@@ -1250,6 +2013,12 @@ constexpr Case kCases[] = {
 int main(int argc, char** argv)
 {
     const std::string_view first = argc > 1 ? argv[1] : "";
+    // the tests' folders are under %TEMP%, which an elevated run would refuse: the elevated case turns this off
+    detail::testHooks().anyFolder = true;
+    if (first == "--apply-and-die")
+        return applyAndDieChild();
+    if (first == "--churn")
+        return churnChild();
     if (first.empty() || first == "--list") {
         for (const auto& c : kCases)
             std::printf("%s\n", c.name);

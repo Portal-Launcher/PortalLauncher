@@ -9,6 +9,7 @@ with its size and sha256. A release whose manifest does not hold up is not publi
 Usage:
   portal-files.py write <zip> <version> <out.json>
   portal-files.py check <manifest.json> <zip>
+  portal-files.py selftest <path-rules.json>   (the engine's path rules agree with these)
 
 The format is in libraries/portal-update/README.md.
 """
@@ -40,9 +41,15 @@ def fail(message: str) -> None:
 
 
 def unsafe(path: str) -> str:
-    """Why the engine would refuse this path, or an empty string. The same rules as the engine's (README.md)."""
+    """Why the engine would refuse this path, or an empty string. The engine's rules (README.md), checked against the
+    same table (libraries/portal-update/tests/path-rules.json, `selftest`), so CI refuses whatever the engine would."""
     if not path:
         return "empty"
+    try:
+        if len(path.encode("utf-8")) > 1024:
+            return "too long"
+    except UnicodeEncodeError:
+        return "not UTF-8"
     if "\\" in path or ":" in path:
         return "backslash or colon"
     if path.startswith("/"):
@@ -59,9 +66,43 @@ def unsafe(path: str) -> str:
             return "segment ends in a dot or space"
         if segment.split(".")[0].lower() in DEVICE_NAMES:
             return "a Windows device name"
+        if re.search(r"~[0-9]", segment):
+            return "a short (8.3) name"
     if segments[0].lower() in RESERVED:
         return "a name the engine keeps for itself"
     return ""
+
+
+def refused_by_ci(path: str) -> str:
+    """unsafe(), and also anything that is not ASCII: then folding case is the same whichever side does it."""
+    why = unsafe(path)
+    if not why and not path.isascii():
+        why = "not ASCII"
+    return why
+
+
+def file_and_folder(paths: list) -> str:
+    """A path that is a file and also, case ignored, a folder another path needs, or an empty string."""
+    files = {p.lower() for p in paths}
+    for p in paths:
+        parts = p.lower().split("/")
+        for i in range(1, len(parts)):
+            if "/".join(parts[:i]) in files:
+                return p
+    return ""
+
+
+def selftest(rules_path: str) -> int:
+    with open(rules_path, encoding="utf-8") as f:
+        rules = json.load(f)
+    wrong = [p for p in rules["bad"] if not refused_by_ci(p)]
+    wrong += [p for p in rules["good"] if p.isascii() and unsafe(p)]
+    if file_and_folder(["a/b", "A"]) != "a/b" or file_and_folder(["a/b", "a/c"]):
+        wrong.append("file and folder")
+    if wrong:
+        fail(f"portal-files.py and the engine disagree on {wrong[:5]!r}")
+    print(f"{len(rules['good']) + len(rules['bad'])} path rules agree with the engine's")
+    return 0
 
 
 def sha256_file(path: str) -> str:
@@ -82,7 +123,7 @@ def write(zip_path: str, version: str, out_path: str) -> int:
             if info.is_dir():
                 continue
             path = info.filename
-            why = unsafe(path)
+            why = refused_by_ci(path)
             if why:
                 fail(f"{zip_path}: {path!r} would be refused by the engine ({why})")
             key = path.lower()
@@ -120,6 +161,9 @@ def write(zip_path: str, version: str, out_path: str) -> int:
     if not files:
         fail(f"{zip_path} holds no files")
     files.sort(key=lambda f: f["offset"])
+    clash = file_and_folder([f["path"] for f in files])
+    if clash:
+        fail(f"{zip_path}: {clash!r} needs a folder that is also a file")
     manifest = {
         "schema": SCHEMA,
         "version": version,
@@ -201,6 +245,8 @@ def check(manifest_path: str, zip_path: str) -> int:
     listed = [f["path"] for f in files]
     if len(set(p.lower() for p in listed)) != len(listed):
         fail(f"{manifest_path} lists a path twice")
+    if file_and_folder(listed):
+        fail(f"{manifest_path}: {file_and_folder(listed)!r} needs a folder that is also a file")
     if set(listed) != in_zip:
         fail(f"{manifest_path} and the zip disagree on {sorted(set(listed) ^ in_zip)[:5]}")
     if [f["offset"] for f in files] != sorted(f["offset"] for f in files):
@@ -213,7 +259,7 @@ def check(manifest_path: str, zip_path: str) -> int:
     try:
         for entry in files:
             path = entry["path"]
-            why = unsafe(path)
+            why = refused_by_ci(path)
             if why:
                 fail(f"{path!r} would be refused by the engine ({why})")
             if entry["method"] not in (0, 8):
@@ -247,6 +293,8 @@ def main() -> int:
         return write(sys.argv[2], sys.argv[3], sys.argv[4])
     if len(sys.argv) == 4 and sys.argv[1] == "check":
         return check(sys.argv[2], sys.argv[3])
+    if len(sys.argv) == 3 and sys.argv[1] == "selftest":
+        return selftest(sys.argv[2])
     print(__doc__, file=sys.stderr)
     return 2
 

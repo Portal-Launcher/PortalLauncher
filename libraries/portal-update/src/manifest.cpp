@@ -15,6 +15,7 @@ namespace {
 
 constexpr uint64_t kMaxFiles = 200000;
 constexpr uint64_t kMaxFileSize = uint64_t(1) << 40;
+constexpr uint64_t kMaxArchiveSize = uint64_t(1) << 48;  // so no sum of two offsets in it can overflow
 constexpr size_t kMaxPath = 1024;
 constexpr uint64_t kLocalHeader = 30;
 
@@ -96,6 +97,17 @@ bool readU64(const json::Value& o, std::string_view key, uint64_t& out)
     return true;
 }
 
+/// A path as it may go into an error's detail: cut short, and nothing a log could take for a control character.
+std::string printable(std::string_view path)
+{
+    std::string out(path.substr(0, 200));
+    for (char& c : out) {
+        if (static_cast<unsigned char>(c) < 0x20 || c == 0x7F)
+            c = '?';
+    }
+    return out;
+}
+
 uint16_t le16(const uint8_t* p)
 {
     return static_cast<uint16_t>(p[0] | (p[1] << 8));
@@ -114,15 +126,17 @@ uint64_t le64(const uint8_t* p)
 /// The checks every list of files passes, whichever file it came from: paths, repeats, a file that is also a folder.
 std::expected<void, Error> checkFiles(std::vector<FileEntry>& files, uint64_t archiveSize, bool needData)
 {
+    if (archiveSize > kMaxArchiveSize)
+        return failure(codes::manifestBad, "This version's file list does not add up.", false, "archive size");
     std::unordered_set<std::string> keys;
     keys.reserve(files.size() * 2);
     for (auto& f : files) {
         if (const auto why = unsafeReason(f.path); !why.empty())
             return failure(codes::manifestUnsafe, "This version's file list names a file Portal will not write.", false,
-                           std::string(why) + ": " + f.path.substr(0, 200));
+                           std::string(why) + ": " + printable(f.path));
         f.key = pathKey(f.path);
         if (!keys.insert(f.key).second)
-            return failure(codes::manifestUnsafe, "This version's file list names a file twice.", false, f.path);
+            return failure(codes::manifestUnsafe, "This version's file list names a file twice.", false, printable(f.path));
         if (f.method != 0 && f.method != 8)
             return failure(codes::manifestBad, "This version is packed in a way Portal cannot unpack.", false,
                            "method " + std::to_string(f.method));
@@ -204,6 +218,11 @@ std::string_view unsafeReason(std::string_view path)
             return "a segment ending in a dot or space";
         if (deviceName(segment))
             return "a Windows device name";
+        // an 8.3 short name ("PORTAL~1.JSO") can be another file's second name on a drive that keeps them
+        for (size_t tilde = segment.find('~'); tilde != std::string_view::npos; tilde = segment.find('~', tilde + 1)) {
+            if (tilde + 1 < segment.size() && segment[tilde + 1] >= '0' && segment[tilde + 1] <= '9')
+                return "a short (8.3) name";
+        }
         if (first) {
             const std::string lower = lowerAscii(segment);
             if (lower == kStateFile || lower == kWorkDir)
@@ -274,7 +293,7 @@ std::expected<Manifest, Error> parseManifest(const json::Value& doc, bool ownFil
     Digest probe{};
     if (m.archiveName.empty() || m.archiveName.size() > 255 || !unsafeReason(m.archiveName).empty() ||
         m.archiveName.find('/') != std::string::npos || !readU64(*archive, "size", m.archiveSize) || m.archiveSize == 0 ||
-        !fromHex(m.archiveSha256, probe))
+        m.archiveSize > kMaxArchiveSize || !fromHex(m.archiveSha256, probe))
         return bad("archive");
     const json::Value* files = doc.find("files");
     if (!files || !files->isArray() || files->array.empty() || files->array.size() > kMaxFiles)
@@ -390,6 +409,8 @@ std::expected<Manifest, Error> manifestFromDirectory(std::span<const uint8_t> di
     const auto bad = [](std::string detail) {
         return failure(codes::manifestBad, "This version's zip could not be read.", false, std::move(detail));
     };
+    if (end.entries > kMaxFiles)
+        return bad("too many entries");
     Manifest m;
     m.legacy = true;
     m.archiveSize = archiveSize;

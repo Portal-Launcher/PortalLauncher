@@ -44,8 +44,12 @@ range from the local zip and checks it (`portal-files.py check`), and attaches i
 
 - `path`: `/` separated, relative to the install folder. Refused, so the whole manifest is refused: an empty path
   or segment, `.` or `..`, a drive (`C:`), a leading `/` or `\`, a backslash, a colon anywhere, a control
-  character, a segment ending in a dot or a space, a Windows device name (`CON`, `NUL`, `COM1`, …), the engine's
-  own `portal-install.json` and `.portal-update/`, and two paths that are the same on Windows (case ignored).
+  character, a segment ending in a dot or a space, a Windows device name (`CON`, `NUL`, `COM1`, …), a `~` followed
+  by a digit (an 8.3 short name such as `PORTAL~1.JSO` can be another file's second name), a path over 1,024 bytes
+  or not UTF-8, the engine's own `portal-install.json` and `.portal-update/`, two paths that are the same on
+  Windows (case ignored), and a file where another path needs a folder. `tests/path-rules.json` is the table both
+  the engine's tests and `portal-files.py selftest` check, so CI refuses whatever the engine would; CI also
+  refuses any path that is not ASCII, so case folding never depends on which side folds.
 - `offset`: the entry's local file header. `data`: its first compressed byte. `csize`: compressed size.
   `method`: 0 stored, 8 deflate. A client fetches `[data, data + csize)`.
 - `files` is sorted by `offset`.
@@ -54,6 +58,35 @@ range from the local zip and checks it (`portal-files.py check`), and attaches i
 The manifest's sha256 is published twice, both over HTTPS from GitHub: as line 5 of `portal-latest.txt`, and as
 `sha256 portal-files.json <hex>` in the release body's generated comment, beside the zip's. GitHub's own
 `digest` of the asset is checked too when the API gives one.
+
+When GitHub fails or limits the rate, the release list (and so those sums) comes from the website's copy. Every
+file's address is still made by the engine, `Options::downloadsUrl` + the tag + the file's fixed name
+(`portal-files.json`, `PortalLauncher-Windows-MSVC-<tag>.zip`); the addresses a list gives are never used. So the
+website can say which releases there are, but cannot send a file that is not one of Portal's releases, nor one
+release's files under another's version: the manifest names its own version and must agree, and a release from
+before the manifest is found only under its own tag. Every file is checked against its sum before it goes in, and
+the list is put in order by version, not by the dates it gives.
+
+What a website that has been broken into can still do with that list:
+
+- leave a release out, so that people stay on an older one;
+- mark a pre-release as a release, so that the stable channel is offered it;
+- give its own release notes and release page link, which the launcher shows.
+
+It cannot get a single byte installed that is not in Portal's own GitHub release of that tag. The two published
+sums (the release body and GitHub's `digest`) guard against a damaged download, not against someone who can edit
+Portal's GitHub releases; only a signed manifest, not in this version, would.
+
+## Running as administrator
+
+An elevated engine works only on a folder that no one but SYSTEM, the administrators and TrustedInstaller owns or
+may change (`win::othersCanChange`). It reads the owner and access list of the folder and every folder in it
+(grants that what the engine makes there would inherit included), and of every folder above it, none of which may
+be renamed, deleted, taken over or be a link. With UAC off, or in a service, every program of the engine's own user
+is as strong as the engine, so that user counts too; with UAC on, the programs it runs without elevation are not,
+so it does not. A grant to any other account, a named user or a group of the domain alike, counts against. Elsewhere it fails with `install.unsafe`, because a program a standard user runs could swap a folder for a
+link between a check and a write. Without elevation the engine can do nothing its user could not, and links it
+finds inside the install are still never written, moved or deleted through.
 
 A release from before the manifest (2.1.1 and older) is installed from its whole zip, checked against the zip's
 sha256 from the release body; the engine then writes the manifest itself from what it unpacked.
@@ -108,10 +141,13 @@ target names, and old files are removed only when the old `manifest.txt` the rel
   cut off part way is written down up to where it stopped, so a resumed download carries on from that byte.
   Untrusted: every file is checked by its sha256 before it counts.
 - `verified`: the index in the manifest of each file that is unpacked and checked, one per line.
-- `files/<path>`: every fetched file, unpacked and checked.
+- `files/<path>`: every fetched file, unpacked and checked. A file being unpacked is `<path>~0.tmp`, a name no
+  manifest can use.
 
-`<install>/.portal-update/apply.json` exists only while an apply runs. If it is there when an engine starts work
-on the install, the apply was cut off and is undone first.
+`<install>/.portal-update/apply.json` exists only while an apply runs. It names every move, and the size and
+sha256 of each new file, which is how an undo tells a new file from an old one whatever happened to the staging
+folder since. If it is there when an engine starts work on the install (plan, stage, apply, discard or
+uninstall), the apply was cut off and is undone first, or finished when it had committed.
 
 ## Errors
 

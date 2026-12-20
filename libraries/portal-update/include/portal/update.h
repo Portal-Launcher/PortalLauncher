@@ -14,8 +14,8 @@
  *      engine.stage(*plan, engine.stagingFor(*plan), progress, stop);   // fetch and check; the install is untouched
  *      engine.apply(engine.stagingFor(*plan), progress);                // swap in, all or nothing
  *
- *  The launcher stages in the background and leaves apply to the installer (--apply <staging>), which runs it
- *  after Portal closes. Everything a staging folder needs to be applied is written into it, so any engine on the
+ *  The launcher stages in the background and leaves apply to PortalUpdate.exe (--apply <staging>), which runs
+ *  it after Portal closes. Everything a staging folder needs to be applied is written into it, so any engine on the
  *  same install can apply what another one staged.
  *
  *  Files of a release, the installed state and what a staging folder holds: libraries/portal-update/README.md.
@@ -53,6 +53,7 @@ inline constexpr std::string_view releaseNotFound = "release.notfound";         
 inline constexpr std::string_view manifestBad = "manifest.bad";                  // portal-files.json is not one we can read
 inline constexpr std::string_view manifestHash = "manifest.hash";                // portal-files.json is not the published one
 inline constexpr std::string_view manifestUnsafe = "manifest.unsafe";            // a path that could reach outside the folder
+inline constexpr std::string_view untrusted = "release.untrusted";               // its files are not on Portal's own release pages
 inline constexpr std::string_view archiveChanged = "archive.changed";            // the zip on the server is not the one described
 inline constexpr std::string_view corrupt = "download.corrupt";                  // a file did not match its sha256, twice
 inline constexpr std::string_view diskFull = "disk.full";                        // not enough free space (detail: how much)
@@ -60,12 +61,14 @@ inline constexpr std::string_view diskWrite = "disk.write";                     
 inline constexpr std::string_view installMissing = "install.missing";            // there is no install in that folder
 inline constexpr std::string_view stagingBad = "staging.bad";                    // not a complete staging for this install
 inline constexpr std::string_view busy = "engine.busy";                          // another engine is changing this install
-inline constexpr std::string_view running = "launcher.running";                  // Portal is open and did not close in time
-inline constexpr std::string_view locked = "file.locked";                        // another program holds a file open
-inline constexpr std::string_view rolledBack = "apply.rolledback";               // apply failed and every file was put back
-inline constexpr std::string_view rollbackFailed = "apply.rollbackfailed";       // and some could not be: repair fixes it
-inline constexpr std::string_view cancelled = "cancelled";                       // the caller stopped it
-inline constexpr std::string_view internal = "internal";                         // a bug: detail says where
+inline constexpr std::string_view interrupted = "apply.interrupted";  // an apply was cut off; only one that can write here finishes it
+inline constexpr std::string_view unsafeFolder = "install.unsafe";    // elevated, and standard users can change the folder
+inline constexpr std::string_view running = "launcher.running";       // Portal is open and did not close in time
+inline constexpr std::string_view locked = "file.locked";             // another program holds a file open
+inline constexpr std::string_view rolledBack = "apply.rolledback";    // apply failed and every file was put back
+inline constexpr std::string_view rollbackFailed = "apply.rollbackfailed";  // and some could not be: repair fixes it
+inline constexpr std::string_view cancelled = "cancelled";                  // the caller stopped it
+inline constexpr std::string_view internal = "internal";                    // a bug: detail says where
 }  // namespace codes
 
 struct Error {
@@ -119,10 +122,10 @@ struct Plan {
 
 enum class Phase {
     Resolving,    ///< reading the release list or a manifest
-    Scanning,     ///< checking the files already installed
+    Scanning,     ///< checking the files already installed; done/total are bytes hashed
     Downloading,  ///< fetching changed files; done/total are compressed bytes
-    Verifying,    ///< checking every staged file once more before it goes in
-    Waiting,      ///< waiting for Portal to close; file says nothing
+    Verifying,    ///< checking every staged file once more before it goes in; done/total are bytes hashed
+    Waiting,      ///< waiting for Portal to close; done/total are milliseconds waited out of Options::waitForExit
     Applying,     ///< swapping files in; done/total are files
     Done,
 };
@@ -132,7 +135,7 @@ std::string_view phaseName(Phase) noexcept;
 
 struct Progress {
     Phase phase = Phase::Resolving;
-    uint64_t done = 0, total = 0;  ///< bytes while downloading and scanning, files while applying
+    uint64_t done = 0, total = 0;  ///< what they count depends on the phase (see Phase); total 0 means not known yet
     double bytesPerSecond = 0;     ///< smoothed over the last few seconds, downloading only
     std::string file;              ///< the file being worked on, relative to the install; may be empty
 };
@@ -165,6 +168,10 @@ struct Options {
     std::string mirrorUrl = "https://portallauncher.com/releases.json";
     /// The newest release's portal-latest.txt: the last resort, which names the newest version and nothing else.
     std::string latestUrl = "https://github.com/Portal-Launcher/PortalLauncher/releases/latest/download/portal-latest.txt";
+    /// Every file's address is made from this, the release's tag and the file's fixed name, whichever list named
+    /// the release: a copy of the list on the website can say which releases there are, but cannot send Portal
+    /// anything that is not on Portal's own GitHub releases, nor one release's files under another's name.
+    std::string downloadsUrl = "https://github.com/Portal-Launcher/PortalLauncher/releases/download/";
 
     int connections = 4;  ///< parallel downloads, 1 to 8. Four filled a 200 Mbit/s line; more did not help.
     std::chrono::milliseconds waitForExit{ std::chrono::seconds(60) };  ///< how long apply waits for Portal to close
@@ -176,6 +183,16 @@ struct Options {
     bool allowLoopbackHttp = false;
 };
 
+/// One engine works on one install folder. Use it from one thread at a time; any number of engines, in any number of
+/// processes, can work on the same folder, and they take turns through lock files. A moved-from engine can only be
+/// destroyed or assigned to.
+///
+/// Run as administrator, an engine changes only a folder that no one but SYSTEM, the administrators and
+/// TrustedInstaller (and its own user, when UAC is off) owns or may change, read from the access lists of the
+/// folder, every folder in it and every folder above it: one under Program Files, say. For any other, plan(),
+/// stage(), apply(), discard() and uninstall() fail with codes::unsafeFolder. Anyone else who may change one could
+/// swap a folder for a link between the engine's check and its write, and have an administrator write wherever
+/// the link points. Without elevation the engine can do nothing its user could not do anyway.
 class Engine {
    public:
     explicit Engine(std::filesystem::path installDir, Options options = {});
@@ -188,7 +205,7 @@ class Engine {
     const std::filesystem::path& installDir() const noexcept;
 
     /// The published versions, newest first. Drafts never; pre-releases only when asked for.
-    std::expected<std::vector<Release>, Error> releases(bool prereleases);
+    std::expected<std::vector<Release>, Error> releases(bool prereleases, std::stop_token stop = {});
 
     /// What is installed, from portal-install.json. Empty when there is no install, or it was made by an installer
     /// that wrote none (the full installer before 2.2.0): plan() then works it out by checking every file.
@@ -198,14 +215,20 @@ class Engine {
     bool running() const;
 
     /// Works out what going to `to` takes. Hashes only the files whose size or time changed since they were last
-    /// checked; with repair, hashes every file. Finishes or undoes an apply that was cut off (power, a crash) first.
-    std::expected<Plan, Error> plan(const Release& to, bool repair = false, ProgressFn progress = {});
+    /// checked; with repair, hashes every file. Finishes or undoes an apply that was cut off (power, a crash) first,
+    /// or fails with codes::interrupted when it cannot write the folder to do that. When that undo cannot finish
+    /// (codes::rollbackFailed), a repair goes ahead anyway: it puts every file right. May write portal-install.json:
+    /// what it learnt about the files, and the version of an install that had none.
+    std::expected<Plan, Error> plan(const Release& to, bool repair = false, ProgressFn progress = {}, std::stop_token stop = {});
 
-    /// Where to stage a plan: a folder inside the install, so apply() is only renames.
+    /// Where to stage a plan: a folder inside the install, so apply() is only renames. stage(), staged(), apply()
+    /// and discard() take only such a folder.
     std::filesystem::path stagingFor(const Plan&) const;
 
     /// Fetches and checks every changed file into staging. Nothing in the install folder changes. When stopped, it
-    /// returns codes::cancelled and keeps what it already checked: the same call later picks up from there.
+    /// returns codes::cancelled and keeps what it already checked: the same call later picks up from there. A
+    /// staged file that went missing or was found damaged since is fetched again, and only its own bytes. An apply
+    /// that was cut off is finished or undone first, as plan() does.
     std::expected<void, Error> stage(const Plan& plan,
                                      const std::filesystem::path& staging,
                                      ProgressFn progress,
@@ -215,16 +238,22 @@ class Engine {
     std::expected<Staged, Error> staged(const std::filesystem::path& staging) const;
 
     /// Swaps the staged files in, all or nothing: old files are moved aside first and put back if anything fails.
-    /// Waits for Portal to close (Options::waitForExit) and never runs while it is open from this folder. Checks
-    /// every staged file against its sha256 once more first. Files in neither version's manifest are never touched.
-    /// The stop token is honoured until the first file moves; after that apply always finishes or rolls back.
+    /// Waits for Portal to close (Options::waitForExit), then holds Portal's programs open so that none of them can
+    /// start until the files are swapped. Checks every staged file against its sha256 once more first, and flushes
+    /// it to the disk; one that fails is dropped from staging, so the next stage() fetches it again. Files in
+    /// neither version's manifest are never touched. Nothing is written or moved through a link or junction that
+    /// is inside the install when apply looks. The stop token is honoured until the first file moves; after that
+    /// apply always finishes or rolls back. Applying again a staging folder whose apply finished, and so is gone,
+    /// succeeds while that version is installed.
     std::expected<void, Error> apply(const std::filesystem::path& staging, ProgressFn progress, std::stop_token stop = {});
 
-    /// Deletes a staging folder, for an update that is no longer wanted.
+    /// Deletes a staging folder, for an update that is no longer wanted. An apply that was cut off is finished or
+    /// undone first, as plan() does.
     std::expected<void, Error> discard(const std::filesystem::path& staging);
 
     /// Removes Portal: every file the installed manifest names, the folders that are then empty, and
-    /// portal-install.json. Anything else in the folder stays. Waits for Portal to close like apply().
+    /// portal-install.json. Anything else in the folder stays. Waits for Portal to close like apply(). An apply that
+    /// was cut off goes too, even one whose undo cannot finish: the files of both versions are removed.
     std::expected<void, Error> uninstall(ProgressFn progress, std::stop_token stop = {});
 
    private:
