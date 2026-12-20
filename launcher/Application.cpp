@@ -60,6 +60,7 @@
 #include "ui/MainWindow.h"
 #include <QQuickWindow>
 #include "ui/shell/ShellWindow.h"
+#include "ui/shell/SettingsBackend.h"
 #include "ui/shell/TogetherBackend.h"
 #include "ui/shell/FriendsLinks.h"
 #include "ui/shell/ShellGraphicsWarm.h"
@@ -378,7 +379,9 @@ std::tuple<QDateTime, QString, QString, QString, QString> readLockFile(const QSt
 {
     auto res = FS::read(path);
     if (!res) {
-        qFatal("Failed to read lock file: %s", res.error().toUtf8().constData());
+        // Unreadable, it says nothing about an update: what follows treats it as one that tells nothing.
+        qWarning() << "Failed to read update lock file" << path << ":" << res.error();
+        return {};
     }
     auto contents = QString(res.value());
     auto lines = contents.split('\n');
@@ -1403,6 +1406,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             RaiseException(EXCEPTION_ACCESS_VIOLATION, 0, 0, nullptr);
         if (qEnvironmentVariable("PORTAL_TEST_CRASH_START") == QLatin1String("abort"))
             std::abort();
+        if (qEnvironmentVariable("PORTAL_TEST_CRASH_START") == QLatin1String("terminate"))
+            std::terminate();
     }
 #endif
     // initialize and load all instances
@@ -1553,13 +1558,16 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                                .arg(timestamp.toString(Qt::ISODate), from, to, target, lockDataPath)
                                .arg(updateLogPath);
             auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update In Progress"), infoMsg, QMessageBox::Ignore | QMessageBox::Abort);
-            msgBox.setDefaultButton(QMessageBox::Abort);
+            // Enter carries on: quitting is a choice, never what a stray key does.
+            msgBox.setDefaultButton(QMessageBox::Ignore);
             msgBox.setModal(true);
+            // The updater's log may not be there (a data folder copied from another launcher brings its markers but not
+            // its logs): the question is asked all the same, and Portal never stops over it.
             auto maybeRes = FS::read(updateLogPath);
-            if (!maybeRes) {
-                qFatal("Failed to read update log: %s", maybeRes.error().toUtf8().constData());
-            }
-            msgBox.setDetailedText(maybeRes.value());
+            if (maybeRes)
+                msgBox.setDetailedText(maybeRes.value());
+            else
+                qWarning() << "Failed to read update log:" << maybeRes.error();
             msgBox.setMinimumWidth(460);
             msgBox.adjustSize();
             auto res = msgBox.exec();
@@ -1589,13 +1597,16 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "for details on the last update attempt.")
                                .arg(updateLogPath);
             auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update Failed"), infoMsg, QMessageBox::Ignore | QMessageBox::Abort);
-            msgBox.setDefaultButton(QMessageBox::Abort);
+            // Enter carries on: quitting is a choice, never what a stray key does.
+            msgBox.setDefaultButton(QMessageBox::Ignore);
             msgBox.setModal(true);
+            // The updater's log may not be there (a data folder copied from another launcher brings its markers but not
+            // its logs): the question is asked all the same, and Portal never stops over it.
             auto maybeRes = FS::read(updateLogPath);
-            if (!maybeRes) {
-                qFatal("Failed to read update log: %s", maybeRes.error().toUtf8().constData());
-            }
-            msgBox.setDetailedText(maybeRes.value());
+            if (maybeRes)
+                msgBox.setDetailedText(maybeRes.value());
+            else
+                qWarning() << "Failed to read update log:" << maybeRes.error();
             msgBox.setMinimumWidth(460);
             msgBox.adjustSize();
             auto res = msgBox.exec();
@@ -1624,17 +1635,20 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               "for details.")
                                .arg(BuildConfig.printableVersionString())
                                .arg(updateLogPath);
-            auto* msgBox = new QMessageBox(QMessageBox::Information, tr("Update Succeeded"), infoMsg, QMessageBox::Ok);
-            msgBox->setDefaultButton(QMessageBox::Ok);
             auto res = FS::read(updateLogPath);
-            if (!res) {
-                qFatal("Failed to read update log: %s", res.error().toUtf8().constData());
+            if (res) {
+                auto* msgBox = new QMessageBox(QMessageBox::Information, tr("Update Succeeded"), infoMsg, QMessageBox::Ok);
+                msgBox->setDefaultButton(QMessageBox::Ok);
+                msgBox->setDetailedText(res.value());
+                msgBox->setAttribute(Qt::WA_DeleteOnClose);
+                msgBox->setMinimumWidth(460);
+                msgBox->adjustSize();
+                msgBox->open();
+            } else {
+                // A marker without its log came with data copied from an older Portal: it was about that install, not this one.
+                // Until 2.1.2 this stopped Portal on every start, before its window.
+                qWarning() << "Dropping an update marker whose log is not there:" << res.error();
             }
-            msgBox->setDetailedText(res.value());
-            msgBox->setAttribute(Qt::WA_DeleteOnClose);
-            msgBox->setMinimumWidth(460);
-            msgBox->adjustSize();
-            msgBox->open();
             FS::deletePath(updateSuccessMarker.absoluteFilePath());
         }
     }
@@ -1927,7 +1941,16 @@ void Application::performMainStartupAction()
         m_updater.reset(new MacSparkleUpdater());
 #endif
 #else
-        m_updater.reset(new PrismExternalUpdater(m_mainWindow, m_rootPath, m_dataPath));
+        // While the new window is up it looks for updates itself, without holding the window still for the
+        // updater's answer. The classic window, or the one that takes over when the new one fails, waits as before.
+        auto lookInShell = [this] {
+            Portal::Settings* shellSettings = m_shell ? m_shell->settings() : nullptr;
+            if (!shellSettings)
+                return false;
+            shellSettings->checkForUpdatesInBackground();
+            return true;
+        };
+        m_updater.reset(new PrismExternalUpdater(m_mainWindow, m_rootPath, m_dataPath, lookInShell));
 #endif
         qDebug() << "<> Updater started.";
     }
@@ -2574,6 +2597,9 @@ MainWindow* Application::showMainWindow(bool minimized)
             StartupGuard::stage("drawing its window");
             QTimer::singleShot(1200, m_instances.get(), &InstanceList::releaseLoading);
             m_shell->show(minimized);
+            // Started minimized, it draws no frame until it is brought up: it opened all the same.
+            if (minimized)
+                StartupGuard::settled();
             m_openWindows++;
             return m_mainWindow;
         }
@@ -2960,7 +2986,9 @@ bool Application::handleDataMigration(const QString& currentData,
         filters.append(startsWith("themes/"));
 
         // Everything but logs and what gets downloaded again anyway
-        Filter matcher = copyAll ? inverse(any({ startsWith("logs/"), startsWith("cache/"), equals("metacache") })) : any(std::move(filters));
+        // The old folder's update markers (.prism_launcher_update.*) are about the old install, and their log stays behind with logs/.
+        Filter matcher = copyAll ? inverse(any({ startsWith("logs/"), startsWith("cache/"), equals("metacache"), startsWith(".prism_launcher_update") }))
+                                 : any(std::move(filters));
 
         {
             QDir().mkpath(currentData);
