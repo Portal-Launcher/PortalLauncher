@@ -62,6 +62,8 @@ class InstanceHunt : public QObject {
 
     // A search with its files switched is on for this instance folder right now.
     static bool testing(const QString& instanceRoot);
+    // The journal says files are still switched (a search left while its test game still ran).
+    static bool switched(const QString& instanceRoot);
     static QString journalOf(const QString& instanceRoot);
     // Puts back the files a journal switched off, with the same rename the folder model makes. Returns
     // how many came back, -1 when there was no journal. Leaves the journal as a paused search.
@@ -88,7 +90,7 @@ class InstanceHunt : public QObject {
     void peek();
     void endChanged(const QString& what);
     void goLive(const CrashHunt::State& state);
-    void leave(bool keepJournal);
+    void leave(bool keepJournal, bool putBack = true);
     QStringList namesOf(const QStringList& files, int most) const;
 
     QPointer<InstanceItem> m_item;
