@@ -9,6 +9,8 @@ Dialog {
 
     property var instance: null
     property var before: ({})
+    // Done keeps what was changed; any other way out (Cancel, Escape, the X, a click outside) puts it back.
+    property bool kept: false
     readonly property bool ownCover: instance !== null && instance.coverChosen === true
 
     title: qsTr("Name, icon and cover")
@@ -16,6 +18,7 @@ Dialog {
 
     function show(target) {
         instance = target
+        kept = false
         // A picture of one's own that is too small to fill the card shows as the mark, not as `cover`.
         const cover = target.coverChosen ? (String(target.cover).length > 0 ? target.cover : target.posterMark) : ""
         before = { name: target.name, icon: target.icon, cover: cover, group: target.group }
@@ -35,6 +38,7 @@ Dialog {
     }
 
     onOpened: nameField.forceActiveFocus()
+    onClosed: if (!kept) revert()
 
     Row {
         width: parent.width
@@ -186,16 +190,16 @@ Dialog {
     actions: [
         Button {
             text: qsTr("Cancel")
-            onClicked: {
-                dialog.revert()
-                dialog.close()
-            }
+            onClicked: dialog.close()
         },
         Button {
             objectName: "personalizeDone"
             variant: "primary"
             text: qsTr("Done")
-            onClicked: dialog.close()
+            onClicked: {
+                dialog.kept = true
+                dialog.close()
+            }
         }
     ]
 }
