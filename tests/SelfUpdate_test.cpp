@@ -6,6 +6,7 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -358,7 +359,7 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(flow.state(), Flow::State::Ready);
         w.settings.changeFromOutside(true, QStringLiteral("stable"), QStringLiteral("2.1.0"));
         QCOMPARE(flow.state(), Flow::State::Pinned);
-        QVERIFY(w.port.discarded.contains(w.places.stagingRoot));
+        QVERIFY(w.port.discarded.contains(QDir(w.places.stagingRoot).filePath(QStringLiteral("2.2.1"))));
         flow.closing();
         flow.restartNow();
         QVERIFY(w.port.started.isEmpty());
@@ -465,8 +466,28 @@ class SelfUpdateTest : public QObject {
         Flow third(&w.settings, &w.port, after);
         third.begin();
         QVERIFY(third.state() != Flow::State::Ready);
-        QVERIFY(w.port.discarded.contains(w.places.stagingRoot));
+        QVERIFY(w.port.discarded.contains(QDir(w.places.stagingRoot).filePath(QStringLiteral("2.2.1"))));
         QVERIFY(!QFile::exists(QDir(w.places.stagingRoot).filePath(QStringLiteral("staged.json"))));
+    }
+
+    // The installer stages a version of its own beside Portal's when you choose another one:
+    // dropping what Portal fetched leaves that alone.
+    void theInstallersOwnStagingIsLeftAlone()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        const QString theirs = QDir(w.places.stagingRoot).filePath(QStringLiteral("2.0.2"));
+        QVERIFY(QDir().mkpath(theirs));
+        w.settings.changeFromOutside(true, QStringLiteral("stable"), QStringLiteral("2.0.2"));
+        QCOMPARE(flow.state(), Flow::State::Pinned);
+        QVERIFY(!w.port.discarded.contains(w.places.stagingRoot));
+        QVERIFY(!w.port.discarded.contains(theirs));
+        QVERIFY(QFileInfo(theirs).isDir());
     }
 
     void aStagedUpdateWhoseFolderIsGoneIsNotReady()
@@ -789,6 +810,7 @@ class SelfUpdateTest : public QObject {
         port.stop();
         QTRY_VERIFY_WITH_TIMEOUT(finished, 5000);
         QVERIFY(wasStopped);
+        QVERIFY(!port.complete(staging));
 
         // Picked up where it stopped, and finished.
         qputenv("PORTAL_UPDATE_FEED_SPEED", "104857600");
@@ -796,11 +818,13 @@ class SelfUpdateTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(finished, 10000);
         QVERIFY2(problem.isEmpty(), qPrintable(problem));
         QVERIFY(!wasStopped);
-        QFile staged(staging + QStringLiteral("/bin/fresh.bin"));
+        QVERIFY(port.complete(staging));
+        // Laid out the way the engine lays out a staging folder: stage.json, and files/<path>.
+        QFile staged(staging + QStringLiteral("/files/bin/fresh.bin"));
         QVERIFY(staged.open(QIODevice::ReadOnly));
         QCOMPARE(staged.readAll(), fresh);
         // What the install already had is not fetched.
-        QVERIFY(!QFile::exists(staging + QStringLiteral("/same.txt")));
+        QVERIFY(!QFile::exists(staging + QStringLiteral("/files/same.txt")));
         qunsetenv("PORTAL_UPDATE_FEED");
         qunsetenv("PORTAL_UPDATE_FEED_SPEED");
     }

@@ -1402,6 +1402,19 @@ Item {
         case "copyNow": Library.create({ from: "instance", sourceId: c.id, name: c.name, copyWorlds: true }); break
         case "activity": return JSON.stringify({ busy: Activity.busy, failed: Activity.failed, idle: Activity.busy === 0, jobs: Activity.snapshot() })
         case "toasts": return JSON.stringify(App.toastLog())
+        // Portal's own update: what the notice and Settings read, and the presses they offer.
+        case "portalUpdate": return JSON.stringify({ state: PortalUpdate.state, way: PortalUpdate.way, offered: PortalUpdate.offered, running: PortalUpdate.running,
+                                                      version: PortalUpdate.version, progress: PortalUpdate.progress, paused: PortalUpdate.paused,
+                                                      autoUpdate: PortalUpdate.autoUpdate, pinned: PortalUpdate.pinned, game: PortalUpdate.game,
+                                                      restartArmed: PortalUpdate.restartArmed, waiting: PortalUpdate.waiting, error: PortalUpdate.error,
+                                                      lastStart: PortalUpdate.lastStart() })
+        case "portalUpdateDo": {
+            if (c.what === "auto")
+                PortalUpdate.autoUpdate = c.on !== false
+            else if (typeof PortalUpdate[c.what] === "function")
+                PortalUpdate[c.what]()
+            break
+        }
         // Presses a toast's button the way its button does.
         case "toastPress": App.toastActionTriggered(c.key); break
         case "palettebench": return JSON.stringify(commander.bench(c.words, c.runs || 20))

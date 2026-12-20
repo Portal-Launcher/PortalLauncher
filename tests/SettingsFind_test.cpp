@@ -170,9 +170,13 @@ class SettingsFindTest : public QObject {
         QTest::newRow("where are my instances") << "where are my instances" << "Instance folders";
         QTest::newRow("instance folder") << "instance folder" << "Instance folders";
         QTest::newRow("second drive") << "second drive" << "Instance folders";
-        QTest::newRow("turn off update checks") << "turn off update checks" << "Check for updates by itself";
-        QTest::newRow("automatic updates") << "automatic updates" << "Check for updates by itself";
-        QTest::newRow("how often updates") << "how often update" << "How often to look";
+        QTest::newRow("turn off update checks") << "turn off update checks" << "Update automatically";
+        QTest::newRow("automatic updates") << "automatic updates" << "Update automatically";
+        QTest::newRow("how often updates") << "how often update" << "Update automatically";
+        QTest::newRow("downgrade") << "downgrade" << "Choose another version";
+        QTest::newRow("older version") << "older version" << "Choose another version";
+        QTest::newRow("repair") << "repair" << "Repair Portal";
+        QTest::newRow("broken files") << "broken files" << "Repair Portal";
         QTest::newRow("proxy") << "proxy" << "Proxy";
         QTest::newRow("proxy password") << "proxy password" << "Proxy sign-in";
         QTest::newRow("socks") << "socks" << "Proxy";

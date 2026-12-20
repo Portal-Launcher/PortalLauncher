@@ -17,6 +17,11 @@
 
 namespace SelfUpdate {
 
+bool Port::complete(const QString& staging) const
+{
+    return QFileInfo(staging).isDir();
+}
+
 namespace {
 
 // A background try that did not get through is tried again after this long.
@@ -547,11 +552,15 @@ bool Flow::readStaged()
     release.manifestUrl = marker.value(QStringLiteral("manifestUrl")).toString();
     release.manifestSha256 = marker.value(QStringLiteral("manifestSha256")).toString();
     release.prerelease = marker.value(QStringLiteral("prerelease")).toBool();
+    release.page = marker.value(QStringLiteral("page")).toString();
+    release.archiveUrl = marker.value(QStringLiteral("archiveUrl")).toString();
+    release.archiveSha256 = marker.value(QStringLiteral("archiveSha256")).toString();
+    release.archiveSize = marker.value(QStringLiteral("archiveSize")).toInteger();
     const QString from = marker.value(QStringLiteral("from")).toString();
     // It waits for the version it was fetched for. Once it went in, or another version came
     // in some other way, the folder is old news.
     const bool fits = release.valid() && bare(from) == bare(m_places.running) && newer(release.version, m_places.running) &&
-                      QFileInfo::exists(stagingFor(release.version)) && m_settings->pinned().isEmpty() &&
+                      m_port->complete(stagingFor(release.version)) && m_settings->pinned().isEmpty() &&
                       (!release.prerelease || m_settings->channel() == QLatin1String("beta"));
     if (!fits) {
         dropStaged();
@@ -573,6 +582,10 @@ void Flow::writeStaged()
                               { QStringLiteral("manifestUrl"), m_release.manifestUrl },
                               { QStringLiteral("manifestSha256"), m_release.manifestSha256 },
                               { QStringLiteral("prerelease"), m_release.prerelease },
+                              { QStringLiteral("page"), m_release.page },
+                              { QStringLiteral("archiveUrl"), m_release.archiveUrl },
+                              { QStringLiteral("archiveSha256"), m_release.archiveSha256 },
+                              { QStringLiteral("archiveSize"), m_release.archiveSize },
                               { QStringLiteral("requested"), m_requested },
                               { QStringLiteral("staging"), QDir::toNativeSeparators(stagingFor(m_release.version)) },
                               { QStringLiteral("stagedAt"), m_port->now() } };
@@ -584,9 +597,19 @@ void Flow::writeStaged()
 void Flow::dropStaged()
 {
     m_stagedReady = false;
+    // Only the folder Portal staged goes: the installer may be staging another version beside it,
+    // to change version, and it keeps its own.
+    QString version;
+    QFile file(markerOf(m_places.stagingRoot));
+    if (file.open(QIODevice::ReadOnly)) {
+        version = QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("version")).toString();
+        file.close();
+    }
+    if (version.isEmpty())
+        version = m_release.version;
     QFile::remove(markerOf(m_places.stagingRoot));
-    if (QFileInfo::exists(m_places.stagingRoot))
-        m_port->discard(m_places.stagingRoot);
+    if (!version.isEmpty() && QFileInfo::exists(stagingFor(version)))
+        m_port->discard(stagingFor(version));
 }
 
 void Flow::readCache()
@@ -605,6 +628,10 @@ void Flow::readCache()
     release.manifestUrl = cache.value(QStringLiteral("manifest_url")).toString();
     release.manifestSha256 = cache.value(QStringLiteral("manifest_sha256")).toString();
     release.prerelease = cache.value(QStringLiteral("prerelease")).toBool();
+    release.page = cache.value(QStringLiteral("page")).toString();
+    release.archiveUrl = cache.value(QStringLiteral("archive_url")).toString();
+    release.archiveSha256 = cache.value(QStringLiteral("archive_sha256")).toString();
+    release.archiveSize = cache.value(QStringLiteral("archive_size")).toLongLong();
     if (release.valid() && newer(release.version, m_places.running))
         m_release = release;
 }
@@ -623,6 +650,10 @@ void Flow::writeCache()
     cache.setValue(QStringLiteral("manifest_url"), m_release.manifestUrl);
     cache.setValue(QStringLiteral("manifest_sha256"), m_release.manifestSha256);
     cache.setValue(QStringLiteral("prerelease"), m_release.prerelease);
+    cache.setValue(QStringLiteral("page"), m_release.page);
+    cache.setValue(QStringLiteral("archive_url"), m_release.archiveUrl);
+    cache.setValue(QStringLiteral("archive_sha256"), m_release.archiveSha256);
+    cache.setValue(QStringLiteral("archive_size"), m_release.archiveSize);
 }
 
 void Flow::tell(const QString& what)

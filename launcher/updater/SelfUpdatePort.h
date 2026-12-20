@@ -37,6 +37,7 @@ class EnginePort : public QObject, public Port {
     void stop() override;
     bool start(const QString& program, const QStringList& args) override;
     bool exists(const QString& path) const override;
+    bool complete(const QString& staging) const override;
     void discard(const QString& path) override;
     void quit() override;
     qint64 now() const override;

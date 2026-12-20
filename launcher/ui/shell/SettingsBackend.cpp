@@ -917,9 +917,13 @@ void Settings::reset(const QString& key)
 
 QVariantMap Settings::has() const
 {
-    const bool updates = SelfUpdate::Service::get()->offered();
+    SelfUpdate::Service* service = SelfUpdate::Service::get();
+    const bool updates = service->offered();
+    // Only the installer fetches in the background: the old updater fetches once it is asked.
+    const bool installer = updates && service->flow()->way() == SelfUpdate::Flow::Way::Installer;
     return QVariantMap{ { "updates", updates },
-                        { "updateAuto", updates },
+                        { "updateAuto", installer },
+                        { "updateInstaller", installer },
                         { "uiScale", true },
                         { "doubleClick", kLibraryReadsSettings },
                         { "libraryView", kLibraryReadsSettings },

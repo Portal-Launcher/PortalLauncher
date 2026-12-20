@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "SettingsText.js" as SettingsText
 
 SettingsSection {
     id: pane
@@ -72,57 +73,137 @@ SettingsSection {
             ]
         }
 
+        // The version on this PC and what is next for it: the same state, words and actions as
+        // the notice in Notifications, from the one service the installer shares.
         SettingRow {
             id: updateRow
+            objectName: "portalVersionRow"
 
-            readonly property string phase: Settings.updateState
+            readonly property string phase: PortalUpdate.state
+            readonly property string next: PortalUpdate.version
+            readonly property bool playing: PortalUpdate.game !== "none"
 
-            label: phase === "available" ? qsTr("Portal %1 is available").arg(Settings.updateVersion)
-                 : qsTr("Check for updates")
-            description: phase === "available" ? (Settings.updateSummary.length > 0 ? Settings.updateSummary : qsTr("You have Portal %1.").arg(App.version))
-                       : qsTr("You have Portal %1.").arg(App.version)
-            keywords: "update version new release install check upgrade"
+            label: phase === "ready" ? qsTr("Portal %1 is ready").arg(next)
+                 : (phase === "out" || phase === "fetching") && next.length > 0 ? qsTr("Portal %1 is out").arg(next)
+                 : phase === "pinned" ? qsTr("On %1 by choice").arg(PortalUpdate.pinned.length > 0 ? PortalUpdate.pinned : PortalUpdate.running)
+                 : qsTr("Portal %1").arg(PortalUpdate.running)
+            searchName: qsTr("Check for updates")
+            answers: qsTr("what version do i have; is portal up to date; update portal; new version")
+            description: phase === "pinned" ? qsTr("You chose this version in the installer, so Portal stays on it and does not update.")
+                       : (phase === "ready" || phase === "out" || phase === "fetching") && PortalUpdate.summary.length > 0 ? PortalUpdate.summary
+                       : phase === "ready" ? qsTr("Fetched and checked. It goes in when you close Portal, or now with a restart.")
+                       : phase === "out" || phase === "fetching" ? qsTr("A newer version of Portal. You have %1.").arg(PortalUpdate.running)
+                       : qsTr("The version of Portal on this PC, on the %1 channel.").arg(Settings.updateChannel === "beta" ? qsTr("beta") : qsTr("stable"))
+            keywords: "update version new release install check upgrade restart latest current"
             present: Settings.has.updates === true
 
             Button {
+                objectName: "portalVersionNotes"
+                visible: updateRow.phase !== "pinned" && updateRow.next.length > 0 && PortalUpdate.notesUrl.length > 0
+                         && (updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "fetching")
+                variant: "ghost"
+                text: qsTr("What's new")
+                trailingIconName: "arrow-up-right"
+                Accessible.name: qsTr("What's new in Portal %1, opens in your browser").arg(updateRow.next)
+                onClicked: App.openExternal(PortalUpdate.notesUrl)
+            }
+            Button {
                 objectName: "updateButton"
-                variant: updateRow.phase === "available" ? "primary" : "secondary"
+                readonly property bool waiting: updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "pinned"
+                visible: updateRow.phase !== "fetching" && !PortalUpdate.restartArmed
+                variant: waiting ? "primary" : "secondary"
                 busy: updateRow.phase === "checking"
-                iconName: updateRow.phase === "available" ? "download" : ""
-                text: updateRow.phase === "available" ? qsTr("Install")
+                enabled: updateRow.phase !== "checking" && !(updateRow.phase === "out" && PortalUpdate.way !== "installer" && updateRow.playing)
+                iconName: updateRow.phase === "out" ? "download" : ""
+                text: updateRow.phase === "ready" ? qsTr("Restart now")
+                    : updateRow.phase === "out" ? qsTr("Update")
+                    : updateRow.phase === "pinned" ? qsTr("Go back to updates")
                     : updateRow.phase === "failed" ? qsTr("Try again")
+                    : updateRow.phase === "checking" ? qsTr("Checking")
                     : qsTr("Check now")
                 onClicked: {
-                    if (updateRow.phase === "available")
-                        Settings.installUpdate()
+                    if (updateRow.phase === "ready")
+                        PortalUpdate.restartNow()
+                    else if (updateRow.phase === "out")
+                        PortalUpdate.update()
+                    else if (updateRow.phase === "pinned")
+                        PortalUpdate.unpin()
                     else
-                        Settings.checkForUpdates()
+                        PortalUpdate.check()
                 }
             }
+            Button {
+                objectName: "updateCancelRestart"
+                visible: PortalUpdate.restartArmed
+                text: qsTr("Don't restart")
+                onClicked: PortalUpdate.cancelRestart()
+            }
+
+            below: [
+                Column {
+                    visible: updateRow.phase === "fetching"
+                    width: parent ? parent.width : 0
+                    spacing: 6
+
+                    ProgressBar {
+                        objectName: "portalVersionProgress"
+                        width: Math.min(parent.width, 420)
+                        value: Math.max(0, PortalUpdate.progress)
+                        indeterminate: PortalUpdate.progress < 0 && !PortalUpdate.paused
+                        tone: PortalUpdate.paused ? Theme.textDim : Theme.accent
+                        Accessible.name: PortalUpdate.paused ? qsTr("Fetch paused") : PortalUpdate.progress < 0 ? qsTr("Fetching") : qsTr("Fetched %1 percent").arg(Math.round(PortalUpdate.progress * 100))
+                    }
+                }
+            ]
 
             notes: [
                 SettingsNote {
-                    visible: updateRow.phase === "idle" || updateRow.phase === "checking"
+                    visible: updateRow.phase === "idle" || updateRow.phase === "checking" || updateRow.phase === "current"
                     busy: updateRow.phase === "checking"
-                    iconName: "clock"
-                    text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.") : Settings.lastUpdateCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(Settings.lastUpdateCheck).toLowerCase()) : qsTr("Not checked yet.")
+                    tone: updateRow.phase === "current" ? "good" : "plain"
+                    iconName: updateRow.phase === "current" ? "circle-check" : "clock"
+                    text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.")
+                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("You are up to date."))
+                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("Not checked yet.")
                 },
                 SettingsNote {
-                    visible: updateRow.phase === "current"
-                    tone: "good"
-                    text: qsTr("You are up to date. Checked just now.")
+                    visible: updateRow.phase === "fetching"
+                    iconName: PortalUpdate.paused ? "pause" : "download"
+                    text: PortalUpdate.paused ? qsTr("Paused while you play. It goes on when the game closes.")
+                        : PortalUpdate.total > 0 ? qsTr("Fetching %1 of %2.").arg(SettingsText.bytes(Math.max(1, PortalUpdate.done))).arg(SettingsText.bytes(PortalUpdate.total))
+                        : qsTr("Getting ready to fetch.")
                 },
                 SettingsNote {
-                    visible: updateRow.phase === "available"
+                    visible: updateRow.phase === "ready" && (updateRow.playing || PortalUpdate.restartArmed)
+                    iconName: "gamepad-2"
+                    text: PortalUpdate.restartArmed ? qsTr("Portal restarts once you close Minecraft.") : qsTr("Minecraft is running. A restart waits until you close it.")
+                },
+                SettingsNote {
+                    visible: updateRow.phase === "out" && PortalUpdate.way !== "installer"
                     iconName: "info"
-                    text: qsTr("Installing closes Portal. The updater downloads the new version, puts it in place and starts Portal again. Your instances are not touched.")
+                    text: updateRow.playing ? qsTr("Close Minecraft first: updating closes Portal while the new version goes in.")
+                                            : qsTr("Updating closes Portal while the new version goes in, then opens it again. Your instances are not touched.")
                 },
                 SettingsNote {
                     visible: updateRow.phase === "failed"
                     tone: "danger"
-                    text: Settings.updateError
+                    text: PortalUpdate.error
                 }
             ]
+        }
+
+        SettingsToggleRow {
+            label: qsTr("Update automatically")
+            answers: qsTr("auto update; automatic updates; turn off update checks; stop updating by itself; update in the background")
+            description: PortalUpdate.state === "pinned" ? qsTr("Waits while you stay on %1 by choice, and counts again once you go back to updates.").arg(PortalUpdate.pinned)
+                       : Settings.autoUpdate ? qsTr("New versions are fetched in the background while no game runs, and go in when you close Portal. The installer shows this same switch.")
+                       : qsTr("Off, Portal still looks every few hours and tells you when a new version is out, then waits for you.")
+            keywords: "automatic auto update check checks background download install startup notify silent often interval quiet"
+            present: Settings.has.updates === true && PortalUpdate.way === "installer"
+            dim: PortalUpdate.state === "pinned"
+            store: Settings
+            settingKey: "autoUpdate"
+            switchName: "autoUpdateSwitch"
         }
 
         // A build without an updater program asks GitHub what the newest release is.
@@ -179,29 +260,44 @@ SettingsSection {
             ]
         }
 
-        SettingsToggleRow {
-            label: qsTr("Check for updates by itself")
-            description: Settings.checkUpdatesOnStart ? qsTr("Portal looks for a new version every so often while it is open. Nothing is installed without asking you.")
-                                                      : qsTr("Off, Portal only looks when you press Check now.")
-            keywords: "automatic update check startup background notify"
-            present: Settings.has.updateAuto === true
-            store: Settings
-            settingKey: "checkUpdatesOnStart"
-            switchName: "autoUpdateSwitch"
+        SettingRow {
+            objectName: "chooseVersionRow"
+            label: qsTr("Choose another version")
+            answers: qsTr("downgrade portal; go back to an older version; roll back; install a different version")
+            description: qsTr("Opens the installer, where you can move Portal to an older or newer version and keep it there.")
+            keywords: "downgrade rollback older previous version pin keep installer change"
+            present: Settings.has.updates === true && PortalUpdate.way === "installer"
+
+            Button {
+                objectName: "chooseVersionButton"
+                text: qsTr("Choose another version\u2026")
+                onClicked: PortalUpdate.chooseVersion()
+            }
         }
 
-        SettingsNumberRow {
-            label: qsTr("How often to look")
-            description: Settings.checkUpdatesOnStart ? qsTr("Hours between two checks. Portal also looks once when it starts, if that much time has passed.")
-                                                       : qsTr("Only used while Portal checks for updates by itself.")
-            keywords: "update check interval hours frequency often daily"
-            present: Settings.has.updateInterval === true
-            store: Settings
-            settingKey: "updateIntervalHours"
-            from: 1
-            to: 168
-            unit: qsTr("hours")
-            dim: !Settings.checkUpdatesOnStart
+        SettingRow {
+            id: repairRow
+            objectName: "repairRow"
+            label: qsTr("Repair Portal")
+            answers: qsTr("portal is broken; fix portal; reinstall portal; missing files")
+            description: qsTr("The installer checks every file of Portal and fetches the ones that are broken or missing. Portal closes while it works. Your instances and settings are not touched.")
+            keywords: "repair fix broken reinstall verify files corrupt missing installer"
+            present: Settings.has.updates === true && PortalUpdate.way === "installer"
+
+            Button {
+                objectName: "repairButton"
+                text: qsTr("Repair Portal")
+                enabled: PortalUpdate.game === "none"
+                onClicked: PortalUpdate.repair()
+            }
+
+            notes: [
+                SettingsNote {
+                    visible: PortalUpdate.game !== "none"
+                    iconName: "gamepad-2"
+                    text: qsTr("Close Minecraft first: a repair closes Portal.")
+                }
+            ]
         }
     }
 

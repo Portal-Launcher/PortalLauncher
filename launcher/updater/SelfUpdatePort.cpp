@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QDebug>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -10,6 +11,7 @@
 #include <QProcessEnvironment>
 #include <QTimer>
 
+#include <algorithm>
 #include <mutex>
 #include <thread>
 
@@ -51,24 +53,64 @@ QString text(const std::string& utf8)
 
 Release fromEngine(const portal::update::Release& r)
 {
-    return Release{ text(r.version), text(r.published), text(r.notes), text(r.manifestUrl), text(r.manifestSha256), r.prerelease };
+    Release out;
+    out.version = text(r.version);
+    out.published = text(r.published);
+    out.notes = text(r.notes);
+    out.manifestUrl = text(r.manifestUrl);
+    out.manifestSha256 = text(r.manifestSha256);
+    out.prerelease = r.prerelease;
+    out.page = text(r.page);
+    out.archiveUrl = text(r.archiveUrl);
+    out.archiveSha256 = text(r.archiveSha256);
+    out.archiveSize = static_cast<qint64>(r.archiveSize);
+    return out;
 }
 
 portal::update::Release toEngine(const Release& r)
 {
-    return portal::update::Release{ r.version.toStdString(),     r.published.toStdString(),      r.notes.toStdString(),
-                                    r.manifestUrl.toStdString(), r.manifestSha256.toStdString(), r.prerelease };
+    portal::update::Release out;
+    out.version = r.version.toStdString();
+    out.published = r.published.toStdString();
+    out.notes = r.notes.toStdString();
+    out.page = r.page.toStdString();
+    out.prerelease = r.prerelease;
+    out.manifestUrl = r.manifestUrl.toStdString();
+    out.manifestSha256 = r.manifestSha256.toStdString();
+    out.archiveUrl = r.archiveUrl.toStdString();
+    out.archiveSha256 = r.archiveSha256.toStdString();
+    out.archiveSize = static_cast<uint64_t>(std::max<qint64>(0, r.archiveSize));
+    return out;
+}
+
+// The engine as the launcher uses it: written down as the launcher's work, and in the background
+// at the lowest priority there is when nobody waits on it.
+portal::update::Engine engineFor(const QString& installDir, bool background, bool beta)
+{
+    portal::update::Options options;
+    options.background = background;
+    options.by = "launcher";
+    options.channel = beta ? "beta" : "stable";
+    return portal::update::Engine(pathOf(installDir), std::move(options));
+}
+
+QString words(const portal::update::Error& error)
+{
+    qWarning().noquote() << "Update engine:" << text(error.code) << text(error.detail);
+    return error.message.empty() ? text(error.code) : text(error.message);
 }
 
 QString phaseName(portal::update::Phase phase)
 {
     switch (phase) {
         case portal::update::Phase::Resolving:
-        case portal::update::Phase::Scanning:
             return QStringLiteral("resolving");
+        case portal::update::Phase::Scanning:
+            return QStringLiteral("scanning");
         case portal::update::Phase::Downloading:
             return QStringLiteral("downloading");
         case portal::update::Phase::Verifying:
+        case portal::update::Phase::Waiting:
         case portal::update::Phase::Applying:
         case portal::update::Phase::Done:
             return QStringLiteral("verifying");
@@ -123,7 +165,7 @@ void EnginePort::engineReleases(bool beta, std::function<void(const QList<Releas
     auto mail = m_mail;
     const QString installDir = m_installDir;
     std::thread([mail, installDir, beta, done = std::move(done)]() mutable {
-        portal::update::Engine engine(pathOf(installDir));
+        portal::update::Engine engine = engineFor(installDir, false, beta);
         auto answer = engine.releases(beta);
         QList<Release> list;
         QString error;
@@ -131,9 +173,7 @@ void EnginePort::engineReleases(bool beta, std::function<void(const QList<Releas
             for (const auto& r : *answer)
                 list.append(fromEngine(r));
         } else {
-            error = text(answer.error().message);
-            if (error.isEmpty())
-                error = text(answer.error().code);
+            error = words(answer.error());
         }
         mail->post([done = std::move(done), list = std::move(list), error = std::move(error)] { done(list, error); });
     }).detach();
@@ -185,10 +225,10 @@ void EnginePort::stage(const Release& release,
     const portal::update::Release to = toEngine(release);
     std::thread([this, mail, run, stop, installDir, staging, background, to] {
         lowerPriority(background);
-        portal::update::Engine engine(pathOf(installDir));
+        portal::update::Engine engine = engineFor(installDir, background, to.prerelease);
         QString error;
         if (auto plan = engine.plan(to); !plan) {
-            error = text(plan.error().message);
+            error = words(plan.error());
         } else {
             QElapsedTimer since;
             since.start();
@@ -205,8 +245,9 @@ void EnginePort::stage(const Release& release,
                         m_progress(out);
                 });
             };
-            if (auto staged = engine.stage(*plan, pathOf(staging), said, stop); !staged)
-                error = text(staged.error().message).isEmpty() ? text(staged.error().code) : text(staged.error().message);
+            if (auto staged = engine.stage(*plan, pathOf(staging), said, stop);
+                !staged && staged.error().code != portal::update::codes::cancelled)
+                error = words(staged.error());
         }
         const bool stopped = stop.stop_requested();
         mail->post([this, run, error, stopped] {
@@ -246,9 +287,19 @@ bool EnginePort::exists(const QString& path) const
     return QFileInfo(path).isFile();
 }
 
+bool EnginePort::complete(const QString& staging) const
+{
+    const auto staged = portal::update::Engine(pathOf(m_installDir)).staged(pathOf(staging));
+    return staged && staged->complete;
+}
+
 void EnginePort::discard(const QString& path)
 {
-    std::thread([path] { QDir(path).removeRecursively(); }).detach();
+    const QString installDir = m_installDir;
+    std::thread([installDir, path] {
+        if (auto gone = portal::update::Engine(pathOf(installDir)).discard(pathOf(path)); !gone)
+            QDir(path).removeRecursively();
+    }).detach();
 }
 
 void EnginePort::quit()

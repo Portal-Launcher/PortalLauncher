@@ -21,6 +21,12 @@ struct Release {
     QString manifestUrl;
     QString manifestSha256;
     bool prerelease = false;
+    // The release's page, and its zip: a release from before portal-files.json (2.1.x and older)
+    // is fetched whole, checked by the zip's sha256.
+    QString page;
+    QString archiveUrl;
+    QString archiveSha256;
+    qint64 archiveSize = 0;
 
     bool valid() const { return !version.isEmpty(); }
 };
@@ -29,7 +35,7 @@ struct Progress {
     qint64 done = 0;
     qint64 total = 0;
     double bytesPerSecond = 0;
-    // "resolving", "downloading", "verifying"
+    // "resolving", "scanning", "downloading", "verifying"
     QString phase;
 };
 
@@ -59,6 +65,8 @@ class Port {
     // Starts a program on its own, not waiting for it.
     virtual bool start(const QString& program, const QStringList& args) = 0;
     virtual bool exists(const QString& path) const = 0;
+    // Whether a staging folder holds a whole update, every file fetched and checked.
+    virtual bool complete(const QString& staging) const;
     // Takes a folder away, in the background.
     virtual void discard(const QString& path) = 0;
     // Asks the launcher to close the way a person closes it.
