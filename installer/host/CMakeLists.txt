@@ -24,6 +24,7 @@ target_link_libraries(webview2 INTERFACE "${WEBVIEW2_SDK_DIR}/build/native/x64/W
 
 # The page, packed at build time (tools/pack.cpp) and carried as one resource.
 add_executable(portal-pack tools/pack.cpp)
+target_compile_options(portal-pack PRIVATE ${INSTALLER_WARNINGS})
 target_link_libraries(portal-pack PRIVATE cabinet)
 file(GLOB_RECURSE ui_files CONFIGURE_DEPENDS "${PORTAL_INSTALLER_UI_DIR}/*")
 set(ui_pack "${CMAKE_CURRENT_BINARY_DIR}/ui.pack")
@@ -60,8 +61,9 @@ add_executable(PortalLauncherInstaller WIN32
     "${CMAKE_CURRENT_BINARY_DIR}/installer.rc"
 )
 target_include_directories(PortalLauncherInstaller PRIVATE src)
+target_compile_options(PortalLauncherInstaller PRIVATE ${INSTALLER_WARNINGS})
 target_link_libraries(PortalLauncherInstaller PRIVATE
-    ${PORTAL_UPDATE_TARGET} webview2
+    portal_update webview2
     advapi32 cabinet comctl32 d2d1 dwmapi dwrite gdi32 ole32 oleaut32 shell32 shlwapi user32 uuid version windowscodecs delayimp)
 option(PORTAL_INSTALLER_DEVTOOLS "Allow the page's dev tools, context menu and browser keys (never for a release)" OFF)
 if(PORTAL_INSTALLER_DEVTOOLS)
@@ -74,8 +76,20 @@ target_link_options(PortalLauncherInstaller PRIVATE
     # Only what the small window needs, loaded when it is used.
     /DELAYLOAD:d2d1.dll /DELAYLOAD:dwrite.dll /DELAYLOAD:comctl32.dll /DELAYLOAD:windowscodecs.dll)
 
-# The launcher's half of an update, for the tests of --apply (tests/run.ps1).
+# Tools for tests/run.ps1, never shipped.
+# The engine's own test server and fake releases, which play GitHub on 127.0.0.1.
+add_library(installer_test_server STATIC "${PORTAL_UPDATE_DIR}/tests/server.cpp" "${PORTAL_UPDATE_DIR}/tests/fixtures.cpp")
+target_include_directories(installer_test_server PUBLIC "${PORTAL_UPDATE_DIR}/tests")
+target_compile_options(installer_test_server PRIVATE ${INSTALLER_WARNINGS})
+target_link_libraries(installer_test_server PUBLIC portal_update PRIVATE ZLIB::ZLIB ws2_32 bcrypt)
+# Serves the releases in a folder (tests/run.ps1 writes them) until it is told to stop.
+add_executable(portal-fake-releases tests/fake_releases.cpp)
+target_compile_options(portal-fake-releases PRIVATE ${INSTALLER_WARNINGS})
+target_link_libraries(portal-fake-releases PRIVATE installer_test_server)
+# The launcher's half of an update, for the tests of --apply.
 add_executable(portal-stage tests/stage.cpp)
-target_link_libraries(portal-stage PRIVATE ${PORTAL_UPDATE_TARGET})
-# portallauncher.exe in the tests' fake releases.
+target_compile_options(portal-stage PRIVATE ${INSTALLER_WARNINGS})
+target_link_libraries(portal-stage PRIVATE portal_update)
+# portallauncher.exe in the fake releases.
 add_executable(portal-fake-launcher WIN32 tests/fake_launcher.cpp)
+target_compile_options(portal-fake-launcher PRIVATE ${INSTALLER_WARNINGS})

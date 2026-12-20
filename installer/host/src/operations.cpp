@@ -211,12 +211,34 @@ std::expected<void, up::Error> removeProgramFiles(const fs::path& dir, const Pro
             progress(pr);
         }
     }
-    for (const wchar_t* name : { L"iconengines", L"imageformats", L"jars", L"platforms", L"styles", L"tls", L"vc_redist", L".update" })
+    for (const wchar_t* name : { L"iconengines", L"imageformats", L"jars", L"platforms", L"styles", L"tls", L"vc_redist", kEngineFolder })
         fs::remove_all(dir / name, ec);
     if (!stuck.empty()) {
         logLine(L"could not remove " + std::to_wstring(stuck.size()) + L" files, first " + stuck.front().native());
-        return std::unexpected(makeError("io", "Some of Portal Launcher's files are in use and could not be removed.", true));
+        return std::unexpected(makeError(up::codes::locked, "Some of Portal Launcher's files are in use and could not be removed.", true));
     }
+    return {};
+}
+
+// The engine removes what the installed version's list names (portal-install.json, or the manifest.txt of a
+// release from before it). An install with neither, from a very old full installer, gets the sweep above. Then
+// what the installers themselves left: the full installer's uninstaller and this program's spare copies.
+std::expected<void, up::Error> removeProgram(const fs::path& dir, const ProgressFn& progress)
+{
+    up::Engine engine = engineFor(dir);
+    auto removed = engine.uninstall(progress);
+    if (!removed && removed.error().code == up::codes::installMissing && fileExists(dir / kLauncherExe)) {
+        logLine(L"the install has no list of its files: removing what versions of Portal ship");
+        removed = removeProgramFiles(dir, progress);
+    }
+    if (!removed)
+        return removed;
+    for (const wchar_t* name : { L"uninstall.exe", L"PortalLauncherInstaller.exe.old", L"PortalLauncherInstaller.exe.new" })
+        removeFile(dir / name);
+    // The copy of this program the folder keeps; when it is the one running, removeSelfLater takes it.
+    fs::path copy = dir / kInstallerExe, self = selfPath();
+    if (!(pathWithin(copy, self) && pathWithin(self, copy)))
+        removeFile(copy);
     return {};
 }
 
@@ -250,6 +272,23 @@ void removeSelfLater(const fs::path& dir)
     }
 }
 
+// After an install or an apply: the launcher's note of what it staged, and every staged update, were made
+// against the version that was there before, so they go. The engine's folder goes too once it is empty.
+void forgetStaged(up::Engine& engine, const fs::path& dir)
+{
+    fs::path work = dir / kEngineFolder;
+    removeFile(work / L"staged.json");
+    std::error_code ec;
+    std::vector<fs::path> staged;
+    for (fs::directory_iterator it(work, ec), end; it != end; it.increment(ec))
+        if (it->is_directory(ec))
+            staged.push_back(it->path());
+    for (const fs::path& p : staged)
+        if (auto d = engine.discard(p); !d)
+            logLine("a staged update could not be removed: " + d.error().code + " " + d.error().detail);
+    RemoveDirectoryW(work.c_str());
+}
+
 std::string actionFor(const InstallRequest& r)
 {
     if (r.plan.repair)
@@ -264,9 +303,26 @@ std::string actionFor(const InstallRequest& r)
 
 }  // namespace
 
-up::Error makeError(std::string code, std::string message, bool retry)
+up::Error makeError(std::string_view code, std::string message, bool retry)
 {
-    return up::Error{ std::move(code), std::move(message), retry };
+    return up::Error{ std::string(code), std::move(message), retry, {} };
+}
+
+up::Options engineOptions()
+{
+    up::Options o;
+    o.by = "installer";
+    o.channel = readUpdateSettings().channel == "beta" ? "beta" : "stable";
+    // Only in a sandbox: the tests' server in place of GitHub and the website.
+    if (places().sandbox)
+        if (auto base = env(L"PORTAL_INSTALLER_RELEASES"); base && !base->empty()) {
+            std::string b = narrow(*base);
+            o.releasesUrl = b + "/api/releases";
+            o.mirrorUrl = b + "/mirror/releases.json";
+            o.latestUrl = b + "/latest/download/portal-latest.txt";
+            o.allowLoopbackHttp = true;
+        }
+    return o;
 }
 
 const char* modeName(Mode m)
@@ -305,7 +361,7 @@ int compareVersions(const std::string& a, const std::string& b)
 
 std::expected<std::vector<up::Release>, up::Error> listReleases(bool prereleases)
 {
-    up::Engine engine(places().defaultInstallDir());
+    up::Engine engine = engineFor(places().defaultInstallDir());
     auto list = engine.releases(prereleases);
     if (!list)
         return list;
@@ -359,7 +415,7 @@ FolderCheck checkFolder(const fs::path& chosen, uint64_t needBytes)
     bool otherThings = false;
     if (dirExists(out.dir) && !fileExists(out.dir / kLauncherExe))
         for (fs::directory_iterator it(out.dir, ec), end; it != end && !otherThings; it.increment(ec))
-            otherThings = it->path().filename() != L".update";  // a download an earlier run left is ours
+            otherThings = it->path().filename() != kEngineFolder;  // a download an earlier run left is ours
     if (rootOnly || otherThings)
         out.dir /= L"PortalLauncher";
 
@@ -411,18 +467,13 @@ FolderCheck checkFolder(const fs::path& chosen, uint64_t needBytes)
         return out;
     }
     test.reset();
-    // Room for the files, the download beside them, and some to spare.
-    if (needBytes && out.freeBytes < needBytes + needBytes / 10 + (64ull << 20)) {
+    // What the update takes at its peak, and a little to spare for the log and the registry.
+    if (needBytes && out.freeBytes < needBytes + (16ull << 20)) {
         out.why = "space";
         return out;
     }
     out.ok = true;
     return out;
-}
-
-fs::path stagingFor(const fs::path& dir)
-{
-    return dir / L".update";
 }
 
 std::expected<std::string, up::Error> install(const InstallRequest& r, const ProgressFn& progress, std::stop_token stop)
@@ -432,23 +483,25 @@ std::expected<std::string, up::Error> install(const InstallRequest& r, const Pro
     std::error_code ec;
     fs::create_directories(dir, ec);
     if (!dirExists(dir))
-        return std::unexpected(makeError("folder", "The install folder could not be made.", false));
-
-    fs::path staging = stagingFor(dir);
-    fs::create_directories(staging, ec);
-    SetFileAttributesW(staging.c_str(), FILE_ATTRIBUTE_HIDDEN);
+        return std::unexpected(makeError(codes::folder, "The install folder could not be made.", false));
 
     removeLegacyInstall();
-    up::Engine engine(dir);
-    if (auto s = engine.stage(r.plan, staging, progress, stop); !s)
-        return std::unexpected(s.error());
-    if (stop.stop_requested())
-        return std::unexpected(makeError("cancelled", "Cancelled."));
-    if (portalRunning(dir))
-        return std::unexpected(makeError("running", "Portal Launcher is open. Close it to continue.", true));
-    if (auto a = engine.apply(staging, progress); !a)
-        return std::unexpected(a.error());
-    RemoveDirectoryW(staging.c_str());
+    up::Engine engine = engineFor(dir);
+    if (!r.plan.nothingToDo()) {
+        fs::path staging = engine.stagingFor(r.plan);
+        if (auto s = engine.stage(r.plan, staging, progress, stop); !s)
+            return std::unexpected(s.error());
+        if (stop.stop_requested())
+            return std::unexpected(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
+        if (portalRunning(dir))
+            return std::unexpected(makeError(up::codes::running, "Portal Launcher is open. Close it to continue.", true));
+        if (auto a = engine.apply(staging, progress, stop); !a)
+            return std::unexpected(a.error());
+    } else if (progress) {
+        progress(up::Progress{ up::Phase::Done, 1, 1, 0, {} });
+    }
+    forgetStaged(engine, dir);
+    SetFileAttributesW((dir / kEngineFolder).c_str(), FILE_ATTRIBUTE_HIDDEN);
 
     // An install by the full installer becomes this installer's: its uninstaller goes, the entry is ours.
     if (r.previous && r.previous->byNsis && pathWithin(r.previous->dir, dir) && pathWithin(dir, r.previous->dir))
@@ -463,7 +516,7 @@ std::expected<std::string, up::Error> install(const InstallRequest& r, const Pro
     if (r.previous && !(pathWithin(r.previous->dir, dir) && pathWithin(dir, r.previous->dir))) {
         logLine(L"moved from " + r.previous->dir.native());
         if (!portalRunning(r.previous->dir)) {
-            (void)removeProgramFiles(r.previous->dir, nullptr);
+            (void)removeProgram(r.previous->dir, nullptr);
             removeFile(r.previous->dir / kInstallerExe);
             RemoveDirectoryW(r.previous->dir.c_str());
         }
@@ -475,8 +528,8 @@ std::expected<void, up::Error> uninstall(const fs::path& dir, const ProgressFn& 
 {
     logLine(L"uninstall " + dir.native());
     if (portalRunning(dir))
-        return std::unexpected(makeError("running", "Portal Launcher is open. Close it to continue.", true));
-    auto removed = removeProgramFiles(dir, progress);
+        return std::unexpected(makeError(up::codes::running, "Portal Launcher is open. Close it to continue.", true));
+    auto removed = removeProgram(dir, progress);
     // The registration goes even when a file stayed behind: the install is gone either way, and a second
     // uninstall clears what is left.
     unregisterInstall(dir);
@@ -491,12 +544,13 @@ std::expected<void, up::Error> applyStaged(const fs::path& dir, const fs::path& 
 {
     logLine(L"apply " + staging.native() + L" to " + dir.native());
     if (!dirExists(staging))
-        return std::unexpected(makeError("staging", "Nothing is ready to install.", false));
+        return std::unexpected(makeError(up::codes::stagingBad, "Nothing is ready to install.", false));
     if (pathWithin(dir, staging))
-        return std::unexpected(makeError("staging", "The update folder cannot hold the install.", false));
-    up::Engine engine(dir);
+        return std::unexpected(makeError(up::codes::stagingBad, "The update folder cannot hold the install.", false));
+    up::Engine engine = engineFor(dir);
     if (auto a = engine.apply(staging, progress); !a)
         return a;
+    forgetStaged(engine, dir);
     std::string version = installedVersion(dir);
     installSelf(dir);
     registerInstall(Registration{ dir, version, hasStartMenuShortcut(), hasDesktopShortcut() });
@@ -542,23 +596,26 @@ void sweepLeftovers()
 
 int exitCodeFor(const up::Error& e)
 {
-    const std::string& c = e.code;
-    auto has = [&](const char* w) { return c.find(w) != std::string::npos; };
-    if (has("cancel"))
+    namespace c = up::codes;
+    const std::string& code = e.code;
+    auto is = [&](std::string_view w) { return code == w; };
+    if (is(c::cancelled))
         return exitcode::cancelled;
-    if (has("offline") || has("network") || has("http") || has("rate") || has("timeout") || has("tls"))
+    if (is(c::offline) || is(c::timeout) || is(c::tls) || is(c::httpStatus) || is(c::releasesUnavailable))
         return exitcode::offline;
-    if (has("space") || has("full"))
+    if (is(c::diskFull))
         return exitcode::noSpace;
-    if (has("running") || has("in-use") || has("busy"))
+    if (is(c::running) || is(c::locked))
         return exitcode::portalRunning;
-    if (has("checksum") || has("sha") || has("mismatch") || has("verify"))
+    if (is(c::corrupt) || is(c::manifestHash) || is(c::archiveChanged))
         return exitcode::checksum;
-    if (has("not-installed"))
+    if (is(c::installMissing))
         return exitcode::notInstalled;
-    if (has("version") || has("not-found"))
+    if (is(c::releaseNotFound))
         return exitcode::noSuchVersion;
-    if (has("folder"))
+    if (is(c::busy))
+        return exitcode::busy;
+    if (is(codes::folder))
         return exitcode::folder;
     return exitcode::failed;
 }

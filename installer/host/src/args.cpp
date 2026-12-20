@@ -118,8 +118,13 @@ Args parseArgs(const wchar_t* commandLine)
         if (a.target.empty() || !a.pid)
             refuse(L"--cleanup needs a file and --pid.");
     }
-    if (a.relaunch && !apply)
-        refuse(L"--relaunch goes with --apply.");
+    // The launcher's Repair Portal starts a repair as it quits, and wants Portal back afterwards.
+    if (a.relaunch && !apply && !repair)
+        refuse(L"--relaunch goes with --apply or --repair.");
+    if (a.relaunch && !a.pid)
+        refuse(L"--relaunch needs --pid, the process id of the launcher to wait for.");
+    if (a.pid && !apply && !repair && !cleanup)
+        refuse(L"--pid goes with --apply or --repair.");
     if (a.action == Action::Uninstall && !a.version.empty())
         refuse(L"--version does not go with --uninstall.");
     return a;
@@ -131,7 +136,8 @@ const wchar_t* usage()
            L"  --version 2.1.0                                 that version instead of the newest\r\n"
            L"  --dir <folder>                                  install there\r\n"
            L"  --quiet                                         no window; the exit code says how it went\r\n"
-           L"  --repair | --uninstall\r\n"
+           L"  --repair [--pid <launcher pid> [--relaunch]]     waits for the launcher to close first\r\n"
+           L"  --uninstall\r\n"
            L"  --apply <staging> --pid <launcher pid> [--relaunch]\r\n"
            L"\r\n"
            L"Exit codes: 0 done, 1 failed, 2 bad arguments, 3 cancelled, 4 another installer is at work,\r\n"

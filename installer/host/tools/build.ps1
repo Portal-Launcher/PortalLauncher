@@ -4,7 +4,7 @@
 #
 #   installer\host\tools\build.ps1                       Release, into build\installer
 #   installer\host\tools\build.ps1 -Config Debug -Out D:\b
-#   installer\host\tools\build.ps1 -CMakeArgs '-DPORTAL_INSTALLER_STANDIN_ENGINE=ON'
+#   installer\host\tools\build.ps1 -CMakeArgs '-DPORTAL_INSTALLER_DEVTOOLS=ON'    the page's dev tools on
 param(
     [ValidateSet('Release', 'RelWithDebInfo', 'Debug')][string]$Config = 'Release',
     [string]$Out,

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# The installer's tests: every mode, end to end, against a fake release on disk.
+# The installer's tests: every mode, end to end, with the real engine against fake releases that the engine's
+# own test server serves on 127.0.0.1 as GitHub would (portal-fake-releases).
 #
 #   installer\host\tests\run.ps1 -Exe build\installer\host\PortalLauncherInstaller.exe
 #
@@ -19,7 +20,8 @@ $Exe = (Resolve-Path $Exe).Path
 $bin = Split-Path $Exe
 $Stage = Join-Path $bin 'portal-stage.exe'
 $FakeLauncher = Join-Path $bin 'portal-fake-launcher.exe'
-foreach ($f in $Stage, $FakeLauncher) { if (-not (Test-Path $f)) { throw "$f is missing: build the installer's test tools too." } }
+$FakeReleases = Join-Path $bin 'portal-fake-releases.exe'
+foreach ($f in $Stage, $FakeLauncher, $FakeReleases) { if (-not (Test-Path $f)) { throw "$f is missing: build the installer's test tools too." } }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
 
@@ -135,7 +137,8 @@ function Run([string]$box, [string[]]$arguments, [string]$program = $Exe, [hasht
     if ($box) { $psi.EnvironmentVariables['PORTAL_INSTALLER_SANDBOX'] = $box }
     else { $psi.EnvironmentVariables.Remove('PORTAL_INSTALLER_SANDBOX') }
     $psi.EnvironmentVariables['PORTAL_FAKE_LAUNCHER_LOG'] = Join-Path $Out 'fake-launcher.log'
-    $psi.EnvironmentVariables.Remove('PORTAL_UPDATE_SOURCE')
+    # Never GitHub: unless a test names a server, a port where nothing answers (offline).
+    $psi.EnvironmentVariables['PORTAL_INSTALLER_RELEASES'] = $Nowhere
     foreach ($k in $environment.Keys) {
         if ($null -eq $environment[$k]) { $psi.EnvironmentVariables.Remove($k) } else { $psi.EnvironmentVariables[$k] = $environment[$k] }
     }
@@ -190,38 +193,59 @@ function Random-Bytes([int]$count, [int]$seed) {
     return , $b
 }
 
-# Laid out as the stand-in engine reads it (standin/update.cpp): releases.txt, and per version files.txt and
-# the files. The real engine is fed the same releases through a local server instead.
+# A folder portal-fake-releases serves: releases.txt (newest first) and each release's files in <version>\.
+# A release with manifest = $false is one from before portal-files.json, installed from its whole zip.
 function New-Source([string]$root, [hashtable[]]$releases) {
+    if (Test-Path $root) { Remove-Item -Recurse -Force $root }
     New-Item -ItemType Directory -Force $root | Out-Null
     $lines = @()
+    $day = $releases.Count
     foreach ($rel in $releases) {
         $v = $rel.version
         # Every Windows build ships a manifest.txt that lists its files and itself (tools/write-manifest.ps1).
         $paths = @($rel.files.Keys | Where-Object { $_ -ne 'manifest.txt' }) + 'manifest.txt' | Sort-Object -Unique
         $rel.files['manifest.txt'] = $utf8.GetBytes((($paths -join "`n") + "`n"))
-        $lines += '{0}|{1}|{2}|{3}' -f $v, '2026-12-01', $(if ($rel.prerelease) { 1 } else { 0 }), "Notes for $v"
-        $list = @()
-        foreach ($path in ($rel.files.Keys | Sort-Object)) {
-            $bytes = [byte[]]$rel.files[$path]
-            $file = Join-Path $root "$v\files\$($path -replace '/', '\')"
+        $manifest = if ($rel.ContainsKey('manifest') -and -not $rel.manifest) { 0 } else { 1 }
+        $lines = @(('{0}|2026-12-{1:D2}T12:00:00Z|{2}|{3}|Notes for {0}' -f $v, (10 + $day), $(if ($rel.prerelease) { 1 } else { 0 }), $manifest)) + $lines
+        $day--
+        foreach ($path in $rel.files.Keys) {
+            $file = Join-Path $root "$v\$($path -replace '/', '\')"
             New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
-            [IO.File]::WriteAllBytes($file, $bytes)
-            $sha = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
-            $size = if ($rel.declare -and $rel.declare[$path]) { $rel.declare[$path] } else { $bytes.Length }
-            $list += "$sha $size $path"
+            [IO.File]::WriteAllBytes($file, [byte[]]$rel.files[$path])
         }
-        [IO.File]::WriteAllText((Join-Path $root "$v\files.txt"), (($list -join "`n") + "`n"), $utf8)
     }
+    # newest first, as GitHub lists them: the releases are given oldest first
     [IO.File]::WriteAllText((Join-Path $root 'releases.txt'), (($lines -join "`n") + "`n"), $utf8)
 }
+
+# Serves a source folder; returns its address. -Rate slows the line (bytes a second).
+$script:servers = New-Object System.Collections.Generic.List[Diagnostics.Process]
+function Start-Releases([string]$root, [int]$Rate = 0) {
+    $ready = Join-Path $root "address-$Rate.txt"
+    Remove-Item -Force $ready -ErrorAction SilentlyContinue
+    $argv = @($root, $ready)
+    if ($Rate) { $argv += '--rate', "$Rate" }
+    $p = Start-Process -FilePath $FakeReleases -ArgumentList ($argv | ForEach-Object { Quote $_ }) -PassThru -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $root "server-$Rate.out") -RedirectStandardError (Join-Path $root "server-$Rate.err")
+    $script:servers.Add($p)
+    $deadline = (Get-Date).AddSeconds(60)
+    while (-not (Test-Path $ready) -and -not $p.HasExited -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 50 }
+    if (-not (Test-Path $ready)) { throw "the release server for $root did not start: $(Get-Content (Join-Path $root "server-$Rate.err") -Raw)" }
+    return (Get-Content $ready -Raw).Trim()
+}
+function Stop-Servers { foreach ($p in $script:servers) { if (-not $p.HasExited) { $p.Kill() } } }
+trap { Stop-Servers; break }
+
+# A port where nothing listens: the default for every run, so a test never reaches GitHub.
+$Nowhere = 'http://127.0.0.1:9'
 
 $launcher = [IO.File]::ReadAllBytes($FakeLauncher)
 function Launcher([int]$tag) { return , ([byte[]]($launcher + [byte[]](1..$tag))) }   # an overlay changes the hash, not the program
 
 $qmldir = $utf8.GetBytes("module QtQuick.Window`n")
 $big = Random-Bytes (3MB) 7
-$v1 = @{ version = '2.0.0'; files = @{
+# 2.0.0 is from before portal-files.json: the engine installs it from the whole zip.
+$v1 = @{ version = '2.0.0'; manifest = $false; files = @{
         'portallauncher.exe' = (Launcher 1); 'Qt6Core.dll' = (Random-Bytes 300000 1); 'qml/QtQuick/Window/qmldir' = $qmldir
         'données/thé.txt' = $utf8.GetBytes('v1'); 'old.txt' = $utf8.GetBytes('only in 2.0.0'); 'big.bin' = $big
     } }
@@ -234,17 +258,14 @@ $v3 = @{ version = '2.2.0-beta.1'; prerelease = $true; files = @{
         'données/thé.txt' = $utf8.GetBytes('v3'); 'new/added.txt' = $utf8.GetBytes('changed in 2.2.0-beta.1'); 'big.bin' = $big
     } }
 $source = Join-Path $Out 'source'
-if (Test-Path $source) { Remove-Item -Recurse -Force $source }
 New-Source $source @($v1, $v2, $v3)
-$huge = Join-Path $Out 'source-huge'
-if (Test-Path $huge) { Remove-Item -Recurse -Force $huge }
-New-Source $huge @(@{ version = '3.0.0'; files = @{ 'portallauncher.exe' = (Launcher 4); 'big.bin' = $utf8.GetBytes('x') }; declare = @{ 'big.bin' = 900TB } })
-$withSource = @{ PORTAL_UPDATE_SOURCE = $source }
+$address = Start-Releases $source
+$withSource = @{ PORTAL_INSTALLER_RELEASES = $address }
 
 function Expected([hashtable]$release) {
     $map = @{}
     foreach ($path in $release.files.Keys) {
-        $file = Join-Path $source "$($release.version)\files\$($path -replace '/', '\')"
+        $file = Join-Path $source "$($release.version)\$($path -replace '/', '\')"
         $map[$path] = (Get-FileHash -Algorithm SHA256 $file).Hash
     }
     return $map
@@ -265,7 +286,7 @@ function Test-Files([string]$dir, [hashtable]$release) {
     $record = Get-Content -LiteralPath (Join-Path $dir 'portal-install.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     Same $record.version $release.version 'portal-install.json names the version'
     Check (Test-Path -LiteralPath (Join-Path $dir 'PortalLauncherInstaller.exe')) 'the installer keeps a copy of itself in the folder'
-    Check (-not (Test-Path -LiteralPath (Join-Path $dir '.update'))) 'the download folder is gone'
+    Check (-not (Test-Path -LiteralPath (Join-Path $dir '.portal-update'))) 'the engine''s folder is gone'
 }
 
 function StartMenu([string]$box) { if ($box) { Join-Path $box 'StartMenu' } else { [Environment]::GetFolderPath('Programs') } }
@@ -342,10 +363,31 @@ Same (Run $box '--quiet', '--dir', '\\server\share\Portal' -environment $withSou
 Same (Run $box '--quiet', '--dir', (Join-Path $env:SystemRoot 'PortalTest') -environment $withSource) 11 'the Windows folder exits 11'
 Check (-not (Test-Path (Join-Path $env:SystemRoot 'PortalTest'))) 'and nothing was made there'
 $od = Join-Path $box 'OneDrive'
-Same (Run $box '--quiet', '--dir', (Join-Path $od 'Portal') -environment @{ PORTAL_UPDATE_SOURCE = $source; OneDrive = $od }) 11 'a folder in OneDrive exits 11'
-Same (Run $box '--quiet' -environment @{ PORTAL_UPDATE_SOURCE = $huge }) 6 'not enough space exits 6'
+Same (Run $box '--quiet', '--dir', (Join-Path $od 'Portal') -environment @{ PORTAL_INSTALLER_RELEASES = $address; OneDrive = $od }) 11 'a folder in OneDrive exits 11'
 Same (Run $box '--quiet' -environment @{ PORTAL_INSTALLER_SANDBOX = (Join-Path $box 'hive.dat\nope') }) 12 'a sandbox whose hive cannot load exits 12'
 Check ((Get-ChildItem (Join-Path $box 'LocalAppData') -Recurse -File -ErrorAction SilentlyContinue | Measure-Object).Count -eq 0) 'none of that installed anything'
+
+if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    Section 'not enough space'
+    # A 24 MB disk of its own, and a release that needs more than that.
+    $box = New-Box 'space'
+    $vhd = Join-Path $box 'small.vhdx'
+    $letter = [char[]](70..90) | Where-Object { -not (Test-Path "$($_):\") } | Select-Object -Last 1
+    $script = Join-Path $box 'diskpart.txt'
+    Set-Content $script "create vdisk file=`"$vhd`" maximum=24 type=expandable`nselect vdisk file=`"$vhd`"`nattach vdisk`ncreate partition primary`nformat fs=ntfs quick label=PortalTest`nassign letter=$letter" -Encoding ASCII
+    $null = diskpart /s $script
+    try {
+        Check (Test-Path "$($letter):\") "a 24 MB disk at $($letter):"
+        $wide = Join-Path $Out 'source-big'
+        New-Source $wide @(@{ version = '3.0.0'; files = @{ 'portallauncher.exe' = (Launcher 4); 'big.bin' = (Random-Bytes (40MB) 9) } })
+        $code = Run $box '--quiet', '--dir', "$($letter):\Portal" -environment @{ PORTAL_INSTALLER_RELEASES = (Start-Releases $wide) }
+        Same $code 6 'not enough space exits 6'
+        Check (-not (Test-Path "$($letter):\Portal\portallauncher.exe")) 'and nothing was installed'
+    } finally {
+        Set-Content $script "select vdisk file=`"$vhd`"`ndetach vdisk" -Encoding ASCII
+        $null = diskpart /s $script
+    }
+}
 
 Section 'install an older version, quietly'
 $box = New-Box 'main'
@@ -381,8 +423,10 @@ Check ($fake.HasExited) 'and it is gone'
 Stop-Fakes $dir
 
 Section 'the launcher applies its own update (--apply)'
-$staging = Join-Path $dir '.update'
-Same (Run $null $dir, $staging, '2.2.0-beta.1' -program $Stage -environment $withSource) 0 'the engine stages 2.2.0-beta.1'
+# As the launcher does: the engine stages into <install>\.portal-update\<version>, beside its staged.json.
+$staging = Join-Path $dir '.portal-update\2.2.0-beta.1'
+Same (Run $null $dir, $address, '2.2.0-beta.1' -program $Stage) 0 'the engine stages 2.2.0-beta.1'
+Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'into the engine''s staging folder'
 $fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--exit-after', '2500' -PassThru
 $starts = Get-LauncherStarts
 $t = [Diagnostics.Stopwatch]::StartNew()
@@ -392,8 +436,9 @@ Test-Files $dir $v3
 Test-Registration $box $dir '2.2.0-beta.1' $true $false ''
 Start-Sleep -Milliseconds 500
 Check ((Get-LauncherStarts) -gt $starts) 'Portal was started again'
+Check (-not (Test-Path -LiteralPath (Join-Path $dir '.portal-update\staged.json'))) 'the launcher''s staged.json is gone'
 Stop-Fakes $dir
-$code = Run $box '--apply', (Join-Path $dir '.update'), '--pid', "$($fake.Id)" -program (Join-Path $dir 'PortalLauncherInstaller.exe')
+$code = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program (Join-Path $dir 'PortalLauncherInstaller.exe')
 Check ($code -ne 0) "with nothing staged it fails (exit $code)"
 Test-Files $dir $v3
 
@@ -429,7 +474,8 @@ Read-Hive $box {
 
 Section 'one at a time'
 $box = New-Box 'mutex'
-$slow = @{ PORTAL_UPDATE_SOURCE = $source; PORTAL_UPDATE_SLOW = '400' }
+# The same releases on a slow line (2 MB/s): the first run takes a couple of seconds.
+$slow = @{ PORTAL_INSTALLER_RELEASES = (Start-Releases $source -Rate 2000000) }
 $first = Run $box '--quiet' -environment $slow -NoWait
 Start-Sleep -Milliseconds 700
 $t = [Diagnostics.Stopwatch]::StartNew()
@@ -478,6 +524,7 @@ if ($env:GITHUB_STEP_SUMMARY) {
     if ($results.Count) { $lines += ''; $lines += $results | ForEach-Object { "- $_" } }
     Add-Content $env:GITHUB_STEP_SUMMARY ($lines -join "`n")
 }
+Stop-Servers
 foreach ($r in $results) { Write-Host "  $r" -ForegroundColor Green }
 if ($failures.Count) {
     Write-Host "`n$($failures.Count) failed:" -ForegroundColor Red

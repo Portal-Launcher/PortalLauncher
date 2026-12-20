@@ -17,7 +17,7 @@ function Build-Setup([hashtable]$release) {
     if (Test-Path $work) { Remove-Item -Recurse -Force $work }
     $tree = Join-Path $work 'install'
     New-Item -ItemType Directory -Force $tree | Out-Null
-    Copy-Item -Path (Join-Path $source "$($release.version)\files\*") -Destination $tree -Recurse
+    Copy-Item -Path (Join-Path $source "$($release.version)\*") -Destination $tree -Recurse
     Copy-Item (Join-Path $repo 'program_info\portallauncher.ico') (Join-Path $work 'portallauncher.ico')
     $v = $release.version -split '[.-]'
     $vars = @{

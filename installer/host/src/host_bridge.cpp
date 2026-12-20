@@ -20,23 +20,26 @@ constexpr UINT_PTR kProgressTimer = 2;
 // At most 30 progress messages a second.
 constexpr UINT kProgressEveryMs = 34;
 
-const char* phaseName(up::Phase p)
+// The page has a screen of its own for these; anything else shows the engine's words.
+std::string pageCode(const up::Error& e)
 {
-    switch (p) {
-        case up::Phase::Resolving:
-            return "resolving";
-        case up::Phase::Scanning:
-            return "scanning";
-        case up::Phase::Downloading:
-            return "downloading";
-        case up::Phase::Verifying:
-            return "verifying";
-        case up::Phase::Applying:
-            return "applying";
-        case up::Phase::Done:
-            return "done";
-    }
-    return "resolving";
+    namespace c = up::codes;
+    const std::string& code = e.code;
+    if (code == c::offline || code == c::timeout || code == c::tls || code == c::releasesUnavailable)
+        return "offline";
+    if (code == c::httpStatus)
+        return "server";
+    if (code == c::diskFull)
+        return "space";
+    if (code == c::running)
+        return "running";
+    if (code == c::corrupt || code == c::manifestHash || code == c::archiveChanged)
+        return "checksum";
+    if (code == c::cancelled)
+        return "cancelled";
+    if (code == codes::folder)
+        return "folder";
+    return code;
 }
 
 json::Value releaseJson(const up::Release& r)
@@ -46,6 +49,7 @@ json::Value releaseJson(const up::Release& r)
     v.set("published", r.published);
     v.set("notes", r.notes);
     v.set("prerelease", r.prerelease);
+    v.set("page", r.page);
     return v;
 }
 
@@ -57,6 +61,8 @@ json::Value planJson(const up::Plan& p)
     v.set("to", p.to);
     v.set("downloadBytes", p.downloadBytes);
     v.set("installBytes", p.installBytes);
+    v.set("needBytes", p.needBytes);
+    v.set("whole", p.whole);
     v.set("fetch", p.fetch);
     v.set("keep", p.keep);
     v.set("remove", p.remove);
@@ -103,10 +109,11 @@ fs::path Host::targetDir() const
 
 void Host::sendError(const up::Error& e)
 {
-    logLine("error " + e.code + ": " + e.message);
+    logLine("error " + e.code + ": " + e.message + (e.detail.empty() ? "" : " (" + e.detail + ")"));
     json::Value v = json::Value::object();
     v.set("type", "error");
-    v.set("code", e.code);
+    v.set("code", pageCode(e));
+    v.set("engine", e.code);
     v.set("message", e.message);
     v.set("retry", e.retry);
     send(v);
@@ -147,7 +154,7 @@ void Host::onMessage(const std::string& text)
     } else if (type == "browse") {
         runOnWindow(m_hwnd, [this] { browse(); });
     } else if (type == "start") {
-        start();
+        startAction(m["action"].str(), m["version"].str());
     } else if (type == "cancel") {
         cancel();
     } else if (type == "launch") {
@@ -201,6 +208,8 @@ void Host::fetchReleases(bool prereleases)
         runOnWindow(h, [this, list = std::move(list)]() mutable {
             m_fetching = false;
             if (!list) {
+                if (m_startPending)
+                    finishJob();
                 sendError(list.error());
                 return;
             }
@@ -229,10 +238,14 @@ void Host::fetchReleases(bool prereleases)
             if (!target)
                 target = latest;
             if (!m_args.version.empty() && !m_target && !findRelease(m_releases, m_args.version))
-                sendError(makeError("no-such-version", "Portal Launcher " + m_args.version + " is not one of the releases.", false));
+                sendError(
+                    makeError(up::codes::releaseNotFound, "Portal Launcher " + m_args.version + " is not one of the releases.", false));
             if (target) {
                 m_target = *target;
                 replan();
+            } else if (m_startPending) {
+                finishJob();
+                sendError(makeError(up::codes::releaseNotFound, "There is no version of Portal Launcher to install yet.", false));
             }
         });
     });
@@ -242,7 +255,7 @@ void Host::choose(const std::string& version)
 {
     const up::Release* r = findRelease(m_releases, version);
     if (!r) {
-        sendError(makeError("no-such-version", "Portal Launcher " + version + " is not one of the releases.", false));
+        sendError(makeError(up::codes::releaseNotFound, "Portal Launcher " + version + " is not one of the releases.", false));
         return;
     }
     m_target = *r;
@@ -261,15 +274,23 @@ void Host::replan()
     HWND h = m_hwnd;
     m_plan.reset();
     m_worker.post([this, h, seq, dir, release, repair, fresh] {
-        up::Engine engine(dir);
-        auto plan = engine.plan(release, repair);
+        up::Engine engine = engineFor(dir);
+        // A repair's plan hashes every file: when the work has been asked for already, that is its progress.
+        auto plan = engine.plan(release, repair, [this](const up::Progress& p) {
+            if (m_startPending) {
+                std::lock_guard lock(m_progressLock);
+                m_pendingProgress = p;
+            }
+        });
         std::optional<FolderCheck> folder;
         if (plan && fresh)
-            folder = checkFolder(dir, plan->installBytes);
+            folder = checkFolder(dir, plan->needBytes);
         runOnWindow(h, [this, seq, plan = std::move(plan), folder]() mutable {
             if (seq != m_planSeq)
                 return;  // a newer choice was made meanwhile
             if (!plan) {
+                if (m_startPending)
+                    finishJob();
                 sendError(plan.error());
                 return;
             }
@@ -277,6 +298,10 @@ void Host::replan()
             send(planJson(*plan));
             if (folder)
                 send(folderJson(*folder));
+            if (m_startPending) {
+                finishJob();
+                start();
+            }
         });
     });
 }
@@ -298,7 +323,7 @@ void Host::setOption(const std::string& key, const json::Value& value)
         if (m_installed || m_busy)
             return;  // an install stays where it is; moving goes through uninstall and install
         fs::path chosen = pathFromUtf8(value.str());
-        uint64_t need = m_plan ? m_plan->installBytes : 0;
+        uint64_t need = m_plan ? m_plan->needBytes : 0;
         HWND h = m_hwnd;
         m_worker.post([this, h, chosen, need] {
             FolderCheck f = checkFolder(chosen, need);
@@ -319,7 +344,7 @@ void Host::setOption(const std::string& key, const json::Value& value)
             if (const up::Release* r = findRelease(m_releases, m_installed->version))
                 m_target = *r;
             else
-                sendError(makeError("no-such-version",
+                sendError(makeError(up::codes::releaseNotFound,
                                     "Portal Launcher " + m_installed->version + " is not one of the releases, so it cannot be checked.",
                                     false));
             replan();
@@ -373,13 +398,45 @@ void Host::browse()
     send(folderJson(same));
 }
 
+void Host::startAction(const std::string& action, const std::string& version)
+{
+    if (m_busy)
+        return;
+    if (action == "uninstall") {
+        m_mode = Mode::Uninstall;
+        m_plan.reset();
+        start();
+        return;
+    }
+    bool repair = action == "repair";
+    bool replanned = false;
+    if (repair != (m_mode == Mode::Repair)) {
+        m_mode = repair ? Mode::Repair : m_installed ? Mode::Update : Mode::Install;
+        replanned = true;
+    }
+    // The version the work is for: a repair is of what is there; otherwise the page says.
+    std::string want = repair && m_installed ? m_installed->version : version;
+    if (m_releasesLoaded && !want.empty() && (!m_target || m_target->version != want)) {
+        const up::Release* r = findRelease(m_releases, want);
+        if (!r) {
+            sendError(makeError(up::codes::releaseNotFound, "Portal Launcher " + want + " is not one of the releases.", false));
+            return;
+        }
+        m_target = *r;
+        replanned = true;
+    }
+    if (replanned)
+        replan();
+    start();
+}
+
 void Host::start()
 {
     if (m_busy)
         return;
     fs::path dir = m_installed ? m_installed->dir : targetDir();
     if (portalRunning(dir)) {
-        sendError(makeError("running", "Portal Launcher is open. Close it to continue.", true));
+        sendError(makeError(up::codes::running, "Portal Launcher is open. Close it to continue.", true));
         return;
     }
     HWND h = m_hwnd;
@@ -394,7 +451,7 @@ void Host::start()
 
     if (m_mode == Mode::Uninstall) {
         if (!m_installed) {
-            sendError(makeError("not-installed", "Portal Launcher is not installed.", false));
+            sendError(makeError(up::codes::installMissing, "Portal Launcher is not installed.", false));
             return;
         }
         m_busy = true;
@@ -423,7 +480,12 @@ void Host::start()
     }
 
     if (!m_target || !m_plan) {
-        sendError(makeError("not-ready", "Still finding out what to do. Try again in a moment.", true));
+        // Still finding out what to do (the release list, or a repair's hashing): it starts once that is known.
+        m_busy = true;
+        m_startPending = true;
+        SetTimer(m_hwnd, kProgressTimer, kProgressEveryMs, nullptr);
+        if (!m_fetching && !m_releasesLoaded)
+            fetchReleases(m_prereleases);
         return;
     }
     InstallRequest req;
@@ -437,7 +499,9 @@ void Host::start()
     req.pinned = latest && compareVersions(latest->version, m_target->version) != 0;
     req.previous = m_installed;
     bool fresh = !m_installed;
-    bool launch = m_choices.launchAfter;
+    // The page opens Portal itself when it is done (launchAfter, or its Open button); --relaunch is the
+    // launcher's Repair Portal, which wants it back without a press.
+    bool launch = m_args.relaunch;
 
     m_busy = true;
     m_applying = false;
@@ -445,10 +509,10 @@ void Host::start()
     m_worker.post([this, h, req, token, progress, fresh, launch] {
         std::expected<std::string, up::Error> result;
         if (fresh) {
-            FolderCheck f = checkFolder(req.dir, req.plan.installBytes);
+            FolderCheck f = checkFolder(req.dir, req.plan.needBytes);
             if (!f.ok)
                 result = std::unexpected(makeError(
-                    f.why == "space" ? "space" : "folder",
+                    f.why == "space" ? up::codes::diskFull : codes::folder,
                     f.why == "space" ? "There is not enough room on that drive." : "Portal Launcher cannot go in that folder.", false));
         }
         if (!fresh || result.has_value())
@@ -477,12 +541,19 @@ void Host::start()
 
 void Host::cancel()
 {
+    if (m_startPending) {
+        // Nothing had started: the plan goes on, and the page hears that nothing changed.
+        finishJob();
+        sendError(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
+        return;
+    }
     if (m_busy && !m_applying)
         m_stop.request_stop();
 }
 
 void Host::finishJob()
 {
+    m_startPending = false;
     m_busy = false;
     m_applying = false;
     KillTimer(m_hwnd, kProgressTimer);
@@ -500,7 +571,7 @@ void Host::flushProgress()
         return;
     json::Value v = json::Value::object();
     v.set("type", "progress");
-    v.set("phase", phaseName(p->phase));
+    v.set("phase", std::string(up::phaseName(p->phase)));
     v.set("done", p->done);
     v.set("total", p->total);
     v.set("bytesPerSecond", p->bytesPerSecond);
@@ -540,7 +611,7 @@ void Host::forgetUnfinishedInstall()
     std::error_code ec;
     if (dir.empty() || fs::exists(dir / kLauncherExe, ec))
         return;
-    fs::remove_all(stagingFor(dir), ec);
+    fs::remove_all(dir / kEngineFolder, ec);
     RemoveDirectoryW(dir.c_str());
 }
 

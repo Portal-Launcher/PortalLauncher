@@ -70,6 +70,8 @@ class Host {
     void replan();
     void setOption(const std::string& key, const json::Value& value);
     void browse();
+    // What the page's start asks for: install, update, version, repair or uninstall, and the version.
+    void startAction(const std::string& action, const std::string& version);
     void start();
     void cancel();
     void openUrl(const std::string& url);
@@ -121,6 +123,7 @@ class Host {
 
     // the job
     bool m_busy = false;
+    std::atomic<bool> m_startPending = false;  // the page asked to start before the plan was there
     std::atomic<bool> m_applying = false;
     std::stop_source m_stop;
     std::mutex m_progressLock;

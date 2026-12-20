@@ -12,6 +12,7 @@
 #include <functional>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace installer {
@@ -21,7 +22,15 @@ namespace up = portal::update;
 enum class Mode { Install, Update, Modify, Repair, Uninstall, Apply };
 const char* modeName(Mode m);
 
-using ProgressFn = std::function<void(const up::Progress&)>;
+using ProgressFn = up::ProgressFn;
+
+// The engine's settings: the channel from the update settings, and in a sandbox only, the test server that
+// PORTAL_INSTALLER_RELEASES names in place of GitHub (tests/run.ps1).
+up::Options engineOptions();
+inline up::Engine engineFor(const fs::path& dir)
+{
+    return up::Engine(dir, engineOptions());
+}
 
 int compareVersions(const std::string& a, const std::string& b);
 
@@ -37,11 +46,12 @@ struct FolderCheck {
     bool ok = false;
     std::string why;  // "", "relative", "system", "network", "onedrive", "readonly", "file", "space"
 };
+// `needBytes` is the plan's: the free space the update takes at its peak.
 FolderCheck checkFolder(const fs::path& chosen, uint64_t needBytes);
 
-// Where an install folder's update is fetched to: a hidden .update folder inside it, on the same drive so
-// it goes in by renames, and kept between runs so a stopped download picks up where it was.
-fs::path stagingFor(const fs::path& dir);
+// The engine's own folder in an install: staged updates (kept between runs, so a stopped download picks up
+// where it was), the lock, and the launcher's staged.json.
+inline constexpr wchar_t kEngineFolder[] = L".portal-update";
 
 struct InstallRequest {
     fs::path dir;
@@ -75,7 +85,13 @@ int cleanupAfter(const fs::path& file, DWORD pid);
 // Copies of the installer left in the temp folder by earlier uninstalls.
 void sweepLeftovers();
 
+// The installer's own error codes, beside the engine's (up::codes).
+namespace codes {
+inline constexpr std::string_view folder = "folder";       // the install cannot go in that folder
+inline constexpr std::string_view notReady = "not.ready";  // the page asked to start before the plan was made
+}  // namespace codes
+
 int exitCodeFor(const up::Error& e);
-up::Error makeError(std::string code, std::string message, bool retry = false);
+up::Error makeError(std::string_view code, std::string message, bool retry = false);
 
 }  // namespace installer

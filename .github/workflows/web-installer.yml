@@ -81,6 +81,7 @@ jobs:
           path: |
             ${{ runner.temp }}/installer-tests/**
             build/installer/host/portal-stage.exe
+            build/installer/host/portal-fake-releases.exe
             build/installer/host/portal-fake-launcher.exe
           if-no-files-found: ignore
 

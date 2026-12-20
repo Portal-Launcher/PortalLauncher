@@ -76,6 +76,8 @@ std::wstring describe(const up::Progress& p)
         }
         case up::Phase::Verifying:
             return L"Checking the files";
+        case up::Phase::Waiting:
+            return L"Waiting for Portal Launcher to close";
         case up::Phase::Applying:
             return L"Putting the files in place";
         case up::Phase::Done:
@@ -113,7 +115,7 @@ Target pickRelease(const std::string& wanted, bool prereleases, std::vector<up::
     list = std::move(*releases);
     const up::Release* r = wanted.empty() ? newest(list, prereleases) : findRelease(list, wanted);
     if (!r)
-        return { std::nullopt, makeError("no-such-version", "Portal Launcher " + wanted + " is not one of the releases.") };
+        return { std::nullopt, makeError(up::codes::releaseNotFound, "Portal Launcher " + wanted + " is not one of the releases.") };
     return { *r, {} };
 }
 
@@ -142,6 +144,9 @@ int runQuiet(const Args& a)
     clearStaleEntries();
     if (a.action == Action::Repair && !installed)
         return exitcode::notInstalled;
+    // --repair --pid: the launcher quits as it starts us; --relaunch opens it again once the repair is done.
+    if (a.pid && !waitForProcess(a.pid, 30000))
+        return exitcode::portalRunning;
     fs::path dir = !a.dir.empty() ? a.dir : installed ? installed->dir : places().defaultInstallDir();
     UpdateSettings settings = readUpdateSettings();
     std::vector<up::Release> list;
@@ -150,12 +155,12 @@ int runQuiet(const Args& a)
     if (!t.release)
         return fail(t.error);
 
-    up::Engine engine(dir);
+    up::Engine engine = engineFor(dir);
     auto plan = engine.plan(*t.release, a.action == Action::Repair);
     if (!plan)
         return fail(plan.error());
     if (!installed) {
-        FolderCheck f = checkFolder(dir, plan->installBytes);
+        FolderCheck f = checkFolder(dir, plan->needBytes);
         if (!f.ok)
             return f.why == "space" ? exitcode::noSpace : exitcode::folder;
     }
@@ -177,6 +182,8 @@ int runQuiet(const Args& a)
     if (!r)
         return fail(r.error());
     logLine("quiet: " + *r + " " + t.release->version);
+    if (a.relaunch)
+        launchPortal(dir);
     return exitcode::ok;
 }
 
@@ -311,7 +318,7 @@ int runNative(const Args& a, Mode mode, const std::optional<Installed>& installe
                     PostThreadMessageW(mainThread, WM_QUIT, 0, 0);
             };
             if (portalRunning(dir) && !closePortal(dir, 10000, false)) {
-                up::Error e = makeError("running", "Portal Launcher is open. Close it and try again.", true);
+                up::Error e = makeError(up::codes::running, "Portal Launcher is open. Close it and try again.", true);
                 finish(&e);
                 CoUninitialize();
                 return;
@@ -332,17 +339,17 @@ int runNative(const Args& a, Mode mode, const std::optional<Installed>& installe
                 return;
             }
             runOnWindow(h, [&win, v = t.release->version] { win.setStatus(L"Portal Launcher " + widen(v)); });
-            up::Engine engine(dir);
-            auto plan = engine.plan(*t.release, mode == Mode::Repair);
+            up::Engine engine = engineFor(dir);
+            auto plan = engine.plan(*t.release, mode == Mode::Repair, progress);
             if (!plan) {
                 finish(&plan.error());
                 CoUninitialize();
                 return;
             }
             if (!installed) {
-                FolderCheck f = checkFolder(dir, plan->installBytes);
+                FolderCheck f = checkFolder(dir, plan->needBytes);
                 if (!f.ok) {
-                    up::Error e = makeError(f.why == "space" ? "space" : "folder",
+                    up::Error e = makeError(f.why == "space" ? up::codes::diskFull : codes::folder,
                                             f.why == "space" ? "There is not enough room on the drive for Portal Launcher."
                                                              : "Portal Launcher cannot be installed in " + pathUtf8(dir) + ".");
                     finish(&e);
@@ -451,6 +458,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         else if (installed)
             mode = pathWithin(own, installed->dir) ? Mode::Modify : Mode::Update;
         clearStaleEntries();
+        // --repair --pid: the launcher is closing as it starts us, so the window opens once it has.
+        if (a.pid)
+            waitForProcess(a.pid, 30000);
         if ((mode == Mode::Repair || mode == Mode::Uninstall) && !installed) {
             message(L"Portal Launcher is not installed", L"There is nothing to repair or remove.", TDCBF_OK_BUTTON, TD_INFORMATION_ICON);
             code = exitcode::notInstalled;
