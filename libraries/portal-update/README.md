@@ -72,8 +72,9 @@ stop that too, is not in this version.
 
 An elevated engine works only on a folder that standard users cannot change: neither the folder nor any folder
 above it can be renamed, deleted or taken over by them, and they can add nothing to it or to `.portal-update`
-(`win::othersCanChange`, checked as this user without its administrators group would be, and as any signed-in
-user). Elsewhere it fails with `install.unsafe`, because a program a standard user runs could swap a folder for a
+(`win::othersCanChange`). A standard user is this user without its administrators group when UAC split its rights,
+as then the programs it runs without elevation are just that; with UAC off, or for a service account, every
+program of this user is as strong as the engine, and a standard user is any other signed-in user. Elsewhere it fails with `install.unsafe`, because a program a standard user runs could swap a folder for a
 link between a check and a write. Without elevation the engine can do nothing its user could not, and links it
 finds inside the install are still never written, moved or deleted through.
 
