@@ -102,9 +102,10 @@ function distanceParts(cm) {
     if (m < 1000)
         return [whole(m), qsTr("m")]
     const km = m / 1000
-    if (km < 100)
+    if (km < 100) {
         const r = Math.round(km * 10) / 10
         return [r.toLocaleString(Qt.locale(), "f", r === Math.round(r) ? 0 : 1), qsTr("km")]
+    }
     return [whole(km), qsTr("km")]
 }
 

@@ -13,7 +13,32 @@ FocusScope {
     property real from: 0
     property real to: Date.now()
 
-    readonly property var marks: events.filter(e => e.at >= from).sort((a, b) => a.at - b.at)
+    // Marks of one kind closer than a ring's width are drawn and read as one, so none hide each other.
+    readonly property var marks: {
+        const sorted = events.filter(e => e.at >= from).sort((a, b) => a.at - b.at)
+        const near = 12 * span / Math.max(1, width - 12)
+        const out = []
+        const lastOf = {}
+        for (const e of sorted) {
+            const prev = lastOf[e.kind]
+            if (prev && e.at - prev.at < near) {
+                if (e.kind === "crash") {
+                    prev.count = (prev.count || 1) + (e.count || 1)
+                    prev.fixed = prev.fixed && e.fixed
+                } else {
+                    prev.added += e.added || 0
+                    prev.updated += e.updated || 0
+                    prev.removed += e.removed || 0
+                }
+                prev.until = e.at
+                continue
+            }
+            const copy = Object.assign({}, e)
+            out.push(copy)
+            lastOf[e.kind] = copy
+        }
+        return out
+    }
     readonly property real plotHeight: 40
     readonly property real middle: 20
     readonly property real span: Math.max(86400000, to - from)
@@ -29,7 +54,7 @@ FocusScope {
     function words(e) {
         if (!e)
             return ""
-        const when = Words.date(e.at)
+        const when = e.until && Words.date(e.until) !== Words.date(e.at) ? qsTr("%1 to %2").arg(Words.date(e.at)).arg(Words.date(e.until)) : Words.date(e.at)
         if (e.kind === "crash") {
             const crashed = (e.count || 1) === 1 ? qsTr("crashed") : qsTr("crashed %1 times").arg(e.count)
             return e.fixed ? qsTr("%1: %2, then a game closed cleanly").arg(when).arg(crashed) : qsTr("%1: %2, no clean game since").arg(when).arg(crashed)

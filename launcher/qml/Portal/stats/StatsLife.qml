@@ -145,69 +145,19 @@ InstancePanel {
             detailIcon: (life.play.crashes || 0) === 0 || life.play.recovered >= life.play.crashes ? "circle-check" : ""
         }
 
-    }
-
-    // What changed between the sets of mods that closed the game cleanly.
-    Column {
-        visible: life.changes.length > 0
-        width: parent.width
-        spacing: 0
-
-        Item { width: 1; height: 20 }
-        Label {
-            text: qsTr("Mods changed between games that closed cleanly")
-            role: "strong"
+        // The last change to the mods between two games that closed cleanly; the line above holds the others.
+        StatsTile {
+            readonly property var last: life.changes.length > 0 ? life.changes.reduce((a, c) => c.at > a.at ? c : a, life.changes[0]) : null
+            visible: last !== null
+            width: life.cellWidth
+            iconName: "blocks"
+            label: qsTr("Mods last changed")
+            value: last ? Words.date(last.at) : ""
+            detail: !last ? "" : [last.added > 0 ? (last.added === 1 ? qsTr("1 added") : qsTr("%1 added").arg(last.added)) : "",
+                                  last.updated > 0 ? (last.updated === 1 ? qsTr("1 updated") : qsTr("%1 updated").arg(last.updated)) : "",
+                                  last.removed > 0 ? (last.removed === 1 ? qsTr("1 removed") : qsTr("%1 removed").arg(last.removed)) : ""]
+                                 .filter(t => t.length > 0).join(", ")
         }
-        Item { width: 1; height: 6 }
 
-        Repeater {
-            model: life.changes.slice(0, 4)
-
-            Item {
-                required property var modelData
-                width: parent.width
-                height: 30
-
-                Label {
-                    id: changeDate
-                    width: 96
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Words.date(modelData.at)
-                    role: "small"
-                    tabular: true
-                    color: Theme.textMuted
-                }
-                Row {
-                    anchors.left: changeDate.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 14
-
-                    Repeater {
-                        model: [
-                            { n: modelData.added, text: modelData.added === 1 ? qsTr("1 added") : qsTr("%1 added").arg(modelData.added), tone: Theme.positive, icon: "plus" },
-                            { n: modelData.updated, text: modelData.updated === 1 ? qsTr("1 updated") : qsTr("%1 updated").arg(modelData.updated), tone: Theme.info, icon: "arrow-up" },
-                            { n: modelData.removed, text: modelData.removed === 1 ? qsTr("1 removed") : qsTr("%1 removed").arg(modelData.removed), tone: Theme.textDim, icon: "minus" }
-                        ].filter(c => c.n > 0)
-
-                        Row {
-                            required property var modelData
-                            spacing: 4
-
-                            Icon {
-                                name: modelData.icon
-                                size: 12
-                                color: modelData.tone
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                            Label {
-                                text: modelData.text
-                                role: "small"
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }

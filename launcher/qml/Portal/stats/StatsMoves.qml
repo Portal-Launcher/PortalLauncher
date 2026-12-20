@@ -21,7 +21,9 @@ Item {
     }
     readonly property real most: shown.reduce((m, w) => Math.max(m, w.cm), 0)
     readonly property int columns: width >= 620 ? 2 : 1
-    readonly property real columnGap: 32
+    readonly property real columnGap: 40
+    // The names in a column as wide as the longest of them needs, so the bars start together close by.
+    readonly property real nameWidth: Math.min(150, Math.max(90, shown.reduce((m, w) => Math.max(m, w.label.length), 0) * 7.5))
 
     implicitHeight: total > 0 ? Math.ceil(shown.length / columns) * 32 : 0
 
@@ -31,11 +33,10 @@ Item {
 
     Grid {
         width: parent.width
-        columns: moves.columns
         columnSpacing: moves.columnGap
-        // Down each column first, so the farthest are read top to bottom.
+        // Down each column first, so the farthest are read top to bottom; the rows set the columns.
         flow: Grid.TopToBottom
-        rows: Math.ceil(moves.shown.length / moves.columns)
+        rows: Math.max(1, Math.ceil(moves.shown.length / moves.columns))
 
         Repeater {
             model: moves.shown
@@ -57,7 +58,7 @@ Item {
                     id: name
                     anchors.left: icon.right
                     anchors.leftMargin: 10
-                    width: Math.min(implicitWidth, parent.width * 0.4)
+                    width: moves.nameWidth
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.label
                     role: "small"
@@ -66,7 +67,7 @@ Item {
                 Rectangle {
                     id: track
                     anchors.left: parent.left
-                    anchors.leftMargin: parent.width * 0.4 + 24
+                    anchors.leftMargin: 24 + moves.nameWidth + 16
                     anchors.right: far.left
                     anchors.rightMargin: 12
                     anchors.verticalCenter: parent.verticalCenter

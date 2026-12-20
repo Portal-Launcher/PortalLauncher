@@ -156,7 +156,7 @@ Column {
                     unit: Words.spanParts(game.all.seconds)[1]
                     // The game counts from the day a world was made; Portal only from when it began keeping time.
                     detail: game.keptSeconds >= 0 && game.scope.length === 0 && game.all.seconds > game.keptSeconds * 1.1 + 600
-                            ? qsTr("By the game's own clock, from before Portal too") : Words.minecraftDays(game.all.seconds)
+                            ? qsTr("Counts play from before Portal too") : Words.minecraftDays(game.all.seconds)
                 }
                 StatsTile {
                     width: parent.cellWidth
