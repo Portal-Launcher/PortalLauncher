@@ -232,7 +232,15 @@ class World {
 
     FakeRelease& add(FakeRelease r, const ZipStyle& style = {})
     {
+        return add(std::move(r), [](FakeRelease&) {}, style);
+    }
+
+    /// With its files changed by `edit` after they are made, as a later CI might make them.
+    FakeRelease& add(FakeRelease r, const std::function<void(FakeRelease&)>& edit, const ZipStyle& style = {})
+    {
         build(r, style);
+        edit(r);
+        r.manifestSha = sha256Hex(r.manifest);
         publish(server, r);
         releases.push_back(std::make_unique<FakeRelease>(std::move(r)));
         serveList();
@@ -1694,6 +1702,206 @@ void journals()
     }
 }
 
+/// A release shaped like 2.1.1 and every release before it: no portal-files.json, the zip's sum only in the body
+/// (GitHub's digest null), in GitHub's own order with the web installer's pre-release among the versions.
+std::string asGitHubListsIt(const World& w, const std::vector<const FakeRelease*>& oldestFirst)
+{
+    std::string list = releaseList(w.server, oldestFirst);
+    for (const FakeRelease* r : oldestFirst) {
+        if (!r->withManifest) {
+            const std::string digest = "\"digest\":\"sha256:" + r->zipSha + "\"";
+            if (const size_t at = list.find(digest); at != std::string::npos)
+                list.replace(at, digest.size(), "\"digest\":null");
+        }
+    }
+    const std::string installer =
+        "{\"tag_name\":\"installer\",\"name\":\"Portal "
+        "Installer\",\"draft\":false,\"prerelease\":true,\"published_at\":\"2026-12-30T00:00:00Z\","
+        "\"html_url\":\"" +
+        w.server.url("/releases/installer") +
+        "\",\"body\":\"The web installer.\",\"assets\":[{\"name\":\"PortalLauncher-Installer.exe\",\"size\":4000000,\"digest\":null,"
+        "\"browser_download_url\":\"" +
+        w.server.url("/download/installer/PortalLauncher-Installer.exe") + "\"}]}";
+    list.insert(1, installer + ",");
+    return list;
+}
+
+void legacyReal()
+{
+    World w("legacy_real");
+    // about the size of 2.1.1: a dozen files and a few pieces' worth
+    std::vector<FakeFile> files;
+    files.push_back({ "portallauncher.exe", fakeBytes(5u << 20, 31) });
+    files.push_back({ "Qt6Core.dll", fakeBytes(3u << 20, 32) });
+    files.push_back({ "Qt6Gui.dll", fakeBytes(2u << 20, 33, 0.3) });
+    files.push_back({ "msvcp140.dll", fakeBytes(600000, 34) });
+    files.push_back({ "vcruntime140.dll", fakeBytes(120000, 35) });
+    files.push_back({ "qt.conf", "[Paths]\r\nPlugins=plugins\r\n" });
+    for (int i = 0; i < 8; ++i)
+        files.push_back({ "plugins/platforms/p" + std::to_string(i) + ".dll", fakeBytes(200000 + i * 1000, 40 + i) });
+    files.push_back({ "jars/NewLaunch.jar", fakeBytes(90000, 50, 0.1) });
+    files.push_back({ "empty.txt", "" });
+    auto old = make("2.1.1", "2026-10-15T00:00:00Z", files);
+    old.withManifest = false;
+    const auto& o = w.add(std::move(old));
+    const auto& b = w.add(v221());
+    w.server.put("/api/releases", asGitHubListsIt(w, { &o, &b }));
+
+    auto engine = w.engine();
+    const auto stable = OK(engine.releases(false));
+    CHECK_MSG(stable.size() == 2 && stable[0].version == "2.2.1" && stable[1].version == "2.1.1", std::to_string(stable.size()));
+    const auto all = OK(engine.releases(true));
+    CHECK(std::none_of(all.begin(), all.end(), [](const Release& r) { return r.version == "installer"; }));
+    const Release& release = stable[1];
+    CHECK(release.manifestUrl.empty() && release.archiveSha256 == o.zipSha);  // from the body: the digest is null
+
+    const Plan plan = OK(engine.plan(release));
+    CHECK(plan.whole && plan.fetch == static_cast<int>(o.files.size()));
+    const fs::path staging = engine.stagingFor(plan);
+    OK(engine.stage(plan, staging, {}));
+    CHECK(OK(engine.staged(staging)).complete);
+    CHECK(!fs::exists(staging / "archive.part") && !fs::exists(staging / "chunks"));
+    OK(engine.apply(staging, {}));
+    w.expectInstalled(o);
+    // and on from there by ranges, to the first release with a manifest
+    const Plan next = OK(engine.plan(stable[0]));
+    CHECK(next.from == "2.1.1");
+    OK(engine.stage(next, engine.stagingFor(next), {}));
+    OK(engine.apply(engine.stagingFor(next), {}));
+    w.expectInstalled(b);
+}
+
+void legacyBadSum()
+{
+    // a whole zip that is not the one whose sum was published: damaged, and nothing of it is kept for next time
+    World w("legacy_bad_sum");
+    auto old = make("2.1.0", "2026-09-15T00:00:00Z", filesOf220());
+    old.withManifest = false;
+    auto& o = w.add(std::move(old));
+    o.zipSha = sha256Hex("another zip");
+    w.serveList();
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.1.0")));
+    const fs::path staging = engine.stagingFor(plan);
+    FAILS(engine.stage(plan, staging, {}), codes::corrupt);
+    CHECK(!fs::exists(staging / "archive.part"));
+    CHECK(!fs::exists(staging / "chunks"));
+    CHECK(!fs::exists(w.install / "portallauncher.exe"));
+}
+
+void lockedStaged()
+{
+    // a staged file another program holds (a scanner, say) is "in use", not a damaged download
+    World w("locked_staged");
+    w.add(v220());
+    w.add(v221());
+    w.update("2.2.0");
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    const fs::path staging = engine.stagingFor(plan);
+    OK(engine.stage(plan, staging, {}));
+    fs::path held;
+    for (const auto& entry : fs::recursive_directory_iterator(staging / "files")) {
+        if (entry.is_regular_file()) {
+            held = entry.path();
+            break;
+        }
+    }
+    CHECK(!held.empty());
+    {
+        const win::Handle h(CreateFileW(win::longPath(held).c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr));
+        CHECK(h);
+        FAILS(engine.apply(staging, {}), codes::locked);
+    }
+    CHECK(OK(engine.staged(staging)).complete);  // nothing was thrown away for it
+    OK(engine.apply(staging, {}));
+    CHECK(OK(engine.installed())->version == "2.2.1");
+}
+
+void formatsLast()
+{
+    // what later releases may write, read by this engine as it is
+    World w("formats_last");
+    const auto future = [](std::string text) {
+        // fields this engine has never heard of, at every level
+        const auto add = [&](std::string_view after, std::string_view field) {
+            for (size_t at = text.find(after); at != std::string::npos; at = text.find(after, at + after.size() + field.size()))
+                text.insert(at + after.size(), field);
+        };
+        add("\"files\":[{", "\"signature\":{\"alg\":\"ed25519\",\"sig\":\"AA==\"},");
+        add("\"archive\":{", "\"mirrors\":[\"https://example.invalid/a.zip\"],");
+        text.insert(1, "\"channels\":[\"stable\",\"beta\"],\"deltas\":[],");
+        return text;
+    };
+    const auto& a = w.add(v220(), [&](FakeRelease& r) { r.manifest = future(r.manifest); });
+    // schema 2: a shape this engine cannot read past, but its version and zip are the same as ever
+    const auto& b = w.add(v221(), [&](FakeRelease& r) {
+        std::string m = future(r.manifest);
+        m.replace(m.find("\"schema\":1"), 10, "\"schema\":2");
+        const size_t files = m.find("\"files\":");
+        m.replace(files, 8, "\"entries\":");
+        r.manifest = m;
+    });
+    // a release list with fields from the future, and assets it does not know
+    std::string list = releaseList(w.server, { &a, &b });
+    const std::string extra = "\"reactions\":{\"+1\":3},\"mentions_count\":2,";
+    for (size_t at = list.find("\"tag_name\""); at != std::string::npos; at = list.find("\"tag_name\"", at + extra.size() + 1))
+        list.insert(at, extra);
+    w.server.put("/api/releases", list);
+
+    auto engine = w.engine();
+    const Plan first = OK(engine.plan(w.release("2.2.0")));
+    CHECK(!first.whole);
+    OK(engine.stage(first, engine.stagingFor(first), {}));
+    OK(engine.apply(engine.stagingFor(first), {}));
+    w.expectInstalled(a);
+    const Plan second = OK(engine.plan(w.release("2.2.1")));
+    CHECK(second.whole);  // from the whole zip, checked by the sum the newer manifest gives
+    OK(engine.stage(second, engine.stagingFor(second), {}));
+    OK(engine.apply(engine.stagingFor(second), {}));
+    w.expectInstalled(b);
+    CHECK(OK(engine.plan(w.release("2.2.1"), true)).nothingToDo());
+
+    // a schema-2 file list that names another zip than the release publishes: refused, as ever
+    {
+        World x("formats_last_lying");
+        x.add(v221(), [&](FakeRelease& r) {
+            std::string m = r.manifest;
+            m.replace(m.find("\"schema\":1"), 10, "\"schema\":2");
+            const size_t sum = m.find(r.zipSha);
+            m.replace(sum, r.zipSha.size(), sha256Hex("not the zip"));
+            r.manifest = m;
+        });
+        FAILS(x.engine().plan(x.release("2.2.1")), codes::archiveChanged);
+    }
+
+    // portal-latest.txt with lines after the fifth
+    w.server.put("/latest/download/portal-latest.txt", latestFile(b) + "portal-files.sig\nAAAA\nsomething else\n");
+    // GitHub answers in a shape of its own: the website's copy, behind by a release, and portal-latest.txt fills it in
+    w.server.put("/api/releases", "{\"message\":\"Moved Permanently\",\"url\":\"https://api.github.com/repositories/1/releases\"}");
+    w.server.put("/mirror/releases.json", releaseList(w.server, { &a }));
+    auto got = OK(engine.releases(false));
+    CHECK_MSG(got.size() == 2 && got[0].version == "2.2.1" && got[0].manifestSha256 == b.manifestSha && got[1].version == "2.2.0",
+              std::to_string(got.size()));
+    // an empty list from GitHub is no answer either
+    w.server.put("/api/releases", "[]");
+    got = OK(engine.releases(false));
+    CHECK(got.size() == 2 && got[0].version == "2.2.1");
+    // and the website's copy up to date: nothing added twice
+    w.server.put("/mirror/releases.json", releaseList(w.server, { &a, &b }));
+    got = OK(engine.releases(false));
+    CHECK(got.size() == 2 && got[0].version == "2.2.1");
+
+    // versions: by number, and only x.y.z
+    CHECK(detail::compareVersions("2.10.0", "2.9.9") > 0);
+    CHECK(detail::compareVersions("2.2.0", "2.2.0-rc.1") > 0);
+    CHECK(detail::compareVersions("2.2.0", "2.2.0") == 0);
+    for (const char* good : { "2.2.0", "10.0.12", "2.3.0-beta.1" })
+        CHECK_MSG(detail::releaseVersion(good), good);
+    for (const char* bad : { "installer", "latest", "2.2", "2.2.0.1", "v2.2.0", "2.2.0-", "2..0", "2.2.x", "nightly-2.2.0" })
+        CHECK_MSG(!detail::releaseVersion(bad), bad);
+}
+
 void killed()
 {
     // the process is ended for real at each point of an apply; the next engine, in another process, sorts it out
@@ -2005,6 +2213,10 @@ constexpr Case kCases[] = {
     { "contended", contended },
     { "held_programs", heldPrograms },
     { "journals", journals },
+    { "legacy_real", legacyReal },
+    { "legacy_bad_sum", legacyBadSum },
+    { "locked_staged", lockedStaged },
+    { "formats_last", formatsLast },
     { "path_rules", pathRules },
 };
 

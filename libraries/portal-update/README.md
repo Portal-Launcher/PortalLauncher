@@ -54,6 +54,35 @@ range from the local zip and checks it (`portal-files.py check`), and attaches i
   `method`: 0 stored, 8 deflate. A client fetches `[data, data + csize)`.
 - `files` is sorted by `offset`.
 - Zip64 and data descriptors are fine: the fields above are what is read, never the local header's sizes.
+- Only what is installed is listed. What a release keeps beside it (`PortalLauncher-Symbols-<v>.zip`, the
+  Setup) is not in the zip, and `portal-files.py write` refuses a zip that holds a symbol file.
+
+A release from before the manifest (2.1.1 and older) is installed from its whole zip, checked against the zip's
+sha256 from the release body (or GitHub's `digest`, where the API gives one; it may be `null` for older
+assets); the engine then writes the manifest itself from what it unpacked.
+
+### The formats last
+
+The installer is one exe that never changes, so the engine in it reads every release to come. These rules hold
+for `portal-files.json`, the release list, `releases.json` and `portal-latest.txt`, for ever:
+
+- **Fields are only ever added.** None is renamed, removed or given another meaning, and every reader ignores
+  the fields it does not know (`tests.cpp` `formats_last` reads files with fields from the future).
+- **`schema` goes up only for a change an older reader cannot read past.** A reader that finds a `schema` above
+  its own (1) does not fail: it takes the two things every schema keeps, `version` and `archive` (`name`, `size`,
+  `sha256`), and installs the release from its whole zip, checked against that sum, as it does a release from
+  before the manifest. So `version` and `archive` keep their names and meaning in every schema.
+- **`portal-latest.txt` only grows at the end.** Lines 1 to 5 keep their place and meaning; later lines are
+  ignored.
+- **A release is a tag of the form x.y.z** (numbers), with `-suffix` for a pre-release. Anything else, the web
+  installer's own release `installer` above all, is not a version and is skipped. Releases are ordered by
+  version, never by the order or the dates a list gives.
+- **Nothing in the engine expires.** It carries no version, date or certificate of its own: it sends no dated
+  `X-GitHub-Api-Version`, trusts Windows' own certificate store, and makes every address from three that are
+  data in `Options`.
+- **One path never breaks:** `releases/latest/download/portal-latest.txt`, then the files of that release under
+  `releases/download/<tag>/`, by their fixed names. If the GitHub API changes shape, or answers with nothing the
+  engine can read, the engine goes on to the website's copy and then to that path.
 
 The manifest's sha256 is published twice, both over HTTPS from GitHub: as line 5 of `portal-latest.txt`, and as
 `sha256 portal-files.json <hex>` in the release body's generated comment, beside the zip's. GitHub's own
@@ -84,12 +113,10 @@ may change (`win::othersCanChange`). It reads the owner and access list of the f
 (grants that what the engine makes there would inherit included), and of every folder above it, none of which may
 be renamed, deleted, taken over or be a link. With UAC off, or in a service, every program of the engine's own user
 is as strong as the engine, so that user counts too; with UAC on, the programs it runs without elevation are not,
-so it does not. A grant to any other account, a named user or a group of the domain alike, counts against. Elsewhere it fails with `install.unsafe`, because a program a standard user runs could swap a folder for a
-link between a check and a write. Without elevation the engine can do nothing its user could not, and links it
-finds inside the install are still never written, moved or deleted through.
-
-A release from before the manifest (2.1.1 and older) is installed from its whole zip, checked against the zip's
-sha256 from the release body; the engine then writes the manifest itself from what it unpacked.
+so it does not. A grant to any other account, a named user or a group of the domain alike, counts against.
+Elsewhere it fails with `install.unsafe`, because anyone else who may change a folder could swap it for a link
+between a check and a write. Without elevation the engine can do nothing its user could not, and links it finds
+inside the install (junctions, symbolic links, mounted folders) are still never written, moved or deleted through.
 
 ## portal-latest.txt
 
@@ -112,6 +139,12 @@ hour without a token). It is the GitHub API's `releases?per_page=40` answer, cut
 [ { "tag_name": "2.2.0", "draft": false, "prerelease": false, "published_at": "…", "html_url": "…", "body": "…",
     "assets": [ { "name": "portal-files.json", "size": 0, "browser_download_url": "…", "digest": "sha256:…" } ] } ]
 ```
+
+It is rebuilt when the website is, so just after a release it can be behind GitHub. It is never the authority on
+the newest release: when the engine uses it, it also reads `portal-latest.txt` and puts that release first when
+the copy does not have it yet. Its order is GitHub's (by creation, with the `installer` pre-release among the
+versions), so the engine sorts by version itself. `digest` may be `null`; the sum in the release body is then the
+one used.
 
 ## portal-install.json, the installed state
 

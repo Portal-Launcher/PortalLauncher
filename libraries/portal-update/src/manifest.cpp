@@ -330,6 +330,51 @@ std::expected<Manifest, Error> parseManifest(const json::Value& doc, bool ownFil
     return m;
 }
 
+std::optional<NewerManifest> newerSchema(const json::Value& doc)
+{
+    uint64_t schema = 0;
+    if (!doc.isObject() || !readU64(doc, "schema", schema) || schema <= static_cast<uint64_t>(kSchema))
+        return std::nullopt;
+    if (const auto platform = doc.str("platform"); platform && *platform != kPlatform)
+        return std::nullopt;
+    const json::Value* archive = doc.find("archive");
+    if (!archive || !archive->isObject())
+        return std::nullopt;
+    NewerManifest m;
+    m.version = std::string(doc.str("version").value_or(""));
+    m.archiveName = std::string(archive->str("name").value_or(""));
+    m.archiveSha256 = std::string(archive->str("sha256").value_or(""));
+    Digest probe{};
+    if (!validVersion(m.version) || m.archiveName.empty() || m.archiveName.size() > 255 || !unsafeReason(m.archiveName).empty() ||
+        m.archiveName.find('/') != std::string::npos || !readU64(*archive, "size", m.archiveSize) || m.archiveSize == 0 ||
+        m.archiveSize > kMaxArchiveSize || !fromHex(m.archiveSha256, probe))
+        return std::nullopt;
+    m.archiveSha256 = toHex(probe);
+    return m;
+}
+
+bool releaseVersion(std::string_view version)
+{
+    if (version.size() > 64)
+        return false;
+    const size_t dash = version.find('-');
+    const std::string_view core = version.substr(0, dash);
+    int parts = 0;
+    for (size_t at = 0; at <= core.size(); ++parts) {
+        const size_t dot = std::min(core.find('.', at), core.size());
+        const std::string_view part = core.substr(at, dot - at);
+        if (part.empty() || part.size() > 9 || !std::all_of(part.begin(), part.end(), [](char c) { return c >= '0' && c <= '9'; }))
+            return false;
+        at = dot + 1;
+    }
+    if (parts != 3)
+        return false;
+    if (dash == std::string_view::npos)
+        return true;
+    const std::string_view suffix = version.substr(dash + 1);
+    return !suffix.empty() && validVersion(suffix) && suffix.find("..") == std::string_view::npos;
+}
+
 std::expected<Manifest, Error> parseManifest(std::string_view text)
 {
     std::string why;

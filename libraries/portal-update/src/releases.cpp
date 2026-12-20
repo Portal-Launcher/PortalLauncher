@@ -142,8 +142,8 @@ std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool
         if (r.prerelease && !prereleases)
             continue;
         r.version = std::string(item.str("tag_name").value_or(""));
-        if (!validVersion(r.version))
-            continue;
+        if (!releaseVersion(r.version))
+            continue;  // the web installer's own release ("installer"), and any other tag that is no version
         r.published = std::string(item.str("published_at").value_or(""));
         r.page = std::string(item.str("html_url").value_or(""));
         const std::string body(item.str("body").value_or(""));
@@ -235,7 +235,7 @@ std::optional<Release> parseLatestFile(std::string_view text, std::string_view l
         text = newline == std::string_view::npos ? std::string_view() : text.substr(newline + 1);
     }
     Digest d{};
-    if (lines.size() < 5 || !validVersion(lines[0]) || lines[3] != kManifestAsset || !fromHex(lines[4], d))
+    if (lines.size() < 5 || !releaseVersion(lines[0]) || lines[3] != kManifestAsset || !fromHex(lines[4], d))
         return std::nullopt;
     Release r;
     r.version = std::string(lines[0]);
@@ -273,28 +273,42 @@ std::expected<std::vector<Release>, Error> fetchReleases(Http& http, const Optio
             return std::nullopt;
         }
         auto list = parseReleaseList(reply->body, prereleases, options.downloadsUrl);
-        if (!list)
-            note(source, "unreadable");
+        if (!list || list->empty()) {
+            // Portal has releases: an answer with none it can read is an answer whose shape changed
+            note(source, list ? "no releases" : "unreadable");
+            return std::nullopt;
+        }
         return list;
+    };
+    // the one path that must never break: GitHub's own latest release, by its fixed file
+    const auto latest = [&]() -> std::optional<Release> {
+        if (options.latestUrl.empty())
+            return std::nullopt;
+        auto reply = http.get(options.latestUrl, 4096, stop);
+        if (reply && reply->status == 200) {
+            if (auto parsed = parseLatestFile(reply->body, options.latestUrl))
+                return parsed;
+            note("latest", "unreadable");
+        } else {
+            note("latest", reply ? "status " + std::to_string(reply->status) : reply.error().code);
+        }
+        return std::nullopt;
     };
     if (auto list = attempt(options.releasesUrl, "github"))
         return std::move(*list);
     if (stop.stop_requested())
         return failure(codes::cancelled, "Stopped.");
-    if (auto list = attempt(options.mirrorUrl, "website"))
+    if (auto list = attempt(options.mirrorUrl, "website")) {
+        // The website's copy is rebuilt when the site is, so it can be behind GitHub: what GitHub calls its latest
+        // release goes first when the copy does not have it yet.
+        if (auto newest = latest(); newest && compareVersions(newest->version, list->front().version) > 0)
+            list->insert(list->begin(), std::move(*newest));
         return std::move(*list);
+    }
     if (stop.stop_requested())
         return failure(codes::cancelled, "Stopped.");
-    if (!options.latestUrl.empty()) {
-        auto reply = http.get(options.latestUrl, 4096, stop);
-        if (reply && reply->status == 200) {
-            if (auto latest = parseLatestFile(reply->body, options.latestUrl))
-                return std::vector<Release>{ std::move(*latest) };
-            note("latest", "unreadable");
-        } else {
-            note("latest", reply ? "status " + std::to_string(reply->status) : reply.error().code);
-        }
-    }
+    if (auto newest = latest())
+        return std::vector<Release>{ std::move(*newest) };
     if (stop.stop_requested())
         return failure(codes::cancelled, "Stopped.");
     return failure(codes::releasesUnavailable, "Portal could not get the list of versions. Check the connection and try again.", true, why);

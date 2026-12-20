@@ -285,8 +285,9 @@ std::expected<Http::Reply, Error> Http::get(const std::string& address, size_t l
     Call call(static_cast<HINTERNET>(m_session), *url, true, stop);
     call.decompress();
     if (json) {
+        // no X-GitHub-Api-Version: a dated version is retired one day, and the installer is never rebuilt for it.
+        // The fields read (tag_name, draft, prerelease, published_at, html_url, body, assets) are the default's.
         call.header(L"Accept: application/vnd.github+json");
-        call.header(L"X-GitHub-Api-Version: 2022-11-28");
     }
     const auto status = call.send();
     if (!status)

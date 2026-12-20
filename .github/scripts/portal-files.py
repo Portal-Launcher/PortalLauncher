@@ -127,6 +127,10 @@ def write(zip_path: str, version: str, out_path: str) -> int:
             if why:
                 fail(f"{zip_path}: {path!r} would be refused by the engine ({why})")
             key = path.lower()
+            # what a release keeps beside the install (PortalLauncher-Symbols-<v>.zip) is never installed, so it
+            # must never be in the zip the manifest lists
+            if key.endswith((".pdb", ".ilk", ".exp")) or key.rsplit("/", 1)[-1] == "symbols.txt":
+                fail(f"{zip_path}: {path!r} is a symbol file; those ship in the release's symbols zip, never in the install")
             if key in seen:
                 fail(f"{zip_path}: {path!r} and {seen[key]!r} are the same file on Windows")
             seen[key] = path
