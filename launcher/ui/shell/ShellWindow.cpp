@@ -58,8 +58,10 @@
 #include "TogetherBackend.h"
 #include "SyncedFolders.h"
 #include "ThemeShare.h"
+#include "DiagnosticsBackend.h"
 #include "UpdatesBackend.h"
 #include "FavoritesBackend.h"
+#include "StatsBackend.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -151,9 +153,11 @@ void registerBackend()
     qmlRegisterSingletonType<SyncedFolders>(uri, 1, 0, "SyncedFolders", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SyncedFolders::of(Window::active())); });
     qmlRegisterSingletonType<WayIn>(uri, 1, 0, "WayIn", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wayIn() : nullptr); });
     qmlRegisterSingletonType<ThemeShare>(uri, 1, 0, "ThemeShare", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(ThemeShare::of(Window::active())); });
+    qmlRegisterSingletonType<Diagnostics>(uri, 1, 0, "Diagnostics", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Diagnostics::of(Window::active())); });
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
+    qmlRegisterSingletonType<StatsBackend>(uri, 1, 0, "Stats", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(StatsBackend::of(Window::active())); });
     qmlRegisterUncreatableType<FavoritesModel>(uri, 1, 0, "FavoritesModel", QStringLiteral("The list comes from Favorites"));
     qmlRegisterSingletonType<Gamepad>(uri, 1, 0, "Gamepad", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Gamepad::of(Window::active())); });
 }

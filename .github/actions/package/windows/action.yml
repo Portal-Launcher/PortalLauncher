@@ -69,7 +69,33 @@ runs:
 
         cd ${{ github.workspace }}
 
+        # The Visual C++ runtime goes with Portal, next to it. A PC with an older runtime than the one Portal was built
+        # with (or none, when the installer could not fetch it) otherwise ends Portal before its window, without a word.
+        $arch = if ($env:VSCMD_ARG_TGT_ARCH) { $env:VSCMD_ARG_TGT_ARCH } else { 'x64' }
+        $redist = $env:VCToolsRedistDir
+        if (-not $redist) {
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $redist = (Get-ChildItem "$vs\VC\Redist\MSVC" -Directory | Where-Object { $_.Name -match '^\d' } | Sort-Object { [version]$_.Name } | Select-Object -Last 1).FullName
+        }
+        $crt = Get-ChildItem (Join-Path $redist $arch) -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
+        if (-not $crt) { echo "::error::No Visual C++ runtime found under $redist\$arch"; exit 1 }
+        Copy-Item "$($crt.FullName)\*.dll" ${{ env.INSTALL_DIR }}
+        Get-ChildItem ${{ env.INSTALL_DIR }} -Filter *.dll | Where-Object { $_.Name -match '^(msvcp|vcruntime|concrt)' } | ForEach-Object { "$($_.Name) $($_.VersionInfo.FileVersion)" }
+
         pwsh -File tools/write-manifest.ps1 -Root ${{ env.INSTALL_DIR }}
+
+    # The programs' symbol files, never installed: attached to the GitHub release on their own, where
+    # tools/read-crash.ps1 finds them to turn a crash report's addresses into functions and lines.
+    - name: Collect symbol files (MSVC)
+      if: ${{ inputs.msystem == '' && inputs.build-type == 'Release' }}
+      shell: pwsh
+      env:
+        BUILD_DIR: build
+        INSTALL_DIR: install
+      run: |
+        cmake --install ${{ env.BUILD_DIR }} --config ${{ inputs.build-type }} --component symbols --prefix symbols
+        pwsh -File tools/write-symbols-manifest.ps1 -Programs ${{ env.INSTALL_DIR }} -Symbols symbols -Commit "${{ github.sha }}"
+        Get-ChildItem symbols | Format-Table Name, Length
 
     - name: Emit warning for unsigned builds
       if: ${{ env.CI_HAS_ACCESS_TO_AZURE == '' || inputs.azure-client-id == '' }}
@@ -196,6 +222,15 @@ runs:
       with:
         name: PortalLauncher-${{ inputs.artifact-name }}-Portable-${{ inputs.version }}-${{ inputs.build-type }}
         path: install-portable/**
+
+    # Named without "Windows-MSVC", so neither the release step nor the in-app updater takes it for the update zip
+    - name: Upload symbol files
+      if: ${{ inputs.msystem == '' && inputs.build-type == 'Release' }}
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: PortalLauncher-Symbols-${{ inputs.artifact-name }}-${{ inputs.version }}
+        path: symbols/**
+        if-no-files-found: error
 
     - name: Upload installer
       uses: actions/upload-artifact@v7.0.2

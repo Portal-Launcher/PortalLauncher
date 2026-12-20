@@ -385,6 +385,20 @@ Item {
             color: card.instance ? Theme.loaderColor(card.instance.loader) : Theme.textDim
         }
     }
+    // The last four weeks of play, beside the version, when there was any.
+    StatsSparkline {
+        anchors.right: parent.right
+        anchors.rightMargin: 14
+        y: card.coverHeight + 36
+        width: implicitWidth
+        height: 14
+        visible: any && versionRow.x + versionRow.width + 16 < x
+        values: {
+            Stats.revision
+            return card.instance ? Stats.recentDays(card.instance.instanceId, 28) : []
+        }
+    }
+
     Loader {
         active: card.focusRing && card.selected
         anchors.fill: body
