@@ -85,6 +85,9 @@ fs::path linkOnWay(const fs::path& root, const fs::path& path);
 /// Whether reading many files of `dir` at once slows a drive down (a spinning disk): then hashing uses one thread.
 bool seeksHurt(const fs::path& dir);
 
+/// Makes sure a file's bytes are on the disk, not only in the cache. Returns 0 or the Windows error.
+DWORD flushFile(const fs::path& path);
+
 /// Writes a small file so that it is either the old one or the new one after a crash: a temporary file beside it,
 /// flushed, then moved over it with write-through. Returns 0 or the Windows error.
 DWORD writeFileAtomic(const fs::path& path, std::string_view contents);

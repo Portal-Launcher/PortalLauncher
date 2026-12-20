@@ -224,6 +224,15 @@ bool seeksHurt(const fs::path& dir)
     return penalty.IncursSeekPenalty != FALSE;
 }
 
+DWORD flushFile(const fs::path& path)
+{
+    Handle file(CreateFileW(longPath(path).c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                            OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+    if (!file)
+        return GetLastError();
+    return FlushFileBuffers(file.get()) ? 0 : GetLastError();
+}
+
 DWORD writeFileAtomic(const fs::path& path, std::string_view contents)
 {
     if (const DWORD error = makeDirs(path.parent_path()))

@@ -340,17 +340,28 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     uint64_t totalBytes = 0;
     for (const uint32_t i : plan.fetch)
         totalBytes += target.files[i].size;
+    // and flushed: on the disk before "committed" says they are in, so a power cut after it finds these bytes.
+    // All at once, many in flight, so a fresh install's 1,500 files cost one wait rather than 1,500.
     std::vector<FileHash> hashes(plan.fetch.size());
+    std::vector<DWORD> flushed(plan.fetch.size(), 0);
     std::atomic<uint64_t> hashed{ 0 };
     parallel(
-        plan.fetch.size(), hashThreads(staging), false,
+        plan.fetch.size(), hashThreads(staging) == 1 ? 1u : 16u, false,
         [&](size_t k) {
-            if (!stop.stop_requested())
-                hashes[k] = hashFile(stagedFile(staging, target.files[plan.fetch[k]].path), false, &hashed);
+            if (stop.stop_requested())
+                return;
+            const fs::path path = stagedFile(staging, target.files[plan.fetch[k]].path);
+            hashes[k] = hashFile(path, false, &hashed);
+            if (hashes[k].ok)
+                flushed[k] = win::flushFile(path);
         },
         [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
     if (stop.stop_requested())
         return failure(codes::cancelled, "Stopped. Nothing was changed.");
+    for (size_t k = 0; k < plan.fetch.size(); ++k) {
+        if (flushed[k])
+            return diskFailure(flushed[k], target.files[plan.fetch[k]].path, "write");
+    }
     std::vector<std::string> damaged;
     for (size_t k = 0; k < plan.fetch.size(); ++k) {
         const auto& f = target.files[plan.fetch[k]];

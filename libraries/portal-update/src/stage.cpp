@@ -634,13 +634,7 @@ std::expected<Digest, Error> Stager::extract(const FileEntry& f, uint32_t* crcOu
         }
     }
     const Digest digest = sha.finish();
-    // on the disk before the name says it is there: an apply that commits after a power cut must find these bytes
-    if (!FlushFileBuffers(file.get())) {
-        const DWORD e = GetLastError();
-        file.reset();
-        win::deleteFile(temporary);
-        return diskFailure(e, f.path, "write");
-    }
+    // not flushed here, one file at a time: apply's last check flushes them all at once, before "committed"
     file.reset();
     const bool right = written == f.size && (crcOut ? true : digest == f.sha) && (!crcOut || crc == f.crc);
     if (!right) {
