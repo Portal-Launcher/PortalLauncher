@@ -112,15 +112,16 @@ Raw readLastRun(const QString& gameRoot, double launchedAt, double quietFrom, do
     const QFileInfo log(QDir(gameRoot).filePath(QStringLiteral("logs/latest.log")));
     const bool logIsFromTheRun = log.exists() && static_cast<double>(log.lastModified().toMSecsSinceEpoch()) >= since && !quiet(log);
 
-    // Java writes its fatal error file where the game runs.
-    for (const QFileInfo& file : QDir(gameRoot).entryInfoList({ QStringLiteral("hs_err_pid*.log") }, QDir::Files, QDir::Time)) {
+    // Java writes its fatal error file where the game runs: the newest one is the one that counts.
+    const QFileInfoList fatals = QDir(gameRoot).entryInfoList({ QStringLiteral("hs_err_pid*.log") }, QDir::Files, QDir::Time);
+    if (!fatals.isEmpty()) {
+        const QFileInfo& file = fatals.first();
         if (static_cast<double>(file.lastModified().toMSecsSinceEpoch()) >= since && !quiet(file)) {
             raw.fatal = tailOf(file.absoluteFilePath(), 256 * 1024);
             raw.identity = file.absoluteFilePath();
             raw.when = static_cast<double>(file.lastModified().toMSecsSinceEpoch());
             raw.found = true;
         }
-        break;
     }
     if (report.exists() && !raw.found) {
         if (report.size() < 2 * 1024 * 1024)
@@ -760,10 +761,9 @@ void InstanceHealth::findWaysOut()
         // Dependencies: the first one the loader asked for decides.
         QVariantMap need;
         ContentItem* needed = nullptr;
-        for (const QVariant& v : m_crash.value(QStringLiteral("requirements")).toList()) {
-            need = v.toMap();
+        if (const QVariantList requirements = m_crash.value(QStringLiteral("requirements")).toList(); !requirements.isEmpty()) {
+            need = requirements.first().toMap();
             needed = modItem(need.value(QStringLiteral("id")).toString());
-            break;
         }
         facts.dependencyMissing = !need.isEmpty() && !needed;
         const QString minimum = need.value(QStringLiteral("minimum")).toString();

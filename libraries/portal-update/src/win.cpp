@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <iterator>
+#include <set>
 
 namespace portal::update::win {
 
@@ -251,7 +252,7 @@ namespace {
 /// in a service, every program of this user is as strong as this one, so this user too.
 class Trusted {
    public:
-    Trusted()
+    explicit Trusted(int asIf)
     {
         for (const auto kind :
              { WinLocalSystemSid, WinBuiltinAdministratorsSid, WinCreatorOwnerSid, WinCreatorGroupSid, WinCreatorOwnerRightsSid }) {
@@ -274,6 +275,10 @@ class Trusted {
         DWORD length = 0;
         if (!GetTokenInformation(raw, TokenElevationType, &type, sizeof type, &length))
             return;
+        if (asIf)
+            type = static_cast<TOKEN_ELEVATION_TYPE>(asIf);
+        // With UAC on, this user's programs run with the token's other, unelevated half, which is weaker than this
+        // one (TokenElevationTypeFull): its grants count against. With UAC off, or in a service, they are as strong.
         if (type != TokenElevationTypeFull) {
             length = 0;
             GetTokenInformation(raw, TokenUser, nullptr, 0, &length);
@@ -375,29 +380,56 @@ bool isLink(const fs::path& path)
     return linkEntry(found);
 }
 
-fs::path othersCanChange(const fs::path& dir)
+fs::path othersCanChange(const fs::path& dir, const std::vector<std::string>& paths, const std::vector<std::wstring>& trees, int asIf)
 {
     if (!elevated())
         return {};
-    const Trusted trusted;
+    const Trusted trusted(asIf);
     if (!trusted.ready())
         return dir;
-    // the folder, or the nearest above it that is there (where it will be made)
+    // the folder, or the nearest above it that is there (where it will be made): no one else may add, remove or
+    // take over anything there, or in what the engine makes there
     fs::path at = dir.lexically_normal();
     while (GetFileAttributesW(longPath(at).c_str()) == INVALID_FILE_ATTRIBUTES && at.has_relative_path())
         at = at.parent_path();
-    // it and, when it is there, every folder in it, the engine's own included: no one else may add, remove or take
-    // over anything, there or in what the engine makes there. A link inside is not followed: nothing is written
-    // through one.
+    if (othersMay(at, trusted, kChange, true))
+        return at;
     const bool there = at == dir.lexically_normal();
-    std::vector<fs::path> todo{ at };
+    if (there && !isLink(at)) {
+        // the folders the manifests name, once each, as Windows compares names; outer ones first
+        std::set<std::wstring> named;
+        for (const auto& path : paths) {
+            for (size_t slash = path.find('/'); slash != std::string::npos; slash = path.find('/', slash + 1)) {
+                std::wstring folder = widen(std::string_view(path).substr(0, slash));
+                CharLowerBuffW(folder.data(), static_cast<DWORD>(folder.size()));
+                named.insert(std::move(folder));
+            }
+        }
+        for (const auto& folder : named) {
+            const fs::path full = at / fs::path(folder);
+            if (GetFileAttributesW(longPath(full).c_str()) == INVALID_FILE_ATTRIBUTES)
+                continue;  // made by the engine, inside one checked here
+            if (!linkOnWay(at, full).empty())
+                continue;  // nothing is written through a link, so what is beyond one is not the engine's
+            if (othersMay(full, trusted, kChange, true))
+                return full;
+        }
+    }
+    // each of the engine's own folders, whole: a link inside is not followed, as nothing is written through one
+    std::vector<fs::path> todo;
+    if (there && !isLink(at)) {
+        for (const auto& tree : trees) {
+            if (GetFileAttributesW(longPath(at / tree).c_str()) != INVALID_FILE_ATTRIBUTES)
+                todo.push_back(at / tree);
+        }
+    }
     size_t seen = 0;
     while (!todo.empty()) {
         const fs::path folder = std::move(todo.back());
         todo.pop_back();
         if (++seen > 20000 || othersMay(folder, trusted, kChange, true))
             return folder;
-        if (!there || isLink(folder))
+        if (isLink(folder))
             continue;
         WIN32_FIND_DATAW found;
         const HANDLE find = FindFirstFileExW((longPath(folder) + L"\\*").c_str(), FindExInfoBasic, &found, FindExSearchNameMatch, nullptr,

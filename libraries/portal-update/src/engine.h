@@ -39,17 +39,19 @@ class Reporter {
         if (!m_fn)
             return;
         const auto now = std::chrono::steady_clock::now();
-        if (!force && m_sent && phase == m_phase && now - m_at < std::chrono::milliseconds(50))
+        if (!force && m_sent && phase == m_phase && m_reconnecting == m_reconnectingSent && now - m_at < std::chrono::milliseconds(50))
             return;
         m_sent = true;
         m_phase = phase;
         m_at = now;
+        m_reconnectingSent = m_reconnecting;
         Progress p;
         p.phase = phase;
         p.done = done;
         p.total = total;
         p.bytesPerSecond = speed;
         p.file = std::move(file);
+        p.reconnecting = m_reconnecting && phase == Phase::Downloading;
         try {
             m_fn(p);
         } catch (...) {
@@ -58,9 +60,13 @@ class Reporter {
         }
     }
 
+    /// Whether the next reports say the line is being waited for (Progress::reconnecting); a change is reported at once.
+    void reconnecting(bool on) noexcept { m_reconnecting = on; }
+
    private:
     ProgressFn m_fn;
     bool m_sent = false;
+    bool m_reconnecting = false, m_reconnectingSent = false;
     Phase m_phase = Phase::Resolving;
     std::chrono::steady_clock::time_point m_at{};
 };
@@ -103,8 +109,14 @@ void unlinkFolder(const fs::path& dir);
 std::expected<void, Error> lockInstall(EngineState& s, win::LockFile& lock);
 
 /// Elevated, the engine changes no folder that standard users can change (win::othersCanChange): one could swap
-/// a folder for a link between a check and a write, and so have an administrator write wherever it points.
-std::expected<void, Error> guardFolder(const EngineState& s);
+/// a folder for a link between a check and a write, and so have an administrator write wherever it points. The
+/// folders looked at are the ones the engine may write in: the install folder, its own .portal-update, and the
+/// folders of the installed files (portal-install.json, or a release's manifest.txt from before 2.2.0), of an apply
+/// cut off (its journals) and of `more` (the files an apply puts in or takes out).
+std::expected<void, Error> guardFolder(const EngineState& s, const std::vector<std::string>& more = {});
+
+/// The paths an apply's journal names (apply.json, and an apply.json.failed kept aside): its files and folders.
+std::vector<std::string> journalPaths(const EngineState& s);
 
 /// An apply that was cut off is finished or undone before a staging folder is touched: its undo moves new files
 /// back into one. Busy when another engine holds the install.
@@ -152,6 +164,8 @@ struct TestHooks {
     std::atomic<void (*)(const fs::path& install)> afterHold{ nullptr };  ///< called once apply holds Portal's programs
     std::atomic<bool> onlyKnownUnsigned{ false };   ///< a test-keys build takes only the published zips, as a real one
     std::atomic<bool> anyUnsignedRelease{ false };  ///< any release without a manifest counts as a known one
+    std::atomic<int64_t> retryBudgetMs{ -1 };       ///< how long a dropped line is waited for, in place of two minutes
+    std::atomic<int> crashAfterUndoMoves{ -1 };     ///< an undo stops dead after this many files are moved back
 };
 #ifdef PORTAL_UPDATE_TEST_HOOKS
 TestHooks& testHooks();

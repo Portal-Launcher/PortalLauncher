@@ -6,6 +6,7 @@
 #include "server.h"
 
 #include "engine.h"
+#include "http.h"
 #include "internal.h"
 #include "json.h"
 #include "manifest-keys.h"
@@ -1031,6 +1032,11 @@ void releasesFallback()
     OK(engine.apply(engine.stagingFor(plan), {}));
     w.expectInstalled(a);
 
+    // the newest is from before 2.2.0, whose portal-latest.txt has its first three lines only: no file list, so
+    // nothing to install from it alone
+    w.server.put("/latest/download/portal-latest.txt", "2.1.2\nPortalLauncher-Setup-2.1.2.exe\n" + std::string(64, 'b') + "\n");
+    FAILS(engine.releases(false), codes::releasesUnavailable);
+
     // nothing answers
     w.server.status("/latest/download/portal-latest.txt", 404);
     const auto none = engine.releases(false);
@@ -1251,6 +1257,13 @@ void trust()
         bomb += "[],";
     bomb += "[]]";
     CHECK(!json::parse(bomb));
+    // but a manifest of the most files a manifest may have (200,000, about 9 values each) is read
+    std::string many = "[0";
+    for (int i = 1; i < 1900000; ++i)
+        many += ",0";
+    many += "]";
+    CHECK(!json::parse(many));
+    CHECK(json::parse(many, nullptr, json::kManifestValues).has_value());
 }
 
 void emptyOnly()
@@ -1366,6 +1379,9 @@ void elevatedGuard()
     // Run as administrator, the engine changes no folder a standard user can change. CI runs elevated; a person's
     // own run of the tests usually does not, and then there is nothing to check.
     if (!win::elevated()) {
+        // CI runs it as administrator, so a CI run that is not would pass with nothing checked
+        if (!env(L"CI").empty())
+            fail("CI is not running the tests as administrator, so the elevation guard is not checked", __LINE__);
         std::printf("not elevated: the guard is not in force, nothing to check\n");
         return;
     }
@@ -1422,14 +1438,64 @@ void elevatedGuard()
     OK(engine.apply(engine.stagingFor(plan), {}));
     CHECK(OK(engine.installed())->version == "2.2.0");
     {
-        // a folder inside that someone else may change: refused from then on
+        // a folder of the user's own inside that someone else may change (instances, worlds): the engine writes
+        // nothing there, so it does not count
         PSECURITY_DESCRIPTOR descriptor = nullptr;
         CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(L"O:BAD:(A;OICI;FA;;;BU)", SDDL_REVISION_1, &descriptor, nullptr));
         SECURITY_ATTRIBUTES attributes{ sizeof attributes, descriptor, FALSE };
-        CHECK(CreateDirectoryW((safe / "Portal Launcher" / "open").c_str(), &attributes));
+        fs::create_directories(safe / "Portal Launcher" / "instances");
+        CHECK(CreateDirectoryW((safe / "Portal Launcher" / "instances" / "open").c_str(), &attributes));
         LocalFree(descriptor);
+        OK(engine.plan(w.release("2.2.0"), true));
+        CHECK(RemoveDirectoryW((safe / "Portal Launcher" / "instances" / "open").c_str()));
+    }
+    {
+        // a folder a manifest names that someone else may change: refused from then on
+        const auto setAccess = [](const fs::path& p, const wchar_t* sddl) {
+            PSECURITY_DESCRIPTOR descriptor = nullptr;
+            CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &descriptor, nullptr));
+            BOOL present = FALSE, defaulted = FALSE;
+            PACL list = nullptr;
+            CHECK(GetSecurityDescriptorDacl(descriptor, &present, &list, &defaulted));
+            std::wstring name = p.native();
+            const DWORD e =
+                SetNamedSecurityInfoW(name.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, nullptr,
+                                      nullptr, list, nullptr);
+            LocalFree(descriptor);
+            CHECK_MSG(e == ERROR_SUCCESS, std::to_string(e));
+        };
+        const fs::path jars = safe / "Portal Launcher" / "jars";
+        setAccess(jars, L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;BU)");
+        CHECK(win::othersCanChange(safe / "Portal Launcher", { "jars/NewLaunch.jar" }) == jars);
+        CHECK(win::othersCanChange(safe / "Portal Launcher").empty());  // named by nothing: not looked at
         FAILS(engine.plan(w.release("2.2.0"), true), codes::unsafeFolder);
-        CHECK(RemoveDirectoryW((safe / "Portal Launcher" / "open").c_str()));
+        setAccess(jars, L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)");
+        OK(engine.plan(w.release("2.2.0"), true));
+    }
+    {
+        // With UAC on, the engine runs with the elevated half of a split token, and this user's other programs run
+        // with the weaker half: a folder this user may change is refused. With UAC off (CI) they are as strong.
+        HANDLE raw = nullptr;
+        CHECK(OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw));
+        DWORD length = 0;
+        GetTokenInformation(raw, TokenUser, nullptr, 0, &length);
+        std::vector<BYTE> user(length);
+        CHECK(length && GetTokenInformation(raw, TokenUser, user.data(), length, &length));
+        TOKEN_ELEVATION_TYPE type = TokenElevationTypeDefault;
+        CHECK(GetTokenInformation(raw, TokenElevationType, &type, sizeof type, &length));
+        CloseHandle(raw);
+        LPWSTR sid = nullptr;
+        CHECK(ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid, &sid));
+        const std::wstring sddl = std::wstring(L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;") + sid + L")";
+        LocalFree(sid);
+        const fs::path mine = folder("mine", sddl.c_str());
+        const Gone mineGone{ mine };
+        CHECK(win::othersCanChange(mine / "Portal Launcher", {}, {}, TokenElevationTypeDefault).empty());
+        CHECK(win::othersCanChange(mine / "Portal Launcher", {}, {}, TokenElevationTypeFull) == mine);
+        // and this process takes the branch its own token says
+        CHECK(win::othersCanChange(mine / "Portal Launcher").empty() == (type != TokenElevationTypeFull));
+        std::printf("elevated: this token is %s\n",
+                    type == TokenElevationTypeFull ? "the elevated half of a split one (UAC on)" : "not split (UAC off)");
     }
     OK(engine.uninstall({}));
     detail::testHooks().anyFolder = true;
@@ -1992,6 +2058,181 @@ void killed()
             w.expectInstalled(a);
         }
         w.expectOwnFiles();
+    }
+}
+
+/// Runs this test program again with these arguments, and returns its exit code.
+DWORD runSelf(const std::wstring& arguments)
+{
+    const HANDLE child = startSelf(arguments);
+    if (!child)
+        return 0xFFFFFFFF;
+    WaitForSingleObject(child, 120000);
+    DWORD code = 0xFFFFFFFF;
+    GetExitCodeProcess(child, &code);
+    CloseHandle(child);
+    return code;
+}
+
+/// The other side of `--settle-and-die <install> <n>`: a settle whose undo ends dead after n files are moved back.
+int settleAndDieChild()
+{
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv || argc != 4)
+        return 2;
+    detail::testHooks().crashAfterUndoMoves = _wtoi(argv[3]);
+    detail::testHooks().kill = true;
+    Engine engine(fs::path(argv[2]), Options{});
+    const auto settled = engine.settle();
+    LocalFree(argv);
+    std::printf("the settle returned instead of dying: %s\n", settled ? "done" : settled.error().code.c_str());
+    return settled ? 0 : 1;
+}
+
+void killedUndo()
+{
+    // An apply is ended for real part way, and so is the undo the next engine makes of it, as a second power cut
+    // would: the engine after that still puts every old file back.
+    World w("killed_undo");
+    const auto& a = w.add(v220());
+    w.add(v221());
+    w.update("2.2.0");
+    w.addOwnFiles();
+    const fs::path journal = w.install / ".portal-update" / "apply.json";
+    for (const wchar_t* where : { L"4", L"6" }) {
+        for (const int undoAt : { 0, 1, 3 }) {
+            const std::string name = win::narrow(where) + "/" + std::to_string(undoAt);
+            auto engine = w.engine();
+            const Plan plan = OK(engine.plan(w.release("2.2.1")));
+            const fs::path staging = engine.stagingFor(plan);
+            OK(engine.stage(plan, staging, {}));
+            CHECK_MSG(applyAndDie(w.install, staging, where) == 77, "apply killed at " + name);
+            CHECK_MSG(fs::exists(journal), name);
+            CHECK_MSG(runSelf(L"--settle-and-die \"" + w.install.native() + L"\" " + std::to_wstring(undoAt)) == 77,
+                      "undo killed at " + name);
+            // cut off again: the journal still says what to put back
+            CHECK_MSG(fs::exists(journal), name);
+            OK(w.engine().settle());
+            CHECK_MSG(!fs::exists(journal), name);
+            w.expectInstalled(a);
+            w.expectOwnFiles();
+        }
+    }
+}
+
+void wrongContentRange()
+{
+    // A server that answers a range with other bytes than the ones asked for (a proxy that mixes up its cache, a
+    // file swapped under the address): nothing it sent is used, and the next stage carries on.
+    World w("wrong_content_range");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    for (const int wrong : { 1, 2 }) {
+        auto e = w.engine();
+        const Plan plan = OK(e.plan(w.release("2.2.1")));
+        w.server.faults.wrongContentRange = wrong;
+        FAILS(e.stage(plan, e.stagingFor(plan), {}), codes::archiveChanged);
+        CHECK_MSG(w.server.faults.wrongContentRange == 0, std::to_string(wrong));
+        w.expectInstalled(a);
+        OK(e.stage(plan, e.stagingFor(plan), {}));
+        OK(e.apply(e.stagingFor(plan), {}));
+        w.expectInstalled(b);
+        w.update("2.2.0");
+    }
+}
+
+void longOutage()
+{
+    // The line drops part way and stays down for 12 seconds (Wi-Fi out of range, a router starting again): the
+    // download waits for it, says so, and carries on from the byte it stopped at.
+    World w("long_outage");
+    const auto& a = w.add(v220());
+    auto e = w.engine();
+    const Plan plan = OK(e.plan(w.release("2.2.0")));
+    w.server.faults.outageMs = 12000;
+    w.server.faults.dropAfter = 300000;
+    Recorder progress;
+    const auto t0 = std::chrono::steady_clock::now();
+    OK(e.stage(plan, e.stagingFor(plan), progress.fn()));
+    const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+    CHECK_MSG(took >= 11000, std::to_string(took) + " ms: the line was not down");
+    CHECK(w.server.faults.dropAfter == -1);
+    CHECK(std::any_of(progress.seen.begin(), progress.seen.end(), [](const Progress& p) { return p.reconnecting; }));
+    CHECK(!progress.seen.empty() && !progress.seen.back().reconnecting);
+    for (const auto& p : progress.seen)
+        CHECK(!p.reconnecting || p.phase == Phase::Downloading);
+    OK(e.apply(e.stagingFor(plan), {}));
+    w.expectInstalled(a);
+
+    // a line that stays down is given up on once the wait is over (three seconds here, two minutes for real)
+    detail::testHooks().retryBudgetMs = 3000;
+    fs::remove(w.install / "Qt6WebEngineCore.dll");
+    const Plan repair = OK(e.plan(w.release("2.2.0")));
+    w.server.faults.outageMs = 600000;
+    w.server.faults.dropAfter = 1000;
+    const auto t1 = std::chrono::steady_clock::now();
+    FAILS(e.stage(repair, e.stagingFor(repair), {}), codes::offline);
+    const auto gaveUp = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t1).count();
+    CHECK_MSG(gaveUp >= 2500 && gaveUp < 30000, std::to_string(gaveUp) + " ms");
+    detail::testHooks().retryBudgetMs = -1;
+}
+
+void planKeepsSettings()
+{
+    World w("plan_keeps_settings");
+    w.add(v220());
+    const auto& b = w.add(v221());
+    Options beta = w.options();
+    beta.channel = "beta";
+    {
+        auto e = w.engine(beta);
+        const Plan p = OK(e.plan(w.release("2.2.0")));
+        OK(e.stage(p, e.stagingFor(p), {}));
+        OK(e.apply(e.stagingFor(p), {}));
+    }
+    CHECK(OK(w.engine().installed())->channel == "beta");
+    // a file written again with the same bytes: a plan finds it right and records its new time, and changes no
+    // setting while it does
+    const fs::path core = w.install / "Qt6Core.dll";
+    fs::last_write_time(core, fs::last_write_time(core) + std::chrono::seconds(10));
+    CHECK(OK(w.engine().plan(w.release("2.2.0"))).nothingToDo());
+    const auto state = detail::readInstallState(w.install);
+    CHECK(state.has_value());
+    CHECK_MSG(state->channel == "beta", state->channel);
+    CHECK(std::any_of(state->index.begin(), state->index.end(), [](const detail::IndexEntry& e) { return e.path == "Qt6Core.dll"; }));
+
+    // a file the plan keeps as it is, written again between the plan and the apply, at the same size: refused
+    {
+        auto e = w.engine();
+        const Plan plan = OK(e.plan(w.release("2.2.1")));
+        OK(e.stage(plan, e.stagingFor(plan), {}));
+        const fs::path kept = w.install / "Qt6WebEngineCore.dll";
+        const auto size = fs::file_size(kept);
+        spit(kept, fakeBytes(static_cast<size_t>(size), 99, 0.3));
+        fs::last_write_time(kept, fs::last_write_time(kept) + std::chrono::seconds(10));
+        FAILS(e.apply(e.stagingFor(plan), {}), codes::stagingBad);
+        CHECK(OK(w.engine().installed())->version == "2.2.0");
+        CHECK(!fs::exists(w.install / ".portal-update" / "apply.json"));
+    }
+    // planned again, it is fetched
+    w.update("2.2.1");
+    w.expectInstalled(b);
+
+    // a plan of an empty folder, applied after another installer put a version in: refused
+    {
+        const fs::path other = w.root / "Other";
+        Engine first(other, w.options());
+        const Plan plan = OK(first.plan(w.release("2.2.0")));
+        CHECK(plan.from.empty());
+        OK(first.stage(plan, first.stagingFor(plan), {}));
+        Engine second(other, w.options());
+        const Plan theirs = OK(second.plan(w.release("2.2.1")));
+        OK(second.stage(theirs, second.stagingFor(theirs), {}));
+        OK(second.apply(second.stagingFor(theirs), {}));
+        FAILS(first.apply(first.stagingFor(plan), {}), codes::stagingBad);
+        CHECK(OK(first.installed())->version == "2.2.1");
     }
 }
 
@@ -2564,6 +2805,10 @@ constexpr Case kCases[] = {
     { "unsigned_releases", unsignedReleases },
     { "no_ranges_plan", noRangesPlan },
     { "settle", settleFolder },
+    { "killed_undo", killedUndo },
+    { "wrong_content_range", wrongContentRange },
+    { "long_outage", longOutage },
+    { "plan_keeps_settings", planKeepsSettings },
 };
 
 }  // namespace
@@ -2585,6 +2830,21 @@ int main(int argc, char** argv)
     }
     if (first == "--apply-and-die")
         return applyAndDieChild();
+    if (first == "--settle-and-die")
+        return settleAndDieChild();
+    if (first == "--https-probe" && argc == 3) {
+        // portal-update.yml: a real https download's first byte, through its redirect, with revocation checked
+        detail::Http http{ Options{} };
+        const auto probe = http.probe(argv[2], {});
+        if (!probe) {
+            std::printf("%s\n", describe(probe.error()).c_str());
+            return 1;
+        }
+        const std::string host = probe->url.substr(0, probe->url.find('/', 8));
+        std::printf("reached %s: ranges %s, %llu bytes\n", host.c_str(), probe->ranges ? "yes" : "no",
+                    static_cast<unsigned long long>(probe->total));
+        return probe->ranges && probe->total > 0 ? 0 : 1;
+    }
     if (first == "--churn")
         return churnChild();
     if (first.empty() || first == "--list") {

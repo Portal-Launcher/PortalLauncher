@@ -140,6 +140,10 @@ struct Progress {
     uint64_t done = 0, total = 0;  ///< what they count depends on the phase (see Phase); total 0 means not known yet
     double bytesPerSecond = 0;     ///< smoothed over the last few seconds, downloading only
     std::string file;              ///< the file being worked on, relative to the install; may be empty
+    /// Downloading only: the line dropped, and the engine is waiting for it to come back before it carries on from
+    /// the byte it stopped at, for about two minutes since the last byte came. Show "Waiting for the connection"
+    /// while it is set. A report is sent whenever it changes.
+    bool reconnecting = false;
 };
 
 /// Called at most 20 times a second, and always at a change of phase. Always from the thread that called the

@@ -102,13 +102,13 @@ std::optional<bool> Value::flag(std::string_view key) const noexcept
 namespace {
 
 constexpr int kMaxDepth = 64;
-constexpr size_t kMaxValues = size_t(1) << 19;
 
 struct Parser {
     std::string_view text;
     size_t at = 0;
     std::string why;
-    size_t values = 0;  ///< so far: a list of a million empty arrays is refused, not given a gigabyte
+    size_t maxValues = kMaxValues;
+    size_t values = 0;  ///< so far
 
     bool failAt(const char* what)
     {
@@ -308,7 +308,7 @@ struct Parser {
     {
         if (depth > kMaxDepth)
             return failAt("nested too deep");
-        if (++values > kMaxValues)
+        if (++values > maxValues)
             return failAt("too many values");
         space();
         if (at >= text.size())
@@ -430,12 +430,13 @@ void writeString(std::string& out, std::string_view s)
 
 }  // namespace
 
-std::optional<Value> parse(std::string_view text, std::string* why)
+std::optional<Value> parse(std::string_view text, std::string* why, size_t maxValues)
 {
     // a byte order mark is not JSON, but a hand-edited file may carry one
     if (text.starts_with("\xEF\xBB\xBF"))
         text.remove_prefix(3);
     Parser p{ text };
+    p.maxValues = maxValues;
     Value v;
     if (p.value(v, 0)) {
         p.space();

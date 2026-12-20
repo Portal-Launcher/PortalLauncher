@@ -92,11 +92,20 @@ bool elevated();
 bool isLink(const fs::path& path);
 
 /// When this process is elevated: the first folder that someone other than SYSTEM, the administrators or
-/// TrustedInstaller (and this user, when UAC is off) owns or may change: `dir` and every folder in it, or the
-/// nearest folder above it when it is not there yet, and every folder above that, which must not be renamed,
-/// deleted, taken over or be a link. Read from each folder's owner and access list. Empty when there is none, and
-/// always when this process is not elevated, as then the engine can do nothing its user could not.
-fs::path othersCanChange(const fs::path& dir);
+/// TrustedInstaller (and this user, when UAC is off) owns or may change, of the folders an engine writes in:
+///   - `dir` itself, or the nearest folder above it when it is not there yet;
+///   - every folder on the way to each of `paths` (manifest paths, '/' between folders) that is there, up to the
+///     first link (nothing is written through one);
+///   - every folder in each of `trees` (folder names in `dir`, walked whole: the engine's own);
+///   - and every folder above `dir`, which must not be renamed, deleted, taken over or be a link.
+/// A folder of the user's own that no manifest names (instances, worlds) is not looked at: nothing is written in
+/// it. Read from each folder's owner and access list. Empty when there is none, and always when this process is
+/// not elevated, as then the engine can do nothing its user could not. `asIf`, for the tests, reads the token as
+/// this TOKEN_ELEVATION_TYPE (0: as it is).
+fs::path othersCanChange(const fs::path& dir,
+                         const std::vector<std::string>& paths = {},
+                         const std::vector<std::wstring>& trees = {},
+                         int asIf = 0);
 
 /// The suffix of the engine's temporary files: "~0" can never be in a manifest's path (it reads as a short name).
 inline constexpr std::wstring_view kTempSuffix = L"~0.tmp";

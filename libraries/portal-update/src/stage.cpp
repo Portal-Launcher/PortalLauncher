@@ -22,7 +22,15 @@ namespace {
 
 constexpr uint64_t kPiece = uint64_t(4) << 20;
 constexpr size_t kOut = size_t(1) << 20;  // what is unpacked and written at a time
-constexpr int kTries = 6;
+// A line that drops (Wi-Fi out of range, a laptop lid shut and opened, a router restarting) is waited for, a
+// little longer each time, for about two minutes of waiting since the last byte came: the installer is never
+// rebuilt, so this has to cover lines no one has met yet. A drop after bytes came starts the count again.
+constexpr auto kRetryBudget = std::chrono::milliseconds(120000);
+// A server that answers, but with a passing failure (a 5xx, a 429): a few tries over about eight seconds, as the
+// line is fine and waiting longer than that is the caller's to decide.
+constexpr auto kServerBudget = std::chrono::milliseconds(8000);
+constexpr auto kFirstWait = std::chrono::milliseconds(500);
+constexpr auto kLongestWait = std::chrono::milliseconds(15000);
 constexpr uint64_t kHashStep = uint64_t(64) << 20;  // what is prefetched and hashed at a time
 
 struct Piece {
@@ -126,6 +134,7 @@ class Stager {
     bool m_dense = false;                  ///< archive.part is not sparse: it holds the whole zip's space
     std::atomic<bool> m_damaged{ false };  ///< a file did not check out: what chunks says landed is not all good
     std::atomic<uint64_t> m_landed{ 0 };
+    std::atomic<int> m_reconnecting{ 0 };  ///< downloaders waiting for the line to come back
     uint64_t m_total = 0, m_before = 0;
 
     std::mutex m_mutex;  // guards everything below, and the journals
@@ -381,34 +390,86 @@ bool Stager::fetch(uint64_t start, uint64_t end, uint64_t* reached)
     uint64_t& at = reached ? *reached : local;
     at = start;
     int failures = 0, expiries = 0;
+    auto waited = std::chrono::milliseconds(0);
+    uint64_t atLastDrop = start;
+    const int64_t hook = testHooks().retryBudgetMs.load();
+    const auto budget = hook > 0 ? std::chrono::milliseconds(hook) : kRetryBudget;
+    // The request failed with `e`. True to try again, after a wait (for the line to come back, when that is what
+    // went); false when that is over, and the failure is recorded.
+    const auto waitForLine = [&](const Error& e) {
+        if (e.code == codes::cancelled)
+            return false;
+        const bool lineDown = e.code == codes::offline || e.code == codes::timeout;
+        if (at > atLastDrop) {
+            // bytes came since the last failure: this one is new, and gets its own wait
+            failures = 0;
+            waited = std::chrono::milliseconds(0);
+        }
+        atLastDrop = at;
+        const auto limit = lineDown ? budget : kServerBudget;
+        if (!e.retry || waited >= limit) {
+            fail(e);
+            return false;
+        }
+        const auto wait = std::min({ kFirstWait * (1 << std::min(failures, 5)), kLongestWait, limit - waited });
+        ++failures;
+        waited += wait;
+        if (lineDown)
+            m_reconnecting.fetch_add(1);
+        std::mutex sleeper;
+        std::unique_lock lock(sleeper);
+        std::condition_variable_any().wait_for(lock, m_stop.get_token(), wait, [] { return false; });
+        if (lineDown)
+            m_reconnecting.fetch_sub(1);
+        return !stopping();
+    };
+    // the address to fetch from: a probe of the release's own address gives the storage's, signed
+    const auto resolve = [&]() -> std::expected<void, Error> {
+        const auto probe = m_s.http->probe(m_plan.archiveUrl, m_stop.get_token());
+        if (!probe)
+            return std::unexpected(probe.error());
+        if (probe->total && probe->total != m_plan.target.archiveSize)
+            return std::unexpected(Error{ std::string(codes::archiveChanged),
+                                          "This version's download changed on the server. Try again later.", true, "size" });
+        if (!probe->ranges) {
+            m_refused = true;
+            return std::unexpected(Error{ std::string(codes::cancelled), {}, false, {} });
+        }
+        m_url = probe->url;
+        ++m_urlGeneration;
+        return {};
+    };
+    // a failure of a probe: a line that went down is waited for, a refusal of ranges ends this fetch, and anything
+    // else (the server's answer) is recorded at once
+    const auto probeFailed = [&](const Error& e) {
+        if (m_refused)
+            return false;
+        if (e.code == codes::offline || e.code == codes::timeout)
+            return waitForLine(e);
+        fail(e);
+        return false;
+    };
     while (at < end) {
         if (stopping())
             return false;
         std::string url;
         uint64_t generation = 0;
+        std::optional<Error> probing;
         {
             std::lock_guard guard(m_urlMutex);
             if (m_url.empty()) {
                 // every piece had landed before, so nothing has asked for the address yet: a file checked again does
-                const auto probe = m_s.http->probe(m_plan.archiveUrl, m_stop.get_token());
-                if (!probe) {
-                    fail(probe.error());
-                    return false;
-                }
-                if (probe->total && probe->total != m_plan.target.archiveSize) {
-                    fail(Error{ std::string(codes::archiveChanged), "This version's download changed on the server. Try again later.", true,
-                                "size" });
-                    return false;
-                }
-                if (!probe->ranges) {
-                    m_refused = true;
-                    return false;
-                }
-                m_url = probe->url;
-                ++m_urlGeneration;
+                if (auto resolved = resolve(); !resolved)
+                    probing = resolved.error();
             }
             url = m_url;
             generation = m_urlGeneration;
+        }
+        if (probing) {
+            // never waited out under the lock: the other downloaders go on meanwhile
+            if (!probeFailed(*probing))
+                return false;
+            continue;
         }
         bool wroteFailed = false;
         const auto got = m_s.http->range(
@@ -443,32 +504,22 @@ bool Stager::fetch(uint64_t start, uint64_t end, uint64_t* reached)
                         return false;
                     }
                     // the signed address ran out: ask the release address again, once for every thread
-                    std::lock_guard guard(m_urlMutex);
-                    if (m_urlGeneration == generation) {
-                        const auto probe = m_s.http->probe(m_plan.archiveUrl, m_stop.get_token());
-                        if (!probe) {
-                            fail(probe.error());
-                            return false;
+                    {
+                        std::lock_guard guard(m_urlMutex);
+                        if (m_urlGeneration == generation) {
+                            if (auto resolved = resolve(); !resolved)
+                                probing = resolved.error();
                         }
-                        m_url = probe->url;
-                        ++m_urlGeneration;
                     }
+                    if (probing && !probeFailed(*probing))
+                        return false;
                     continue;
                 }
             }
         }
-        const Error& e = got.error();
-        if (e.code == codes::cancelled)
+        // the line dropped: wait for it, a little longer each time, then carry on from the byte it stopped at
+        if (!waitForLine(got.error()))
             return false;
-        if (!e.retry || ++failures >= kTries) {
-            fail(e);
-            return false;
-        }
-        // the line dropped: wait a little longer each time, then carry on from the byte it stopped at
-        const auto wait = std::chrono::milliseconds(std::min(250 << (failures - 1), 8000));
-        std::mutex sleeper;
-        std::unique_lock lock(sleeper);
-        std::condition_variable_any().wait_for(lock, m_stop.get_token(), wait, [] { return false; });
     }
     return true;
 }
@@ -838,8 +889,10 @@ std::expected<void, Error> Stager::download()
             lastAt = now;
             lastLanded = landed;
         }
+        m_report.reconnecting(m_reconnecting.load() > 0);
         m_report(Phase::Downloading, std::min(m_before + m_landed.load(), m_total), m_total, speed, std::move(file));
     }
+    m_report.reconnecting(false);
     {
         std::lock_guard guard(m_mutex);
         m_closing = true;

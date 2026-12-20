@@ -85,22 +85,20 @@ std::unexpected<Error> badAddress()
 }
 
 /// One request. The stop token closes the request handle, which makes a blocking WinHTTP call return at once.
+///
+/// Every certificate on the way is checked against its issuer's revocation list, so one withdrawn after a key
+/// leaked is refused. A revocation server that cannot be reached (a captive portal, a firewall that lets only
+/// GitHub through, the issuer's own outage) does not stop an install: the request is made again without the
+/// check, as browsers do. Only a certificate the issuer says is revoked is refused.
 class Call {
    public:
-    Call(HINTERNET session, const Url& url, bool followRedirects, std::stop_token stop) : m_stop(stop)
+    Call(HINTERNET session, const Url& url, bool followRedirects, std::stop_token stop)
+        : m_stop(stop), m_url(url), m_followRedirects(followRedirects)
     {
         m_connect = WinHttpConnect(session, url.host.c_str(), url.port, 0);
         if (!m_connect)
             return;
-        HINTERNET request = WinHttpOpenRequest(m_connect, L"GET", url.path.c_str(), nullptr, WINHTTP_NO_REFERER,
-                                               WINHTTP_DEFAULT_ACCEPT_TYPES, url.secure ? WINHTTP_FLAG_SECURE : 0);
-        if (!request)
-            return;
-        if (!followRedirects) {
-            DWORD feature = WINHTTP_DISABLE_REDIRECTS;
-            WinHttpSetOption(request, WINHTTP_OPTION_DISABLE_FEATURE, &feature, sizeof feature);
-        }
-        m_request.store(request);
+        open(url.secure);
         m_callback.emplace(m_stop, [this] { close(); });
     }
 
@@ -120,16 +118,16 @@ class Call {
 
     void header(const std::wstring& line)
     {
+        m_headers.push_back(line);
         if (HINTERNET h = handle())
-            WinHttpAddRequestHeaders(h, line.c_str(), static_cast<DWORD>(line.size()),
-                                     WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE);
+            addHeader(h, line);
     }
 
     void decompress()
     {
-        DWORD flags = WINHTTP_DECOMPRESSION_FLAG_ALL;
+        m_decompress = true;
         if (HINTERNET h = handle())
-            WinHttpSetOption(h, WINHTTP_OPTION_DECOMPRESSION, &flags, sizeof flags);
+            setDecompression(h);
     }
 
     /// Sends the request and reads the status line and headers. A proxy that asks who is there (407) is answered
@@ -141,9 +139,25 @@ class Call {
         if (!h)
             return lineFailure(GetLastError(), stopped());
         for (int attempt = 0;; ++attempt) {
+            m_secureFlags = 0;
             if (!WinHttpSendRequest(h, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
-                !WinHttpReceiveResponse(h, nullptr))
-                return lineFailure(GetLastError(), stopped());
+                !WinHttpReceiveResponse(h, nullptr)) {
+                const DWORD error = GetLastError();
+                if (error == ERROR_WINHTTP_SECURE_FAILURE && (m_secureFlags & WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED))
+                    return failure(codes::tls, "The server's security certificate was withdrawn by its issuer, so Portal will not use it.",
+                                   true, "certificate revoked");
+                if (error == ERROR_WINHTTP_SECURE_FAILURE && m_revocation &&
+                    m_secureFlags == WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED && !stopped()) {
+                    // whether it is revoked could not be found out, and nothing else is wrong: soft, as a browser is
+                    open(false);
+                    h = handle();
+                    if (!h)
+                        return lineFailure(ERROR_WINHTTP_OPERATION_CANCELLED, true);
+                    --attempt;
+                    continue;
+                }
+                return lineFailure(error, stopped());
+            }
             DWORD status = 0, size = sizeof status;
             if (!WinHttpQueryHeaders(h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size,
                                      WINHTTP_NO_HEADER_INDEX))
@@ -220,6 +234,53 @@ class Call {
     }
 
    private:
+    static void addHeader(HINTERNET h, const std::wstring& line)
+    {
+        WinHttpAddRequestHeaders(h, line.c_str(), static_cast<DWORD>(line.size()), WINHTTP_ADDREQ_FLAG_ADD | WINHTTP_ADDREQ_FLAG_REPLACE);
+    }
+
+    static void setDecompression(HINTERNET h)
+    {
+        DWORD flags = WINHTTP_DECOMPRESSION_FLAG_ALL;
+        WinHttpSetOption(h, WINHTTP_OPTION_DECOMPRESSION, &flags, sizeof flags);
+    }
+
+    /// What went wrong with a secure connection, from WinHTTP itself: why ERROR_WINHTTP_SECURE_FAILURE came.
+    static void CALLBACK onStatus(HINTERNET, DWORD_PTR context, DWORD status, LPVOID info, DWORD length)
+    {
+        if (status == WINHTTP_CALLBACK_STATUS_SECURE_FAILURE && context && info && length >= sizeof(DWORD))
+            reinterpret_cast<Call*>(context)->m_secureFlags |= *static_cast<const DWORD*>(info);
+    }
+
+    /// A request handle, in place of the one there was (if any): with the revocation check, or without it.
+    void open(bool revocation)
+    {
+        close();
+        HINTERNET request = WinHttpOpenRequest(m_connect, L"GET", m_url.path.c_str(), nullptr, WINHTTP_NO_REFERER,
+                                               WINHTTP_DEFAULT_ACCEPT_TYPES, m_url.secure ? WINHTTP_FLAG_SECURE : 0);
+        if (!request)
+            return;
+        if (!m_followRedirects) {
+            DWORD feature = WINHTTP_DISABLE_REDIRECTS;
+            WinHttpSetOption(request, WINHTTP_OPTION_DISABLE_FEATURE, &feature, sizeof feature);
+        }
+        m_revocation = false;
+        if (m_url.secure) {
+            DWORD_PTR self = reinterpret_cast<DWORD_PTR>(this);
+            WinHttpSetOption(request, WINHTTP_OPTION_CONTEXT_VALUE, &self, sizeof self);
+            WinHttpSetStatusCallback(request, &Call::onStatus, WINHTTP_CALLBACK_FLAG_SECURE_FAILURE, 0);
+            DWORD feature = WINHTTP_ENABLE_SSL_REVOCATION;
+            m_revocation = revocation && WinHttpSetOption(request, WINHTTP_OPTION_ENABLE_FEATURE, &feature, sizeof feature);
+        }
+        if (m_decompress)
+            setDecompression(request);
+        for (const auto& line : m_headers)
+            addHeader(request, line);
+        m_request.store(request);
+        if (m_stop.stop_requested())
+            close();  // the stop came while this was made: its callback closed the one before
+    }
+
     void close() noexcept
     {
         if (HINTERNET h = m_request.exchange(nullptr))
@@ -227,6 +288,12 @@ class Call {
     }
 
     std::stop_token m_stop;
+    Url m_url;
+    bool m_followRedirects = true;
+    bool m_decompress = false;
+    bool m_revocation = false;
+    DWORD m_secureFlags = 0;
+    std::vector<std::wstring> m_headers;
     HINTERNET m_connect = nullptr;
     std::atomic<HINTERNET> m_request{ nullptr };
     std::optional<std::stop_callback<std::function<void()>>> m_callback;

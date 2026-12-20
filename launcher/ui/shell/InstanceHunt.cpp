@@ -98,11 +98,9 @@ Outcome readOutcome(const QString& game, double since, bool flagged)
     const QFileInfoList reports = QDir(QDir(game).filePath(QStringLiteral("crash-reports"))).entryInfoList({ QStringLiteral("crash-*.txt") }, QDir::Files, QDir::Time);
     if (!reports.isEmpty() && static_cast<double>(reports.first().lastModified().toMSecsSinceEpoch()) >= since)
         report = tailOf(reports.first().absoluteFilePath(), 512 * 1024);
-    bool fatal = false;
-    for (const QFileInfo& file : QDir(game).entryInfoList({ QStringLiteral("hs_err_pid*.log") }, QDir::Files, QDir::Time)) {
-        fatal = static_cast<double>(file.lastModified().toMSecsSinceEpoch()) >= since;
-        break;
-    }
+    // Java's fatal error file: the newest one decides.
+    const QFileInfoList fatals = QDir(game).entryInfoList({ QStringLiteral("hs_err_pid*.log") }, QDir::Files, QDir::Time);
+    const bool fatal = !fatals.isEmpty() && static_cast<double>(fatals.first().lastModified().toMSecsSinceEpoch()) >= since;
     out.crashed = flagged || fatal || !report.isEmpty() || CrashAnalyzer::endsInError(log);
     if (out.crashed) {
         for (const CrashAnalyzer::Finding& finding : CrashAnalyzer::analyze(log + QLatin1Char('\n') + report)) {

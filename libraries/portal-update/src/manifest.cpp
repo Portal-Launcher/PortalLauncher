@@ -14,6 +14,7 @@ namespace portal::update::detail {
 namespace {
 
 constexpr uint64_t kMaxFiles = 200000;
+static_assert(json::kManifestValues >= kMaxFiles * 32, "a manifest of kMaxFiles files must be readable");
 constexpr uint64_t kMaxFileSize = uint64_t(1) << 40;
 constexpr uint64_t kMaxArchiveSize = uint64_t(1) << 48;  // so no sum of two offsets in it can overflow
 constexpr size_t kMaxPath = 1024;
@@ -382,7 +383,7 @@ bool releaseVersion(std::string_view version)
 std::expected<Manifest, Error> parseManifest(std::string_view text)
 {
     std::string why;
-    const auto doc = json::parse(text, &why);
+    const auto doc = json::parse(text, &why, json::kManifestValues);
     if (!doc)
         return failure(codes::manifestBad, "This version's file list could not be read.", false, why);
     return parseManifest(*doc, false);
@@ -555,7 +556,7 @@ std::optional<InstallState> readInstallState(const fs::path& installDir)
     std::string text;
     if (!win::readFile(installDir / std::string(kStateFile), text, uint64_t(64) << 20))
         return std::nullopt;
-    const auto doc = json::parse(text);
+    const auto doc = json::parse(text, nullptr, json::kManifestValues);
     if (!doc)
         return std::nullopt;
     auto manifest = parseManifest(*doc, true);

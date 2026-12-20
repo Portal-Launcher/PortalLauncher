@@ -170,6 +170,11 @@ void Server::serve(uintptr_t socketValue)
         const std::string head = pending.substr(0, end);
         pending.erase(0, end + 4);
         ++requests;
+        if (nowSeconds() < m_downUntil.load()) {
+            // the line is down: nothing comes back
+            closesocket(s);
+            return;
+        }
         const size_t firstSpace = head.find(' '), secondSpace = head.find(' ', firstSpace + 1);
         std::string path = head.substr(firstSpace + 1, secondSpace - firstSpace - 1);
         int64_t signature = -1;
@@ -210,15 +215,24 @@ void Server::serve(uintptr_t socketValue)
                               "\r\nConnection: keep-alive\r\n" + headers + "\r\n";
             if (!sendAll(s, out.data(), out.size()))
                 return false;
-            // the body, paced and maybe damaged or cut
-            int64_t dropAfter = blob ? faults.dropAfter.exchange(-1) : -1;
+            // the body, paced and maybe damaged or cut: by the next body long enough to be cut where asked
+            int64_t dropAfter = -1;
+            if (int64_t want = faults.dropAfter.load();
+                blob && want >= 0 && size > static_cast<uint64_t>(want) && faults.dropAfter.compare_exchange_strong(want, -1))
+                dropAfter = want;
             size_t sent = 0;
             while (sent < size) {
                 size_t piece = std::min<size_t>(size - sent, 64 << 10);
                 if (dropAfter >= 0 && sent + piece > static_cast<size_t>(dropAfter))
                     piece = static_cast<size_t>(dropAfter) - sent;
                 if (piece == 0) {
+                    if (const int outage = faults.outageMs.load(); outage > 0)
+                        m_downUntil = nowSeconds() + outage / 1000.0;
                     shutdown(s, SD_BOTH);
+                    return false;
+                }
+                if (nowSeconds() < m_downUntil.load()) {
+                    shutdown(s, SD_BOTH);  // the line went down under this one too
                     return false;
                 }
                 pace(piece);
@@ -282,10 +296,20 @@ void Server::serve(uintptr_t socketValue)
                 byte = static_cast<char>(byte ^ 0x5A);
                 data = damaged.data();
             }
+            uint64_t saidFirst = first, saidLast = last, saidSize = body->size();
+            if (int wrong = faults.wrongContentRange.load();
+                partial && blob && last > first && wrong > 0 && faults.wrongContentRange.compare_exchange_strong(wrong, 0)) {
+                if (wrong == 1) {
+                    ++saidFirst;
+                    ++saidLast;
+                } else {
+                    saidSize += 4096;
+                }
+            }
             if (partial)
                 ok = answer(206, "Partial Content",
-                            "Content-Range: bytes " + std::to_string(first) + "-" + std::to_string(last) + "/" +
-                                std::to_string(body->size()) + "\r\nAccept-Ranges: bytes\r\n",
+                            "Content-Range: bytes " + std::to_string(saidFirst) + "-" + std::to_string(saidLast) + "/" +
+                                std::to_string(saidSize) + "\r\nAccept-Ranges: bytes\r\n",
                             data, size);
             else
                 ok = answer(200, "OK", "Accept-Ranges: bytes\r\n", data, size);

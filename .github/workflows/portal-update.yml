@@ -129,6 +129,11 @@ jobs:
       - name: Test (Release)
         run: ctest --test-dir build -C Release --output-on-failure --parallel 4
 
+      # The tests' server is plain http on 127.0.0.1, so this is the one real https download: GitHub's redirect to
+      # its storage, every certificate on the way checked for revocation as the engine checks it for every request.
+      - name: A real https download, revocation checked
+        run: ./build/Release/portal_update_tests.exe --https-probe "https://github.com/${GITHUB_REPOSITORY}/releases/download/2.1.1/PortalLauncher-Setup-2.1.1.exe"
+
       - name: What release.yml signs, the engine takes
         run: |
           keys=libraries/portal-update/src/manifest-keys.h

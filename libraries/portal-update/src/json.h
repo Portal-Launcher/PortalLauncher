@@ -48,8 +48,15 @@ struct Value {
     std::optional<bool> flag(std::string_view key) const noexcept;
 };
 
+/// The most values a document may hold, so a list of a million empty arrays is refused, not given a gigabyte: what
+/// comes from the network unsigned (the release list) ...
+inline constexpr size_t kMaxValues = size_t(1) << 19;
+/// ... and a signed manifest or one of the engine's own files (portal-install.json, stage.json, apply.json), which
+/// hold up to 32 values for each of a manifest's 200,000 files (manifest.cpp's kMaxFiles checks it).
+inline constexpr size_t kManifestValues = size_t(200000) * 32;
+
 /// Parses a whole document. On failure, `why` says where.
-std::optional<Value> parse(std::string_view text, std::string* why = nullptr);
+std::optional<Value> parse(std::string_view text, std::string* why = nullptr, size_t maxValues = kMaxValues);
 
 void write(std::string& out, const Value& value);
 std::string write(const Value& value);

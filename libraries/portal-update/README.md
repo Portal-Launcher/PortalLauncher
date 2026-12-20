@@ -23,6 +23,22 @@ Measured on the 2.1.0 and 2.1.1 releases before anything was built:
   `offset`.
 - From 2.1.0 to 2.1.1, 7 of 1,500 files changed: 16.6 MB to fetch instead of the 154 MB zip, 2.7 s at 50 Mbit/s.
 
+What the engine does when the line misbehaves:
+
+- **A line that drops** (Wi-Fi out of range, a lid shut and opened, a router starting again) is waited for: each
+  range is asked for again after 0.5, 1, 2, 4, 8 and then every 15 seconds, for two minutes of waiting since the
+  last byte came, and carries on from the byte it stopped at. A drop after bytes came gets its own two minutes.
+  While it waits, `Progress::reconnecting` is set, and the caller shows "Waiting for the connection". After that
+  the error is `network.offline` (or `network.timeout`), with `retry`.
+- **A server that answers with a passing failure** (a 5xx, a 429) is asked again for about eight seconds, then
+  its error comes back with `retry`: the line works, and waiting longer is the caller's to decide.
+- **A range answered with other bytes** (a `Content-Range` that is not the one asked for, or gives the file
+  another size) is never used: `archive.changed`, and nothing of that answer is written.
+- **Certificates.** Every certificate on the way is checked against its issuer's revocation list or OCSP
+  responder (`WINHTTP_ENABLE_SSL_REVOCATION`), so one withdrawn after a key leaked is refused (`network.tls`). A
+  revocation server that cannot be reached (a captive portal, a firewall that lets only GitHub through, the
+  issuer's own outage) does not stop an install: the request is made again without the check, as browsers do.
+
 ## portal-files.json, the manifest of a release
 
 CI writes it from the zip it just made (`.github/scripts/portal-files.py write`), fetches every entry back by
@@ -173,14 +189,19 @@ GitHub releases, or who holds the token CI publishes with, still cannot get a by
 ## Running as administrator
 
 An elevated engine works only on a folder that no one but SYSTEM, the administrators and TrustedInstaller owns or
-may change (`win::othersCanChange`). It reads the owner and access list of the folder and every folder in it
-(grants that what the engine makes there would inherit included), and of every folder above it, none of which may
-be renamed, deleted, taken over or be a link. With UAC off, or in a service, every program of the engine's own user
+may change (`win::othersCanChange`). It reads the owner and access list (grants that what the engine makes there
+would inherit included) of the folders it writes in: the install folder; every folder of `.portal-update`; every
+folder on the way to a file of the installed release (`portal-install.json`, or `manifest.txt` before 2.2.0), of
+an apply that was cut off (its journals) and of the release being planned or applied. A folder no manifest names
+(a person's instances and worlds, however many) is not read, as nothing is written there. Every folder above the
+install folder is read too, and none may be renamed, deleted, taken over or be a link. With UAC off, or in a service, every program of the engine's own user
 is as strong as the engine, so that user counts too; with UAC on, the programs it runs without elevation are not,
 so it does not. A grant to any other account, a named user or a group of the domain alike, counts against.
 Elsewhere it fails with `install.unsafe`, because anyone else who may change a folder could swap it for a link
 between a check and a write. Without elevation the engine can do nothing its user could not, and links it finds
 inside the install (junctions, symbolic links, mounted folders) are still never written, moved or deleted through.
+`plan()` makes the same check of the release it plans, so a folder that would be refused is said before anything
+is downloaded.
 
 ## portal-latest.txt
 
@@ -252,7 +273,13 @@ target names, and old files are removed only when the old `manifest.txt` the rel
 `<install>/.portal-update/apply.json` exists only while an apply runs. It names every move, and the size and
 sha256 of each new file, which is how an undo tells a new file from an old one whatever happened to the staging
 folder since. If it is there when an engine starts work on the install (plan, stage, apply, discard or
-uninstall), the apply was cut off and is undone first, or finished when it had committed.
+uninstall), the apply was cut off and is undone first, or finished when it had committed. An undo that is
+itself cut off is safe the same way: the next engine looks again at where each file is.
+
+`apply()` applies only to the install the plan was made of: the same installed version (a plan of a folder with
+nothing of Portal's in it needs that folder to still have no `portal-install.json` and no Portal), and every file
+the plan keeps as it is still at the size and modified time the plan saw. Anything else is `staging.bad`, with
+`retry`: the next plan sees what is there now.
 
 `settle()` does that on its own, and nothing else: no network, no install needed. It also removes
 `.portal-update/backup` when no `apply.json` goes with it (a clean-up cut off after the apply finished). The

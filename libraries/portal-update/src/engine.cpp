@@ -155,11 +155,24 @@ std::expected<void, Error> lockInstall(EngineState& s, win::LockFile& lock)
     return {};
 }
 
-std::expected<void, Error> guardFolder(const EngineState& s)
+std::expected<void, Error> guardFolder(const EngineState& s, const std::vector<std::string>& more)
 {
-    if (testHooks().anyFolder.load())
+    if (testHooks().anyFolder.load() || !win::elevated())
         return {};
-    if (!win::othersCanChange(s.installDir).empty())
+    std::vector<std::string> paths = more;
+    if (const auto state = readInstallState(s.installDir)) {
+        for (const auto& f : state->manifest.files)
+            paths.push_back(f.path);
+    } else {
+        std::string list;
+        if (win::readFile(s.installDir / std::string(kLegacyList), list, uint64_t(16) << 20)) {
+            for (auto& p : parseLegacyList(list))
+                paths.push_back(std::move(p));
+        }
+    }
+    for (auto& p : journalPaths(s))
+        paths.push_back(std::move(p));
+    if (!win::othersCanChange(s.installDir, paths, { win::widen(kWorkDir) }).empty())
         return failure(codes::unsafeFolder,
                        "Programs that do not run as administrator can change Portal's folder, so the installer will not change it "
                        "as administrator. Run the installer without administrator rights.",
@@ -439,7 +452,7 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
         if (!signedByPortal(reply->body, signature->body))
             return unsignedRelease("signature");
         std::string why;
-        const auto doc = json::parse(reply->body, &why);
+        const auto doc = json::parse(reply->body, &why, json::kManifestValues);  // signed: checked above
         if (!doc)
             return failure(codes::manifestBad, "This version's file list could not be read.", false, why);
         if (const auto newer = newerSchema(*doc)) {
@@ -494,6 +507,16 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
     data.archiveSha256 = data.target.archiveSha256;
     auto& files = data.target.files;
     const size_t n = files.size();
+
+    // an apply of this plan would be refused: say so now, before anything is downloaded
+    {
+        std::vector<std::string> paths;
+        paths.reserve(files.size());
+        for (const auto& f : files)
+            paths.push_back(f.path);
+        if (auto guarded = guardFolder(s, paths); !guarded)
+            return std::unexpected(guarded.error());
+    }
 
     // What is there now
     report(Phase::Scanning, 0, 0, 0, {}, true);
@@ -615,7 +638,8 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             record.manifest.legacy = false;
             record.installedAt = state ? state->installedAt : win::utcNow();
             record.by = state ? state->by : s.options.by;
-            record.channel = s.options.channel;
+            // a plan changes no setting: the channel is the one the last apply wrote, or this engine's for a first record
+            record.channel = state ? state->channel : s.options.channel;
             record.index = data.keep;
             if (win::writeFileAtomic(s.installDir / std::string(kStateFile), installStateJson(record)) == 0)
                 data.from = to.version;
@@ -646,7 +670,7 @@ std::optional<StageFile> readStageFile(const fs::path& staging, Error* why)
     std::string text;
     if (!win::readFile(staging / "stage.json", text, uint64_t(64) << 20))
         return std::nullopt;
-    const auto doc = json::parse(text);
+    const auto doc = json::parse(text, nullptr, json::kManifestValues);
     if (!doc || !doc->isObject() || doc->u64("schema") != uint64_t(kSchema))
         return std::nullopt;
     const json::Value* plan = doc->find("plan");

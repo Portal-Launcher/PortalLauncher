@@ -119,7 +119,7 @@ std::string journalText(const Journal& j)
 
 std::optional<Journal> parseJournal(std::string_view text)
 {
-    const auto doc = json::parse(text);
+    const auto doc = json::parse(text, nullptr, json::kManifestValues);
     if (!doc || !doc->isObject() || doc->u64("schema") != uint64_t(kSchema))
         return std::nullopt;
     Journal j;
@@ -162,6 +162,32 @@ std::optional<Journal> parseJournal(std::string_view text)
     return j;
 }
 
+}  // namespace
+
+std::vector<std::string> journalPaths(const EngineState& s)
+{
+    std::vector<std::string> paths;
+    fs::path failed = s.journalPath();
+    failed += L".failed";
+    for (const fs::path& path : { s.journalPath(), failed }) {
+        std::string text;
+        if (!win::readFile(path, text, uint64_t(64) << 20))
+            continue;
+        const auto j = parseJournal(text);
+        if (!j)
+            continue;
+        for (const auto& op : j->ops) {
+            if (op.kind != Kind::State)
+                paths.push_back(op.path);
+        }
+        for (const auto& d : j->dirs)
+            paths.push_back(d + "/");
+    }
+    return paths;
+}
+
+namespace {
+
 fs::path freshPath(const fs::path& staging, const Op& op)
 {
     return op.kind == Kind::State ? staging / std::string(kStateFile) : stagedFile(staging, op.path);
@@ -183,6 +209,10 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j, bool stagingHe
         return op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
     };
     const auto asidePath = [&](const Op& op) { return op.kind == Kind::State ? backup / std::string(kStateFile) : under(backup, op.path); };
+    // the tests' "the power went", part way through putting things back
+    const int crashAt = testHooks().crashAfterUndoMoves.load();
+    int moved = 0;
+    const auto crashed = [&] { return crashAt >= 0 && moved >= crashAt; };
     // 1. every new file that went in back out. A new file is told by its size and sha256 from the journal, never by
     //    what the staging folder holds: that may have been discarded, or downloaded into again, since.
     // into a staging folder no other engine is downloading into: one that is gets nothing moved under it
@@ -197,6 +227,9 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j, bool stagingHe
             continue;  // nothing there, or the old file never went aside: it is the one there
         if (!isNew(live, *it))
             continue;
+        if (crashed())
+            return stoppedDead();
+        ++moved;
         // back into the staging folder, ready for the next try; or gone, when that staging was discarded
         DWORD e = ERROR_STOPPED_ON_SYMLINK;
         if (keepStaged)
@@ -216,6 +249,9 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j, bool stagingHe
         const fs::path live = livePath(*it), aside = asidePath(*it);
         if (!present(aside))
             continue;
+        if (crashed())
+            return stoppedDead();
+        ++moved;
         if (present(live) || safeMove(s, aside, live, kUndoPatience))
             note(it->path);  // something else is where it goes: the old file stays aside, for a repair to sort out
     }
@@ -361,6 +397,14 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     const Manifest& target = file->resolved ? *file->resolved : plan.target;
     if (target.legacy || std::any_of(target.files.begin(), target.files.end(), [](const FileEntry& f) { return !f.hasSha; }))
         return failure(codes::stagingBad, "The update has not finished downloading.", true, "unchecked files");
+    {
+        // and the folders of what goes in and comes out
+        std::vector<std::string> paths = plan.remove;
+        for (const auto& f : target.files)
+            paths.push_back(f.path);
+        if (auto guarded = guardFolder(s, paths); !guarded)
+            return guarded;
+    }
 
     if (const DWORD e = win::makeDirs(s.installDir))
         return diskFailure(e, {}, "make the folder for");
@@ -406,9 +450,12 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     // the install must still be the one the plan was made from
     const auto state = readInstallState(s.installDir);
     const std::string now = state ? state->manifest.version : exeVersion(s.installDir);
-    if (!plan.from.empty() && now != plan.from)
+    // An empty `from` is a plan of a folder with nothing of Portal's in it, which must still hold nothing: another
+    // installer may have put a version in since
+    if (now != plan.from)
         return failure(codes::stagingBad, "Portal changed since this update was downloaded. It will be downloaded again.", true,
-                       "installed " + now + ", planned from " + plan.from);
+                       "installed " + (now.empty() ? std::string("nothing") : now) + ", planned from " +
+                           (plan.from.empty() ? std::string("nothing") : plan.from));
 
     // every staged file once more, against its sha256: nothing goes in unchecked
     uint64_t totalBytes = 0;
@@ -455,7 +502,8 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     }
     for (const auto& keep : plan.keep) {
         uint64_t size = 0, time = 0;
-        if (!win::stat(under(s.installDir, keep.path), size, time) || size != keep.size)
+        // a file kept as it is must be the one the plan checked: the same size and the same time it was last written
+        if (!win::stat(under(s.installDir, keep.path), size, time) || size != keep.size || time != keep.mtime)
             return failure(codes::stagingBad, "Portal changed since this update was downloaded. It will be downloaded again.", true,
                            keep.path);
     }
