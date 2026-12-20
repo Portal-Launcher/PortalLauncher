@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "win.h"
 
+#include <aclapi.h>
 #include <authz.h>
 #include <tlhelp32.h>
 #include <winioctl.h>
