@@ -62,14 +62,19 @@ Item {
         }
         return out.sort((a, b) => b.seconds - a.seconds)
     }
-    readonly property real yearPlayed: {
-        const cal = play.calendar || []
-        let n = 0
-        for (const s of cal) {
-            if (s >= 60)
-                n++
+    // The Minecraft players who are friends, by their id without dashes, so the people met in a game
+    // are named as friends whether the friends come from a Portal account or from Modrinth.
+    readonly property var friendByPlayer: {
+        const out = {}
+        for (const f of (Friends.all || [])) {
+            const id = String(f.minecraftUuid || "").replace(/-/g, "").toLowerCase()
+            if (id.length > 0)
+                out[id] = f
         }
-        return n
+        return out
+    }
+    function friendOf(player) {
+        return friendByPlayer[String(player.uuid || "").replace(/-/g, "").toLowerCase()] || null
     }
     readonly property bool yourYear: Together.available && Together.signedIn && Together.prefs.stats !== false
 
@@ -116,6 +121,8 @@ Item {
         id: flick
         objectName: "statsPageScroll"
         anchors.fill: parent
+        // What scrolls up under the header stops at the page's edge.
+        clip: true
         topMargin: header.height + 8
         bottomMargin: 32
         contentWidth: width
@@ -170,6 +177,28 @@ Item {
                 }
             }
 
+            // The play history file could not be read and was set aside.
+            Row {
+                visible: Stats.historySetAside
+                width: parent.width
+                spacing: 8
+
+                Icon {
+                    name: "info"
+                    size: 14
+                    color: Theme.textDim
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Label {
+                    width: parent.width - 22
+                    text: qsTr("The play history could not be read, so days before now are missing.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
+
             Panel {
                 id: summary
                 visible: page.played
@@ -196,7 +225,9 @@ Item {
                         label: qsTr("Played")
                         value: Words.spanParts(page.play.total)[0]
                         unit: Words.spanParts(page.play.total)[1]
-                        detail: page.ranked.length > 0 ? Format.count(page.ranked.length, qsTr("In 1 instance"), qsTr("In %1 instances")) : ""
+                        detail: (page.play.sessions || 0) > 0 && page.ranked.length > 1
+                                ? qsTr("%1 in %2 instances").arg(Words.sessions(page.play.sessions)).arg(Words.whole(page.ranked.length))
+                                : (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -204,16 +235,8 @@ Item {
                         label: qsTr("This week")
                         value: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[0]
                         unit: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[1]
-                        detail: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 && Library.byId(page.thisWeek.played[0].instanceId)
-                                ? qsTr("Most in %1").arg(Library.byId(page.thisWeek.played[0].instanceId).name) : ""
-                    }
-                    StatsTile {
-                        width: parent.cellWidth
-                        big: true
-                        label: qsTr("Days played")
-                        value: Words.whole(page.yearPlayed)
-                        unit: qsTr("this year")
-                        detail: (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
+                        readonly property var lead: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
+                        detail: lead ? qsTr("Most in %1").arg(lead.name) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -228,6 +251,14 @@ Item {
                               : (page.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(page.play.bestStreak))
                               : streak > 1 ? qsTr("Your best yet") : ""
                         detailTone: streak > 1 && page.play.bestStreak <= streak ? Theme.positive : Theme.textDim
+                    }
+                    StatsTile {
+                        width: parent.cellWidth
+                        big: true
+                        label: qsTr("Longest session")
+                        value: Words.spanParts(page.play.longest)[0]
+                        unit: Words.spanParts(page.play.longest)[1]
+                        detail: (page.play.longestAt || 0) > 0 ? Words.date(page.play.longestAt) : ""
                     }
                 }
             }
@@ -525,6 +556,7 @@ Item {
                     keptSeconds: page.play.total || 0
                     listDialog: listDialog
                     onOpenInstance: id => page.navigate("instance", { id: id, tab: "stats" })
+                    onReachRequested: page.navigate("settings", { section: "portal" })
                 }
             }
 
@@ -542,29 +574,46 @@ Item {
                 readonly property int columns: width >= 820 ? 3 : width >= 520 ? 2 : 1
 
                 Grid {
-                    width: parent.width
+                    x: -8
+                    width: parent.width + 16
                     columns: people.columns
-                    columnSpacing: 16
-                    rowSpacing: 4
+                    columnSpacing: 0
+                    rowSpacing: 0
 
                     Repeater {
                         model: Friends.recentPlayers.slice(0, people.columns * 3)
 
-                        Item {
+                        // A friend opens on the Friends page; anyone else met in a game is only named.
+                        HomeRow {
+                            id: met
                             required property var modelData
-                            readonly property var inst: modelData.instance ? Library.byId(modelData.instance) : null
-                            width: (people.width - people.pad * 2 - (people.columns - 1) * 16) / people.columns
-                            height: 48
+                            // The game's log names the instance it was played in by its name (FriendsBackend).
+                            readonly property var inst: modelData.instance ? (Library.byId(modelData.instance) || Library.all.find(i => i.name === modelData.instance) || null) : null
+                            readonly property var friend: page.friendOf(modelData)
+                            readonly property string friendName: friend ? (friend.name || "") : (modelData.friendName || "")
+                            readonly property string friendId: friend ? (friend.userId || "") : (modelData.friendId || "")
+                            objectName: "statsMet-" + (modelData.name || "")
+                            width: (people.width - people.pad * 2 + 16) / people.columns
+                            height: 52
+                            clickable: friendId.length > 0
+                            current: activeFocus
+                            activeFocusOnTab: clickable
+                            onActivated: if (clickable) page.navigate("friends", { userId: friendId })
+                            Keys.onReturnPressed: activated()
+                            Keys.onEnterPressed: activated()
+                            Keys.onSpacePressed: activated()
 
-                            Accessible.role: Accessible.StaticText
-                            Accessible.name: modelData.name
+                            Accessible.role: clickable ? Accessible.Button : Accessible.StaticText
+                            Accessible.name: [friendName.length > 0 ? qsTr("%1, your friend").arg(modelData.name) : modelData.name,
+                                              inst ? inst.name : "", modelData.lastSeen > 0 ? Format.ago(modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
 
                             FriendAvatar {
                                 id: face
+                                x: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 size: 32
-                                name: modelData.name || ""
-                                minecraftUuid: modelData.uuid || ""
+                                name: met.modelData.name || ""
+                                minecraftUuid: met.modelData.uuid || ""
                                 bust: true
                             }
                             Label {
@@ -572,19 +621,21 @@ Item {
                                 anchors.left: face.right
                                 anchors.leftMargin: 10
                                 anchors.right: parent.right
-                                y: 7
-                                text: modelData.friendName ? qsTr("%1, your friend").arg(modelData.name) : modelData.name
+                                anchors.rightMargin: 8
+                                y: 8
+                                text: met.modelData.name || ""
                                 role: "strong"
                                 elide: Text.ElideRight
                             }
                             Label {
                                 anchors.left: who.left
-                                anchors.right: parent.right
+                                anchors.right: who.right
                                 anchors.top: who.bottom
                                 anchors.topMargin: 1
-                                text: [parent.inst ? parent.inst.name : "", modelData.lastSeen > 0 ? Format.ago(modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
+                                text: [met.friendName.length > 0 ? qsTr("Friend") : "", met.inst ? met.inst.name : "",
+                                       met.modelData.lastSeen > 0 ? Format.ago(met.modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
                                 role: "small"
-                                color: Theme.textDim
+                                color: met.friendName.length > 0 ? Theme.accent : Theme.textDim
                                 elide: Text.ElideRight
                             }
                         }

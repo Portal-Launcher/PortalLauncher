@@ -65,6 +65,17 @@ Item {
             listDialog.openFor(instanceId, c.place || "", c.kind || "mined", facts.modNames || ({}))
     }
 
+    // The one way to have this instance's servers counted: its own setting, or the account's.
+    function reachTo(what) {
+        if (what === "agent") {
+            SettingsUi.landInstance = instanceId
+            SettingsUi.landKey = "noPortalAgent"
+            host.openTab("settings")
+        } else if (what === "account") {
+            host.navigate("settings", { section: "portal" })
+        }
+    }
+
     function want() {
         if (shown && instanceId.length > 0)
             Stats.want(instanceId)
@@ -276,6 +287,9 @@ Item {
                     keptSeconds: tab.play.total || 0
                     modNames: tab.facts.modNames || ({})
                     listDialog: listDialog
+                    instance: tab.inst
+                    agentOff: tab.host.detail.settings.values.noPortalAgent === true
+                    onReachRequested: what => tab.reachTo(what)
                 }
             }
 

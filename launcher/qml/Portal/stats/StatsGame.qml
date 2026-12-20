@@ -21,8 +21,14 @@ Column {
     property real keptSeconds: -1
     // What reads the whole list of a kind.
     property var listDialog: null
+    // The instance, for what counts its servers (null for every instance together), and whether it
+    // is set to start without the Portal agent.
+    property var instance: null
+    property bool agentOff: false
     // The worlds and servers list opens an instance's statistics from the page of every instance.
     signal openInstance(string instanceId)
+    // The way to have servers counted: "agent" (the instance's setting) or "account" (Settings).
+    signal reachRequested(string what)
 
     property string scope: ""
     readonly property var counted: places.filter(p => p.state === "ok")
@@ -51,11 +57,12 @@ Column {
     spacing: gap
 
     // Who sees these numbers, in one line.
-    readonly property string privacy: {
-        if (Together.available && Together.signedIn && Together.prefs.stats !== false)
-            return qsTr("Counted by Minecraft on this PC, and kept with your Portal account")
-        return qsTr("Counted by Minecraft on this PC. Nothing here leaves it.")
-    }
+    readonly property bool keeps: Together.available && Together.signedIn && Together.prefs.stats !== false
+    readonly property string privacy: keeps ? qsTr("Counted by Minecraft on this PC, and kept with your Portal account.")
+                                            : qsTr("Counted by Minecraft on this PC. Nothing here leaves it.")
+    // And what counts the servers, which the game does not keep here.
+    readonly property var reach: Words.serverReach(instance, agentOff,
+                                                   { available: Together.available, signedIn: Together.available && Together.signedIn, keeps: keeps })
 
     InstancePanel {
         id: head
@@ -79,24 +86,14 @@ Column {
             onActivated: index => game.scope = model[index].key
         }
 
-        Row {
-            spacing: 8
+        StatsSource {
+            objectName: "statsSource"
             width: parent.width
-
-            Icon {
-                name: "monitor"
-                size: 13
-                color: Theme.textDim
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Label {
-                width: parent.width - 21
-                text: game.privacy
-                role: "small"
-                color: Theme.textDim
-                elide: Text.ElideRight
-                anchors.verticalCenter: parent.verticalCenter
-            }
+            text: game.privacy
+            reach: game.reach.text
+            actionText: game.reach.action === "agent" ? qsTr("Instance settings")
+                      : game.reach.action === "account" ? qsTr("Portal account") : ""
+            onActivated: game.reachRequested(game.reach.action)
         }
 
         // Not read yet: the figures' places, so nothing moves when they come.

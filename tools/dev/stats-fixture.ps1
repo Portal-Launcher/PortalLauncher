@@ -316,10 +316,7 @@ if (-not $Empty) {
         advancements = [ordered]@{ 'minecraft:story/mine_stone' = $nowMs - 40 * $day; 'minecraft:story/smelt_iron' = $nowMs - 38 * $day; 'minecraft:adventure/trade' = $nowMs - 12 * $day }
     }
     Write-Json (Join-Path $g '.portal\stats\server-3f9a1c.json') $server
-    $realm = [ordered]@{ v = 1; kind = 'realms'; uuid = $uuid; at = $nowMs - 30 * $day
-        stats = [ordered]@{ 'minecraft:mined' = Get-Counts ($blocks[0..5]) 300; 'minecraft:custom' = [ordered]@{ 'minecraft:play_time' = 20 * 3600 * 5; 'minecraft:walk_one_cm' = 9000000 } }
-        advancements = [ordered]@{} }
-    Write-Json (Join-Path $g '.portal\stats\realms-88213.json') $realm
+    # No Realm: the agent keeps nothing for one yet (Watch.java), so a fixture has none either.
 
     # Cobblemon: the mod's own namespace in the mobs and the blocks.
     $g = & $game 'stats-cobble'

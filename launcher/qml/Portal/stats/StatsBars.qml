@@ -80,7 +80,10 @@ FocusScope {
     }
 
     function labelAt(index) {
+        // A Repeater can still ask for a bar of the list before, for a moment, when the list changes.
         const b = buckets[index]
+        if (!b)
+            return ""
         const last = index === n - 1
         if (kind === "days") {
             if (last)
