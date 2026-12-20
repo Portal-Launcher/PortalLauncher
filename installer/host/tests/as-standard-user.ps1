@@ -37,10 +37,14 @@ if ($LASTEXITCODE) { throw "the results folder could not be shared with $name" }
 $inner = Join-Path $Out 'as-standard-user.inner.ps1'
 @'
 param([string]$Out, [string]$Run, [string]$With)
-$profileDir = [Environment]::GetFolderPath('UserProfile')
+# The environment is the administrator's, and the known folders expand %USERPROFILE% from it: the profile comes
+# from this user's own entry in ProfileList, and the rest follow from it.
+$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$profileDir = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
 $env:USERPROFILE = $profileDir
-$env:APPDATA = [Environment]::GetFolderPath('ApplicationData')
-$env:LOCALAPPDATA = [Environment]::GetFolderPath('LocalApplicationData')
+$env:HOMEPATH = $profileDir.Substring(2)
+$env:APPDATA = Join-Path $profileDir 'AppData\Roaming'
+$env:LOCALAPPDATA = Join-Path $profileDir 'AppData\Local'
 # A temp folder that is surely the user's: the one inherited is the administrator's (makensis's !tempfile needs it).
 $env:TEMP = $env:TMP = Join-Path $Out 'temp'
 $env:USERNAME = [Environment]::UserName

@@ -318,8 +318,8 @@ void Host::shutdownWebView()
         m_controller.Reset();
     }
     m_web.Reset();
-    // Wait (briefly) for the browser to go, so its data folder can be removed.
-    ULONGLONG until = GetTickCount64() + 2000;
+    // Wait (the window is hidden already) for the browser to go, so its data folder can be removed.
+    ULONGLONG until = GetTickCount64() + 5000;
     while (m_env && !m_browserExited && GetTickCount64() < until) {
         MsgWaitForMultipleObjects(0, nullptr, FALSE, 50, QS_ALLINPUT);
         MSG msg;
@@ -335,7 +335,8 @@ void Host::shutdownWebView()
     }
     m_env.Reset();
     std::error_code ec;
-    for (int i = 0; i < 10 && fs::exists(m_dataFolder, ec); ++i) {
+    // Its helper processes can hold files a moment after the browser process has gone.
+    for (int i = 0; i < 30 && fs::exists(m_dataFolder, ec); ++i) {
         fs::remove_all(m_dataFolder, ec);
         if (ec)
             Sleep(100);
