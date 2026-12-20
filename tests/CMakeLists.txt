@@ -76,6 +76,9 @@ ecm_add_test(UpdateManifest_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSIO
 ecm_add_test(ReleaseChecksum_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ReleaseChecksum)
 
+ecm_add_test(SelfUpdate_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SelfUpdate)
+
 ecm_add_test(LauncherScanner_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME LauncherScanner)
 

@@ -65,6 +65,9 @@
 #include "translations/TranslationsModel.h"
 #include "ui/themes/ThemeManager.h"
 #include "updater/ExternalUpdater.h"
+#include "updater/SelfUpdate.h"
+#include "updater/SelfUpdateService.h"
+#include "updater/UpdateSettings.h"
 #include "portalaccount/PlayLedger.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -111,13 +114,6 @@ bool scripted()
 #else
     return false;
 #endif
-}
-
-// What a scripted run is told the update check found, since it must not ask the network:
-// "current", "available" or "failed". Empty everywhere else.
-QString scriptedUpdate()
-{
-    return scripted() ? qEnvironmentVariable("PORTAL_UI_UPDATE") : QString();
 }
 
 // The library page reads these two (what a double click does, and which view it opens
@@ -174,11 +170,12 @@ const QStringList kWatched = { "Language",
                                "MinMemAlloc" };
 
 // The properties with a stored value behind them: the ones that can differ from their default.
-const QStringList kStored = { "language",         "updateChannel", "checkUpdatesOnStart", "updateIntervalHours", "doubleClickAction", "closeWhenGameStarts",
-                              "theme",            "accent",        "uiScale",             "reduceMotion",      "controller",        "libraryView",
-                              "sidebarCollapsed", "memoryMb",      "windowMode",          "windowWidth",       "windowHeight",
-                              "javaAutomatic",    "javaOverride",  "consoleMode",         "discordPresence",   "discordApplicationId",
-                              "discordDetail",    "showPlaying",   "optimizeResourcePacks" };
+const QStringList kStored = {
+    "language",    "updateChannel",   "autoUpdate",           "doubleClickAction", "closeWhenGameStarts", "theme",
+    "accent",      "uiScale",         "reduceMotion",         "controller",        "libraryView",         "sidebarCollapsed",
+    "memoryMb",    "windowMode",      "windowWidth",          "windowHeight",      "javaAutomatic",       "javaOverride",
+    "consoleMode", "discordPresence", "discordApplicationId", "discordDetail",     "showPlaying",         "optimizeResourcePacks"
+};
 
 QString cleanPath(const QString& path)
 {
@@ -221,12 +218,6 @@ bool systemDark()
     return QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Light;
 }
 
-// The updater program keeps a small file of its own next to the settings; when it last looked is in there.
-QString updaterFile()
-{
-    return FS::PathCombine(APPLICATION->dataRoot(), QStringLiteral("portallauncher_update.cfg"));
-}
-
 const char* overrideFlag(const QString& key)
 {
     if (key == QLatin1String("memoryMb"))
@@ -266,7 +257,6 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
 {
     initDocuments();
     m_systemMemoryMb = static_cast<int>(HardwareInfo::totalRamMiB());
-    m_updaterThere = APPLICATION->updaterEnabled();
     registerKeys();
     watchKeys();
     m_more = new SettingsMore(this);
@@ -312,7 +302,11 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     }
     m_dark = PortalSettings::themeIsDark(theme(), systemDark());
     applyWidgetTheme();
-    readLastCheck();
+
+    // Update automatically and the channel can change in the installer while this runs.
+    SelfUpdate::Service* updates = SelfUpdate::Service::get();
+    connect(updates->settings(), &SelfUpdate::UpdateSettings::changed, this, &Settings::changed);
+    connect(updates->flow(), &SelfUpdate::Flow::changed, this, &Settings::updateChanged);
 
     // The total is the instances' own counts added up; it grows each time a game ends and an
     // instance's row changes, and moves when instances come or go.
@@ -356,37 +350,37 @@ void Settings::registerKeys()
         const Setting* found = setting(QString::fromLatin1(id));
         return found ? found->defValue() : QVariant();
     };
-    m_defaults = QVariantMap{ { "language", QStringLiteral("en_US") },
-                              { "updateChannel", QStringLiteral("stable") },
-                              { "checkUpdatesOnStart", true },
-                              { "updateIntervalHours", 24 },
-                              { "doubleClickAction", def("EditInstanceOnDoubleClick").toBool() ? QStringLiteral("open") : QStringLiteral("play") },
-                              { "closeWhenGameStarts", def("CloseAfterLaunch").toBool() },
-                              { "theme", QStringLiteral("dark") },
-                              { "accent", PortalSettings::defaultAccent() },
-                              { "uiScale", naturalScale() },
-                              { "reduceMotion", false },
-                              { "controller", true },
-                              { "libraryView", QStringLiteral("grid") },
-                              { "libraryCovers", true },
-                              { "cardSize", QStringLiteral("medium") },
-                              { "sidebarCollapsed", false },
-                              { "memoryMb", def("MaxMemAlloc").toInt() },
-                              { "windowMode", def("LaunchMaximized").toBool() ? QStringLiteral("maximized") : QStringLiteral("windowed") },
-                              { "windowWidth", def("MinecraftWinWidth").toInt() },
-                              { "windowHeight", def("MinecraftWinHeight").toInt() },
-                              { "javaAutomatic", def("AutomaticJavaSwitch").toBool() },
-                              { "javaOverride", QString() },
-                              { "consoleMode", def("ShowConsole").toBool()          ? QStringLiteral("always")
-                                               : def("ShowConsoleOnError").toBool() ? QStringLiteral("crash")
-                                                                                    : QStringLiteral("never") },
-                              { "discordPresence", def("DiscordPresenceEnabled").toBool() },
-                              { "discordApplicationId", QString() },
-                              { "discordDetail", QStringLiteral("pack") },
-                              { "showOnline", true },
-                              { "showPlaying", def("ShowWhatIPlay").toBool() },
-                              { "showLibrary", false },
-                              { "optimizeResourcePacks", def("OptimizeSharedPacks").toBool() } };
+    m_defaults =
+        QVariantMap{ { "language", QStringLiteral("en_US") },
+                     { "updateChannel", QStringLiteral("stable") },
+                     { "autoUpdate", true },
+                     { "doubleClickAction", def("EditInstanceOnDoubleClick").toBool() ? QStringLiteral("open") : QStringLiteral("play") },
+                     { "closeWhenGameStarts", def("CloseAfterLaunch").toBool() },
+                     { "theme", QStringLiteral("dark") },
+                     { "accent", PortalSettings::defaultAccent() },
+                     { "uiScale", naturalScale() },
+                     { "reduceMotion", false },
+                     { "controller", true },
+                     { "libraryView", QStringLiteral("grid") },
+                     { "libraryCovers", true },
+                     { "cardSize", QStringLiteral("medium") },
+                     { "sidebarCollapsed", false },
+                     { "memoryMb", def("MaxMemAlloc").toInt() },
+                     { "windowMode", def("LaunchMaximized").toBool() ? QStringLiteral("maximized") : QStringLiteral("windowed") },
+                     { "windowWidth", def("MinecraftWinWidth").toInt() },
+                     { "windowHeight", def("MinecraftWinHeight").toInt() },
+                     { "javaAutomatic", def("AutomaticJavaSwitch").toBool() },
+                     { "javaOverride", QString() },
+                     { "consoleMode", def("ShowConsole").toBool()          ? QStringLiteral("always")
+                                      : def("ShowConsoleOnError").toBool() ? QStringLiteral("crash")
+                                                                           : QStringLiteral("never") },
+                     { "discordPresence", def("DiscordPresenceEnabled").toBool() },
+                     { "discordApplicationId", QString() },
+                     { "discordDetail", QStringLiteral("pack") },
+                     { "showOnline", true },
+                     { "showPlaying", def("ShowWhatIPlay").toBool() },
+                     { "showLibrary", false },
+                     { "optimizeResourcePacks", def("OptimizeSharedPacks").toBool() } };
 }
 
 void Settings::watchKeys()
@@ -473,51 +467,31 @@ QString Settings::appliedLanguage() const
     return APPLICATION->translations() ? APPLICATION->translations()->selectedLanguage() : QStringLiteral("en_US");
 }
 
+// The channel and Update automatically are the values the installer shares
+// (HKCU\Software\PortalLauncher\Update): one truth, read where it is kept.
 QString Settings::updateChannel() const
 {
-    return value("UpdaterBetaChannel").toBool() ? QStringLiteral("beta") : QStringLiteral("stable");
+    return SelfUpdate::Service::get()->settings()->channel();
 }
 
 void Settings::setUpdateChannel(const QString& channel)
 {
     const bool beta = channel == QLatin1String("beta");
+    SelfUpdate::Service::get()->settings()->setChannel(beta ? QStringLiteral("beta") : QStringLiteral("stable"));
+    // The classic window's updater reads the launcher's own copy.
     put("UpdaterBetaChannel", beta);
     if (ExternalUpdater* updater = APPLICATION->updater())
         updater->setBetaAllowed(beta);
-    // What the last check found was for the other channel.
-    if (m_updateState != QLatin1String("checking") && m_updateState != QLatin1String("idle")) {
-        m_updateState = QStringLiteral("idle");
-        emit updateChanged();
-    }
 }
 
-bool Settings::checkUpdatesOnStart() const
+bool Settings::autoUpdate() const
 {
-    ExternalUpdater* updater = APPLICATION->updater();
-    return updater ? updater->getAutomaticallyChecksForUpdates() : true;
+    return SelfUpdate::Service::get()->settings()->autoUpdate();
 }
 
-void Settings::setCheckUpdatesOnStart(bool on)
+void Settings::setAutoUpdate(bool on)
 {
-    if (ExternalUpdater* updater = APPLICATION->updater()) {
-        updater->setAutomaticallyChecksForUpdates(on);
-        emit changed();
-    }
-}
-
-int Settings::updateIntervalHours() const
-{
-    ExternalUpdater* updater = APPLICATION->updater();
-    return updater ? PortalSettings::intervalHours(updater->getUpdateCheckInterval()) : 24;
-}
-
-void Settings::setUpdateIntervalHours(int hours)
-{
-    ExternalUpdater* updater = APPLICATION->updater();
-    if (!updater || hours == updateIntervalHours())
-        return;
-    updater->setUpdateCheckInterval(PortalSettings::intervalSeconds(hours));
-    emit changed();
+    SelfUpdate::Service::get()->settings()->setAutoUpdate(on);
 }
 
 double Settings::totalPlayTime() const
@@ -944,11 +918,13 @@ void Settings::reset(const QString& key)
 
 QVariantMap Settings::has() const
 {
-    const bool updates = m_updaterThere || !scriptedUpdate().isEmpty();
+    SelfUpdate::Service* service = SelfUpdate::Service::get();
+    const bool updates = service->offered();
+    // Only PortalUpdate.exe's way fetches in the background: the old updater fetches once it is asked.
+    const bool helper = updates && service->flow()->way() == SelfUpdate::Flow::Way::Helper;
     return QVariantMap{ { "updates", updates },
-                        // The updater checks by itself once a day; only it can be told not to.
-                        { "updateAuto", APPLICATION->updater() != nullptr },
-                        { "updateInterval", APPLICATION->updater() != nullptr },
+                        { "updateAuto", helper },
+                        { "updateInstaller", service && service->hasInstaller() },
                         { "uiScale", true },
                         { "doubleClick", kLibraryReadsSettings },
                         { "libraryView", kLibraryReadsSettings },
@@ -1337,126 +1313,51 @@ void Settings::setPrimaryFolder(const QString& path)
 }
 
 // ---- Updates
+// The service does the work (updater/SelfUpdateService); these are the names the page had before.
 
-void Settings::readLastCheck()
+QString Settings::updateState() const
 {
-    if (!QFileInfo::exists(updaterFile()))
-        return;
-    const QSettings file(updaterFile(), QSettings::IniFormat);
-    const QDateTime last = QDateTime::fromString(file.value(QStringLiteral("last_check")).toString(), Qt::ISODate);
-    if (last.isValid())
-        m_lastUpdateCheck = static_cast<double>(last.toMSecsSinceEpoch());
+    return SelfUpdate::Service::get()->flow()->stateName();
 }
 
-void Settings::finishCheck(const PortalSettings::UpdateAnswer& answer)
+QString Settings::updateVersion() const
 {
-    using Kind = PortalSettings::UpdateAnswer::Kind;
-    const QDateTime now = QDateTime::currentDateTime();
-    m_lastUpdateCheck = static_cast<double>(now.toMSecsSinceEpoch());
-    // The same note the updater leaves for itself, so its own daily check does not repeat this one.
-    QSettings file(updaterFile(), QSettings::IniFormat);
-    file.setValue(QStringLiteral("last_check"), now.toString(Qt::ISODate));
+    return SelfUpdate::Service::get()->flow()->release().version;
+}
 
-    m_updateVersion = answer.versionName;
-    m_updateTag = answer.versionTag;
-    // The first paragraph of the release notes is what the row has room for.
-    m_updateSummary = answer.notes.section(QStringLiteral("\n\n"), 0, 0).simplified();
-    m_updateError.clear();
-    if (answer.kind == Kind::Failed) {
-        // The updater can say a lot; its last line is the one that names what went wrong.
-        const QStringList lines = answer.error.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
-        const QString last = lines.isEmpty() ? QString() : lines.constLast().trimmed().left(200);
-        m_updateError = last.isEmpty() ? tr("The check for updates did not finish. Check your connection and try again.")
-                                       : tr("The check for updates did not finish: %1").arg(last);
-    }
-    m_updateState = answer.kind == Kind::Available ? QStringLiteral("available")
-                    : answer.kind == Kind::Current ? QStringLiteral("current")
-                                                   : QStringLiteral("failed");
-    emit updateChanged();
-    // Only a look nobody asked for needs saying; a failed one stays on the update row in Settings.
-    const bool background = std::exchange(m_backgroundCheck, false);
-    if (background && answer.kind == Kind::Available)
-        m_app->toast(QStringLiteral("info"), tr("Portal %1 is available").arg(m_updateVersion), tr("Install it from Settings, under General."));
+QString Settings::updateSummary() const
+{
+    return SelfUpdate::summaryOf(SelfUpdate::Service::get()->flow()->release().notes);
+}
+
+QString Settings::updateError() const
+{
+    return SelfUpdate::Service::get()->flow()->error();
+}
+
+double Settings::lastUpdateCheck() const
+{
+    return static_cast<double>(SelfUpdate::Service::get()->flow()->lastCheck()) * 1000.0;
 }
 
 void Settings::checkForUpdatesInBackground()
 {
-    // Someone already looking, or a version already waiting to be installed, needs no second look.
-    if (scripted() || !m_updaterThere || m_updateState == QLatin1String("checking") || m_updateState == QLatin1String("available"))
-        return;
-    m_backgroundCheck = true;
-    checkForUpdates();
+    // The classic updater's daily look, while this window is up: Portal's own update service already looks on
+    // its own schedule (every few hours, shared with the installer), so there is nothing more to start here.
 }
 
 void Settings::checkForUpdates()
 {
-    if (m_updateState == QLatin1String("checking"))
-        return;
-
-    // A scripted run is told what was found; the steps after that are the real ones.
-    if (const QString told = scriptedUpdate(); !told.isEmpty()) {
-        m_updateState = QStringLiteral("checking");
-        m_updateError.clear();
-        emit updateChanged();
-        QTimer::singleShot(900, this, [this, told] {
-            if (told == QLatin1String("available"))
-                finishCheck(PortalSettings::parseUpdateAnswer(100,
-                                                              "Version Name: 99.0.1\nVersion Tag: 99.0.1\nRelease Timestamp: 2026-01-01T00:00:00Z\n"
-                                                              "A stand-in release for scripted runs.\n\nNothing here is real.",
-                                                              {}));
-            else if (told == QLatin1String("failed"))
-                finishCheck(PortalSettings::parseUpdateAnswer(1, {}, "Failed to fetch the release list"));
-            else
-                finishCheck(PortalSettings::parseUpdateAnswer(0, {}, {}));
-        });
-        return;
-    }
-    if (scripted() || !m_updaterThere)
-        return;
-
-    if (!m_probe) {
-        m_probe = new PortalSettings::UpdateProbe(this);
-        connect(m_probe, &PortalSettings::UpdateProbe::finished, this, &Settings::finishCheck);
-    }
-    m_updateState = QStringLiteral("checking");
-    m_updateError.clear();
-    emit updateChanged();
-    m_probe->start(FS::PathCombine(APPLICATION->root(), Application::updaterBinaryName()), APPLICATION->dataRoot(), value("UpdaterBetaChannel").toBool());
+    SelfUpdate::Service::get()->flow()->check(true);
 }
 
-// Hands over to the program that does the installing, the way the classic window does: it is
-// started on its own and this one leaves so that it can replace the files.
 void Settings::installUpdate()
 {
-    if (m_updateState != QLatin1String("available") || m_updateTag.isEmpty())
-        return;
-    if (scripted()) {
-        qInfo() << "Scripted run, not installing" << m_updateTag;
-        return;
-    }
-    if (!APPLICATION->updatesAreAllowed()) {
-        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Portal cannot update while a game is running."));
-        return;
-    }
-    QStringList args = { QStringLiteral("--dir"), APPLICATION->dataRoot(), QStringLiteral("--install-version"), m_updateTag };
-    if (value("UpdaterBetaChannel").toBool())
-        args.append(QStringLiteral("--pre-release"));
-    QProcess process;
-    process.setProgram(FS::PathCombine(APPLICATION->root(), Application::updaterBinaryName()));
-    process.setArguments(args);
-#ifdef Q_OS_WIN
-    // Without this Windows asks for permission to elevate the updater.
-    auto env = QProcessEnvironment::systemEnvironment();
-    env.insert(QStringLiteral("__COMPAT_LAYER"), QStringLiteral("RUNASINVOKER"));
-    process.setProcessEnvironment(env);
-#endif
-    if (!process.startDetached()) {
-        m_updateState = QStringLiteral("failed");
-        m_updateError = tr("The updater could not be started: %1").arg(process.errorString());
-        emit updateChanged();
-        return;
-    }
-    QCoreApplication::exit();
+    SelfUpdate::Flow* flow = SelfUpdate::Service::get()->flow();
+    if (flow->state() == SelfUpdate::Flow::State::Ready)
+        flow->restartNow();
+    else
+        flow->fetch();
 }
 
 // Starts the launcher again a moment after this one has left, so the check for a second

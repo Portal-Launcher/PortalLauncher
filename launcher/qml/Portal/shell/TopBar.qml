@@ -21,14 +21,17 @@ Item {
     readonly property real laneX: 122 + searchWidth + 12
     readonly property real laneWidth: Math.max(0, bar.width - controls.width - 12 - laneX)
 
-    // Instances with a pack update waiting, and what friends are waiting on: the
-    // bell's dot and its list come from these.
+    // A new Portal, instances with a pack update waiting, and what friends are waiting on:
+    // the bell's dot and its list come from these. A version kept on purpose is in the list
+    // but is not waiting on anybody, so it lights no dot.
     readonly property var pending: Library.updates
     readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
     readonly property int waiting: pending.length + (friendsOn ? Friends.requests.length + Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").length : 0)
-                                   + (Together.signedIn ? Together.invites.length : 0)
+                                   + (Together.signedIn ? Together.invites.length : 0) + (PortalUpdate.waiting ? 1 : 0)
 
     signal navigate(string page, var args)
+    // The bell's list came up.
+    signal notificationsShown()
 
     signal back()
     signal forward()
@@ -240,6 +243,7 @@ Item {
                             item.updates = Qt.binding(() => bar.pending)
                             item.openInstance.connect(bar.openInstance)
                             item.navigate.connect(bar.navigate)
+                            item.aboutToShow.connect(bar.notificationsShown)
                         }
                     }
                 }

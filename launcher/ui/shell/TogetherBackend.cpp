@@ -365,7 +365,8 @@ bool Together::online() const
 namespace {
 
 // About the person, not the PC: no folders, no memory, no Java, no window size, no scale.
-const char* const kKept[] = { "language",    "updateChannel",   "checkUpdatesOnStart", "doubleClickAction", "closeWhenGameStarts", "theme",
+// Update automatically is not here: it belongs to this PC, shared with its installer.
+const char* const kKept[] = { "language",    "updateChannel",   "doubleClickAction", "closeWhenGameStarts", "theme",
                               "accent",      "reduceMotion",    "libraryView",         "libraryCovers",     "cardSize",            "consoleMode",
                               "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks" };
 

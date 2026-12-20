@@ -16,7 +16,6 @@
 
 #include "portalsettings/SettingsRank.h"
 #include "portalsettings/SettingsSearch.h"
-#include "portalsettings/UpdateProbe.h"
 
 class QQmlEngine;
 class QQuickItem;
@@ -45,9 +44,8 @@ class Settings : public QObject {
     // General
     Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY changed)
     Q_PROPERTY(QString updateChannel READ updateChannel WRITE setUpdateChannel NOTIFY changed)
-    Q_PROPERTY(bool checkUpdatesOnStart READ checkUpdatesOnStart WRITE setCheckUpdatesOnStart NOTIFY changed)
-    // Hours between the checks the updater makes by itself.
-    Q_PROPERTY(int updateIntervalHours READ updateIntervalHours WRITE setUpdateIntervalHours NOTIFY changed)
+    // Update automatically: the Auto value the installer shares (see updater/UpdateSettings.h).
+    Q_PROPERTY(bool autoUpdate READ autoUpdate WRITE setAutoUpdate NOTIFY changed)
     // Seconds played in every instance that counts toward the total, as the launcher keeps it.
     Q_PROPERTY(double totalPlayTime READ totalPlayTime NOTIFY playTimeChanged)
     Q_PROPERTY(QString doubleClickAction READ doubleClickAction WRITE setDoubleClickAction NOTIFY changed)
@@ -119,12 +117,12 @@ class Settings : public QObject {
     // The example of the Discord card and the state of the connection. See SettingsDiscord.
     Q_PROPERTY(QObject* discord READ discord CONSTANT)
 
-    // Updates. state: idle, checking, current, available, failed
+    // Updates, as the PortalUpdate object has them in full. state: idle, checking, current, out,
+    // fetching, ready, pinned, failed
     Q_PROPERTY(QString updateState READ updateState NOTIFY updateChanged)
     Q_PROPERTY(QString updateVersion READ updateVersion NOTIFY updateChanged)
     Q_PROPERTY(QString updateSummary READ updateSummary NOTIFY updateChanged)
     Q_PROPERTY(QString updateError READ updateError NOTIFY updateChanged)
-    Q_PROPERTY(double updateProgress READ updateProgress CONSTANT)
     Q_PROPERTY(double lastUpdateCheck READ lastUpdateCheck NOTIFY updateChanged)
 
     // About
@@ -155,10 +153,8 @@ class Settings : public QObject {
     void setLanguage(const QString& code);
     QString updateChannel() const;
     void setUpdateChannel(const QString& channel);
-    bool checkUpdatesOnStart() const;
-    void setCheckUpdatesOnStart(bool on);
-    int updateIntervalHours() const;
-    void setUpdateIntervalHours(int hours);
+    bool autoUpdate() const;
+    void setAutoUpdate(bool on);
     double totalPlayTime() const;
     QString doubleClickAction() const;
     void setDoubleClickAction(const QString& action);
@@ -242,13 +238,11 @@ class Settings : public QObject {
     QObject* more() const;
     QObject* discord() const;
 
-    QString updateState() const { return m_updateState; }
-    QString updateVersion() const { return m_updateVersion; }
-    QString updateSummary() const { return m_updateSummary; }
-    QString updateError() const { return m_updateError; }
-    // The installing is done by the updater program after this one has left, so there is no progress to show here.
-    double updateProgress() const { return 0; }
-    double lastUpdateCheck() const { return m_lastUpdateCheck; }
+    QString updateState() const;
+    QString updateVersion() const;
+    QString updateSummary() const;
+    QString updateError() const;
+    double lastUpdateCheck() const;
 
     QString buildCommit() const;
     QString buildDate() const;
@@ -277,7 +271,7 @@ class Settings : public QObject {
     Q_INVOKABLE void browseJava();
 
     Q_INVOKABLE void checkForUpdates();
-    // The daily look while the window is open: nothing is held still, and a new version is told in a toast.
+    // The classic updater's daily look while the window is open. Portal's update service has its own schedule.
     void checkForUpdatesInBackground();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void restart();
@@ -333,8 +327,6 @@ class Settings : public QObject {
     QStringList additionalFolders() const;
     void countFolders();
     void foldersCounted(const QVariantList& folders);
-    void readLastCheck();
-    void finishCheck(const PortalSettings::UpdateAnswer& answer);
     void clearPlainOverrides(const QString& key);
 
     // The rows of every pane as last read for a search, and the query last read.
@@ -365,17 +357,6 @@ class Settings : public QObject {
     QVariantMap m_defaults;
     int m_systemMemoryMb = 0;
     bool m_dark = true;
-    // Decided once: both look at the disk.
-    bool m_updaterThere = false;
-
-    QString m_updateState = QStringLiteral("idle");
-    bool m_backgroundCheck = false;
-    QString m_updateVersion;
-    QString m_updateTag;
-    QString m_updateSummary;
-    QString m_updateError;
-    double m_lastUpdateCheck = 0;
-    PortalSettings::UpdateProbe* m_probe = nullptr;
 
     mutable QVariantMap m_overrides;
     mutable bool m_overridesFresh = false;

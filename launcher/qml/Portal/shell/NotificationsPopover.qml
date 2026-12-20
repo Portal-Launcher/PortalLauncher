@@ -3,9 +3,9 @@ import Portal
 import Portal.Backend
 import "../Format.js" as Format
 
-// What is waiting for you: invites to a friend's pack, friend requests, and
-// instances with a pack update. Each row says what it is and opens the place
-// where it is answered.
+// What is waiting for you: a new Portal, invites to a friend's pack, friend requests,
+// and instances with a pack update. Each row says what it is and opens the place
+// where it is answered; Portal's own update is answered right here.
 Popover {
     id: pop
 
@@ -66,145 +66,165 @@ Popover {
     title: qsTr("Notifications")
     width: 372
 
-    ListView {
-        id: list
-        visible: count > 0
+    Column {
         width: parent.width
-        height: Math.min(contentHeight + topMargin + bottomMargin, 336)
-        topMargin: 4
-        bottomMargin: 4
-        clip: true
-        interactive: contentHeight + topMargin + bottomMargin > height
-        // Only built while the popover is open.
-        model: pop.visible ? pop.notices : []
 
-        ScrollBar.vertical: ScrollBar {}
+        // Only built while the popover is open, like the rows.
+        Loader {
+            id: portalNotice
+            active: pop.visible
+            width: parent.width
+            visible: item !== null && item.shown
+            sourceComponent: PortalUpdateNotice {}
+        }
+        Rectangle {
+            visible: portalNotice.visible && list.visible
+            x: 16
+            width: parent.width - 32
+            height: 1
+            color: Theme.line
+        }
 
-        delegate: Item {
-            id: row
+        ListView {
+            id: list
+            visible: count > 0
+            width: parent.width
+            height: Math.min(contentHeight + topMargin + bottomMargin, 336)
+            topMargin: 4
+            bottomMargin: 4
+            clip: true
+            interactive: contentHeight + topMargin + bottomMargin > height
+            // Only built while the popover is open.
+            model: pop.visible ? pop.notices : []
 
-            required property var modelData
+            ScrollBar.vertical: ScrollBar {}
 
-            function open() {
-                pop.close()
-                if (modelData.kind === "update")
-                    pop.openInstance(modelData.target)
-                else
-                    pop.navigate("friends", {})
-            }
+            delegate: Item {
+                id: row
 
-            width: list.width
-            height: 56
+                required property var modelData
 
-            Accessible.role: Accessible.ListItem
-            Accessible.name: qsTr("%1, %2").arg(modelData.title).arg(modelData.detail)
+                function open() {
+                    pop.close()
+                    if (modelData.kind === "update")
+                        pop.openInstance(modelData.target)
+                    else
+                        pop.navigate("friends", {})
+                }
 
-            HoverHandler {
-                id: hover
-            }
+                width: list.width
+                height: 56
 
-            Rectangle {
-                x: 6
-                width: parent.width - 12
-                height: parent.height
-                radius: Theme.radius
-                color: hover.hovered ? Theme.hover : "transparent"
-            }
-            // An instance shows its icon; a person their face, or their initial.
-            Loader {
-                x: 16
-                anchors.verticalCenter: parent.verticalCenter
-                width: 32
-                height: 32
-                sourceComponent: row.modelData.kind === "update" ? instanceMark : row.modelData.name.length > 0 ? personMark : plainMark
+                Accessible.role: Accessible.ListItem
+                Accessible.name: qsTr("%1, %2").arg(modelData.title).arg(modelData.detail)
 
-                Component {
-                    id: instanceMark
-                    Rectangle {
-                        radius: 8
-                        color: Theme.sunken
+                HoverHandler {
+                    id: hover
+                }
 
-                        Image {
-                            anchors.fill: parent
-                            anchors.margins: 4
-                            source: row.modelData.image
-                            sourceSize: Qt.size(64, 64)
-                            fillMode: Image.PreserveAspectFit
-                            asynchronous: true
+                Rectangle {
+                    x: 6
+                    width: parent.width - 12
+                    height: parent.height
+                    radius: Theme.radius
+                    color: hover.hovered ? Theme.hover : "transparent"
+                }
+                // An instance shows its icon; a person their face, or their initial.
+                Loader {
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32
+                    height: 32
+                    sourceComponent: row.modelData.kind === "update" ? instanceMark : row.modelData.name.length > 0 ? personMark : plainMark
+
+                    Component {
+                        id: instanceMark
+                        Rectangle {
+                            radius: 8
+                            color: Theme.sunken
+
+                            Image {
+                                anchors.fill: parent
+                                anchors.margins: 4
+                                source: row.modelData.image
+                                sourceSize: Qt.size(64, 64)
+                                fillMode: Image.PreserveAspectFit
+                                asynchronous: true
+                            }
+                        }
+                    }
+                    Component {
+                        id: plainMark
+                        Rectangle {
+                            radius: 8
+                            color: Theme.accentWash
+
+                            Icon {
+                                anchors.centerIn: parent
+                                name: row.modelData.icon
+                                size: 16
+                                color: Theme.accentText
+                            }
+                        }
+                    }
+                    Component {
+                        id: personMark
+                        Avatar {
+                            name: row.modelData.name
+                            image: row.modelData.image
+                            size: 32
                         }
                     }
                 }
-                Component {
-                    id: plainMark
-                    Rectangle {
-                        radius: 8
-                        color: Theme.accentWash
+                Column {
+                    x: 60
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - x - 84
+                    spacing: 2
 
-                        Icon {
-                            anchors.centerIn: parent
-                            name: row.modelData.icon
-                            size: 16
-                            color: Theme.accentText
-                        }
+                    Label {
+                        width: parent.width
+                        text: row.modelData.title
+                        role: "strong"
+                    }
+                    Label {
+                        width: parent.width
+                        text: row.modelData.detail
+                        role: "small"
+                        color: Theme.textMuted
                     }
                 }
-                Component {
-                    id: personMark
-                    Avatar {
-                        name: row.modelData.name
-                        image: row.modelData.image
-                        size: 32
-                    }
+                Button {
+                    objectName: "notificationOpen"
+                    anchors.right: parent.right
+                    anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: "sm"
+                    text: row.modelData.kind === "update" ? qsTr("Open") : qsTr("Answer")
+                    Accessible.name: qsTr("%1: %2").arg(text).arg(row.modelData.title)
+                    onClicked: row.open()
                 }
-            }
-            Column {
-                x: 60
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - x - 84
-                spacing: 2
-
-                Label {
-                    width: parent.width
-                    text: row.modelData.title
-                    role: "strong"
-                }
-                Label {
-                    width: parent.width
-                    text: row.modelData.detail
-                    role: "small"
-                    color: Theme.textMuted
-                }
-            }
-            Button {
-                objectName: "notificationOpen"
-                anchors.right: parent.right
-                anchors.rightMargin: 14
-                anchors.verticalCenter: parent.verticalCenter
-                size: "sm"
-                text: row.modelData.kind === "update" ? qsTr("Open") : qsTr("Answer")
-                Accessible.name: qsTr("%1: %2").arg(text).arg(row.modelData.title)
-                onClicked: row.open()
             }
         }
-    }
 
-    Item {
-        visible: !list.visible
-        width: parent.width
-        height: 92
+        Item {
+            visible: !list.visible && !portalNotice.visible
+            width: parent.width
+            height: 92
 
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 28
-            text: qsTr("Nothing waiting")
-            role: "strong"
-        }
-        Label {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 50
-            text: pop.friendsOn ? qsTr("Invites, friend requests and updates show up here.") : qsTr("Mod and pack updates show up here.")
-            role: "small"
-            color: Theme.textDim
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 28
+                text: qsTr("Nothing waiting")
+                role: "strong"
+            }
+            Label {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 50
+                text: pop.friendsOn ? qsTr("Invites, friend requests and updates show up here.") : qsTr("New versions of Portal, mods and packs show up here.")
+                role: "small"
+                color: Theme.textDim
+            }
         }
     }
 }
