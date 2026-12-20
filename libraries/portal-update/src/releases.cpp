@@ -129,8 +129,11 @@ std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool
             else if (*name == zipName)
                 zip = &asset;
         }
+        const auto address = [&](const json::Value& asset, std::string_view name) {
+            return downloads.empty() ? std::string(*asset.str("browser_download_url")) : releaseFileUrl(downloads, r.version, name);
+        };
         if (zip) {
-            r.archiveUrl = std::string(*zip->str("browser_download_url"));
+            r.archiveUrl = address(*zip, zipName);
             r.archiveSize = zip->u64("size").value_or(0);
             if (!agree(bodySum(body, zipName), digestOf(*zip), r.archiveSha256))
                 continue;  // the two published sums disagree: nothing about this release can be trusted
@@ -140,27 +143,46 @@ std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool
             if (!agree(bodySum(body, kManifestAsset), digestOf(*manifest), sum))
                 continue;
             if (!sum.empty()) {
-                r.manifestUrl = std::string(*manifest->str("browser_download_url"));
+                r.manifestUrl = address(*manifest, kManifestAsset);
                 r.manifestSha256 = sum;
             }
         }
         // installable either from its manifest, or from its whole zip checked by the zip's sum
         if (r.manifestUrl.empty() && (r.archiveUrl.empty() || r.archiveSha256.empty() || r.archiveSize == 0))
             continue;
-        if (!downloadable(r, downloads))
-            continue;  // a list may say which release is newest, never send files from anywhere else
         out.push_back(std::move(r));
     }
     std::stable_sort(out.begin(), out.end(), [](const Release& a, const Release& b) { return a.published > b.published; });
     return out;
 }
 
+std::string releaseFileUrl(std::string_view downloads, std::string_view version, std::string_view name)
+{
+    std::string url(downloads);
+    url += version;
+    url += '/';
+    url += name;
+    return url;
+}
+
+bool plainFileName(std::string_view name)
+{
+    if (name.empty() || name.size() > 255 || name.front() == '.')
+        return false;
+    return std::all_of(name.begin(), name.end(), [](char c) {
+        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '.' || c == '_' || c == '+' || c == '-';
+    });
+}
+
 bool downloadable(const Release& r, std::string_view downloads)
 {
     if (downloads.empty())
         return true;
-    const auto fromThere = [&](const std::string& url) { return url.empty() || url.starts_with(downloads); };
-    return fromThere(r.manifestUrl) && fromThere(r.archiveUrl);
+    if (!validVersion(r.version) || r.version.find("..") != std::string::npos)
+        return false;
+    return (r.manifestUrl.empty() || r.manifestUrl == releaseFileUrl(downloads, r.version, kManifestAsset)) &&
+           (r.archiveUrl.empty() ||
+            r.archiveUrl == releaseFileUrl(downloads, r.version, "PortalLauncher-Windows-MSVC-" + r.version + ".zip"));
 }
 
 std::optional<Release> parseLatestFile(std::string_view text, std::string_view latestUrl)

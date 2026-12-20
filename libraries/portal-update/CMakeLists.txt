@@ -50,7 +50,7 @@ target_include_directories(portal_update PUBLIC include PRIVATE src)
 target_compile_features(portal_update PUBLIC cxx_std_23)
 target_compile_options(portal_update PRIVATE ${portal_update_warnings} ${portal_update_asan})
 target_compile_definitions(portal_update PRIVATE ${portal_update_definitions})
-target_link_libraries(portal_update PRIVATE ZLIB::ZLIB winhttp bcrypt version)
+target_link_libraries(portal_update PRIVATE ZLIB::ZLIB winhttp bcrypt version authz)
 # no Qt here: the launcher's build turns moc, uic and rcc on for every target
 set_target_properties(portal_update PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 
@@ -82,6 +82,7 @@ if(BUILD_TESTING)
     endif()
 
     add_executable(portal_update_bench tests/bench.cpp)
+    target_include_directories(portal_update_bench PRIVATE src)
     target_compile_options(portal_update_bench PRIVATE ${portal_update_warnings})
     target_link_libraries(portal_update_bench PRIVATE portal_update_testing)
 
@@ -92,7 +93,8 @@ if(BUILD_TESTING)
     foreach(case IN ITEMS
             fresh_install nothing_to_do patch downgrade repair resume corrupt ranges_refused expired dropped hostile
             manifest_tampered disk_full locked running crash_recovery file_to_folder links legacy zip_variants releases_fallback adopt
-            uninstall busy_and_discard path_rules damaged_staging killed rollback_failed cancel hostile_offsets fuzz)
+            uninstall busy_and_discard path_rules damaged_staging killed rollback_failed cancel hostile_offsets fuzz trust empty_only
+            resume_landed interrupted odd_paths elevated)
         add_test(NAME portal_update.${case} COMMAND portal_update_tests ${case})
         set_tests_properties(portal_update.${case} PROPERTIES TIMEOUT 180 LABELS portal-update)
     endforeach()

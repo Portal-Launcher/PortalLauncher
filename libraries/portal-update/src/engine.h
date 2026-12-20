@@ -84,8 +84,16 @@ unsigned hashThreads(const fs::path& dir);
 void unlinkFolder(const fs::path& dir);
 
 /// Takes the install's lock. An error only when another engine holds it; a folder that cannot be written is
-/// left to the step that writes.
+/// left to the step that writes (lock.held() says).
 std::expected<void, Error> lockInstall(EngineState& s, win::LockFile& lock);
+
+/// Elevated, the engine changes no folder that standard users can change (win::othersCanChange): one could swap
+/// a folder for a link between a check and a write, and so have an administrator write wherever it points.
+std::expected<void, Error> guardFolder(const EngineState& s);
+
+/// An apply that was cut off is finished or undone before a staging folder is touched: its undo moves new files
+/// back into one. Busy when another engine holds the install.
+std::expected<void, Error> settle(EngineState& s);
 
 std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repair, Reporter& report, std::stop_token stop);
 std::expected<void, Error> stagePlan(EngineState& s, const Plan& plan, const fs::path& staging, Reporter& report, std::stop_token stop);
@@ -124,6 +132,7 @@ struct TestHooks {
     std::atomic<int> crashAfterMoves{ -1 };       ///< apply stops dead after this many moves, as if the power went
     std::atomic<bool> crashAfterCommit{ false };  ///< apply stops dead once "committed" is written, before the clean-up
     std::atomic<bool> kill{ false };              ///< stopping dead ends the process, as a power cut would
+    std::atomic<bool> anyFolder{ false };         ///< no elevation guard: the tests' folders are under %TEMP%
 };
 TestHooks& testHooks();
 

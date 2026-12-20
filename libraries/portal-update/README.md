@@ -60,10 +60,22 @@ The manifest's sha256 is published twice, both over HTTPS from GitHub: as line 5
 `digest` of the asset is checked too when the API gives one.
 
 When GitHub fails or limits the rate, the release list (and so those sums) comes from the website's copy. Every
-download is still taken only from `Options::downloadsUrl` (Portal's own GitHub releases): the website can say which
-release is newest, but cannot send a file that is not one of Portal's releases, and every file is checked against
-its sum before it goes in. A signed manifest, which would also stop a website that lies about which release is
-newest, is not in this version.
+file's address is still made by the engine, `Options::downloadsUrl` + the tag + the file's fixed name
+(`portal-files.json`, `PortalLauncher-Windows-MSVC-<tag>.zip`); the addresses a list gives are never used. So the
+website can say which releases there are, but cannot send a file that is not one of Portal's releases, nor one
+release's files under another's version: the manifest names its own version and must agree, and a release from
+before the manifest is found only under its own tag. Every file is checked against its sum before it goes in. What
+the website can still do is call an old release the newest, or leave a release out. A signed manifest, which would
+stop that too, is not in this version.
+
+## Running as administrator
+
+An elevated engine works only on a folder that standard users cannot change: neither the folder nor any folder
+above it can be renamed, deleted or taken over by them, and they can add nothing to it or to `.portal-update`
+(`win::othersCanChange`, checked as this user without its administrators group would be, and as any signed-in
+user). Elsewhere it fails with `install.unsafe`, because a program a standard user runs could swap a folder for a
+link between a check and a write. Without elevation the engine can do nothing its user could not, and links it
+finds inside the install are still never written, moved or deleted through.
 
 A release from before the manifest (2.1.1 and older) is installed from its whole zip, checked against the zip's
 sha256 from the release body; the engine then writes the manifest itself from what it unpacked.
@@ -118,10 +130,13 @@ target names, and old files are removed only when the old `manifest.txt` the rel
   cut off part way is written down up to where it stopped, so a resumed download carries on from that byte.
   Untrusted: every file is checked by its sha256 before it counts.
 - `verified`: the index in the manifest of each file that is unpacked and checked, one per line.
-- `files/<path>`: every fetched file, unpacked and checked.
+- `files/<path>`: every fetched file, unpacked and checked. A file being unpacked is `<path>~0.tmp`, a name no
+  manifest can use.
 
-`<install>/.portal-update/apply.json` exists only while an apply runs. If it is there when an engine starts work
-on the install, the apply was cut off and is undone first.
+`<install>/.portal-update/apply.json` exists only while an apply runs. It names every move, and the size and
+sha256 of each new file, which is how an undo tells a new file from an old one whatever happened to the staging
+folder since. If it is there when an engine starts work on the install (plan, stage, apply, discard or
+uninstall), the apply was cut off and is undone first, or finished when it had committed.
 
 ## Errors
 

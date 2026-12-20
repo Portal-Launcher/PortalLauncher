@@ -128,6 +128,30 @@ std::expected<void, Error> lockInstall(EngineState& s, win::LockFile& lock)
     return {};
 }
 
+std::expected<void, Error> guardFolder(const EngineState& s)
+{
+    if (testHooks().anyFolder.load())
+        return {};
+    if (!win::othersCanChange(s.installDir).empty())
+        return failure(codes::unsafeFolder,
+                       "Programs that do not run as administrator can change Portal's folder, so the installer will not change it "
+                       "as administrator. Run the installer without administrator rights.",
+                       false, "standard users can change a folder on the way");
+    return {};
+}
+
+std::expected<void, Error> settle(EngineState& s)
+{
+    if (GetFileAttributesW(win::longPath(s.journalPath()).c_str()) == INVALID_FILE_ATTRIBUTES)
+        return {};
+    win::LockFile lock;
+    if (auto locked = lockInstall(s, lock); !locked)
+        return locked;
+    if (!lock.held())
+        return failure(codes::interrupted, "An update of Portal was cut off. Open the installer to finish it.", true, "no lock");
+    return recover(s);
+}
+
 namespace {
 
 bool isDir(const fs::path& path)
@@ -211,6 +235,8 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
     };
     if (!downloadable(to, s.options.downloadsUrl))
         return untrusted();
+    if (auto guarded = guardFolder(s); !guarded)
+        return std::unexpected(guarded.error());
 
     // Only an install that is there can hold the lock, or an apply that was cut off
     const bool exists = isDir(s.installDir);
@@ -222,6 +248,9 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             // a repair puts every file right, so an undo that cannot finish does not stop it
             if (auto recovered = recover(s, repair); !recovered)
                 return std::unexpected(recovered.error());
+        } else if (GetFileAttributesW(win::longPath(s.journalPath()).c_str()) != INVALID_FILE_ATTRIBUTES) {
+            // a folder this engine cannot write, with an apply cut off in it: a plan of it now would be of half of each
+            return failure(codes::interrupted, "An update of Portal was cut off. Open the installer to finish it.", true, "no lock");
         }
     }
 
@@ -248,10 +277,14 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             return failure(codes::manifestBad, "This version's file list is for another version.", false, m->version);
         if ((to.archiveSize && to.archiveSize != m->archiveSize) || (!to.archiveSha256.empty() && to.archiveSha256 != m->archiveSha256))
             return failure(codes::archiveChanged, "This version's download is not the one its file list describes.", false);
-        if (data.archiveUrl.empty())
+        if (!s.options.downloadsUrl.empty()) {
+            // beside the manifest, under the release's own tag: never an address a list gave
+            if (!plainFileName(m->archiveName))
+                return failure(codes::manifestBad, "This version's file list could not be read.", false, "archive name");
+            data.archiveUrl = releaseFileUrl(s.options.downloadsUrl, to.version, m->archiveName);
+        } else if (data.archiveUrl.empty()) {
             data.archiveUrl = to.manifestUrl.substr(0, to.manifestUrl.rfind('/') + 1) + m->archiveName;
-        if (!s.options.downloadsUrl.empty() && !data.archiveUrl.starts_with(s.options.downloadsUrl))
-            return untrusted();
+        }
         data.target = std::move(*m);
     } else {
         auto m = legacyManifest(s, to, stop);
@@ -565,6 +598,10 @@ std::expected<void, Error> Engine::stage(const Plan& plan, const std::filesystem
 {
     if (auto checked = checkStaging(*m_state, staging); !checked)
         return checked;
+    if (auto guarded = guardFolder(*m_state); !guarded)
+        return guarded;
+    if (auto settled = settle(*m_state); !settled)
+        return settled;
     Reporter report(std::move(progress));
     return stagePlan(*m_state, plan, staging, report, stop);
 }
@@ -625,6 +662,10 @@ std::expected<void, Error> Engine::discard(const std::filesystem::path& staging)
 {
     if (auto checked = checkStaging(*m_state, staging); !checked)
         return checked;
+    if (auto guarded = guardFolder(*m_state); !guarded)
+        return guarded;
+    if (auto settled = settle(*m_state); !settled)
+        return settled;
     unlinkFolder(m_state->workDir());
     unlinkFolder(staging);
     {

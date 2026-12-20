@@ -78,9 +78,23 @@ void pruneEmptyDirs(fs::path dir, const fs::path& stop);
 bool deleteTree(const fs::path& dir);
 
 /// The first folder that is a link or a junction on the way from `root` (not included) to `path` (not included),
-/// or empty when there is none. Nothing is written, moved or deleted through one: an installer running as
-/// administrator would otherwise reach wherever a link that someone else left in the folder points.
+/// or empty when there is none; `path` itself when it is not inside `root`. Nothing is written, moved or deleted
+/// through one: an installer running as administrator would otherwise reach wherever a link someone else left in
+/// the folder points. This looks at the folders as they are now; that no one swaps one in later is what
+/// othersCanChange() is for.
 fs::path linkOnWay(const fs::path& root, const fs::path& path);
+
+/// Whether this process runs as administrator (elevated).
+bool elevated();
+
+/// When this process is elevated: the first folder, of `dir` (or the nearest of its parents that is there) and the
+/// folders above it, that a standard user could change: add to or delete from `dir`, or swap a folder on the way
+/// for another or for a link. Empty when there is none, and always when this process is not elevated, as then the
+/// engine can do nothing its user could not.
+fs::path othersCanChange(const fs::path& dir);
+
+/// The suffix of the engine's temporary files: "~0" can never be in a manifest's path (it reads as a short name).
+inline constexpr std::wstring_view kTempSuffix = L"~0.tmp";
 
 /// Whether reading many files of `dir` at once slows a drive down (a spinning disk): then hashing uses one thread.
 bool seeksHurt(const fs::path& dir);
@@ -104,6 +118,7 @@ uint64_t freeBytes(const fs::path& anywhereOnTheDrive);
 std::vector<DWORD> processesIn(const fs::path& dir);
 
 /// Holds an exclusive lock file until destroyed. Another holder makes acquire() fail with ERROR_SHARING_VIOLATION.
+/// The file is opened as itself, never through a link at its name.
 class LockFile {
    public:
     DWORD acquire(const fs::path& path);

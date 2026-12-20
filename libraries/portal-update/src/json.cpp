@@ -102,11 +102,13 @@ std::optional<bool> Value::flag(std::string_view key) const noexcept
 namespace {
 
 constexpr int kMaxDepth = 64;
+constexpr size_t kMaxValues = size_t(1) << 19;
 
 struct Parser {
     std::string_view text;
     size_t at = 0;
     std::string why;
+    size_t values = 0;  ///< so far: a list of a million empty arrays is refused, not given a gigabyte
 
     bool failAt(const char* what)
     {
@@ -306,6 +308,8 @@ struct Parser {
     {
         if (depth > kMaxDepth)
             return failAt("nested too deep");
+        if (++values > kMaxValues)
+            return failAt("too many values");
         space();
         if (at >= text.size())
             return failAt("unexpected end");

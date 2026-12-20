@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "win.h"
 
+#include <authz.h>
 #include <tlhelp32.h>
 #include <winioctl.h>
 
 #include <algorithm>
 #include <cstdio>
+#include <iterator>
 
 namespace portal::update::win {
 
@@ -179,8 +181,8 @@ bool deleteTree(const fs::path& dir)
 fs::path linkOnWay(const fs::path& root, const fs::path& path)
 {
     const fs::path relative = path.lexically_normal().lexically_relative(root.lexically_normal());
-    if (relative.empty() || *relative.begin() == L"..")
-        return {};
+    if (relative.empty() || *relative.begin() == L".." || relative.is_absolute())
+        return path;  // not inside: nothing there is the engine's to touch
     std::vector<fs::path> parts(relative.begin(), relative.end());
     parts.pop_back();  // the file itself: only the folders on the way are looked at
     fs::path at = root;
@@ -224,6 +226,138 @@ bool seeksHurt(const fs::path& dir)
     return penalty.IncursSeekPenalty != FALSE;
 }
 
+bool elevated()
+{
+    HANDLE raw = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw))
+        return false;
+    const Handle token(raw);
+    TOKEN_ELEVATION elevation{};
+    DWORD length = 0;
+    return GetTokenInformation(raw, TokenElevation, &elevation, sizeof elevation, &length) && elevation.TokenIsElevated;
+}
+
+namespace {
+
+/// Access checks as a standard user gets them: this user without its administrators group (a program it runs
+/// without elevation), or any signed-in user when this is a service account.
+class StandardUser {
+   public:
+    StandardUser()
+    {
+        if (!AuthzInitializeResourceManager(AUTHZ_RM_FLAG_NO_AUDIT, nullptr, nullptr, nullptr, nullptr, &m_manager))
+            return;
+        BYTE users[SECURITY_MAX_SID_SIZE];
+        DWORD size = sizeof users;
+        if (!CreateWellKnownSid(WinBuiltinUsersSid, nullptr, users, &size))
+            return;
+        PSID principal = users;
+        std::vector<BYTE> user;
+        HANDLE raw = nullptr;
+        if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw)) {
+            const Handle token(raw);
+            DWORD length = 0;
+            GetTokenInformation(raw, TokenUser, nullptr, 0, &length);
+            user.resize(length);
+            if (length && GetTokenInformation(raw, TokenUser, user.data(), length, &length)) {
+                PSID sid = reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid;
+                if (!IsWellKnownSid(sid, WinLocalSystemSid) && !IsWellKnownSid(sid, WinLocalServiceSid) &&
+                    !IsWellKnownSid(sid, WinNetworkServiceSid))
+                    principal = sid;
+            }
+        }
+        AUTHZ_CLIENT_CONTEXT_HANDLE bare = nullptr;
+        if (!AuthzInitializeContextFromSid(AUTHZ_SKIP_TOKEN_GROUPS, principal, m_manager, nullptr, LUID{}, nullptr, &bare))
+            return;
+        // the groups every signed-in user is in, and nothing more
+        constexpr WELL_KNOWN_SID_TYPE kinds[] = { WinWorldSid, WinBuiltinUsersSid, WinAuthenticatedUserSid, WinInteractiveSid };
+        BYTE sids[std::size(kinds)][SECURITY_MAX_SID_SIZE];
+        SID_AND_ATTRIBUTES groups[std::size(kinds)];
+        DWORD count = 0;
+        for (const auto kind : kinds) {
+            DWORD length = SECURITY_MAX_SID_SIZE;
+            if (CreateWellKnownSid(kind, nullptr, sids[count], &length)) {
+                groups[count] = { sids[count], SE_GROUP_ENABLED };
+                ++count;
+            }
+        }
+        if (!AuthzAddSidsToContext(bare, groups, count, nullptr, 0, &m_context))
+            m_context = nullptr;
+        AuthzFreeContext(bare);
+    }
+    ~StandardUser()
+    {
+        if (m_context)
+            AuthzFreeContext(m_context);
+        if (m_manager)
+            AuthzFreeResourceManager(m_manager);
+    }
+    StandardUser(const StandardUser&) = delete;
+    StandardUser& operator=(const StandardUser&) = delete;
+
+    bool ready() const noexcept { return m_context != nullptr; }
+
+    /// The rights it has on a file or folder, the thing itself and not where a link at it points; every right
+    /// when they cannot be read, so that what cannot be checked counts as changeable.
+    ACCESS_MASK rights(const fs::path& path) const
+    {
+        constexpr ACCESS_MASK all = 0x1F01FF;  // FILE_ALL_ACCESS
+        const Handle h(CreateFileW(longPath(path).c_str(), READ_CONTROL, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                                   OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+        if (!h)
+            return all;
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        if (GetSecurityInfo(h.get(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
+                            nullptr, nullptr, nullptr, nullptr, &descriptor) != ERROR_SUCCESS)
+            return all;
+        AUTHZ_ACCESS_REQUEST request{};
+        request.DesiredAccess = MAXIMUM_ALLOWED;
+        ACCESS_MASK granted = 0;
+        DWORD error = 0;
+        AUTHZ_ACCESS_REPLY reply{};
+        reply.ResultListLength = 1;
+        reply.GrantedAccessMask = &granted;
+        reply.Error = &error;
+        const BOOL checked = AuthzAccessCheck(0, m_context, &request, nullptr, descriptor, nullptr, 0, &reply, nullptr);
+        LocalFree(descriptor);
+        return checked ? granted : all;
+    }
+
+   private:
+    AUTHZ_RESOURCE_MANAGER_HANDLE m_manager = nullptr;
+    AUTHZ_CLIENT_CONTEXT_HANDLE m_context = nullptr;
+};
+
+}  // namespace
+
+fs::path othersCanChange(const fs::path& dir)
+{
+    if (!elevated())
+        return {};
+    const StandardUser user;
+    if (!user.ready())
+        return dir;
+    constexpr ACCESS_MASK takeOver = DELETE | WRITE_DAC | WRITE_OWNER;
+    constexpr ACCESS_MASK fill = FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY | FILE_DELETE_CHILD | takeOver;
+    // the folder itself, or where it will be made
+    fs::path at = dir.lexically_normal();
+    while (GetFileAttributesW(longPath(at).c_str()) == INVALID_FILE_ATTRIBUTES && at.has_relative_path())
+        at = at.parent_path();
+    if (user.rights(at) & fill)
+        return at;
+    if (const fs::path work = dir / L".portal-update"; GetFileAttributesW(longPath(work).c_str()) != INVALID_FILE_ATTRIBUTES) {
+        if (user.rights(work) & fill)
+            return work;
+    }
+    // and no folder above it can be renamed away, deleted or taken over and put back as something else
+    for (fs::path child = at; child.has_relative_path(); child = child.parent_path()) {
+        const fs::path parent = child.parent_path();
+        if ((user.rights(child) & takeOver) || (user.rights(parent) & FILE_DELETE_CHILD))
+            return child;
+    }
+    return {};
+}
+
 DWORD flushFile(const fs::path& path)
 {
     Handle file(CreateFileW(longPath(path).c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
@@ -238,10 +372,11 @@ DWORD writeFileAtomic(const fs::path& path, std::string_view contents)
     if (const DWORD error = makeDirs(path.parent_path()))
         return error;
     fs::path temporary = path;
-    temporary += L".new";
+    temporary += kTempSuffix;
     const std::wstring tmp = longPath(temporary);
     {
-        Handle file(CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
+        DeleteFileW(tmp.c_str());  // one left by a crash, or a link someone put there: gone, not written through
+        Handle file(CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr));
         if (!file)
             return GetLastError();
         size_t at = 0;
@@ -394,11 +529,23 @@ std::vector<DWORD> processesIn(const fs::path& dir)
 
 DWORD LockFile::acquire(const fs::path& path)
 {
-    if (const DWORD error = makeDirs(path.parent_path()))
-        return error;
-    m_h = Handle(CreateFileW(longPath(path).c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
-                             FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE, nullptr));
-    return m_h ? 0 : GetLastError();
+    DWORD error = 0;
+    for (int attempt = 0; attempt < 5; ++attempt) {
+        // another engine may be removing the empty folder between the two steps: then once more
+        if (attempt)
+            Sleep(10);
+        error = makeDirs(path.parent_path());
+        if (error)
+            continue;
+        m_h = Handle(CreateFileW(longPath(path).c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
+                                 FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+        if (m_h)
+            return 0;
+        error = GetLastError();
+        if (error != ERROR_PATH_NOT_FOUND && error != ERROR_ACCESS_DENIED)
+            break;
+    }
+    return error;
 }
 
 void backgroundThread(bool on) noexcept

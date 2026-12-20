@@ -24,7 +24,9 @@ enum class Kind { Put, Remove, State };
 struct Op {
     std::string path;
     Kind kind = Kind::Put;
-    bool old = false;  ///< there was a file at this path before
+    bool old = false;   ///< there was a file at this path before
+    uint64_t size = 0;  ///< the new file's, for Put and State: how undo tells it from any other
+    std::string sha;    ///< lowercase hex
 };
 
 struct Journal {
@@ -54,13 +56,33 @@ bool isDirectory(const fs::path& path)
 /// A file move that goes through no link or junction inside the install, on either side: an installer running as
 /// administrator would otherwise reach wherever a link someone else left in the folder points. Makes the folders
 /// `to` needs first. Returns 0 or the Windows error; ERROR_STOPPED_ON_SYMLINK for a link.
-DWORD safeMove(const EngineState& s, const fs::path& from, const fs::path& to, std::chrono::milliseconds patience)
+DWORD safeMove(const EngineState& s, const fs::path& from, const fs::path& to, std::chrono::milliseconds patience, bool replace = false)
 {
     if (!win::linkOnWay(s.installDir, from).empty() || !win::linkOnWay(s.installDir, to).empty())
         return ERROR_STOPPED_ON_SYMLINK;
     if (const DWORD e = win::makeDirs(to.parent_path()))
         return e;
-    return win::moveFile(from, to, false, patience);
+    return win::moveFile(from, to, replace, patience);
+}
+
+/// Whether the file at `path` is the new one an op put there, by its size and sha256.
+bool isNew(const fs::path& path, const Op& op)
+{
+    Digest want{};
+    if (!fromHex(op.sha, want))
+        return false;
+    const FileHash h = hashFile(path, false);
+    return h.ok && h.size == op.size && h.sha == want;
+}
+
+bool isProgram(std::string_view path)
+{
+    if (path.size() < 4)
+        return false;
+    std::string end(path.substr(path.size() - 4));
+    for (char& c : end)
+        c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+    return end == ".exe";
 }
 
 /// The test hooks' "the power went": ends the process when the test asks for that, else returns as if it had.
@@ -97,6 +119,10 @@ std::string journalText(const Journal& j)
         o.set("path", Value::of(op.path));
         o.set("kind", Value::of(op.kind == Kind::Put ? "put" : op.kind == Kind::Remove ? "remove" : "state"));
         o.set("old", Value::of(op.old));
+        if (op.kind != Kind::Remove) {
+            o.set("size", Value::of(op.size));
+            o.set("sha256", Value::of(op.sha));
+        }
     }
     Value& dirs = doc.set("dirs", Value::newArray());
     for (const auto& d : j.dirs)
@@ -127,6 +153,15 @@ std::optional<Journal> parseJournal(std::string_view text)
         if (kind != "put" && kind != "remove" && kind != "state")
             return std::nullopt;
         op.old = o.flag("old").value_or(false);
+        if (op.kind != Kind::Remove) {
+            // what the new file is: without it undo could not tell the new file from the old one
+            Digest d{};
+            const auto size = o.u64("size");
+            op.sha = std::string(o.str("sha256").value_or(""));
+            if (!size || !fromHex(op.sha, d))
+                return std::nullopt;
+            op.size = *size;
+        }
         // the state op is the one path a manifest may not name; everything else passes the manifest rules
         if (op.kind == Kind::State ? op.path != kStateFile : !unsafeReason(op.path).empty())
             return std::nullopt;
@@ -159,15 +194,22 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
     const auto livePath = [&](const Op& op) {
         return op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
     };
-    // 1. every new file that went in (it is no longer in staging) back out
+    const auto asidePath = [&](const Op& op) { return op.kind == Kind::State ? backup / std::string(kStateFile) : under(backup, op.path); };
+    // 1. every new file that went in back out. A new file is told by its size and sha256 from the journal, never by
+    //    what the staging folder holds: that may have been discarded, or downloaded into again, since.
+    const bool keepStaged = present(staging / "stage.json");
     for (auto it = j.ops.rbegin(); it != j.ops.rend(); ++it) {
         if (it->kind == Kind::Remove)
             continue;
-        const fs::path live = livePath(*it), fresh = freshPath(staging, *it);
-        if (!present(fresh) && isFile(live)) {
-            if (safeMove(s, live, fresh, kUndoPatience))
-                note(it->path);
-        }
+        const fs::path live = livePath(*it);
+        if (!isFile(live) || (it->old && !present(asidePath(*it))))
+            continue;  // nothing there, or the old file never went aside: it is the one there
+        if (!isNew(live, *it))
+            continue;
+        // back into the staging folder, ready for the next try; or gone, when that staging was discarded
+        const DWORD e = keepStaged ? safeMove(s, live, freshPath(staging, *it), kUndoPatience, true) : win::deleteFile(live);
+        if (e)
+            note(it->path);
     }
     // 2. the folders the apply made, deepest first, so a file can take a folder's name back
     for (auto it = j.dirs.rbegin(); it != j.dirs.rend(); ++it)
@@ -176,12 +218,11 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
     for (auto it = j.ops.rbegin(); it != j.ops.rend(); ++it) {
         if (!it->old)
             continue;
-        const fs::path live = livePath(*it);
-        const fs::path aside = it->kind == Kind::State ? backup / std::string(kStateFile) : under(backup, it->path);
-        if (present(aside) && !present(live)) {
-            if (safeMove(s, aside, live, kUndoPatience))
-                note(it->path);
-        }
+        const fs::path live = livePath(*it), aside = asidePath(*it);
+        if (!present(aside))
+            continue;
+        if (present(live) || safeMove(s, aside, live, kUndoPatience))
+            note(it->path);  // something else is where it goes: the old file stays aside, for a repair to sort out
     }
     if (failed) {
         // the journal and the backups stay, so the next engine tries again
@@ -281,6 +322,8 @@ std::expected<void, Error> waitForExit(EngineState& s, Reporter& report, std::st
 std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, Reporter& report, std::stop_token stop)
 {
     report(Phase::Verifying, 0, 0, 0, {}, true);
+    if (auto guarded = guardFolder(s); !guarded)
+        return guarded;
     if (auto checked = checkStaging(s, staging); !checked)
         return checked;
     if (!isDirectory(staging) || !win::linkOnWay(s.installDir, staging / "stage.json").empty())
@@ -309,6 +352,17 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
         return diskFailure(ERROR_ACCESS_DENIED, {}, "change");
     if (auto recovered = recover(s); !recovered)
         return recovered;
+    if (!present(staging / "stage.json")) {
+        // an apply of this very staging committed and was cut off before its clean-up, which recovery just did
+        const auto now = readInstallState(s.installDir);
+        stagingLock.release();
+        RemoveDirectoryW(win::longPath(staging).c_str());
+        if (now && now->manifest.version == target.version) {
+            report(Phase::Done, 1, 1, 0, {}, true);
+            return {};
+        }
+        return failure(codes::stagingBad, "The update has not finished downloading.", true, "gone after recovery");
+    }
 
     // nothing goes in or comes out through a link inside the install
     {
@@ -382,8 +436,36 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     }
     report(Phase::Verifying, totalBytes, totalBytes, 0, {}, true);
 
-    if (auto waited = waitForExit(s, report, stop); !waited)
-        return waited;
+    // Nothing of Portal may start while its files are swapped: each of its programs, old and new, is held open
+    // without read sharing, which Windows needs to run one. One that starts in between is waited for again.
+    std::vector<win::Handle> held;
+    for (int attempt = 0;; ++attempt) {
+        if (auto waited = waitForExit(s, report, stop); !waited)
+            return waited;
+        const auto hold = [&](const fs::path& path) {
+            win::Handle h(CreateFileW(win::longPath(path).c_str(), GENERIC_READ, FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                      FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+            if (h)
+                held.push_back(std::move(h));  // one another program holds is left as it is: best effort
+        };
+        for (const auto& f : target.files) {
+            if (isProgram(f.path))
+                hold(under(s.installDir, f.path));
+        }
+        for (const uint32_t i : plan.fetch) {
+            if (isProgram(target.files[i].path))
+                hold(stagedFile(staging, target.files[i].path));
+        }
+        for (const auto& path : plan.remove) {
+            if (isProgram(path))
+                hold(under(s.installDir, path));
+        }
+        if (win::processesIn(s.installDir).empty())
+            break;
+        held.clear();
+        if (attempt == 2)
+            return failure(codes::running, "Portal is still open. Close it, then try again.", true, "started again");
+    }
     if (stop.stop_requested())
         return failure(codes::cancelled, "Stopped. Nothing was changed.");
 
@@ -397,7 +479,8 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     next.index = plan.keep;
     for (size_t k = 0; k < plan.fetch.size(); ++k)
         next.index.push_back({ target.files[plan.fetch[k]].path, hashes[k].size, hashes[k].mtime });
-    if (const DWORD e = win::writeFileAtomic(staging / std::string(kStateFile), installStateJson(next)))
+    const std::string nextText = installStateJson(next);
+    if (const DWORD e = win::writeFileAtomic(staging / std::string(kStateFile), nextText))
         return diskFailure(e, kStateFile, "write");
 
     // the moves, written down before the first one
@@ -407,7 +490,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     std::set<std::string> dirs;
     for (const uint32_t i : plan.fetch) {
         const auto& path = target.files[i].path;
-        journal.ops.push_back({ path, Kind::Put, isFile(under(s.installDir, path)) });
+        journal.ops.push_back({ path, Kind::Put, isFile(under(s.installDir, path)), target.files[i].size, toHex(target.files[i].sha) });
         for (size_t slash = path.find('/'); slash != std::string::npos; slash = path.find('/', slash + 1)) {
             const std::string dir = path.substr(0, slash);
             if (!dirs.contains(dir) && !isDirectory(under(s.installDir, dir)))
@@ -416,9 +499,10 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     }
     for (const auto& path : plan.remove) {
         if (isFile(under(s.installDir, path)))
-            journal.ops.push_back({ path, Kind::Remove, true });
+            journal.ops.push_back({ path, Kind::Remove, true, 0, {} });
     }
-    journal.ops.push_back({ std::string(kStateFile), Kind::State, isFile(s.installDir / std::string(kStateFile)) });
+    journal.ops.push_back({ std::string(kStateFile), Kind::State, isFile(s.installDir / std::string(kStateFile)), nextText.size(),
+                            toHex(sha256(nextText.data(), nextText.size())) });
     journal.dirs.assign(dirs.begin(), dirs.end());
     std::sort(journal.dirs.begin(), journal.dirs.end(), [](const std::string& a, const std::string& b) {
         return std::count(a.begin(), a.end(), '/') < std::count(b.begin(), b.end(), '/');
@@ -481,6 +565,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
         }
     }
     if (broke) {
+        held.clear();  // undo reads the new programs to know them
         const auto undone = undo(s, journal);
         if (!undone)
             return undone;
@@ -507,12 +592,14 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     journal.committed = true;
     if (const DWORD e = win::writeFileAtomic(s.journalPath(), journalText(journal))) {
         journal.committed = false;
+        held.clear();
         if (auto undone = undo(s, journal); !undone)
             return undone;
         return diskFailure(e, "apply.json", "write");
     }
     if (testHooks().crashAfterCommit.load())
         return stoppedDead();
+    held.clear();
     stagingLock.release();
     cleanUp(s, journal);
     report(Phase::Done, moves, moves, 0, {}, true);
@@ -523,17 +610,34 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
 {
     if (!present(s.installDir))
         return failure(codes::installMissing, "Portal is not installed in that folder.", false);
+    if (auto guarded = guardFolder(s); !guarded)
+        return guarded;
     win::LockFile lock;
     if (auto locked = lockInstall(s, lock); !locked)
         return locked;
     if (!lock.held())
         return diskFailure(ERROR_ACCESS_DENIED, {}, "change");
-    if (auto recovered = recover(s); !recovered)
+    // everything goes, so an undo that cannot finish does not stop it: what it left aside goes with the rest
+    if (auto recovered = recover(s, true); !recovered && recovered.error().code != codes::rollbackFailed)
         return recovered;
     if (auto waited = waitForExit(s, report, stop); !waited)
         return waited;
 
     std::vector<std::string> files;
+    {
+        // an apply whose undo could not finish: the files it put in go too
+        fs::path failedJournal = s.journalPath();
+        failedJournal += L".failed";
+        std::string text;
+        if (win::readFile(failedJournal, text, uint64_t(64) << 20)) {
+            if (const auto journal = parseJournal(text)) {
+                for (const auto& op : journal->ops) {
+                    if (op.kind == Kind::Put)
+                        files.push_back(op.path);
+                }
+            }
+        }
+    }
     const auto state = readInstallState(s.installDir);
     if (state) {
         for (const auto& f : state->manifest.files)
@@ -542,9 +646,12 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
         std::string list;
         if (!win::readFile(s.installDir / std::string(kLegacyList), list, uint64_t(16) << 20))
             return failure(codes::installMissing, "Portal's list of its own files is missing, so nothing was removed.", false);
-        files = parseLegacyList(list);
+        for (auto& path : parseLegacyList(list))
+            files.push_back(std::move(path));
         files.emplace_back(kLegacyList);
     }
+    std::sort(files.begin(), files.end());
+    files.erase(std::unique(files.begin(), files.end()), files.end());
     size_t done = 0, locked = 0, failed = 0;
     std::string first;
     std::set<fs::path> linked;

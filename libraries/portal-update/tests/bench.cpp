@@ -9,6 +9,8 @@
 #include "fixtures.h"
 #include "server.h"
 
+#include "engine.h"
+
 #include <portal/update.h>
 
 #include <windows.h>
@@ -87,6 +89,8 @@ int main(int argc, char** argv)
         std::printf("usage: portal_update_bench <dir> [--summary <file>]\n");
         return 2;
     }
+    // its folders are where CI puts them, which an elevated run would refuse
+    portal::update::detail::testHooks().anyFolder = true;
     const fs::path dir = argv[1];
     std::string summary;
     for (int i = 2; i + 1 < argc; ++i) {
