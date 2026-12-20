@@ -174,6 +174,8 @@
       running: state.running,
     });
     if (sc.mode === "install") setTimeout(() => toPage(Object.assign({ type: "folder" }, state.folder)), 120);
+    // &at=not-opened: started by PortalUpdate.exe with --not-opened, so "opened" follows hello at once
+    if (P.at === "not-opened" && sc.opened) toPage(Object.assign({ type: "opened" }, sc.opened));
   }
 
   function planFor(to, repair) {
@@ -224,7 +226,7 @@
         toast(m.safeMode ? "launch --safe-mode" : "launch");
         // the program watches Portal start; the stand-in answers sooner than the real minute
         if (P.at === "launch-hold") return;
-        return setTimeout(() => toPage(sc.opened ? Object.assign({ type: "opened" }, sc.opened) : { type: "opened", state: "open", doing: "", code: "" }), sc.opened && !m.safeMode ? 2600 : 1400);
+        return setTimeout(() => toPage(sc.opened && !m.safeMode ? Object.assign({ type: "opened" }, sc.opened) : { type: "opened", state: "open", doing: "", code: "" }), sc.opened && !m.safeMode ? 2600 : 1400);
       case "close": {
         // the real window goes; the stand-in dims it so the moment is visible
         const w = document.querySelector(".win");

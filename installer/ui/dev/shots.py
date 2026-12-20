@@ -57,6 +57,7 @@ CONTENT = [
     ("L6-installing-long", "s=install&at=work&freeze=42&data=long", 9000),
     ("S1-update-short", "s=update&data=short", 3500),
     ("S2-versions-short", "s=install&at=versions&data=short", 4000),
+    ("D4-not-opened-flag", "s=open-crashed&at=not-opened", 4000),
     ("D1-didnt-open-german", "s=open-stuck&at=launch&lang=de", 7000),
     ("D2-failed-german", "s=install-fail&at=work&lang=de", 20000),
     ("D3-options-german", "s=install&at=options&lang=de", 3500),

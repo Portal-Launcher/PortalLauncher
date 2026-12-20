@@ -78,7 +78,7 @@ the contract yet:
 | `launch {safeMode: true}` from **Open in safe mode**: start `PortalLauncher.exe --safe-mode` | The main way on from **Portal didn't open**. |
 | `opened {state: "open"}` as soon as Portal's window is up, as well as the problem states | The page closes the window then (it posts `close`), so Done hands over to Portal instead of waiting. |
 | `progress.filesDone` and `progress.filesTotal`: files fetched so far and to fetch while downloading, files gone and to remove while removing | The plan line counts them (*212 of 415 files downloaded*); removing says how many are left. Without them the page shows the plan's totals. |
-| `--not-opened <state> [--code <code>] [--doing "<text>"]` on the command line, from `PortalUpdate.exe` | Start on **Portal didn't open**: send `hello`, then `opened {state, code, doing}` from those arguments. |
+| `--not-opened <state> [--code <code>] [--doing "<text>"]` on the command line, from `PortalUpdate.exe` | Start on **Portal didn't open**: send `hello` with the usual mode, then `opened {state, code, doing}` from those arguments. The page takes an `opened` problem that comes before any launch of its own and goes straight there (not during work). |
 
 ### Opening things
 
