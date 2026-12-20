@@ -19,7 +19,8 @@ struct InstanceUse {
 // Whole days since the instance was last started, or since it was added when it never was.
 int idleDays(const InstanceUse& use, qint64 nowMs);
 
-// An instance is stale when nothing has started it for `months` months.
+// An instance is stale when nothing has started it for `months` months. One with neither time
+// known is never stale.
 bool isStale(const InstanceUse& use, qint64 nowMs, int months);
 
 // Biggest first; equal sizes keep their order so the list does not shuffle while sizes arrive.
