@@ -157,12 +157,16 @@ std::expected<bool, Error> Stager::openStaging()
 {
     unlinkFolder(m_s.workDir());
     unlinkFolder(m_staging);
+    const auto denied = [] {
+        return failure(codes::denied, "Portal cannot change the files in its folder. Run the installer to put that right.", false,
+                       "staging folder");
+    };
     if (const DWORD e = win::makeDirs(m_staging))
-        return diskFailure(e, {}, "make the folder for");
+        return e == ERROR_ACCESS_DENIED ? denied() : diskFailure(e, {}, "make the folder for");
     if (const DWORD e = m_lock.acquire(m_staging / "lock"); e == ERROR_SHARING_VIOLATION)
         return failure(codes::busy, "This update is already downloading.", true);
     else if (e)
-        return diskFailure(e, {}, "write");
+        return e == ERROR_ACCESS_DENIED ? denied() : diskFailure(e, {}, "write");
     m_planText = json::write(planJson(m_plan));
     // What was fetched before is kept when it is the same zip, whatever the plan around it: the pieces are bytes
     // of the zip, and a checked file is the file.

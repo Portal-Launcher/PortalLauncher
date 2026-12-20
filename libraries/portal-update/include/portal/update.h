@@ -63,6 +63,7 @@ inline constexpr std::string_view installMissing = "install.missing";           
 inline constexpr std::string_view stagingBad = "staging.bad";                    // not a complete staging for this install
 inline constexpr std::string_view busy = "engine.busy";                          // another engine is changing this install
 inline constexpr std::string_view interrupted = "apply.interrupted";  // an apply was cut off; only one that can write here finishes it
+inline constexpr std::string_view denied = "install.denied";          // this user cannot change the folder: the installer can
 inline constexpr std::string_view unsafeFolder = "install.unsafe";    // elevated, and standard users can change the folder
 inline constexpr std::string_view running = "launcher.running";       // Portal is open and did not close in time
 inline constexpr std::string_view locked = "file.locked";             // another program holds a file open
@@ -142,7 +143,8 @@ struct Progress {
 };
 
 /// Called at most 20 times a second, and always at a change of phase. Always from the thread that called the
-/// engine, one call at a time, so it can touch the caller's own objects. It must return quickly.
+/// engine, one call at a time, so it can touch the caller's own objects. It must return quickly, and should not
+/// throw: one that does is not called again, and the work goes on (an exception never leaves an apply half done).
 using ProgressFn = std::function<void(const Progress&)>;
 
 /// What portal-install.json says is installed.

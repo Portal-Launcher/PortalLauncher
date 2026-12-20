@@ -124,8 +124,28 @@ int compareVersions(std::string_view a, std::string_view b)
     }
     if (tagA.empty() != tagB.empty())
         return tagA.empty() ? 1 : -1;
-    const int c = tagA.compare(tagB);
-    return c < 0 ? -1 : c > 0 ? 1 : 0;
+    // pre-releases as semver orders them: part by part, numbers by value and before words ("beta.10" after "beta.9")
+    tagA.remove_prefix(std::min<size_t>(1, tagA.size()));
+    tagB.remove_prefix(std::min<size_t>(1, tagB.size()));
+    while (!tagA.empty() || !tagB.empty()) {
+        if (tagA.empty() || tagB.empty())
+            return tagA.empty() ? -1 : 1;  // fewer parts, all equal: the older
+        const auto part = [](std::string_view& tag) {
+            const size_t dot = tag.find('.');
+            const std::string_view p = tag.substr(0, dot);
+            tag = dot == std::string_view::npos ? std::string_view() : tag.substr(dot + 1);
+            return p;
+        };
+        const std::string_view pa = part(tagA), pb = part(tagB);
+        uint64_t na = 0, nb = 0;
+        const bool numA = !pa.empty() && std::from_chars(pa.data(), pa.data() + pa.size(), na).ptr == pa.data() + pa.size();
+        const bool numB = !pb.empty() && std::from_chars(pb.data(), pb.data() + pb.size(), nb).ptr == pb.data() + pb.size();
+        if (numA != numB)
+            return numA ? -1 : 1;
+        if (numA ? na != nb : pa != pb)
+            return (numA ? na < nb : pa < pb) ? -1 : 1;
+    }
+    return 0;
 }
 
 std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool prereleases, std::string_view downloads)

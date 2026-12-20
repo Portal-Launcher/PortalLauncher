@@ -546,6 +546,11 @@ bool sameFolder(const fs::path& a, const fs::path& b)
     return CompareStringOrdinal(x.c_str(), static_cast<int>(x.size()), y.c_str(), static_cast<int>(y.size()), TRUE) == CSTR_EQUAL;
 }
 
+fs::path ownStaging(const EngineState& s, const fs::path& staging)
+{
+    return s.workDir() / win::widen(stagingName(staging));
+}
+
 bool stagingNameOk(std::string_view name)
 {
     // a version, and none of the names the engine keeps for itself beside the staging folders
@@ -636,10 +641,11 @@ std::filesystem::path Engine::stagingFor(const Plan& plan) const
     return m_state->workDir() / (validVersion(plan.to) ? plan.to : std::string("next"));
 }
 
-std::expected<void, Error> Engine::stage(const Plan& plan, const std::filesystem::path& staging, ProgressFn progress, std::stop_token stop)
+std::expected<void, Error> Engine::stage(const Plan& plan, const std::filesystem::path& given, ProgressFn progress, std::stop_token stop)
 {
-    if (auto checked = checkStaging(*m_state, staging); !checked)
+    if (auto checked = checkStaging(*m_state, given); !checked)
         return checked;
+    const fs::path staging = ownStaging(*m_state, given);
     if (auto guarded = guardFolder(*m_state); !guarded)
         return guarded;
     if (auto settled = settle(*m_state); !settled)
@@ -648,10 +654,11 @@ std::expected<void, Error> Engine::stage(const Plan& plan, const std::filesystem
     return stagePlan(*m_state, plan, staging, report, stop);
 }
 
-std::expected<Staged, Error> Engine::staged(const std::filesystem::path& staging) const
+std::expected<Staged, Error> Engine::staged(const std::filesystem::path& given) const
 {
-    if (auto checked = checkStaging(*m_state, staging); !checked)
+    if (auto checked = checkStaging(*m_state, given); !checked)
         return std::unexpected(checked.error());
+    const fs::path staging = ownStaging(*m_state, given);
     Error why;
     const auto file = readStageFile(staging, &why);
     if (!file)
@@ -691,19 +698,22 @@ std::expected<Staged, Error> Engine::staged(const std::filesystem::path& staging
     return out;
 }
 
-std::expected<void, Error> Engine::apply(const std::filesystem::path& staging, ProgressFn progress, std::stop_token stop)
+std::expected<void, Error> Engine::apply(const std::filesystem::path& given, ProgressFn progress, std::stop_token stop)
 {
+    if (auto checked = checkStaging(*m_state, given); !checked)
+        return checked;
     Reporter report(std::move(progress));
-    auto result = applyStaged(*m_state, staging, report, stop);
+    auto result = applyStaged(*m_state, ownStaging(*m_state, given), report, stop);
     // the lock is gone now: an empty work folder goes too
     RemoveDirectoryW(win::longPath(m_state->workDir()).c_str());
     return result;
 }
 
-std::expected<void, Error> Engine::discard(const std::filesystem::path& staging)
+std::expected<void, Error> Engine::discard(const std::filesystem::path& given)
 {
-    if (auto checked = checkStaging(*m_state, staging); !checked)
+    if (auto checked = checkStaging(*m_state, given); !checked)
         return checked;
+    const fs::path staging = ownStaging(*m_state, given);
     if (auto guarded = guardFolder(*m_state); !guarded)
         return guarded;
     if (auto settled = settle(*m_state); !settled)

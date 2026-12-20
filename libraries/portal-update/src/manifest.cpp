@@ -296,6 +296,7 @@ std::expected<Manifest, Error> parseManifest(const json::Value& doc, bool ownFil
         m.archiveName.find('/') != std::string::npos || !readU64(*archive, "size", m.archiveSize) || m.archiveSize == 0 ||
         m.archiveSize > kMaxArchiveSize || !fromHex(m.archiveSha256, probe))
         return bad("archive");
+    m.archiveSha256 = toHex(probe);  // one spelling, whichever case it was written in
     const json::Value* files = doc.find("files");
     if (!files || !files->isArray() || files->array.empty() || files->array.size() > kMaxFiles)
         return bad("files");
