@@ -4,7 +4,21 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @"
 using System; using System.Runtime.InteropServices;
 public static class Nt { [DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h);
-  [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }
+  [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l);
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc f, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassNameW(IntPtr h, System.Text.StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetDlgItemTextW(IntPtr h, int id, System.Text.StringBuilder s, int n);
+  // The message boxes of one process, found without asking any window anything (a frozen window would hold that up).
+  public static System.Collections.Generic.List<IntPtr> Boxes(uint of) {
+    var found = new System.Collections.Generic.List<IntPtr>();
+    EnumWindows((h, l) => { uint pid; GetWindowThreadProcessId(h, out pid); var c = new System.Text.StringBuilder(64); GetClassNameW(h, c, 64);
+      if (pid == of && IsWindowVisible(h) && c.ToString() == "#32770") found.Add(h); return true; }, IntPtr.Zero);
+    return found;
+  }
+  public static string BoxText(IntPtr h) { var s = new System.Text.StringBuilder(1024); GetDlgItemTextW(h, 0xFFFF, s, 1024); return s.ToString(); } }
 "@
 $base = $env:BASELINE -eq '1'
 $results = [ordered]@{}
@@ -129,7 +143,16 @@ if ($hung) {
   Start-Sleep 12
   Write-Host "  second start $($second.Id): exited $($second.HasExited) $(if ($second.HasExited) { $second.ExitCode }); said: $(Get-Content "$env:TEMP\second-err.txt" -Raw -ErrorAction SilentlyContinue)"
   Write-Host "  windows now: $((Top-Windows | ForEach-Object { "$($_.Current.ProcessId) $($_.Current.ClassName):'$($_.Current.Name)'" }) -join ', ')"
-  $asked = Answer-Box 60 'not answering' 'Yes'
+  # Windows' own automation waits on every window, the frozen one too: the box is found and pressed with plain calls.
+  $asked = $false
+  for ($i = 0; $i -lt 60 -and -not $asked; $i++) {
+    foreach ($box in [Nt]::Boxes([uint32]$second.Id)) {
+      $said = [Nt]::BoxText($box)
+      Write-Host "  asked: $said"
+      if ($said -match 'not answering') { [Nt]::PostMessageW($box, 0x0111, [IntPtr]6, [IntPtr]::Zero) | Out-Null; Write-Host "  pressed Yes (6)"; $asked = $true }
+    }
+    if (-not $asked) { Start-Sleep 1 }
+  }
   Start-Sleep 3
   $results['a hung Portal is offered to be ended, and a new one opens'] = $asked -and -not (Get-Process -Id $hung.Id -ErrorAction SilentlyContinue) -and (Wait-Window 120)
 } else { $results['a hung Portal is offered to be ended, and a new one opens'] = $false }
