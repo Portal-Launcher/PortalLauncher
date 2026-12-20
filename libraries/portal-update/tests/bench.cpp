@@ -120,6 +120,7 @@ int main(int argc, char** argv)
     options.releasesUrl = server.url("/api/releases");
     options.mirrorUrl = {};
     options.latestUrl = {};
+    options.downloadsUrl = server.url("/download/");
     options.allowLoopbackHttp = true;
 
     const auto releaseOf = [&](Engine& e, std::string_view version) {

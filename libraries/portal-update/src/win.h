@@ -59,8 +59,9 @@ std::string describe(DWORD error);
 /// A sharing violation, a lock or access denied on a file another program holds.
 bool isLockError(DWORD error) noexcept;
 
-/// Moves a file, retrying for a moment while another program (a virus scanner, the search indexer) holds it.
-/// `replace` overwrites the target. Returns 0 or the last Windows error.
+/// Moves a file within one drive, retrying for a moment while another program (a virus scanner, the search indexer)
+/// holds it. Never copies: a move to another drive fails with ERROR_NOT_SAME_DEVICE. `replace` overwrites the
+/// target. Returns 0 or the last Windows error.
 DWORD moveFile(const fs::path& from, const fs::path& to, bool replace, std::chrono::milliseconds patience);
 
 /// Creates every missing folder up to `dir`. Returns 0 or the Windows error.
@@ -72,8 +73,17 @@ DWORD deleteFile(const fs::path& path);
 /// Removes `dir` and each parent up to (not including) `stop` while they are empty.
 void pruneEmptyDirs(fs::path dir, const fs::path& stop);
 
-/// Deletes a whole folder tree. Best effort: returns false if anything stayed.
+/// Deletes a whole folder tree. Best effort: returns false if anything stayed. A link or junction, `dir` itself
+/// included, is removed as a link: what it points to is never listed or deleted.
 bool deleteTree(const fs::path& dir);
+
+/// The first folder that is a link or a junction on the way from `root` (not included) to `path` (not included),
+/// or empty when there is none. Nothing is written, moved or deleted through one: an installer running as
+/// administrator would otherwise reach wherever a link that someone else left in the folder points.
+fs::path linkOnWay(const fs::path& root, const fs::path& path);
+
+/// Whether reading many files of `dir` at once slows a drive down (a spinning disk): then hashing uses one thread.
+bool seeksHurt(const fs::path& dir);
 
 /// Writes a small file so that it is either the old one or the new one after a crash: a temporary file beside it,
 /// flushed, then moved over it with write-through. Returns 0 or the Windows error.

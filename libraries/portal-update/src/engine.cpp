@@ -109,8 +109,19 @@ std::string exeVersion(const fs::path& installDir)
     return a == 0 && b == 0 && c == 0 ? std::string() : version;
 }
 
+void unlinkFolder(const fs::path& dir)
+{
+    const std::wstring full = win::longPath(dir);
+    const DWORD attributes = GetFileAttributesW(full.c_str());
+    if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+        if (!RemoveDirectoryW(full.c_str()))
+            DeleteFileW(full.c_str());
+    }
+}
+
 std::expected<void, Error> lockInstall(EngineState& s, win::LockFile& lock)
 {
+    unlinkFolder(s.workDir());  // the engine's own folder is never a link: nothing it writes may land elsewhere
     const DWORD error = lock.acquire(s.lockPath());
     if (error == ERROR_SHARING_VIOLATION)
         return failure(codes::busy, "Portal is already being updated. Wait for that to finish, then try again.", true);
@@ -134,11 +145,11 @@ std::unexpected<Error> statusFailure(int status)
 }
 
 /// Reads a release's file list from its zip's own directory: a release from before portal-files.json.
-std::expected<Manifest, Error> legacyManifest(EngineState& s, const Release& to)
+std::expected<Manifest, Error> legacyManifest(EngineState& s, const Release& to, std::stop_token stop)
 {
     if (to.archiveUrl.empty() || to.archiveSha256.empty() || to.archiveSize == 0)
         return failure(codes::releaseNotFound, "That version cannot be installed: its download is missing.", false, "no zip");
-    const auto probe = s.http->probe(to.archiveUrl, {});
+    const auto probe = s.http->probe(to.archiveUrl, stop);
     if (!probe)
         return std::unexpected(probe.error());
     if (probe->total != to.archiveSize)
@@ -152,12 +163,13 @@ std::expected<Manifest, Error> legacyManifest(EngineState& s, const Release& to)
     const auto grab = [&](uint64_t from, uint64_t until, std::string& into) -> std::expected<void, Error> {
         into.clear();
         into.reserve(static_cast<size_t>(until - from));
-        auto got = s.http->range(probe->url, from, until, size,
-                                 [&](const uint8_t* d, size_t n) {
-                                     into.append(reinterpret_cast<const char*>(d), n);
-                                     return true;
-                                 },
-                                 {});
+        auto got = s.http->range(
+            probe->url, from, until, size,
+            [&](const uint8_t* d, size_t n) {
+                into.append(reinterpret_cast<const char*>(d), n);
+                return true;
+            },
+            stop);
         if (!got)
             return std::unexpected(got.error());
         if (*got != Http::Outcome::Ok)
@@ -190,10 +202,15 @@ std::expected<Manifest, Error> legacyManifest(EngineState& s, const Release& to)
 
 }  // namespace
 
-std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repair, Reporter& report)
+std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repair, Reporter& report, std::stop_token stop)
 {
     if (!validVersion(to.version))
         return failure(codes::releaseNotFound, "That is not a version Portal can install.", false, "version");
+    const auto untrusted = [] {
+        return failure(codes::untrusted, "That version is not on Portal's own release page, so Portal will not install it.", false);
+    };
+    if (!downloadable(to, s.options.downloadsUrl))
+        return untrusted();
 
     // Only an install that is there can hold the lock, or an apply that was cut off
     const bool exists = isDir(s.installDir);
@@ -202,7 +219,8 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
         if (auto locked = lockInstall(s, lock); !locked)
             return std::unexpected(locked.error());
         if (lock.held()) {
-            if (auto recovered = recover(s); !recovered)
+            // a repair puts every file right, so an undo that cannot finish does not stop it
+            if (auto recovered = recover(s, repair); !recovered)
                 return std::unexpected(recovered.error());
         }
     }
@@ -216,7 +234,7 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
         if (!fromHex(to.manifestSha256, want))
             return failure(codes::manifestHash, "This version's file list cannot be checked, so Portal will not install it.", false,
                            "no sha256");
-        const auto reply = s.http->get(to.manifestUrl, size_t(64) << 20, {});
+        const auto reply = s.http->get(to.manifestUrl, size_t(64) << 20, stop);
         if (!reply)
             return std::unexpected(reply.error());
         if (reply->status != 200)
@@ -232,9 +250,11 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             return failure(codes::archiveChanged, "This version's download is not the one its file list describes.", false);
         if (data.archiveUrl.empty())
             data.archiveUrl = to.manifestUrl.substr(0, to.manifestUrl.rfind('/') + 1) + m->archiveName;
+        if (!s.options.downloadsUrl.empty() && !data.archiveUrl.starts_with(s.options.downloadsUrl))
+            return untrusted();
         data.target = std::move(*m);
     } else {
-        auto m = legacyManifest(s, to);
+        auto m = legacyManifest(s, to, stop);
         if (!m)
             return std::unexpected(m.error());
         data.target = std::move(*m);
@@ -293,11 +313,15 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
         std::sort(toHash.begin(), toHash.end(), [&](size_t a, size_t b) { return files[a].size > files[b].size; });
         std::vector<FileHash> hashes(toHash.size());
         std::atomic<uint64_t> hashed{ 0 };
-        const unsigned threads = std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
         parallel(
-            toHash.size(), threads, s.options.background,
-            [&](size_t k) { hashes[k] = hashFile(under(s.installDir, files[toHash[k]].path), data.target.legacy, &hashed); },
+            toHash.size(), hashThreads(s.installDir), s.options.background,
+            [&](size_t k) {
+                if (!stop.stop_requested())
+                    hashes[k] = hashFile(under(s.installDir, files[toHash[k]].path), data.target.legacy, &hashed);
+            },
             [&] { report(Phase::Scanning, hashed.load(), hashBytes); });
+        if (stop.stop_requested())
+            return failure(codes::cancelled, "Stopped.");
         for (size_t k = 0; k < toHash.size(); ++k) {
             const size_t i = toHash[k];
             auto& f = files[i];
@@ -435,6 +459,42 @@ void clearStaging(const fs::path& staging)
         win::deleteFile(staging / name);
 }
 
+void reopenStaging(const fs::path& staging, const StageFile& file, const std::vector<std::string>& paths)
+{
+    // stage.json first: should anything after it be cut off, the folder is no longer called complete
+    writeStageFile(staging, planJson(file.plan), false, file.resolved ? &*file.resolved : nullptr);
+    for (const auto& path : paths)
+        win::deleteFile(stagedFile(staging, path));
+}
+
+bool sameFolder(const fs::path& a, const fs::path& b)
+{
+    std::error_code ec;
+    std::wstring x = fs::absolute(a, ec).lexically_normal().native(), y = fs::absolute(b, ec).lexically_normal().native();
+    while (x.size() > 3 && (x.back() == L'\\' || x.back() == L'/'))
+        x.pop_back();
+    while (y.size() > 3 && (y.back() == L'\\' || y.back() == L'/'))
+        y.pop_back();
+    return CompareStringOrdinal(x.c_str(), static_cast<int>(x.size()), y.c_str(), static_cast<int>(y.size()), TRUE) == CSTR_EQUAL;
+}
+
+std::expected<void, Error> checkStaging(const EngineState& s, const fs::path& staging)
+{
+    std::error_code ec;
+    const fs::path normal = fs::absolute(staging, ec).lexically_normal();
+    fs::path name = normal.filename();
+    if (name.empty())
+        name = normal.parent_path().filename();
+    if (!sameFolder(normal.parent_path(), s.workDir()) || !validVersion(win::narrow(name.native())))
+        return failure(codes::stagingBad, "That is not a folder Portal downloads its updates into.", false, "not a staging folder");
+    return {};
+}
+
+unsigned hashThreads(const fs::path& dir)
+{
+    return win::seeksHurt(dir) ? 1u : std::clamp(std::thread::hardware_concurrency(), 1u, 8u);
+}
+
 }  // namespace portal::update::detail
 
 namespace portal::update {
@@ -462,9 +522,9 @@ const std::filesystem::path& Engine::installDir() const noexcept
     return m_state->installDir;
 }
 
-std::expected<std::vector<Release>, Error> Engine::releases(bool prereleases)
+std::expected<std::vector<Release>, Error> Engine::releases(bool prereleases, std::stop_token stop)
 {
-    return fetchReleases(*m_state->http, m_state->options, prereleases, {});
+    return fetchReleases(*m_state->http, m_state->options, prereleases, stop);
 }
 
 std::expected<std::optional<Installed>, Error> Engine::installed() const
@@ -487,10 +547,13 @@ bool Engine::running() const
     return !win::processesIn(m_state->installDir).empty();
 }
 
-std::expected<Plan, Error> Engine::plan(const Release& to, bool repair, ProgressFn progress)
+std::expected<Plan, Error> Engine::plan(const Release& to, bool repair, ProgressFn progress, std::stop_token stop)
 {
     Reporter report(std::move(progress));
-    return makePlan(*m_state, to, repair, report);
+    auto plan = makePlan(*m_state, to, repair, report, stop);
+    // the lock is gone now: a work folder with nothing else in it goes too
+    RemoveDirectoryW(win::longPath(m_state->workDir()).c_str());
+    return plan;
 }
 
 std::filesystem::path Engine::stagingFor(const Plan& plan) const
@@ -500,12 +563,16 @@ std::filesystem::path Engine::stagingFor(const Plan& plan) const
 
 std::expected<void, Error> Engine::stage(const Plan& plan, const std::filesystem::path& staging, ProgressFn progress, std::stop_token stop)
 {
+    if (auto checked = checkStaging(*m_state, staging); !checked)
+        return checked;
     Reporter report(std::move(progress));
     return stagePlan(*m_state, plan, staging, report, stop);
 }
 
 std::expected<Staged, Error> Engine::staged(const std::filesystem::path& staging) const
 {
+    if (auto checked = checkStaging(*m_state, staging); !checked)
+        return std::unexpected(checked.error());
     Error why;
     const auto file = readStageFile(staging, &why);
     if (!file)
@@ -556,6 +623,10 @@ std::expected<void, Error> Engine::apply(const std::filesystem::path& staging, P
 
 std::expected<void, Error> Engine::discard(const std::filesystem::path& staging)
 {
+    if (auto checked = checkStaging(*m_state, staging); !checked)
+        return checked;
+    unlinkFolder(m_state->workDir());
+    unlinkFolder(staging);
     {
         win::LockFile lock;
         if (lock.acquire(staging / "lock") == ERROR_SHARING_VIOLATION)
@@ -571,10 +642,8 @@ std::expected<void, Error> Engine::uninstall(ProgressFn progress, std::stop_toke
 {
     Reporter report(std::move(progress));
     auto result = removeInstall(*m_state, report, stop);
-    if (result) {
-        win::deleteTree(m_state->workDir());
+    if (result)
         RemoveDirectoryW(win::longPath(m_state->installDir).c_str());
-    }
     return result;
 }
 

@@ -67,6 +67,9 @@ jobs:
             fi
           done
 
+      - name: The CI script's path rules agree with the engine's
+        run: python .github/scripts/portal-files.py selftest libraries/portal-update/tests/path-rules.json
+
       - name: Write the manifests and check every entry by range
         run: |
           for v in 2.1.0 2.1.1; do
@@ -114,3 +117,15 @@ jobs:
 
       - name: Benchmarks
         run: ./build/Release/portal_update_bench.exe releases --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Build with AddressSanitizer
+        run: |
+          cmake -S libraries/portal-update -B build-asan -G "Visual Studio 17 2022" -A x64 -DPORTAL_UPDATE_ASAN=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_MANIFEST_MODE=OFF -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET"
+          cmake --build build-asan --config RelWithDebInfo --parallel
+
+      - name: Test with AddressSanitizer
+        env:
+          ASAN_OPTIONS: detect_leaks=0:halt_on_error=1
+        run: ctest --test-dir build-asan -C RelWithDebInfo --output-on-failure --parallel 4

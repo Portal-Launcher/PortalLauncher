@@ -53,6 +53,7 @@ inline constexpr std::string_view releaseNotFound = "release.notfound";         
 inline constexpr std::string_view manifestBad = "manifest.bad";                  // portal-files.json is not one we can read
 inline constexpr std::string_view manifestHash = "manifest.hash";                // portal-files.json is not the published one
 inline constexpr std::string_view manifestUnsafe = "manifest.unsafe";            // a path that could reach outside the folder
+inline constexpr std::string_view untrusted = "release.untrusted";               // its files are not on Portal's own release pages
 inline constexpr std::string_view archiveChanged = "archive.changed";            // the zip on the server is not the one described
 inline constexpr std::string_view corrupt = "download.corrupt";                  // a file did not match its sha256, twice
 inline constexpr std::string_view diskFull = "disk.full";                        // not enough free space (detail: how much)
@@ -119,10 +120,10 @@ struct Plan {
 
 enum class Phase {
     Resolving,    ///< reading the release list or a manifest
-    Scanning,     ///< checking the files already installed
+    Scanning,     ///< checking the files already installed; done/total are bytes hashed
     Downloading,  ///< fetching changed files; done/total are compressed bytes
-    Verifying,    ///< checking every staged file once more before it goes in
-    Waiting,      ///< waiting for Portal to close; file says nothing
+    Verifying,    ///< checking every staged file once more before it goes in; done/total are bytes hashed
+    Waiting,      ///< waiting for Portal to close; done/total are milliseconds waited out of Options::waitForExit
     Applying,     ///< swapping files in; done/total are files
     Done,
 };
@@ -132,7 +133,7 @@ std::string_view phaseName(Phase) noexcept;
 
 struct Progress {
     Phase phase = Phase::Resolving;
-    uint64_t done = 0, total = 0;  ///< bytes while downloading and scanning, files while applying
+    uint64_t done = 0, total = 0;  ///< what they count depends on the phase (see Phase); total 0 means not known yet
     double bytesPerSecond = 0;     ///< smoothed over the last few seconds, downloading only
     std::string file;              ///< the file being worked on, relative to the install; may be empty
 };
@@ -165,6 +166,9 @@ struct Options {
     std::string mirrorUrl = "https://portallauncher.com/releases.json";
     /// The newest release's portal-latest.txt: the last resort, which names the newest version and nothing else.
     std::string latestUrl = "https://github.com/Portal-Launcher/PortalLauncher/releases/latest/download/portal-latest.txt";
+    /// Every file is downloaded from under here, whichever list named it: a copy of the list on the website can say
+    /// which release is newest, but cannot send Portal anything that is not on Portal's own GitHub releases.
+    std::string downloadsUrl = "https://github.com/Portal-Launcher/PortalLauncher/releases/download/";
 
     int connections = 4;  ///< parallel downloads, 1 to 8. Four filled a 200 Mbit/s line; more did not help.
     std::chrono::milliseconds waitForExit{ std::chrono::seconds(60) };  ///< how long apply waits for Portal to close
@@ -176,6 +180,9 @@ struct Options {
     bool allowLoopbackHttp = false;
 };
 
+/// One engine works on one install folder. Use it from one thread at a time; any number of engines, in any number of
+/// processes, can work on the same folder, and they take turns through lock files. A moved-from engine can only be
+/// destroyed or assigned to.
 class Engine {
    public:
     explicit Engine(std::filesystem::path installDir, Options options = {});
@@ -188,7 +195,7 @@ class Engine {
     const std::filesystem::path& installDir() const noexcept;
 
     /// The published versions, newest first. Drafts never; pre-releases only when asked for.
-    std::expected<std::vector<Release>, Error> releases(bool prereleases);
+    std::expected<std::vector<Release>, Error> releases(bool prereleases, std::stop_token stop = {});
 
     /// What is installed, from portal-install.json. Empty when there is no install, or it was made by an installer
     /// that wrote none (the full installer before 2.2.0): plan() then works it out by checking every file.
@@ -199,13 +206,16 @@ class Engine {
 
     /// Works out what going to `to` takes. Hashes only the files whose size or time changed since they were last
     /// checked; with repair, hashes every file. Finishes or undoes an apply that was cut off (power, a crash) first.
-    std::expected<Plan, Error> plan(const Release& to, bool repair = false, ProgressFn progress = {});
+    /// When that undo cannot finish (codes::rollbackFailed), a repair goes ahead anyway: it puts every file right.
+    std::expected<Plan, Error> plan(const Release& to, bool repair = false, ProgressFn progress = {}, std::stop_token stop = {});
 
-    /// Where to stage a plan: a folder inside the install, so apply() is only renames.
+    /// Where to stage a plan: a folder inside the install, so apply() is only renames. stage(), staged(), apply()
+    /// and discard() take only such a folder.
     std::filesystem::path stagingFor(const Plan&) const;
 
     /// Fetches and checks every changed file into staging. Nothing in the install folder changes. When stopped, it
-    /// returns codes::cancelled and keeps what it already checked: the same call later picks up from there.
+    /// returns codes::cancelled and keeps what it already checked: the same call later picks up from there. A
+    /// staged file that went missing or was found damaged since is fetched again.
     std::expected<void, Error> stage(const Plan& plan,
                                      const std::filesystem::path& staging,
                                      ProgressFn progress,
@@ -216,8 +226,10 @@ class Engine {
 
     /// Swaps the staged files in, all or nothing: old files are moved aside first and put back if anything fails.
     /// Waits for Portal to close (Options::waitForExit) and never runs while it is open from this folder. Checks
-    /// every staged file against its sha256 once more first. Files in neither version's manifest are never touched.
-    /// The stop token is honoured until the first file moves; after that apply always finishes or rolls back.
+    /// every staged file against its sha256 once more first; one that fails is dropped from staging, so the next
+    /// stage() fetches it again. Files in neither version's manifest are never touched. Nothing is written or moved
+    /// through a link or junction inside the install. The stop token is honoured until the first file moves; after
+    /// that apply always finishes or rolls back.
     std::expected<void, Error> apply(const std::filesystem::path& staging, ProgressFn progress, std::stop_token stop = {});
 
     /// Deletes a staging folder, for an update that is no longer wanted.

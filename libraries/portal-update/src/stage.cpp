@@ -154,6 +154,8 @@ void Stager::fail(Error error)
 
 std::expected<bool, Error> Stager::openStaging()
 {
+    unlinkFolder(m_s.workDir());
+    unlinkFolder(m_staging);
     if (const DWORD e = win::makeDirs(m_staging))
         return diskFailure(e, {}, "make the folder for");
     if (const DWORD e = m_lock.acquire(m_staging / "lock"); e == ERROR_SHARING_VIOLATION)
@@ -168,8 +170,20 @@ std::expected<bool, Error> Stager::openStaging()
                       before->plan.target.archiveSha256 == m_plan.target.archiveSha256 &&
                       before->plan.target.archiveSize == m_plan.target.archiveSize &&
                       before->plan.target.files.size() == m_plan.target.files.size();
-    if (same && before->complete && json::write(planJson(before->plan)) == m_planText)
-        return true;  // already done
+    unlinkFolder(m_staging / "files");
+    if (same && before->complete && json::write(planJson(before->plan)) == m_planText) {
+        // already done, unless a file went missing since (a virus scanner took it): then just those are fetched again
+        const Manifest& target = before->resolved ? *before->resolved : before->plan.target;
+        std::vector<std::string> gone;
+        for (const uint32_t i : before->plan.fetch) {
+            uint64_t size = 0, time = 0;
+            if (!win::stat(stagedFile(m_staging, target.files[i].path), size, time) || size != target.files[i].size)
+                gone.push_back(target.files[i].path);
+        }
+        if (gone.empty())
+            return true;
+        reopenStaging(m_staging, *before, gone);
+    }
     if (!same)
         clearStaging(m_staging);
     if (const DWORD e = writeStageFile(m_staging, planJson(m_plan), false, nullptr))
@@ -509,6 +523,9 @@ std::expected<Digest, Error> Stager::extract(const FileEntry& f, uint32_t* crcOu
     const fs::path out = stagedFile(m_staging, f.path);
     fs::path temporary = out;
     temporary += L".part";
+    if (!win::linkOnWay(m_staging, out).empty())
+        return failure(codes::diskWrite, "A folder inside Portal's folder points somewhere else. Remove it and try again.", false,
+                       "a link in staging: " + f.path);
     if (const DWORD e = win::makeDirs(out.parent_path()))
         return diskFailure(e, f.path, "write");
     win::Handle file(CreateFileW(win::longPath(temporary).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
@@ -541,7 +558,8 @@ std::expected<Digest, Error> Stager::extract(const FileEntry& f, uint32_t* crcOu
         if (!view)
             return diskFailure(GetLastError(), "archive.part", "read");
         const auto* in = static_cast<const uint8_t*>(view) + (f.data - base);
-        WIN32_MEMORY_RANGE_ENTRY range{ const_cast<uint8_t*>(in), static_cast<size_t>(f.csize) };
+        // a hint, so a few MiB ahead are enough: the whole of a 200 MB file would only crowd out the other extractors
+        WIN32_MEMORY_RANGE_ENTRY range{ const_cast<uint8_t*>(in), static_cast<size_t>(std::min<uint64_t>(f.csize, uint64_t(16) << 20)) };
         PrefetchVirtualMemory(GetCurrentProcess(), 1, &range, 0);
         std::optional<Error> error;
         if (f.method == 0) {
@@ -616,6 +634,13 @@ std::expected<Digest, Error> Stager::extract(const FileEntry& f, uint32_t* crcOu
         }
     }
     const Digest digest = sha.finish();
+    // on the disk before the name says it is there: an apply that commits after a power cut must find these bytes
+    if (!FlushFileBuffers(file.get())) {
+        const DWORD e = GetLastError();
+        file.reset();
+        win::deleteFile(temporary);
+        return diskFailure(e, f.path, "write");
+    }
     file.reset();
     const bool right = written == f.size && (crcOut ? true : digest == f.sha) && (!crcOut || crc == f.crc);
     if (!right) {
@@ -937,7 +962,7 @@ std::expected<void, Error> stagePlan(EngineState& s, const Plan& plan, const fs:
 {
     if (!plan.data)
         return failure(codes::stagingBad, "There is no plan to download.", false, "empty plan");
-    if (win::narrow(s.installDir.native()) != plan.data->installDir)
+    if (!sameFolder(fs::path(win::widen(plan.data->installDir)), s.installDir))
         return failure(codes::stagingBad, "That plan is for another install.", false, "install folder");
     Stager stager(s, *plan.data, staging, report, stop);
     return stager.run();

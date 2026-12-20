@@ -15,6 +15,7 @@ namespace {
 
 constexpr uint64_t kMaxFiles = 200000;
 constexpr uint64_t kMaxFileSize = uint64_t(1) << 40;
+constexpr uint64_t kMaxArchiveSize = uint64_t(1) << 48;  // so no sum of two offsets in it can overflow
 constexpr size_t kMaxPath = 1024;
 constexpr uint64_t kLocalHeader = 30;
 
@@ -114,6 +115,8 @@ uint64_t le64(const uint8_t* p)
 /// The checks every list of files passes, whichever file it came from: paths, repeats, a file that is also a folder.
 std::expected<void, Error> checkFiles(std::vector<FileEntry>& files, uint64_t archiveSize, bool needData)
 {
+    if (archiveSize > kMaxArchiveSize)
+        return failure(codes::manifestBad, "This version's file list does not add up.", false, "archive size");
     std::unordered_set<std::string> keys;
     keys.reserve(files.size() * 2);
     for (auto& f : files) {
@@ -204,6 +207,11 @@ std::string_view unsafeReason(std::string_view path)
             return "a segment ending in a dot or space";
         if (deviceName(segment))
             return "a Windows device name";
+        // an 8.3 short name ("PORTAL~1.JSO") can be another file's second name on a drive that keeps them
+        for (size_t tilde = segment.find('~'); tilde != std::string_view::npos; tilde = segment.find('~', tilde + 1)) {
+            if (tilde + 1 < segment.size() && segment[tilde + 1] >= '0' && segment[tilde + 1] <= '9')
+                return "a short (8.3) name";
+        }
         if (first) {
             const std::string lower = lowerAscii(segment);
             if (lower == kStateFile || lower == kWorkDir)
@@ -274,7 +282,7 @@ std::expected<Manifest, Error> parseManifest(const json::Value& doc, bool ownFil
     Digest probe{};
     if (m.archiveName.empty() || m.archiveName.size() > 255 || !unsafeReason(m.archiveName).empty() ||
         m.archiveName.find('/') != std::string::npos || !readU64(*archive, "size", m.archiveSize) || m.archiveSize == 0 ||
-        !fromHex(m.archiveSha256, probe))
+        m.archiveSize > kMaxArchiveSize || !fromHex(m.archiveSha256, probe))
         return bad("archive");
     const json::Value* files = doc.find("files");
     if (!files || !files->isArray() || files->array.empty() || files->array.size() > kMaxFiles)

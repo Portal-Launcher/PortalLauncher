@@ -94,7 +94,7 @@ std::string notesOf(std::string body)
 
 }  // namespace
 
-std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool prereleases)
+std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool prereleases, std::string_view downloads)
 {
     const auto doc = json::parse(text);
     if (!doc || !doc->isArray())
@@ -147,10 +147,20 @@ std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool
         // installable either from its manifest, or from its whole zip checked by the zip's sum
         if (r.manifestUrl.empty() && (r.archiveUrl.empty() || r.archiveSha256.empty() || r.archiveSize == 0))
             continue;
+        if (!downloadable(r, downloads))
+            continue;  // a list may say which release is newest, never send files from anywhere else
         out.push_back(std::move(r));
     }
     std::stable_sort(out.begin(), out.end(), [](const Release& a, const Release& b) { return a.published > b.published; });
     return out;
+}
+
+bool downloadable(const Release& r, std::string_view downloads)
+{
+    if (downloads.empty())
+        return true;
+    const auto fromThere = [&](const std::string& url) { return url.empty() || url.starts_with(downloads); };
+    return fromThere(r.manifestUrl) && fromThere(r.archiveUrl);
 }
 
 std::optional<Release> parseLatestFile(std::string_view text, std::string_view latestUrl)
@@ -202,7 +212,7 @@ std::expected<std::vector<Release>, Error> fetchReleases(Http& http, const Optio
             note(source, reply->rateLimited ? "rate limited" : "status " + std::to_string(reply->status));
             return std::nullopt;
         }
-        auto list = parseReleaseList(reply->body, prereleases);
+        auto list = parseReleaseList(reply->body, prereleases, options.downloadsUrl);
         if (!list)
             note(source, "unreadable");
         return list;

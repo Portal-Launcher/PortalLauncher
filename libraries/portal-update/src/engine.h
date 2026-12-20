@@ -66,14 +66,28 @@ void parallel(size_t count, unsigned threads, bool background, const std::functi
 /// The version in portallauncher.exe's version resource ("2.1.1"), for an install with no portal-install.json.
 std::string exeVersion(const fs::path& installDir);
 
-/// Undoes or finishes an apply that was cut off. Needs the install's lock.
-std::expected<void, Error> recover(EngineState& s);
+/// Undoes or finishes an apply that was cut off. Needs the install's lock. With `force`, an undo that cannot finish
+/// sets its journal aside (apply.json.failed) instead of failing: for a repair, which puts every file right anyway.
+std::expected<void, Error> recover(EngineState& s, bool force = false);
+
+/// A staging folder this engine may use: one of the install's own, <install>/.portal-update/<version>.
+std::expected<void, Error> checkStaging(const EngineState& s, const fs::path& staging);
+
+/// Whether two folders are the same name, as Windows compares names.
+bool sameFolder(const fs::path& a, const fs::path& b);
+
+/// Threads for hashing many files under `dir`: one on a spinning disk, else up to eight.
+unsigned hashThreads(const fs::path& dir);
+
+/// A link or junction where the engine keeps its own folder is taken away, as a link: the engine makes the real
+/// folder instead, so nothing it writes there can land anywhere else.
+void unlinkFolder(const fs::path& dir);
 
 /// Takes the install's lock. An error only when another engine holds it; a folder that cannot be written is
 /// left to the step that writes.
 std::expected<void, Error> lockInstall(EngineState& s, win::LockFile& lock);
 
-std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repair, Reporter& report);
+std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repair, Reporter& report, std::stop_token stop);
 std::expected<void, Error> stagePlan(EngineState& s, const Plan& plan, const fs::path& staging, Reporter& report, std::stop_token stop);
 std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, Reporter& report, std::stop_token stop);
 std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::stop_token stop);
@@ -100,11 +114,16 @@ inline fs::path stagedFile(const fs::path& staging, std::string_view relative)
 /// The names of a staging folder: removed by discard() and before a new stage starts in it.
 void clearStaging(const fs::path& staging);
 
+/// Takes the given staged files out and marks the staging folder not complete, so the next stage() fetches them.
+void reopenStaging(const fs::path& staging, const StageFile& file, const std::vector<std::string>& paths);
+
 // ---- for the tests: never used by a program ----
 
 struct TestHooks {
-    std::atomic<int64_t> freeBytes{ -1 };    ///< pretend the drive has this much free
-    std::atomic<int> crashAfterMoves{ -1 };  ///< apply stops dead after this many moves, as if the power went
+    std::atomic<int64_t> freeBytes{ -1 };         ///< pretend the drive has this much free
+    std::atomic<int> crashAfterMoves{ -1 };       ///< apply stops dead after this many moves, as if the power went
+    std::atomic<bool> crashAfterCommit{ false };  ///< apply stops dead once "committed" is written, before the clean-up
+    std::atomic<bool> kill{ false };              ///< stopping dead ends the process, as a power cut would
 };
 TestHooks& testHooks();
 

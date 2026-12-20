@@ -51,32 +51,25 @@ bool isDirectory(const fs::path& path)
     return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
 }
 
-/// Finds the folders inside the install that are links or junctions. Nothing is written or removed through one: an
-/// installer running as administrator would otherwise reach wherever a link someone left in the folder points.
-class Links {
-   public:
-    explicit Links(const fs::path& root) : m_root(root) {}
+/// A file move that goes through no link or junction inside the install, on either side: an installer running as
+/// administrator would otherwise reach wherever a link someone else left in the folder points. Makes the folders
+/// `to` needs first. Returns 0 or the Windows error; ERROR_STOPPED_ON_SYMLINK for a link.
+DWORD safeMove(const EngineState& s, const fs::path& from, const fs::path& to, std::chrono::milliseconds patience)
+{
+    if (!win::linkOnWay(s.installDir, from).empty() || !win::linkOnWay(s.installDir, to).empty())
+        return ERROR_STOPPED_ON_SYMLINK;
+    if (const DWORD e = win::makeDirs(to.parent_path()))
+        return e;
+    return win::moveFile(from, to, false, patience);
+}
 
-    /// The first folder on the way to `relative` that is a link, or empty when there is none.
-    std::string_view on(std::string_view relative)
-    {
-        for (size_t slash = relative.find('/'); slash != std::string_view::npos; slash = relative.find('/', slash + 1)) {
-            const std::string_view dir = relative.substr(0, slash);
-            auto [it, fresh] = m_seen.try_emplace(std::string(dir), false);
-            if (fresh) {
-                const DWORD a = GetFileAttributesW(win::longPath(under(m_root, dir)).c_str());
-                it->second = a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT);
-            }
-            if (it->second)
-                return dir;
-        }
-        return {};
-    }
-
-   private:
-    fs::path m_root;
-    std::unordered_map<std::string, bool> m_seen;
-};
+/// The test hooks' "the power went": ends the process when the test asks for that, else returns as if it had.
+std::unexpected<Error> stoppedDead()
+{
+    if (testHooks().kill.load())
+        TerminateProcess(GetCurrentProcess(), 77);
+    return failure(codes::internal, "test: stopped dead", false, "crash hook");
+}
 
 /// Whether `path` is `dir` or inside it, as Windows compares names.
 bool inside(const fs::path& path, const fs::path& dir)
@@ -172,8 +165,7 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
             continue;
         const fs::path live = livePath(*it), fresh = freshPath(staging, *it);
         if (!present(fresh) && isFile(live)) {
-            win::makeDirs(fresh.parent_path());
-            if (win::moveFile(live, fresh, false, kUndoPatience))
+            if (safeMove(s, live, fresh, kUndoPatience))
                 note(it->path);
         }
     }
@@ -187,8 +179,7 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
         const fs::path live = livePath(*it);
         const fs::path aside = it->kind == Kind::State ? backup / std::string(kStateFile) : under(backup, it->path);
         if (present(aside) && !present(live)) {
-            win::makeDirs(live.parent_path());
-            if (win::moveFile(aside, live, false, kUndoPatience))
+            if (safeMove(s, aside, live, kUndoPatience))
                 note(it->path);
         }
     }
@@ -212,14 +203,18 @@ void cleanUp(EngineState& s, const Journal& j)
             win::pruneEmptyDirs(under(s.installDir, op.path).parent_path(), s.installDir);
     }
     const fs::path staging(win::widen(j.staging));
-    clearStaging(staging);
-    RemoveDirectoryW(win::longPath(staging).c_str());
+    if (win::linkOnWay(s.installDir, staging / "stage.json").empty())
+        clearStaging(staging);
+    RemoveDirectoryW(win::longPath(staging).c_str());  // a link there goes as a link
+    fs::path failed = s.journalPath();
+    failed += L".failed";
+    win::deleteFile(failed);  // an undo that could not finish, now put right
     win::deleteFile(s.journalPath());
 }
 
 }  // namespace
 
-std::expected<void, Error> recover(EngineState& s)
+std::expected<void, Error> recover(EngineState& s, bool force)
 {
     std::string text;
     if (!win::readFile(s.journalPath(), text, uint64_t(64) << 20))
@@ -239,7 +234,15 @@ std::expected<void, Error> recover(EngineState& s)
         cleanUp(s, *journal);
         return {};
     }
-    return undo(s, *journal);
+    auto undone = undo(s, *journal);
+    if (!undone && force) {
+        // a repair fetches every file that is not right, so it can start from wherever the undo got to
+        fs::path aside = s.journalPath();
+        aside += L".failed";
+        if (!win::moveFile(s.journalPath(), aside, true, kPatience))
+            return {};
+    }
+    return undone;
 }
 
 std::expected<void, Error> waitForExit(EngineState& s, Reporter& report, std::stop_token stop)
@@ -278,12 +281,20 @@ std::expected<void, Error> waitForExit(EngineState& s, Reporter& report, std::st
 std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, Reporter& report, std::stop_token stop)
 {
     report(Phase::Verifying, 0, 0, 0, {}, true);
+    if (auto checked = checkStaging(s, staging); !checked)
+        return checked;
+    if (!isDirectory(staging) || !win::linkOnWay(s.installDir, staging / "stage.json").empty())
+        return failure(codes::stagingBad, "The update has not finished downloading.", true, "no staging folder");
+    // a stage() into the same folder must not change it under the apply
+    win::LockFile stagingLock;
+    if (stagingLock.acquire(staging / "lock") == ERROR_SHARING_VIOLATION)
+        return failure(codes::busy, "That update is still downloading.", true);
     Error why;
     auto file = readStageFile(staging, &why);
     if (!file || !file->complete)
         return failure(codes::stagingBad, "The update has not finished downloading.", true, why.detail);
     const PlanData& plan = file->plan;
-    if (plan.installDir != win::narrow(s.installDir.native()))
+    if (!sameFolder(fs::path(win::widen(plan.installDir)), s.installDir))
         return failure(codes::stagingBad, "That update was downloaded for Portal in another folder.", false, "install folder");
     const Manifest& target = file->resolved ? *file->resolved : plan.target;
     if (target.legacy || std::any_of(target.files.begin(), target.files.end(), [](const FileEntry& f) { return !f.hasSha; }))
@@ -301,20 +312,21 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
 
     // nothing goes in or comes out through a link inside the install
     {
-        Links links(s.installDir);
-        const auto refuse = [](std::string_view dir) {
+        const auto refuse = [&](const fs::path& link) {
             return failure(codes::diskWrite,
                            "A folder inside Portal's folder points somewhere else, so nothing was changed. Remove it and try again.", false,
-                           "a link: " + std::string(dir));
+                           "a link: " + win::narrow(link.lexically_relative(s.installDir).generic_wstring()));
         };
         for (const uint32_t i : plan.fetch) {
-            if (const auto dir = links.on(target.files[i].path); !dir.empty())
-                return refuse(dir);
+            if (const fs::path link = win::linkOnWay(s.installDir, under(s.installDir, target.files[i].path)); !link.empty())
+                return refuse(link);
         }
         for (const auto& path : plan.remove) {
-            if (const auto dir = links.on(path); !dir.empty())
-                return refuse(dir);
+            if (const fs::path link = win::linkOnWay(s.installDir, under(s.installDir, path)); !link.empty())
+                return refuse(link);
         }
+        if (const fs::path link = win::linkOnWay(s.installDir, s.backupDir() / "x"); !link.empty())
+            return refuse(link);
     }
 
     // the install must still be the one the plan was made from
@@ -331,13 +343,25 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     std::vector<FileHash> hashes(plan.fetch.size());
     std::atomic<uint64_t> hashed{ 0 };
     parallel(
-        plan.fetch.size(), std::clamp(std::thread::hardware_concurrency(), 1u, 8u), false,
-        [&](size_t k) { hashes[k] = hashFile(stagedFile(staging, target.files[plan.fetch[k]].path), false, &hashed); },
+        plan.fetch.size(), hashThreads(staging), false,
+        [&](size_t k) {
+            if (!stop.stop_requested())
+                hashes[k] = hashFile(stagedFile(staging, target.files[plan.fetch[k]].path), false, &hashed);
+        },
         [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
+    if (stop.stop_requested())
+        return failure(codes::cancelled, "Stopped. Nothing was changed.");
+    std::vector<std::string> damaged;
     for (size_t k = 0; k < plan.fetch.size(); ++k) {
         const auto& f = target.files[plan.fetch[k]];
         if (!hashes[k].ok || hashes[k].size != f.size || hashes[k].sha != f.sha)
-            return failure(codes::stagingBad, "The downloaded update is damaged. It will be downloaded again.", true, f.path);
+            damaged.push_back(f.path);
+    }
+    if (!damaged.empty()) {
+        // a scanner took a file, or the disk let one down: the next stage() fetches just those again
+        reopenStaging(staging, *file, damaged);
+        return failure(codes::stagingBad, "The downloaded update is damaged. It will be downloaded again.", true,
+                       std::to_string(damaged.size()) + " files, first " + damaged.front());
     }
     for (const auto& keep : plan.keep) {
         uint64_t size = 0, time = 0;
@@ -405,13 +429,10 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
         if (!op.old)
             continue;
         if (crashed())
-            return failure(codes::internal, "test: stopped dead", false, "crash hook");
+            return stoppedDead();
         const fs::path live = op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
         const fs::path aside = op.kind == Kind::State ? s.backupDir() / std::string(kStateFile) : under(s.backupDir(), op.path);
-        DWORD e = win::makeDirs(aside.parent_path());
-        if (!e)
-            e = win::moveFile(live, aside, false, kPatience);
-        if (e) {
+        if (const DWORD e = safeMove(s, live, aside, kPatience)) {
             broke.emplace(e, op.path);
             break;
         }
@@ -421,7 +442,9 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     if (!broke) {
         for (const auto& dir : journal.dirs) {
             // a file of the old version where the new one has a folder is aside by now
-            if (const DWORD e = win::makeDirs(under(s.installDir, dir))) {
+            const fs::path made = under(s.installDir, dir);
+            DWORD e = win::linkOnWay(s.installDir, made / "x").empty() ? win::makeDirs(made) : DWORD(ERROR_STOPPED_ON_SYMLINK);
+            if (e) {
                 broke.emplace(e, dir);
                 break;
             }
@@ -432,12 +455,14 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
             if (op.kind == Kind::Remove)
                 continue;
             if (crashed())
-                return failure(codes::internal, "test: stopped dead", false, "crash hook");
+                return stoppedDead();
             const fs::path live = op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
             // a folder of the old version where the new one has a file: empty now that its files are aside
-            if (isDirectory(live))
-                RemoveDirectoryW(win::longPath(live).c_str());
-            if (const DWORD e = win::moveFile(freshPath(staging, op), live, false, kPatience)) {
+            if (isDirectory(live) && !RemoveDirectoryW(win::longPath(live).c_str())) {
+                broke.emplace(ERROR_DIR_NOT_EMPTY, op.path);
+                break;
+            }
+            if (const DWORD e = safeMove(s, freshPath(staging, op), live, kPatience)) {
                 broke.emplace(e, op.path);
                 break;
             }
@@ -455,6 +480,15 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
                            true, detail);
         if (e == ERROR_DISK_FULL || e == ERROR_HANDLE_DISK_FULL)
             return failure(codes::diskFull, "There is not enough free space on the drive, so nothing was changed.", true, detail);
+        if (e == ERROR_STOPPED_ON_SYMLINK)
+            return failure(codes::diskWrite,
+                           "A folder inside Portal's folder points somewhere else, so nothing was changed. Remove it and try again.", false,
+                           detail);
+        if (e == ERROR_DIR_NOT_EMPTY)
+            return failure(codes::diskWrite,
+                           "This version puts a file where a folder with your own files in it is, so nothing was changed. Move that "
+                           "folder and try again.",
+                           false, detail);
         return failure(codes::rolledBack, "The update could not be put in place, so nothing was changed.", true, detail);
     }
 
@@ -466,6 +500,9 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
             return undone;
         return diskFailure(e, "apply.json", "write");
     }
+    if (testHooks().crashAfterCommit.load())
+        return stoppedDead();
+    stagingLock.release();
     cleanUp(s, journal);
     report(Phase::Done, moves, moves, 0, {}, true);
     return {};
@@ -478,6 +515,8 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
     win::LockFile lock;
     if (auto locked = lockInstall(s, lock); !locked)
         return locked;
+    if (!lock.held())
+        return diskFailure(ERROR_ACCESS_DENIED, {}, "change");
     if (auto recovered = recover(s); !recovered)
         return recovered;
     if (auto waited = waitForExit(s, report, stop); !waited)
@@ -497,15 +536,14 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
     }
     size_t done = 0, locked = 0, failed = 0;
     std::string first;
-    Links links(s.installDir);
-    std::set<std::string> linked;
+    std::set<fs::path> linked;
     for (const auto& path : files) {
         if (stop.stop_requested())
             return failure(codes::cancelled, "Stopped. Some of Portal's files are still there: remove it again to finish.", false);
         const fs::path live = under(s.installDir, path);
         // what a link points to is not Portal's to remove: the link itself goes, below
-        if (const auto dir = links.on(path); !dir.empty()) {
-            linked.emplace(dir);
+        if (fs::path link = win::linkOnWay(s.installDir, live); !link.empty()) {
+            linked.insert(std::move(link));
             report(Phase::Applying, ++done, files.size(), 0, path);
             continue;
         }
@@ -520,7 +558,7 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
     }
     for (auto it = linked.rbegin(); it != linked.rend(); ++it) {
         // removing a link or a junction removes only the link
-        const fs::path link = under(s.installDir, *it);
+        const fs::path& link = *it;
         if (RemoveDirectoryW(win::longPath(link).c_str()) || DeleteFileW(win::longPath(link).c_str()))
             win::pruneEmptyDirs(link.parent_path(), s.installDir);
     }
@@ -534,10 +572,16 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
     win::deleteFile(s.installDir / std::string(kStateFile));
     // and the engine's own folder: staged updates, then the lock, which goes when it is let go
     std::error_code ec;
-    for (fs::directory_iterator it(s.workDir(), ec), end; !ec && it != end; it.increment(ec)) {
+    const bool workIsLink = !win::linkOnWay(s.installDir, s.workDir() / "x").empty();
+    for (fs::directory_iterator it(s.workDir(), ec), end; !workIsLink && !ec && it != end; it.increment(ec)) {
         if (it->path().filename() == L"lock")
             continue;
-        if (it->is_directory(ec) && !it->is_symlink(ec)) {
+        const DWORD attributes = GetFileAttributesW(win::longPath(it->path()).c_str());
+        if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+            // a link goes as a link
+            if (!RemoveDirectoryW(win::longPath(it->path()).c_str()))
+                DeleteFileW(win::longPath(it->path()).c_str());
+        } else if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY)) {
             // a staging folder another engine is still downloading into is left to it
             win::LockFile staging;
             if (staging.acquire(it->path() / "lock") == ERROR_SHARING_VIOLATION)

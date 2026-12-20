@@ -2,9 +2,11 @@
 #include "win.h"
 
 #include <tlhelp32.h>
+#include <winioctl.h>
 
 #include <algorithm>
 #include <cstdio>
+#include <iterator>
 
 namespace portal::update::win {
 
@@ -69,7 +71,7 @@ bool isLockError(DWORD error) noexcept
 DWORD moveFile(const fs::path& from, const fs::path& to, bool replace, std::chrono::milliseconds patience)
 {
     const std::wstring a = longPath(from), b = longPath(to);
-    const DWORD flags = MOVEFILE_COPY_ALLOWED | (replace ? MOVEFILE_REPLACE_EXISTING : 0);
+    const DWORD flags = replace ? MOVEFILE_REPLACE_EXISTING : 0;
     const auto until = std::chrono::steady_clock::now() + patience;
     DWORD wait = 10;
     for (;;) {
@@ -167,9 +169,59 @@ static bool deleteTreeWide(const std::wstring& dir)
 bool deleteTree(const fs::path& dir)
 {
     const std::wstring full = longPath(dir);
-    if (GetFileAttributesW(full.c_str()) == INVALID_FILE_ATTRIBUTES)
+    const DWORD attributes = GetFileAttributesW(full.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES)
         return true;
+    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
+        return (attributes & FILE_ATTRIBUTE_DIRECTORY) ? RemoveDirectoryW(full.c_str()) : DeleteFileW(full.c_str());
     return deleteTreeWide(full);
+}
+
+fs::path linkOnWay(const fs::path& root, const fs::path& path)
+{
+    const fs::path relative = path.lexically_normal().lexically_relative(root.lexically_normal());
+    if (relative.empty() || *relative.begin() == L"..")
+        return {};
+    fs::path at = root;
+    const auto last = std::prev(relative.end());
+    for (auto it = relative.begin(); it != last; ++it) {
+        at /= *it;
+        const DWORD attributes = GetFileAttributesW(longPath(at).c_str());
+        if (attributes == INVALID_FILE_ATTRIBUTES)
+            return {};  // nothing further down is there yet: what is made is made by this engine
+        if (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
+            return at;
+    }
+    return {};
+}
+
+bool seeksHurt(const fs::path& dir)
+{
+    wchar_t volume[MAX_PATH + 1];
+    if (!GetVolumePathNameW(longPath(dir).c_str(), volume, MAX_PATH))
+        return false;
+    // \\?\C:\ -> \\.\C:
+    std::wstring device(volume);
+    if (device.starts_with(L"\\\\?\\"))
+        device.erase(0, 4);
+    while (!device.empty() && device.back() == L'\\')
+        device.pop_back();
+    if (device.size() != 2 || device[1] != L':')
+        return false;  // a mounted folder or a network share: assume a modern drive
+    Handle volumeHandle(
+        CreateFileW((L"\\\\.\\" + device).c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr));
+    if (!volumeHandle)
+        return false;
+    STORAGE_PROPERTY_QUERY query{};
+    query.PropertyId = StorageDeviceSeekPenaltyProperty;
+    query.QueryType = PropertyStandardQuery;
+    DEVICE_SEEK_PENALTY_DESCRIPTOR penalty{};
+    DWORD returned = 0;
+    if (!DeviceIoControl(volumeHandle.get(), IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof query, &penalty, sizeof penalty, &returned,
+                         nullptr) ||
+        returned < sizeof penalty)
+        return false;
+    return penalty.IncursSeekPenalty != FALSE;
 }
 
 DWORD writeFileAtomic(const fs::path& path, std::string_view contents)

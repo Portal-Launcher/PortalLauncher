@@ -44,8 +44,12 @@ range from the local zip and checks it (`portal-files.py check`), and attaches i
 
 - `path`: `/` separated, relative to the install folder. Refused, so the whole manifest is refused: an empty path
   or segment, `.` or `..`, a drive (`C:`), a leading `/` or `\`, a backslash, a colon anywhere, a control
-  character, a segment ending in a dot or a space, a Windows device name (`CON`, `NUL`, `COM1`, …), the engine's
-  own `portal-install.json` and `.portal-update/`, and two paths that are the same on Windows (case ignored).
+  character, a segment ending in a dot or a space, a Windows device name (`CON`, `NUL`, `COM1`, …), a `~` followed
+  by a digit (an 8.3 short name such as `PORTAL~1.JSO` can be another file's second name), a path over 1,024 bytes
+  or not UTF-8, the engine's own `portal-install.json` and `.portal-update/`, two paths that are the same on
+  Windows (case ignored), and a file where another path needs a folder. `tests/path-rules.json` is the table both
+  the engine's tests and `portal-files.py selftest` check, so CI refuses whatever the engine would; CI also
+  refuses any path that is not ASCII, so case folding never depends on which side folds.
 - `offset`: the entry's local file header. `data`: its first compressed byte. `csize`: compressed size.
   `method`: 0 stored, 8 deflate. A client fetches `[data, data + csize)`.
 - `files` is sorted by `offset`.
@@ -54,6 +58,12 @@ range from the local zip and checks it (`portal-files.py check`), and attaches i
 The manifest's sha256 is published twice, both over HTTPS from GitHub: as line 5 of `portal-latest.txt`, and as
 `sha256 portal-files.json <hex>` in the release body's generated comment, beside the zip's. GitHub's own
 `digest` of the asset is checked too when the API gives one.
+
+When GitHub fails or limits the rate, the release list (and so those sums) comes from the website's copy. Every
+download is still taken only from `Options::downloadsUrl` (Portal's own GitHub releases): the website can say which
+release is newest, but cannot send a file that is not one of Portal's releases, and every file is checked against
+its sum before it goes in. A signed manifest, which would also stop a website that lies about which release is
+newest, is not in this version.
 
 A release from before the manifest (2.1.1 and older) is installed from its whole zip, checked against the zip's
 sha256 from the release body; the engine then writes the manifest itself from what it unpacked.
