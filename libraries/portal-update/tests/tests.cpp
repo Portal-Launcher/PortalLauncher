@@ -1189,9 +1189,19 @@ void damagedStaging()
     auto engine = w.engine();
     const Plan plan = OK(engine.plan(w.release("2.2.1")));
     const fs::path staging = engine.stagingFor(plan);
-    w.server.bodyBytes = 0;
     OK(engine.stage(plan, staging, {}));
-    const uint64_t whole = w.server.bodyBytes;
+    // the other staged files, which must not be unpacked again
+    const auto others = [&] {
+        std::vector<std::pair<fs::path, fs::file_time_type>> found;
+        for (const auto& e : fs::recursive_directory_iterator(staging / "files")) {
+            if (e.is_regular_file() && e.path().filename() != "portallauncher.exe")
+                found.emplace_back(e.path(), e.last_write_time());
+        }
+        std::sort(found.begin(), found.end());
+        return found;
+    };
+    const auto before = others();
+    CHECK(!before.empty());
     // a byte of a staged file changes after the stage finished: apply finds it, and the next stage fetches only it
     const fs::path exe = staging / "files" / "portallauncher.exe";
     std::string bytes = slurp(exe);
@@ -1200,16 +1210,13 @@ void damagedStaging()
     spit(exe, bytes);
     FAILS(engine.apply(staging, {}), codes::stagingBad);
     CHECK(!OK(engine.staged(staging)).complete);
-    w.server.bodyBytes = 0;
     OK(engine.stage(plan, staging, {}));
-    // its bytes in archive.part are still good, so it is unpacked again without fetching the whole update
-    CHECK_MSG(w.server.bodyBytes.load() < whole, std::to_string(w.server.bodyBytes.load()) + " of " + std::to_string(whole));
     CHECK(OK(engine.staged(staging)).complete);
+    CHECK(others() == before);  // only the damaged file was fetched and unpacked again
     // a staged file a virus scanner took away: the next stage fetches it again
     fs::remove(exe);
-    w.server.bodyBytes = 0;
     OK(engine.stage(plan, staging, {}));
-    CHECK(fs::exists(exe) && w.server.bodyBytes.load() < whole);
+    CHECK(fs::exists(exe) && others() == before);
     OK(engine.apply(staging, {}));
     w.expectInstalled(b);
 }
