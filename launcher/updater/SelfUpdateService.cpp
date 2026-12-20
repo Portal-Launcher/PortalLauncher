@@ -283,7 +283,9 @@ bool Service::repair(QString* why)
             *why = tr("Close the game first: its files are in use while you play.");
         return false;
     }
-    if (!startInstaller({ QStringLiteral("--repair") })) {
+    // It waits for this Portal to close, checks every file, and opens Portal again once it is done.
+    if (!startInstaller(
+            { QStringLiteral("--repair"), QStringLiteral("--pid"), QString::number(m_flow->places().pid), QStringLiteral("--relaunch") })) {
         if (why)
             *why = tr("The installer could not be started.");
         return false;
