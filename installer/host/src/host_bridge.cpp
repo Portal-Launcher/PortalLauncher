@@ -8,6 +8,8 @@
 #include <shellapi.h>
 #include <shobjidl.h>
 #include <wrl/client.h>
+
+#include <algorithm>
 #include <cstring>
 
 using Microsoft::WRL::ComPtr;
@@ -178,7 +180,15 @@ void Host::sendHello()
 {
     json::Value v = json::Value::object();
     v.set("type", "hello");
-    v.set("mode", modeName(m_mode));
+    v.set("mode", m_notOpened ? "notopened" : modeName(m_mode));
+    if (m_notOpened) {
+        // What the start that did not come up said (README, "--not-opened"): the page's opened, with the screen.
+        json::Value o = json::Value::object();
+        o.set("state", m_notOpened->state);
+        o.set("doing", m_notOpened->doing);
+        o.set("code", m_notOpened->code);
+        v.set("opened", o);
+    }
     if (m_installed) {
         json::Value inst = json::Value::object();
         inst.set("version", m_installed->version);
@@ -496,6 +506,10 @@ void Host::start()
     req.dir = dir;
     req.release = *m_target;
     req.plan = *m_plan;
+    m_verifiedList = dir / kEngineFolder / pathFromUtf8(m_plan->to) / L"verified";
+    m_filesTotal = m_plan->whole ? 0 : m_plan->fetch;  // the whole zip is one download: no files to count
+    m_filesDone = 0;
+    m_filesReadAt = 0;
     req.startMenu = m_choices.startMenu;
     req.desktop = m_choices.desktopShortcut;
     req.autoUpdate = m_choices.autoUpdate;
@@ -599,6 +613,20 @@ void Host::flushProgress()
     v.set("total", p->total);
     v.set("bytesPerSecond", p->bytesPerSecond);
     v.set("file", p->file);
+    if (p->phase == up::Phase::Downloading && m_filesTotal > 0) {
+        // A line for each file fetched and checked; read at most four times a second, and never going back.
+        ULONGLONG now = GetTickCount64();
+        if (now - m_filesReadAt >= 250) {
+            m_filesReadAt = now;
+            if (std::optional<std::string> list = readSmallFile(m_verifiedList, 16u << 20))
+                m_filesDone = std::max<int64_t>(m_filesDone, std::count(list->begin(), list->end(), '\n'));
+        }
+        v.set("filesDone", std::min(m_filesDone, m_filesTotal));
+        v.set("filesTotal", m_filesTotal);
+    } else if (p->phase == up::Phase::Applying && p->total) {
+        v.set("filesDone", p->done);
+        v.set("filesTotal", p->total);
+    }
     send(v);
 }
 

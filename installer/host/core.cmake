@@ -12,6 +12,7 @@ set(INSTALLER_CORE_SRC "${CMAKE_CURRENT_LIST_DIR}/src")
 add_library(installer_core STATIC
     "${INSTALLER_CORE_SRC}/args.cpp"
     "${INSTALLER_CORE_SRC}/frame.cpp"
+    "${INSTALLER_CORE_SRC}/holders.cpp"
     "${INSTALLER_CORE_SRC}/json.cpp"
     "${INSTALLER_CORE_SRC}/opened.cpp"
     "${INSTALLER_CORE_SRC}/operations.cpp"
@@ -26,4 +27,4 @@ target_include_directories(installer_core PUBLIC "${INSTALLER_CORE_SRC}")
 target_compile_features(installer_core PUBLIC cxx_std_23)
 target_compile_definitions(installer_core PUBLIC UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_compile_options(installer_core PRIVATE ${INSTALLER_WARNINGS} /permissive- /utf-8 /Zc:__cplusplus)
-target_link_libraries(installer_core PUBLIC portal_update advapi32 dwmapi ole32 oleaut32 shell32 shlwapi user32 uuid version)
+target_link_libraries(installer_core PUBLIC portal_update advapi32 dwmapi ole32 oleaut32 rstrtmgr shell32 shlwapi user32 uuid version)

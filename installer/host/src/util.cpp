@@ -74,6 +74,26 @@ fs::path selfPath()
     }
 }
 
+std::optional<std::string> readSmallFile(const fs::path& p, size_t max)
+{
+    HANDLE f = CreateFileW(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                           FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE)
+        return std::nullopt;
+    LARGE_INTEGER size{};
+    std::optional<std::string> out;
+    if (GetFileSizeEx(f, &size) && static_cast<uint64_t>(size.QuadPart) <= max) {
+        std::string bytes(static_cast<size_t>(size.QuadPart), '\0');
+        DWORD got = 0;
+        if (bytes.empty() || ReadFile(f, bytes.data(), static_cast<DWORD>(bytes.size()), &got, nullptr)) {
+            bytes.resize(got);
+            out = std::move(bytes);
+        }
+    }
+    CloseHandle(f);
+    return out;
+}
+
 std::optional<std::wstring> env(const wchar_t* name)
 {
     DWORD n = GetEnvironmentVariableW(name, nullptr, 0);

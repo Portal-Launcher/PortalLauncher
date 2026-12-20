@@ -33,6 +33,8 @@ inline constexpr UINT WM_APP_ACTIVATE = WM_APP + 2;  // a second start asks the 
 class Host {
    public:
     Host(const Args& args, Mode mode, std::optional<Installed> installed);
+    // --not-opened: the page opens on "Portal didn't open", about this start.
+    void notOpened(Opened o) { m_notOpened = std::move(o); }
     ~Host();
     Host(const Host&) = delete;
     Host& operator=(const Host&) = delete;
@@ -137,9 +139,15 @@ class Host {
     std::atomic<bool> m_startPending = false;  // the page asked to start before the plan was there
     std::atomic<bool> m_applying = false;
     OpenWatch m_openWatch;
+    std::optional<Opened> m_notOpened;
     std::stop_source m_stop;
     std::mutex m_progressLock;
     std::optional<up::Progress> m_pendingProgress;
+    // Files, for "212 of 415": while downloading, what the staging folder's `verified` list holds (the engine's
+    // own record, README "A staging folder") out of the plan's files to fetch; while applying, the engine's count.
+    fs::path m_verifiedList;
+    int64_t m_filesTotal = 0, m_filesDone = 0;
+    ULONGLONG m_filesReadAt = 0;
     int m_exitCode = 0;
     // Last, so it is the first to go: its thread finishes the job in hand before anything it uses is gone.
     Worker m_worker;

@@ -400,7 +400,30 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         // --repair --pid: the launcher is closing as it starts us, so the window opens once it has.
         if (a.pid)
             waitForProcess(a.pid, 30000);
-        if ((mode == Mode::Repair || mode == Mode::Uninstall) && !installed) {
+        std::optional<Opened> last = a.action == Action::NotOpened ? lastStart() : std::nullopt;
+        if (a.action == Action::NotOpened && !installed) {
+            code = exitcode::notInstalled;
+        } else if (a.action == Action::NotOpened && last && last->state == "open" && portalWindowUp(installed->dir)) {
+            // It came up after all, only later than PortalUpdate.exe waited: nothing to say.
+            logLine(L"--not-opened: Portal is open");
+        } else if (a.action == Action::NotOpened) {
+            // As its last start wrote it. With no note (a version that writes none), or one about a start that came
+            // up but whose window has gone: still starting while Portal runs, else closed without a word.
+            Opened o = last && last->state != "open"
+                           ? *last
+                           : Opened{ portalRunning(installed->dir) ? "starting" : "crashed", last ? last->doing : std::string(), {} };
+            logLine("--not-opened: " + o.state + " while " + o.doing);
+            if (webViewAvailable()) {
+                Host host(a, mode, installed);
+                host.notOpened(o);
+                if (host.create())
+                    code = host.run();
+            } else if (message(L"Portal didn\u2019t open",
+                               L"The install itself is fine. Safe mode starts Portal with only what it needs: open it that way?",
+                               TDCBF_YES_BUTTON | TDCBF_CLOSE_BUTTON, TD_WARNING_ICON) == IDYES) {
+                launchPortal(installed->dir, L"--safe-mode");
+            }
+        } else if ((mode == Mode::Repair || mode == Mode::Uninstall) && !installed) {
             message(L"Portal Launcher is not installed", L"There is nothing to repair or remove.", TDCBF_OK_BUTTON, TD_INFORMATION_ICON);
             code = exitcode::notInstalled;
         } else if (webViewAvailable()) {

@@ -599,6 +599,7 @@ add_subdirectory(libraries/portal-agent) # java agent for the launch timeline, f
 add_subdirectory(libraries/portal-stats-agent) # java agent that keeps a player's statistics on servers
 if(WIN32 AND MSVC)
     add_subdirectory(libraries/portal-update) # installs, updates by changed files, repairs and removes Portal
+    add_subdirectory(installer/apply) # PortalUpdate.exe, beside portallauncher.exe: puts the launcher's own update in place
 endif()
 add_subdirectory(libraries/javacheck) # java compatibility checker
 

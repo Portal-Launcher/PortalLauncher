@@ -23,6 +23,8 @@
 #endif
 #include <windows.h>
 
+#include <shellapi.h>
+
 #include <cstdlib>
 #include <string>
 
@@ -145,6 +147,19 @@ HWND makeWindow(HINSTANCE instance, const wchar_t* cls, bool visible)
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR cmd, int)
 {
     std::wstring line = cmd ? cmd : L"";
+    // --hold <file>: a game in all but name (run as java.exe), keeping one of Portal's files open until it is ended.
+    int argc = 0;
+    if (wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc)) {
+        for (int i = 1; i + 1 < argc; ++i)
+            if (std::wstring(argv[i]) == L"--hold") {
+                HANDLE f = CreateFileW(argv[i + 1], GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+                LocalFree(argv);
+                if (f == INVALID_HANDLE_VALUE)
+                    return 2;
+                Sleep(INFINITE);
+            }
+        LocalFree(argv);
+    }
     g_stubborn = line.find(L"--stubborn") != std::wstring::npos;
     UINT exitAfter = 0;
     if (size_t at = line.find(L"--exit-after "); at != std::wstring::npos)

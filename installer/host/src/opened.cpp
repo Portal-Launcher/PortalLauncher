@@ -58,6 +58,14 @@ std::optional<Note> readNote(const fs::path& file, const std::optional<FILETIME>
 
 }  // namespace
 
+std::optional<Opened> lastStart()
+{
+    std::optional<Note> note = readNote(places().localAppData / L"PortalLauncher" / L"startup.txt", std::nullopt);
+    if (!note)
+        return std::nullopt;
+    return Opened{ note->state, note->doing, note->code };
+}
+
 void OpenWatch::begin(const fs::path& dir)
 {
     m_dir = dir;

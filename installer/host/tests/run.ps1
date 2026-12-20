@@ -87,6 +87,19 @@ public static class TestWindow {
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, string title);
     [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string cls, string title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, System.Text.StringBuilder s, int n);
+    [DllImport("user32.dll")] public static extern int GetWindowLongW(IntPtr h, int index);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int cy, uint flags);
+    [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h, out RECT r);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+    public struct RECT { public int Left, Top, Right, Bottom; }
+    public static string Text(IntPtr h) { var s = new System.Text.StringBuilder(512); GetWindowTextW(h, s, s.Capacity); return s.ToString(); }
+    // The client's size in DIPs, as the page lays out in it.
+    public static int[] ClientDips(IntPtr h) {
+        RECT r; GetClientRect(h, out r); uint dpi = GetDpiForWindow(h); if (dpi == 0) dpi = 96;
+        return new int[] { (int)Math.Round((r.Right - r.Left) * 96.0 / dpi), (int)Math.Round((r.Bottom - r.Top) * 96.0 / dpi) };
+    }
 }
 
 public static class TestHive {
@@ -398,6 +411,9 @@ $box = New-Box 'args'
 Same (Run $box '--bogus', '--quiet') 2 'an unknown option exits 2'
 Same (Run $box '--help', '--quiet') 0 '--help exits 0'
 Same (Run $box '--apply', 'x', '--quiet') 2 '--apply is PortalUpdate.exe''s, not the installer''s (2)'
+Same (Run $box '--not-opened', '--quiet') 2 '--not-opened goes alone (2)'
+Same (Run $box '--not-opened', '--repair') 2 'and is one action at a time (2)'
+Same (Run $box '--not-opened') 9 '--not-opened with nothing installed exits 9, with no window'
 Same (Run $box '--uninstall', '--quiet') 9 'uninstall with nothing installed exits 9'
 Same (Run $box '--repair', '--quiet') 9 'repair with nothing installed exits 9'
 Same (Run $box '--quiet') 5 'offline exits 5'
@@ -496,6 +512,7 @@ Check ((Get-LauncherStarts) -gt $starts) 'Portal was started again'
 Check (-not (Test-Path -LiteralPath $lock)) 'a stale lock of Portal''s is cleared'
 Check (-not (Test-Path -LiteralPath (Join-Path $dir '.portal-update\staged.json'))) 'the launcher''s staged.json is gone'
 Check ((Get-UpdateLog $box) -match 'exit 0') 'it keeps its own log'
+Check ((Get-UpdateLog $box) -notmatch 'started the installer') 'the new version opened: nothing more to say'
 Stop-Fakes $dir
 $code = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper
 Check ($code -ne 0) "with nothing staged it fails (exit $code)"
@@ -524,6 +541,67 @@ Check ($p.WaitForExit(15000)) 'it ended once closed'
 if ($p.HasExited) { Same $p.ExitCode 3 'closed while waiting exits 3' } else { $p.Kill() }
 Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
 Stop-Fakes $dir
+
+Section 'a game holding Portal''s files'
+# Minecraft's java.exe keeps Portal's agent jars open while a game runs. PortalUpdate.exe waits for it as long as it
+# takes (the Restart Manager says who holds what), names it in the launcher's own words, and closing its window
+# keeps the update staged for next time.
+$games = Join-Path $box 'Games'
+New-Item -ItemType Directory -Force $games | Out-Null
+$java = Join-Path $games 'java.exe'
+Copy-Item -LiteralPath $FakeLauncher $java
+$game = Start-Process -FilePath $java -ArgumentList '--hold', (Quote (Join-Path $dir 'données\thé.txt')) -PassThru
+[IO.File]::WriteAllText((Join-Path $staging 'apply-words.json'), '{"lang":"de-de","line.waitingFor":"Warten, bis {app} geschlossen ist","app.minecraft":"Minecraft (Test)"}')
+function Wait-GameLine($p) {
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
+        $w = [TestWindow]::FindWindowW('PortalUpdate', [NullString]::Value)
+        if ($w -ne [IntPtr]::Zero -and [TestWindow]::IsWindowVisible($w)) {
+            $bar = [TestWindow]::FindWindowExW($w, [IntPtr]::Zero, 'msctls_progress32', [NullString]::Value)
+            $said = [TestWindow]::Text($bar)
+            if ($said -like 'Warten*') { return @{ window = $w; said = $said } }
+        }
+        Start-Sleep -Milliseconds 100
+    }
+    return @{ window = [IntPtr]::Zero; said = '' }
+}
+$p = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait
+$seen = Wait-GameLine $p
+Same $seen.said 'Warten, bis Minecraft (Test) geschlossen ist' 'it waits for the game, named in the launcher''s words'
+Start-Sleep -Seconds 3
+Check (-not $p.HasExited) 'for as long as it takes'
+$null = [TestWindow]::PostMessageW($seen.window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_CLOSE
+Check ($p.WaitForExit(15000)) 'it ended once closed'
+if ($p.HasExited) { Same $p.ExitCode 3 'closed while waiting for the game exits 3' } else { $p.Kill() }
+Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
+Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'and the update is still staged'
+$p = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait
+$seen = Wait-GameLine $p
+Check ($seen.window -ne [IntPtr]::Zero) 'waiting for the game again'
+$game.Kill()
+Check ($p.WaitForExit(30000)) 'once the game ends, it goes on'
+if ($p.HasExited) { Same $p.ExitCode 0 'and exits 0' } else { $p.Kill() }
+Test-Files $dir $v2
+Check ((Get-UpdateLog $box) -match 'waiting for java\.exe') 'its log names the program it waited for'
+
+if ($Window) {
+    Section 'the new version does not open'
+    # Portal crashes as it starts: PortalUpdate.exe has the installer say so, on its "Portal didn't open" screen.
+    $staging = Join-Path $dir '.portal-update\2.2.0-beta.1'
+    Same (Run $null $dir, $address, '2.2.0-beta.1' -program $Stage) 0 'the engine stages 2.2.0-beta.1'
+    [IO.File]::WriteAllText((Join-Path $box 'fake-launcher.mode'), 'crash')
+    Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)", '--relaunch' -program $helper) 0 'the swap itself goes in (exit 0)'
+    Remove-Item -Force (Join-Path $box 'fake-launcher.mode')
+    Test-Files $dir $v3
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Get-Log $box) -notmatch '(?s)--not-opened: crashed while loading your instances.*page shown' -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+    Check ((Get-UpdateLog $box) -match 'started the installer: --not-opened') 'PortalUpdate.exe started the installer with --not-opened'
+    Check ((Get-Log $box) -match '(?s)--not-opened: crashed while loading your instances.*page shown') 'which opened on what the start said'
+    Get-CimInstance Win32_Process -Filter "Name = 'PortalLauncherInstaller.exe'" |
+        Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dir, 'OrdinalIgnoreCase') } |
+        ForEach-Object { $q = Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue; if ($q) { $null = $q.CloseMainWindow(); if (-not $q.WaitForExit(10000)) { $q.Kill() } } }
+    Stop-Fakes $dir
+}
 
 Section 'uninstall, from the copy in the install folder'
 Same (Run $box '--uninstall', '--quiet' -program (Join-Path $dir 'PortalLauncherInstaller.exe')) 0 'exit 0'
@@ -635,6 +713,13 @@ if ($Window) {
     $helpers = Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*PortalLauncherInstaller.$($p.Id).webview*" }
     $private = ($helpers | ForEach-Object { (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).PrivateMemorySize64 } | Measure-Object -Sum).Sum
     $script:results.Add(('web view: {0} processes, {1:N1} MB private' -f @($helpers).Count, ($private / 1MB)))
+    $w = [TestWindow]::FindWindowW('PortalLauncherInstaller.Window', [NullString]::Value)
+    $size = [TestWindow]::ClientDips($w)
+    Same "$($size[0])x$($size[1])" '800x520' 'the page gets 800 x 520'
+    Check (([TestWindow]::GetWindowLongW($w, -16) -band 0x00040000) -ne 0) 'and the window can be resized'
+    $null = [TestWindow]::SetWindowPos($w, [IntPtr]::Zero, 0, 0, 200, 200, 0x0016)   # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+    $size = [TestWindow]::ClientDips($w)
+    Same "$($size[0])x$($size[1])" '640x440' 'down to 640 x 440'
     $second = Run $box @() -environment $withSource
     Same $second 0 'a second start hands over to the first and exits 0'
     Check (-not $p.HasExited) 'the first stays open'

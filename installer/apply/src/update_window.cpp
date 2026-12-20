@@ -2,6 +2,7 @@
 #include "update_window.h"
 
 #include "frame.h"
+#include "json.h"
 #include "resource.h"
 #include "worker.h"
 
@@ -23,7 +24,7 @@ constexpr wchar_t kClass[] = L"PortalUpdate";
 constexpr UINT_PTR kShowTimer = 1, kFrameTimer = 2, kCloseTimer = 3, kSlowTimer = 4;
 constexpr float kWidth = 400, kTextLeft = 72, kTextRight = 376, kTextRightBesideClose = 346;
 constexpr float kCloseW = 46, kCloseH = 32;
-constexpr ULONGLONG kLeastOnScreenMs = 600, kSlowSwapMs = 30000;
+constexpr ULONGLONG kLeastOnScreenMs = 600, kSlowSwapMs = 30000, kNagAfterMs = 120000;
 constexpr double kSweepMs = 1100;
 
 D2D1_COLOR_F color(COLORREF c, float a = 1.0f)
@@ -74,7 +75,62 @@ float textScale()
     return std::clamp(static_cast<float>(v), 100.0f, 225.0f) / 100.0f;
 }
 
+// The English the window falls back on, for each key the launcher's words may leave out.
+const std::pair<const char*, const wchar_t*> kEnglish[] = {
+    { "title.updating", L"Updating Portal" },
+    { "title.failed", L"Portal didn\u2019t update" },
+    { "line.waitingPortal", L"Waiting for Portal to close" },
+    { "line.waitingFor", L"Waiting for {app} to close" },
+    { "line.closeToFinish", L"Close {app} to finish updating Portal" },
+    { "line.swapping", L"Portal {version} \u00b7 putting files in place" },
+    { "line.slow", L"Still putting files in place. This can take a while on a slow disk." },
+    { "line.opening", L"Opening Portal" },
+    { "line.rolledBack", L"Nothing changed. Opening the version you had." },
+    { "line.unchanged", L"Nothing changed." },
+    { "line.broken", L"Opening the installer to repair it." },
+    { "app.minecraft", L"Minecraft" },
+};
+
+void fill(std::wstring& s, std::wstring_view name, std::wstring_view value)
+{
+    for (size_t at = s.find(name); at != std::wstring::npos; at = s.find(name, at + value.size()))
+        s.replace(at, name.size(), value);
+}
+
 }  // namespace
+
+Words Words::load(const fs::path& file)
+{
+    Words w;
+    std::optional<std::string> text = readSmallFile(file, 64 * 1024);
+    std::optional<json::Value> doc = text ? json::parse(*text) : std::nullopt;
+    if (!doc || !doc->isObject())
+        return w;
+    for (const auto& [key, value] : doc->members()) {
+        // Words for people, a line each: nothing that could break the window.
+        if (!value.isString() || value.str().empty() || value.str().size() > 300)
+            continue;
+        if (key == "lang")
+            w.m_lang = widen(value.str());
+        else
+            w.m_said[key] = widen(value.str());
+    }
+    return w;
+}
+
+std::wstring Words::say(const char* key, std::wstring_view version, std::wstring_view app) const
+{
+    std::wstring s;
+    if (auto it = m_said.find(std::string_view(key)); it != m_said.end())
+        s = it->second;
+    else
+        for (const auto& [k, english] : kEnglish)
+            if (std::string_view(k) == key)
+                s = english;
+    fill(s, L"{version}", version);
+    fill(s, L"{app}", app);
+    return s;
+}
 
 UpdateNotice::UpdateNotice()
 {
@@ -90,10 +146,14 @@ UpdateNotice::~UpdateNotice()
     }
 }
 
-bool UpdateNotice::create(HMONITOR monitor, std::wstring version, UINT showAfterMs)
+bool UpdateNotice::create(HMONITOR monitor, std::wstring version, Words words, UINT showAfterMs)
 {
     m_thread = GetCurrentThreadId();
+    // The thread's message queue, made now: without a window, the job ends the loop with a message to it.
+    MSG peek;
+    PeekMessageW(&peek, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
     m_version = std::move(version);
+    m_words = std::move(words);
     INITCOMMONCONTROLSEX icc{ sizeof(icc), ICC_PROGRESS_CLASS };
     InitCommonControlsEx(&icc);
     WNDCLASSEXW wc{ sizeof(wc) };
@@ -108,9 +168,10 @@ bool UpdateNotice::create(HMONITOR monitor, std::wstring version, UINT showAfter
 
     m_look = readSystemLook(nullptr);
     m_text = textScale();
+    makeFormats();
     // On the taskbar with Portal's icon, but with no caption: the frame is there only for the system's shadow.
-    m_hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClass, L"Updating Portal", WS_POPUP | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX, 0, 0, 1,
-                             1, nullptr, nullptr, wc.hInstance, this);
+    m_hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClass, title().c_str(), WS_POPUP | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX, 0, 0, 1, 1,
+                             nullptr, nullptr, wc.hInstance, this);
     if (!m_hwnd)
         return false;
     // The progress bar as the system's own control, for UI Automation: it covers no pixels (an empty region), and the
@@ -122,6 +183,7 @@ bool UpdateNotice::create(HMONITOR monitor, std::wstring version, UINT showAfter
     }
     applyFrame(m_hwnd, m_look.dark);
     place(monitor);
+    refit();
     SetTimer(m_hwnd, kShowTimer, std::max<UINT>(showAfterMs, 1), nullptr);
     return true;
 }
@@ -146,12 +208,13 @@ void UpdateNotice::place(HMONITOR monitor)
 // The two lines grow with Windows' text size, and the window grows taller by what they need; the width stays.
 void UpdateNotice::relayout()
 {
-    m_height = 104.0f + (14.0f + 19.0f + 13.0f) * (m_text - 1.0f);
+    m_height = 104.0f + (14.0f + 19.0f + 13.0f) * (m_text - 1.0f) + m_extra;
+    // It stays centred where it is: taller or shorter by as much above as below.
     RECT r;
     GetWindowRect(m_hwnd, &r);
-    SetWindowPos(m_hwnd, nullptr, 0, 0, static_cast<int>(std::lround(dip(kWidth))), static_cast<int>(std::lround(dip(m_height))),
-                 SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
-    float barTop = 28.0f + 14.0f * m_text + 19.0f * m_text + 13.0f * m_text;
+    int w = static_cast<int>(std::lround(dip(kWidth))), h = static_cast<int>(std::lround(dip(m_height)));
+    SetWindowPos(m_hwnd, nullptr, (r.left + r.right - w) / 2, (r.top + r.bottom - h) / 2, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+    float barTop = 28.0f + 14.0f * m_text + 19.0f * m_text + 13.0f * m_text + m_extra;
     if (m_bar)
         SetWindowPos(m_bar, nullptr, static_cast<int>(dip(kTextLeft)), static_cast<int>(dip(barTop)),
                      static_cast<int>(dip(kTextRight - kTextLeft)), static_cast<int>(dip(4)), SWP_NOZORDER | SWP_NOACTIVATE);
@@ -159,10 +222,113 @@ void UpdateNotice::relayout()
     InvalidateRect(m_hwnd, nullptr, FALSE);
 }
 
+void UpdateNotice::makeFormats()
+{
+    if (!m_dwrite)
+        return;
+    const wchar_t* face = hasMica() ? L"Segoe UI Variable Text" : L"Segoe UI";
+    const wchar_t* lang = m_words.lang().c_str();
+    m_dwrite->CreateTextFormat(face, nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
+                               14.0f * m_text, lang, m_titleFormat.ReleaseAndGetAddressOf());
+    m_dwrite->CreateTextFormat(face, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
+                               12.0f * m_text, lang, m_lineFormat.ReleaseAndGetAddressOf());
+    m_dwrite->CreateTextFormat(hasMica() ? L"Segoe Fluent Icons" : L"Segoe MDL2 Assets", nullptr, DWRITE_FONT_WEIGHT_NORMAL,
+                               DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 10.0f, L"", m_glyphFormat.ReleaseAndGetAddressOf());
+    // The title stays on its line and ends with an ellipsis; the second line wraps (translations run long).
+    if (m_titleFormat) {
+        m_titleFormat->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
+        DWRITE_TRIMMING trim{ DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0 };
+        ComPtr<IDWriteInlineObject> ellipsis;
+        m_dwrite->CreateEllipsisTrimmingSign(m_titleFormat.Get(), ellipsis.GetAddressOf());
+        m_titleFormat->SetTrimming(&trim, ellipsis.Get());
+    }
+    if (m_lineFormat)
+        m_lineFormat->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
+    if (m_glyphFormat) {
+        m_glyphFormat->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
+        m_glyphFormat->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+    }
+}
+
+float UpdateNotice::textRight() const
+{
+    return closable() ? kTextRightBesideClose : kTextRight;
+}
+
+void UpdateNotice::refit()
+{
+    if (!m_hwnd || !m_lineFormat)
+        return;
+    std::wstring s = secondLine();
+    ComPtr<IDWriteTextLayout> layout;
+    if (FAILED(m_dwrite->CreateTextLayout(s.c_str(), static_cast<UINT32>(s.size()), m_lineFormat.Get(), textRight() - kTextLeft, 1000.0f,
+                                          &layout)))
+        return;
+    DWRITE_TEXT_METRICS tm{};
+    DWRITE_LINE_METRICS first{};
+    UINT32 n = 0;
+    layout->GetMetrics(&tm);
+    layout->GetLineMetrics(&first, 1, &n);
+    // At most three lines; the window grows by the lines past the first.
+    float extra = tm.lineCount > 1 ? std::min(tm.height, first.height * 3.0f) - first.height : 0.0f;
+    if (std::abs(extra - m_extra) < 0.5f)
+        return;
+    m_extra = extra;
+    relayout();
+}
+
+std::wstring UpdateNotice::title() const
+{
+    // The taskbar shows the title; after two minutes of waiting for a game, what it asks.
+    if (m_stage == Stage::WaitingForGame && m_nagged)
+        return secondLine();
+    return m_words.say(failed() ? "title.failed" : "title.updating");
+}
+
+void UpdateNotice::waitingFor(std::wstring app)
+{
+    if (!m_hwnd || m_closing)
+        return;
+    if (!m_waitSince)
+        m_waitSince = GetTickCount64();
+    if (app != m_holder) {
+        m_holder = std::move(app);
+        if (m_stage == Stage::WaitingForGame) {
+            SetWindowTextW(m_hwnd, title().c_str());
+            if (m_bar)
+                SetWindowTextW(m_bar, secondLine().c_str());
+            refit();
+            InvalidateRect(m_hwnd, nullptr, FALSE);
+        }
+    }
+    setStage(Stage::WaitingForGame);
+}
+
+// Once a second while it is up: the words that change with time.
+void UpdateNotice::everySecond()
+{
+    ULONGLONG now = GetTickCount64();
+    bool changed = m_stage == Stage::Swapping && m_swapStarted && now - m_swapStarted > kSlowSwapMs;
+    if (m_stage == Stage::WaitingForGame && !m_nagged && m_waitSince && now - m_waitSince >= kNagAfterMs) {
+        m_nagged = changed = true;
+        SetWindowTextW(m_hwnd, title().c_str());
+        // Once, on the taskbar: it has been a while, and something is asked.
+        FLASHWINFO f{ sizeof(f), m_hwnd, FLASHW_TRAY, 1, 0 };
+        FlashWindowEx(&f);
+    }
+    if (!changed)
+        return;
+    if (m_bar)
+        SetWindowTextW(m_bar, secondLine().c_str());
+    refit();
+    InvalidateRect(m_hwnd, nullptr, FALSE);
+}
+
 bool UpdateNotice::sweeping() const
 {
     bool known = m_stage == Stage::Opening || (m_stage == Stage::Swapping && m_total > 0);
-    return m_visible && !m_look.reducedMotion && !known && (m_stage == Stage::Waiting || m_stage == Stage::Swapping);
+    return m_visible && !m_look.reducedMotion && !known &&
+           (m_stage == Stage::Waiting || m_stage == Stage::WaitingForGame || m_stage == Stage::Swapping);
 }
 
 void UpdateNotice::animate()
@@ -192,6 +358,10 @@ void UpdateNotice::setStage(Stage s)
 {
     if (s == m_stage)
         return;
+    if (!m_hwnd) {
+        m_stage = s;  // no window to tell
+        return;
+    }
     bool wasClosable = closable();
     m_stage = s;
     if (s == Stage::Swapping)
@@ -202,10 +372,10 @@ void UpdateNotice::setStage(Stage s)
         SetWindowTextW(m_bar, secondLine().c_str());
         SendMessageW(m_bar, PBM_SETPOS, static_cast<WPARAM>(m_fraction * 1000), 0);
     }
-    SetWindowTextW(m_hwnd,
-                   s == Stage::RolledBack || s == Stage::Unchanged || s == Stage::Broken ? L"Portal didn’t update" : L"Updating Portal");
+    SetWindowTextW(m_hwnd, title().c_str());
     if (wasClosable != closable())
         m_hover = m_pressed = false;
+    refit();
     animate();
     InvalidateRect(m_hwnd, nullptr, FALSE);
 }
@@ -215,7 +385,7 @@ void UpdateNotice::progress(const up::Progress& p)
     if (!m_hwnd || m_closing)
         return;
     if (p.phase == up::Phase::Waiting) {
-        if (m_stage == Stage::Waiting)
+        if (closable())
             InvalidateRect(m_hwnd, nullptr, FALSE);
         return;
     }
@@ -283,19 +453,21 @@ std::wstring UpdateNotice::secondLine() const
 {
     switch (m_stage) {
         case Stage::Waiting:
-            return L"Waiting for Portal to close";
+            return m_words.say("line.waitingPortal");
+        case Stage::WaitingForGame:
+            return m_words.say(m_nagged ? "line.closeToFinish" : "line.waitingFor", m_version, m_holder);
         case Stage::Swapping:
             if (m_swapStarted && GetTickCount64() - m_swapStarted > kSlowSwapMs)
-                return L"Still putting files in place. This can take a while on a slow disk.";
-            return L"Portal " + m_version + L" · putting files in place";
+                return m_words.say("line.slow", m_version);
+            return m_words.say("line.swapping", m_version);
         case Stage::Opening:
-            return L"Opening Portal";
+            return m_words.say("line.opening", m_version);
         case Stage::RolledBack:
-            return L"Nothing changed. Opening the version you had.";
+            return m_words.say("line.rolledBack", m_version);
         case Stage::Unchanged:
-            return L"Nothing changed.";
+            return m_words.say("line.unchanged", m_version);
         case Stage::Broken:
-            return L"Opening the installer to repair it.";
+            return m_words.say("line.broken", m_version);
     }
     return {};
 }
@@ -312,28 +484,6 @@ void UpdateNotice::makeResources()
     if (FAILED(m_d2d->CreateHwndRenderTarget(props, D2D1::HwndRenderTargetProperties(m_hwnd, D2D1::SizeU(rc.right, rc.bottom)),
                                              m_target.GetAddressOf())))
         return;
-
-    bool eleven = hasMica();
-    const wchar_t* face = eleven ? L"Segoe UI Variable Text" : L"Segoe UI";
-    m_dwrite->CreateTextFormat(face, nullptr, DWRITE_FONT_WEIGHT_SEMI_BOLD, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
-                               14.0f * m_text, L"", m_titleFormat.ReleaseAndGetAddressOf());
-    m_dwrite->CreateTextFormat(face, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
-                               12.0f * m_text, L"", m_lineFormat.ReleaseAndGetAddressOf());
-    m_dwrite->CreateTextFormat(eleven ? L"Segoe Fluent Icons" : L"Segoe MDL2 Assets", nullptr, DWRITE_FONT_WEIGHT_NORMAL,
-                               DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 10.0f, L"", m_glyphFormat.ReleaseAndGetAddressOf());
-    for (IDWriteTextFormat* f : { m_titleFormat.Get(), m_lineFormat.Get() }) {
-        if (!f)
-            continue;
-        f->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
-        DWRITE_TRIMMING trim{ DWRITE_TRIMMING_GRANULARITY_CHARACTER, 0, 0 };
-        ComPtr<IDWriteInlineObject> ellipsis;
-        m_dwrite->CreateEllipsisTrimmingSign(f, ellipsis.GetAddressOf());
-        f->SetTrimming(&trim, ellipsis.Get());
-    }
-    if (m_glyphFormat) {
-        m_glyphFormat->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-        m_glyphFormat->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
-    }
 
     // Portal's mark at the size this monitor wants, scaled down from the icon's own pixels so the art stays crisp.
     int px = static_cast<int>(std::lround(dip(40)));
@@ -365,7 +515,7 @@ void UpdateNotice::paint()
         return;
     const bool hc = m_look.highContrast, dark = m_look.dark;
     COLORREF bg = hc ? GetSysColor(COLOR_WINDOW) : dark ? RGB(0x0b, 0x09, 0x11) : RGB(0xf3, 0xf0, 0xf8);
-    COLORREF title = hc ? GetSysColor(COLOR_WINDOWTEXT) : dark ? RGB(0xf4, 0xf0, 0xfb) : RGB(0x17, 0x11, 0x1f);
+    COLORREF ink = hc ? GetSysColor(COLOR_WINDOWTEXT) : dark ? RGB(0xf4, 0xf0, 0xfb) : RGB(0x17, 0x11, 0x1f);
     COLORREF line = hc ? GetSysColor(COLOR_WINDOWTEXT) : dark ? RGB(0xb1, 0xa6, 0xca) : RGB(0x55, 0x48, 0x6d);
     COLORREF track = hc ? GetSysColor(COLOR_WINDOW) : dark ? RGB(0x1e, 0x1a, 0x29) : RGB(0xe2, 0xdc, 0xea);
     COLORREF fill = hc     ? GetSysColor(COLOR_HIGHLIGHT)
@@ -375,14 +525,14 @@ void UpdateNotice::paint()
     // Whole device pixels for every edge: a DIP rounded to the pixel it falls on.
     auto snap = [this](float v) { return std::round(v * m_scale) / m_scale; };
     const float t = m_text;
-    const float titleBase = 28.0f + 14.0f * t, lineBase = titleBase + 19.0f * t, barTop = snap(lineBase + 13.0f * t);
+    const float titleBase = 28.0f + 14.0f * t, lineBase = titleBase + 19.0f * t, barTop = snap(lineBase + 13.0f * t + m_extra);
     const float barBottom = barTop + 4.0f, width = kWidth, height = m_height;
-    const float textRight = closable() ? kTextRightBesideClose : kTextRight;
+    const float right = textRight();
 
     m_target->BeginDraw();
     m_target->Clear(color(bg));
     ComPtr<ID2D1SolidColorBrush> brush;
-    m_target->CreateSolidColorBrush(color(title), brush.GetAddressOf());
+    m_target->CreateSolidColorBrush(color(ink), brush.GetAddressOf());
     if (!brush) {
         m_target->EndDraw();
         return;
@@ -396,15 +546,16 @@ void UpdateNotice::paint()
     }
 
     if (m_icon) {
-        float capTop = titleBase - 12.0f * t;
-        float top = snap((capTop + barBottom) / 2.0f - 21.0f);
+        // Centred on the text block as laid out, the title's ascender top to the bar's foot: 32 to 78 at 100%.
+        float textTop = titleBase - 10.0f * t;
+        float top = snap((textTop + barBottom) / 2.0f - 20.0f);
         m_target->DrawBitmap(m_icon.Get(), D2D1::RectF(24.0f, top, 64.0f, top + 40.0f), 1.0f,
                              D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
     }
 
     auto text = [&](const std::wstring& s, IDWriteTextFormat* f, float baseline, COLORREF c) {
         ComPtr<IDWriteTextLayout> layout;
-        if (!f || FAILED(m_dwrite->CreateTextLayout(s.c_str(), static_cast<UINT32>(s.size()), f, textRight - kTextLeft, 200.0f, &layout)))
+        if (!f || FAILED(m_dwrite->CreateTextLayout(s.c_str(), static_cast<UINT32>(s.size()), f, right - kTextLeft, 1000.0f, &layout)))
             return;
         DWRITE_LINE_METRICS lm{};
         UINT32 n = 0;
@@ -412,8 +563,8 @@ void UpdateNotice::paint()
         brush->SetColor(color(c));
         m_target->DrawTextLayout(D2D1::Point2F(kTextLeft, snap(baseline) - lm.baseline), layout.Get(), brush.Get());
     };
-    bool failed = m_stage == Stage::RolledBack || m_stage == Stage::Unchanged || m_stage == Stage::Broken;
-    text(failed ? L"Portal didn’t update" : L"Updating Portal", m_titleFormat.Get(), titleBase, title);
+    const bool isFailed = failed();
+    text(m_words.say(isFailed ? "title.failed" : "title.updating"), m_titleFormat.Get(), titleBase, ink);
     text(secondLine(), m_lineFormat.Get(), lineBase, line);
 
     // The bar: files put in place over files to put in place. Without a total, a segment sweeps across; with
@@ -430,7 +581,7 @@ void UpdateNotice::paint()
     }
     float w = bar.right - bar.left;
     bool known = m_stage == Stage::Opening || (m_stage == Stage::Swapping && m_total > 0);
-    if (failed) {
+    if (isFailed) {
         // nothing more to show on the bar
     } else if (known) {
         float f = static_cast<float>(m_fraction);
@@ -454,7 +605,7 @@ void UpdateNotice::paint()
     // The close button, the Windows 11 one, only while closing it still stops everything.
     if (closable() && m_glyphFormat) {
         D2D1_RECT_F b = D2D1::RectF(width - kCloseW, 0, width, kCloseH);
-        COLORREF glyph = title;
+        COLORREF glyph = ink;
         if (m_hover || m_pressed) {
             brush->SetColor(hc ? color(GetSysColor(COLOR_HIGHLIGHT)) : color(RGB(0xc4, 0x2b, 0x1c), m_pressed ? 0.9f : 1.0f));
             m_target->FillRectangle(b, brush.Get());
@@ -565,7 +716,10 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
             float text = textScale();
             if (text != m_text) {
                 m_text = text;
+                makeFormats();
+                m_extra = 0;
                 relayout();
+                refit();
             }
             animate();
             InvalidateRect(m_hwnd, nullptr, FALSE);
@@ -580,11 +734,7 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
                 m_sweep = std::fmod(static_cast<double>(GetTickCount64() - start), kSweepMs) / kSweepMs;
                 InvalidateRect(m_hwnd, nullptr, FALSE);
             } else if (wp == kSlowTimer) {
-                if (m_stage == Stage::Swapping) {
-                    InvalidateRect(m_hwnd, nullptr, FALSE);
-                    if (m_bar)
-                        SetWindowTextW(m_bar, secondLine().c_str());
-                }
+                everySecond();
             } else if (wp == kCloseTimer) {
                 tick();
             }

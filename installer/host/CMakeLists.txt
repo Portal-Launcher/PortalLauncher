@@ -89,3 +89,4 @@ target_link_libraries(portal-open-watch PRIVATE installer_core)
 # portallauncher.exe in the fake releases.
 add_executable(portal-fake-launcher WIN32 tests/fake_launcher.cpp)
 target_compile_options(portal-fake-launcher PRIVATE ${INSTALLER_WARNINGS})
+target_link_libraries(portal-fake-launcher PRIVATE shell32)

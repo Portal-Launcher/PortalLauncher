@@ -4,11 +4,16 @@
 //   PortalUpdate.exe --apply <install>\.portal-update\<version> --pid <launcher pid> [--relaunch]
 //
 // It ships in Portal's own files and is replaced with every release, so it moves its running file aside first:
-// the engine then swaps the new PortalUpdate.exe in like any other file. It waits for the launcher to quit, has the
-// engine swap the staged files in (all or nothing), brings the registration up to date and, with --relaunch, opens
-// Portal again: the new version, or the one that was there when the swap was undone. Its window shows only when all
-// that takes more than a second (update_window.h). The exit codes are the installer's (args.h).
+// the engine then swaps the new PortalUpdate.exe in like any other file. It waits for the launcher to quit (up to a
+// minute), then for anything else that holds the files it replaces (a game, as long as it takes), has the engine swap
+// the staged files in (all or nothing), brings the registration up to date and, with --relaunch, opens Portal again
+// and watches it come up: if it does not, the installer's "Portal didn't open" screen takes over (--not-opened).
+// After a swap that was undone it opens the version that was there. Its window shows only when all that takes more
+// than a second (update_window.h). The exit codes are the installer's (args.h).
 #include "args.h"
+#include "holders.h"
+#include "json.h"
+#include "opened.h"
 #include "operations.h"
 #include "places.h"
 #include "processes.h"
@@ -18,8 +23,11 @@
 
 #include <shellapi.h>
 
+#include <algorithm>
 #include <atomic>
+#include <functional>
 #include <thread>
+#include <vector>
 
 using namespace installer;
 
@@ -36,9 +44,10 @@ struct Options {
 constexpr wchar_t kUsage[] =
     L"PortalUpdate.exe --apply <install>\\.portal-update\\<version> --pid <launcher pid> [--relaunch]\r\n"
     L"\r\n"
-    L"Exit codes: 0 done, 2 bad arguments, 3 cancelled while waiting, 4 the installer is at work, 7 Portal Launcher\r\n"
-    L"stayed open, 8 a staged file did not match, 9 nothing is installed there, 13 it failed half way and was undone,\r\n"
-    L"14 it failed and could not be undone (the installer's repair puts it right), 1 anything else.\r\n";
+    L"Exit codes: 0 done, 2 bad arguments, 3 cancelled while waiting (the update stays staged), 4 the installer is\r\n"
+    L"at work, 7 Portal Launcher stayed open for a minute, 8 a staged file did not match, 9 nothing is installed\r\n"
+    L"there, 13 it failed half way and was undone, 14 it failed and could not be undone (the installer's repair puts\r\n"
+    L"it right), 1 anything else.\r\n";
 
 Options parse(const wchar_t* commandLine)
 {
@@ -118,34 +127,79 @@ void stepAside(const fs::path& dir)
     logLine(L"PortalUpdate.exe could not step aside: " + std::to_wstring(GetLastError()));
 }
 
-// After a swap that could not be undone, the installer's repair is the way back: it checks every file.
-void startRepair(const fs::path& dir)
+// What PortalUpdate starts once it has let go of the installer's lock: the installer, which takes that lock itself.
+enum class After { Nothing, Repair, NotOpened };
+
+// The installer in the install folder, as the person: its repair after a swap that could not be undone, or its
+// "Portal didn't open" screen after a start that did not come up.
+void startInstaller(const fs::path& dir, const wchar_t* args)
 {
     fs::path installer = dir / kInstallerExe;
     if (GetFileAttributesW(installer.c_str()) == INVALID_FILE_ATTRIBUTES)
         return;
-    std::wstring line = L"\"" + installer.native() + L"\" --repair";
+    std::wstring line = L"\"" + installer.native() + L"\" " + args;
     STARTUPINFOW si{ sizeof(si) };
     PROCESS_INFORMATION pi{};
     if (CreateProcessW(installer.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi)) {
         AllowSetForegroundWindow(pi.dwProcessId);
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
+        logLine(L"started the installer: " + std::wstring(args));
     }
 }
 
-int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG started)
+// The install's files the swap replaces or removes: what must not be held open when it starts.
+std::vector<fs::path> filesToReplace(const fs::path& dir, const fs::path& staging)
 {
+    std::vector<fs::path> out;
+    std::error_code ec;
+    fs::path files = staging / L"files";
+    for (fs::recursive_directory_iterator it(files, fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec)) {
+        if (!it->is_regular_file(ec))
+            continue;
+        fs::path target = dir / it->path().lexically_relative(files);
+        if (GetFileAttributesW(target.c_str()) != INVALID_FILE_ATTRIBUTES)
+            out.push_back(std::move(target));
+    }
+    if (std::optional<std::string> text = readSmallFile(staging / L"stage.json", 64u << 20))
+        if (std::optional<json::Value> doc = json::parse(*text))
+            if (const json::Value& remove = (*doc)["remove"]; remove.isArray())
+                for (const json::Value& v : remove.items()) {
+                    if (!v.isString() || v.str().empty())
+                        continue;
+                    fs::path target = dir / pathFromUtf8(v.str());
+                    if (GetFileAttributesW(target.c_str()) != INVALID_FILE_ATTRIBUTES)
+                        out.push_back(std::move(target));
+                }
+    return out;
+}
+
+// `done` runs on this thread once the window has closed, while the job may still be watching Portal start: the
+// lock it holds is for the swap, not for that.
+int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG started, After& after, const std::function<void()>& done)
+{
+    Words words = Words::load(o.staging / L"apply-words.json");
     UpdateNotice win;
     ULONGLONG spent = GetTickCount64() - started;
     // Shown only when the update takes over a second, counted from when the launcher started us.
-    win.create(monitor, o.staging.filename().native(), spent >= 1000 ? 1 : static_cast<UINT>(1000 - spent));
+    win.create(monitor, o.staging.filename().native(), words, spent >= 1000 ? 1 : static_cast<UINT>(1000 - spent));
     HWND h = win.hwnd();
     std::stop_source stop;
     win.onCancel([&stop] { stop.request_stop(); });
+    // To the window's thread; without a window (it could not be made), here, where it only ends the loop.
+    auto ui = [h](std::function<void()> fn) {
+        if (h)
+            runOnWindow(h, std::move(fn));
+        else
+            fn();
+    };
+    auto pause = [&stop](DWORD ms) {
+        for (ULONGLONG until = GetTickCount64() + ms; GetTickCount64() < until && !stop.stop_requested();)
+            Sleep(50);
+    };
 
     int code = exitcode::ok;
-    std::jthread job([&, h] {
+    std::jthread job([&] {
         CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
         // The launcher quits as it starts us. Until it has, and until the engine starts moving files, nothing is
         // touched and closing the window still stops it all.
@@ -153,11 +207,29 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
         while (!waitForProcess(o.pid, 200) && !stop.stop_requested() && GetTickCount64() < until) {
         }
         std::expected<void, up::Error> r;
-        if (stop.stop_requested())
-            r = std::unexpected(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
-        else if (!waitForProcess(o.pid, 0))
+        if (!stop.stop_requested() && !waitForProcess(o.pid, 0))
             r = std::unexpected(makeError(up::codes::running, "Portal Launcher did not close.", true));
-        else
+        // Then whatever still holds Portal's files (a game's java.exe holds its agent jars): as long as it takes, since
+        // it is the person's game. Closing the window leaves the update staged for next time.
+        if (r && !stop.stop_requested()) {
+            std::vector<fs::path> files = filesToReplace(dir, o.staging);
+            std::wstring said;
+            for (std::vector<Holder> held = holdersOf(files); !held.empty() && !stop.stop_requested(); held = holdersOf(files)) {
+                auto game = std::find_if(held.begin(), held.end(), [](const Holder& x) { return x.game(); });
+                const Holder& first = game != held.end() ? *game : held.front();
+                std::wstring name = game != held.end() ? words.say("app.minecraft") : !first.app.empty() ? first.app : first.exe;
+                if (name != said) {
+                    logLine(L"waiting for " + (first.exe.empty() ? std::wstring(L"a program") : first.exe) +
+                            L" to let go of Portal's files");
+                    said = name;
+                    ui([&win, name] { win.waitingFor(name); });
+                }
+                pause(1500);
+            }
+        }
+        if (r && stop.stop_requested())
+            r = std::unexpected(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
+        if (r)
             r = applyStaged(
                 dir, o.staging,
                 [h, &win](const up::Progress& p) {
@@ -169,32 +241,43 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
             logLine("apply: " + r.error().code + ": " + r.error().message +
                     (r.error().detail.empty() ? "" : " (" + r.error().detail + ")"));
         code = r ? exitcode::ok : exitCodeFor(r.error());
-        auto outcome = [&, code] {
-            if (code == exitcode::ok) {
-                if (!o.relaunch)
-                    return win.close();
-                launchPortal(dir);
+
+        if (code == exitcode::ok && o.relaunch) {
+            // The new version, watched as the installer watches it: if it does not come up, the installer's
+            // "Portal didn't open" screen takes over, so the hand-off never ends in silence. The window goes once
+            // Portal's is up, or after three seconds (Portal shows its own while it starts); the watch goes on.
+            OpenWatch watch;
+            watch.begin(dir);
+            bool launched = launchPortal(dir);
+            ui([&win, dir] {
                 win.show(UpdateNotice::Stage::Opening);
-                return win.closeWhen([dir] { return portalWindowUp(dir); }, 3000);
+                win.closeWhen([dir] { return portalWindowUp(dir); }, 3000);
+            });
+            std::optional<Opened> opened;
+            while (launched && !(opened = watch.poll()))
+                Sleep(150);
+            if (!opened || opened->state != "open") {
+                logLine("the new version did not open: " + (opened ? opened->state : std::string("not started")));
+                after = After::NotOpened;
             }
-            if (code == exitcode::cancelled)
-                return win.close();
-            if (code == exitcode::rollbackFailed) {
-                startRepair(dir);
+        } else if (code == exitcode::ok || code == exitcode::cancelled) {
+            ui([&win] { win.close(); });
+        } else if (code == exitcode::rollbackFailed) {
+            after = After::Repair;
+            ui([&win] {
                 win.show(UpdateNotice::Stage::Broken);
-                return win.closeWhen(nullptr, 3000);
-            }
+                win.closeWhen(nullptr, 3000);
+            });
+        } else {
             // Undone, or stopped before anything moved: the version that was there is whole. Back to it.
             if (o.relaunch)
                 launchPortal(dir);
-            win.show(o.relaunch ? UpdateNotice::Stage::RolledBack : UpdateNotice::Stage::Unchanged);
-            win.closeWhen(nullptr, 3000);
-        };
-        // Without a window (it could not be made), the outcome is acted on here and the loop is told to end.
-        if (h)
-            runOnWindow(h, outcome);
-        else
-            outcome();
+            bool relaunch = o.relaunch;
+            ui([&win, relaunch] {
+                win.show(relaunch ? UpdateNotice::Stage::RolledBack : UpdateNotice::Stage::Unchanged);
+                win.closeWhen(nullptr, 3000);
+            });
+        }
         CoUninitialize();
     });
     MSG msg;
@@ -202,6 +285,7 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    done();
     job.join();
     return code;
 }
@@ -245,10 +329,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     }
     stepAside(dir);
     sweepLeftovers();
-    int code = apply(o, dir, monitor, started);
+    After after = After::Nothing;
+    int code = apply(o, dir, monitor, started, after, [&mutex] {
+        if (mutex)
+            ReleaseMutex(mutex.get());
+    });
     logLine(L"exit " + std::to_wstring(code));
-    if (mutex)
-        ReleaseMutex(mutex.get());
+    if (after == After::Repair)
+        startInstaller(dir, L"--repair");
+    else if (after == After::NotOpened)
+        startInstaller(dir, L"--not-opened");
     CoUninitialize();
     return code;
 }

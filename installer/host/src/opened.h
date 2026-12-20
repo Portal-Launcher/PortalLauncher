@@ -18,6 +18,9 @@ struct Opened {
     std::string code;   // an error code in hex, empty when there is none
 };
 
+// What Portal's last start wrote in startup.txt, whenever it wrote it; nothing when there is no note.
+std::optional<Opened> lastStart();
+
 class OpenWatch {
    public:
     // Right before Portal is started from `dir`.

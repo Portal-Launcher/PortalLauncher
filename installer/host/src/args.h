@@ -12,7 +12,8 @@ enum class Action {
     Default,  // install, update or modify, as the state of the PC says
     Repair,
     Uninstall,
-    Cleanup,  // internal: --cleanup <file> --pid <pid>, removes a copy of the installer once its process is gone
+    Cleanup,    // internal: --cleanup <file> --pid <pid>, removes a copy of the installer once its process is gone
+    NotOpened,  // --not-opened: straight to "Portal didn't open", from what startup.txt says (PortalUpdate.exe)
     Help,
 };
 

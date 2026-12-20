@@ -27,6 +27,16 @@ ULONGLONG processStartTick()
     return GetTickCount64() - ago;
 }
 
+// The resize frame Windows keeps on the left, right and bottom of a sizable window: invisible on Windows 10 and
+// 11 (it is where the shadow is), so the window looks as wide as its client while its edges still resize it.
+SIZE resizeFrame(UINT dpi)
+{
+    int pad = GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+    return SIZE{ GetSystemMetricsForDpi(SM_CXSIZEFRAME, dpi) + pad, GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) + pad };
+}
+
+constexpr DWORD kHostStyle = kFrameStyle | WS_THICKFRAME;
+
 }  // namespace
 
 Host::Host(const Args& args, Mode mode, std::optional<Installed> installed) : m_args(args), m_mode(mode), m_installed(std::move(installed))
@@ -83,14 +93,17 @@ bool Host::create()
 
     m_look = readSystemLook(nullptr);
     RECT r = placeCentered(kWidth, kHeight, kMinWidth, kMinHeight);
-    m_hwnd = CreateWindowExW(0, kHostWindowClass, L"Portal Launcher Installer", kFrameStyle, r.left, r.top, r.right - r.left,
+    m_hwnd = CreateWindowExW(0, kHostWindowClass, L"Portal Launcher Installer", kHostStyle, r.left, r.top, r.right - r.left,
                              r.bottom - r.top, nullptr, nullptr, wc.hInstance, this);
     if (!m_hwnd)
         return false;
     mark(L"window made");
     m_look = readSystemLook(m_hwnd);
     applyFrame(m_hwnd, m_look.dark);
-    SetWindowPos(m_hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    // The page's size is the client's: the invisible resize frame goes round it, on its own monitor's scale.
+    SIZE f = resizeFrame(GetDpiForWindow(m_hwnd));
+    SetWindowPos(m_hwnd, nullptr, r.left - f.cx, r.top, (r.right - r.left) + 2 * f.cx, (r.bottom - r.top) + f.cy,
+                 SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
     ShowWindow(m_hwnd, SW_SHOWNORMAL);
     UpdateWindow(m_hwnd);
     mark(L"backdrop painted");
@@ -210,12 +223,30 @@ LRESULT Host::handle(UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
         case WM_NCCALCSIZE:
-            // The client is the whole window: the page draws its own title bar.
-            if (wp)
+            // The page draws its own title bar, so the client reaches the top; Windows keeps its (invisible) resize
+            // frame on the other three sides, outside what the page covers.
+            if (wp) {
+                auto* p = reinterpret_cast<NCCALCSIZE_PARAMS*>(lp);
+                LONG top = p->rgrc[0].top;
+                DefWindowProcW(m_hwnd, msg, wp, lp);
+                p->rgrc[0].top = top;
                 return 0;
+            }
             break;
-        case WM_NCHITTEST:
-            return HTCLIENT;
+        case WM_NCHITTEST: {
+            // The resize frame resizes; everything else is the page's (it moves the window with `drag`).
+            LRESULT hit = DefWindowProcW(m_hwnd, msg, wp, lp);
+            return hit >= HTLEFT && hit <= HTBOTTOMRIGHT ? hit : HTCLIENT;
+        }
+        case WM_GETMINMAXINFO: {
+            // Down to what the page lays out in: 640 x 440 of client.
+            UINT dpi = GetDpiForWindow(m_hwnd);
+            SIZE f = resizeFrame(dpi);
+            auto* mm = reinterpret_cast<MINMAXINFO*>(lp);
+            mm->ptMinTrackSize.x = MulDiv(kMinWidth, static_cast<int>(dpi), 96) + 2 * f.cx;
+            mm->ptMinTrackSize.y = MulDiv(kMinHeight, static_cast<int>(dpi), 96) + f.cy;
+            return 0;
+        }
         case WM_ERASEBKGND:
             return 1;
         case WM_PAINT: {

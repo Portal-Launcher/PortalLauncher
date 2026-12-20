@@ -35,7 +35,7 @@ Args parseArgs(const wchar_t* commandLine)
         if (a.error.empty())
             a.error = std::move(why);
     };
-    bool repair = false, uninstall = false, cleanup = false;
+    bool repair = false, uninstall = false, cleanup = false, notOpened = false;
     for (size_t i = 0; i < words.size(); ++i) {
         std::wstring w = lower(words[i]);
         if (w.size() > 2 && w.starts_with(L"--"))
@@ -84,6 +84,8 @@ Args parseArgs(const wchar_t* commandLine)
             a.pid = static_cast<DWORD>(v);
         } else if (w == L"relaunch") {
             a.relaunch = true;
+        } else if (w == L"not-opened") {
+            notOpened = true;
         } else if (w == L"help" || w == L"h" || w == L"?") {
             a.action = Action::Help;
             return a;
@@ -92,9 +94,15 @@ Args parseArgs(const wchar_t* commandLine)
         }
     }
 
-    int actions = int(repair) + int(uninstall) + int(cleanup);
+    int actions = int(repair) + int(uninstall) + int(cleanup) + int(notOpened);
     if (actions > 1)
-        refuse(L"Use one of --repair and --uninstall at a time.");
+        refuse(L"Use one of --repair, --uninstall and --not-opened at a time.");
+    if (notOpened) {
+        // A screen for the person, about the install that is there: nothing to choose, nothing quiet.
+        a.action = Action::NotOpened;
+        if (a.quiet || !a.version.empty() || !a.dir.empty())
+            refuse(L"--not-opened goes alone.");
+    }
     if (repair)
         a.action = Action::Repair;
     if (uninstall)
@@ -124,6 +132,7 @@ const wchar_t* usage()
            L"  --quiet                                         no window; the exit code says how it went\r\n"
            L"  --repair [--pid <launcher pid> [--relaunch]]     waits for the launcher to close first\r\n"
            L"  --uninstall\r\n"
+           L"  --not-opened                                    \"Portal didn't open\", from what its last start said\r\n"
            L"\r\n"
            L"Exit codes: 0 done, 1 failed, 2 bad arguments, 3 cancelled, 4 another installer is at work,\r\n"
            L"5 offline, 6 not enough space, 7 Portal Launcher stayed open, 8 a download did not match its\r\n"
