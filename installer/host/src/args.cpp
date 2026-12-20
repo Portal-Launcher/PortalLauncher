@@ -123,6 +123,9 @@ Args parseArgs(const wchar_t* commandLine)
                 d.resize(200);
             a.openedDoing = narrow(d);
             hasDoing = true;
+        } else if (w == L"apply") {
+            // Known, and no longer this program's: an old launcher that passes it must not install instead.
+            refuse(L"--apply is PortalUpdate.exe's now.");
         } else if (w == L"help" || w == L"h" || w == L"?") {
             a.action = Action::Help;
             return a;

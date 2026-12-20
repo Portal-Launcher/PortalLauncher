@@ -236,7 +236,10 @@ function Watch-Open([string]$box, [string]$dir, [string]$mode) {
     # Who started the Portal that is still running: the desktop shell when this runs as administrator.
     $fake = Get-CimInstance Win32_Process -Filter "Name = 'portallauncher.exe'" |
         Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dir, 'OrdinalIgnoreCase') } | Select-Object -First 1
-    $parent = if ($fake) { (Get-CimInstance Win32_Process -Filter "ProcessId = $($fake.ParentProcessId)").Name } else { $null }
+    # The watch has exited by now: its pid, not its name, says it was the one.
+    $parent = if (-not $fake) { $null }
+              elseif ($fake.ParentProcessId -eq $p.Id) { 'portal-open-watch.exe' }
+              else { (Get-CimInstance Win32_Process -Filter "ProcessId = $($fake.ParentProcessId)").Name }
     Stop-Fakes $dir
     $f = $out.Trim() -split '\|'
     return @{ state = $f[0]; doing = $f[1]; code = $f[2]; ms = [int]$f[3]; parent = $parent }
@@ -542,9 +545,11 @@ Stop-Fakes $dir
 $resultFile = Join-Path $box "LocalAppData\PortalLauncher\result-$($fake.Id).json"
 Check (Test-Path -LiteralPath $resultFile) 'its result is beside startup.txt, named by the launcher''s pid'
 if (Test-Path -LiteralPath $resultFile) {
-    $result = Get-Content -Raw -LiteralPath $resultFile | ConvertFrom-Json
+    $resultText = Get-Content -Raw -LiteralPath $resultFile
+    $result = $resultText | ConvertFrom-Json
     Same "$($result.format) $($result.pid) $($result.to) $($result.exit)" "1 $($fake.Id) 2.2.0-beta.1 0" 'format, pid, to and exit'
-    Check ($result.finished -match '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$') "finished is UTC ISO 8601 ($($result.finished))"
+    # as written: ConvertFrom-Json would make a date of it
+    Check ($resultText -match '"finished":"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ"') "finished is UTC ISO 8601 ($resultText)"
     Check (-not (Test-Path -LiteralPath "$resultFile.part")) 'written whole: no part file left'
     Remove-Item -LiteralPath $resultFile
 }

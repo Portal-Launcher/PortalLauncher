@@ -41,13 +41,14 @@ $profileDir = [Environment]::GetFolderPath('UserProfile')
 $env:USERPROFILE = $profileDir
 $env:APPDATA = [Environment]::GetFolderPath('ApplicationData')
 $env:LOCALAPPDATA = [Environment]::GetFolderPath('LocalApplicationData')
-$env:TEMP = $env:TMP = Join-Path $env:LOCALAPPDATA 'Temp'
+# A temp folder that is surely the user's: the one inherited is the administrator's (makensis's !tempfile needs it).
+$env:TEMP = $env:TMP = Join-Path $Out 'temp'
 $env:USERNAME = [Environment]::UserName
 $env:GITHUB_STEP_SUMMARY = Join-Path $Out 'summary.md'
 $env:GITHUB_ACTIONS = 'true'   # only ever started by the outer script, which checks it
 New-Item -ItemType Directory -Force $env:TEMP | Out-Null
 $elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-Write-Host "running as $([Environment]::UserName), administrator: $elevated"
+Write-Host "running as $([Environment]::UserName), administrator: $elevated; TEMP $env:TEMP, LOCALAPPDATA $env:LOCALAPPDATA"
 if ($elevated) { Set-Content (Join-Path $Out 'run.exit.txt') 90; exit 90 }
 $splat = @{}
 (ConvertFrom-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($With)))).PSObject.Properties | ForEach-Object { $splat[$_.Name] = $_.Value }
