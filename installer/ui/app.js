@@ -205,10 +205,10 @@
           </div>
           <div class="body"><div class="rows">
             <div class="row"><div class="row__main"><span class="row__name" id="l-ver">${esc(W.version)}</span><span class="row__sub">${v ? esc(pinned ? W.versionPinned(v) : W.versionNewest(v)) : '<span class="skel"></span>'}</span></div>
-              <div class="row__tools"><button type="button" class="btn btn--sm" data-act="versions" aria-describedby="l-ver">${esc(W.change)}</button></div></div>
-            <div class="row"><div class="row__main"><span class="row__name" id="l-dir">${esc(W.folder)}</span><span class="row__val" title="${esc(dir)}">${esc(shortDir(dir))}</span>${sub}</div>
-              <div class="row__tools"><button type="button" class="btn btn--sm" data-act="browse" aria-describedby="l-dir">${esc(W.change)}</button></div></div>
-            <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto")}</div>
+              <div class="row__tools"><button type="button" class="btn btn--sm" data-act="versions" id="b-ver" aria-labelledby="b-ver l-ver">${esc(W.change)}</button></div></div>
+            <div class="row"><div class="row__main"><span class="row__name" id="l-dir">${esc(W.folder)}</span><span id="d-dir"><span class="row__val" title="${esc(dir)}">${esc(shortDir(dir))}</span>${sub}</span></div>
+              <div class="row__tools"><button type="button" class="btn btn--sm" data-act="browse" id="b-dir" aria-labelledby="b-dir l-dir" aria-describedby="d-dir">${esc(W.change)}</button></div></div>
+            <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub" id="d-auto">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto").replace("<button", '<button aria-describedby="d-auto"')}</div>
             <div class="row"><div class="row__main"><span class="row__name" id="l-sc">${esc(W.shortcuts)}</span></div>
               <div class="row__tools" role="group" aria-labelledby="l-sc">${chk("desktopShortcut", W.desktop)}${chk("startMenu", W.startMenu)}</div></div>
             <div class="row row--tap" data-tap="launchAfter"><div class="row__main"><span class="row__name" id="l-launch">${esc(W.launchAfter)}</span></div>${sw("launchAfter", W.launchAfter, "l-launch")}</div>
@@ -226,18 +226,18 @@
       let rows;
       if (!S.releases) rows = `<p class="empty">${S.relError ? esc(W.versionsOffline) : '<span class="skel" style="width:9em"></span>'}</p>`;
       else
-        rows = list.map((r) => {
+        rows = list.map((r, i) => {
           const tags = [
             r.version === S.latest ? `<span class="tag tag--new">${esc(W.newest)}</span>` : "",
             r.prerelease ? `<span class="tag tag--pre">${esc(W.pre)}</span>` : "",
             r.version === have ? `<span class="tag">${esc(W.installedTag)}</span>` : "",
           ].join("");
           const on = r.version === pick;
-          return `<div class="ver" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-ver="${esc(r.version)}"${on ? " data-focus" : ""}>
+          return `<div class="ver" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-ver="${esc(r.version)}"${on ? " data-focus" : ""} aria-labelledby="v${i} v${i}d" aria-describedby="v${i}n">
               <span class="ver__dot" aria-hidden="true"></span>
-              <span class="ver__top"><span class="ver__v">${esc(r.version)}</span>${tags}</span>
-              <span class="ver__date">${esc(date(r.published))}</span>
-              <span class="ver__notes">${esc(summary(r.notes))}</span>
+              <span class="ver__top" id="v${i}"><span class="ver__v">${esc(r.version)}</span>${tags}</span>
+              <span class="ver__date" id="v${i}d">${esc(date(r.published))}</span>
+              <span class="ver__notes" id="v${i}n">${esc(summary(r.notes))}</span>
             </div>`;
         }).join("");
       let warn = "";
@@ -271,7 +271,7 @@
       return {
         kind: "work",
         html: `<div class="head">
-            <p class="eyebrow" id="w-what">${esc(W.doing[a](v))}</p>
+            <h1 class="eyebrow" id="w-what">${esc(W.doing[a](v))}</h1>
             <p class="fig" aria-hidden="true"><span id="w-pct">0</span><small>%</small></p>
             <div class="meter is-unknown" id="w-meter" role="progressbar" aria-labelledby="w-what" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <p class="now" id="w-now">${esc(W.phase.resolving)}</p>
@@ -362,7 +362,7 @@
         kind: "hero",
         html: `<div class="head">
             <p class="eyebrow">${esc(W.currentEyebrow(S.installed?.version || ""))}</p>
-            <p class="lead" style="margin-top:14px">${esc(W.checking)}</p>
+            <h1 class="lead" style="margin-top:14px">${esc(W.checking)}</h1>
             <div class="meter is-unknown" role="progressbar" aria-label="${esc(W.checking)}"><i></i></div>
           </div><div class="acts"></div>`,
         say: W.checking,
@@ -374,7 +374,7 @@
       const newer = S.latest && v && cmp(S.latest, v) > 0;
       const c = W.choices;
       const choice = (act, ic, t, cls = "") =>
-        `<button type="button" class="choice ${cls}" data-act="${act}"><span class="choice__icon">${icon(ic)}</span><span><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></span>${icon("chevron").replace("<svg", '<svg class="choice__go"')}</button>`;
+        `<button type="button" class="choice ${cls}" data-act="${act}" aria-labelledby="c-${act}" aria-describedby="c-${act}-s"><span class="choice__icon">${icon(ic)}</span><span><b id="c-${act}">${esc(t.title)}</b><span id="c-${act}-s">${esc(t.sub)}</span></span>${icon("chevron").replace("<svg", '<svg class="choice__go"')}</button>`;
       const up = newer ? choice("update", "up", c.update(S.latest, S.plan?.to === S.latest ? bytes(S.plan.downloadBytes) : ""), "choice--accent") : "";
       return {
         kind: "form",
@@ -463,7 +463,7 @@
       const v = S.target || "";
       return {
         kind: "apply",
-        html: `<p class="apply__title" id="a-what">${esc(W.applyTitle)}</p>
+        html: `<h1 class="apply__title" id="a-what">${esc(W.applyTitle)}</h1>
           <p class="apply__sub" id="w-now">${esc(W.applySub(v))}</p>
           <div class="meter" id="w-meter" role="progressbar" aria-labelledby="a-what" aria-valuemin="0" aria-valuemax="100"><i></i></div>`,
         say: W.applyTitle,

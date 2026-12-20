@@ -35,7 +35,7 @@
     { version: "1.4.0", published: "2026-09-30T10:00:00Z", prerelease: false, notes: "- The last of the first Portal." },
   ];
 
-  const DIR = "C:\\Users\\Tinsley\\AppData\\Local\\Programs\\PortalLauncher";
+  const DIR = "C:\\Users\\Alex\\AppData\\Local\\Programs\\PortalLauncher";
   const SC = {
     install:            { group: "Install", label: "Fresh install", mode: "install" },
     "install-slow":     { group: "Install", label: "Slow line", mode: "install", speed: 170 * 1024 },

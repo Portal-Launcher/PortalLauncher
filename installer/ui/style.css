@@ -70,6 +70,7 @@ body {
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   user-select: none; cursor: default;
 }
+h1 { font: inherit; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: default; text-align: inherit; }
 img { display: block; }
 svg { display: block; flex: none; }
