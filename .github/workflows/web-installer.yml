@@ -144,10 +144,11 @@ jobs:
         # builds, each test in a sandbox of its own; -Interop runs the full NSIS Setup against that user's own HKCU.
         run: installer/host/tests/as-standard-user.ps1 -Exe build/installer/test/PortalLauncherInstaller.exe -Out C:\PortalInstallerTests -Window -Interop
 
-      # The tests above run the test builds. A run that may publish also runs the very bytes that ship (Portal's own
-      # keys, no hooks), as a standard user, against the real GitHub: --help, a quiet install of 2.1.2, its removal.
+      # The tests above run the test builds. Every run also runs the very bytes that ship (no hooks; in a run that
+      # may publish, Portal's own keys), as a standard user, against the real GitHub: --help, a quiet install of
+      # 2.1.2 (from before manifests, so any keys install it), its removal. The publish job runs them again on the
+      # file it uploads.
       - name: The file that ships, as people run it
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         shell: pwsh
         run: installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out C:\PortalShipSmokeOut
 
