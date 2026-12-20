@@ -427,6 +427,10 @@ Section "@Launcher_DisplayName@"
   !endif
   File /r /x "portable.txt" "*.*"
 
+  ; Lock files a start of Portal keeps in the temporary folder. One this user could not open (left by a start as
+  ; administrator, say) made every later start quit without a word, until 2.1.2; a running Portal keeps its own.
+  Delete "$TEMP\pl*-lockfile"
+
   ; Write the installation path into the registry
   WriteRegStr HKCU Software\@Launcher_CommonName@ "InstallDir" "$INSTDIR"
 

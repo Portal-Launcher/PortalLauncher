@@ -921,6 +921,8 @@ SET(LAUNCHER_SOURCES
     # Application base
     Application.h
     Application.cpp
+    StartupGuard.h
+    StartupGuard.cpp
     DataMigrationTask.h
     DataMigrationTask.cpp
     ApplicationMessage.h
