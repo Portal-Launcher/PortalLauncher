@@ -96,13 +96,19 @@ jobs:
         # one else can rename: the runner is elevated, and an elevated engine changes no other folder.
         run: installer/host/tests/run.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out C:\PortalInstallerTests -Window -Interop
 
+      # upload-artifact keeps files under one root: the results come beside the build first
+      - name: Gather the test results
+        if: always()
+        shell: pwsh
+        run: if (Test-Path C:\PortalInstallerTests) { Copy-Item C:\PortalInstallerTests "$env:RUNNER_TEMP\installer-tests" -Recurse -Force -ErrorAction SilentlyContinue }; exit 0
+
       - name: Keep the test results
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: PortalLauncherInstaller-tests
           path: |
-            C:\PortalInstallerTests\**
+            ${{ runner.temp }}/installer-tests/**
             build/installer/host/portal-stage.exe
             build/installer/host/portal-fake-releases.exe
             build/installer/host/portal-fake-launcher.exe

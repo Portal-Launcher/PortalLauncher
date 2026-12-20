@@ -42,6 +42,7 @@ int wmain(int argc, wchar_t** argv)
     options.releasesUrl = base + "/api/releases";
     options.mirrorUrl = base + "/mirror/releases.json";
     options.latestUrl = base + "/latest/download/portal-latest.txt";
+    options.downloadsUrl = base + "/download/";
     options.allowLoopbackHttp = true;
     options.by = "launcher";
     up::Engine engine(std::filesystem::path(argv[1]), options);
