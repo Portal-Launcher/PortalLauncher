@@ -62,9 +62,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7.0.1
 
+      # The run that may publish holds Portal's own manifest keys or stops: a program that trusts the tests' keys,
+      # whose private halves are in the repository, must never go out. Every other run builds with the tests' keys.
+      - name: Portal's own manifest keys, for a run that may publish
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: python3 .github/scripts/manifest-keys.py require-real libraries/portal-update/src/manifest-keys.h
+
       - name: Build
         shell: pwsh
-        run: installer/host/tools/build.ps1 -Out build/installer -Tests
+        env:
+          REAL_KEYS: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+        run: |
+          $extra = @()
+          if ($env:REAL_KEYS -eq 'true') { $extra += '-DPORTAL_UPDATE_REQUIRE_REAL_KEYS=ON' }
+          installer/host/tools/build.ps1 -Out build/installer -Tests -CMakeArgs $extra
 
       # The sandbox and the test server are compiled only into build/installer/test: what ships reads neither
       # variable. The test builds must name them, so the check is known to look in the right place.
@@ -247,5 +259,14 @@ jobs:
             gh release create installer --prerelease --target main --title "Portal Launcher Installer" \
               --notes "The small installer portallauncher.com offers: one signed program that installs Portal Launcher, updates it by the files that changed, changes version, repairs and removes it, with no administrator rights. It checks every file it fetches by its SHA-256, and stays the same file from release to release."
           fi
-          gh release upload installer PortalLauncherInstaller.exe --clobber
+          # The website links the asset by name: up under another name first, then the old one goes and the new
+          # one takes its name, so the link is never without a file for longer than a rename.
+          cp PortalLauncherInstaller.exe PortalLauncherInstaller.next.exe
+          gh release upload installer PortalLauncherInstaller.next.exe --clobber
+          assets=$(gh api "repos/$GH_REPO/releases/tags/installer" --jq '.assets[] | "\(.id) \(.name)"')
+          next=$(echo "$assets" | awk '$2 == "PortalLauncherInstaller.next.exe" { print $1 }')
+          old=$(echo "$assets" | awk '$2 == "PortalLauncherInstaller.exe" { print $1 }')
+          if [ -z "$next" ]; then echo "::error::the upload is not on the release"; exit 1; fi
+          if [ -n "$old" ]; then gh api -X DELETE "repos/$GH_REPO/releases/assets/$old"; fi
+          gh api -X PATCH "repos/$GH_REPO/releases/assets/$next" -f name=PortalLauncherInstaller.exe > /dev/null
           sha256sum PortalLauncherInstaller.exe

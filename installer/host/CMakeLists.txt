@@ -73,8 +73,18 @@ option(PORTAL_INSTALLER_DEVTOOLS "Allow the page's dev tools, context menu and b
 installer_program(PortalLauncherInstaller installer_core)
 installer_program(PortalLauncherInstaller_tests installer_core_tests)
 set(INSTALLER_TEST_DIR "${CMAKE_BINARY_DIR}/test")
-set_target_properties(PortalLauncherInstaller_tests PROPERTIES OUTPUT_NAME PortalLauncherInstaller EXCLUDE_FROM_ALL ON
-                      RUNTIME_OUTPUT_DIRECTORY "${INSTALLER_TEST_DIR}")
+# A test build goes to build/test, never beside the program of the same name: every configuration's own output
+# folder too, since one given for a configuration (the launcher's build gives CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE)
+# beats the plain one.
+function(installer_test_target target)
+    set_target_properties(${target} PROPERTIES EXCLUDE_FROM_ALL ON RUNTIME_OUTPUT_DIRECTORY "${INSTALLER_TEST_DIR}")
+    foreach(config Debug Release RelWithDebInfo MinSizeRel ${CMAKE_CONFIGURATION_TYPES})
+        string(TOUPPER "${config}" config)
+        set_target_properties(${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY_${config} "${INSTALLER_TEST_DIR}")
+    endforeach()
+endfunction()
+installer_test_target(PortalLauncherInstaller_tests)
+set_target_properties(PortalLauncherInstaller_tests PROPERTIES OUTPUT_NAME PortalLauncherInstaller)
 
 # Tools for tests/run.ps1, never shipped, beside the test builds (cmake --build ... --target installer_tests).
 # The engine's own test server and fake releases, which play GitHub on 127.0.0.1.
@@ -99,7 +109,7 @@ add_executable(portal-fake-launcher WIN32 tests/fake_launcher.cpp)
 target_compile_options(portal-fake-launcher PRIVATE ${INSTALLER_WARNINGS})
 target_link_libraries(portal-fake-launcher PRIVATE shell32)
 foreach(t portal-fake-releases portal-stage portal-open-watch portal-fake-launcher)
-    set_target_properties(${t} PROPERTIES EXCLUDE_FROM_ALL ON RUNTIME_OUTPUT_DIRECTORY "${INSTALLER_TEST_DIR}")
+    installer_test_target(${t})
 endforeach()
 add_custom_target(installer_tests DEPENDS PortalLauncherInstaller_tests portal-fake-releases portal-stage portal-open-watch
                                           portal-fake-launcher)
