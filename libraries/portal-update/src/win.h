@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Small Windows helpers: handles, UTF-8 and UTF-16, long paths, file moves that retry, the free space on a drive,
+// and the processes running from a folder.
+#pragma once
+
+#include <windows.h>
+
+#include <chrono>
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace portal::update::win {
+
+namespace fs = std::filesystem;
+
+class Handle {
+   public:
+    Handle() = default;
+    explicit Handle(HANDLE h) noexcept : m_h(h == INVALID_HANDLE_VALUE ? nullptr : h) {}
+    ~Handle() { reset(); }
+    Handle(Handle&& o) noexcept : m_h(o.m_h) { o.m_h = nullptr; }
+    Handle& operator=(Handle&& o) noexcept
+    {
+        if (this != &o) {
+            reset();
+            m_h = o.m_h;
+            o.m_h = nullptr;
+        }
+        return *this;
+    }
+    Handle(const Handle&) = delete;
+    Handle& operator=(const Handle&) = delete;
+
+    void reset() noexcept
+    {
+        if (m_h)
+            CloseHandle(m_h);
+        m_h = nullptr;
+    }
+    HANDLE get() const noexcept { return m_h; }
+    explicit operator bool() const noexcept { return m_h != nullptr; }
+
+   private:
+    HANDLE m_h = nullptr;
+};
+
+std::wstring widen(std::string_view utf8);
+std::string narrow(std::wstring_view wide);
+
+/// The absolute path with the \\?\ prefix, so every call works past MAX_PATH.
+std::wstring longPath(const fs::path& path);
+
+/// "Windows error 32 (the file is in use)": for Error::detail.
+std::string describe(DWORD error);
+
+/// A sharing violation, a lock or access denied on a file another program holds.
+bool isLockError(DWORD error) noexcept;
+
+/// Moves a file, retrying for a moment while another program (a virus scanner, the search indexer) holds it.
+/// `replace` overwrites the target. Returns 0 or the last Windows error.
+DWORD moveFile(const fs::path& from, const fs::path& to, bool replace, std::chrono::milliseconds patience);
+
+/// Creates every missing folder up to `dir`. Returns 0 or the Windows error.
+DWORD makeDirs(const fs::path& dir);
+
+/// Deletes a file, clearing a read-only attribute first. Missing is fine. Returns 0 or the Windows error.
+DWORD deleteFile(const fs::path& path);
+
+/// Removes `dir` and each parent up to (not including) `stop` while they are empty.
+void pruneEmptyDirs(fs::path dir, const fs::path& stop);
+
+/// Deletes a whole folder tree. Best effort: returns false if anything stayed.
+bool deleteTree(const fs::path& dir);
+
+/// Writes a small file so that it is either the old one or the new one after a crash: a temporary file beside it,
+/// flushed, then moved over it with write-through. Returns 0 or the Windows error.
+DWORD writeFileAtomic(const fs::path& path, std::string_view contents);
+
+/// Reads a whole small file. False when it cannot be read or is bigger than `limit`.
+bool readFile(const fs::path& path, std::string& out, uint64_t limit, DWORD* error = nullptr);
+
+/// Size and last write time (Windows ticks) of a file; false if there is none or it is a folder.
+bool stat(const fs::path& path, uint64_t& size, uint64_t& mtime);
+
+uint64_t freeBytes(const fs::path& anywhereOnTheDrive);
+
+/// Ids of the processes, other than this one, whose program file is inside `dir`.
+std::vector<DWORD> processesIn(const fs::path& dir);
+
+/// Holds an exclusive lock file until destroyed. Another holder makes acquire() fail with ERROR_SHARING_VIOLATION.
+class LockFile {
+   public:
+    DWORD acquire(const fs::path& path);
+    bool held() const noexcept { return bool(m_h); }
+    void release() noexcept { m_h.reset(); }
+
+   private:
+    Handle m_h;
+};
+
+/// Lower CPU and disk priority for the calling thread, for the launcher's background fetch.
+void backgroundThread(bool on) noexcept;
+
+std::string utcNow();
+
+}  // namespace portal::update::win

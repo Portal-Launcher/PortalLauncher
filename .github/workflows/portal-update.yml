@@ -1,0 +1,113 @@
+name: Update engine
+
+# The update engine (libraries/portal-update) on its own: built with MSVC at /W4 /WX in Debug and Release, every
+# test case against the local range server in both, and the benchmarks on the real 2.1.0 and 2.1.1 releases, with
+# their numbers in the job summary. The manifest script every release runs (.github/scripts/portal-files.py) is
+# proven here on those same zips: written, checked entry by entry by range, and caught when a manifest lies.
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    paths:
+      - libraries/portal-update/**
+      - .github/workflows/portal-update.yml
+      - .github/scripts/portal-files.py
+  pull_request:
+    paths:
+      - libraries/portal-update/**
+      - .github/workflows/portal-update.yml
+      - .github/scripts/portal-files.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: Build, test and measure
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      VCPKG_TRIPLET: x64-windows-static-md
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Restore the real releases
+        uses: actions/cache@v6.1.0
+        with:
+          path: releases
+          key: portal-releases-2.1.0-2.1.1
+
+      - name: Fetch the real releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p releases
+          for v in 2.1.0 2.1.1; do
+            zip="PortalLauncher-Windows-MSVC-$v.zip"
+            [ -s "releases/$zip" ] || curl -fsSL --retry 4 -o "releases/$zip" \
+              "https://github.com/${GITHUB_REPOSITORY}/releases/download/$v/$zip"
+            # the sum GitHub keeps for the asset: a damaged download or cache is caught here, not in a benchmark
+            want=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$v" --jq ".assets[] | select(.name == \"$zip\") | .digest")
+            got="sha256:$(sha256sum "releases/$zip" | cut -d' ' -f1)"
+            if [ "$want" != "$got" ]; then
+              echo "::error::$zip is $got, GitHub says $want"
+              rm -f "releases/$zip"
+              exit 1
+            fi
+          done
+
+      - name: Write the manifests and check every entry by range
+        run: |
+          for v in 2.1.0 2.1.1; do
+            zip="releases/PortalLauncher-Windows-MSVC-$v.zip"
+            python .github/scripts/portal-files.py write "$zip" "$v" "releases/portal-files-$v.json"
+            python .github/scripts/portal-files.py check "releases/portal-files-$v.json" "$zip"
+          done
+          # a manifest that lies about one file's bytes must not pass
+          python - <<'EOF'
+          import json
+          with open("releases/portal-files-2.1.1.json", encoding="utf-8") as f:
+              m = json.load(f)
+          m["files"][3]["sha256"] = "0" * 64
+          with open("lying.json", "w", encoding="utf-8", newline="\n") as f:
+              json.dump(m, f, separators=(",", ":"))
+          EOF
+          if python .github/scripts/portal-files.py check lying.json releases/PortalLauncher-Windows-MSVC-2.1.1.zip; then
+            echo "::error::the check passed a manifest with a wrong sha256"
+            exit 1
+          fi
+
+      - name: Install zlib
+        run: '"$VCPKG_INSTALLATION_ROOT/vcpkg.exe" install "zlib:$VCPKG_TRIPLET"'
+
+      - name: Configure
+        run: |
+          cmake -S libraries/portal-update -B build -G "Visual Studio 17 2022" -A x64 \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET"
+
+      - name: Build (Debug)
+        run: cmake --build build --config Debug --parallel
+
+      - name: Test (Debug)
+        run: ctest --test-dir build -C Debug --output-on-failure --parallel 4
+
+      - name: Build (Release)
+        run: cmake --build build --config Release --parallel
+
+      - name: Test (Release)
+        run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+
+      - name: Benchmarks
+        run: ./build/Release/portal_update_bench.exe releases --summary "$GITHUB_STEP_SUMMARY"

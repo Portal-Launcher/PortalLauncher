@@ -104,7 +104,10 @@ target names, and old files are removed only when the old `manifest.txt` the rel
 - `stage.json`: the plan (from, to, the target manifest, the files to fetch and to remove), and whether every
   file is fetched and checked.
 - `archive.part`: the bytes of the zip that were fetched, at their own offsets, in a sparse file.
-- `chunks`: one byte per chunk of the zip that has landed. Untrusted: every file is checked by its sha256.
+- `chunks`: the byte ranges of the zip that have landed, as 16-byte records (start, end; little-endian). A piece
+  cut off part way is written down up to where it stopped, so a resumed download carries on from that byte.
+  Untrusted: every file is checked by its sha256 before it counts.
+- `verified`: the index in the manifest of each file that is unpacked and checked, one per line.
 - `files/<path>`: every fetched file, unpacked and checked.
 
 `<install>/.portal-update/apply.json` exists only while an apply runs. If it is there when an engine starts work

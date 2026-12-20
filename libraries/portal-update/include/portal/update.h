@@ -95,7 +95,8 @@ struct Release {
 
 namespace detail {
 struct PlanData;
-}
+struct EngineState;
+}  // namespace detail
 
 /// What an update, a version change, a repair or a fresh install will do. Cheap to copy.
 struct Plan {
@@ -162,6 +163,8 @@ struct Options {
     /// and serves the same JSON as the GitHub API, cut down to the fields the engine reads (see README.md).
     std::string releasesUrl = "https://api.github.com/repos/Portal-Launcher/PortalLauncher/releases?per_page=40";
     std::string mirrorUrl = "https://portallauncher.com/releases.json";
+    /// The newest release's portal-latest.txt: the last resort, which names the newest version and nothing else.
+    std::string latestUrl = "https://github.com/Portal-Launcher/PortalLauncher/releases/latest/download/portal-latest.txt";
 
     int connections = 4;  ///< parallel downloads, 1 to 8. Four filled a 200 Mbit/s line; more did not help.
     std::chrono::milliseconds waitForExit{ std::chrono::seconds(60) };  ///< how long apply waits for Portal to close
@@ -225,8 +228,7 @@ class Engine {
     std::expected<void, Error> uninstall(ProgressFn progress, std::stop_token stop = {});
 
    private:
-    struct Impl;
-    std::unique_ptr<Impl> m_impl;
+    std::unique_ptr<detail::EngineState> m_state;
 };
 
 }  // namespace portal::update

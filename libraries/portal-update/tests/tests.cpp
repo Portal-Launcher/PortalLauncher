@@ -1,0 +1,1151 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The update engine's tests. Each case runs in its own process (ctest runs `portal_update_tests <case>`), with a
+// local server playing GitHub and an install folder of its own under %TEMP%\portal-update-tests. A real install or
+// data folder is never touched: the harness refuses to run anywhere near them.
+#include "fixtures.h"
+#include "server.h"
+
+#include "engine.h"
+#include "internal.h"
+#include "win.h"
+
+#include <portal/update.h>
+
+#include <windows.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <fstream>
+#include <functional>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+#include <thread>
+#include <vector>
+
+namespace fs = std::filesystem;
+using namespace portal::update;
+using namespace portal::update::testing;
+
+namespace {
+
+// ---- checks ----
+
+struct Failure : std::runtime_error {
+    using std::runtime_error::runtime_error;
+};
+
+[[noreturn]] void fail(const std::string& what, int line)
+{
+    throw Failure("line " + std::to_string(line) + ": " + what);
+}
+
+#define CHECK(cond)                \
+    do {                           \
+        if (!(cond))               \
+            fail(#cond, __LINE__); \
+    } while (0)
+
+#define CHECK_MSG(cond, msg)                                         \
+    do {                                                             \
+        if (!(cond))                                                 \
+            fail(std::string(#cond) + " (" + (msg) + ")", __LINE__); \
+    } while (0)
+
+std::string describe(const Error& e)
+{
+    return e.code + ": " + e.message + (e.detail.empty() ? "" : " [" + e.detail + "]");
+}
+
+template <class T>
+T okOr(std::expected<T, Error>&& r, const char* what, int line)
+{
+    if (!r)
+        fail(std::string(what) + " failed: " + describe(r.error()), line);
+    return std::move(*r);
+}
+
+void okOr(std::expected<void, Error>&& r, const char* what, int line)
+{
+    if (!r)
+        fail(std::string(what) + " failed: " + describe(r.error()), line);
+}
+
+#define OK(expr) okOr((expr), #expr, __LINE__)
+
+template <class T>
+void failsWith(std::expected<T, Error>&& r, std::string_view code, const char* what, int line)
+{
+    if (r)
+        fail(std::string(what) + " worked, and should have failed with " + std::string(code), line);
+    if (r.error().code != code)
+        fail(std::string(what) + " failed with " + describe(r.error()) + ", not " + std::string(code), line);
+    if (r.error().message.empty())
+        fail(std::string(what) + " failed with no words for people", line);
+}
+
+#define FAILS(expr, code) failsWith((expr), (code), #expr, __LINE__)
+
+// ---- files ----
+
+fs::path utf8(std::string_view s)
+{
+    return fs::path(std::u8string(s.begin(), s.end()));
+}
+
+std::string slurp(const fs::path& path)
+{
+    std::ifstream in(path, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+void spit(const fs::path& path, const std::string& bytes)
+{
+    fs::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+}
+
+std::wstring env(const wchar_t* name)
+{
+    wchar_t buffer[32768];
+    const DWORD n = GetEnvironmentVariableW(name, buffer, static_cast<DWORD>(std::size(buffer)));
+    return n > 0 && n < std::size(buffer) ? std::wstring(buffer, n) : std::wstring();
+}
+
+bool inside(const fs::path& path, const fs::path& dir)
+{
+    if (dir.empty())
+        return false;
+    std::wstring p = fs::weakly_canonical(path).native(), d = fs::weakly_canonical(dir).native();
+    CharLowerW(p.data());
+    CharLowerW(d.data());
+    return p == d || (p.size() > d.size() && p.starts_with(d) && (p[d.size()] == L'\\' || d.back() == L'\\'));
+}
+
+// ---- the releases every case works with ----
+
+std::vector<FakeFile> filesOf220()
+{
+    std::vector<FakeFile> f;
+    f.push_back({ "portallauncher.exe", fakeBytes(3u << 20, 1) });
+    f.push_back({ "portallauncher_updater.exe", fakeBytes(600u << 10, 2) });
+    f.push_back({ "Qt6Core.dll", fakeBytes(2u << 20, 3) });
+    f.push_back({ "Qt6WebEngineCore.dll", fakeBytes(12u << 20, 4, 0.3) });       // across several 4 MiB pieces
+    f.push_back({ "jars/NewLaunch.jar", fakeBytes(300u << 10, 5, 0.0), true });  // stored, as zip does with a jar
+    f.push_back({ "old/gone.dll", fakeBytes(100u << 10, 6) });
+    f.push_back({ "qml/Portal/Main.qml", fakeBytes(40u << 10, 7, 0.95) });
+    f.push_back(
+        { "qml/\xC3\x9Cn\xC3\xAF"
+          "code/\xC3\x9F.qml",
+          fakeBytes(5000, 8) });  // qml/Ünïcode/ß.qml
+    f.push_back({ "empty.txt", "" });
+    for (int i = 0; i < 60; ++i)
+        f.push_back({ "translations/portal_" + std::to_string(i) + ".qm", fakeBytes(2000 + size_t(i) * 300, 100 + i) });
+    return f;
+}
+
+FakeRelease make(std::string version, std::string published, std::vector<FakeFile> files)
+{
+    FakeRelease r;
+    r.version = std::move(version);
+    r.published = std::move(published);
+    r.files = std::move(files);
+    return r;
+}
+
+FakeRelease v220()
+{
+    return make("2.2.0", "2026-11-01T10:00:00Z", filesOf220());
+}
+
+/// 2.2.0 with the program and a Qt library changed, one file gone and one new.
+FakeRelease v221()
+{
+    auto files = filesOf220();
+    std::erase_if(files, [](const FakeFile& f) { return f.path == "old/gone.dll"; });
+    for (auto& f : files) {
+        if (f.path == "portallauncher.exe")
+            f.data = fakeBytes(3u << 20, 11);
+        if (f.path == "Qt6Core.dll")
+            f.data = fakeBytes(2u << 20, 13);
+    }
+    files.push_back({ "new/added.dll", fakeBytes(150u << 10, 16) });
+    return make("2.2.1", "2026-12-01T10:00:00Z", std::move(files));
+}
+
+const FakeFile& fileOf(const FakeRelease& r, std::string_view path)
+{
+    for (const auto& f : r.files) {
+        if (f.path == path)
+            return f;
+    }
+    fail("no file " + std::string(path) + " in " + r.version, __LINE__);
+}
+
+// ---- a world: a server, its releases and an install folder ----
+
+class World {
+   public:
+    explicit World(const std::string& name)
+    {
+        // never anywhere near a real install or a real data folder
+        const fs::path realInstall = fs::path(env(L"LOCALAPPDATA")) / "Programs" / "PortalLauncher";
+        const fs::path realData = fs::path(env(L"APPDATA")) / "PortalLauncher";
+        root = fs::temp_directory_path() / "portal-update-tests" / (name + "-" + std::to_string(GetCurrentProcessId()));
+        if (inside(root, realInstall) || inside(root, realData) || inside(realInstall, root) || inside(realData, root))
+            fail("the test folder is too close to a real install", __LINE__);
+        std::error_code ec;
+        fs::remove_all(root, ec);
+        fs::create_directories(root);
+        install = root / "Portal Launcher";
+    }
+
+    ~World()
+    {
+        if (env(L"PORTAL_UPDATE_KEEP").empty()) {
+            std::error_code ec;
+            fs::remove_all(root, ec);
+        }
+    }
+
+    World(const World&) = delete;
+    World& operator=(const World&) = delete;
+
+    FakeRelease& add(FakeRelease r, const ZipStyle& style = {})
+    {
+        build(r, style);
+        publish(server, r);
+        releases.push_back(std::make_unique<FakeRelease>(std::move(r)));
+        serveList();
+        return *releases.back();
+    }
+
+    void serveList()
+    {
+        std::vector<const FakeRelease*> list;
+        for (const auto& r : releases)
+            list.push_back(r.get());
+        server.put("/api/releases", releaseList(server, list));
+    }
+
+    Options options() const
+    {
+        Options o;
+        o.releasesUrl = server.url("/api/releases");
+        o.mirrorUrl = server.url("/mirror/releases.json");
+        o.latestUrl = server.url("/latest/download/portal-latest.txt");
+        o.allowLoopbackHttp = true;
+        o.waitForExit = std::chrono::milliseconds(3000);
+        return o;
+    }
+
+    Engine engine(Options o) const { return Engine(install, std::move(o)); }
+    Engine engine() const { return Engine(install, options()); }
+
+    Release release(std::string_view version)
+    {
+        auto e = engine();
+        const auto list = OK(e.releases(true));
+        for (const auto& r : list) {
+            if (r.version == version)
+                return r;
+        }
+        fail("release " + std::string(version) + " is not listed", __LINE__);
+    }
+
+    /// Plans, stages and applies a version, as the installer does.
+    Plan update(std::string_view version, bool repair = false)
+    {
+        auto e = engine();
+        const Plan plan = OK(e.plan(release(version), repair));
+        OK(e.stage(plan, e.stagingFor(plan), {}));
+        OK(e.apply(e.stagingFor(plan), {}));
+        return plan;
+    }
+
+    /// Files a person keeps in the install folder, which no update or removal may touch.
+    void addOwnFiles()
+    {
+        spit(install / "instances" / "My World" / "level.dat", "the user's world");
+        spit(install / "notes.txt", "the user's notes");
+        spit(install / "qml" / "Portal" / "mine.qml", "a file the user put among Portal's");
+    }
+
+    void expectOwnFiles() const
+    {
+        CHECK(slurp(install / "instances" / "My World" / "level.dat") == "the user's world");
+        CHECK(slurp(install / "notes.txt") == "the user's notes");
+        CHECK(slurp(install / "qml" / "Portal" / "mine.qml") == "a file the user put among Portal's");
+    }
+
+    /// The install is exactly this release: every file with its bytes, and portal-install.json saying so.
+    void expectInstalled(const FakeRelease& r) const
+    {
+        for (const auto& f : r.files) {
+            const fs::path p = install / utf8(f.path);
+            CHECK_MSG(fs::is_regular_file(p), f.path);
+            CHECK_MSG(slurp(p) == f.data, f.path + " has the wrong bytes");
+        }
+        const auto state = OK(engine().installed());
+        CHECK(state.has_value());
+        CHECK_MSG(state->version == r.version, state->version);
+        CHECK(state->files == static_cast<int>(r.files.size()));
+        CHECK(!fs::exists(install / ".portal-update" / "apply.json"));
+        CHECK(!fs::exists(install / ".portal-update" / "backup"));
+    }
+
+    Server server;
+    fs::path root, install;
+    std::vector<std::unique_ptr<FakeRelease>> releases;
+};
+
+/// Every progress report, and whether one came from a thread other than the caller's.
+struct Recorder {
+    std::vector<Progress> seen;
+    std::thread::id caller = std::this_thread::get_id();
+    bool otherThread = false;
+    std::function<void(const Progress&)> extra;
+
+    ProgressFn fn()
+    {
+        return [this](const Progress& p) {
+            if (std::this_thread::get_id() != caller)
+                otherThread = true;
+            seen.push_back(p);
+            if (extra)
+                extra(p);
+        };
+    }
+
+    uint64_t most(Phase phase) const
+    {
+        uint64_t m = 0;
+        for (const auto& p : seen) {
+            if (p.phase == phase)
+                m = std::max(m, p.total);
+        }
+        return m;
+    }
+
+    bool saw(Phase phase) const
+    {
+        return std::any_of(seen.begin(), seen.end(), [phase](const Progress& p) { return p.phase == phase; });
+    }
+};
+
+// ---- the cases ----
+
+void freshInstall()
+{
+    World w("fresh_install");
+    const auto& r = w.add(v220());
+    auto engine = w.engine();
+    CHECK(!OK(engine.installed()).has_value());
+    CHECK(!engine.running());
+
+    const Release release = w.release("2.2.0");
+    CHECK(release.manifestSha256 == r.manifestSha);
+    CHECK(release.archiveSha256 == r.zipSha);
+    CHECK(release.archiveSize == r.zip->size());
+    CHECK_MSG(release.notes == "Notes for 2.2.0.", release.notes);
+
+    const Plan plan = OK(engine.plan(release));
+    CHECK(plan.from.empty());
+    CHECK(plan.to == "2.2.0");
+    CHECK(plan.fetch == static_cast<int>(r.files.size()));
+    CHECK(plan.keep == 0 && plan.remove == 0);
+    CHECK(!plan.nothingToDo());
+    CHECK(plan.downloadBytes > 0 && plan.downloadBytes <= r.zip->size());
+    CHECK(plan.needBytes >= plan.downloadBytes);
+
+    const fs::path staging = engine.stagingFor(plan);
+    CHECK(inside(staging, w.install));
+    Recorder progress;
+    w.server.resetCounters();
+    OK(engine.stage(plan, staging, progress.fn()));
+    CHECK(!progress.otherThread);
+    CHECK_MSG(w.server.bodyBytes <= r.zip->size() + 16, std::to_string(w.server.bodyBytes.load()));
+    // downloading reports only go up, and never past the total
+    uint64_t last = 0;
+    for (const auto& p : progress.seen) {
+        if (p.phase != Phase::Downloading)
+            continue;
+        CHECK(p.done >= last && p.done <= p.total);
+        last = p.done;
+    }
+    CHECK(last == plan.downloadBytes);
+    // staging changes nothing in the install itself
+    for (const auto& entry : fs::directory_iterator(w.install))
+        CHECK_MSG(entry.path().filename() == ".portal-update", entry.path().filename().string());
+
+    const Staged staged = OK(engine.staged(staging));
+    CHECK(staged.complete && staged.to == "2.2.0" && staged.doneBytes == staged.downloadBytes);
+
+    Recorder applying;
+    OK(engine.apply(staging, applying.fn()));
+    CHECK(!applying.otherThread);
+    CHECK(applying.saw(Phase::Verifying) && applying.saw(Phase::Applying));
+    CHECK(!applying.seen.empty() && applying.seen.back().phase == Phase::Done);
+    w.expectInstalled(r);
+    CHECK(fs::is_regular_file(w.install / "empty.txt") && fs::file_size(w.install / "empty.txt") == 0);
+    CHECK(!fs::exists(staging));
+    const auto state = OK(engine.installed());
+    CHECK(state->by == "installer" && state->channel == "stable" && !state->installedAt.empty());
+}
+
+void nothingToDo()
+{
+    World w("nothing_to_do");
+    const auto& r = w.add(v220());
+    w.update("2.2.0");
+    auto engine = w.engine();
+    const Release release = w.release("2.2.0");
+
+    Recorder progress;
+    const auto t0 = std::chrono::steady_clock::now();
+    Plan plan = OK(engine.plan(release, false, progress.fn()));
+    const auto took = std::chrono::steady_clock::now() - t0;
+    CHECK(plan.nothingToDo());
+    CHECK(plan.downloadBytes == 0 && plan.fetch == 0 && plan.remove == 0);
+    CHECK(plan.keep == static_cast<int>(r.files.size()));
+    CHECK_MSG(progress.most(Phase::Scanning) == 0, "a plan with nothing to do hashed files");
+    CHECK(took < std::chrono::seconds(1));
+
+    // a file touched but not changed is hashed once, kept, and the next plan needs no hashing again
+    const fs::path touched = w.install / "Qt6Core.dll";
+    fs::last_write_time(touched, fs::file_time_type::clock::now());
+    Recorder second;
+    plan = OK(engine.plan(release, false, second.fn()));
+    CHECK(plan.nothingToDo());
+    CHECK(second.most(Phase::Scanning) == fileOf(r, "Qt6Core.dll").data.size());
+    Recorder third;
+    plan = OK(engine.plan(release, false, third.fn()));
+    CHECK(plan.nothingToDo());
+    CHECK(third.most(Phase::Scanning) == 0);
+}
+
+void patch()
+{
+    World w("patch");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    w.addOwnFiles();
+
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    CHECK(plan.from == "2.2.0" && plan.to == "2.2.1");
+    CHECK_MSG(plan.fetch == 3, std::to_string(plan.fetch));
+    CHECK(plan.remove == 1);
+    CHECK(plan.keep == static_cast<int>(b.files.size()) - 3);
+    CHECK(!plan.whole);
+    uint64_t packed = 0;
+    for (const char* path : { "portallauncher.exe", "Qt6Core.dll", "new/added.dll" })
+        packed += fileOf(b, path).packedSize;
+    CHECK(plan.downloadBytes >= packed);
+    CHECK_MSG(plan.downloadBytes <= packed + (1u << 20), std::to_string(plan.downloadBytes) + " for " + std::to_string(packed));
+    CHECK(plan.downloadBytes < b.zip->size() / 2);
+
+    w.server.resetCounters();
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    CHECK_MSG(w.server.bodyBytes <= plan.downloadBytes + 16, std::to_string(w.server.bodyBytes.load()));
+    w.expectInstalled(a);  // still: staging is not applying
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(b);
+    CHECK(!fs::exists(w.install / "old" / "gone.dll"));
+    CHECK(!fs::exists(w.install / "old"));
+    w.expectOwnFiles();
+}
+
+void downgrade()
+{
+    World w("downgrade");
+    const auto& a = w.add(v220());
+    w.add(v221());
+    w.update("2.2.1");
+    w.addOwnFiles();
+    const Plan plan = w.update("2.2.0");
+    CHECK(plan.from == "2.2.1" && plan.to == "2.2.0");
+    CHECK(plan.fetch == 3 && plan.remove == 1);
+    w.expectInstalled(a);
+    CHECK(!fs::exists(w.install / "new" / "added.dll"));
+    w.expectOwnFiles();
+}
+
+void repair()
+{
+    World w("repair");
+    const auto& a = w.add(v220());
+    w.update("2.2.0");
+    // damaged in place, same size and time, so only hashing finds it
+    const fs::path damaged = w.install / "Qt6Core.dll";
+    const auto time = fs::last_write_time(damaged);
+    {
+        std::fstream f(damaged, std::ios::binary | std::ios::in | std::ios::out);
+        f.seekp(12345);
+        f.put('\x5A');
+    }
+    fs::last_write_time(damaged, time);
+    fs::remove(w.install / "translations" / "portal_3.qm");
+
+    auto engine = w.engine();
+    const Release release = w.release("2.2.0");
+    const Plan quick = OK(engine.plan(release));
+    CHECK_MSG(quick.fetch == 1, std::to_string(quick.fetch));  // the missing one; the index trusts the other
+    Recorder progress;
+    const Plan plan = OK(engine.plan(release, true, progress.fn()));
+    CHECK(plan.repair);
+    CHECK_MSG(plan.fetch == 2, std::to_string(plan.fetch));
+    CHECK(plan.from == "2.2.0");
+    CHECK(progress.most(Phase::Scanning) > 0);
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(a);
+    CHECK(OK(engine.plan(release, true)).nothingToDo());
+}
+
+void resume()
+{
+    World w("resume");
+    const auto& r = w.add(v220());
+    const Release release = w.release("2.2.0");
+    w.server.faults.bytesPerSecond = 12e6;
+    uint64_t firstRun = 0, total = 0;
+    {
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(release));
+        total = plan.downloadBytes;
+        std::stop_source stop;
+        Recorder progress;
+        progress.extra = [&](const Progress& p) {
+            if (p.phase == Phase::Downloading && p.total && p.done * 10 >= p.total * 4)
+                stop.request_stop();
+        };
+        w.server.resetCounters();
+        FAILS(engine.stage(plan, engine.stagingFor(plan), progress.fn(), stop.get_token()), codes::cancelled);
+        firstRun = w.server.bodyBytes;
+        const Staged staged = OK(engine.staged(engine.stagingFor(plan)));
+        CHECK(!staged.complete);
+        CHECK_MSG(staged.doneBytes * 10 >= total * 3, std::to_string(staged.doneBytes) + " of " + std::to_string(total));
+        CHECK(!fs::exists(w.install / "portallauncher.exe"));
+    }
+    // a new engine, as after Portal restarts, with a plan made again
+    w.server.faults.bytesPerSecond = 0;
+    w.server.resetCounters();
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(release));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    const uint64_t secondRun = w.server.bodyBytes;
+    CHECK_MSG(secondRun * 4 < total * 3, std::to_string(secondRun) + " of " + std::to_string(total) + " fetched again");
+    CHECK_MSG(firstRun + secondRun <= total + (2u << 20), std::to_string(firstRun + secondRun) + " for " + std::to_string(total));
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(r);
+}
+
+void corrupt()
+{
+    {
+        // damaged every time: the file is fetched once more, then the stage gives up and the install is as it was
+        World w("corrupt_always");
+        const auto& a = w.add(v220());
+        const auto& b = w.add(v221());
+        w.update("2.2.0");
+        const auto& exe = fileOf(b, "portallauncher.exe");
+        w.server.faults.corruptAt = static_cast<int64_t>(exe.dataOffset + exe.packedSize / 2);
+        w.server.faults.corruptTimes = -1;
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::corrupt);
+        CHECK(!OK(engine.staged(engine.stagingFor(plan))).complete);
+        FAILS(engine.apply(engine.stagingFor(plan), {}), codes::stagingBad);
+        w.expectInstalled(a);
+    }
+    {
+        // damaged once: fetched again and it is fine
+        World w("corrupt_once");
+        const auto& a = w.add(v220());
+        const auto& big = fileOf(a, "Qt6WebEngineCore.dll");
+        w.server.faults.corruptAt = static_cast<int64_t>(big.dataOffset + big.packedSize - 10);
+        w.server.faults.corruptTimes = 1;
+        w.update("2.2.0");
+        CHECK(w.server.faults.corruptTimes == 0);
+        w.expectInstalled(a);
+    }
+}
+
+void rangesRefused()
+{
+    {
+        World w("ranges_refused_fresh");
+        const auto& a = w.add(v220());
+        w.server.faults.refuseRanges = true;
+        w.update("2.2.0");
+        w.expectInstalled(a);
+    }
+    {
+        World w("ranges_refused_patch");
+        w.add(v220());
+        const auto& b = w.add(v221());
+        w.update("2.2.0");
+        w.server.faults.refuseRanges = true;
+        w.server.resetCounters();
+        w.update("2.2.1");
+        w.expectInstalled(b);
+        CHECK(w.server.bodyBytes >= b.zip->size());  // the whole zip, once
+        CHECK(w.server.bodyBytes < b.zip->size() * 2);
+    }
+}
+
+void expired()
+{
+    World w("expired");
+    const auto& a = w.add(v220());
+    w.server.faults.expire = 2;
+    w.update("2.2.0");
+    w.expectInstalled(a);
+    CHECK(w.server.faults.expire == 0);
+}
+
+void dropped()
+{
+    World w("dropped");
+    const auto& a = w.add(v220());
+    w.server.faults.dropAfter = 300000;
+    w.update("2.2.0");
+    w.expectInstalled(a);
+    CHECK(w.server.faults.dropAfter == -1);
+}
+
+void hostile()
+{
+    World w("hostile");
+    const std::vector<std::string> paths = {
+        "../evil.dll",
+        "a/../../evil.dll",
+        "..\\evil.dll",
+        "a\\..\\..\\evil.dll",
+        "C:/Windows/evil.dll",
+        "C:evil.dll",
+        "/rooted.dll",
+        "\\rooted.dll",
+        "//server/share/evil.dll",
+        "\\\\server\\share\\evil.dll",
+        "\\\\?\\C:\\evil.dll",
+        "CON",
+        "lpt1.txt",
+        "a/aux/b.dll",
+        "COM\xC2\xB9.txt",
+        "stream.dll:hidden",
+        "dot.",
+        "space ",
+        "a//b.dll",
+        "./a.dll",
+        "a/./b.dll",
+        "nul\x01.dll",
+        "portal-install.json",
+        ".portal-update/apply.json",
+        "",
+    };
+    int n = 0;
+    for (const auto& bad : paths) {
+        auto files = std::vector<FakeFile>{ { "portallauncher.exe", "exe" }, { bad, "evil" } };
+        w.add(make("3.0." + std::to_string(n++), "2026-10-01T00:00:00Z", std::move(files)));
+    }
+    // the same file twice in different case, and a name that is both a file and a folder
+    w.add(make("3.1.0", "2026-10-01T00:00:00Z", { { "Qt6Core.dll", "a" }, { "qt6core.DLL", "b" } }));
+    w.add(make("3.1.1", "2026-10-01T00:00:00Z", { { "plugins", "a" }, { "plugins/x.dll", "b" } }));
+    // a release from before portal-files.json, whose zip itself climbs out
+    auto legacy = make("3.2.0", "2026-10-01T00:00:00Z", { { "portallauncher.exe", "exe" }, { "../evil.dll", "evil" } });
+    legacy.withManifest = false;
+    w.add(std::move(legacy));
+
+    auto engine = w.engine();
+    for (int i = 0; i < n; ++i) {
+        const auto plan = engine.plan(w.release("3.0." + std::to_string(i)));
+        CHECK_MSG(!plan, "\"" + paths[size_t(i)] + "\" was accepted");
+        CHECK_MSG(plan.error().code == codes::manifestUnsafe || (paths[size_t(i)].empty() && plan.error().code == codes::manifestBad),
+                  "\"" + paths[size_t(i)] + "\": " + describe(plan.error()));
+    }
+    FAILS(engine.plan(w.release("3.1.0")), codes::manifestUnsafe);
+    FAILS(engine.plan(w.release("3.1.1")), codes::manifestUnsafe);
+    FAILS(engine.plan(w.release("3.2.0")), codes::manifestUnsafe);
+    CHECK(!fs::exists(w.root / "evil.dll"));
+    CHECK(!fs::exists(w.root.parent_path() / "evil.dll"));
+    CHECK(!fs::exists(w.install / "portallauncher.exe"));
+}
+
+void manifestTampered()
+{
+    World w("manifest_tampered");
+    const auto& a = w.add(v220());
+    // the file list on the server is not the one the release body vouches for
+    w.server.put("/blob/2.2.0/portal-files.json", a.manifest + " ");
+    auto engine = w.engine();
+    FAILS(engine.plan(w.release("2.2.0")), codes::manifestHash);
+    // and a release whose two published sums of its zip disagree is not offered at all
+    auto lying = v221();
+    lying.lyingDigest = true;
+    w.add(std::move(lying));
+    const auto list = OK(engine.releases(true));
+    CHECK(std::none_of(list.begin(), list.end(), [](const Release& r) { return r.version == "2.2.1"; }));
+    // nor is a release whose zip on the server is not the one the file list describes
+    auto swapped = make("2.2.2", "2026-12-05T00:00:00Z", { { "portallauncher.exe", "one" } });
+    auto& published = w.add(std::move(swapped));
+    w.server.put("/blob/2.2.2/" + published.zipName, std::string(published.zip->size(), 'x'));
+    const Plan plan = OK(engine.plan(w.release("2.2.2")));
+    const auto staged = engine.stage(plan, engine.stagingFor(plan), {});
+    CHECK(!staged);
+    CHECK_MSG(staged.error().code == codes::corrupt || staged.error().code == codes::archiveChanged, describe(staged.error()));
+    CHECK(!fs::exists(w.install / "portallauncher.exe"));
+}
+
+void diskFull()
+{
+    World w("disk_full");
+    w.add(v220());
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.0")));
+    detail::testHooks().freeBytes = int64_t(1) << 20;
+    const auto staged = engine.stage(plan, engine.stagingFor(plan), {});
+    detail::testHooks().freeBytes = -1;
+    CHECK(!staged);
+    CHECK_MSG(staged.error().code == codes::diskFull, describe(staged.error()));
+    CHECK(staged.error().retry);
+    CHECK(staged.error().message.find("MB") != std::string::npos);
+    CHECK(!fs::exists(w.install / "portallauncher.exe"));
+}
+
+void locked()
+{
+    World w("locked");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    {
+        // held open the way a scanner or a crashed Portal holds it: reading is fine, moving it is not
+        detail::win::Handle held(CreateFileW((w.install / "Qt6Core.dll").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+                                             FILE_ATTRIBUTE_NORMAL, nullptr));
+        CHECK(bool(held));
+        const auto applied = engine.apply(engine.stagingFor(plan), {});
+        CHECK(!applied);
+        CHECK_MSG(applied.error().code == codes::locked, describe(applied.error()));
+        CHECK(applied.error().retry);
+        w.expectInstalled(a);
+        CHECK(OK(engine.staged(engine.stagingFor(plan))).complete);  // nothing is lost: apply again later
+    }
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(b);
+}
+
+void running()
+{
+    World w("running");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    // the sleeper built beside these tests, copied into the install and started from there, plays Portal
+    wchar_t self[MAX_PATH];
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    const fs::path sleeper = fs::path(self).parent_path() / "portal_update_sleeper.exe";
+    const fs::path helper = w.install / "tools" / "helper.exe";
+    fs::create_directories(helper.parent_path());
+    fs::copy_file(sleeper, helper);
+    std::wstring command = L"\"" + helper.native() + L"\" 60000";
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    CHECK(CreateProcessW(helper.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi));
+    detail::win::Handle process(pi.hProcess), thread(pi.hThread);
+
+    Options o = w.options();
+    o.waitForExit = std::chrono::milliseconds(500);
+    auto engine = w.engine(o);
+    CHECK(engine.running());
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));  // staging is fine while Portal runs
+    Recorder progress;
+    const auto t0 = std::chrono::steady_clock::now();
+    FAILS(engine.apply(engine.stagingFor(plan), progress.fn()), codes::running);
+    CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(5));
+    CHECK(progress.saw(Phase::Waiting));
+    w.expectInstalled(a);
+    FAILS(engine.uninstall({}), codes::running);
+    w.expectInstalled(a);
+
+    TerminateProcess(process.get(), 0);
+    WaitForSingleObject(process.get(), 10000);
+    CHECK(!engine.running());
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(b);
+}
+
+void crashRecovery()
+{
+    World w("crash_recovery");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    w.addOwnFiles();
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    const fs::path staging = engine.stagingFor(plan);
+    OK(engine.stage(plan, staging, {}));
+    // stopped dead at the start, half way through moving the old files aside, after all of them, and half way
+    // through moving the new ones in: whatever engine comes next puts the old version back whole
+    for (const int at : { 0, 2, 4, 6 }) {
+        detail::testHooks().crashAfterMoves = at;
+        const auto crashed = engine.apply(staging, {});
+        detail::testHooks().crashAfterMoves = -1;
+        CHECK_MSG(!crashed && crashed.error().code == codes::internal, "crash at " + std::to_string(at));
+        CHECK(fs::exists(w.install / ".portal-update" / "apply.json"));
+        auto next = w.engine();
+        if (at % 4 == 0) {
+            CHECK(OK(next.plan(w.release("2.2.0"))).nothingToDo());
+        } else {
+            OK(next.uninstall({}));  // removal recovers first too; then put 2.2.0 back for the next round
+            w.expectOwnFiles();
+            CHECK(!fs::exists(w.install / "portallauncher.exe"));
+            w.update("2.2.0");
+            const Plan again = OK(next.plan(w.release("2.2.1")));
+            OK(next.stage(again, staging, {}));
+        }
+        w.expectInstalled(a);
+        w.expectOwnFiles();
+        CHECK(OK(engine.staged(staging)).complete);
+    }
+    OK(engine.apply(staging, {}));
+    w.expectInstalled(b);
+    w.expectOwnFiles();
+}
+
+void legacy()
+{
+    World w("legacy");
+    auto old = make("2.1.9", "2026-09-01T00:00:00Z", filesOf220());
+    old.withManifest = false;
+    old.files.push_back({ "manifest.txt", "" });
+    std::string list;
+    for (const auto& f : old.files)
+        list += f.path + "\r\n";
+    old.files.back().data = list;
+    const auto& o = w.add(std::move(old));
+    const auto& b = w.add(v221());
+
+    const Release release = w.release("2.1.9");
+    CHECK(release.manifestUrl.empty() && !release.archiveSha256.empty());
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(release));
+    CHECK(plan.whole);
+    CHECK(plan.fetch == static_cast<int>(o.files.size()));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(o);
+
+    // from there to a release with a file list: only what changed is fetched
+    const Plan next = OK(engine.plan(w.release("2.2.1")));
+    CHECK(next.from == "2.1.9");
+    CHECK_MSG(next.fetch == 3, std::to_string(next.fetch));
+    CHECK(next.remove == 2);  // old/gone.dll and manifest.txt
+    OK(engine.stage(next, engine.stagingFor(next), {}));
+    OK(engine.apply(engine.stagingFor(next), {}));
+    w.expectInstalled(b);
+    CHECK(!fs::exists(w.install / "manifest.txt"));
+
+    // a legacy zip that is not the one published is refused before anything is unpacked
+    World x("legacy_changed");
+    auto changed = make("2.1.8", "2026-08-01T00:00:00Z", { { "portallauncher.exe", fakeBytes(100000, 1) } });
+    changed.withManifest = false;
+    auto& c = x.add(std::move(changed));
+    auto tampered = std::string(*c.zip);
+    tampered[30] ^= 1;  // a byte of the first name: same size, other bytes
+    x.server.put("/blob/2.1.8/" + c.zipName, tampered);
+    auto e = x.engine();
+    const auto p = e.plan(x.release("2.1.8"));
+    if (p) {
+        const auto staged = e.stage(*p, e.stagingFor(*p), {});
+        CHECK(!staged);
+        CHECK_MSG(staged.error().code == codes::archiveChanged || staged.error().code == codes::corrupt, describe(staged.error()));
+    }
+    CHECK(!fs::exists(x.install / "portallauncher.exe"));
+}
+
+void zipVariants()
+{
+    for (const auto& [name, style] : std::vector<std::pair<std::string, ZipStyle>>{
+             { "descriptors", { true, false, 6 } },
+             { "zip64", { false, true, 6 } },
+             { "both", { true, true, 9 } },
+         }) {
+        for (const bool manifest : { true, false }) {
+            World w("zip_" + name + (manifest ? "" : "_legacy"));
+            auto r = v220();
+            r.withManifest = manifest;
+            const auto& published = w.add(std::move(r), style);
+            w.update("2.2.0");
+            w.expectInstalled(published);
+        }
+    }
+}
+
+void releasesFallback()
+{
+    World w("releases_fallback");
+    const auto& a = w.add(v220());
+    auto draft = v221();
+    draft.version = "9.9.9";
+    draft.draft = true;
+    w.add(std::move(draft));
+    auto beta = v221();
+    beta.version = "2.3.0-beta.1";
+    beta.prerelease = true;
+    beta.published = "2026-12-10T00:00:00Z";
+    const auto& pre = w.add(std::move(beta));
+    w.add(v221());
+
+    auto engine = w.engine();
+    auto list = OK(engine.releases(false));
+    CHECK(list.size() == 2 && list[0].version == "2.2.1" && list[1].version == "2.2.0");
+    list = OK(engine.releases(true));
+    CHECK(list.size() == 3 && list[0].version == "2.3.0-beta.1" && list[0].prerelease);
+
+    // GitHub limits the rate: the website's copy is used
+    std::vector<const FakeRelease*> mirror{ &a, &pre };
+    w.server.put("/mirror/releases.json", releaseList(w.server, mirror));
+    w.server.status("/api/releases", 403, true);
+    list = OK(engine.releases(true));
+    CHECK(list.size() == 2 && list[0].version == "2.3.0-beta.1");
+
+    // the website is down too: portal-latest.txt names the newest, and that is enough to install it
+    w.server.status("/mirror/releases.json", 503);
+    w.server.put("/latest/download/portal-latest.txt", latestFile(a));
+    list = OK(engine.releases(false));
+    CHECK(list.size() == 1 && list[0].version == "2.2.0" && list[0].manifestSha256 == a.manifestSha);
+    const Plan plan = OK(engine.plan(list[0]));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(a);
+
+    // nothing answers
+    w.server.status("/latest/download/portal-latest.txt", 404);
+    const auto none = engine.releases(false);
+    CHECK(!none && none.error().code == codes::releasesUnavailable && none.error().retry);
+    CHECK_MSG(none.error().detail.find("rate limited") != std::string::npos, none.error().detail);
+
+    // nothing listening at all
+    Options o = w.options();
+    o.releasesUrl = "http://127.0.0.1:1/releases";
+    o.mirrorUrl = "http://127.0.0.1:1/releases.json";
+    o.latestUrl = {};
+    FAILS(w.engine(o).releases(false), codes::releasesUnavailable);
+    // and plain http anywhere but here is refused
+    o.releasesUrl = "http://example.com/releases";
+    o.mirrorUrl = {};
+    FAILS(w.engine(o).releases(false), codes::releasesUnavailable);
+}
+
+void adopt()
+{
+    // an install made by the old installer: the files, manifest.txt and no portal-install.json
+    World w("adopt");
+    const auto& a = w.add(v220());
+    std::string list;
+    for (const auto& f : a.files) {
+        spit(w.install / utf8(f.path), f.data);
+        list += f.path + "\n";
+    }
+    spit(w.install / "plugins" / "stale.dll", "from 2.0");
+    list += "plugins/stale.dll\n";
+    list += "../outside.txt\n";  // a list that names outside is not followed there
+    spit(w.root / "outside.txt", "not Portal's");
+    spit(w.install / "manifest.txt", list);
+    w.addOwnFiles();
+
+    auto engine = w.engine();
+    CHECK(!OK(engine.installed()).has_value());
+    const Plan plan = OK(engine.plan(w.release("2.2.0")));
+    CHECK(plan.from.empty());  // no version resource in these fake programs
+    CHECK(plan.fetch == 0 && plan.keep == static_cast<int>(a.files.size()));
+    CHECK(plan.remove == 2);  // plugins/stale.dll and manifest.txt itself
+    CHECK(!plan.nothingToDo());
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    OK(engine.apply(engine.stagingFor(plan), {}));
+    w.expectInstalled(a);
+    CHECK(!fs::exists(w.install / "plugins"));
+    CHECK(slurp(w.root / "outside.txt") == "not Portal's");
+    w.expectOwnFiles();
+    CHECK(OK(engine.plan(w.release("2.2.0"))).nothingToDo());
+}
+
+void uninstall()
+{
+    World w("uninstall");
+    const auto& a = w.add(v220());
+    w.update("2.2.0");
+    w.addOwnFiles();
+    auto engine = w.engine();
+    // a staged update is removed with it
+    w.add(v221());
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    Recorder progress;
+    OK(engine.uninstall(progress.fn()));
+    for (const auto& f : a.files)
+        CHECK_MSG(!fs::exists(w.install / utf8(f.path)), f.path);
+    CHECK(!fs::exists(w.install / "portal-install.json"));
+    CHECK(!fs::exists(w.install / "translations"));
+    CHECK(!fs::exists(w.install / ".portal-update"));
+    CHECK(fs::exists(w.install / "qml" / "Portal"));  // the user's file is still in it
+    w.expectOwnFiles();
+    CHECK(!OK(engine.installed()).has_value());
+    CHECK(!progress.seen.empty() && progress.seen.back().phase == Phase::Done);
+    FAILS(Engine(w.root / "nowhere", w.options()).uninstall({}), codes::installMissing);
+}
+
+void busyAndDiscard()
+{
+    World w("busy");
+    w.add(v220());
+    w.update("2.2.0");
+    w.add(v221());
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    {
+        detail::win::LockFile other;
+        fs::create_directories(w.install / ".portal-update");
+        CHECK(other.acquire(w.install / ".portal-update" / "lock") == 0);
+        FAILS(engine.plan(w.release("2.2.1")), codes::busy);
+        FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::busy);
+        FAILS(engine.uninstall({}), codes::busy);
+    }
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    CHECK(fs::exists(engine.stagingFor(plan)));
+    OK(engine.discard(engine.stagingFor(plan)));
+    CHECK(!fs::exists(engine.stagingFor(plan)));
+    FAILS(engine.apply(engine.stagingFor(plan), {}), codes::stagingBad);
+    FAILS(engine.apply(w.root, {}), codes::stagingBad);
+    // a plan for another install folder is refused
+    Engine elsewhere(w.root / "elsewhere", w.options());
+    FAILS(elsewhere.stage(plan, w.root / "elsewhere-staging", {}), codes::stagingBad);
+}
+
+void pathRules()
+{
+    using detail::unsafeReason;
+    for (const char* good : { "portallauncher.exe", "a/b/c.dll", "qml/\xC3\x9C/\xC3\x9F.qml", "a b/c d.txt", " x", "COM10.txt", ".hidden",
+                              "a.b.c", "x/..y", "y../x" }) {
+        CHECK_MSG(unsafeReason(good).empty(), std::string(good) + ": " + std::string(unsafeReason(good)));
+    }
+    for (const char* bad : { "..",
+                             "../x",
+                             "a/..",
+                             "a/../b",
+                             "/x",
+                             "\\x",
+                             "x\\y",
+                             "C:x",
+                             "c:/x",
+                             "//s/x",
+                             "con",
+                             "Con.txt",
+                             "a/PRN.dll",
+                             "aux",
+                             "nul.tar.gz",
+                             "COM1",
+                             "lpt9.x",
+                             "a:b",
+                             "x.",
+                             "x ",
+                             "a//b",
+                             "./x",
+                             "x/.",
+                             "a\x01"
+                             "b",
+                             "a*b",
+                             "a?b",
+                             "a<b",
+                             "a>b",
+                             "a|b",
+                             "a\"b",
+                             "",
+                             "portal-install.json",
+                             ".Portal-Update/x" }) {
+        CHECK_MSG(!unsafeReason(bad).empty(), std::string("\"") + bad + "\" was accepted");
+    }
+    CHECK(!unsafeReason(std::string(5000, 'a')).empty());
+    CHECK(detail::pathKey("Qt6Core.DLL") == detail::pathKey("qt6core.dll"));
+    CHECK(detail::validVersion("2.2.0") && detail::validVersion("2.3.0-beta.1") && !detail::validVersion("../2") &&
+          !detail::validVersion("") && !detail::validVersion("2.2.0/x"));
+}
+
+struct Case {
+    const char* name;
+    void (*run)();
+};
+
+constexpr Case kCases[] = {
+    { "fresh_install", freshInstall },
+    { "nothing_to_do", nothingToDo },
+    { "patch", patch },
+    { "downgrade", downgrade },
+    { "repair", repair },
+    { "resume", resume },
+    { "corrupt", corrupt },
+    { "ranges_refused", rangesRefused },
+    { "expired", expired },
+    { "dropped", dropped },
+    { "hostile", hostile },
+    { "manifest_tampered", manifestTampered },
+    { "disk_full", diskFull },
+    { "locked", locked },
+    { "running", running },
+    { "crash_recovery", crashRecovery },
+    { "legacy", legacy },
+    { "zip_variants", zipVariants },
+    { "releases_fallback", releasesFallback },
+    { "adopt", adopt },
+    { "uninstall", uninstall },
+    { "busy_and_discard", busyAndDiscard },
+    { "path_rules", pathRules },
+};
+
+}  // namespace
+
+int main(int argc, char** argv)
+{
+    const std::string_view first = argc > 1 ? argv[1] : "";
+    if (first.empty() || first == "--list") {
+        for (const auto& c : kCases)
+            std::printf("%s\n", c.name);
+        return first.empty() ? 2 : 0;
+    }
+    int failed = 0;
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view name = argv[i];
+        const auto found =
+            std::find_if(std::begin(kCases), std::end(kCases), [&](const Case& c) { return name == c.name || name == "all"; });
+        if (found == std::end(kCases)) {
+            std::printf("no case called %.*s\n", static_cast<int>(name.size()), name.data());
+            return 2;
+        }
+        for (const auto& c : kCases) {
+            if (name != "all" && name != c.name)
+                continue;
+            const auto t0 = std::chrono::steady_clock::now();
+            try {
+                c.run();
+                const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
+                std::printf("PASS %s (%lld ms)\n", c.name, static_cast<long long>(ms));
+            } catch (const std::exception& e) {
+                ++failed;
+                std::printf("FAIL %s: %s\n", c.name, e.what());
+            }
+            std::fflush(stdout);
+        }
+    }
+    return failed ? 1 : 0;
+}

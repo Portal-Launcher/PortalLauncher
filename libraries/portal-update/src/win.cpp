@@ -1,0 +1,328 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "win.h"
+
+#include <tlhelp32.h>
+
+#include <algorithm>
+#include <cstdio>
+
+namespace portal::update::win {
+
+std::wstring widen(std::string_view utf8)
+{
+    if (utf8.empty())
+        return {};
+    const int n = MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()), nullptr, 0);
+    std::wstring out(static_cast<size_t>(n), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()), out.data(), n);
+    return out;
+}
+
+std::string narrow(std::wstring_view wide)
+{
+    if (wide.empty())
+        return {};
+    const int n = WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), nullptr, 0, nullptr, nullptr);
+    std::string out(static_cast<size_t>(n), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()), out.data(), n, nullptr, nullptr);
+    return out;
+}
+
+std::wstring longPath(const fs::path& path)
+{
+    std::wstring p = path.native();
+    if (p.starts_with(L"\\\\?\\"))
+        return p;
+    std::error_code ec;
+    fs::path absolute = fs::absolute(path, ec);
+    if (ec)
+        absolute = path;
+    p = absolute.lexically_normal().native();
+    if (p.starts_with(L"\\\\"))
+        return L"\\\\?\\UNC\\" + p.substr(2);
+    return L"\\\\?\\" + p;
+}
+
+std::string describe(DWORD error)
+{
+    wchar_t* text = nullptr;
+    const DWORD n = FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr,
+                                   error, 0, reinterpret_cast<wchar_t*>(&text), 0, nullptr);
+    std::string words;
+    if (n && text) {
+        words = narrow(std::wstring_view(text, n));
+        LocalFree(text);
+        while (!words.empty() && (words.back() == '\n' || words.back() == '\r' || words.back() == ' ' || words.back() == '.'))
+            words.pop_back();
+    }
+    char head[48];
+    std::snprintf(head, sizeof head, "Windows error %lu", static_cast<unsigned long>(error));
+    return words.empty() ? std::string(head) : std::string(head) + " (" + words + ")";
+}
+
+bool isLockError(DWORD error) noexcept
+{
+    return error == ERROR_SHARING_VIOLATION || error == ERROR_LOCK_VIOLATION || error == ERROR_ACCESS_DENIED ||
+           error == ERROR_USER_MAPPED_FILE;
+}
+
+DWORD moveFile(const fs::path& from, const fs::path& to, bool replace, std::chrono::milliseconds patience)
+{
+    const std::wstring a = longPath(from), b = longPath(to);
+    const DWORD flags = MOVEFILE_COPY_ALLOWED | (replace ? MOVEFILE_REPLACE_EXISTING : 0);
+    const auto until = std::chrono::steady_clock::now() + patience;
+    DWORD wait = 10;
+    for (;;) {
+        if (MoveFileExW(a.c_str(), b.c_str(), flags))
+            return 0;
+        const DWORD error = GetLastError();
+        if (!isLockError(error) || std::chrono::steady_clock::now() >= until)
+            return error;
+        Sleep(wait);
+        wait = wait < 160 ? wait * 2 : 160;
+    }
+}
+
+DWORD makeDirs(const fs::path& dir)
+{
+    const std::wstring full = longPath(dir);
+    const DWORD attributes = GetFileAttributesW(full.c_str());
+    if (attributes != INVALID_FILE_ATTRIBUTES)
+        return (attributes & FILE_ATTRIBUTE_DIRECTORY) ? 0 : ERROR_DIRECTORY;
+    const fs::path parent = dir.parent_path();
+    if (!parent.empty() && parent != dir) {
+        if (const DWORD error = makeDirs(parent))
+            return error;
+    }
+    if (CreateDirectoryW(full.c_str(), nullptr))
+        return 0;
+    const DWORD error = GetLastError();
+    return error == ERROR_ALREADY_EXISTS ? 0 : error;
+}
+
+DWORD deleteFile(const fs::path& path)
+{
+    const std::wstring full = longPath(path);
+    if (DeleteFileW(full.c_str()))
+        return 0;
+    DWORD error = GetLastError();
+    if (error == ERROR_FILE_NOT_FOUND || error == ERROR_PATH_NOT_FOUND)
+        return 0;
+    if (error == ERROR_ACCESS_DENIED) {
+        const DWORD attributes = GetFileAttributesW(full.c_str());
+        if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_READONLY) &&
+            SetFileAttributesW(full.c_str(), attributes & ~DWORD(FILE_ATTRIBUTE_READONLY))) {
+            if (DeleteFileW(full.c_str()))
+                return 0;
+            error = GetLastError();
+        }
+    }
+    return error;
+}
+
+void pruneEmptyDirs(fs::path dir, const fs::path& stop)
+{
+    const std::wstring root = longPath(stop);
+    for (;;) {
+        const std::wstring full = longPath(dir);
+        if (full.size() <= root.size() || CompareStringOrdinal(full.c_str(), static_cast<int>(root.size()), root.c_str(),
+                                                               static_cast<int>(root.size()), TRUE) != CSTR_EQUAL)
+            return;
+        if (!RemoveDirectoryW(full.c_str()))
+            return;
+        dir = dir.parent_path();
+    }
+}
+
+static bool deleteTreeWide(const std::wstring& dir)
+{
+    bool ok = true;
+    WIN32_FIND_DATAW found;
+    HANDLE find =
+        FindFirstFileExW((dir + L"\\*").c_str(), FindExInfoBasic, &found, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+    if (find != INVALID_HANDLE_VALUE) {
+        do {
+            const std::wstring_view name = found.cFileName;
+            if (name == L"." || name == L"..")
+                continue;
+            const std::wstring child = dir + L"\\" + found.cFileName;
+            // a junction or a link is removed itself, never followed
+            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !(found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+                ok = deleteTreeWide(child) && ok;
+            } else if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                ok = RemoveDirectoryW(child.c_str()) && ok;
+            } else {
+                if (found.dwFileAttributes & FILE_ATTRIBUTE_READONLY)
+                    SetFileAttributesW(child.c_str(), found.dwFileAttributes & ~DWORD(FILE_ATTRIBUTE_READONLY));
+                ok = DeleteFileW(child.c_str()) && ok;
+            }
+        } while (FindNextFileW(find, &found));
+        FindClose(find);
+    }
+    if (!RemoveDirectoryW(dir.c_str()) && GetLastError() != ERROR_FILE_NOT_FOUND && GetLastError() != ERROR_PATH_NOT_FOUND)
+        ok = false;
+    return ok;
+}
+
+bool deleteTree(const fs::path& dir)
+{
+    const std::wstring full = longPath(dir);
+    if (GetFileAttributesW(full.c_str()) == INVALID_FILE_ATTRIBUTES)
+        return true;
+    return deleteTreeWide(full);
+}
+
+DWORD writeFileAtomic(const fs::path& path, std::string_view contents)
+{
+    if (const DWORD error = makeDirs(path.parent_path()))
+        return error;
+    fs::path temporary = path;
+    temporary += L".new";
+    const std::wstring tmp = longPath(temporary);
+    {
+        Handle file(CreateFileW(tmp.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
+        if (!file)
+            return GetLastError();
+        size_t at = 0;
+        while (at < contents.size()) {
+            const DWORD part = static_cast<DWORD>(std::min<size_t>(contents.size() - at, 1u << 30));
+            DWORD wrote = 0;
+            if (!WriteFile(file.get(), contents.data() + at, part, &wrote, nullptr)) {
+                const DWORD error = GetLastError();
+                file.reset();
+                DeleteFileW(tmp.c_str());
+                return error;
+            }
+            at += wrote;
+        }
+        FlushFileBuffers(file.get());
+    }
+    if (!MoveFileExW(tmp.c_str(), longPath(path).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        const DWORD error = GetLastError();
+        DeleteFileW(tmp.c_str());
+        return error;
+    }
+    return 0;
+}
+
+bool readFile(const fs::path& path, std::string& out, uint64_t limit, DWORD* error)
+{
+    out.clear();
+    Handle file(CreateFileW(longPath(path).c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                            OPEN_EXISTING, FILE_FLAG_SEQUENTIAL_SCAN, nullptr));
+    if (!file) {
+        if (error)
+            *error = GetLastError();
+        return false;
+    }
+    LARGE_INTEGER size{};
+    if (!GetFileSizeEx(file.get(), &size) || static_cast<uint64_t>(size.QuadPart) > limit) {
+        if (error)
+            *error = ERROR_FILE_TOO_LARGE;
+        return false;
+    }
+    out.resize(static_cast<size_t>(size.QuadPart));
+    size_t at = 0;
+    while (at < out.size()) {
+        DWORD got = 0;
+        const DWORD part = static_cast<DWORD>(std::min<size_t>(out.size() - at, 1u << 30));
+        if (!ReadFile(file.get(), out.data() + at, part, &got, nullptr) || got == 0) {
+            if (error)
+                *error = GetLastError();
+            out.clear();
+            return false;
+        }
+        at += got;
+    }
+    return true;
+}
+
+bool stat(const fs::path& path, uint64_t& size, uint64_t& mtime)
+{
+    WIN32_FILE_ATTRIBUTE_DATA data;
+    if (!GetFileAttributesExW(longPath(path).c_str(), GetFileExInfoStandard, &data) || (data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY))
+        return false;
+    size = (uint64_t(data.nFileSizeHigh) << 32) | data.nFileSizeLow;
+    mtime = (uint64_t(data.ftLastWriteTime.dwHighDateTime) << 32) | data.ftLastWriteTime.dwLowDateTime;
+    return true;
+}
+
+uint64_t freeBytes(const fs::path& anywhereOnTheDrive)
+{
+    std::error_code ec;
+    fs::path dir = fs::absolute(anywhereOnTheDrive, ec).lexically_normal();
+    for (int i = 0; i < 256 && !dir.empty(); ++i) {
+        ULARGE_INTEGER available{};
+        std::wstring p = dir.native();
+        if (!p.ends_with(L'\\'))
+            p += L'\\';
+        if (GetDiskFreeSpaceExW(p.c_str(), &available, nullptr, nullptr))
+            return available.QuadPart;
+        const fs::path parent = dir.parent_path();
+        if (parent == dir)
+            break;
+        dir = parent;
+    }
+    return 0;
+}
+
+std::vector<DWORD> processesIn(const fs::path& dir)
+{
+    std::vector<DWORD> found;
+    std::error_code ec;
+    std::wstring prefix = fs::absolute(dir, ec).lexically_normal().native();
+    if (prefix.empty())
+        return found;
+    if (!prefix.ends_with(L'\\'))
+        prefix += L'\\';
+    Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
+    if (!snapshot)
+        return found;
+    PROCESSENTRY32W entry{};
+    entry.dwSize = sizeof entry;
+    const DWORD self = GetCurrentProcessId();
+    std::wstring image(32768, L'\0');
+    for (BOOL more = Process32FirstW(snapshot.get(), &entry); more; more = Process32NextW(snapshot.get(), &entry)) {
+        if (entry.th32ProcessID == self || entry.th32ProcessID == 0)
+            continue;
+        // the installer copies itself into the folder: another copy of it is not Portal
+        if (CompareStringOrdinal(entry.szExeFile, -1, L"PortalLauncherInstaller.exe", -1, TRUE) == CSTR_EQUAL)
+            continue;
+        Handle process(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID));
+        if (!process)
+            continue;
+        DWORD length = static_cast<DWORD>(image.size());
+        if (!QueryFullProcessImageNameW(process.get(), 0, image.data(), &length))
+            continue;
+        if (length > prefix.size() && CompareStringOrdinal(image.c_str(), static_cast<int>(prefix.size()), prefix.c_str(),
+                                                           static_cast<int>(prefix.size()), TRUE) == CSTR_EQUAL)
+            found.push_back(entry.th32ProcessID);
+    }
+    return found;
+}
+
+DWORD LockFile::acquire(const fs::path& path)
+{
+    if (const DWORD error = makeDirs(path.parent_path()))
+        return error;
+    m_h = Handle(CreateFileW(longPath(path).c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
+                             FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE, nullptr));
+    return m_h ? 0 : GetLastError();
+}
+
+void backgroundThread(bool on) noexcept
+{
+    SetThreadPriority(GetCurrentThread(), on ? THREAD_MODE_BACKGROUND_BEGIN : THREAD_MODE_BACKGROUND_END);
+}
+
+std::string utcNow()
+{
+    SYSTEMTIME t;
+    GetSystemTime(&t);
+    char text[32];
+    std::snprintf(text, sizeof text, "%04u-%02u-%02uT%02u:%02u:%02uZ", unsigned(t.wYear), unsigned(t.wMonth), unsigned(t.wDay),
+                  unsigned(t.wHour), unsigned(t.wMinute), unsigned(t.wSecond));
+    return text;
+}
+
+}  // namespace portal::update::win
