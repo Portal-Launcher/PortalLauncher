@@ -1786,6 +1786,9 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
         m_applyProgress = 0;
         emit applyProgressChanged();
         setApplying(false);
+        // Nothing new is on the account, so what it said while the request ran can be taken in now.
+        if (std::exchange(m_pendingAccountUpdate, false))
+            accountTouched();
         emit wearFailed(skin, reason);
         if (!job.forInstance.isEmpty()) {
             const Wardrobe::Outfit* outfit = m_store->find(job.outfitId);
