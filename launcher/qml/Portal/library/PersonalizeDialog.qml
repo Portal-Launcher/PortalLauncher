@@ -16,7 +16,9 @@ Dialog {
 
     function show(target) {
         instance = target
-        before = { name: target.name, icon: target.icon, cover: target.cover, group: target.group }
+        // A picture of one's own that is too small to fill the card shows as the mark, not as `cover`.
+        const cover = target.coverChosen ? (String(target.cover).length > 0 ? target.cover : target.posterMark) : ""
+        before = { name: target.name, icon: target.icon, cover: cover, group: target.group }
         nameField.text = target.name
         const groups = Library.groups.filter(g => g.name.length > 0)
         groupSelect.currentIndex = Math.max(0, groups.findIndex(g => g.name === target.group) + 1)
