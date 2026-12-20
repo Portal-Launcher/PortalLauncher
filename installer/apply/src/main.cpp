@@ -11,7 +11,7 @@
 // and watches it come up: if it does not, the installer's "Portal didn't open" screen takes over (--not-opened).
 // After a swap that was undone it opens the version that was there. Its window shows only when all that takes more
 // than a second (update_window.h). The exit codes are the installer's (args.h); each run also leaves
-// %TEMP%\PortalUpdate-result-<launcher pid>.json for the launcher (writeResult).
+// %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json for the launcher (writeResult).
 //
 // It takes the installer's lock only for the swap itself, so the installer is never shut out while a game runs. While
 // files move, Windows is asked to wait before shutting down, and a RunOnce entry finishes the swap at the next sign-in
@@ -148,25 +148,52 @@ fs::path stepAside(const fs::path& dir)
     return self;
 }
 
-// The RunOnce entry that finishes a swap the power or a shutdown cut off, at the next sign-in: `program` is the copy
-// stepAside left running, which no swap replaces. Removed once the swap is done or undone.
+// The RunOnce entry that finishes a swap the power or a shutdown cut off, at the next sign-in. It runs a copy of this
+// program kept in the install's own engine folder (`<install>\.portal-update\PortalUpdate-recover.exe`), which no
+// swap replaces and no sweep removes while an update is cut off there (settleInstalls removes it once none is): never
+// a file in %TEMP%. A folder only an administrator may change is settled from the machine's RunOnce, which runs
+// as an administrator; the person's own RunOnce could not.
 constexpr wchar_t kRunOnceKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce";
 constexpr wchar_t kRecoverValue[] = L"PortalLauncherUpdateRecovery";
 
+bool machineRecovery(const fs::path& dir)
+{
+    return adminOnlyPlace(dir) && runningElevated();
+}
+
 void armRecovery(const fs::path& program, const fs::path& dir)
 {
-    std::wstring line = L"\"" + program.native() + L"\" --recover \"" + dir.native() + L"\"";
-    if (!RegKey::create(kRunOnceKey).setString(kRecoverValue, line))
+    fs::path copy = recoveryCopy(dir);
+    if (!pathWithin(program, copy) && !CopyFileW(program.c_str(), copy.c_str(), FALSE)) {
+        logLine(L"the recovery program could not be put in the engine's folder: " + std::to_wstring(GetLastError()));
+        return;
+    }
+    std::wstring line = quoteArgument(copy.native()) + L" --recover " + quoteArgument(dir.native());
+    bool written = false;
+    if (machineRecovery(dir)) {
+        HKEY key = nullptr;
+        if (RegCreateKeyExW(HKEY_LOCAL_MACHINE, kRunOnceKey, 0, nullptr, 0, KEY_SET_VALUE, nullptr, &key, nullptr) == ERROR_SUCCESS) {
+            written = RegSetValueExW(key, kRecoverValue, 0, REG_SZ, reinterpret_cast<const BYTE*>(line.c_str()),
+                                     static_cast<DWORD>((line.size() + 1) * sizeof(wchar_t))) == ERROR_SUCCESS;
+            RegCloseKey(key);
+        }
+    } else {
+        written = RegKey::create(kRunOnceKey).setString(kRecoverValue, line);
+    }
+    if (!written)
         logLine(L"the recovery entry could not be written");
 }
 
-void disarmRecovery()
+void disarmRecovery(const fs::path& dir)
 {
+    if (machineRecovery(dir))
+        RegDeleteKeyValueW(HKEY_LOCAL_MACHINE, kRunOnceKey, kRecoverValue);
     RegKey::removeValue(kRunOnceKey, kRecoverValue);
+    DeleteFileW(recoveryCopy(dir).c_str());  // fails, harmlessly, for the copy that is running: settleInstalls goes later
 }
 
-// For the launcher, which can no longer read an exit code: %TEMP%\PortalUpdate-result-<launcher pid>.json, written
-// whole and then renamed into place, so a reader never sees half of it (tools/dev/INSTALLER.md).
+// For the launcher, which can no longer read an exit code: %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json,
+// written whole and then renamed into place, so a reader never sees half of it (tools/dev/INSTALLER.md).
 void writeResult(DWORD launcherPid, const std::wstring& version, int code, const std::string& error)
 {
     // The launcher's contract: beside StartupGuard's startup.txt, taken only when pid and to match its hand-over and
@@ -350,7 +377,7 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
                 stop.get_token());
             ui([&win] { win.swapping(false); });
             if (!cutOffUpdateIn(dir))
-                disarmRecovery();
+                disarmRecovery(dir);
         }
         if (mutex) {
             ReleaseMutex(mutex.get());
@@ -445,7 +472,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (!o.recover.empty()) {
         settleInstalls(o.recover);
         if (!cutOffUpdateIn(o.recover))
-            disarmRecovery();
+            disarmRecovery(o.recover);
+        else
+            armRecovery(selfPath(), o.recover);  // Windows took the entry to run it: again at the next sign-in
         CoUninitialize();
         return cutOffUpdateIn(o.recover) ? exitcode::failed : exitcode::ok;
     }

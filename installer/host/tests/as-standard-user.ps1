@@ -10,7 +10,9 @@ param(
     [Parameter(Mandatory = $true)][string]$Exe,
     [Parameter(Mandatory = $true)][string]$Out,
     [switch]$Window,
-    [switch]$Interop
+    [switch]$Interop,
+    # the tests to run, beside this script: run.ps1, or smoke-shipped.ps1 for the file that ships
+    [string]$Script = 'run.ps1'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -19,7 +21,10 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $name = 'portaltest'
 $password = 'Pt!' + [guid]::NewGuid().ToString('N') + 'aA1'
 Write-Host "::add-mask::$password"
-$null = net user $name $password /add /y
+# A second run in the same job (the shipped file after the tests) gets the same user with a new password.
+$null = net user $name 2>$null
+$verb = if ($LASTEXITCODE) { '/add' } else { '' }
+$null = if ($verb) { net user $name $password /add /y } else { net user $name $password }
 if ($LASTEXITCODE) { throw "the test user could not be made ($LASTEXITCODE)" }
 $member = (Get-LocalGroupMember -Group 'Administrators' | Where-Object { $_.Name -like "*\$name" })
 if ($member) { throw "$name is an administrator: the run would not be a standard user's" }
@@ -66,9 +71,12 @@ $cred = New-Object System.Management.Automation.PSCredential($name, (ConvertTo-S
 $stdout = Join-Path $Out 'run.out.txt'
 $stderr = Join-Path $Out 'run.err.txt'
 $pwsh = (Get-Command pwsh).Source
-$with = @{ Exe = (Resolve-Path $Exe).Path; Out = (Join-Path $Out 'tests'); Window = [bool]$Window; Interop = [bool]$Interop } | ConvertTo-Json -Compress
+$with = @{ Exe = (Resolve-Path $Exe).Path; Out = (Join-Path $Out 'tests') }
+if ($Window) { $with.Window = $true }
+if ($Interop) { $with.Interop = $true }
+$with = $with | ConvertTo-Json -Compress
 $with = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($with))
-$arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$inner`"", '-Out', "`"$Out`"", '-Run', "`"$(Join-Path $PSScriptRoot 'run.ps1')`"", '-With', $with)
+$arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$inner`"", '-Out', "`"$Out`"", '-Run', "`"$(Join-Path $PSScriptRoot $Script)`"", '-With', $with)
 $p = Start-Process -FilePath $pwsh -ArgumentList $arguments -Credential $cred -LoadUserProfile -WorkingDirectory $repo `
     -RedirectStandardOutput $stdout -RedirectStandardError $stderr -Wait -PassThru
 Get-Content $stdout -ErrorAction SilentlyContinue

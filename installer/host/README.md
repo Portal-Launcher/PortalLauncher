@@ -100,8 +100,11 @@ PortalLauncherInstaller.exe                       the window: install, or Modify
 
 `--apply` was this program's until the contract moved it to `PortalUpdate.exe`; it is now a bad argument (2).
 
-An option it does not know is logged (`ignored: …`) and passed over, so a newer launcher or website can add one
-without breaking an older installer; one it knows with a bad value is still 2. A `--not-opened` state it does not
+Only a word that starts with `-` or `/` is read as an option: `s` or `uninstall` alone is never `--quiet` or
+`--uninstall`. With the window, an option it does not know, or a word that is no option, is logged (`ignored: …`)
+and passed over, so a newer launcher or website can add one without breaking an older installer. A quiet run
+refuses either (2): a typo such as `--uninstal` must never quietly install instead. One it knows with a bad value
+is 2 either way. A `--not-opened` state it does not
 know reads as `crashed`. `--code` keeps the first 8 hex digits, and a value that is not hex is dropped.
 
 Before it does anything else, in every mode, it settles a cut-off update: for the saved folder, the uninstall

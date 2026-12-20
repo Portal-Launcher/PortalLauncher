@@ -1215,8 +1215,10 @@
       case "launch": return launch(false);
       case "safe": return launch(true);
       case "notes": {
-        const v = S.latest;
-        return post("open", { url: `https://github.com/Portal-Launcher/PortalLauncher/releases/tag/${encodeURIComponent(v)}` });
+        // The release's own page, as the data gives it (the frozen exe never builds a tag's address itself); the
+        // help page only when the data has none.
+        const r = (S.releases || []).find((x) => x.version === S.latest);
+        return post("open", { url: (r && r.page) || "https://portallauncher.com/help" });
       }
       case "help": return post("open", { url: "https://portallauncher.com/help" });
       case "retry": return retry();

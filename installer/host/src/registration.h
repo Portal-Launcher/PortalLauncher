@@ -60,6 +60,10 @@ bool hasDesktopShortcut();
 // 2.1.1: an uninstall entry whose program is gone is removed instead of being left for Windows to report as
 // "failed to uninstall". Only reads and deletes keys: quick enough for before the window shows.
 void clearStaleEntries();
+// Points the uninstall entry's Uninstall and Modify commands at `setup`.
+void pointUninstallAt(const fs::path& setup);
+// Downloads or a temp folder: a copy there will not stay, so no entry is ever pointed at it.
+bool transientPlace(const fs::path& p);
 // A 2.0.1-era install under the PrismLauncher key (it sits in another folder) is removed through its own
 // uninstaller, and the prismlauncher:// handler it claimed is given back. Part of an install.
 void removeLegacyInstall();

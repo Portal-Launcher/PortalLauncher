@@ -54,6 +54,11 @@ FolderCheck checkFolder(const fs::path& chosen, uint64_t needBytes);
 // The engine's own folder in an install: staged updates (kept between runs, so a stopped download picks up
 // where it was), the lock, and the launcher's staged.json.
 inline constexpr wchar_t kEngineFolder[] = L".portal-update";
+// PortalUpdate.exe's copy that its RunOnce entry runs, kept while an update is cut off in `dir`.
+inline fs::path recoveryCopy(const fs::path& dir)
+{
+    return dir / kEngineFolder / L"PortalUpdate-recover.exe";
+}
 
 // Whether `dir` holds an apply that was cut off (power, a crash): its journal, or old files the engine moved aside.
 // Then the engine's folder holds the only copy of some of Portal's files, and nothing may delete it.
@@ -62,6 +67,9 @@ bool cutOffUpdateIn(const fs::path& dir);
 // every mode, before anything asks the network, so a broken install is whole again before it is looked at.
 // Logs what it did; a failure is left for the mode itself to meet (plan() and apply() settle as well).
 void settleInstalls(const fs::path& prefer = {});
+// An install whose folder has no copy of this installer (an earlier copy failed): put it there now, and point the
+// uninstall entry at it.
+void completeSelfCopy(const fs::path& prefer = {});
 
 struct InstallRequest {
     fs::path dir;

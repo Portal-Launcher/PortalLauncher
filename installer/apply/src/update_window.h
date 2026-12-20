@@ -79,7 +79,7 @@ class UpdateNotice {
     static LRESULT CALLBACK proc(HWND, UINT, WPARAM, LPARAM);
     LRESULT handle(UINT, WPARAM, LPARAM);
     void setStage(Stage s);
-    void reveal();
+    void reveal(bool fade = true);
     void place(HMONITOR monitor);
     void relayout();
     void paint();

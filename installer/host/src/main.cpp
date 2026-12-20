@@ -417,6 +417,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     // An update that was cut off (the power went mid-swap) is finished or undone before any mode looks at the
     // install: until then Portal's own program may be in the engine's backup, and the install look absent.
     settleInstalls(a.dir);
+    // An earlier install whose copy of this program did not go into the folder gets it now (not on the way out).
+    if (a.action != Action::Uninstall && a.action != Action::Cleanup && a.action != Action::Help)
+        completeSelfCopy(a.dir);
     // Leftovers of earlier runs in the temp folder: nothing waits on them, so the window does not either.
     std::jthread sweep(sweepLeftovers);
 

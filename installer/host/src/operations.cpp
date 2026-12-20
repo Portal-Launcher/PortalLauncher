@@ -444,6 +444,17 @@ bool cutOffUpdateIn(const fs::path& dir)
     return fs::is_directory(work / L"backup", ec) && !fs::is_empty(work / L"backup", ec);
 }
 
+void completeSelfCopy(const fs::path& prefer)
+{
+    std::optional<Installed> i = findInstalled(prefer);
+    if (!i || i->byNsis || fileExists(i->dir / kInstallerExe))
+        return;
+    logLine(L"the install has no copy of the installer: putting one in " + i->dir.native());
+    installSelf(i->dir);
+    if (fileExists(i->dir / kInstallerExe))
+        pointUninstallAt(i->dir / kInstallerExe);
+}
+
 void settleInstalls(const fs::path& prefer)
 {
     for (const fs::path& dir : installPlaces(prefer)) {
@@ -456,6 +467,10 @@ void settleInstalls(const fs::path& prefer)
         else
             logLine(L"settled: the install is whole again");
     }
+    // PortalUpdate's recovery copy goes once nothing is cut off where it is (it fails, harmlessly, while it runs).
+    for (const fs::path& dir : installPlaces(prefer))
+        if (!cutOffUpdateIn(dir))
+            DeleteFileW(recoveryCopy(dir).c_str());
 }
 
 bool adminOnlyPlace(const fs::path& dir)

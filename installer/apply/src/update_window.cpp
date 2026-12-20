@@ -409,14 +409,14 @@ void UpdateNotice::animate()
         KillTimer(m_hwnd, kFrameTimer);
 }
 
-void UpdateNotice::reveal()
+void UpdateNotice::reveal(bool fade)
 {
     if (m_visible || m_closing)
         return;
     m_visible = true;
     m_shownAt = GetTickCount64();
     // Fades in, layered only for that long: a layered window has no system shadow.
-    if (!m_look.reducedMotion) {
+    if (fade && !m_look.reducedMotion) {
         SetWindowLongPtrW(m_hwnd, GWL_EXSTYLE, GetWindowLongPtrW(m_hwnd, GWL_EXSTYLE) | WS_EX_LAYERED);
         SetLayeredWindowAttributes(m_hwnd, 0, 0, LWA_ALPHA);
         m_fadeFrom = GetTickCount64();
@@ -729,7 +729,12 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
             return HTCAPTION;  // never a sizing edge: the window moves from anywhere (Cancel is its own window)
         case WM_QUERYENDSESSION:
             // Half way through the swap: not yet. Should Windows go on anyway, the journal and the RunOnce entry
-            // finish it at the next sign-in.
+            // finish it at the next sign-in. Windows shows the reason beside a window it can see: in the swap's
+            // first second the window is still hidden, so it shows now, at once.
+            if (m_blockingShutdown && !m_visible) {
+                KillTimer(m_hwnd, kShowTimer);
+                reveal(false);
+            }
             return m_blockingShutdown ? FALSE : TRUE;
         case WM_COMMAND:
             if (reinterpret_cast<HWND>(lp) == m_cancel && HIWORD(wp) == BN_CLICKED)

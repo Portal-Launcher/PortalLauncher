@@ -280,6 +280,36 @@ std::string installedVersion(const fs::path& dir)
     return versionResource(dir / kLauncherExe);
 }
 
+static void writeUninstallCommands(RegKey& u, const fs::path& setup)
+{
+    u.setString(L"UninstallString", quoted(setup) + L" --uninstall");
+    u.setString(L"QuietUninstallString", quoted(setup) + L" --uninstall --quiet");
+    u.setString(L"ModifyPath", quoted(setup));
+}
+
+void pointUninstallAt(const fs::path& setup)
+{
+    RegKey u = RegKey::open(kUninstallKey, KEY_READ | KEY_WRITE);
+    if (u)
+        writeUninstallCommands(u, setup);
+}
+
+bool transientPlace(const fs::path& p)
+{
+    std::vector<fs::path> places_{ places().temp };
+    wchar_t temp[MAX_PATH + 1];
+    if (DWORD n = GetTempPathW(MAX_PATH + 1, temp); n && n <= MAX_PATH)
+        places_.emplace_back(temp);
+    PWSTR downloads = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Downloads, KF_FLAG_DONT_VERIFY, nullptr, &downloads)))
+        places_.emplace_back(downloads);
+    CoTaskMemFree(downloads);
+    for (const fs::path& t : places_)
+        if (!t.empty() && pathWithin(p, t))
+            return true;
+    return false;
+}
+
 std::vector<fs::path> installPlaces(const fs::path& prefer)
 {
     std::vector<fs::path> candidates;
@@ -290,6 +320,8 @@ std::vector<fs::path> installPlaces(const fs::path& prefer)
     if (auto d = RegKey::open(kUninstallKey).string(L"InstallLocation"))
         candidates.emplace_back(*d);
     candidates.push_back(places().defaultInstallDir());
+    // The folder this copy runs from: an install no entry names (copied, or portable) is settled too.
+    candidates.push_back(selfPath().parent_path());
     std::vector<fs::path> out;
     for (const fs::path& c : candidates) {
         bool seen = c.empty() || !c.is_absolute();
@@ -348,13 +380,26 @@ void registerInstall(const Registration& r)
     const fs::path& dir = r.dir;
     fs::path exe = dir / kLauncherExe;
     fs::path setup = dir / kInstallerExe;
-    // No copy of the installer in the folder (it could not be put there): the entry keeps a program that is there,
-    // the one it had or else this one, so Windows can still remove Portal, and clearStaleEntries never drops it.
+    // No copy of the installer in the folder (it could not be put there): the entry keeps the commands it had while
+    // their program is there; else it runs this copy, unless this one is in Downloads or the temp folder, where it
+    // will not stay. Then it has no commands for now, and the next run of the installer puts its copy in the folder
+    // and completes the entry (completeSelfCopy). An entry is never pointed at a file that will vanish.
+    enum class Commands { Folder, Kept, Self, None } commands = Commands::Folder;
     if (!fileExists(setup)) {
         RegKey old = RegKey::open(kUninstallKey);
         fs::path had = programOf(old.string(L"QuietUninstallString").value_or(old.string(L"UninstallString").value_or(L"")));
-        setup = !had.empty() && fileExists(had) && lower(had.filename().native()) == lower(std::wstring(kInstallerExe)) ? had : selfPath();
-        logLine(L"no installer in the folder: the uninstall entry runs " + setup.native());
+        old = RegKey();
+        if (!had.empty() && fileExists(had)) {
+            commands = Commands::Kept;
+            logLine(L"no installer in the folder: the uninstall entry keeps " + had.native());
+        } else if (!transientPlace(selfPath())) {
+            commands = Commands::Self;
+            setup = selfPath();
+            logLine(L"no installer in the folder: the uninstall entry runs " + setup.native());
+        } else {
+            commands = Commands::None;
+            logLine(L"no installer in the folder, and this copy will not stay where it is: the entry waits for the next run");
+        }
     }
 
     RegKey::create(kAppKey).setString(L"InstallDir", dir.native());
@@ -372,9 +417,8 @@ void registerInstall(const Registration& r)
     RegKey u = RegKey::create(kUninstallKey);
     u.setString(L"DisplayName", kDisplayName);
     u.setString(L"DisplayIcon", exe.native());
-    u.setString(L"UninstallString", quoted(setup) + L" --uninstall");
-    u.setString(L"QuietUninstallString", quoted(setup) + L" --uninstall --quiet");
-    u.setString(L"ModifyPath", quoted(setup));
+    if (commands == Commands::Folder || commands == Commands::Self)
+        writeUninstallCommands(u, setup);
     u.setString(L"InstallLocation", dir.native());
     u.setString(L"Publisher", L"Portal Launcher Contributors");
     u.setString(L"Version", v4);

@@ -144,6 +144,13 @@ jobs:
         # builds, each test in a sandbox of its own; -Interop runs the full NSIS Setup against that user's own HKCU.
         run: installer/host/tests/as-standard-user.ps1 -Exe build/installer/test/PortalLauncherInstaller.exe -Out C:\PortalInstallerTests -Window -Interop
 
+      # The tests above run the test builds. A run that may publish also runs the very bytes that ship (Portal's own
+      # keys, no hooks), as a standard user, against the real GitHub: --help, a quiet install of 2.1.2, its removal.
+      - name: The file that ships, as people run it
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out C:\PortalShipSmokeOut
+
       # upload-artifact keeps files under one root: the results come beside the build first
       - name: Gather the test results
         if: always()
@@ -263,7 +270,10 @@ jobs:
           fi
       - uses: actions/checkout@v7.0.1
         with:
-          sparse-checkout: installer/PUBLISHED.txt
+          sparse-checkout: |
+            installer/PUBLISHED.txt
+            installer/host/tests/as-standard-user.ps1
+            installer/host/tests/smoke-shipped.ps1
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8.0.2
         with:
@@ -274,16 +284,26 @@ jobs:
         shell: pwsh
         env:
           SIGNED: ${{ steps.kind.outputs.signed }}
+          # the certificate's subject, exactly: a valid signature by anybody else is no signature of ours
+          EXPECTED_SIGNER: ${{ vars.EXPECTED_SIGNER }}
         run: |
           $sig = Get-AuthenticodeSignature PortalLauncherInstaller.exe
           if ($env:SIGNED -eq 'true') {
             if ($sig.Status -ne 'Valid') { echo "::error::signature: $($sig.Status) $($sig.StatusMessage)"; exit 1 }
             if (-not $sig.TimeStamperCertificate) { echo "::error::the signature has no time stamp"; exit 1 }
+            if (-not $env:EXPECTED_SIGNER) { echo "::error::set the repository variable EXPECTED_SIGNER to the signing certificate's subject"; exit 1 }
+            if ($sig.SignerCertificate.Subject -ne $env:EXPECTED_SIGNER) {
+              echo "::error::signed by $($sig.SignerCertificate.Subject), not by EXPECTED_SIGNER ($env:EXPECTED_SIGNER)"; exit 1
+            }
             "signed by $($sig.SignerCertificate.Subject), time stamped by $($sig.TimeStamperCertificate.Subject)"
           } else {
             if ($sig.Status -ne 'NotSigned') { echo "::error::expected an unsigned file, found: $($sig.Status) $($sig.StatusMessage)"; exit 1 }
             'unsigned, as asked'
           }
+      # The very file that goes up, run once more as people run it.
+      - name: The file that goes up, as people run it
+        shell: pwsh
+        run: installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe PortalLauncherInstaller.exe -Out C:\PortalShipSmokeOut
       # The same file for years: a different one goes up only when the run says so on purpose.
       - name: Refuse to replace the published installer by accident
         shell: bash

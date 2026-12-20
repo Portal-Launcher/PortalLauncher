@@ -40,12 +40,20 @@ Args parseArgs(const wchar_t* commandLine)
             a.error = std::move(why);
     };
     bool repair = false, uninstall = false, cleanup = false, notOpened = false, hasDoing = false;
+    std::vector<std::wstring> unknown;  // not this program's: passed over in the window, refused in a quiet run
     for (size_t i = 0; i < words.size(); ++i) {
         std::wstring w = lower(words[i]);
+        // Only an option is read as one: a word with no - or / before it ("s", "uninstall") is never taken for
+        // --quiet or --uninstall, whatever it spells. Values are taken by the option they follow, below.
         if (w.size() > 2 && w.starts_with(L"--"))
             w = w.substr(2);
         else if (w.size() > 1 && (w[0] == L'/' || w[0] == L'-'))
             w = w.substr(1);
+        else {
+            unknown.push_back(words[i]);
+            a.ignored.push_back(words[i]);
+            continue;
+        }
         auto next = [&](const wchar_t* what) -> std::wstring {
             if (i + 1 >= words.size()) {
                 refuse(std::wstring(L"--") + what + L" needs a value.");
@@ -130,9 +138,17 @@ Args parseArgs(const wchar_t* commandLine)
             a.action = Action::Help;
             return a;
         } else {
-            // Something a later Portal or PortalUpdate.exe passes: said in the log, never a reason not to run.
+            // Something a later Portal or PortalUpdate.exe passes: said in the log, never a reason not to open the
+            // window. A quiet run refuses it below: a typo there (--uninstal) must not quietly install instead.
+            unknown.push_back(words[i]);
             a.ignored.push_back(words[i]);
         }
+    }
+    if (a.quiet && !unknown.empty()) {
+        std::wstring list;
+        for (const std::wstring& u : unknown)
+            list += (list.empty() ? L"" : L" ") + u;
+        refuse(L"Not an option of this program, in a quiet run: " + list);
     }
 
     int actions = int(repair) + int(uninstall) + int(cleanup) + int(notOpened);
