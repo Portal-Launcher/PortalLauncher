@@ -98,7 +98,7 @@ jobs:
           }
           foreach ($exe in 'build/installer/test/PortalLauncherInstaller.exe', 'build/installer/test/PortalUpdate.exe') {
             foreach ($h in 'PORTAL_INSTALLER_SANDBOX', 'PORTAL-UPDATE-TEST-BUILD') {
-              if (-not (Holds $exe $h)) { echo "::error::$exe has no $h: the check above proves nothing"; $bad = $true }
+              if (-not (Holds $exe $h)) { echo "::error::$exe has no ${h}: the check above proves nothing"; $bad = $true }
             }
           }
           if ($bad) { exit 1 }
