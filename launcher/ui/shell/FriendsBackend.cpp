@@ -575,7 +575,7 @@ QVariantList Friends::recentPlayers() const
     return result;
 }
 
-void Friends::recordPlayer(const QString& uuid, const QString& name, const QString& instance)
+void Friends::recordPlayer(const QString& uuid, const QString& name, const QString& instance, const QString& instanceId)
 {
     if (!m_library) return;
     const QUuid id(uuid);
@@ -592,7 +592,10 @@ void Friends::recordPlayer(const QString& uuid, const QString& name, const QStri
         recent.removeAt(i);
         break;
     }
-    recent.prepend(QVariantMap{ { "uuid", key }, { "name", name }, { "instance", instance }, { "lastSeen", now } });
+    QVariantMap entry{ { "uuid", key }, { "name", name }, { "instance", instance }, { "lastSeen", now } };
+    if (!instanceId.isEmpty())
+        entry.insert(QStringLiteral("instanceId"), instanceId);
+    recent.prepend(entry);
     while (recent.size() > 100) recent.removeLast();
     m_library->store()->setValue(QStringLiteral("recentMinecraftPlayers"), QJsonArray::fromVariantList(recent));
     auto accounts = m_library->store()->value(QStringLiteral("minecraftFriends")).toObject();
@@ -629,11 +632,12 @@ void Friends::watchGames()
             m_watchedLogs.insert(log);
             connect(log, &QObject::destroyed, this, [this, log] { m_watchedLogs.remove(log); });
             const QString instanceName = instance->name();
-            const auto read = [this, log, instanceName](int first, int last) {
+            const QString instanceId = instance->id();
+            const auto read = [this, log, instanceName, instanceId](int first, int last) {
                 static const QRegularExpression marker(QStringLiteral("^PORTAL_PLAYER ([0-9a-fA-F-]{36}) ([A-Za-z0-9_]{1,16})$"));
                 for (int row = first; row <= last; ++row) {
                     const auto match = marker.match(log->data(log->index(row, 0), Qt::DisplayRole).toString());
-                    if (match.hasMatch()) recordPlayer(match.captured(1), match.captured(2), instanceName);
+                    if (match.hasMatch()) recordPlayer(match.captured(1), match.captured(2), instanceName, instanceId);
                 }
             };
             connect(log, &QAbstractItemModel::rowsInserted, this, [read](const QModelIndex&, int first, int last) { read(first, last); });
@@ -1612,7 +1616,8 @@ void Friends::lab(const QVariantMap& c)
         }
         useStandIn(api, presence);
     } else if (what == QLatin1String("minecraftPlayer")) {
-        recordPlayer(c.value(QStringLiteral("uuid")).toString(), c.value(QStringLiteral("name")).toString(), c.value(QStringLiteral("instance")).toString());
+        recordPlayer(c.value(QStringLiteral("uuid")).toString(), c.value(QStringLiteral("name")).toString(), c.value(QStringLiteral("instance")).toString(),
+                     c.value(QStringLiteral("instanceId")).toString());
     } else if (what == QLatin1String("minecraftLink")) {
         linkMinecraft(c.value(QStringLiteral("userId")).toString(), c.value(QStringLiteral("name")).toString(), c.value(QStringLiteral("uuid")).toString());
     } else if (what == QLatin1String("minecraftUnlink")) {

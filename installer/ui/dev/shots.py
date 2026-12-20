@@ -42,7 +42,21 @@ SHOTS = [
     ("27-offline", "s=install-offline&at=offline", 3500),
     ("28-no-space", "s=install-space&at=work", 4000),
     ("29-failed", "s=install-fail&at=work", 20000),
-    ("30-apply", "s=apply&freeze=60&size=400x112", 3000),
+    ("30-opening", "s=current&at=launch-hold", 3500),
+    ("31-didnt-open-stuck", "s=open-stuck&at=launch", 7000),
+    ("32-didnt-open-crashed", "s=open-crashed&at=launch", 7000),
+    ("33-didnt-open-slow", "s=open-slow&at=launch", 7000),
+]
+# much longer and much shorter content than today: the page is built into an installer that lasts years
+CONTENT = [
+    ("L1-update-long", "s=update&data=long", 3500),
+    ("L2-versions-long", "s=install&at=versions&data=long", 4000),
+    ("L3-options-long", "s=install&at=options&data=long", 3500),
+    ("L4-modify-long", "s=modify&data=long", 3500),
+    ("L5-didnt-open-long", "s=open-stuck&at=launch&data=long", 7000),
+    ("L6-installing-long", "s=install&at=work&freeze=42&data=long", 9000),
+    ("S1-update-short", "s=update&data=short", 3500),
+    ("S2-versions-short", "s=install&at=versions&data=short", 4000),
 ]
 EXTRA = [
     ("x-welcome-reduced", "s=install&motion=reduce", 2500),
@@ -90,7 +104,7 @@ def main():
     o = a.parse_args()
     out = pathlib.Path(o.out)
     out.mkdir(parents=True, exist_ok=True)
-    todo = SHOTS + (EXTRA if o.extra else [])
+    todo = SHOTS + (EXTRA + CONTENT if o.extra else [])
     if o.only:
         keep = o.only.split(",")
         todo = [s for s in todo if any(k in s[0] for k in keep)]

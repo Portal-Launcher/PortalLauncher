@@ -1,0 +1,26 @@
+# When a release is published, portallauncher.com rebuilds, so its download page, changelog and the
+# installer's fallback list (releases.json) show the new version within a minute.
+# Needs the VERCEL_DEPLOY_HOOK repository secret (a Vercel deploy hook for portal-web's main branch).
+# Without it this does nothing.
+name: Site after release
+
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rebuild portallauncher.com
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "No VERCEL_DEPLOY_HOOK secret: the site updates at its next push instead."
+            exit 0
+          fi
+          curl -fsS -X POST --retry 3 --retry-delay 10 "$HOOK" > /dev/null
+          echo "The site is rebuilding."

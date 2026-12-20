@@ -63,7 +63,10 @@ bool SessionLog::load()
         const QString id = object.value("id").toString();
         if (id.isEmpty() || !object.value("start").isDouble() || !object.value("seconds").isDouble())
             continue;
-        const Session session{ id, static_cast<qint64>(object.value("start").toDouble()), static_cast<qint64>(object.value("seconds").toDouble()) };
+        Session session{ id, static_cast<qint64>(object.value("start").toDouble()), static_cast<qint64>(object.value("seconds").toDouble()) };
+        session.ended = object.value("ended").toString();
+        session.mc = object.value("mc").toString();
+        session.loader = object.value("loader").toString();
         if (session.start > 0 && session.seconds > 0)
             m_sessions.append(session);
     }
@@ -98,9 +101,17 @@ bool SessionLog::save()
 
     QJsonArray list;
     for (const Session& session : std::as_const(m_sessions)) {
-        list.append(QJsonObject{ { "id", session.instanceId },
-                                 { "start", static_cast<double>(session.start) },
-                                 { "seconds", static_cast<double>(session.seconds) } });
+        QJsonObject entry{ { "id", session.instanceId },
+                           { "start", static_cast<double>(session.start) },
+                           { "seconds", static_cast<double>(session.seconds) } };
+        // Only what is known. An older launcher reads the same file and passes these over.
+        if (!session.ended.isEmpty())
+            entry.insert("ended", session.ended);
+        if (!session.mc.isEmpty())
+            entry.insert("mc", session.mc);
+        if (!session.loader.isEmpty())
+            entry.insert("loader", session.loader);
+        list.append(entry);
     }
     const QJsonObject root{ { "formatVersion", formatVersion }, { "sessions", list } };
 

@@ -76,7 +76,8 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
   float tone = blot < 0.4 ? 0.0 : blot < 0.82 ? 1.0 : 2.0;
   if (fleck > 0.9) tone += on > 0.0 ? 2.0 : 0.0;
   else if (fleck < 0.16) tone -= 1.0;
-  tone = clamp(tone + floor(lit * 2.99) - 1.0 - (on > 0.0 ? 0.0 : 1.0), 0.0, 4.0);
+  tone = clamp(tone + floor(lit * 2.99) - 1.0 - (on > 0.0 ? 0.0 : 2.0), 0.0, 4.0);
+  if (on <= 0.0) tone = min(tone, 1.0); // a block not yet lit is dead stone: no light on it at all
   vec3 c = tone < 0.5 ? vec3(0.031, 0.020, 0.059)
          : tone < 1.5 ? vec3(0.067, 0.043, 0.125)
          : tone < 2.5 ? vec3(0.110, 0.071, 0.220)
@@ -84,7 +85,7 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
                       : vec3(0.310, 0.176, 0.680);
   float reach = hx * 0.57735;
   if (abs(along) < 0.55 || reach - abs(along) < 0.75) c = vec3(0.020, 0.012, 0.039);
-  if (depth > A_OUT - A_IN - 1.0 && lit > 0.6) c = mix(c, vec3(0.44, 0.30, 0.88), 0.6 * (on > 0.0 ? 1.0 : 0.2));
+  if (depth > A_OUT - A_IN - 1.0 && lit > 0.6) c = mix(c, vec3(0.44, 0.30, 0.88), (on > 0.0 ? 0.6 : 0.0));
   if (depth < 1.0) c *= 0.5;
 
   float mid = (m + 0.5) * 0.5235988 - 1.5707963;
@@ -170,7 +171,8 @@ void main() {
   }
   if (open > 0.0) {
     float ragged = r + (bayer4(ip) - 0.5) * 2.0 + (hash12(floor(ip * 0.5)) - 0.5) * 3.0;
-    if (ragged < open) col = vec4(0.0);
+    // the eye opens into light, and the frame stays round it
+    if (ragged < open) col = bayer4(ip) < 1.0 - ragged / max(open, 1.0) ? vec4(1.0, 0.97, 1.0, 1.0) : vec4(0.86, 0.72, 1.0, 1.0);
     else if (ragged < open + 1.5) col = vec4(1.0, 0.93, 1.0, 1.0);
     else if (ragged < open + 3.5) col = mix(col, vec4(0.90, 0.40, 1.0, 1.0), 0.75);
   }
@@ -178,6 +180,7 @@ void main() {
 }`;
   const VERT = "attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}";
   const FRAME_W = 62, FRAME_H = 71.4;
+  const A_IN_PX = 23; // A_IN in the shader
 
   // What the portal is doing. The page sets a mode and a value; the portal eases its blocks there itself.
   //   idle         every block lit
@@ -185,7 +188,7 @@ void main() {
   //   done         all lit, a flash runs round once
   //   remove p     blocks go dark in reverse up to p
   //   out          dark frame, embers in the eye
-  //   open         the opening eats outward from the eye (Open Portal)
+  //   open         the eye opens into light out to the frame, which stays (Open Portal)
   class Portal {
     constructor(stage) {
       this.stage = stage;
@@ -407,12 +410,15 @@ void main() {
         const e = this.still_ ? 1e4 : now - this.openAt;
         const x = Math.min(1, e / 760);
         const ease = x * x * (3 - 2 * x);
-        this.open = ease * 40;
+        this.open = ease * (A_IN_PX - 2);
         this.rush = ease * 1.6;
         if (x < 1) moving = true;
-      } else {
-        this.open = 0;
-        this.rush = 0;
+      } else if (this.open) {
+        // a portal that didn't open closes again, gently
+        const c = this.still_ ? 1 : 1 - Math.exp(-dt / 0.12);
+        this.open = this.open < 0.05 ? 0 : this.open - this.open * c;
+        this.rush = this.rush < 0.01 ? 0 : this.rush - this.rush * c;
+        moving = true;
       }
 
       for (const i of [0, 1]) this.lean[i] += (this.aim[i] - this.lean[i]) * 0.12;
