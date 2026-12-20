@@ -1403,7 +1403,8 @@ Item {
         case "activity": return JSON.stringify({ busy: Activity.busy, failed: Activity.failed, idle: Activity.busy === 0, jobs: Activity.snapshot() })
         case "toasts": return JSON.stringify(App.toastLog())
         // Portal's own update: what the notice and Settings read, and the presses they offer.
-        case "portalUpdate": return JSON.stringify({ state: PortalUpdate.state, way: PortalUpdate.way, offered: PortalUpdate.offered, running: PortalUpdate.running,
+        // The state is also a key of its own ("ready": true), for an until step.
+        case "portalUpdate": return JSON.stringify({ [PortalUpdate.state]: true, state: PortalUpdate.state, way: PortalUpdate.way, offered: PortalUpdate.offered, running: PortalUpdate.running,
                                                       version: PortalUpdate.version, progress: PortalUpdate.progress, paused: PortalUpdate.paused,
                                                       autoUpdate: PortalUpdate.autoUpdate, pinned: PortalUpdate.pinned, game: PortalUpdate.game,
                                                       restartArmed: PortalUpdate.restartArmed, waiting: PortalUpdate.waiting, error: PortalUpdate.error,

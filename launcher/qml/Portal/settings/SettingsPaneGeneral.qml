@@ -113,7 +113,7 @@ SettingsSection {
                 visible: updateRow.phase !== "fetching" && !PortalUpdate.restartArmed
                 variant: waiting ? "primary" : "secondary"
                 busy: updateRow.phase === "checking"
-                enabled: updateRow.phase !== "checking" && !(updateRow.phase === "out" && PortalUpdate.way !== "installer" && updateRow.playing)
+                enabled: updateRow.phase !== "checking"
                 iconName: updateRow.phase === "out" ? "download" : ""
                 text: updateRow.phase === "ready" ? qsTr("Restart now")
                     : updateRow.phase === "out" ? qsTr("Update")
@@ -135,7 +135,7 @@ SettingsSection {
             Button {
                 objectName: "updateCancelRestart"
                 visible: PortalUpdate.restartArmed
-                text: qsTr("Don't restart")
+                text: updateRow.phase === "ready" ? qsTr("Don't restart") : qsTr("Don't update")
                 onClicked: PortalUpdate.cancelRestart()
             }
 
@@ -174,15 +174,17 @@ SettingsSection {
                         : qsTr("Getting ready to fetch.")
                 },
                 SettingsNote {
-                    visible: updateRow.phase === "ready" && (updateRow.playing || PortalUpdate.restartArmed)
+                    readonly property bool closes: updateRow.phase === "ready" || (updateRow.phase === "out" && PortalUpdate.way !== "installer")
+                    visible: closes && (updateRow.playing || PortalUpdate.restartArmed)
                     iconName: "gamepad-2"
-                    text: PortalUpdate.restartArmed ? qsTr("Portal restarts once you close Minecraft.") : qsTr("Minecraft is running. A restart waits until you close it.")
+                    text: PortalUpdate.restartArmed ? (updateRow.phase === "ready" ? qsTr("Portal restarts once you close Minecraft.") : qsTr("Portal updates once you close Minecraft."))
+                        : updateRow.phase === "ready" ? qsTr("Minecraft is running. A restart waits until you close it.")
+                        : qsTr("Minecraft is running. Updating waits until you close it.")
                 },
                 SettingsNote {
-                    visible: updateRow.phase === "out" && PortalUpdate.way !== "installer"
+                    visible: updateRow.phase === "out" && PortalUpdate.way !== "installer" && !updateRow.playing && !PortalUpdate.restartArmed
                     iconName: "info"
-                    text: updateRow.playing ? qsTr("Close Minecraft first: updating closes Portal while the new version goes in.")
-                                            : qsTr("Updating closes Portal while the new version goes in, then opens it again. Your instances are not touched.")
+                    text: qsTr("Updating closes Portal while the new version goes in, then opens it again. Your instances are not touched.")
                 },
                 SettingsNote {
                     visible: updateRow.phase === "failed"

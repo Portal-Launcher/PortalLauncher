@@ -120,24 +120,26 @@ Item {
             }
         }
 
-        // What waits on the game, said before and after Restart now is pressed.
+        // What waits on the game, said before and after the button is pressed. Without the
+        // installer, Update closes Portal for the old updater, so it waits for the game the same way.
         Label {
             objectName: "portalUpdateWaitLine"
-            visible: notice.phase === "ready" && (notice.playing || PortalUpdate.restartArmed)
+            readonly property bool closes: notice.phase === "ready" || ((notice.phase === "out" || notice.phase === "failed") && !notice.installer)
+            visible: closes && (notice.playing || PortalUpdate.restartArmed)
             x: 44
             width: parent.width - 44
-            text: PortalUpdate.restartArmed ? qsTr("Portal restarts once you close Minecraft.")
-                                            : qsTr("Minecraft is running. A restart waits until you close it.")
+            text: PortalUpdate.restartArmed ? (notice.phase === "ready" ? qsTr("Portal restarts once you close Minecraft.") : qsTr("Portal updates once you close Minecraft."))
+                                            : notice.phase === "ready" ? qsTr("Minecraft is running. A restart waits until you close it.")
+                                            : qsTr("Minecraft is running. Updating waits until you close it.")
             role: "small"
             color: PortalUpdate.restartArmed ? Theme.accentText : Theme.textDim
             wrapMode: Text.Wrap
         }
         Label {
-            visible: (notice.phase === "out" || notice.phase === "failed") && !notice.installer
+            visible: (notice.phase === "out" || notice.phase === "failed") && !notice.installer && !notice.playing && !PortalUpdate.restartArmed
             x: 44
             width: parent.width - 44
-            text: notice.playing ? qsTr("Close Minecraft first: updating closes Portal while the new version goes in.")
-                                 : qsTr("Updating closes Portal while the new version goes in, then opens it again.")
+            text: qsTr("Updating closes Portal while the new version goes in, then opens it again.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.Wrap
@@ -153,7 +155,6 @@ Item {
                 visible: notice.phase !== "fetching" && !PortalUpdate.restartArmed
                 variant: "primary"
                 size: "sm"
-                enabled: !(notice.phase === "out" && !notice.installer && notice.playing)
                 text: notice.phase === "ready" ? qsTr("Restart now")
                     : notice.phase === "pinned" ? qsTr("Go back to updates")
                     : notice.phase === "failed" ? qsTr("Try again")
@@ -174,7 +175,7 @@ Item {
                 objectName: "portalUpdateCancel"
                 visible: PortalUpdate.restartArmed
                 size: "sm"
-                text: qsTr("Don't restart")
+                text: notice.phase === "ready" ? qsTr("Don't restart") : qsTr("Don't update")
                 onClicked: PortalUpdate.cancelRestart()
             }
             Button {
