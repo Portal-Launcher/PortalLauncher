@@ -12,7 +12,9 @@ uniform float time, open, rush, sparks, power, glow;
 uniform vec2 size, center, pointer;
 uniform vec4 keep;        // left, top, right, bottom in art pixels from the centre: the words, no sparks
 uniform float ceil;       // art pixels from the centre: nothing above it (the title bar)
-uniform vec3 sparkColor;
+uniform vec3 sparkColor, flashColor;
+uniform float ash;        // 0..1: the frame goes grey once Portal is removed
+uniform float sparse;     // 0..1: half the sparks (the light look)
 uniform float months[12]; // how far along its crack each block is lit, 0..1
 uniform float flashes[12];// a block's flash, 0..1
 
@@ -77,7 +79,7 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
   if (fleck > 0.9) tone += on > 0.0 ? 2.0 : 0.0;
   else if (fleck < 0.16) tone -= 1.0;
   tone = clamp(tone + floor(lit * 2.99) - 1.0 - (on > 0.0 ? 0.0 : 2.0), 0.0, 4.0);
-  if (on <= 0.0) tone = min(tone, 1.0); // a block not yet lit is dead stone: no light on it at all
+  if (on <= 0.0) tone = 1.0; // a block not yet lit is dead stone, flat, but its shape still holds
   vec3 c = tone < 0.5 ? vec3(0.031, 0.020, 0.059)
          : tone < 1.5 ? vec3(0.067, 0.043, 0.125)
          : tone < 2.5 ? vec3(0.110, 0.071, 0.220)
@@ -85,7 +87,8 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
                       : vec3(0.310, 0.176, 0.680);
   float reach = hx * 0.57735;
   if (abs(along) < 0.55 || reach - abs(along) < 0.75) c = vec3(0.020, 0.012, 0.039);
-  if (depth > A_OUT - A_IN - 1.0 && lit > 0.6) c = mix(c, vec3(0.44, 0.30, 0.88), (on > 0.0 ? 0.6 : 0.0));
+  // a lit block has a bright outer edge, so the filled part of the frame reads as one bright arc
+  if (depth > A_OUT - A_IN - 1.0 && on > 0.0) c = mix(c, lit > 0.5 ? ramp(5.0) : ramp(4.0), min(1.0, on * 1.6));
   if (depth < 1.0) c *= 0.5;
 
   float mid = (m + 0.5) * 0.5235988 - 1.5707963;
@@ -102,7 +105,8 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
       c = mix(c, d < 0.75 ? hot : mix(c, vec3(0.459, 0.161, 0.800), 0.5), min(1.0, 0.35 + on * 3.0));
     } else if (d < 0.8) c = vec3(0.020, 0.012, 0.039);
   }
-  return mix(c, vec3(1.0, 0.914, 1.0), flashOf(m) * 0.85);
+  c = mix(c, vec3(dot(c, vec3(0.30, 0.55, 0.15)) * 1.1), ash);
+  return mix(c, flashColor, flashOf(m) * 0.85);
 }
 
 vec4 sparksAt(vec2 ip, float r, float ang, float t) {
@@ -118,6 +122,7 @@ vec4 sparksAt(vec2 ip, float r, float ang, float t) {
     float h1 = hash12(key);
     float h2 = hash12(key + 31.7);
     float h3 = hash12(key + 71.3);
+    if (sparse > 0.5 && hash12(key + 13.1) < 0.5) continue;
     float u = fract(h1 + t * (0.022 + 0.030 * h2));
     float life = smoothstep(0.0, 0.08, u) * (1.0 - smoothstep(0.90, 1.0, u));
     float blink = fract(h3 * 9.0 + t * (0.5 + h2)) < 0.22 ? 0.45 : 1.0;
@@ -363,10 +368,16 @@ void main() {
           power = 1 - 0.85 * p;
           break;
         case "out":
-          power = 0.15;
+          power = 0.1;
           break;
         default:
           T.fill(1);
+          // done: the swirl surges past full strength with the flash, and settles
+          if (this.mode === "done" && this.flashAt && !this.still_) {
+            // the same clock as flashAt (a frame's own timestamp can run apart from it)
+            const e = Math.max(0, performance.now() - this.flashAt);
+            power = 1 + 0.15 * (e < 120 ? e / 120 : Math.max(0, 1 - (e - 120) / 400));
+          }
       }
       return [T, power];
     }
@@ -390,18 +401,25 @@ void main() {
         if (this.lit[i] !== T[i]) moving = true;
       }
       const dp = power - this.power;
-      this.power = Math.abs(dp) < 0.002 ? power : this.power + dp * (this.still_ ? 1 : 1 - Math.exp(-dt / 0.25));
+      const surge = this.mode === "done" && this.flashAt;
+      this.power = Math.abs(dp) < 0.002 || surge ? power : this.power + dp * (this.still_ ? 1 : 1 - Math.exp(-dt / 0.25));
       if (this.power !== power) moving = true;
+      // removed: the frame greys over half a second
+      const ashTo = this.mode === "out" ? 1 : 0;
+      this.ash = this.ash ?? 0;
+      const da = ashTo - this.ash;
+      this.ash = Math.abs(da) < 0.01 || this.still_ ? ashTo : this.ash + da * (1 - Math.exp(-dt / 0.18));
+      if (this.ash !== ashTo) moving = true;
 
       // the flash runs round the frame once, from the top, block after block
       this.flash.fill(0);
       if (this.flashAt && !this.still_) {
-        const e = now - this.flashAt;
+        const e = Math.max(0, performance.now() - this.flashAt);
         for (let i = 0; i < 12; i++) {
-          const x = (e - i * 38) / 340;
+          const x = (e - i * 40) / 420;
           if (x > 0 && x < 1) this.flash[i] = Math.pow(1 - x, 2);
         }
-        if (e < 12 * 38 + 340) moving = true;
+        if (e < 12 * 40 + 520) moving = true;
         else this.flashAt = 0;
       }
 
@@ -442,7 +460,11 @@ void main() {
       gl.uniform1f(u.sparks, this.mode === "out" ? 0 : this.sparks);
       gl.uniform1f(u.power, this.power);
       gl.uniform1f(u.glow, this.light ? 0 : 1);
-      gl.uniform3fv(u.sparkColor, this.light ? [0.74, 0.12, 0.6] : [1.0, 0.31, 0.847]);
+      gl.uniform3fv(u.sparkColor, this.light ? [0.627, 0.125, 0.541] : [1.0, 0.31, 0.847]);
+      // in the light look the flash is the portal's violet, not white, which reads as dust on a pale ground
+      gl.uniform3fv(u.flashColor, this.light ? [0.706, 0.424, 1.0] : [1.0, 0.914, 1.0]);
+      gl.uniform1f(u.ash, this.ash || 0);
+      gl.uniform1f(u.sparse, this.light ? 1 : 0);
       gl.uniform2f(u.center, this.cx, this.cy);
       gl.uniform2f(u.size, c.width, c.height);
       gl.uniform2f(u.pointer, this.lean[0], this.lean[1]);

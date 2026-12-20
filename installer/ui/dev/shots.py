@@ -1,6 +1,6 @@
 """Screenshots of every screen, in both looks, for a review round.
 
-    python dev/shots.py <out-folder> [--scale 1.5] [--only welcome,options] [--look dark|light] [--extra]
+    python dev/shots.py <out-folder> [--scale 1.5] [--only welcome,options] [--look dark|light] [--extra] [--size 640x440]
 
 Each shot is the page alone at the window's size (bare=1), as the program shows it, with the stand-in
 host jumping to the screen and holding progress still where it moves.
@@ -22,7 +22,7 @@ SHOTS = [
     ("07-installing-slow", "s=install-slow&at=work&freeze=18", 15000),
     ("08-installing-retry", "s=install-checksum&at=work&freeze=70", 12000),
     ("09-stop", "s=install&at=stop&freeze=30", 9000),
-    ("10-ready", "s=install&at=done", 16000),
+    ("10-ready", "s=install&at=done", 17500),
     ("11-ready-opening", "s=install&at=done-launch", 15200),
     ("12-update", "s=update", 3000),
     ("13-updating", "s=update&at=work&freeze=64", 5000),
@@ -74,8 +74,10 @@ EXTRA = [
 ]
 
 
-def shot(out, name, query, budget, look, scale):
-    size = "800,520"
+def shot(out, name, query, budget, look, scale, at=""):
+    size = at.replace("x", ",") if at else "800,520"
+    if at and "size=" not in query:
+        query += "&size=" + at
     for part in query.split("&"):
         if part.startswith("size="):
             size = part[5:].replace("x", ",")
@@ -103,6 +105,7 @@ def main():
     a.add_argument("out")
     a.add_argument("--scale", default="1")
     a.add_argument("--only", default="")
+    a.add_argument("--size", default="")
     a.add_argument("--look", default="dark,light")
     a.add_argument("--extra", action="store_true")
     o = a.parse_args()
@@ -114,7 +117,7 @@ def main():
         todo = [s for s in todo if any(k in s[0] for k in keep)]
     jobs = [(n, q, b, look) for n, q, b in todo for look in o.look.split(",")]
     with ThreadPoolExecutor(6) as pool:
-        for p in pool.map(lambda j: shot(out, *j, o.scale), jobs):
+        for p in pool.map(lambda j: shot(out, *j, o.scale, o.size), jobs):
             print(p.name, p.stat().st_size if p.exists() else "missing")
 
 

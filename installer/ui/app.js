@@ -86,7 +86,7 @@
   function whatFor() {
     const a = S.action;
     const v = S.target || S.chosen || S.latest || S.installed?.version || "";
-    return a && W.doing[a] ? W.doing[a](v) : !S.releases ? W.lookingUp : S.installed ? `Portal ${S.installed.version}` : "Portal";
+    return a && W.doing[a] ? W.doing[a](v) : v ? `Portal ${v}` : "Portal";
   }
   // A version row speaks in whole sentences: the notes' opening sentences, then each point's bold title
   // (or its first sentence). fitNotes then shows as many whole ones as its lines hold, never part of one.
@@ -211,8 +211,9 @@
       // with dark ink, so a warm accent never turns brown
       const white = (L) => 1.05 / (L + 0.05);
       let k = 1;
-      while (k > 0.74 && white(lum(k)) < 4.5) k -= 0.02;
-      const ok = white(lum(k)) >= 4.5;
+      while (k > 0.66 && white(lum(k)) < 5.5) k -= 0.02;
+      let ok = white(lum(k)) >= 5.5;
+      if (!ok) { k = 1; while (k > 0.74 && white(lum(k)) < 4.5) k -= 0.02; ok = white(lum(k)) >= 4.5; }
       if (!ok) k = 1;
       const fill = "#" + [1, 3, 5].map((i) => Math.round(parseInt(accent.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
       root.style.setProperty("--mark-fill", fill);
@@ -236,14 +237,14 @@
     const left = col.offsetLeft;
     const colW = col.offsetWidth;
     const L = left + colW + 8, R = w - 20, T = 44, B = h;
-    const fit = Math.min(((R - L) * 0.86) / window.Portal.FRAME_W, ((B - T) * 0.66) / window.Portal.FRAME_H);
+    const fit = Math.min(((R - L) * 0.97) / window.Portal.FRAME_W, ((B - T) * 0.7) / window.Portal.FRAME_H);
     const cell = Math.max(1, Math.min(6, Math.floor(fit * dpr))) / dpr;
     const x = snap((L + R) / 2), y = snap(T + (B - T) * 0.48);
     portal.layout({ x, y, cell, keep: [0, 44, left + colW + 6, h], ceil: 50 });
     // the light look's ground sits under the portal, wherever it is
     stage.style.setProperty("--px", x + "px");
     stage.style.setProperty("--py", y + "px");
-    stage.style.setProperty("--pr", Math.round(window.Portal.FRAME_H * cell * 1.9) + "px");
+    stage.style.setProperty("--pr", Math.round(window.Portal.FRAME_H * cell * 1.9 * 1.15) + "px");
   }
   new ResizeObserver(() => { place(); if (current) fit(current); }).observe(win);
 
@@ -337,7 +338,8 @@
     const top = !prev ? 0 : el.offsetTop + el.offsetHeight - prev.offsetTop <= box.clientHeight ? prev.offsetTop : el.offsetTop;
     const seen = el.offsetTop >= box.scrollTop - 1 && el.offsetTop + el.offsetHeight <= box.scrollTop + box.clientHeight + 1;
     const cut = prev && prev.offsetTop < box.scrollTop - 1 && prev.offsetTop + prev.offsetHeight > box.scrollTop + 1;
-    if (!seen || cut) box.scrollTop = Math.max(0, top);
+    // the list's top padding takes the fade, so the row above sits just under it
+    if (!seen || cut) box.scrollTop = Math.max(0, top - (prev ? 10 : 0));
   }
   // What's new shows whole points only; the rest is behind All notes
   function fitNews(el) {
@@ -381,16 +383,19 @@
     box.classList.remove("is-tight");
     if (box.clientHeight < 200) box.classList.add("is-tight");
     showPicked(box);
-    // the list ends on a whole row; the count under it says what's further down
+    // The list ends on a whole row, or runs on through the next row's name under the fade; never a sliver.
+    // The count under it says what's further down.
     if (box.scrollHeight > box.clientHeight + 1) {
       const top = box.scrollTop, h = box.clientHeight;
-      let end = 0;
+      let end = 0, next = null;
       for (const r of box.querySelectorAll(".ver")) {
         const a = r.offsetTop - top, b = a + r.offsetHeight;
         if (a >= -1 && b <= h + 1) end = b;
-        else if (a > h) break;
+        else if (a > h - 1) break;
+        else if (a > 0) { next = a; break; }
       }
-      if (end > 0 && end < h - 3) { box.style.flex = "none"; box.style.height = Math.ceil(end + 2) + "px"; }
+      // a next row shows only if its name (about 30 px of it) fits; otherwise the list stops on the last whole row
+      if (end > 0 && next != null && h - next < 30) { box.style.flex = "none"; box.style.height = Math.ceil(end + 2) + "px"; }
     }
     fade(box);
   }
@@ -473,8 +478,8 @@
             <div class="row"><div class="row__main"><span class="row__name" id="l-dir">${esc(W.folder)}</span><span class="pathbox"><input class="path" id="i-dir" value="${esc(dir)}" spellcheck="false" autocomplete="off" aria-labelledby="l-dir" aria-describedby="d-dir" title="${esc(W.folderEdit)}"><span class="path__show" aria-hidden="true" data-path="${esc(dir)}"></span></span><span id="d-dir">${sub}</span></div>
               <div class="row__tools"><button type="button" class="link row__act" data-act="browse" id="b-dir" aria-labelledby="b-dir l-dir" aria-describedby="d-dir">${esc(W.change)}</button></div></div>
             <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub" id="d-auto">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto").replace("<button", '<button aria-describedby="d-auto"')}</div>
-            <div class="row"><div class="row__main"><span class="row__name" id="l-sc">${esc(W.shortcuts)}</span></div>
-              <div class="row__tools" role="group" aria-labelledby="l-sc">${chk("desktopShortcut", W.desktop)}${chk("startMenu", W.startMenu)}</div></div>
+            <div class="row row--tap" data-tap="desktopShortcut"><div class="row__main"><span class="row__name" id="l-desk">${esc(W.desktopShortcut)}</span></div>${sw("desktopShortcut", W.desktopShortcut, "l-desk")}</div>
+            <div class="row row--tap" data-tap="startMenu"><div class="row__main"><span class="row__name" id="l-start">${esc(W.startMenuShortcut)}</span></div>${sw("startMenu", W.startMenuShortcut, "l-start")}</div>
             <div class="row row--tap" data-tap="launchAfter"><div class="row__main"><span class="row__name" id="l-launch">${esc(W.launchAfter)}</span></div>${sw("launchAfter", W.launchAfter, "l-launch")}</div>
           </div></div>
           <div class="acts">${btn(W.install, "install", { primary: true, focus: true, icon: "arrow", disabled: f && f.ok === false })}${btn(W.back, "back", { ghost: true })}</div>`,
@@ -516,7 +521,7 @@
       return {
         kind: "form",
         html: `<div class="head">
-            <p class="eyebrow">${esc(have ? W.versionsEyebrowInstalled(have) : W.versionsEyebrowNew(S.latest || "…"))}</p>
+            <p class="eyebrow">${esc(have ? W.versionsEyebrowInstalled(have) : W.versionsEyebrowNew(S.releases ? list.length : 0))}</p>
             <h1 class="display">${esc(W.versionsTitle)}</h1>
           </div>
           <div class="body">
@@ -538,7 +543,7 @@
         kind: "work",
         html: `<div class="head">
             <h1 class="eyebrow" id="w-what">${esc(W.doing[a](v))}</h1>
-            <p class="fig" aria-hidden="true"><span id="w-pct">0</span><small>%</small></p>
+            <p class="fig" aria-hidden="true"><span id="w-pct">${a === "uninstall" ? N(S.plan?.remove || 0) : 0}</span>${a === "uninstall" ? `<small class="fig__words" id="w-unit">${esc(W.filesLeftWord(S.plan?.remove || 0))}</small>` : "<small>%</small>"}</p>
             <div class="meter is-unknown" id="w-meter" role="progressbar" aria-labelledby="w-what" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <p class="now" id="w-now">${esc(W.phase.resolving)}</p>
             <p class="rate" id="w-rate"></p>
@@ -669,7 +674,7 @@
           </div>
           <div class="body">${note("good", "shield", W.removeKeep.head, W.removeKeep.body)}</div>
           <div class="acts">${btn(W.keepPortal, "keep", { primary: true, focus: true })}
-            <button type="button" class="btn btn--lg btn--hold" data-hold aria-describedby="hold-help">${esc(W.holdRemove)}</button>
+            <button type="button" class="btn btn--lg btn--hold" data-hold data-label="${esc(W.holdRemove)}" aria-describedby="hold-help">${esc(W.holdRemove)}</button>
             <span class="sr" id="hold-help">${esc(W.holdHelp)}</span></div>`,
         say: `${W.removeTitle} ${W.removeLead(v)}`,
         after: (el) => holdButton(el.querySelector("[data-hold]"), () => begin("uninstall")),
@@ -764,7 +769,8 @@
     }
     col.appendChild(el);
     current = el;
-    el.addEventListener("animationend", () => el.classList.remove("is-in"), { once: true });
+    const arrived = (e) => { if (e.target !== el) return; el.classList.remove("is-in"); el.removeEventListener("animationend", arrived); };
+    el.addEventListener("animationend", arrived);
     def.after && def.after(el);
     fit(el);
     focusIn(el, def.focus);
@@ -894,7 +900,14 @@
     const p = S.prog || {};
     const phase = S.phase || "resolving";
     const pctEl = el.querySelector("#w-pct");
-    if (pctEl) pctEl.textContent = drain ? Math.ceil(100 - pct) : Math.floor(pct);
+    if (pctEl && drain) {
+      // removing counts down what's left, in files; the bar and the frame drain with it
+      const total = p.filesTotal ?? (phase === "applying" ? p.total : 0) ?? 0;
+      const left = total ? Math.max(0, total - (p.filesDone ?? p.done ?? 0)) : S.plan?.remove ?? 0;
+      pctEl.textContent = N(left);
+      const unit = el.querySelector("#w-unit");
+      if (unit) unit.textContent = W.filesLeftWord(left);
+    } else if (pctEl) pctEl.textContent = Math.floor(pct);
     let nowText, rate = "";
     if (phase === "downloading" && p.total) {
       nowText = `${W.phase.downloading} · ${W.ofBytes(bytes(p.done), bytes(p.total))}`;
@@ -904,8 +917,8 @@
       if (p.total) rate = W.ofFiles(p.done, p.total);
     } else if (phase === "applying" && S.action === "uninstall") {
       nowText = W.phase.applyingRemove;
-      const t = p.filesTotal ?? p.total, d = p.filesDone ?? p.done;
-      if (t) rate = W.filesLeft(t - d);
+      const t = p.filesTotal ?? p.total;
+      if (t) rate = W.ofFilesRemoved(p.filesDone ?? p.done, t);
     }
     else nowText = W.phase[phase] || W.phase.resolving;
     const nowEl = el.querySelector("#w-now");
@@ -940,7 +953,8 @@
       else if (S.slow && phase === "downloading") { key = "slow"; want = note("info", "info", W.slow.head, W.slow.body); }
       if (noteEl.dataset.k !== key) {
         noteEl.dataset.k = key;
-        noteEl.innerHTML = want;
+        // with nothing to say, a quiet line about what isn't touched; a real note takes its place
+        noteEl.innerHTML = want || `<p class="quiet">${esc(W.untouched[S.action] || "")}</p>`;
         if (want) { noteEl.firstChild.classList.add("is-in"); announce(noteEl.textContent); }
       }
     }
@@ -1084,7 +1098,8 @@
     if (!b) return;
     const MS = 1200;
     let start = 0, raf = 0, v = 0, from = 0, held = false, armedT = 0, guard = now() + 500;
-    const setV = (x) => { v = x; b.style.setProperty("--hold", x.toFixed(3)); };
+    // while held, the button fills and the portal's frame begins to drain with it
+    const setV = (x) => { v = x; b.style.setProperty("--hold", x.toFixed(3)); if (S.screen === "uninstall") portal.set(x > 0 ? "remove" : "idle", x / 12); };
     const loop = () => {
       const t = now();
       if (held) {
@@ -1122,9 +1137,10 @@
       if (b.classList.contains("is-armed")) return fire();
       b.classList.add("is-armed");
       b.textContent = W.holdAgain;
+      b.dataset.label = W.holdAgain;
       announce(W.holdAgainSay);
       clearTimeout(armedT);
-      armedT = setTimeout(() => { b.classList.remove("is-armed"); b.textContent = W.holdRemove; }, 6000);
+      armedT = setTimeout(() => { b.classList.remove("is-armed"); b.textContent = W.holdRemove; b.dataset.label = W.holdRemove; }, 6000);
     });
   }
 

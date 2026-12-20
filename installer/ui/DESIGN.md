@@ -100,8 +100,15 @@ blocks, the way the website's year story draws it, and that is what makes it mor
 - **Working.** On **Install** the frame drains to dead stone in a quarter second, with no light on it at all,
   and the swirl dims. Then the blocks light one by one, clockwise from the top, as the work goes: the frame *is* the progress, and the bar beside it says
   the same thing in numbers. The swirl gathers strength with it.
-- **Done.** The last block lands, the whole frame flashes once from the top round, and the vortex burns at full
-  strength with a white eye.
+- **Done.** The last block lands, the whole frame flashes once from the top round (about 900 ms in all, so it
+  reads as meant), on the same frame as the chime; the swirl surges to 115% of full strength and settles over
+  400 ms, and burns on with a white eye. The words arrive in turn: eyebrow, then title at 60 ms, the line at
+  120 ms and the buttons at 160 ms, each rising 10 px over 240 ms. In the light look the flash is the
+  portal's violet (`#b46cff`), not white, which on a pale ground reads as dust.
+- **Working blocks.** A lit block has a bright outer edge (ramp 4 to 5), so the filled part of the frame reads
+  as one bright arc; a block not yet lit is flat dark stone, its shape still there. Under the work, until there
+  is something to say, a quiet line says what isn't touched; a real note takes its place.
+- **Removed.** The swirl dies down to 10% and the frame greys over half a second: Portal isn't here any more.
 - **Open Portal.** The eye opens into light out to the inside of the frame, which stays round it, and the
   buttons give way to a pulsing *Opening Portal* line. The window closes the moment the program says Portal is
   up: the installer hands over and goes. If Portal gets stuck or closes while starting, the opening closes
@@ -166,8 +173,9 @@ The launcher's tokens (`launcher/qml/Portal/Theme.qml`), unchanged, in both look
 
 The launcher's motion language, with the same numbers, so the two feel like one thing.
 
-- **Arriving.** A new screen's column fades up from 30% and rises 6 px over 180 ms, on the emphasized curve
-  `cubic-bezier(.2, 0, 0, 1)`. The old one leaves with a 70 ms fade at the same time. Nothing waits for it.
+- **Arriving.** The old screen leaves with a 70 ms fade; 50 ms in, the new column fades up from nothing and
+  rises 8 px over 220 ms, on the emphasized curve `cubic-bezier(.2, 0, 0, 1)`, so the two never show at once
+  as a ghost.
 - **Hover** is a step of tone over 120 ms. Nothing grows, lifts or glows.
 - **Press**: a control shrinks to 0.97 over 70 ms and acts on release.
 - **Focus** rings appear at once, never animated.
@@ -250,8 +258,9 @@ Direct2D, no WebView.
 - Not closable while files are being swapped: Alt+F4 is ignored then, because stopping half way would leave
   Portal broken. While it is still *waiting* for something to close, nothing has been touched yet, so the
   window shows **Cancel** (below) and Alt+F4 does the same. It never steals the keyboard.
-- **Timing.** Shown 1 s after the swap starts, if it is still going. Once shown it stays at least 600 ms, so it
-  never flickers. On success it says *Opening Portal*, and closes when Portal's window appears (see below for when it doesn't).
+- **Timing.** Shown 1 s after the swap starts, if it is still going, fading in over 120 ms (layered window
+  alpha 0 to 255, ease-out; at once with animations off). Once shown it stays at least 600 ms, so it never
+  flickers. On success it says *Opening Portal*, and closes when Portal's window appears (see below for when it doesn't).
 
 **Look** (dark and light from `AppsUseLightTheme`, the accent from `HKCU\Software\PortalLauncher\Accent`)
 
@@ -271,15 +280,15 @@ Direct2D, no WebView.
 ```
  24                72                                                   376
  ┌──────────────────────────────────────────────────────────────────────────┐
- │  ▄▀▀▄          Updating Portal                         (Semibold 14)       │  title baseline 42
- │  █  █          Portal 2.2.1 · putting files in place   (Regular 12)        │  second line baseline 61
- │  ▀▄▄▀          ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  4 px, radius 2  │  bar top 74
+ │  ▄▀▀▄       Updating Portal                            (Semibold 14)       │  title baseline 42
+ │  █  █       Portal 2.2.1 · putting files in place      (Regular 12)        │  second line baseline 61
+ │  ▀▄▄▀       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  4 px, radius 2  │  bar top 74
  └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **The mark**: Portal's icon, 40 × 40, left 24, centred on the text block as laid out (the title's ascender
-  top at 30 to the bar's foot at 78, so centre 54): top 34 at 100% text size, and with every line the text
-  grows by, half that line lower. Load the icon from the exe with
+- **The mark**: Portal's icon, 36 × 36, left 24, so 12 px stand between it and the text at x 72; centred on
+  the text block as laid out (the title's ascender top at 30 to the bar's foot at 78, so centre 54): top 36
+  at 100% text size, and with every line the text grows by, half that line lower. Load the icon from the exe with
   `LoadIconWithScaleDown` at the device size, so the pixel art stays crisp. It is the portal, still.
 - **Type**: Segoe UI Variable Text (Segoe UI on Windows 10). Title Semibold 14 px; the second line Regular
   12 px. Both start at x 72 and end before x 376 (x 296 while Cancel shows). The second line wraps rather
@@ -300,7 +309,7 @@ Direct2D, no WebView.
 | When | Title | Second line |
 |---|---|---|
 | Swapping | Updating Portal | Portal 2.2.1 · putting files in place |
-| Done | Updating Portal | Opening Portal |
+| Done | Portal updated | Opening Portal |
 | Rolled back | Portal didn’t update | Nothing changed. Opening the version you had. |
 | Waiting for what holds the files | Updating Portal | Waiting for Minecraft to close |
 | Still waiting after 2 min | Updating Portal | Close Minecraft to finish, or cancel to update Portal later |
@@ -310,9 +319,11 @@ Direct2D, no WebView.
 program's own name from its version info (`FileDescription`), else *another program*.
 
 The bar shows only while swapping. While waiting it is hidden (nothing is happening yet); on done it fills and
-stays full; on roll back it is hidden.
+stays full. On roll back the track goes and a 24 × 4 px stub in the danger colour (`#ff5d7c` dark, `#c11f43`
+light, `COLOR_WINDOWTEXT` in high contrast) stays at the bar's start, so the window reads as *didn't* at a
+glance, before the words.
 
-The taskbar title follows the title column (*Portal didn’t update* after a roll back).
+The taskbar title follows the title column (*Portal updated*, *Portal didn’t update*).
 
 **Waiting** waits as long as it takes; nothing has been touched while it waits. At 2 minutes the second line
 changes as above, and the taskbar button flashes once (`FlashWindowEx`, `FLASHW_TRAY`, count 1), because the
@@ -328,6 +339,7 @@ key by key, and a file that doesn't parse means English throughout.
 |---|---|
 | `lang` | `en` (BCP 47; a right-to-left language mirrors the layout) |
 | `title.updating` | Updating Portal |
+| `title.done` | Portal updated |
 | `title.failed` | Portal didn’t update |
 | `line.swapping` | Portal {version} · putting files in place |
 | `line.slow` | Still putting files in place. This can take a while on a slow disk. |
