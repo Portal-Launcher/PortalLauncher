@@ -116,7 +116,8 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
       c = mix(c, d < 0.75 ? hot : mix(c, vec3(0.459, 0.161, 0.800), 0.5), min(1.0, 0.35 + on * 3.0));
     } else if (d < 0.8) c = mix(vec3(0.020, 0.012, 0.039), TRACK * 0.85, 0.9 * pale);
   }
-  c = mix(c, vec3(dot(c, vec3(0.30, 0.55, 0.15)) * 1.1), ash);
+  // removed: in the dark the frame goes grey; on the pale ground it fades to the empty track, never charcoal
+  c = mix(c, glow < 0.5 ? (seam ? TRACK * 0.8 : TRACK * 0.92) : vec3(dot(c, vec3(0.30, 0.55, 0.15)) * 1.1), ash);
   // the flash keeps the stone's grain: darker stone takes less of it
   return mix(c, flashColor, flashOf(m) * (0.45 + 0.4 * tone / 4.0));
 }
@@ -171,7 +172,7 @@ void main() {
     col = vec4(frame(q, ip, hx, ang, r, t), 1.0);
     onFrame = true;
   } else if (hx <= A_OUT + 1.0) {
-    float edgePale = glow < 0.5 && litOf(blockAt(ang)) < 0.02 ? rim : 0.0;
+    float edgePale = glow < 0.5 ? max(rim * (litOf(blockAt(ang)) < 0.02 ? 1.0 : 0.0), ash) : 0.0;
     col = vec4(mix(vec3(0.016, 0.010, 0.031), vec3(0.84, 0.79, 0.93) * 0.85, 0.9 * edgePale), 1.0);
     onFrame = true;
   } else {
@@ -490,7 +491,8 @@ void main() {
       gl.uniform1f(u.glow, this.light ? 0 : 1);
       gl.uniform3fv(u.sparkColor, this.light ? [0.627, 0.125, 0.541] : [1.0, 0.31, 0.847]);
       // in the light look the flash is the portal's violet, not white, which reads as dust on a pale ground
-      gl.uniform3fv(u.flashColor, this.light ? [0.86, 0.70, 1.0] : [1.0, 0.914, 1.0]);
+      // on the pale ground the flash is the cracks' hot magenta: a pale flash would read as the frame emptying
+      gl.uniform3fv(u.flashColor, this.light ? [0.95, 0.38, 0.88] : [1.0, 0.914, 1.0]);
       gl.uniform1f(u.ash, this.ash || 0);
       gl.uniform1f(u.sparse, this.light ? 1 : 0);
       gl.uniform1f(u.rim, this.rim || 0);

@@ -564,7 +564,7 @@
             <p class="fig" aria-hidden="true"><span id="w-pct">${a === "uninstall" ? N(S.plan?.remove || 0) : 0}</span>${a === "uninstall" ? `<small class="fig__words" id="w-unit">${esc(W.filesLeftWord(S.plan?.remove || 0, S.plan?.remove || 0))}</small>` : "<small>%</small>"}</p>
             <div class="meter is-unknown" id="w-meter" role="progressbar" aria-labelledby="w-what" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <p class="now" id="w-now">${esc(W.phase.resolving)}</p>
-            <p class="rate" id="w-rate"></p>
+            ${a === "uninstall" ? "" : '<p class="rate" id="w-rate"></p>'}
             <p class="plan" id="w-plan"></p>
             <div class="slot" id="w-note"></div>
           </div>
@@ -910,7 +910,9 @@
     const filesLeft = filesTotal ? Math.max(0, filesTotal - (pr.filesDone ?? pr.done ?? 0)) : S.plan?.remove ?? 0;
     const leftFrac = filesTotal ? filesLeft / filesTotal : 1 - pct / 100;
     // removing: the figure, the bar and the frame go down together (the frame keeps what holding took)
-    portal.set(drain ? "remove" : "work", drain ? Math.max(S.holdP || 0, 1 - leftFrac) : pct / 100);
+    // (from what holding took, so it moves from the first file on)
+    const h = S.holdP || 0;
+    portal.set(drain ? "remove" : "work", drain ? h + (1 - h) * (1 - leftFrac) : pct / 100);
     const meter = el.querySelector("#w-meter");
     if (meter && S.prog) {
       meter.classList.remove("is-unknown");

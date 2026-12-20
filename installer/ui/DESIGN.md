@@ -92,7 +92,7 @@ The site's hero, turned into a window: words on the left, the portal on the righ
 - **The portal keeps its distance**: 24 px from the column (16 in a window 720 px wide or less, so its art stays
   at 3 px a cell), and its glow never reaches into the words.
 - **Hold to remove** drains a quarter of the frame as the button fills, without the working edge; removing
-  then carries on from there, and the figure, the bar and the frame go down together.
+  then carries on from there at once, the frame covering the rest as the files go.
 - **The portal stays put.** It sits in the middle of the space to the right of the column, and it never moves
   between screens. Only the column changes. What changes on the portal is its state (below).
 - **Sparks** drift across the whole window and are pulled into the portal, and they keep out of the column,
@@ -113,14 +113,15 @@ blocks, the way the website's year story draws it, and that is what makes it mor
   400 ms, and burns on with a white eye. The flash keeps the stone's grain: darker stone takes less of it. The
   words arrive in turn once the working screen has gone: eyebrow at 70 ms, title at 130, the line at 190 and
   the buttons at 230, each rising 10 px over 240 ms. In the light look the flash is the
-  portal's violet (`#b46cff`), not white, which on a pale ground reads as dust.
+  cracks' hot magenta, not white or pale violet, which on a pale ground read as the frame emptying.
 - **Working blocks.** Only while working or removing, a lit block has a bright outer edge (ramp 4 to 5), so the
   filled part of the frame reads as one bright arc, and a block not yet lit is flat stone, its shape still
   there: a step above the window in the dark look, so the frame keeps its outline; in the light one the bar's
   empty track, its seams a shade deeper, never dark. The edge comes and
   goes over a quarter second; resting, the portal is the site's picture. Under the work, until there is
   something to say, a quiet line says what isn't touched; a real note takes its place.
-- **Removed.** The swirl dies down to 10% and the frame greys over half a second: Portal isn't here any more.
+- **Removed.** The swirl dies down to 10% and the frame greys over half a second (in the light look it fades
+  to the bar's empty track, never darker than the page): Portal isn't here any more.
 - **Didn't open.** The swirl burns low and the sparks stop, but the frame keeps its colour: the install is fine.
 - **Open Portal.** The eye opens into light out to the inside of the frame, which stays round it, and the
   buttons give way to a pulsing *Opening Portal* line. The window closes the moment the program says Portal is

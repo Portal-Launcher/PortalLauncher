@@ -155,6 +155,10 @@ svg { display: block; flex: none; }
 /* Options: switches for what's on or off, words for what opens somewhere else */
 .row__act { padding: 2px 4px; margin-right: -4px; }
 .row:has(.row__act) { align-items: baseline; }
+/* a one-line row centres its Change on the row, the line box the same height as the name's */
+.row--one:has(.row__act) { align-items: center; }
+.row--one:has(.row__act) .row__tools { align-self: center; }
+.row--one .row__act { line-height: 21px; padding-block: 0; }
 .row__tools:has(.row__act) { align-self: baseline; }
 /* lists that scroll fade where more is waiting */
 .fade.is-more { mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .4)); }
