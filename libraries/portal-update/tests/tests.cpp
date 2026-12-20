@@ -605,7 +605,9 @@ void expired()
     World w("expired");
     const auto& a = w.add(v220());
     w.server.faults.bytesPerSecond = 30e6;
-    auto engine = w.engine();
+    Options one = w.options();
+    one.connections = 1;  // the pieces one after another, so some start after the address ran out
+    auto engine = w.engine(one);
     const Plan plan = OK(engine.plan(w.release("2.2.0")));
     int64_t expiredAt = -1;
     Recorder progress;
