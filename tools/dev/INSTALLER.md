@@ -187,7 +187,7 @@ Program to page:
 | `hello` | `mode` (`install`, `update`, `modify`, `repair`, `uninstall`), `installed` (`{version, dir}` or null), `defaults` (`{dir, autoUpdate, desktopShortcut, startMenu, launchAfter}`), `system` (`{theme: "dark" or "light", accent, reducedMotion, highContrast, scale, lang}`), `running` (Portal is open: bool) |
 | `releases` | `list` (`[{version, published, notes, prerelease}]`), `latest` |
 | `plan` | the engine's `Plan` |
-| `progress` | the engine's `Progress`, at most 30 times a second |
+| `progress` | the engine's `Progress`, at most 30 times a second; while downloading and while applying also `filesDone` and `filesTotal` ("212 of 415") |
 | `done` | `{version, action}`, where `action` is `install`, `update`, `change`, `repair` or `uninstall` |
 | `error` | the engine's `Error` |
 | `folder` | `{dir, freeBytes, ok, why}`, after the folder was chosen or typed |
@@ -207,13 +207,40 @@ PortalLauncherInstaller.exe                       the window
   --dir <folder>                                  install there
   --quiet                                         no window; the exit code says how it went
   --repair | --uninstall
+  --not-opened <state> [--code <code>] [--doing "<text>"]
 ```
+
+`--not-opened` opens the window straight on the "Portal didn't open" state: `hello`, then `opened {state, code,
+doing}` from the arguments, `<state>` one of `stuck`, `crashed` or `starting`. Without a state it reads them from
+`startup.txt` (see "Opening Portal afterwards"). `PortalUpdate.exe` starts it when the version it put in place does
+not come up.
 
 The installer copies itself, unchanged, into the install folder as `PortalLauncherInstaller.exe`. That copy is what
 Windows Settings runs for Modify and Uninstall. It never replaces itself.
 
 `PortalUpdate.exe`, in the launcher's own files, takes `--apply <staging> --pid <launcher pid> [--relaunch]`.
-It copies itself to a temporary place first, because it swaps its own file too, and exits with documented codes.
+It swaps its own file too, so first it moves its running file aside on the same drive (a running exe can be
+renamed, not overwritten) and puts a copy back in its place for the engine to replace. It exits with the
+installer's documented codes; 3 means it was stopped while waiting, and the update stays staged for next time.
+
+- It waits up to a minute for the launcher's process to end. Then it waits, as long as it takes, for anything
+  else that holds a file it replaces or removes, found with the Restart Manager. A game's `java.exe` holds
+  Portal's agent jars, so its window says **Waiting for Minecraft to close**: Minecraft for a game, else the
+  program's own name (`FileDescription`), else *another program*. **Cancel** (or Alt+F4) stops and keeps the
+  update staged. After two minutes the line asks for it to be closed and the taskbar button flashes once.
+- Started as administrator with UAC on, `PortalUpdate.exe` and the installer run again as the person, with the
+  desktop shell's token: an elevated engine changes only a folder no one but an administrator may change
+  (`install.unsafe`). A folder under Program Files keeps the rights it needs.
+- Its words come from `apply-words.json` in the staging folder, which the launcher writes in its own language:
+  one JSON object of strings, `lang` (a BCP 47 tag) and the keys `title.updating`, `title.failed`,
+  DESIGN.md's keys (`title.updating`, `title.failed`, `line.swapping`, `line.slow`, `line.opening`,
+  `line.rolledBack`, `line.waiting`, `line.waitingLong`, `holder.minecraft`, `holder.other`, `button.cancel`) and
+  two more, `line.unchanged` and `line.broken`, with `{version}` and `{holder}` filled in. A key that is missing
+  is said in English. The second line wraps, and the window grows to fit.
+- With `--relaunch` it watches the new version start as the installer does. On `stuck` or `crashed`, or
+  `starting` after 60 s, it starts `PortalLauncherInstaller.exe --not-opened <state> [--code] [--doing]` from the
+  install folder. After a
+  swap that could not be undone it starts `PortalLauncherInstaller.exe --repair`.
 
 ## Registration, the same as the full installer
 

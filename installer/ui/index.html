@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Portal</title>
+<script src="boot.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="win" id="win">
+  <div class="stage" id="stage" aria-hidden="true">
+    <img class="portal__still portal__still--dark" src="art/portal-dark.png" alt="" draggable="false">
+    <img class="portal__still portal__still--light" src="art/portal-light.png" alt="" draggable="false">
+    <canvas class="portal__gl"></canvas>
+  </div>
+  <main class="col" id="col"></main>
+  <header class="bar" id="bar">
+    <div class="bar__drag" id="drag">
+      <img class="bar__mark" src="art/mark.png" alt="" draggable="false">
+      <span class="bar__name">Portal</span>
+    </div>
+    <button class="bar__btn" type="button" data-act="minimize" aria-label="Minimize">
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10" /></svg>
+    </button>
+    <button class="bar__btn bar__btn--close" type="button" data-act="close" aria-label="Close">
+      <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5.5l9 9M9.5.5l-9 9" /></svg>
+    </button>
+  </header>
+  <p class="sr" id="say" aria-live="polite"></p>
+</div>
+<script src="words.js"></script>
+<script src="portal.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

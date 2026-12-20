@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// What an install writes outside its folder, exactly as program_info/win_install.nsi.in writes it, so an
+// install made by either installer is the same install and either one updates or removes the other's.
+#pragma once
+
+#include "util.h"
+
+#include <optional>
+#include <string>
+
+namespace installer {
+
+inline constexpr wchar_t kDisplayName[] = L"Portal Launcher";
+inline constexpr wchar_t kLauncherExe[] = L"portallauncher.exe";
+inline constexpr wchar_t kInstallerExe[] = L"PortalLauncherInstaller.exe";
+// The launcher's update helper (installer/apply), which ships in Portal's own files.
+inline constexpr wchar_t kUpdateHelperExe[] = L"PortalUpdate.exe";
+inline constexpr wchar_t kAppKey[] = L"Software\\PortalLauncher";
+inline constexpr wchar_t kUpdateKey[] = L"Software\\PortalLauncher\\Update";
+inline constexpr wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PortalLauncher";
+// Portal 2.0.1 and earlier registered under upstream's name. Real Prism Launcher uses this key too, so it
+// is only ever touched when its DisplayName says Portal.
+inline constexpr wchar_t kLegacyUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PrismLauncher";
+
+struct Installed {
+    fs::path dir;
+    std::string version;  // empty when it cannot be told
+    bool byNsis = false;  // the full installer's uninstall.exe is there
+};
+
+// The install on this PC: the one the registry names, else one in the default folder. `prefer` is looked
+// at first (the folder this copy of the installer runs from, or --dir).
+std::optional<Installed> findInstalled(const fs::path& prefer = {});
+
+// The version an install folder holds: portal-install.json, else the launcher's own version resource.
+std::string installedVersion(const fs::path& dir);
+
+struct Registration {
+    fs::path dir;
+    std::string version;
+    bool startMenu = true;
+    bool desktop = false;
+};
+
+void registerInstall(const Registration& r);
+// Takes everything registerInstall wrote back out. Link handlers and file types are only removed while they
+// still point into `dir`.
+void unregisterInstall(const fs::path& dir);
+
+// Makes or removes the two shortcuts, for the options in the window of an install that is there already.
+void setShortcuts(const fs::path& dir, bool startMenu, bool desktop);
+bool hasStartMenuShortcut();
+bool hasDesktopShortcut();
+
+// 2.1.1: an uninstall entry whose program is gone is removed instead of being left for Windows to report as
+// "failed to uninstall". Only reads and deletes keys: quick enough for before the window shows.
+void clearStaleEntries();
+// A 2.0.1-era install under the PrismLauncher key (it sits in another folder) is removed through its own
+// uninstaller, and the prismlauncher:// handler it claimed is given back. Part of an install.
+void removeLegacyInstall();
+
+struct UpdateSettings {
+    bool autoUpdate = true;
+    std::string channel = "stable";
+    std::string pinned;
+};
+UpdateSettings readUpdateSettings();
+void writeAutoUpdate(bool on);
+// Pinned is set when someone installs a version other than the newest on purpose, and cleared when they go
+// back to the newest.
+void writePinned(const std::string& version);
+void writeLastCheck();
+
+}  // namespace installer

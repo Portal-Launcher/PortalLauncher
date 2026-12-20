@@ -1,0 +1,6 @@
+# The installer exe that portallauncher.com offers is one file, the same for years, so that Windows SmartScreen and
+# antivirus reputation build up on it (tools/dev/INSTALLER.md, "One exe that never changes"). The sha256 of each
+# file published on the "installer" release goes on its own line below, newest last, with the date and the commit.
+# The web-installer workflow refuses to publish a different file unless it is run with "replace" ticked.
+#
+# Nothing of installer/host is published yet: the "installer" release still carries the NSIS web installer.

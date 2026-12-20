@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- The host's own stand-in for the page in installer/ui/: just enough of the bridge to drive every mode
+     while the real page is being made. It is embedded only when installer/ui/ has no index.html. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Portal Launcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <span class="name">Portal Launcher</span>
+  <span class="grow"></span>
+  <button id="min" aria-label="Minimize">&#xE921;</button>
+  <button id="x" aria-label="Close">&#xE8BB;</button>
+</header>
+<main>
+  <h1 id="title">Portal Launcher</h1>
+  <p id="line"></p>
+  <div class="row">
+    <label>Version <select id="versions"></select></label>
+    <label><input type="checkbox" id="pre"> Pre-releases</label>
+  </div>
+  <div class="row">
+    <input id="dir" spellcheck="false" aria-label="Install folder">
+    <button id="browse">Browse</button>
+  </div>
+  <p id="folder" class="quiet"></p>
+  <div class="row">
+    <label><input type="checkbox" id="startMenu"> Start menu</label>
+    <label><input type="checkbox" id="desktopShortcut"> Desktop</label>
+    <label><input type="checkbox" id="autoUpdate"> Update automatically</label>
+    <label><input type="checkbox" id="launchAfter"> Open when done</label>
+  </div>
+  <div class="row modes" id="modes" hidden>
+    <button data-mode="update">Update</button>
+    <button data-mode="repair">Repair</button>
+    <button data-mode="uninstall">Uninstall</button>
+  </div>
+  <div class="bar"><div id="fill"></div></div>
+  <p id="status" class="quiet"></p>
+  <div class="row end">
+    <button id="cancel">Cancel</button>
+    <button id="start" class="primary">Install</button>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

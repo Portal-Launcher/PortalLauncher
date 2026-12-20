@@ -1,22 +1,50 @@
 name: Web installer
 
-# The small installer the website offers (program_info/win_web_install.nsi). It
-# is the same file from release to release, so the trust Windows gives it keeps
-# growing; it fetches each new release by itself, through the portal-latest.txt
-# that release.yml attaches to every release.
+# The small installer the website offers. Two builds live here until the integration lead switches over:
 #
-# Every change here is built and checked, but published only on purpose:
-# Actions > Web installer > Run workflow, on main. That replaces the file on the
-# "installer" release (a pre-release, so it is never anybody's "latest"). Each
-# publish is a new fingerprint and starts its reputation over, so do it rarely:
-# when the script changes, or once when code signing is set up.
+# - "Portal Installer" (installer/): PortalLauncherInstaller.exe, the one program that installs, updates
+#   by changed files only, changes version, repairs and removes Portal Launcher (tools/dev/INSTALLER.md).
+#   Built, held to its size budget and tested end to end on every change.
+# - "NSIS web installer" (program_info/win_web_install.nsi): today's download, which fetches the newest
+#   full Setup and runs it. Still the one that is published.
+#
+# The installer is the same file from release to release, so the trust Windows gives it keeps growing.
+# Every change here is built and checked, but published only on purpose: Actions > Web installer > Run
+# workflow, on main. That replaces the file on the "installer" release (a pre-release, so it is never
+# anybody's "latest"). Each publish is a new fingerprint and starts its reputation over, so do it rarely:
+# the run refuses to replace a published file with a different one unless "replace" is ticked, and the
+# sha256 of what is published is kept in installer/PUBLISHED.txt. A launcher tag never runs this workflow.
+#
+# PortalUpdate.exe (installer/apply), the launcher's update helper, is built and tested here too; the one that
+# ships is built with the launcher, in its own files.
+#
+# Switching over: in "publish", download PortalLauncherInstaller-program-signed (or -program while there is
+# no signing) instead of PortalLauncherInstaller, and drop the nsis job.
 
 on:
   push:
+    # Branches only: a launcher's release tag never runs this (the installer is not part of a release).
+    branches: ['**']
     paths:
+      - installer/**
       - program_info/win_web_install.nsi
+      - program_info/win_install.nsi.in
+      - program_info/portallauncher.ico
+      - libraries/portal-update/**
+      - .github/workflows/web-installer.yml
+  pull_request:
+    paths:
+      - installer/**
+      - program_info/win_web_install.nsi
+      - program_info/win_install.nsi.in
+      - libraries/portal-update/**
       - .github/workflows/web-installer.yml
   workflow_dispatch:
+    inputs:
+      replace:
+        description: Replace the published installer with a different file (it starts its SmartScreen reputation over)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,10 +52,134 @@ permissions:
 env:
   NSCURL_VERSION: "v24.9.26.122"
   NSCURL_SHA256: "AEE6C4BE3CB6455858E9C1EE4B3AFE0DB9960FA03FE99CCDEDC28390D57CCBB0"
+  # PortalLauncherInstaller.exe: aim for 3 MB, fail above 4 MB.
+  SIZE_TARGET: 3145728
+  SIZE_LIMIT: 4194304
+  # PortalUpdate.exe, in every release's files: aim for 1 MB, fail above 2 MB.
+  UPDATE_SIZE_TARGET: 1048576
+  UPDATE_SIZE_LIMIT: 2097152
 
 jobs:
-  build:
-    name: Build and check
+  program:
+    name: Portal Installer
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: Build
+        shell: pwsh
+        run: installer/host/tools/build.ps1 -Out build/installer
+
+      - name: Size budget
+        shell: pwsh
+        run: |
+          $exe = Get-Item build/installer/host/PortalLauncherInstaller.exe
+          $size = $exe.Length
+          $line = "PortalLauncherInstaller.exe: {0:N0} bytes ({1:N2} MB); target {2:N2} MB, limit {3:N2} MB" -f $size, ($size / 1MB), ($env:SIZE_TARGET / 1MB), ($env:SIZE_LIMIT / 1MB)
+          $line
+          "### Portal Installer`n`n$line" >> $env:GITHUB_STEP_SUMMARY
+          Get-FileHash $exe -Algorithm SHA256 | Format-List
+          $u = (Get-Item build/installer/apply/PortalUpdate.exe).Length
+          $uline = "PortalUpdate.exe: {0:N0} bytes ({1:N2} MB); target {2:N2} MB, limit {3:N2} MB" -f $u, ($u / 1MB), ($env:UPDATE_SIZE_TARGET / 1MB), ($env:UPDATE_SIZE_LIMIT / 1MB)
+          $uline
+          "`n$uline" >> $env:GITHUB_STEP_SUMMARY
+          if ($size -gt [long]$env:SIZE_LIMIT) { echo "::error::$line"; exit 1 }
+          if ($size -gt [long]$env:SIZE_TARGET) { echo "::warning::$line" }
+          if ($u -gt [long]$env:UPDATE_SIZE_LIMIT) { echo "::error::$uline"; exit 1 }
+          if ($u -gt [long]$env:UPDATE_SIZE_TARGET) { echo "::warning::$uline" }
+
+      - name: Test
+        shell: pwsh
+        # -Interop runs the full NSIS installer against this runner's own HKCU: never anywhere else.
+        # The sandboxes in a folder only SYSTEM and the administrators may change, on a drive whose folders above it no
+        # one else can rename: the runner is elevated, and an elevated engine changes no other folder.
+        run: installer/host/tests/run.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out C:\PortalInstallerTests -Window -Interop
+
+      # upload-artifact keeps files under one root: the results come beside the build first
+      - name: Gather the test results
+        if: always()
+        shell: pwsh
+        run: if (Test-Path C:\PortalInstallerTests) { Copy-Item C:\PortalInstallerTests "$env:RUNNER_TEMP\installer-tests" -Recurse -Force -ErrorAction SilentlyContinue }; exit 0
+
+      - name: Keep the test results
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PortalLauncherInstaller-tests
+          path: |
+            ${{ runner.temp }}/installer-tests/**
+            build/installer/host/portal-stage.exe
+            build/installer/host/portal-fake-releases.exe
+            build/installer/host/portal-fake-launcher.exe
+            build/installer/host/portal-open-watch.exe
+          if-no-files-found: ignore
+
+      - name: Keep
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PortalLauncherInstaller-program
+          path: build/installer/host/PortalLauncherInstaller.exe
+
+      - name: Keep PortalUpdate.exe
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PortalUpdate
+          path: build/installer/apply/PortalUpdate.exe
+
+  # Signs the program the same way the release signs the Setup (Azure Trusted Signing, .github/actions/
+  # package/windows), when this repository has signing set up and the run is the deliberate one on main.
+  sign-program:
+    name: Sign the Portal Installer
+    needs: program
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.CI_HAS_ACCESS_TO_AZURE != ''
+    runs-on: windows-2022
+    environment: Release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: PortalLauncherInstaller-program
+      - name: Login to Azure
+        uses: azure/login@v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign
+        uses: azure/artifact-signing-action@v2.0.0
+        with:
+          endpoint: https://eus.codesigning.azure.net/
+          trusted-signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_CERT_PROFILE }}
+          files: |
+            ${{ github.workspace }}\PortalLauncherInstaller.exe
+          timestamp-rfc3161: 'http://timestamp.acs.microsoft.com'
+          timestamp-digest: 'SHA256'
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+      - name: Check the signature
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature PortalLauncherInstaller.exe
+          if ($sig.Status -ne 'Valid') { echo "::error::signature: $($sig.Status)"; exit 1 }
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: PortalLauncherInstaller-program-signed
+          path: PortalLauncherInstaller.exe
+
+  nsis:
+    name: NSIS web installer
     runs-on: windows-2022
     steps:
       - name: Checkout
@@ -90,15 +242,39 @@ jobs:
 
   publish:
     name: Publish
-    needs: build
+    needs: nsis
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: installer/PUBLISHED.txt
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8.0.2
         with:
           name: PortalLauncherInstaller
+      # The same file for years: a different one goes up only when the run says so on purpose.
+      - name: Refuse to replace the published installer by accident
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REPLACE: ${{ inputs.replace }}
+        run: |
+          new=$(sha256sum PortalLauncherInstaller.exe | cut -d' ' -f1)
+          recorded=$(grep -Eo '^[0-9a-f]{64}' installer/PUBLISHED.txt | tail -n1 || true)
+          live=""
+          if gh release download installer -p PortalLauncherInstaller.exe -O published.exe 2> /dev/null; then
+            live=$(sha256sum published.exe | cut -d' ' -f1)
+          fi
+          echo "new $new, recorded ${recorded:-none}, published ${live:-none}"
+          if [ -n "$live" ] && [ "$live" = "$new" ]; then echo "The published installer is this file already."; exit 0; fi
+          if [ -n "$live$recorded" ] && [ "$REPLACE" != "true" ]; then
+            echo "::error::A different installer is published (${live:-$recorded}). Run again with \"replace\" ticked to replace it on purpose."
+            exit 1
+          fi
+          printf '### Published\n\nRecord this in installer/PUBLISHED.txt: `%s`\n' "$new" >> "$GITHUB_STEP_SUMMARY"
       - name: Put it on the installer release
         env:
           GH_TOKEN: ${{ github.token }}
