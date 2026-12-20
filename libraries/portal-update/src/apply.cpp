@@ -413,26 +413,21 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     uint64_t totalBytes = 0;
     for (const uint32_t i : plan.fetch)
         totalBytes += target.files[i].size;
+    // And each flushed once checked: on the disk before "committed" says they are in, so a power cut after it
+    // finds these bytes. Sixteen files at a time whatever the drive, so it can write them in the order that suits
+    // it, and one file's wait for the disk overlaps the next one's hashing.
     std::vector<FileHash> hashes(plan.fetch.size());
-    std::atomic<uint64_t> hashed{ 0 };
-    parallel(
-        plan.fetch.size(), hashThreads(staging), false,
-        [&](size_t k) {
-            if (!stop.stop_requested())
-                hashes[k] = hashFile(stagedFile(staging, target.files[plan.fetch[k]].path), false, &hashed);
-        },
-        [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
-    if (stop.stop_requested())
-        return failure(codes::cancelled, "Stopped. Nothing was changed.");
-    // And flushed: on the disk before "committed" says they are in, so a power cut after it finds these bytes.
-    // Sixteen at a time whatever the drive, so it can write them in the order that suits it, rather than one
-    // file and one wait after another.
     std::vector<DWORD> flushed(plan.fetch.size(), 0);
+    std::atomic<uint64_t> hashed{ 0 };
     parallel(
         plan.fetch.size(), 16u, false,
         [&](size_t k) {
-            if (!stop.stop_requested() && hashes[k].ok)
-                flushed[k] = win::flushFile(stagedFile(staging, target.files[plan.fetch[k]].path));
+            if (stop.stop_requested())
+                return;
+            const fs::path path = stagedFile(staging, target.files[plan.fetch[k]].path);
+            hashes[k] = hashFile(path, false, &hashed);
+            if (hashes[k].ok)
+                flushed[k] = win::flushFile(path);
         },
         [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
     if (stop.stop_requested())
