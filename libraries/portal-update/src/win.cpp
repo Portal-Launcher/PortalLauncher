@@ -240,8 +240,9 @@ bool elevated()
 
 namespace {
 
-/// Access checks as a standard user gets them: this user without its administrators group (a program it runs
-/// without elevation), or any signed-in user when this is a service account.
+/// Access checks as a standard user gets them. When Windows split this user's rights (UAC), the programs it runs
+/// without elevation are such a user: this user without its administrators group. Otherwise (UAC off, a service
+/// account) every program of this user is as strong as this one, and a standard user is any other signed-in user.
 class StandardUser {
    public:
     StandardUser()
@@ -257,14 +258,15 @@ class StandardUser {
         HANDLE raw = nullptr;
         if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw)) {
             const Handle token(raw);
+            TOKEN_ELEVATION_TYPE type = TokenElevationTypeDefault;
             DWORD length = 0;
-            GetTokenInformation(raw, TokenUser, nullptr, 0, &length);
+            const bool split = GetTokenInformation(raw, TokenElevationType, &type, sizeof type, &length) && type == TokenElevationTypeFull;
+            length = 0;
+            if (split)
+                GetTokenInformation(raw, TokenUser, nullptr, 0, &length);
             user.resize(length);
             if (length && GetTokenInformation(raw, TokenUser, user.data(), length, &length)) {
-                PSID sid = reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid;
-                if (!IsWellKnownSid(sid, WinLocalSystemSid) && !IsWellKnownSid(sid, WinLocalServiceSid) &&
-                    !IsWellKnownSid(sid, WinNetworkServiceSid))
-                    principal = sid;
+                principal = reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid;
             }
         }
         AUTHZ_CLIENT_CONTEXT_HANDLE bare = nullptr;

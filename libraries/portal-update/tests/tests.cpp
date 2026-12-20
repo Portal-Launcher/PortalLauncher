@@ -1352,17 +1352,6 @@ void elevatedGuard()
     detail::testHooks().anyFolder = false;
     World w("elevated");
     w.add(v220());
-    // under %TEMP%, which its user can change
-    FAILS(w.engine().plan(w.release("2.2.0")), codes::unsafeFolder);
-    // a folder only administrators can change, under one standard users cannot rename: allowed
-    const fs::path safe = fs::path(env(L"ProgramData")) / ("portal-update-test-" + std::to_string(GetCurrentProcessId()));
-    PSECURITY_DESCRIPTOR descriptor = nullptr;
-    CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)",
-                                                               SDDL_REVISION_1, &descriptor, nullptr));
-    SECURITY_ATTRIBUTES attributes{ sizeof attributes, descriptor, FALSE };
-    const BOOL made = CreateDirectoryW(safe.c_str(), &attributes);
-    LocalFree(descriptor);
-    CHECK(made);
     struct Gone {
         fs::path p;
         ~Gone()
@@ -1370,7 +1359,25 @@ void elevatedGuard()
             std::error_code ec;
             fs::remove_all(p, ec);
         }
-    } gone{ safe };
+    };
+    // a folder of its own under ProgramData, with exactly these rights
+    const auto folder = [](const std::string& name, const wchar_t* sddl) {
+        const fs::path dir = fs::path(env(L"ProgramData")) / ("portal-update-test-" + name + "-" + std::to_string(GetCurrentProcessId()));
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &descriptor, nullptr));
+        SECURITY_ATTRIBUTES attributes{ sizeof attributes, descriptor, FALSE };
+        const BOOL made = CreateDirectoryW(dir.c_str(), &attributes);
+        LocalFree(descriptor);
+        CHECK(made);
+        return dir;
+    };
+    // one standard users can write to: refused
+    const fs::path open = folder("open", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;BU)");
+    const Gone openGone{ open };
+    FAILS(Engine(open / "Portal Launcher", w.options()).plan(w.release("2.2.0")), codes::unsafeFolder);
+    // one only administrators can change, under one standard users cannot rename: allowed
+    const fs::path safe = folder("safe", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)");
+    const Gone gone{ safe };
     CHECK_MSG(win::othersCanChange(safe / "Portal Launcher").empty(), win::narrow(win::othersCanChange(safe / "Portal Launcher").native()));
     Engine engine(safe / "Portal Launcher", w.options());
     const Plan plan = OK(engine.plan(w.release("2.2.0")));
