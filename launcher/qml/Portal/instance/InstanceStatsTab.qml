@@ -78,7 +78,7 @@ Item {
         if (c.what === "scroll")
             flick.contentY = flick.originY - flick.topMargin + Math.max(0, flick.contentHeight + flick.topMargin + flick.bottomMargin - flick.height) * c.to
         else if (c.what === "list")
-            listDialog.openFor(instanceId, c.place || "", c.kind || "mined", facts.modNames || ({}))
+            wholeList.openFor(instanceId, c.place || "", c.kind || "mined", facts.modNames || ({}))
     }
 
     // The one way to have this instance's servers counted: its own setting, or the account's.
@@ -135,7 +135,7 @@ Item {
     }
 
     StatsListDialog {
-        id: listDialog
+        id: wholeList
     }
 
     Flickable {
@@ -333,7 +333,7 @@ Item {
                     readState: tab.game.state || "unread"
                     keptSeconds: tab.play.total || 0
                     modNames: tab.facts.modNames || ({})
-                    listDialog: listDialog
+                    listDialog: wholeList
                     instance: tab.inst
                     agentOff: tab.host.detail.settings.values.noPortalAgent === true
                     onReachRequested: what => tab.reachTo(what)

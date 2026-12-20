@@ -39,7 +39,10 @@ FocusScope {
 
     property int hovered: -1
     property int picked: -1
-    onPickedChanged: if (picked >= 0 && grid.activeFocus) grid.Accessible.announce(detail(picked))
+    // Set while focus arrives: the screen reader is saying the chart's name and description then, so the
+    // first pick is not announced over it.
+    property bool entering: false
+    onPickedChanged: if (picked >= 0 && grid.activeFocus && !entering) grid.Accessible.announce(detail(picked))
     readonly property int shown: grid.activeFocus ? picked : hovered
 
     readonly property int played: {
@@ -90,7 +93,11 @@ FocusScope {
         Accessible.name: qsTr("Days played, %1 in the last %2 weeks").arg(calendar.played).arg(calendar.weeks)
         Accessible.description: calendar.shown >= 0 ? calendar.detail(calendar.shown) : ""
 
-        onActiveFocusChanged: calendar.picked = activeFocus ? calendar.days.length - 1 : -1
+        onActiveFocusChanged: {
+            calendar.entering = true
+            calendar.picked = activeFocus ? calendar.days.length - 1 : -1
+            calendar.entering = false
+        }
         // The arrows read the chart, and let go at its ends so a controller moves on from there.
         readonly property bool padArrows: true
         function step(by, event) {

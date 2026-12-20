@@ -22,8 +22,11 @@ FocusScope {
     readonly property real cellHeight: Math.min(14, Math.max(9, cell))
     property int hovered: -1
     property int picked: -1
+    // Set while focus arrives: the screen reader is saying the chart's name and description then, so the
+    // first pick is not announced over it.
+    property bool entering: false
     // A screen reader hears each hour as it is reached, not only when it asks.
-    onPickedChanged: if (picked >= 0 && grid.activeFocus) grid.Accessible.announce(detail(picked))
+    onPickedChanged: if (picked >= 0 && grid.activeFocus && !entering) grid.Accessible.announce(detail(picked))
     readonly property int shown: grid.activeFocus ? picked : hovered
 
     // The day of the week a row shows, Monday 0.
@@ -69,7 +72,9 @@ FocusScope {
                 if (heat.hours[i] > heat.hours[best])
                     best = i
             }
+            heat.entering = true
             heat.picked = best
+            heat.entering = false
         }
         // The arrows read the chart, and let go at its ends so a controller moves on from there.
         readonly property bool padArrows: true

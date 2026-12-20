@@ -105,9 +105,16 @@ InstancePanel {
 
                 readonly property real most: life.launches.reduce((m, l) => Math.max(m, l.seconds), 0)
 
+                // A stop of its own, read whole: ten times at most.
+                activeFocusOnTab: true
                 Accessible.role: Accessible.Chart
                 Accessible.name: qsTr("The last %1 launches").arg(life.launches.length)
                 Accessible.description: life.launches.map(l => life.seconds(l.seconds)).join(", ")
+
+                FocusRing {
+                    visible: parent.activeFocus
+                    anchors.margins: -6
+                }
 
                 Repeater {
                     model: life.launches

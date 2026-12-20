@@ -70,6 +70,7 @@ Item {
             anchors.verticalCenter: titleRow.verticalCenter
             variant: "ghost"
             size: "sm"
+            objectName: "statsShowAll-" + list.iconName
             text: qsTr("Show all")
             Accessible.name: qsTr("Show all, %1").arg(list.title)
             // What a screen reader hears of the list from its one stop.

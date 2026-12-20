@@ -45,7 +45,10 @@ FocusScope {
 
     property int hovered: -1
     property int picked: -1
-    onPickedChanged: if (picked >= 0 && plot.activeFocus) plot.Accessible.announce(words(marks[picked]))
+    // Set while focus arrives: the screen reader is saying the chart's name and description then, so the
+    // first pick is not announced over it.
+    property bool entering: false
+    onPickedChanged: if (picked >= 0 && plot.activeFocus && !entering) plot.Accessible.announce(words(marks[picked]))
     readonly property int shown: plot.activeFocus ? picked : hovered
 
     function xOf(at) {
@@ -83,7 +86,11 @@ FocusScope {
         Accessible.name: qsTr("What changed since %1").arg(Words.date(line.from))
         Accessible.description: line.shown >= 0 ? line.words(line.marks[line.shown]) : ""
 
-        onActiveFocusChanged: line.picked = activeFocus ? line.marks.length - 1 : -1
+        onActiveFocusChanged: {
+            line.entering = true
+            line.picked = activeFocus ? line.marks.length - 1 : -1
+            line.entering = false
+        }
         // The arrows read the chart, and let go at its ends so a controller moves on from there.
         readonly property bool padArrows: true
         Keys.onLeftPressed: event => {

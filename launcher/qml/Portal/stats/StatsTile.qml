@@ -22,7 +22,9 @@ Item {
     implicitWidth: 120
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: waiting ? label : [label, unit.length > 0 ? value + " " + unit : value, detail].filter(t => t.length > 0).join(", ")
+    // What it says aloud, also read by a group of figures that is one stop (StatsWords.figuresSaid).
+    readonly property string spoken: waiting ? label : [label, unit.length > 0 ? value + " " + unit : value, detail].filter(t => t.length > 0).join(", ")
+    Accessible.name: spoken
 
     Column {
         id: column

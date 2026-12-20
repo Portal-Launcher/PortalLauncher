@@ -125,7 +125,7 @@ Item {
     }
 
     StatsListDialog {
-        id: listDialog
+        id: wholeList
     }
 
     Flickable {
@@ -444,6 +444,13 @@ Item {
                     height: page.wide ? Math.max(implicitHeight, mostPlayed.implicitHeight) : implicitHeight
                     title: qsTr("Versions")
                     iconName: "layers"
+                    // One stop that reads every version and loader with its share.
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: [qsTr("Versions, share of play time")]
+                        .concat(byVersion.map(v => qsTr("Minecraft %1, %2%").arg(v.key).arg(Math.round(100 * v.seconds / Math.max(1, versionTotal)))))
+                        .concat(byLoader.map(v => qsTr("%1 %2%").arg(Words.loaderLabel(v.key)).arg(Math.round(100 * v.seconds / Math.max(1, loaderTotal)))))
+                        .join(". ")
                     // What the percentages are of.
                     note: qsTr("Share of play time")
                     spacing: 10
@@ -613,7 +620,7 @@ Item {
                     places: page.places
                     readState: Stats.everythingRead ? "ready" : "reading"
                     keptSeconds: page.play.total || 0
-                    listDialog: listDialog
+                    listDialog: wholeList
                     onOpenInstance: id => page.navigate("instance", { id: id, tab: "stats" })
                     onReachRequested: page.navigate("settings", { section: "portal" })
                 }
@@ -781,7 +788,12 @@ Item {
                     // Kept as a stop while offline, so it can be heard why it waits.
                     opacity: Together.online ? 1 : 0.5
                     Accessible.description: Together.online ? "" : qsTr("Needs a connection")
-                    onClicked: if (Together.online) Together.openWebsite()
+                    onClicked: {
+                        if (Together.online)
+                            Together.openWebsite()
+                        else
+                            Accessible.announce(qsTr("Needs a connection. Everything above is on this PC."))
+                    }
                 }
             }
         }

@@ -520,12 +520,13 @@ function serverReach(inst, agentOff, account) {
                                   : qsTr("Servers are counted by Portal's helper in Minecraft 1.19 and newer, on vanilla, Fabric, Forge and NeoForge. Realms are not counted yet."), action: "" }
 }
 
-// What a row of figures says to a screen reader from its one focus stop: each figure's own words.
+// What a row of figures says to a screen reader from its one focus stop: each figure's own words, from the
+// `spoken` each one keeps (an attached Accessible name cannot be read from here).
 function figuresSaid(items) {
     const out = []
     for (const item of items || []) {
-        if (item && item.visible !== false && item.Accessible && item.Accessible.name && item.Accessible.name.trim().length > 0)
-            out.push(item.Accessible.name)
+        if (item && item.visible !== false && typeof item.spoken === "string" && item.spoken.trim().length > 0)
+            out.push(item.spoken)
     }
     return out.join(". ")
 }

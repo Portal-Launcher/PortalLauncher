@@ -52,6 +52,9 @@ FocusScope {
 
     property int hovered: -1
     property int picked: -1
+    // Set while focus arrives: the screen reader is saying the chart's name and description then, so the
+    // first pick is not announced over it.
+    property bool entering: false
     readonly property int shown: plot.activeFocus ? picked : hovered
 
     readonly property real axisWidth: 46
@@ -120,12 +123,16 @@ FocusScope {
         Accessible.description: chart.shown >= 0 ? chart.summaryOf(chart.shown)
                                                  : chart.empty ? chart.emptyText : qsTr("Average %1").arg(Words.span(chart.average))
 
-        onActiveFocusChanged: chart.picked = activeFocus ? chart.n - 1 : -1
+        onActiveFocusChanged: {
+            chart.entering = true
+            chart.picked = activeFocus ? chart.n - 1 : -1
+            chart.entering = false
+        }
         // A screen reader hears each bar as it is reached, not only when it asks.
         Connections {
             target: chart
             function onPickedChanged() {
-                if (chart.picked >= 0 && plot.activeFocus)
+                if (chart.picked >= 0 && plot.activeFocus && !chart.entering)
                     plot.Accessible.announce(chart.summaryOf(chart.picked))
             }
         }

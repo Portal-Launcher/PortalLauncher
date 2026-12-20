@@ -224,12 +224,17 @@ Column {
     InstancePanel {
         visible: game.hasNumbers && (game.all.ways || []).length > 0
         objectName: "statsMoves"
+        // One stop that reads every way of moving.
+        activeFocusOnTab: visible
+        Accessible.role: Accessible.StaticText
+        Accessible.name: qsTr("Getting around: %1").arg(movesList.Accessible.description)
         width: parent.width
         title: qsTr("Getting around")
         iconName: "footprints"
         spacing: 12
 
         StatsMoves {
+            id: movesList
             width: parent.width
             ways: game.all.ways || []
             modNames: game.modNames
@@ -290,7 +295,13 @@ Column {
             size: "sm"
             text: facts.open ? qsTr("Fewer numbers") : qsTr("More numbers")
             trailingIconName: facts.open ? "chevron-up" : "chevron-down"
-            onClicked: facts.open = !facts.open
+            // Opened, the figures are read from here, where the keyboard stays.
+            Accessible.description: facts.open ? Words.figuresSaid(facts.children) : ""
+            onClicked: {
+                facts.open = !facts.open
+                if (facts.open)
+                    Qt.callLater(() => Accessible.announce(Words.figuresSaid(facts.children)))
+            }
         }
         Grid {
             id: facts
@@ -310,8 +321,9 @@ Column {
                     width: (facts.width - (facts.columns - 1) * 32) / facts.columns
                     height: 30
 
+                    readonly property string spoken: qsTr("%1, %2").arg(Words.customLabel(modelData)).arg(Words.customValue(modelData, game.custom[modelData.id]))
                     Accessible.role: Accessible.StaticText
-                    Accessible.name: qsTr("%1, %2").arg(Words.customLabel(modelData)).arg(Words.customValue(modelData, game.custom[modelData.id]))
+                    Accessible.name: spoken
 
                     Icon {
                         id: factIcon
@@ -343,6 +355,11 @@ Column {
     InstancePanel {
         visible: game.hasNumbers && (game.all.advancements || []).length > 0
         objectName: "statsAdvancements"
+        // One stop that reads the count and the newest ones; the fold button opens the rest.
+        activeFocusOnTab: visible
+        Accessible.role: Accessible.StaticText
+        Accessible.name: [qsTr("Advancements"), note].concat((game.all.advancements || []).slice(0, 6).map(a => qsTr("%1, %2").arg(a.name).arg(Words.date(a.at))))
+                         .filter(t => t.length > 0).join(". ")
         width: parent.width
         title: qsTr("Advancements")
         iconName: "trophy"
@@ -470,8 +487,11 @@ Column {
                         game.scope = game.scope === modelData.key ? "" : modelData.key
                         // To the figures it changed, with the keyboard on the picker that now names it.
                         game.revealRequested(head)
-                        scopeSelect.forceActiveFocus()
-                        Qt.callLater(() => scopeSelect.Accessible.announce(
+                        // The picker shows only with more than one readable place; otherwise the keyboard stays on the row.
+                        const sayer = scopeSelect.visible ? scopeSelect : head
+                        if (scopeSelect.visible)
+                            scopeSelect.forceActiveFocus()
+                        Qt.callLater(() => sayer.Accessible.announce(
                             qsTr("Figures for %1").arg(game.scoped ? Words.placeName(game.scoped) : qsTr("every world and server"))))
                     }
                 }
