@@ -69,6 +69,10 @@ try {
     $lines = foreach ($s in $servers) { "$to $s" }
     [IO.File]::AppendAllText($hosts, "`r`n# PortalInstallerRevocation`r`n" + ($lines -join "`r`n") + "`r`n")
     ipconfig /flushdns | Out-Null
+    # Nothing Windows already knows answers for it: the machine's chain cache is resynced, and the run's user is new,
+    # so its own URL cache is empty.
+    $null = certutil -setreg chain\ChainCacheResyncFiletime '@now'
+    $null = certutil -urlcache * delete
 
     $started = Get-Date
     & (Join-Path $PSScriptRoot 'as-standard-user.ps1') -Script smoke-shipped.ps1 -Exe $Exe -Out "C:\PortalRevocation-$Mode" `
