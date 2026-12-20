@@ -13,8 +13,32 @@ change lands in this file on `portal-installer` before anybody builds on it.
 - **changes version**, up or down, again only the files that differ;
 - **repairs** a damaged install, by checking every file and fetching only the broken ones;
 - **removes** Portal, from Windows Settings > Apps or from its own window;
-- **applies the launcher's own updates**: the launcher fetches and checks the changed files in the background,
-  then hands them to the installer, which swaps them in a moment after Portal closes and opens it again.
+- **is the same file for years.** The installer does not update itself and is not rebuilt for a release.
+
+## One exe that never changes
+
+The user's rule: there is one installer exe, byte for byte the same, so that Windows SmartScreen and antivirus
+reputation build up on it and stop warning. That decides the design:
+
+- **Everything that changes comes from data it downloads:** the release list, each release's
+  `portal-files.json`, and the release notes. A new Portal release never needs a new installer.
+- **The formats are made to last.**
+  - `portal-files.json` and the release list only ever gain fields.
+  - The installer ignores fields it does not know.
+  - A `schema` it does not know makes it fall back to downloading the release's whole zip, which it can always
+    do, never to failing.
+  - The engine team writes these rules down next to the format.
+- **The launcher applies its own updates** with `PortalUpdate.exe`, a small helper that ships inside the
+  launcher's own files and is updated with every release. The installer is not involved, so nothing about
+  updating the launcher can ever require a new installer. The helper and the installer use the same engine.
+- **The installer copies itself into the install folder**, unchanged, for Windows Settings' Modify and Uninstall.
+  It never downloads or replaces a newer installer.
+- **Its page is built into the exe**, so it is designed once, to last. It shows no version-specific text,
+  and everything version-specific (notes, sizes, dates) comes from the data.
+- **CI builds the installer only when `installer/` or the engine changes, and publishes only by hand.** A
+  launcher tag never rebuilds or republishes it. The published file's sha256 is recorded in
+  `installer/PUBLISHED.txt`, and the workflow refuses to overwrite a published installer unless it is told
+  to on purpose. That should happen rarely: a real bug, or a change that needs the program itself.
 
 One engine does all of it, inside the installer and inside the launcher. Updating is fast and dependable on
 both sides for the same reasons.
@@ -39,7 +63,7 @@ Nothing merges below 9.
 |---|---|---|---|
 | Design and interface | `installer-ui` | `installer/ui/` | Art direction, every screen and state, motion, sound, words. The page that runs inside the installer, built against the bridge below with a stand-in host, so it runs in a browser too. |
 | Update engine and releases | `update-engine` | `libraries/portal-update/`, `.github/workflows/release.yml`, `.github/scripts/` | The file manifest every release publishes, the C++ engine (versions, plan, download, check, apply, roll back), its tests and benchmarks. |
-| Installer program | `installer-host` | `installer/host/`, `.github/workflows/web-installer.yml` | The Windows program: window, WebView2, the bridge, install and uninstall registration, shortcuts, the command line, the fallback without WebView2, the CI build and its size budget. |
+| Installer program | `installer-host` | `installer/host/`, `installer/apply/`, `.github/workflows/web-installer.yml` | `PortalUpdate.exe`, the small helper that ships in the launcher and applies its updates, with a tiny native window the design team specifies. And the Windows program: window, WebView2, the bridge, install and uninstall registration, shortcuts, the command line, the fallback without WebView2, the CI build and its size budget. |
 | Launcher | `launcher-updates` | `launcher/updater/`, `launcher/ui/shell/`, `launcher/qml/Portal/` | Updates in the launcher: the check, the background fetch, the notice in Notifications, the switch in Settings and in the notice, and handing over to the installer. |
 
 They meet in `portal-installer`. The integration lead merges each part when it is ready, runs the whole together,
@@ -158,7 +182,7 @@ Program to page:
 
 | type | fields |
 |---|---|
-| `hello` | `mode` (`install`, `update`, `modify`, `repair`, `uninstall`, `apply`), `installed` (`{version, dir}` or null), `defaults` (`{dir, autoUpdate, desktopShortcut, startMenu, launchAfter}`), `system` (`{theme: "dark" or "light", accent, reducedMotion, highContrast, scale, lang}`), `running` (Portal is open: bool) |
+| `hello` | `mode` (`install`, `update`, `modify`, `repair`, `uninstall`), `installed` (`{version, dir}` or null), `defaults` (`{dir, autoUpdate, desktopShortcut, startMenu, launchAfter}`), `system` (`{theme: "dark" or "light", accent, reducedMotion, highContrast, scale, lang}`), `running` (Portal is open: bool) |
 | `releases` | `list` (`[{version, published, notes, prerelease}]`), `latest` |
 | `plan` | the engine's `Plan` |
 | `progress` | the engine's `Progress`, at most 30 times a second |
@@ -178,12 +202,13 @@ PortalLauncherInstaller.exe                       the window
   --dir <folder>                                  install there
   --quiet                                         no window; the exit code says how it went
   --repair | --uninstall
-  --apply <staging> --pid <launcher pid> [--relaunch]   what the launcher calls to apply its update
 ```
 
-The installer copies itself into the install folder as `PortalLauncherInstaller.exe`. That copy is what
-Windows Settings runs for Modify and Uninstall, and what the launcher calls with `--apply`. An older copy
-replaces itself with the newer one it fetched.
+The installer copies itself, unchanged, into the install folder as `PortalLauncherInstaller.exe`. That copy is what
+Windows Settings runs for Modify and Uninstall. It never replaces itself.
+
+`PortalUpdate.exe`, in the launcher's own files, takes `--apply <staging> --pid <launcher pid> [--relaunch]`.
+It copies itself to a temporary place first, because it swaps its own file too, and exits with documented codes.
 
 ## Registration, the same as the full installer
 
@@ -226,11 +251,11 @@ place changes it everywhere at once: the launcher watches the key with `RegNotif
   and the **Update automatically** switch. Otherwise it goes in the next time Portal closes.
 - **With Auto off:** the notice says **Portal 2.2.1 is out**, with **Update** and the same switch.
 - **Pinned:** Settings says you are on 2.1.0 by choice, and offers **Go back to updates**.
-- Applying: the launcher starts `PortalLauncherInstaller.exe --apply <staging> --pid <its pid> --relaunch` and
-  quits. The installer shows a small window only if the swap takes more than a second, then opens Portal again.
+- Applying: the launcher starts `PortalUpdate.exe --apply <staging> --pid <its pid> --relaunch` and
+  quits. `PortalUpdate.exe` shows a small native window only if the swap takes more than a second, then opens Portal again.
 - **Never while a game is running from Portal:** Restart now waits and says why.
-- The old `prismupdater` path goes once the engine path has shipped in one release. Until then, it is the
-  fallback for an install that has no `PortalLauncherInstaller.exe` yet.
+- Installs older than 2.2.0 have no `PortalUpdate.exe`. They reach 2.2.0 through the old `prismupdater` path, a
+  whole-zip download. From 2.2.0 on, `PortalUpdate.exe` is there, and `prismupdater` goes one release later.
 
 ## Safety
 
