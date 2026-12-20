@@ -397,21 +397,25 @@ int EnginePort::applyExit(qint64 launcherPid, const QString& to, qint64 handedAt
     // A run that began before this launcher handed over is another launcher's, with the same pid long ago.
     const qint64 since = handedAt > 0 ? handedAt - 5 : 0;
 
-    // First the result PortalUpdate.exe writes as it ends, whole or not at all (a .part moved into place), beside its
-    // log: %TEMP%\PortalUpdate-result-<launcher pid>.json, { "format", "launcherPid", "version", "exit", "error" }.
-    // Ours only when the pid and the version agree and it was written after the hand-over; read once, then deleted.
-    QFile result(QDir(QDir::tempPath()).filePath(QStringLiteral("PortalUpdate-result-%1.json").arg(launcherPid)));
-    if (result.exists()) {
-        const QDateTime written = QFileInfo(result).lastModified();
+    // First the result PortalUpdate.exe writes as the last thing it does, whole or not at all (a .part moved into
+    // place): %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json,
+    // { "format": 1, "pid", "to", "exit", "finished" (UTC), "error" }. Ours only when the pid and the version agree
+    // and it finished after the hand-over; read once, then deleted.
+    const QString local = qEnvironmentVariable("LOCALAPPDATA");
+    QFile result(local.isEmpty() ? QString() : QDir(local).filePath(QStringLiteral("PortalLauncher/result-%1.json").arg(launcherPid)));
+    if (!local.isEmpty() && result.exists()) {
         QJsonObject r;
         if (result.open(QIODevice::ReadOnly)) {
             r = QJsonDocument::fromJson(result.read(64 * 1024)).object();
             result.close();
         }
+        QDateTime finished = QDateTime::fromString(r.value(QStringLiteral("finished")).toString(), Qt::ISODate);
+        if (!finished.isValid())
+            finished = QFileInfo(result).lastModified();
+        const bool fresh = finished.isValid() && finished.toSecsSinceEpoch() >= since;
         const QJsonValue code = r.value(QStringLiteral("exit"));
-        const bool fresh = written.isValid() && written.toSecsSinceEpoch() >= since;
-        if (fresh && r.value(QStringLiteral("launcherPid")).toInteger() == launcherPid &&
-            sameVersion(r.value(QStringLiteral("version")).toString(), to) && code.isDouble()) {
+        if (fresh && r.value(QStringLiteral("pid")).toInteger() == launcherPid &&
+            sameVersion(r.value(QStringLiteral("to")).toString(), to) && code.isDouble()) {
             result.remove();
             return code.toInt();
         }

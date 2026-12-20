@@ -16,6 +16,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 #include <QUuid>
 
 #include "updater/SelfUpdate.h"
@@ -545,13 +546,13 @@ class SelfUpdateTest : public QObject {
         QVERIFY(words.value(QStringLiteral("line.swapping")).toString().contains(QStringLiteral("{version}")));
         QVERIFY(words.value(QStringLiteral("line.waiting")).toString().contains(QStringLiteral("{holder}")));
         QVERIFY(words.value(QStringLiteral("line.waitingLong")).toString().contains(QStringLiteral("{holder}")));
-        for (const char* key : { "title.failed", "line.slow", "line.opening", "line.rolledBack", "line.unchanged", "line.broken",
-                                 "holder.minecraft", "holder.other", "button.cancel" })
+        for (const char* key : { "title.failed", "title.done", "line.slow", "line.opening", "line.rolledBack", "line.unchanged",
+                                 "line.broken", "holder.minecraft", "holder.other", "button.cancel" })
             QVERIFY2(!words.value(QLatin1String(key)).toString().isEmpty(), key);
         // One flat object of strings and nothing else, as the helper reads it.
         for (auto it = words.begin(); it != words.end(); ++it)
             QVERIFY2(it.value().isString() && it.value().toString().size() <= 300, qPrintable(it.key()));
-        QCOMPARE(words.size(), 15);
+        QCOMPARE(words.size(), 16);
     }
 
     // Closing because Windows logs off or shuts down hands nothing over: it would be cut off half way. It stays
@@ -668,38 +669,45 @@ class SelfUpdateTest : public QObject {
         qputenv("TMP", before);
     }
 
-    // First the result PortalUpdate.exe writes as it ends, beside its log: ours only when the pid, the version and
-    // the time agree.
+    // First the result PortalUpdate.exe writes as the last thing it does: ours only when the pid, the version and the
+    // time agree.
     void theHelpersResultFileComesFirst()
     {
+        QTemporaryDir local;
         QTemporaryDir temp;
+        const QByteArray beforeLocal = qgetenv("LOCALAPPDATA");
         const QByteArray beforeTemp = qgetenv("TMP");
+        qputenv("LOCALAPPDATA", QDir::toNativeSeparators(local.path()).toUtf8());
         qputenv("TMP", QDir::toNativeSeparators(temp.path()).toUtf8());
-        const QString file = temp.filePath(QStringLiteral("PortalUpdate-result-4242.json"));
-        const auto write = [&](const QString& version, int code) {
+        QDir().mkpath(local.filePath(QStringLiteral("PortalLauncher")));
+        const QString file = local.filePath(QStringLiteral("PortalLauncher/result-4242.json"));
+        const qint64 handed = 1'900'000'000;
+        const auto write = [&](const QString& to, int code, qint64 finished) {
             QFile out(file);
             QVERIFY(out.open(QIODevice::WriteOnly));
             out.write(QJsonDocument(QJsonObject{ { QStringLiteral("format"), 1 },
-                                                 { QStringLiteral("launcherPid"), 4242 },
-                                                 { QStringLiteral("version"), version },
+                                                 { QStringLiteral("pid"), 4242 },
+                                                 { QStringLiteral("to"), to },
                                                  { QStringLiteral("exit"), code },
+                                                 { QStringLiteral("finished"),
+                                                   QDateTime::fromSecsSinceEpoch(finished, QTimeZone::UTC).toString(Qt::ISODate) },
                                                  { QStringLiteral("error"), QStringLiteral("apply.rolledBack") } })
                           .toJson());
         };
         EnginePort port(temp.path(), temp.filePath(QStringLiteral("PortalUpdate.exe")), QString(), temp.path());
-        const qint64 handed = QDateTime::currentSecsSinceEpoch() - 60;
 
-        write(QStringLiteral("2.3.0"), 14);  // another version
+        write(QStringLiteral("2.3.0"), 14, handed + 40);  // another version
         QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), -1);
-        write(QStringLiteral("2.2.1"), 14);
+        write(QStringLiteral("2.2.1"), 14, handed + 40);
         QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), 14);
         QVERIFY(!QFile::exists(file));  // said once
         QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), -1);
 
-        // Written before this launcher handed over: another launcher's with the same pid, and swept.
-        write(QStringLiteral("2.2.1"), 13);
-        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), QDateTime::currentSecsSinceEpoch() + 3600), -1);
+        // Finished before this launcher handed over: another launcher's with the same pid, and swept.
+        write(QStringLiteral("2.2.1"), 13, handed - 3600);
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), -1);
         QVERIFY(!QFile::exists(file));
+        qputenv("LOCALAPPDATA", beforeLocal);
         qputenv("TMP", beforeTemp);
     }
 
