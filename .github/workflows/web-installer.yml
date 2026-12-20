@@ -83,7 +83,8 @@ jobs:
       - name: No test hooks in what ships
         shell: pwsh
         run: |
-          $hooks = 'PORTAL_INSTALLER_SANDBOX', 'PORTAL_INSTALLER_RELEASES'
+          # the installer's own test hooks, and the mark of the engine built with the tests' keys (portal_update_hooked)
+          $hooks = 'PORTAL_INSTALLER_SANDBOX', 'PORTAL_INSTALLER_RELEASES', 'PORTAL-UPDATE-TEST-BUILD'
           function Holds([string]$file, [string]$text) {
             $bytes = [IO.File]::ReadAllBytes($file)
             # UTF-16 at either byte alignment, and 8-bit
@@ -96,7 +97,9 @@ jobs:
             foreach ($h in $hooks) { if (Holds $exe $h) { echo "::error::$exe reads $h"; $bad = $true } }
           }
           foreach ($exe in 'build/installer/test/PortalLauncherInstaller.exe', 'build/installer/test/PortalUpdate.exe') {
-            if (-not (Holds $exe 'PORTAL_INSTALLER_SANDBOX')) { echo "::error::$exe has no sandbox: the check above proves nothing"; $bad = $true }
+            foreach ($h in 'PORTAL_INSTALLER_SANDBOX', 'PORTAL-UPDATE-TEST-BUILD') {
+              if (-not (Holds $exe $h)) { echo "::error::$exe has no $h: the check above proves nothing"; $bad = $true }
+            }
           }
           if ($bad) { exit 1 }
           'The programs that ship have no test hooks.'
