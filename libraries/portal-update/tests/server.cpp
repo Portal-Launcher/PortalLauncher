@@ -130,14 +130,23 @@ void Server::pace(size_t bytes)
         return;
     double until = 0;
     {
-        // every connection shares one line: each piece takes its turn on it
+        // Every connection shares one line: each piece takes its turn on it. A line whose sender woke a little late
+        // still has those bytes in its buffers, so up to 10 ms of the line's own idling is made up, not lost.
         std::lock_guard guard(m_lineMutex);
         const double now = nowSeconds();
-        m_lineFreeAt = std::max(m_lineFreeAt, now) + static_cast<double>(bytes) / rate;
+        m_lineFreeAt = std::max(m_lineFreeAt, now - 0.010) + static_cast<double>(bytes) / rate;
         until = m_lineFreeAt;
     }
     const double wait = until - nowSeconds();
-    if (wait > 0)
+    if (wait <= 0)
+        return;
+    // Sleep() is 15.6 ms coarse; a pace of a few milliseconds a piece needs the high-resolution timer
+    thread_local HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
+    LARGE_INTEGER due{};
+    due.QuadPart = -static_cast<LONGLONG>(wait * 1e7);
+    if (timer && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE))
+        WaitForSingleObject(timer, INFINITE);
+    else
         std::this_thread::sleep_for(std::chrono::duration<double>(wait));
 }
 
