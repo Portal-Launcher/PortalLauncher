@@ -123,8 +123,12 @@ void ModrinthFriends::refresh()
         return;
     }
     m_refreshInFlight = true;
+    const quint64 generation = m_generation;
     ModrinthShared::request(this, "GET", QUrl(v3Base() + "/friends"), QByteArray(), QByteArray(),
-                            ModrinthShared::Auth::Labrinth, [this](const ModrinthShared::Response& res) {
+                            ModrinthShared::Auth::Labrinth, [this, generation](const ModrinthShared::Response& res) {
+                                // Sent for an account that has since signed out or changed.
+                                if (generation != m_generation)
+                                    return;
                                 m_refreshInFlight = false;
                                 const bool rerun = m_refreshQueued;
                                 m_refreshQueued = false;
@@ -212,7 +216,10 @@ void ModrinthFriends::handleAuthFailure()
 
 void ModrinthFriends::resolveUsernames(const QStringList& ids)
 {
-    ModrinthShared::getUsersByIds(this, ids, [this](const ModrinthShared::Response& res) {
+    const quint64 generation = m_generation;
+    ModrinthShared::getUsersByIds(this, ids, [this, generation](const ModrinthShared::Response& res) {
+        if (generation != m_generation)
+            return;
         if (res.ok) {
             for (const auto& value : res.json.array()) {
                 const auto obj = value.toObject();
@@ -314,6 +321,9 @@ void ModrinthFriends::onSessionChanged()
         m_refreshRetried = false;
         m_lastError.clear();
         teardownSocket();
+        m_generation++;
+        m_refreshInFlight = false;
+        m_refreshQueued = false;
         m_entries.clear();
         m_usernames.clear();
         refresh();
@@ -337,6 +347,7 @@ void ModrinthFriends::reset()
     }
     m_connected = false;
     m_connecting = false;
+    m_generation++;
     m_refreshInFlight = false;
     m_refreshQueued = false;
     m_entries.clear();

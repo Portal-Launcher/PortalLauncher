@@ -42,6 +42,11 @@ QList<ImportGroup> groupFound(const QList<LauncherImport::FoundInstance>& found)
 // something to bring in again.
 QList<LauncherImport::FoundInstance> withoutInside(const QList<LauncherImport::FoundInstance>& found, const QStringList& folders);
 
+// A filesystem-safe key for the icon an instance had in the other launcher: the
+// readable part of its name and a short hash of the picture, so two instances
+// whose names read the same, or are not in Latin letters, keep their own icons.
+QString iconKeyFor(const LauncherImport::FoundInstance& inst);
+
 // Every launcher the scanner knows how to read, and which of those were not found.
 QStringList launchersLookedFor();
 QStringList launchersNotFound(const QList<ImportGroup>& groups);

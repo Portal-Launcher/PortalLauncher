@@ -132,6 +132,7 @@ void FilesTask::executeTask()
                                         .dependentOn = step.dependentOn };
         auto action = Net::ApiRequest::makeFile(step.version.downloadUrl, path, Net::Request::Option::NoOptions, meta);
         addValidator(action.get(), step.version);
+        m_stepOf.insert(action.get(), i);
         m_job->addNetAction(action);
     }
 
@@ -140,10 +141,7 @@ void FilesTask::executeTask()
     connect(m_job.get(), &NetJob::failed, this, [this](const QString& reason) {
         for (Net::Request* request : m_job->getFailedActions()) {
             Failure failure;
-            for (int i = 0; i < m_steps.size(); i++) {
-                if (request && request->url().toString() == m_steps.at(i).version.downloadUrl)
-                    failure.step = i;
-            }
+            failure.step = m_stepOf.value(request, -1);
             failure.status = request ? request->replyStatusCode() : 0;
             m_failures.append(failure);
         }

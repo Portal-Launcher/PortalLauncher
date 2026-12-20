@@ -102,7 +102,7 @@ SettingsSection {
                 }
                 onEditingFinished: {
                     if (acceptableInput) {
-                        pane.more.proxyPort = parseInt(text)
+                        pane.more.proxyPort = Number.fromLocaleString(Qt.locale(validator.locale), text)
                         proxyServerRow.refusedText = ""
                     }
                     text = Qt.binding(() => pane.more ? pane.more.proxyPort : "")

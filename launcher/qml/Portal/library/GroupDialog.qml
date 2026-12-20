@@ -64,7 +64,7 @@ Dialog {
     }
 
     readonly property string cleanName: nameField.text.trim()
-    readonly property bool taken: cleanName !== original && Library.groups.some(g => g.name.toLowerCase() === cleanName.toLowerCase())
+    readonly property bool taken: cleanName !== original && Library.groups.some(g => g.name !== original && g.name.toLowerCase() === cleanName.toLowerCase())
     readonly property bool valid: cleanName.length > 0 && !taken
 
     function submit() {

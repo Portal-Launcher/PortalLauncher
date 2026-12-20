@@ -151,6 +151,8 @@ class Request : public Task {
 
    private:
     auto handleRedirect() -> bool;
+    /// What went wrong with the answer, in words a person can act on where the network's own are not.
+    QString plainReplyError() const;
     void handleAutoRetry(int64_t delay);
     virtual QNetworkReply* getReply(QNetworkRequest&);
 
@@ -197,6 +199,10 @@ class Request : public Task {
     QTimer m_retryTimer;
 
     int m_redirectCount = 0;
+
+    /// How long the answer may go quiet before it is given up, and whether that is what stopped it.
+    int m_transferTimeoutMs = 0;
+    bool m_timedOut = false;
 
     HttpMethod m_httpMethod = HttpMethod::Get;
     PostData m_postData;

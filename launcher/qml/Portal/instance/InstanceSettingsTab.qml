@@ -1082,7 +1082,7 @@ Item {
                         invalid: !acceptableInput
                         onEditingFinished: {
                             if (acceptableInput)
-                                tab.prefs.windowWidth = parseInt(text)
+                                tab.prefs.windowWidth = Number.fromLocaleString(Qt.locale(validator.locale), text)
                             text = Qt.binding(() => tab.prefs.windowWidth)
                         }
                         Accessible.name: qsTr("Window width")
@@ -1100,7 +1100,7 @@ Item {
                         invalid: !acceptableInput
                         onEditingFinished: {
                             if (acceptableInput)
-                                tab.prefs.windowHeight = parseInt(text)
+                                tab.prefs.windowHeight = Number.fromLocaleString(Qt.locale(validator.locale), text)
                             text = Qt.binding(() => tab.prefs.windowHeight)
                         }
                         Accessible.name: qsTr("Window height")

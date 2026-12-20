@@ -181,15 +181,25 @@ Dialog {
     // A build belongs to one loader and one game version.
     onLoaderChanged: build = ""
     onMcVersionChanged: build = ""
-    // The instance picked as the source was deleted while the dialog was open.
+    // The instance picked as the source was deleted while the dialog was open, or made again
+    // under the same id by an update. The list is empty while Advanced is folded, so the
+    // library is asked rather than the list.
     onSourcesChanged: {
-        if (source !== null && sources.indexOf(source) < 0)
-            source = null
+        if (source === null)
+            return
+        const now = Library.byId(source.instanceId)
+        if (now !== source)
+            source = now
     }
 
     function submit() {
         if (!canCreate)
             return
+        // One made somewhere else (a retried import, say) would end the wait as if it were this one.
+        if (Library.creating) {
+            error = qsTr("Another instance is being created. Try again when it is done.")
+            return
+        }
         const groups = Library.groups.filter(g => g.name.length > 0)
         error = ""
         waiting = true

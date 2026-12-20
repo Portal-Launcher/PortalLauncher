@@ -68,7 +68,8 @@ Item {
     readonly property string primaryLabel: starts ? Format.count(chosen, qsTr("Import 1 instance"), qsTr("Import %1 instances")) : doneLabel
     readonly property string primaryIcon: starts ? "download" : ""
     // A host with its own buttons waits for a running import; setup lets you go on.
-    readonly property bool primaryEnabled: !(showActions && phase === "running") && !(found && phase === "idle" && chosen > 0 && !fits)
+    // An import also waits for a fresh look, which replaces the list when it lands.
+    readonly property bool primaryEnabled: !(showActions && phase === "running") && !(found && phase === "idle" && chosen > 0 && !fits) && !(starts && backend.scanning)
     readonly property string secondaryLabel: !found ? "" : phase === "idle" && chosen > 0 ? skipLabel : phase === "running" ? qsTr("Stop") : ""
 
     readonly property real noteHeight: 36
@@ -88,7 +89,8 @@ Item {
 
     function primary() {
         if (starts) {
-            backend.importSelected()
+            if (!backend.scanning)
+                backend.importSelected()
         } else if (primaryEnabled) {
             finished(phase === "done" && outcome ? outcome.imported : 0)
         }

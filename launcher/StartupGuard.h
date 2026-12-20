@@ -3,6 +3,8 @@
 
 // Portal never fails to open without saying so. Until its window is up, this keeps a note of how far the start got
 // (%LOCALAPPDATA%\PortalLauncher\startup.txt), and:
+//  (The note is read by Portal's installer, which cannot change once published: lines 1-4 are state
+//  (starting|open|stuck|crashed), what it was doing, process id, error code in hex. Anything new goes after them.)
 //  - a start that takes too long with nothing on the screen asks whether to keep waiting or open in safe mode,
 //  - a crash while starting is caught, and the next start offers safe mode,
 //  - a start that finds another Portal which does not answer says so, instead of quitting without a word.
