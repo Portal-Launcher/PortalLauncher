@@ -273,7 +273,7 @@ void Server::serve(uintptr_t socketValue)
             const char* data = body->data() + first;
             std::string damaged;
             const int64_t at = faults.corruptAt.load();
-            if (blob && at >= 0 && static_cast<uint64_t>(at) >= first && static_cast<uint64_t>(at) <= last &&
+            if (blob && path.ends_with(".zip") && at >= 0 && static_cast<uint64_t>(at) >= first && static_cast<uint64_t>(at) <= last &&
                 faults.corruptTimes.load() != 0) {
                 if (faults.corruptTimes.load() > 0)
                     --faults.corruptTimes;

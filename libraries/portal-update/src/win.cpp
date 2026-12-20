@@ -266,15 +266,41 @@ uint64_t freeBytes(const fs::path& anywhereOnTheDrive)
     return 0;
 }
 
+/// The folder's path as Windows resolves it, through junctions and substituted drives; empty when it cannot.
+static std::wstring finalPath(const fs::path& dir)
+{
+    Handle h(CreateFileW(longPath(dir).c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                         FILE_FLAG_BACKUP_SEMANTICS, nullptr));
+    if (!h)
+        return {};
+    std::wstring out(32768, L'\0');
+    const DWORD n = GetFinalPathNameByHandleW(h.get(), out.data(), static_cast<DWORD>(out.size()), FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+    if (n == 0 || n >= out.size())
+        return {};
+    out.resize(n);
+    if (out.starts_with(L"\\\\?\\UNC\\"))
+        out = L"\\\\" + out.substr(8);
+    else if (out.starts_with(L"\\\\?\\"))
+        out.erase(0, 4);
+    return out;
+}
+
 std::vector<DWORD> processesIn(const fs::path& dir)
 {
     std::vector<DWORD> found;
     std::error_code ec;
-    std::wstring prefix = fs::absolute(dir, ec).lexically_normal().native();
-    if (prefix.empty())
+    // the folder as it was named, and as Windows resolves it: Portal may have been started through either
+    std::vector<std::wstring> prefixes;
+    for (std::wstring prefix : { fs::absolute(dir, ec).lexically_normal().native(), finalPath(dir) }) {
+        if (prefix.empty())
+            continue;
+        if (!prefix.ends_with(L'\\'))
+            prefix += L'\\';
+        if (prefixes.empty() || CompareStringOrdinal(prefix.c_str(), -1, prefixes.front().c_str(), -1, TRUE) != CSTR_EQUAL)
+            prefixes.push_back(std::move(prefix));
+    }
+    if (prefixes.empty())
         return found;
-    if (!prefix.ends_with(L'\\'))
-        prefix += L'\\';
     Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
     if (!snapshot)
         return found;
@@ -294,9 +320,13 @@ std::vector<DWORD> processesIn(const fs::path& dir)
         DWORD length = static_cast<DWORD>(image.size());
         if (!QueryFullProcessImageNameW(process.get(), 0, image.data(), &length))
             continue;
-        if (length > prefix.size() && CompareStringOrdinal(image.c_str(), static_cast<int>(prefix.size()), prefix.c_str(),
-                                                           static_cast<int>(prefix.size()), TRUE) == CSTR_EQUAL)
-            found.push_back(entry.th32ProcessID);
+        for (const auto& prefix : prefixes) {
+            if (length > prefix.size() && CompareStringOrdinal(image.c_str(), static_cast<int>(prefix.size()), prefix.c_str(),
+                                                               static_cast<int>(prefix.size()), TRUE) == CSTR_EQUAL) {
+                found.push_back(entry.th32ProcessID);
+                break;
+            }
+        }
     }
     return found;
 }

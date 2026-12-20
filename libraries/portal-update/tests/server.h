@@ -36,7 +36,7 @@ class Server {
     struct Faults {
         std::atomic<bool> refuseRanges{ false };  ///< 200 and the whole file, to any range
         std::atomic<int64_t> expireSigned{ -1 };  ///< addresses signed up to this one get 403, as when they run out
-        std::atomic<int64_t> corruptAt{ -1 };     ///< flip this byte of anything served under /blob/ ...
+        std::atomic<int64_t> corruptAt{ -1 };     ///< flip this byte of a zip served under /blob/ ...
         std::atomic<int> corruptTimes{ 0 };       ///< ... this many times; -1 for always
         std::atomic<int64_t> dropAfter{ -1 };     ///< cut the next body after this many bytes, once
         std::atomic<double> bytesPerSecond{ 0 };  ///< the line, shared by every connection; 0 for no limit
