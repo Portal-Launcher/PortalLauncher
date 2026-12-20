@@ -111,12 +111,19 @@ std::string exeVersion(const fs::path& installDir)
 
 void unlinkFolder(const fs::path& dir)
 {
-    const std::wstring full = win::longPath(dir);
-    const DWORD attributes = GetFileAttributesW(full.c_str());
-    if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+    if (win::isLink(dir)) {
+        const std::wstring full = win::longPath(dir);
         if (!RemoveDirectoryW(full.c_str()))
             DeleteFileW(full.c_str());
     }
+}
+
+std::string stagingName(const fs::path& staging)
+{
+    std::error_code ec;
+    const fs::path normal = fs::absolute(staging, ec).lexically_normal();
+    const fs::path name = normal.filename().empty() ? normal.parent_path().filename() : normal.filename();
+    return win::narrow(name.native());
 }
 
 std::expected<void, Error> lockInstall(EngineState& s, win::LockFile& lock)
@@ -511,14 +518,21 @@ bool sameFolder(const fs::path& a, const fs::path& b)
     return CompareStringOrdinal(x.c_str(), static_cast<int>(x.size()), y.c_str(), static_cast<int>(y.size()), TRUE) == CSTR_EQUAL;
 }
 
+bool stagingNameOk(std::string_view name)
+{
+    // a version, and none of the names the engine keeps for itself beside the staging folders
+    std::string lower(name);
+    for (char& c : lower)
+        c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+    return validVersion(name) && lower != "backup" && lower != "lock" && !lower.starts_with("apply.json");
+}
+
 std::expected<void, Error> checkStaging(const EngineState& s, const fs::path& staging)
 {
     std::error_code ec;
     const fs::path normal = fs::absolute(staging, ec).lexically_normal();
-    fs::path name = normal.filename();
-    if (name.empty())
-        name = normal.parent_path().filename();
-    if (!sameFolder(normal.parent_path(), s.workDir()) || !validVersion(win::narrow(name.native())))
+    const fs::path parent = normal.filename().empty() ? normal.parent_path().parent_path() : normal.parent_path();
+    if (!sameFolder(parent, s.workDir()) || !stagingNameOk(stagingName(staging)))
         return failure(codes::stagingBad, "That is not a folder Portal downloads its updates into.", false, "not a staging folder");
     return {};
 }

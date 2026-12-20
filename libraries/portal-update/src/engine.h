@@ -70,8 +70,13 @@ std::string exeVersion(const fs::path& installDir);
 /// sets its journal aside (apply.json.failed) instead of failing: for a repair, which puts every file right anyway.
 std::expected<void, Error> recover(EngineState& s, bool force = false);
 
-/// A staging folder this engine may use: one of the install's own, <install>/.portal-update/<version>.
+/// A staging folder this engine may use: one of the install's own, <install>/.portal-update/<version>, and not
+/// one of the names the engine keeps for itself there (backup, lock, apply.json...).
 std::expected<void, Error> checkStaging(const EngineState& s, const fs::path& staging);
+
+/// The last part of a staging folder's path: its version.
+std::string stagingName(const fs::path& staging);
+bool stagingNameOk(std::string_view name);
 
 /// Whether two folders are the same name, as Windows compares names.
 bool sameFolder(const fs::path& a, const fs::path& b);
@@ -133,6 +138,7 @@ struct TestHooks {
     std::atomic<bool> crashAfterCommit{ false };  ///< apply stops dead once "committed" is written, before the clean-up
     std::atomic<bool> kill{ false };              ///< stopping dead ends the process, as a power cut would
     std::atomic<bool> anyFolder{ false };         ///< no elevation guard: the tests' folders are under %TEMP%
+    std::atomic<void (*)(const fs::path& install)> afterHold{ nullptr };  ///< called once apply holds Portal's programs
 };
 TestHooks& testHooks();
 

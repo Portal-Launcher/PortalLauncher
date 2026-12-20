@@ -2,7 +2,7 @@
 #include "win.h"
 
 #include <aclapi.h>
-#include <authz.h>
+#include <sddl.h>
 #include <tlhelp32.h>
 #include <winioctl.h>
 
@@ -138,6 +138,10 @@ void pruneEmptyDirs(fs::path dir, const fs::path& stop)
     }
 }
 
+namespace {
+bool linkEntry(const WIN32_FIND_DATAW& found);
+}
+
 static bool deleteTreeWide(const std::wstring& dir)
 {
     bool ok = true;
@@ -150,8 +154,9 @@ static bool deleteTreeWide(const std::wstring& dir)
             if (name == L"." || name == L"..")
                 continue;
             const std::wstring child = dir + L"\\" + found.cFileName;
-            // a junction or a link is removed itself, never followed
-            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !(found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+            // a junction or a link is removed itself, never followed; another kind of reparse point (a OneDrive
+            // placeholder) is an ordinary folder
+            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && !linkEntry(found)) {
                 ok = deleteTreeWide(child) && ok;
             } else if (found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
                 ok = RemoveDirectoryW(child.c_str()) && ok;
@@ -174,7 +179,7 @@ bool deleteTree(const fs::path& dir)
     const DWORD attributes = GetFileAttributesW(full.c_str());
     if (attributes == INVALID_FILE_ATTRIBUTES)
         return true;
-    if (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
+    if (isLink(dir))
         return (attributes & FILE_ATTRIBUTE_DIRECTORY) ? RemoveDirectoryW(full.c_str()) : DeleteFileW(full.c_str());
     return deleteTreeWide(full);
 }
@@ -192,7 +197,7 @@ fs::path linkOnWay(const fs::path& root, const fs::path& path)
         const DWORD attributes = GetFileAttributesW(longPath(at).c_str());
         if (attributes == INVALID_FILE_ATTRIBUTES)
             return {};  // nothing further down is there yet: what is made is made by this engine
-        if (attributes & FILE_ATTRIBUTE_REPARSE_POINT)
+        if ((attributes & FILE_ATTRIBUTE_REPARSE_POINT) && isLink(at))
             return at;
     }
     return {};
@@ -240,123 +245,180 @@ bool elevated()
 
 namespace {
 
-/// Access checks as a standard user gets them. When Windows split this user's rights (UAC), the programs it runs
-/// without elevation are such a user: this user without its administrators group. Otherwise (UAC off, a service
-/// account) every program of this user is as strong as this one, and a standard user is any other signed-in user.
-class StandardUser {
+/// The accounts that may change a folder an elevated engine works in, as whatever they can do an administrator
+/// could do anyway: SYSTEM, the administrators, TrustedInstaller, and the creator placeholders, which stand for
+/// whoever makes a file (and so only ever for one of these, as no one else can make one there). With UAC off, or
+/// in a service, every program of this user is as strong as this one, so this user too.
+class Trusted {
    public:
-    StandardUser()
+    Trusted()
     {
-        if (!AuthzInitializeResourceManager(AUTHZ_RM_FLAG_NO_AUDIT, nullptr, nullptr, nullptr, nullptr, &m_manager))
+        for (const auto kind :
+             { WinLocalSystemSid, WinBuiltinAdministratorsSid, WinCreatorOwnerSid, WinCreatorGroupSid, WinCreatorOwnerRightsSid }) {
+            BYTE sid[SECURITY_MAX_SID_SIZE];
+            DWORD size = sizeof sid;
+            if (!CreateWellKnownSid(kind, nullptr, sid, &size))
+                return;
+            add(sid);
+        }
+        PSID installer = nullptr;
+        if (!ConvertStringSidToSidW(L"S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464", &installer))
             return;
-        BYTE users[SECURITY_MAX_SID_SIZE];
-        DWORD size = sizeof users;
-        if (!CreateWellKnownSid(WinBuiltinUsersSid, nullptr, users, &size))
-            return;
-        PSID principal = users;
-        std::vector<BYTE> user;
+        add(installer);
+        LocalFree(installer);
         HANDLE raw = nullptr;
-        if (OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw)) {
-            const Handle token(raw);
-            TOKEN_ELEVATION_TYPE type = TokenElevationTypeDefault;
-            DWORD length = 0;
-            const bool split = GetTokenInformation(raw, TokenElevationType, &type, sizeof type, &length) && type == TokenElevationTypeFull;
-            length = 0;
-            if (split)
-                GetTokenInformation(raw, TokenUser, nullptr, 0, &length);
-            user.resize(length);
-            if (length && GetTokenInformation(raw, TokenUser, user.data(), length, &length)) {
-                principal = reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid;
-            }
-        }
-        AUTHZ_CLIENT_CONTEXT_HANDLE bare = nullptr;
-        if (!AuthzInitializeContextFromSid(AUTHZ_SKIP_TOKEN_GROUPS, principal, m_manager, nullptr, LUID{}, nullptr, &bare))
+        if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw))
             return;
-        // the groups every signed-in user is in, and nothing more
-        constexpr WELL_KNOWN_SID_TYPE kinds[] = { WinWorldSid, WinBuiltinUsersSid, WinAuthenticatedUserSid, WinInteractiveSid };
-        BYTE sids[std::size(kinds)][SECURITY_MAX_SID_SIZE];
-        SID_AND_ATTRIBUTES groups[std::size(kinds)];
-        DWORD count = 0;
-        for (const auto kind : kinds) {
-            DWORD length = SECURITY_MAX_SID_SIZE;
-            if (CreateWellKnownSid(kind, nullptr, sids[count], &length)) {
-                groups[count] = { sids[count], SE_GROUP_ENABLED };
-                ++count;
-            }
+        const Handle token(raw);
+        TOKEN_ELEVATION_TYPE type = TokenElevationTypeDefault;
+        DWORD length = 0;
+        if (!GetTokenInformation(raw, TokenElevationType, &type, sizeof type, &length))
+            return;
+        if (type != TokenElevationTypeFull) {
+            length = 0;
+            GetTokenInformation(raw, TokenUser, nullptr, 0, &length);
+            std::vector<BYTE> user(length);
+            if (!length || !GetTokenInformation(raw, TokenUser, user.data(), length, &length))
+                return;
+            add(reinterpret_cast<TOKEN_USER*>(user.data())->User.Sid);
         }
-        if (!AuthzAddSidsToContext(bare, groups, count, nullptr, 0, &m_context))
-            m_context = nullptr;
-        AuthzFreeContext(bare);
+        m_ready = true;
     }
-    ~StandardUser()
-    {
-        if (m_context)
-            AuthzFreeContext(m_context);
-        if (m_manager)
-            AuthzFreeResourceManager(m_manager);
-    }
-    StandardUser(const StandardUser&) = delete;
-    StandardUser& operator=(const StandardUser&) = delete;
 
-    bool ready() const noexcept { return m_context != nullptr; }
+    bool ready() const noexcept { return m_ready; }
 
-    /// The rights it has on a file or folder, the thing itself and not where a link at it points; every right
-    /// when they cannot be read, so that what cannot be checked counts as changeable.
-    ACCESS_MASK rights(const fs::path& path) const
+    bool has(PSID sid) const
     {
-        constexpr ACCESS_MASK all = 0x1F01FF;  // FILE_ALL_ACCESS
-        const Handle h(CreateFileW(longPath(path).c_str(), READ_CONTROL, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
-                                   OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
-        if (!h)
-            return all;
-        PSECURITY_DESCRIPTOR descriptor = nullptr;
-        if (GetSecurityInfo(h.get(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION,
-                            nullptr, nullptr, nullptr, nullptr, &descriptor) != ERROR_SUCCESS)
-            return all;
-        AUTHZ_ACCESS_REQUEST request{};
-        request.DesiredAccess = MAXIMUM_ALLOWED;
-        ACCESS_MASK granted = 0;
-        DWORD error = 0;
-        AUTHZ_ACCESS_REPLY reply{};
-        reply.ResultListLength = 1;
-        reply.GrantedAccessMask = &granted;
-        reply.Error = &error;
-        const BOOL checked = AuthzAccessCheck(0, m_context, &request, nullptr, descriptor, nullptr, 0, &reply, nullptr);
-        LocalFree(descriptor);
-        return checked ? granted : all;
+        return std::any_of(m_sids.begin(), m_sids.end(),
+                           [&](const std::vector<BYTE>& s) { return EqualSid(const_cast<BYTE*>(s.data()), sid); });
     }
 
    private:
-    AUTHZ_RESOURCE_MANAGER_HANDLE m_manager = nullptr;
-    AUTHZ_CLIENT_CONTEXT_HANDLE m_context = nullptr;
+    void add(PSID sid)
+    {
+        const auto* bytes = static_cast<const BYTE*>(sid);
+        m_sids.emplace_back(bytes, bytes + GetLengthSid(sid));
+    }
+
+    std::vector<std::vector<BYTE>> m_sids;
+    bool m_ready = false;
 };
 
+/// Adding, removing or renaming what is in a folder, or taking it over.
+constexpr ACCESS_MASK kChange =
+    FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY | FILE_DELETE_CHILD | DELETE | WRITE_DAC | WRITE_OWNER | GENERIC_WRITE | GENERIC_ALL;
+/// What lets a folder above be swapped for another: removing or renaming what is in it, or taking it over.
+constexpr ACCESS_MASK kSwap = FILE_DELETE_CHILD | DELETE | WRITE_DAC | WRITE_OWNER | GENERIC_ALL;
+
+/// Whether anyone but `trusted` owns this folder or file, or is granted any of `rights` on it. With `inherited`,
+/// what its access list will grant to what is made inside it counts too. Whatever cannot be read counts as open.
+bool othersMay(const fs::path& path, const Trusted& trusted, ACCESS_MASK rights, bool inherited)
+{
+    const Handle h(CreateFileW(longPath(path).c_str(), READ_CONTROL, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+                               OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, nullptr));
+    if (!h)
+        return true;
+    PSID owner = nullptr;
+    PACL list = nullptr;
+    PSECURITY_DESCRIPTOR descriptor = nullptr;
+    if (GetSecurityInfo(h.get(), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION | DACL_SECURITY_INFORMATION, &owner, nullptr, &list, nullptr,
+                        &descriptor) != ERROR_SUCCESS)
+        return true;
+    struct Free {
+        PSECURITY_DESCRIPTOR p;
+        ~Free() { LocalFree(p); }
+    } free{ descriptor };
+    if (!owner || !trusted.has(owner))
+        return true;  // an owner can always change who may do what
+    if (!list)
+        return true;  // no access list at all: everyone may do anything
+    for (DWORD i = 0; i < list->AceCount; ++i) {
+        void* ace = nullptr;
+        if (!GetAce(list, i, &ace))
+            return true;
+        const auto* header = static_cast<const ACE_HEADER*>(ace);
+        const bool here = !(header->AceFlags & INHERIT_ONLY_ACE);
+        const bool below = (header->AceFlags & (OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE)) != 0;
+        if (!here && !(inherited && below))
+            continue;
+        if (header->AceType == ACCESS_ALLOWED_ACE_TYPE || header->AceType == ACCESS_ALLOWED_CALLBACK_ACE_TYPE) {
+            // the two share their layout up to the account
+            const auto* allowed = static_cast<const ACCESS_ALLOWED_ACE*>(ace);
+            if ((allowed->Mask & rights) && !trusted.has(const_cast<DWORD*>(&allowed->SidStart)))
+                return true;
+        } else if (header->AceType == ACCESS_ALLOWED_OBJECT_ACE_TYPE || header->AceType == ACCESS_ALLOWED_CALLBACK_OBJECT_ACE_TYPE) {
+            return true;  // never on a file system: not worth reading, so not trusted
+        }
+        // a deny entry or an audit entry takes nothing away from this check
+    }
+    return false;
+}
+
+bool linkEntry(const WIN32_FIND_DATAW& found)
+{
+    return (found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) && IsReparseTagNameSurrogate(found.dwReserved0);
+}
+
 }  // namespace
+
+bool isLink(const fs::path& path)
+{
+    const std::wstring full = longPath(path);
+    const DWORD attributes = GetFileAttributesW(full.c_str());
+    if (attributes == INVALID_FILE_ATTRIBUTES || !(attributes & FILE_ATTRIBUTE_REPARSE_POINT))
+        return false;
+    WIN32_FIND_DATAW found;
+    const HANDLE find = FindFirstFileExW(full.c_str(), FindExInfoBasic, &found, FindExSearchNameMatch, nullptr, 0);
+    if (find == INVALID_HANDLE_VALUE)
+        return true;  // a reparse point of a kind that cannot be read counts as a link
+    FindClose(find);
+    return linkEntry(found);
+}
 
 fs::path othersCanChange(const fs::path& dir)
 {
     if (!elevated())
         return {};
-    const StandardUser user;
-    if (!user.ready())
+    const Trusted trusted;
+    if (!trusted.ready())
         return dir;
-    constexpr ACCESS_MASK takeOver = DELETE | WRITE_DAC | WRITE_OWNER;
-    constexpr ACCESS_MASK fill = FILE_ADD_FILE | FILE_ADD_SUBDIRECTORY | FILE_DELETE_CHILD | takeOver;
-    // the folder itself, or where it will be made
+    // the folder, or the nearest above it that is there (where it will be made)
     fs::path at = dir.lexically_normal();
     while (GetFileAttributesW(longPath(at).c_str()) == INVALID_FILE_ATTRIBUTES && at.has_relative_path())
         at = at.parent_path();
-    if (user.rights(at) & fill)
-        return at;
-    if (const fs::path work = dir / L".portal-update"; GetFileAttributesW(longPath(work).c_str()) != INVALID_FILE_ATTRIBUTES) {
-        if (user.rights(work) & fill)
-            return work;
+    // it and, when it is there, every folder in it, the engine's own included: no one else may add, remove or take
+    // over anything, there or in what the engine makes there. A link inside is not followed: nothing is written
+    // through one.
+    const bool there = at == dir.lexically_normal();
+    std::vector<fs::path> todo{ at };
+    size_t seen = 0;
+    while (!todo.empty()) {
+        const fs::path folder = std::move(todo.back());
+        todo.pop_back();
+        if (++seen > 20000 || othersMay(folder, trusted, kChange, true))
+            return folder;
+        if (!there || isLink(folder))
+            continue;
+        WIN32_FIND_DATAW found;
+        const HANDLE find = FindFirstFileExW((longPath(folder) + L"\\*").c_str(), FindExInfoBasic, &found, FindExSearchNameMatch, nullptr,
+                                             FIND_FIRST_EX_LARGE_FETCH);
+        if (find == INVALID_HANDLE_VALUE)
+            continue;
+        do {
+            const std::wstring_view name = found.cFileName;
+            if ((found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && name != L"." && name != L"..")
+                todo.push_back(folder / found.cFileName);
+        } while (FindNextFileW(find, &found));
+        FindClose(find);
     }
-    // and no folder above it can be renamed away, deleted or taken over and put back as something else
+    // and no folder above can be renamed away, deleted, taken over, or is a link: each would let a folder on the
+    // way be put back as something else
+    if (isLink(at))
+        return at;
     for (fs::path child = at; child.has_relative_path(); child = child.parent_path()) {
         const fs::path parent = child.parent_path();
-        if ((user.rights(child) & takeOver) || (user.rights(parent) & FILE_DELETE_CHILD))
-            return child;
+        if (isLink(parent) || othersMay(parent, trusted, kSwap, false))
+            return parent;
     }
     return {};
 }
@@ -394,7 +456,12 @@ DWORD writeFileAtomic(const fs::path& path, std::string_view contents)
             }
             at += wrote;
         }
-        FlushFileBuffers(file.get());
+        if (!FlushFileBuffers(file.get())) {
+            const DWORD error = GetLastError();
+            file.reset();
+            DeleteFileW(tmp.c_str());
+            return error;
+        }
     }
     if (!MoveFileExW(tmp.c_str(), longPath(path).c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
         const DWORD error = GetLastError();

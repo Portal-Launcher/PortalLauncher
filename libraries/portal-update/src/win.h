@@ -87,10 +87,15 @@ fs::path linkOnWay(const fs::path& root, const fs::path& path);
 /// Whether this process runs as administrator (elevated).
 bool elevated();
 
-/// When this process is elevated: the first folder, of `dir` (or the nearest of its parents that is there) and the
-/// folders above it, that a standard user could change: add to or delete from `dir`, or swap a folder on the way
-/// for another or for a link. Empty when there is none, and always when this process is not elevated, as then the
-/// engine can do nothing its user could not.
+/// Whether `path` is a link: a junction, a symbolic link or a mounted folder. Another kind of reparse point (a
+/// OneDrive placeholder, a deduplicated file) is the file or folder it looks like.
+bool isLink(const fs::path& path);
+
+/// When this process is elevated: the first folder that someone other than SYSTEM, the administrators or
+/// TrustedInstaller (and this user, when UAC is off) owns or may change: `dir` and every folder in it, or the
+/// nearest folder above it when it is not there yet, and every folder above that, which must not be renamed,
+/// deleted, taken over or be a link. Read from each folder's owner and access list. Empty when there is none, and
+/// always when this process is not elevated, as then the engine can do nothing its user could not.
 fs::path othersCanChange(const fs::path& dir);
 
 /// The suffix of the engine's temporary files: "~0" can never be in a manifest's path (it reads as a short name).

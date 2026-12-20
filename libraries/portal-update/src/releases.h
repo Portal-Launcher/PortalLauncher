@@ -18,6 +18,9 @@ namespace portal::update::detail {
 /// name, and the addresses the list gives are not used: a list can only say which releases there are.
 std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool prereleases, std::string_view downloads);
 
+/// -1, 0 or 1 as version `a` is older than, the same as or newer than `b`.
+int compareVersions(std::string_view a, std::string_view b);
+
 /// <downloads><version>/<name>.
 std::string releaseFileUrl(std::string_view downloads, std::string_view version, std::string_view name);
 

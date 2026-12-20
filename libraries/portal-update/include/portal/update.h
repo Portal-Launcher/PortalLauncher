@@ -187,11 +187,12 @@ struct Options {
 /// processes, can work on the same folder, and they take turns through lock files. A moved-from engine can only be
 /// destroyed or assigned to.
 ///
-/// Run as administrator, an engine changes only a folder that standard users cannot change, for example one under
-/// Program Files; for any other, plan(), stage(), apply(), discard() and uninstall() fail with codes::unsafeFolder.
-/// A program a standard user runs could otherwise swap a folder for a link between the engine's check and its
-/// write, and have an administrator write wherever the link points. Without elevation the engine can do nothing
-/// its user could not do anyway.
+/// Run as administrator, an engine changes only a folder that no one but SYSTEM, the administrators and
+/// TrustedInstaller (and its own user, when UAC is off) owns or may change, read from the access lists of the
+/// folder, every folder in it and every folder above it: one under Program Files, say. For any other, plan(),
+/// stage(), apply(), discard() and uninstall() fail with codes::unsafeFolder. Anyone else who may change one could
+/// swap a folder for a link between the engine's check and its write, and have an administrator write wherever
+/// the link points. Without elevation the engine can do nothing its user could not do anyway.
 class Engine {
    public:
     explicit Engine(std::filesystem::path installDir, Options options = {});
@@ -242,7 +243,8 @@ class Engine {
     /// it to the disk; one that fails is dropped from staging, so the next stage() fetches it again. Files in
     /// neither version's manifest are never touched. Nothing is written or moved through a link or junction that
     /// is inside the install when apply looks. The stop token is honoured until the first file moves; after that
-    /// apply always finishes or rolls back. Applying a staging folder whose apply already finished succeeds.
+    /// apply always finishes or rolls back. Applying again a staging folder whose apply finished, and so is gone,
+    /// succeeds while that version is installed.
     std::expected<void, Error> apply(const std::filesystem::path& staging, ProgressFn progress, std::stop_token stop = {});
 
     /// Deletes a staging folder, for an update that is no longer wanted. An apply that was cut off is finished or

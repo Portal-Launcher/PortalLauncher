@@ -812,8 +812,8 @@ std::expected<void, Error> Stager::download()
         std::lock_guard guard(m_mutex);
         m_closing = true;
     }
-    // A failure or the caller stops everything. So does success while a piece that only bridges a gap is still
-    // coming; but not for a release without a manifest, whose files are unpacked next under this same token.
+    // A failure or the caller stops everything, and so does success; but not for a release without a manifest,
+    // whose files are unpacked next under this same token.
     if (m_error || m_callerStop.stop_requested() || !legacy)
         m_stop.request_stop();
     m_wake.notify_all();

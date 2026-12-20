@@ -30,7 +30,7 @@ struct Op {
 };
 
 struct Journal {
-    std::string staging;
+    std::string staging;  ///< the staging folder's name in .portal-update: the same whatever the install's path is spelt as
     bool committed = false;
     std::vector<Op> ops;
     std::vector<std::string> dirs;  ///< folders the apply made, outermost first
@@ -93,19 +93,6 @@ std::unexpected<Error> stoppedDead()
     return failure(codes::internal, "test: stopped dead", false, "crash hook");
 }
 
-/// Whether `path` is `dir` or inside it, as Windows compares names.
-bool inside(const fs::path& path, const fs::path& dir)
-{
-    std::wstring p = path.lexically_normal().native(), d = dir.lexically_normal().native();
-    if (p.empty() || d.empty())
-        return false;
-    CharLowerBuffW(p.data(), static_cast<DWORD>(p.size()));
-    CharLowerBuffW(d.data(), static_cast<DWORD>(d.size()));
-    if (d.back() != L'\\')
-        d += L'\\';
-    return p.starts_with(d);
-}
-
 std::string journalText(const Journal& j)
 {
     using json::Value;
@@ -143,7 +130,7 @@ std::optional<Journal> parseJournal(std::string_view text)
     j.staging = std::string(doc->str("staging").value_or(""));
     const json::Value* ops = doc->find("ops");
     const json::Value* dirs = doc->find("dirs");
-    if (j.staging.empty() || !ops || !ops->isArray() || !dirs || !dirs->isArray())
+    if (!stagingNameOk(j.staging) || !ops || !ops->isArray() || !dirs || !dirs->isArray())
         return std::nullopt;
     for (const auto& o : ops->array) {
         Op op;
@@ -180,10 +167,11 @@ fs::path freshPath(const fs::path& staging, const Op& op)
     return op.kind == Kind::State ? staging / std::string(kStateFile) : stagedFile(staging, op.path);
 }
 
-/// Puts every old file back, from wherever each one is now. Safe to run any number of times.
-std::expected<void, Error> undo(EngineState& s, const Journal& j)
+/// Puts every old file back, from wherever each one is now. Safe to run any number of times. `stagingHeld`: the
+/// caller holds the staging folder's lock, else undo takes it to move files back in.
+std::expected<void, Error> undo(EngineState& s, const Journal& j, bool stagingHeld = false)
 {
-    const fs::path staging(win::widen(j.staging));
+    const fs::path staging = s.workDir() / win::widen(j.staging);
     const fs::path backup = s.backupDir();
     int failed = 0;
     std::string firstFailed;
@@ -197,7 +185,10 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
     const auto asidePath = [&](const Op& op) { return op.kind == Kind::State ? backup / std::string(kStateFile) : under(backup, op.path); };
     // 1. every new file that went in back out. A new file is told by its size and sha256 from the journal, never by
     //    what the staging folder holds: that may have been discarded, or downloaded into again, since.
-    const bool keepStaged = present(staging / "stage.json");
+    // into a staging folder no other engine is downloading into: one that is gets nothing moved under it
+    win::LockFile hold;
+    const bool keepStaged = present(staging / "stage.json") &&
+                            (stagingHeld || (isDirectory(staging) && hold.acquire(staging / "lock") != ERROR_SHARING_VIOLATION));
     for (auto it = j.ops.rbegin(); it != j.ops.rend(); ++it) {
         if (it->kind == Kind::Remove)
             continue;
@@ -207,7 +198,11 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
         if (!isNew(live, *it))
             continue;
         // back into the staging folder, ready for the next try; or gone, when that staging was discarded
-        const DWORD e = keepStaged ? safeMove(s, live, freshPath(staging, *it), kUndoPatience, true) : win::deleteFile(live);
+        DWORD e = ERROR_STOPPED_ON_SYMLINK;
+        if (keepStaged)
+            e = safeMove(s, live, freshPath(staging, *it), kUndoPatience, true);
+        else if (win::linkOnWay(s.installDir, live).empty())
+            e = win::deleteFile(live);
         if (e)
             note(it->path);
     }
@@ -235,17 +230,22 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
     return {};
 }
 
-/// After "committed": the old files and the staging folder go.
-void cleanUp(EngineState& s, const Journal& j)
+/// After "committed": the old files and the staging folder go; the staging folder only while no other engine is
+/// downloading into it again. `stagingHeld`: the caller holds its lock.
+void cleanUp(EngineState& s, const Journal& j, bool stagingHeld = false)
 {
     win::deleteTree(s.backupDir());
     for (const auto& op : j.ops) {
         if (op.kind == Kind::Remove)
             win::pruneEmptyDirs(under(s.installDir, op.path).parent_path(), s.installDir);
     }
-    const fs::path staging(win::widen(j.staging));
-    if (win::linkOnWay(s.installDir, staging / "stage.json").empty())
-        clearStaging(staging);
+    const fs::path staging = s.workDir() / win::widen(j.staging);
+    {
+        win::LockFile hold;
+        if (win::linkOnWay(s.installDir, staging / "stage.json").empty() &&
+            (stagingHeld || (isDirectory(staging) && hold.acquire(staging / "lock") != ERROR_SHARING_VIOLATION)))
+            clearStaging(staging);
+    }
     RemoveDirectoryW(win::longPath(staging).c_str());  // a link there goes as a link
     fs::path failed = s.journalPath();
     failed += L".failed";
@@ -260,12 +260,13 @@ std::expected<void, Error> recover(EngineState& s, bool force)
     std::string text;
     if (!win::readFile(s.journalPath(), text, uint64_t(64) << 20))
         return {};
-    auto journal = parseJournal(text);
-    // the staging folder it names must be one of this install's own: recovering deletes in it
-    if (journal && !inside(fs::path(win::widen(journal->staging)), s.workDir()))
-        journal.reset();
+    const auto journal = parseJournal(text);
     if (!journal) {
-        // not one this engine wrote whole: keep it for a person to look at, out of the way
+        // Not one this engine wrote whole (the disk let it down): nothing says what to put back. A repair, which
+        // puts every file right, keeps it aside for a person to look at; anything else stops here.
+        if (!force)
+            return failure(codes::rollbackFailed, "An update of Portal was cut off and cannot be undone. Repair Portal to fix it.", true,
+                           "journal unreadable");
         fs::path aside = s.journalPath();
         aside += L".unreadable";
         win::moveFile(s.journalPath(), aside, true, kPatience);
@@ -326,6 +327,14 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
         return guarded;
     if (auto checked = checkStaging(s, staging); !checked)
         return checked;
+    if (!present(staging) && !present(s.journalPath())) {
+        // a staging folder goes once its apply is done: applying it again finds its version in
+        const auto state = readInstallState(s.installDir);
+        if (state && state->manifest.version == stagingName(staging)) {
+            report(Phase::Done, 1, 1, 0, {}, true);
+            return {};
+        }
+    }
     if (!isDirectory(staging) || !win::linkOnWay(s.installDir, staging / "stage.json").empty())
         return failure(codes::stagingBad, "The update has not finished downloading.", true, "no staging folder");
     // a stage() into the same folder must not change it under the apply
@@ -394,20 +403,26 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     uint64_t totalBytes = 0;
     for (const uint32_t i : plan.fetch)
         totalBytes += target.files[i].size;
-    // and flushed: on the disk before "committed" says they are in, so a power cut after it finds these bytes.
-    // All at once, many in flight, so a fresh install's 1,500 files cost one wait rather than 1,500.
     std::vector<FileHash> hashes(plan.fetch.size());
-    std::vector<DWORD> flushed(plan.fetch.size(), 0);
     std::atomic<uint64_t> hashed{ 0 };
     parallel(
-        plan.fetch.size(), hashThreads(staging) == 1 ? 1u : 16u, false,
+        plan.fetch.size(), hashThreads(staging), false,
         [&](size_t k) {
-            if (stop.stop_requested())
-                return;
-            const fs::path path = stagedFile(staging, target.files[plan.fetch[k]].path);
-            hashes[k] = hashFile(path, false, &hashed);
-            if (hashes[k].ok)
-                flushed[k] = win::flushFile(path);
+            if (!stop.stop_requested())
+                hashes[k] = hashFile(stagedFile(staging, target.files[plan.fetch[k]].path), false, &hashed);
+        },
+        [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
+    if (stop.stop_requested())
+        return failure(codes::cancelled, "Stopped. Nothing was changed.");
+    // And flushed: on the disk before "committed" says they are in, so a power cut after it finds these bytes.
+    // Sixteen at a time whatever the drive, so it can write them in the order that suits it, rather than one
+    // file and one wait after another.
+    std::vector<DWORD> flushed(plan.fetch.size(), 0);
+    parallel(
+        plan.fetch.size(), 16u, false,
+        [&](size_t k) {
+            if (!stop.stop_requested() && hashes[k].ok)
+                flushed[k] = win::flushFile(stagedFile(staging, target.files[plan.fetch[k]].path));
         },
         [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
     if (stop.stop_requested())
@@ -466,6 +481,8 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
         if (attempt == 2)
             return failure(codes::running, "Portal is still open. Close it, then try again.", true, "started again");
     }
+    if (const auto hook = testHooks().afterHold.load())
+        hook(s.installDir);
     if (stop.stop_requested())
         return failure(codes::cancelled, "Stopped. Nothing was changed.");
 
@@ -485,8 +502,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
 
     // the moves, written down before the first one
     Journal journal;
-    std::error_code ec;
-    journal.staging = win::narrow(fs::absolute(staging, ec).lexically_normal().native());
+    journal.staging = stagingName(staging);
     std::set<std::string> dirs;
     for (const uint32_t i : plan.fetch) {
         const auto& path = target.files[i].path;
@@ -566,7 +582,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     }
     if (broke) {
         held.clear();  // undo reads the new programs to know them
-        const auto undone = undo(s, journal);
+        const auto undone = undo(s, journal, true);
         if (!undone)
             return undone;
         const DWORD e = broke->first;
@@ -593,15 +609,16 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     if (const DWORD e = win::writeFileAtomic(s.journalPath(), journalText(journal))) {
         journal.committed = false;
         held.clear();
-        if (auto undone = undo(s, journal); !undone)
+        if (auto undone = undo(s, journal, true); !undone)
             return undone;
         return diskFailure(e, "apply.json", "write");
     }
     if (testHooks().crashAfterCommit.load())
         return stoppedDead();
     held.clear();
+    cleanUp(s, journal, true);
     stagingLock.release();
-    cleanUp(s, journal);
+    RemoveDirectoryW(win::longPath(staging).c_str());
     report(Phase::Done, moves, moves, 0, {}, true);
     return {};
 }
@@ -695,7 +712,7 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
         if (it->path().filename() == L"lock")
             continue;
         const DWORD attributes = GetFileAttributesW(win::longPath(it->path()).c_str());
-        if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_REPARSE_POINT)) {
+        if (attributes != INVALID_FILE_ATTRIBUTES && win::isLink(it->path())) {
             // a link goes as a link
             if (!RemoveDirectoryW(win::longPath(it->path()).c_str()))
                 DeleteFileW(win::longPath(it->path()).c_str());

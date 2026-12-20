@@ -97,6 +97,17 @@ bool readU64(const json::Value& o, std::string_view key, uint64_t& out)
     return true;
 }
 
+/// A path as it may go into an error's detail: cut short, and nothing a log could take for a control character.
+std::string printable(std::string_view path)
+{
+    std::string out(path.substr(0, 200));
+    for (char& c : out) {
+        if (static_cast<unsigned char>(c) < 0x20 || c == 0x7F)
+            c = '?';
+    }
+    return out;
+}
+
 uint16_t le16(const uint8_t* p)
 {
     return static_cast<uint16_t>(p[0] | (p[1] << 8));
@@ -122,10 +133,10 @@ std::expected<void, Error> checkFiles(std::vector<FileEntry>& files, uint64_t ar
     for (auto& f : files) {
         if (const auto why = unsafeReason(f.path); !why.empty())
             return failure(codes::manifestUnsafe, "This version's file list names a file Portal will not write.", false,
-                           std::string(why) + ": " + f.path.substr(0, 200));
+                           std::string(why) + ": " + printable(f.path));
         f.key = pathKey(f.path);
         if (!keys.insert(f.key).second)
-            return failure(codes::manifestUnsafe, "This version's file list names a file twice.", false, f.path);
+            return failure(codes::manifestUnsafe, "This version's file list names a file twice.", false, printable(f.path));
         if (f.method != 0 && f.method != 8)
             return failure(codes::manifestBad, "This version is packed in a way Portal cannot unpack.", false,
                            "method " + std::to_string(f.method));
@@ -398,6 +409,8 @@ std::expected<Manifest, Error> manifestFromDirectory(std::span<const uint8_t> di
     const auto bad = [](std::string detail) {
         return failure(codes::manifestBad, "This version's zip could not be read.", false, std::move(detail));
     };
+    if (end.entries > kMaxFiles)
+        return bad("too many entries");
     Manifest m;
     m.legacy = true;
     m.archiveSize = archiveSize;

@@ -82,6 +82,8 @@ void okOr(std::expected<void, Error>&& r, const char* what, int line)
 
 #define OK(expr) okOr((expr), #expr, __LINE__)
 
+std::wstring env(const wchar_t* name);
+
 template <class T>
 void failsWith(std::expected<T, Error>&& r, std::string_view code, const char* what, int line)
 {
@@ -91,6 +93,12 @@ void failsWith(std::expected<T, Error>&& r, std::string_view code, const char* w
         fail(std::string(what) + " failed with " + describe(r.error()) + ", not " + std::string(code), line);
     if (r.error().message.empty())
         fail(std::string(what) + " failed with no words for people", line);
+    // what goes to a log never holds a full path, an address (a signed one carries a token) or the user's name
+    const std::string& detail = r.error().detail;
+    const std::string user = portal::update::win::narrow(env(L"USERNAME"));
+    if (detail.find(":\\") != std::string::npos || detail.find("://") != std::string::npos ||
+        (user.size() >= 3 && detail.find(user) != std::string::npos))
+        fail(std::string(what) + " has a path, an address or a user name in its detail: " + detail, line);
 }
 
 #define FAILS(expr, code) failsWith((expr), (code), #expr, __LINE__)
@@ -1371,10 +1379,27 @@ void elevatedGuard()
         CHECK(made);
         return dir;
     };
-    // one standard users can write to: refused
-    const fs::path open = folder("open", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;BU)");
-    const Gone openGone{ open };
-    FAILS(Engine(open / "Portal Launcher", w.options()).plan(w.release("2.2.0")), codes::unsafeFolder);
+    // one anyone but the administrators may change: refused, whoever that is
+    for (const auto& [name, sddl] : { std::pair{ "users", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;FA;;;BU)" },
+                                      std::pair{ "guest", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x2;;;LG)" },
+                                      std::pair{ "group", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;CIIO;FA;;;RD)" } }) {
+        const fs::path open = folder(name, sddl);
+        const Gone openGone{ open };
+        CHECK_MSG(!win::othersCanChange(open / "Portal Launcher").empty(), name);
+        FAILS(Engine(open / "Portal Launcher", w.options()).plan(w.release("2.2.0")), codes::unsafeFolder);
+    }
+    {
+        // one that is locked down, in one whose contents others may rename
+        const fs::path parent = folder("parent", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1200e9;;;BU)");
+        const Gone parentGone{ parent };
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)", SDDL_REVISION_1, &descriptor,
+                                                                   nullptr));
+        SECURITY_ATTRIBUTES attributes{ sizeof attributes, descriptor, FALSE };
+        CHECK(CreateDirectoryW((parent / "inner").c_str(), &attributes));
+        LocalFree(descriptor);
+        CHECK(win::othersCanChange(parent / "inner" / "Portal Launcher") == parent);
+    }
     // one only administrators can change, under one standard users cannot rename: allowed
     const fs::path safe = folder("safe", L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200a9;;;BU)");
     const Gone gone{ safe };
@@ -1384,6 +1409,16 @@ void elevatedGuard()
     OK(engine.stage(plan, engine.stagingFor(plan), {}));
     OK(engine.apply(engine.stagingFor(plan), {}));
     CHECK(OK(engine.installed())->version == "2.2.0");
+    {
+        // a folder inside that someone else may change: refused from then on
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(L"O:BAD:(A;OICI;FA;;;BU)", SDDL_REVISION_1, &descriptor, nullptr));
+        SECURITY_ATTRIBUTES attributes{ sizeof attributes, descriptor, FALSE };
+        CHECK(CreateDirectoryW((safe / "Portal Launcher" / "open").c_str(), &attributes));
+        LocalFree(descriptor);
+        FAILS(engine.plan(w.release("2.2.0"), true), codes::unsafeFolder);
+        CHECK(RemoveDirectoryW((safe / "Portal Launcher" / "open").c_str()));
+    }
     OK(engine.uninstall({}));
     detail::testHooks().anyFolder = true;
     std::printf("elevated: checked both sides of the guard\n");
@@ -1470,6 +1505,193 @@ int applyAndDieChild()
     LocalFree(argv);
     std::printf("the apply returned instead of dying: %s\n", applied ? "done" : applied.error().code.c_str());
     return 1;
+}
+
+/// Starts this test program again with these arguments; the caller waits for it and closes the handle.
+HANDLE startSelf(const std::wstring& arguments)
+{
+    std::wstring self(32768, L'\0');
+    self.resize(GetModuleFileNameW(nullptr, self.data(), static_cast<DWORD>(self.size())));
+    std::wstring command = L"\"" + self + L"\" " + arguments;
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi))
+        return nullptr;
+    CloseHandle(pi.hThread);
+    return pi.hProcess;
+}
+
+/// The other side of contended: an engine in a process of its own, changing the install back and forth.
+int churnChild()
+{
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv || argc != 5)
+        return 2;
+    const std::string base = win::narrow(argv[3]);
+    const int rounds = std::atoi(win::narrow(argv[4]).c_str());
+    Options o;
+    o.releasesUrl = base + "/api/releases";
+    o.mirrorUrl = base + "/mirror/releases.json";
+    o.latestUrl = base + "/latest/download/portal-latest.txt";
+    o.downloadsUrl = base + "/download/";
+    o.allowLoopbackHttp = true;
+    o.waitForExit = std::chrono::milliseconds(1000);
+    Engine engine(fs::path(argv[2]), o);
+    LocalFree(argv);
+    int done = 0, turnedAway = 0;
+    for (int i = 0; i < rounds; ++i) {
+        const auto list = engine.releases(true);
+        if (!list) {
+            std::printf("releases: %s\n", list.error().code.c_str());
+            return 1;
+        }
+        const std::string want = i % 2 ? "2.2.0" : "2.2.1";
+        const auto to = std::find_if(list->begin(), list->end(), [&](const Release& r) { return r.version == want; });
+        if (to == list->end())
+            return 1;
+        // another engine at work is fine, and so is an install that changed under a plan; nothing else is
+        const auto settled = [&](const Error& e) {
+            if (e.code == codes::busy || e.code == codes::stagingBad) {
+                ++turnedAway;
+                return true;
+            }
+            std::printf("round %d: %s: %s [%s]\n", i, e.code.c_str(), e.message.c_str(), e.detail.c_str());
+            return false;
+        };
+        const auto plan = engine.plan(*to);
+        if (!plan) {
+            if (!settled(plan.error()))
+                return 1;
+            continue;
+        }
+        if (plan->nothingToDo())
+            continue;
+        if (auto staged = engine.stage(*plan, engine.stagingFor(*plan), {}); !staged) {
+            if (!settled(staged.error()))
+                return 1;
+            continue;
+        }
+        if (auto applied = engine.apply(engine.stagingFor(*plan), {}); !applied) {
+            if (!settled(applied.error()))
+                return 1;
+            continue;
+        }
+        ++done;
+    }
+    std::printf("%d applied, %d turned away\n", done, turnedAway);
+    return 0;
+}
+
+void contended()
+{
+    // two engines in two processes, and this one, all changing the same install at once: they take turns
+    World w("contended");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    w.addOwnFiles();
+    const std::string url = w.options().downloadsUrl;
+    const std::wstring base = win::widen(url.substr(0, url.size() - std::string("/download/").size()));
+    HANDLE one = startSelf(L"--churn \"" + w.install.native() + L"\" " + base + L" 6");
+    HANDLE two = startSelf(L"--churn \"" + w.install.native() + L"\" " + base + L" 6");
+    CHECK(one && two);
+    for (int i = 0; i < 4; ++i) {
+        // this process only reads, and plans when it can
+        (void)w.engine().installed();
+        (void)w.engine().plan(w.release(i % 2 ? "2.2.0" : "2.2.1"));
+    }
+    HANDLE both[] = { one, two };
+    CHECK(WaitForMultipleObjects(2, both, TRUE, 170000) == WAIT_OBJECT_0);
+    DWORD codeOne = 1, codeTwo = 1;
+    GetExitCodeProcess(one, &codeOne);
+    GetExitCodeProcess(two, &codeTwo);
+    CloseHandle(one);
+    CloseHandle(two);
+    CHECK_MSG(codeOne == 0 && codeTwo == 0, std::to_string(codeOne) + ", " + std::to_string(codeTwo));
+    // whatever order they went in, the install is one version, whole
+    const auto installed = OK(w.engine().installed());
+    CHECK(installed.has_value());
+    w.expectInstalled(installed->version == "2.2.0" ? a : b);
+    w.expectOwnFiles();
+    CHECK(OK(w.engine().plan(w.release(installed->version), true)).nothingToDo());
+}
+
+std::atomic<DWORD> g_heldOpen{ 0 };
+
+void tryToStart(const fs::path& install)
+{
+    // what Windows does to run a program: open it to read and run, sharing read and delete
+    const HANDLE h = CreateFileW(win::longPath(install / "portallauncher.exe").c_str(), GENERIC_READ | FILE_EXECUTE,
+                                 FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
+    g_heldOpen = h == INVALID_HANDLE_VALUE ? GetLastError() : 0;
+    if (h != INVALID_HANDLE_VALUE)
+        CloseHandle(h);
+}
+
+void heldPrograms()
+{
+    // while an apply swaps the files, Portal's programs cannot be started
+    World w("held_programs");
+    w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    detail::testHooks().afterHold = &tryToStart;
+    g_heldOpen = 1;
+    w.update("2.2.1");
+    detail::testHooks().afterHold = nullptr;
+    CHECK_MSG(g_heldOpen.load() == ERROR_SHARING_VIOLATION, std::to_string(g_heldOpen.load()));
+    w.expectInstalled(b);
+    tryToStart(w.install);
+    CHECK(g_heldOpen.load() == 0);  // and let go after
+}
+
+void journals()
+{
+    World w("journals");
+    const auto& a = w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    const fs::path journal = w.install / ".portal-update" / "apply.json";
+    {
+        // an apply cut off in a folder this engine cannot lock (here: a folder where its lock file goes) is not
+        // planned over, nor staged beside
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        const fs::path staging = engine.stagingFor(plan);
+        OK(engine.stage(plan, staging, {}));
+        CHECK(applyAndDie(w.install, staging, L"4") == 77);
+        fs::create_directories(w.install / ".portal-update" / "lock");
+        FAILS(w.engine().plan(w.release("2.2.0")), codes::interrupted);
+        FAILS(w.engine().stage(plan, staging, {}), codes::interrupted);
+        fs::remove(w.install / ".portal-update" / "lock");
+        OK(w.engine().discard(staging));
+        w.expectInstalled(a);
+    }
+    {
+        // a journal the disk damaged says nothing about what to put back: everything but a repair stops
+        spit(journal, "{\"schema\":1,\"state\":\"appl");
+        FAILS(w.engine().plan(w.release("2.2.1")), codes::rollbackFailed);
+        CHECK(fs::exists(journal));
+        const Plan fix = OK(w.engine().plan(w.release("2.2.0"), true));
+        CHECK(fs::exists(w.install / ".portal-update" / "apply.json.unreadable"));
+        CHECK(!fs::exists(journal));
+        CHECK(fix.nothingToDo());
+    }
+    {
+        // applying again a staging folder whose apply finished: done, not "not finished downloading"
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        OK(engine.stage(plan, engine.stagingFor(plan), {}));
+        OK(engine.apply(engine.stagingFor(plan), {}));
+        CHECK(!fs::exists(engine.stagingFor(plan)));
+        OK(engine.apply(engine.stagingFor(plan), {}));
+        w.expectInstalled(b);
+        // and the names the engine keeps for itself are no staging folders
+        for (const char* name : { "backup", "lock", "apply.json", "APPLY.JSON.failed" })
+            FAILS(engine.apply(w.install / ".portal-update" / name, {}), codes::stagingBad);
+    }
 }
 
 void killed()
@@ -1662,6 +1884,9 @@ void fuzz()
         seed ^= seed << 5;
         return seed;
     };
+    Server server;
+    const std::string list = releaseList(server, { &r });
+    const std::string latest = latestFile(r);
     static constexpr char kJsonish[] = "{}[]\":,-.0123456789eE\\u \"";
     int accepted = 0, directories = 0;
     for (int round = 0; round < 20000; ++round) {
@@ -1685,6 +1910,14 @@ void fuzz()
         }
         if (detail::parseManifest(std::string_view(m)))
             ++accepted;
+        // the release list and portal-latest.txt, damaged the same way
+        std::string l = list, t = latest;
+        for (uint32_t edits = 1 + next() % 4; edits > 0; --edits) {
+            l[next() % l.size()] = kJsonish[next() % (sizeof kJsonish - 1)];
+            t[next() % t.size()] = static_cast<char>(next());
+        }
+        (void)detail::parseReleaseList(l, true, "https://github.com/Portal-Launcher/PortalLauncher/releases/download/");
+        (void)detail::parseLatestFile(t, "https://github.com/Portal-Launcher/PortalLauncher/releases/latest/download/portal-latest.txt");
         // and the zip's own directory, read as a release from before portal-files.json is
         std::string z = zip;
         for (uint32_t edits = 1 + next() % 3; edits > 0; --edits)
@@ -1769,6 +2002,9 @@ constexpr Case kCases[] = {
     { "interrupted", interrupted },
     { "odd_paths", oddPaths },
     { "elevated", elevatedGuard },
+    { "contended", contended },
+    { "held_programs", heldPrograms },
+    { "journals", journals },
     { "path_rules", pathRules },
 };
 
@@ -1781,6 +2017,8 @@ int main(int argc, char** argv)
     detail::testHooks().anyFolder = true;
     if (first == "--apply-and-die")
         return applyAndDieChild();
+    if (first == "--churn")
+        return churnChild();
     if (first.empty() || first == "--list") {
         for (const auto& c : kCases)
             std::printf("%s\n", c.name);

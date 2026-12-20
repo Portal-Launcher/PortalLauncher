@@ -64,17 +64,27 @@ file's address is still made by the engine, `Options::downloadsUrl` + the tag + 
 (`portal-files.json`, `PortalLauncher-Windows-MSVC-<tag>.zip`); the addresses a list gives are never used. So the
 website can say which releases there are, but cannot send a file that is not one of Portal's releases, nor one
 release's files under another's version: the manifest names its own version and must agree, and a release from
-before the manifest is found only under its own tag. Every file is checked against its sum before it goes in. What
-the website can still do is call an old release the newest, or leave a release out. A signed manifest, which would
-stop that too, is not in this version.
+before the manifest is found only under its own tag. Every file is checked against its sum before it goes in, and
+the list is put in order by version, not by the dates it gives.
+
+What a website that has been broken into can still do with that list:
+
+- leave a release out, so that people stay on an older one;
+- mark a pre-release as a release, so that the stable channel is offered it;
+- give its own release notes and release page link, which the launcher shows.
+
+It cannot get a single byte installed that is not in Portal's own GitHub release of that tag. The two published
+sums (the release body and GitHub's `digest`) guard against a damaged download, not against someone who can edit
+Portal's GitHub releases; only a signed manifest, not in this version, would.
 
 ## Running as administrator
 
-An elevated engine works only on a folder that standard users cannot change: neither the folder nor any folder
-above it can be renamed, deleted or taken over by them, and they can add nothing to it or to `.portal-update`
-(`win::othersCanChange`). A standard user is this user without its administrators group when UAC split its rights,
-as then the programs it runs without elevation are just that; with UAC off, or for a service account, every
-program of this user is as strong as the engine, and a standard user is any other signed-in user. Elsewhere it fails with `install.unsafe`, because a program a standard user runs could swap a folder for a
+An elevated engine works only on a folder that no one but SYSTEM, the administrators and TrustedInstaller owns or
+may change (`win::othersCanChange`). It reads the owner and access list of the folder and every folder in it
+(grants that what the engine makes there would inherit included), and of every folder above it, none of which may
+be renamed, deleted, taken over or be a link. With UAC off, or in a service, every program of the engine's own user
+is as strong as the engine, so that user counts too; with UAC on, the programs it runs without elevation are not,
+so it does not. A grant to any other account, a named user or a group of the domain alike, counts against. Elsewhere it fails with `install.unsafe`, because a program a standard user runs could swap a folder for a
 link between a check and a write. Without elevation the engine can do nothing its user could not, and links it
 finds inside the install are still never written, moved or deleted through.
 

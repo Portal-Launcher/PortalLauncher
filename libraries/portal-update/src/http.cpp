@@ -132,20 +132,35 @@ class Call {
             WinHttpSetOption(h, WINHTTP_OPTION_DECOMPRESSION, &flags, sizeof flags);
     }
 
-    /// Sends the request and reads the status line and headers.
+    /// Sends the request and reads the status line and headers. A proxy that asks who is there (407) is answered
+    /// once with the signed-in user's own Windows sign-in (Negotiate or NTLM), as a browser does; one that wants a
+    /// name and password typed in is left as the 407 it is.
     std::expected<int, Error> send()
     {
         HINTERNET h = handle();
         if (!h)
             return lineFailure(GetLastError(), stopped());
-        if (!WinHttpSendRequest(h, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
-            !WinHttpReceiveResponse(h, nullptr))
-            return lineFailure(GetLastError(), stopped());
-        DWORD status = 0, size = sizeof status;
-        if (!WinHttpQueryHeaders(h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size,
-                                 WINHTTP_NO_HEADER_INDEX))
-            return lineFailure(GetLastError(), stopped());
-        return static_cast<int>(status);
+        for (int attempt = 0;; ++attempt) {
+            if (!WinHttpSendRequest(h, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
+                !WinHttpReceiveResponse(h, nullptr))
+                return lineFailure(GetLastError(), stopped());
+            DWORD status = 0, size = sizeof status;
+            if (!WinHttpQueryHeaders(h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &size,
+                                     WINHTTP_NO_HEADER_INDEX))
+                return lineFailure(GetLastError(), stopped());
+            if (status != 407 || attempt > 0)
+                return static_cast<int>(status);
+            DWORD schemes = 0, first = 0, target = 0;
+            if (!WinHttpQueryAuthSchemes(h, &schemes, &first, &target) || target != WINHTTP_AUTH_TARGET_PROXY)
+                return static_cast<int>(status);
+            const DWORD scheme = (schemes & WINHTTP_AUTH_SCHEME_NEGOTIATE) ? WINHTTP_AUTH_SCHEME_NEGOTIATE
+                                 : (schemes & WINHTTP_AUTH_SCHEME_NTLM)    ? WINHTTP_AUTH_SCHEME_NTLM
+                                                                           : 0;
+            DWORD policy = WINHTTP_AUTOLOGON_SECURITY_LEVEL_LOW;  // the proxy is not the internet: it may know who this is
+            if (!scheme || !WinHttpSetOption(h, WINHTTP_OPTION_AUTOLOGON_POLICY, &policy, sizeof policy) ||
+                !WinHttpSetCredentials(h, WINHTTP_AUTH_TARGET_PROXY, scheme, nullptr, nullptr, nullptr))
+                return static_cast<int>(status);
+        }
     }
 
     std::string headerValue(const wchar_t* name)
