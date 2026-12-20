@@ -199,7 +199,7 @@ function New-Source([string]$root, [hashtable[]]$releases) {
     if (Test-Path $root) { Remove-Item -Recurse -Force $root }
     New-Item -ItemType Directory -Force $root | Out-Null
     $lines = @()
-    $day = $releases.Count
+    $day = 1
     foreach ($rel in $releases) {
         $v = $rel.version
         # Every Windows build ships a manifest.txt that lists its files and itself (tools/write-manifest.ps1).
@@ -207,7 +207,7 @@ function New-Source([string]$root, [hashtable[]]$releases) {
         $rel.files['manifest.txt'] = $utf8.GetBytes((($paths -join "`n") + "`n"))
         $manifest = if ($rel.ContainsKey('manifest') -and -not $rel.manifest) { 0 } else { 1 }
         $lines = @(('{0}|2026-12-{1:D2}T12:00:00Z|{2}|{3}|Notes for {0}' -f $v, (10 + $day), $(if ($rel.prerelease) { 1 } else { 0 }), $manifest)) + $lines
-        $day--
+        $day++
         foreach ($path in $rel.files.Keys) {
             $file = Join-Path $root "$v\$($path -replace '/', '\')"
             New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
@@ -244,8 +244,7 @@ function Launcher([int]$tag) { return , ([byte[]]($launcher + [byte[]](1..$tag))
 
 $qmldir = $utf8.GetBytes("module QtQuick.Window`n")
 $big = Random-Bytes (3MB) 7
-# 2.0.0 is from before portal-files.json: the engine installs it from the whole zip.
-$v1 = @{ version = '2.0.0'; manifest = $false; files = @{
+$v1 = @{ version = '2.0.0'; files = @{
         'portallauncher.exe' = (Launcher 1); 'Qt6Core.dll' = (Random-Bytes 300000 1); 'qml/QtQuick/Window/qmldir' = $qmldir
         'données/thé.txt' = $utf8.GetBytes('v1'); 'old.txt' = $utf8.GetBytes('only in 2.0.0'); 'big.bin' = $big
     } }
@@ -283,7 +282,8 @@ function Test-Files([string]$dir, [hashtable]$release) {
     $extra = Get-ChildItem -LiteralPath $dir -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($dir.Length + 1).Replace('\', '/') } |
         Where-Object { -not $want.ContainsKey($_) -and $_ -notin @('PortalLauncherInstaller.exe', 'portal-install.json') }
     Check (@($extra).Count -eq 0) "nothing else is left in the folder$(if ($extra) { ': ' + ($extra -join ', ') })"
-    $record = Get-Content -LiteralPath (Join-Path $dir 'portal-install.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $json = Join-Path $dir 'portal-install.json'
+    $record = if (Test-Path -LiteralPath $json) { Get-Content -LiteralPath $json -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
     Same $record.version $release.version 'portal-install.json names the version'
     Check (Test-Path -LiteralPath (Join-Path $dir 'PortalLauncherInstaller.exe')) 'the installer keeps a copy of itself in the folder'
     Check (-not (Test-Path -LiteralPath (Join-Path $dir '.portal-update'))) 'the engine''s folder is gone'
@@ -455,6 +455,27 @@ Test-Files $dir $v2
 Test-Registration $box $dir '2.1.0' $true $false ''
 Same (Run $box '--uninstall', '--quiet' -program (Join-Path $dir 'PortalLauncherInstaller.exe')) 0 'uninstall exits 0'
 Test-Removed $box $dir
+
+Section 'a release from before portal-files.json'
+# Every release up to 2.1.1: no manifest, so the engine fetches the whole zip, checks it against the sha256 in
+# the release's notes, and writes the manifest itself from what it unpacked.
+$box = New-Box 'legacy'
+$old = @{ version = '2.1.1'; manifest = $false; files = @{
+        'portallauncher.exe' = (Launcher 5); 'Qt6Core.dll' = (Random-Bytes 300000 5); 'qml/QtQuick/Window/qmldir' = $qmldir
+        'données/thé.txt' = $utf8.GetBytes('legacy'); 'big.bin' = $big
+    } }
+$legacySource = Join-Path $Out 'source-legacy'
+New-Source $legacySource @($old)
+$dir = Join-Path $box 'LocalAppData\Programs\PortalLauncher'
+$code = Run $box '--quiet' -environment @{ PORTAL_INSTALLER_RELEASES = (Start-Releases $legacySource) }
+Same $code 0 'exit 0'
+if ($code -eq 0) {
+    $saved = $source; $source = $legacySource
+    Test-Files $dir $old
+    $source = $saved
+    Same (Run $box '--uninstall', '--quiet' -program (Join-Path $dir 'PortalLauncherInstaller.exe')) 0 'uninstall exits 0'
+    Test-Removed $box $dir
+} else { Show-Log $box }
 
 Section 'stale uninstall entries (2.1.1)'
 $box = New-Box 'stale'

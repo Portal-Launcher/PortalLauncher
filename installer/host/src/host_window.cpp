@@ -11,8 +11,9 @@ namespace installer {
 
 namespace {
 
-// The page is laid out for this size, in device-independent pixels.
-constexpr int kWidth = 880, kHeight = 560;
+// The page is laid out for this size, in device-independent pixels, and down to the smaller one on a small
+// screen (installer/ui/README.md).
+constexpr int kWidth = 800, kHeight = 520, kMinWidth = 640, kMinHeight = 440;
 constexpr UINT_PTR kRunningTimer = 1, kProgressTimer = 2;
 
 ULONGLONG processStartTick()
@@ -33,6 +34,14 @@ Host::Host(const Args& args, Mode mode, std::optional<Installed> installed) : m_
     m_startedAt = processStartTick();
     // The page unpacks while the window and WebView2 start.
     m_packReady = std::async(std::launch::async, [this] { return m_pack.load(); }).share();
+    // The audio service can take a moment to answer, so it is asked now, well before the page says hello.
+    m_sounds = std::async(std::launch::async, [] {
+                   HRESULT com = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+                   bool on = soundsOn();
+                   if (SUCCEEDED(com))
+                       CoUninitialize();
+                   return on;
+               }).share();
 
     UpdateSettings settings = readUpdateSettings();
     m_choices.autoUpdate = settings.autoUpdate;
@@ -75,7 +84,7 @@ bool Host::create()
     // WebView2's browser process takes the longest to start, and needs no window: it starts first, and the
     // window is made and painted while it comes up.
     startWebView();
-    RECT r = placeCentered(kWidth, kHeight);
+    RECT r = placeCentered(kWidth, kHeight, kMinWidth, kMinHeight);
     m_hwnd = CreateWindowExW(0, kHostWindowClass, L"Portal Launcher Installer", kFrameStyle, r.left, r.top, r.right - r.left,
                              r.bottom - r.top, nullptr, nullptr, wc.hInstance, this);
     if (!m_hwnd)
@@ -120,7 +129,7 @@ void Host::lookChanged()
         applyFrame(m_hwnd, m_look.dark);
     InvalidateRect(m_hwnd, nullptr, FALSE);
     if (m_pageReady) {
-        json::Value msg = toJson(m_look);
+        json::Value msg = systemJson();
         msg.set("type", "system");
         send(msg);
     }
@@ -150,8 +159,24 @@ void Host::beginDrag()
     SendMessageW(m_hwnd, WM_NCLBUTTONDOWN, HTCAPTION, MAKELPARAM(pt.x, pt.y));
 }
 
-void Host::requestClose()
+json::Value Host::systemJson() const
 {
+    json::Value v = toJson(m_look);
+    v.set("sounds", m_sounds.valid() ? m_sounds.get() : true);
+    return v;
+}
+
+void Host::requestClose(bool fromPage)
+{
+    if (m_busy && !fromPage && m_pageReady && !m_applying) {
+        // The page asks "Stop now?"; a stop within the next half minute closes the window too.
+        m_closeAskedAt = GetTickCount64();
+        json::Value v = json::Value::object();
+        v.set("type", "closing");
+        send(v);
+        bringForward();
+        return;
+    }
     if (m_busy) {
         // A download stops and is picked up next time; files going in are never stopped half way.
         m_closing = true;
@@ -230,7 +255,7 @@ LRESULT Host::handle(UINT msg, WPARAM wp, LPARAM lp)
                 flushProgress();
             return 0;
         case WM_CLOSE:
-            requestClose();
+            requestClose(false);
             return 0;
         case WM_DESTROY:
             KillTimer(m_hwnd, kRunningTimer);

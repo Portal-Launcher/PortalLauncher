@@ -45,7 +45,11 @@ class Host {
     LRESULT handle(UINT, WPARAM, LPARAM);
     void layout();
     void lookChanged();
-    void requestClose();
+    // Closes the window, or when work is running: from the page, once it is done (a download stops); from
+    // outside (Alt+F4, the taskbar), the page is asked first.
+    void requestClose(bool fromPage = true);
+    json::Value systemJson() const;
+    void sendFolder();
     void beginDrag();
     void bringForward();
 
@@ -88,6 +92,7 @@ class Host {
     HWND m_hwnd = nullptr;
     SystemLook m_look;
     bool m_closing = false;
+    ULONGLONG m_closeAskedAt = 0;  // the page was asked whether to stop, for a close from outside
     bool m_servedFirst = false;
     bool m_controllerAsked = false;
     bool m_revealed = false;
@@ -96,6 +101,7 @@ class Host {
     // the page
     UiPack m_pack;
     std::shared_future<bool> m_packReady;
+    std::shared_future<bool> m_sounds;
     fs::path m_dataFolder;
     Microsoft::WRL::ComPtr<ICoreWebView2Environment> m_env;
     Microsoft::WRL::ComPtr<ICoreWebView2Controller> m_controller;

@@ -130,6 +130,9 @@ void Host::onMessage(const std::string& text)
         m_pageReady = true;
         reveal();
         sendHello();
+        // The default folder and its free space, so the page can show them before anything is pressed.
+        if (!m_installed && m_mode != Mode::Uninstall)
+            sendFolder();
         if (m_releasesLoaded) {
             json::Value list = json::Value::array();
             for (const up::Release& r : m_releases)
@@ -190,7 +193,7 @@ void Host::sendHello()
     defaults.set("startMenu", m_choices.startMenu);
     defaults.set("launchAfter", m_choices.launchAfter);
     v.set("defaults", defaults);
-    v.set("system", toJson(m_look));
+    v.set("system", systemJson());
     m_running = portalRunning(targetDir());
     v.set("running", m_running);
     send(v);
@@ -539,8 +542,22 @@ void Host::start()
     });
 }
 
+void Host::sendFolder()
+{
+    fs::path dir = targetDir();
+    uint64_t need = m_plan ? m_plan->needBytes : 0;
+    HWND h = m_hwnd;
+    m_worker.post([this, h, dir, need] {
+        FolderCheck f = checkFolder(dir, need);
+        runOnWindow(h, [this, f] { send(folderJson(f)); });
+    });
+}
+
 void Host::cancel()
 {
+    if (m_closeAskedAt && GetTickCount64() - m_closeAskedAt < 30000)
+        m_closing = true;
+    m_closeAskedAt = 0;
     if (m_startPending) {
         // Nothing had started: the plan goes on, and the page hears that nothing changed.
         finishJob();

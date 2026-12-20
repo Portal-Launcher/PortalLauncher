@@ -126,7 +126,7 @@ int runQuiet(const Args& a)
     // With --dir somewhere else than the install, the install moves there.
     std::optional<Installed> installed = findInstalled(a.dir);
     auto fail = [](const up::Error& e) {
-        logLine("quiet: " + e.code + ": " + e.message);
+        logLine("quiet: " + e.code + ": " + e.message + (e.detail.empty() ? "" : " (" + e.detail + ")"));
         tellConsole(widen(e.message));
         return exitCodeFor(e);
     };
@@ -224,7 +224,7 @@ int runApply(const Args& a)
                 });
             });
             if (!r)
-                logLine("apply: " + r.error().code + ": " + r.error().message);
+                logLine("apply: " + r.error().code + ": " + r.error().message + " (" + r.error().detail + ")");
             code = r ? exitcode::ok : exitCodeFor(r.error());
             CoUninitialize();
             if (h)

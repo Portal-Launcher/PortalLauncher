@@ -174,14 +174,15 @@ void ProgressWindow::paint()
         return;
     D2D1_SIZE_F size = m_target->GetSize();
     m_target->BeginDraw();
-    m_target->Clear(hasMica() ? D2D1::ColorF(0, 0, 0, 0) : color(backdropColor(m_look.dark)));
+    m_target->Clear(color(backdropColor(m_look.dark)));
 
-    COLORREF ink = m_look.dark ? RGB(255, 255, 255) : RGB(0, 0, 0);
+    // The page's colours (installer/ui/style.css): --text on --window, and Portal's accent.
+    COLORREF ink = m_look.highContrast ? GetSysColor(COLOR_WINDOWTEXT) : m_look.dark ? RGB(0xF4, 0xF0, 0xFB) : RGB(0x17, 0x11, 0x1F);
     ComPtr<ID2D1SolidColorBrush> primary, secondary, track, fill;
     m_target->CreateSolidColorBrush(color(ink, m_look.dark ? 0.95f : 0.9f), primary.GetAddressOf());
     m_target->CreateSolidColorBrush(color(ink, m_look.dark ? 0.66f : 0.6f), secondary.GetAddressOf());
     m_target->CreateSolidColorBrush(color(ink, m_look.dark ? 0.14f : 0.1f), track.GetAddressOf());
-    m_target->CreateSolidColorBrush(color(m_look.accent), fill.GetAddressOf());
+    m_target->CreateSolidColorBrush(color(m_look.highContrast ? GetSysColor(COLOR_HIGHLIGHT) : portalAccent(m_look)), fill.GetAddressOf());
 
     const float pad = 20.0f;
     if (m_icon)
