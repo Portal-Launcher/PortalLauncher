@@ -434,7 +434,9 @@ void main() {
       this.ash = Math.abs(da) < 0.01 || snap ? ashTo : this.ash + da * (1 - Math.exp(-dt / 0.18));
       if (this.ash !== ashTo) moving = true;
       // the working edge comes and goes over a quarter second
-      const rimTo = this.mode === "work" || this.mode === "remove" ? 1 : 0;
+      // (light, removed: it stays on, so the drained stone stays the pale track while the ash comes in; no block
+      // is lit there, so no edge shows)
+      const rimTo = this.mode === "work" || this.mode === "remove" || (this.mode === "out" && this.light) ? 1 : 0;
       this.rim = this.rim ?? 0;
       const dr = rimTo - this.rim;
       this.rim = Math.abs(dr) < 0.01 || snap ? rimTo : this.rim + dr * (1 - Math.exp(-dt / 0.12));
