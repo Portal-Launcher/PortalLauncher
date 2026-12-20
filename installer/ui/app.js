@@ -88,7 +88,81 @@
     const v = S.target || S.chosen || S.latest || S.installed?.version || "";
     return a && W.doing[a] ? W.doing[a](v) : !S.releases ? W.lookingUp : S.installed ? `Portal ${S.installed.version}` : "Portal";
   }
-  function summary(md) { return points(md).slice(0, 3).map((t) => t.replace(/[.,;:\s]+$/, "")).join("\u00a0· "); }
+  // A version row speaks in whole sentences: the notes' opening sentences, then each point's bold title
+  // (or its first sentence). fitNotes then shows as many whole ones as its lines hold, never part of one.
+  function sentences(md) {
+    const out = [];
+    let code = false;
+    for (let raw of String(md || "").split(/\r?\n/)) {
+      let l = raw.trim().replace(/^>\s*/, "");
+      if (/^(```|~~~)/.test(l)) { code = !code; continue; }
+      // headings, rules, tables, pictures, and lines in bold alone, which act as headings
+      if (code || !l || /^#{1,6}\s/.test(l) || /^<!--/.test(l) || /^[-*_]{3,}$/.test(l) || /:$/.test(l) || /^[|!]/.test(l) || /^(\*\*|__)[^*_]+(\*\*|__)[:.]?$/.test(l)) continue;
+      const bullet = /^[-*+]\s+/.test(l);
+      l = l.replace(/^[-*+]\s+/, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+      const bold = bullet && l.match(/^\*\*([^*]+)\*\*/);
+      l = (bold ? bold[1] : l).replace(/[*_`]{1,2}([^*_`]+)[*_`]{1,2}/g, "$1").replace(/(\w)'(\w)/g, "$1\u2019$2").trim();
+      const parts = bullet || bold ? [l.split(/(?<=[.!?])\s+(?=[A-Z0-9“"‘(])/)[0]] : l.split(/(?<=[.!?])\s+(?=[A-Z0-9“"‘(])/);
+      for (let t of parts) {
+        t = t.trim().replace(/[,;:\s]+$/, "");
+        // too short to say anything on its own, or an aside to the reader ("New here?")
+        if (t.length < 3 || (t.length < 16 && /\?$/.test(t))) continue;
+        if (!/[.!?…)”"]$/.test(t)) t += ".";
+        out.push(t);
+        if (out.length >= 8) return out;
+      }
+    }
+    return out;
+  }
+  // Names stay whole on a line, and a lead never ends on one short word alone. Only text nodes are
+  // touched, never a value that goes back to the program.
+  const NAMES = /\b(Minecraft: Java Edition|Java Edition|Portal Launcher|Prism Launcher|Microsoft Store|Start menu|Portal (?=\d)|drive (?=[A-Z]\b))/g;
+  function typeset(el) {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("[data-path], input, .path, .fig, script") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const t = n.nodeValue.replace(NAMES, (m) => m.replace(/ /g, "\u00a0"));
+      if (t !== n.nodeValue) n.nodeValue = t;
+    }
+    el.querySelectorAll(".lead, .note p, .news li, .vers__one, .row__sub.is-bad, .meta").forEach((p) => {
+      if (p.dataset.ts) return;
+      p.dataset.ts = 1;
+      const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      let last = null;
+      for (let n = w.nextNode(); n; n = w.nextNode()) if (n.nodeValue.trim()) last = n;
+      if (!last) return;
+      const v = last.nodeValue, i = v.trimEnd().lastIndexOf(" ");
+      if (i > 0 && v.trimEnd().length - i <= 14 && p.textContent.split(/\s+/).length > 4) last.nodeValue = v.slice(0, i) + "\u00a0" + v.slice(i + 1);
+    });
+  }
+  // the chosen version's notes: as many whole sentences as its lines hold
+  function fitNotes(el) {
+    el.querySelectorAll('.ver[aria-checked="true"] .ver__notes[data-s]').forEach((n) => {
+      const units = JSON.parse(n.dataset.s);
+      if (!units.length) { n.textContent = ""; return; }
+      const lh = parseFloat(getComputedStyle(n).lineHeight) || 19;
+      const base = parseInt(getComputedStyle(n).getPropertyValue("--lines")) || 2;
+      const fits = (t, lines) => { n.textContent = t; return n.scrollHeight <= lines * lh + 2; };
+      const fill = (lines) => {
+        let text = "";
+        for (const u of units) {
+          const c = text ? `${text} ${u}` : u;
+          if (fits(c, lines)) text = c;
+          else if (text) break;
+        }
+        return text;
+      };
+      let text = fill(base) || fill(base + 1);
+      if (!text) {
+        // one sentence longer than three lines: end it at a word, never after a stop
+        const words = units[0].split(" ");
+        let k = words.length;
+        while (k > 1 && !fits(words.slice(0, k).join(" ").replace(/[.,;:!?·\s]+$/, "") + "…", base + 1)) k--;
+        text = words.slice(0, k).join(" ").replace(/[.,;:!?·\s]+$/, "") + "…";
+      }
+      n.textContent = text;
+    });
+    el.querySelectorAll('.ver:not([aria-checked="true"]) .ver__notes[data-s]').forEach((n) => (n.textContent = ""));
+  }
 
   const ICON = {
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -227,7 +301,9 @@
     const r = W.retrying(3, 3);
     const probe = document.createElement("div");
     probe.style.cssText = "position:absolute;visibility:hidden;left:0;right:0;top:0";
-    probe.innerHTML = [note("warn", "alert", W.stopAsk, stopSafe()), note("warn", "skip", r.head, r.body), note("info", "info", W.slow.head, W.slow.body)].join("");
+    // the same room on every kind of work, so the figure sits at one height whatever is being done
+    const asks = Object.values(W.stopSafe).map((f) => (typeof f === "function" ? f(S.target || S.installed?.version || "") : f));
+    probe.innerHTML = [...asks.map((t) => note("warn", "alert", W.stopAsk, t)), note("warn", "skip", r.head, r.body), note("info", "info", W.slow.head, W.slow.body)].join("");
     slot.style.position = "relative";
     slot.appendChild(probe);
     let tall = 0;
@@ -237,9 +313,12 @@
   }
   function fit(el) {
     reserveSlot(el);
+    fitNotes(el);
+    typeset(el);
     fitNews(el);
     fitList(el);
     fitPaths(el);
+    fitActs(el);
     el.querySelectorAll(".display, .hero").forEach((h) => {
       h.style.fontSize = "";
       let size = parseFloat(getComputedStyle(h).fontSize);
@@ -253,12 +332,12 @@
   function showPicked(box) {
     const el = box && box.querySelector('[aria-checked="true"]');
     if (!el) return;
-    // the chosen row in sight, with the row above it too when it fits, else the edge of it under the fade
+    // the chosen row in sight, with the whole row above it when both fit; never a part of a row
     const prev = el.previousElementSibling;
-    const top = !prev ? 0 : el.offsetTop + el.offsetHeight - prev.offsetTop <= box.clientHeight ? prev.offsetTop : el.offsetTop - 20;
-    const bottom = el.offsetTop + el.offsetHeight + 4;
-    if (top < box.scrollTop) box.scrollTop = Math.max(0, top);
-    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, Math.min(top, bottom - box.clientHeight));
+    const top = !prev ? 0 : el.offsetTop + el.offsetHeight - prev.offsetTop <= box.clientHeight ? prev.offsetTop : el.offsetTop;
+    const seen = el.offsetTop >= box.scrollTop - 1 && el.offsetTop + el.offsetHeight <= box.scrollTop + box.clientHeight + 1;
+    const cut = prev && prev.offsetTop < box.scrollTop - 1 && prev.offsetTop + prev.offsetHeight > box.scrollTop + 1;
+    if (!seen || cut) box.scrollTop = Math.max(0, top);
   }
   // What's new shows whole points only; the rest is behind All notes
   function fitNews(el) {
@@ -285,6 +364,13 @@
   }
   // A list rests on whole rows, and where it is cut, the cut falls through the next row's name, under
   // the fade: a long list never looks like a short one, and no row is ever sliced through its notes.
+  // A row of actions too long for the column (a longer language) stacks, each still where text starts.
+  function fitActs(el) {
+    const acts = el.querySelector(".acts");
+    if (!acts) return;
+    acts.classList.remove("is-stacked");
+    if (acts.scrollWidth > acts.clientWidth + 1) acts.classList.add("is-stacked");
+  }
   function fitList(el) {
     const box = el && el.querySelector(".vers");
     if (!box) return;
@@ -295,6 +381,17 @@
     box.classList.remove("is-tight");
     if (box.clientHeight < 200) box.classList.add("is-tight");
     showPicked(box);
+    // the list ends on a whole row; the count under it says what's further down
+    if (box.scrollHeight > box.clientHeight + 1) {
+      const top = box.scrollTop, h = box.clientHeight;
+      let end = 0;
+      for (const r of box.querySelectorAll(".ver")) {
+        const a = r.offsetTop - top, b = a + r.offsetHeight;
+        if (a >= -1 && b <= h + 1) end = b;
+        else if (a > h) break;
+      }
+      if (end > 0 && end < h - 3) { box.style.flex = "none"; box.style.height = Math.ceil(end + 2) + "px"; }
+    }
     fade(box);
   }
   // A folder shows its end, the part that names it, with a leading … in place of what doesn't fit.
@@ -303,10 +400,19 @@
     measure.font = font;
     if (!text || measure.measureText(text).width <= width) return text || "";
     const parts = text.split(/(?=[\\/])/);
-    const root = /^[a-z]:$/i.test(parts[0]) ? parts[0] + "\\" : "";
-    for (let i = 2; root && i < parts.length; i++) {
-      const t = root + "…" + parts.slice(i).join("");
-      if (measure.measureText(t).width <= width) return t;
+    const w = (t) => measure.measureText(t).width;
+    // keep the end, which names the folder, and as much of the start as fits: C:\Users\…\Programs\PortalLauncher
+    if (parts.length > 2) {
+      let head = 1, tail = 1;
+      const make = (h, t) => parts.slice(0, h).join("") + "\\…" + parts.slice(parts.length - t).join("");
+      if (w(make(head, tail)) <= width) {
+        for (let grew = true; grew; ) {
+          grew = false;
+          if (head + tail < parts.length - 1 && w(make(head, tail + 1)) <= width) { tail++; grew = true; }
+          if (head + tail < parts.length - 1 && w(make(head + 1, tail)) <= width) { head++; grew = true; }
+        }
+        return make(head, tail);
+      }
     }
     for (let i = 1; i < parts.length; i++) {
       const t = "…" + parts.slice(i).join("");
@@ -354,7 +460,7 @@
       else if (f.ok === false) sub = `<span class="row__sub is-bad">${esc(f.why || W.space.lead(bytes(need), dir.slice(0, 2), bytes(f.freeBytes)))}</span>`;
       else sub = `<span class="row__sub num">${esc(W.folderFree(bytes(f.freeBytes), need ? bytes(need) : ""))}</span>`;
       const sw = (key, label, labelId) => `<button type="button" class="switch" role="switch" aria-checked="${!!S.opts[key]}" data-opt="${key}" aria-labelledby="${labelId}"></button>`;
-      const chk = (key, label) => `<button type="button" class="chk" role="checkbox" aria-checked="${!!S.opts[key]}" data-opt="${key}"><span class="chk__box">${icon("check")}</span>${esc(label)}</button>`;
+      const chk = (key, label) => `<button type="button" class="toggle" role="switch" aria-checked="${!!S.opts[key]}" data-opt="${key}"><span class="switch" aria-hidden="true"></span>${esc(label)}</button>`;
       return {
         kind: "form",
         html: `<div class="head">
@@ -363,9 +469,9 @@
           </div>
           <div class="body"><div class="rows">
             <div class="row"><div class="row__main"><span class="row__name" id="l-ver">${esc(W.version)}</span><span class="row__sub">${v ? esc(pinned ? W.versionPinned(v) : W.versionNewest(v)) : '<span class="skel"></span>'}</span></div>
-              <div class="row__tools"><button type="button" class="btn btn--sm" data-act="versions" id="b-ver" aria-labelledby="b-ver l-ver">${esc(W.change)}</button></div></div>
+              <div class="row__tools"><button type="button" class="link row__act" data-act="versions" id="b-ver" aria-labelledby="b-ver l-ver">${esc(W.change)}</button></div></div>
             <div class="row"><div class="row__main"><span class="row__name" id="l-dir">${esc(W.folder)}</span><span class="pathbox"><input class="path" id="i-dir" value="${esc(dir)}" spellcheck="false" autocomplete="off" aria-labelledby="l-dir" aria-describedby="d-dir" title="${esc(W.folderEdit)}"><span class="path__show" aria-hidden="true" data-path="${esc(dir)}"></span></span><span id="d-dir">${sub}</span></div>
-              <div class="row__tools"><button type="button" class="btn btn--sm" data-act="browse" id="b-dir" aria-labelledby="b-dir l-dir" aria-describedby="d-dir">${esc(W.change)}</button></div></div>
+              <div class="row__tools"><button type="button" class="link row__act" data-act="browse" id="b-dir" aria-labelledby="b-dir l-dir" aria-describedby="d-dir">${esc(W.change)}</button></div></div>
             <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub" id="d-auto">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto").replace("<button", '<button aria-describedby="d-auto"')}</div>
             <div class="row"><div class="row__main"><span class="row__name" id="l-sc">${esc(W.shortcuts)}</span></div>
               <div class="row__tools" role="group" aria-labelledby="l-sc">${chk("desktopShortcut", W.desktop)}${chk("startMenu", W.startMenu)}</div></div>
@@ -397,7 +503,7 @@
               <span class="ver__dot" aria-hidden="true"></span>
               <span class="ver__top" id="v${i}"><span class="ver__v">${esc(r.version)}</span>${tags}</span>
               <span class="ver__date" id="v${i}d">${esc(date(r.published))}</span>
-              <span class="ver__notes" id="v${i}n">${esc(summary(r.notes))}</span>
+              <span class="ver__notes" id="v${i}n" data-s="${esc(JSON.stringify(sentences(r.notes)))}"></span>
             </div>`;
         }).join("");
       let warn = "";
@@ -415,12 +521,12 @@
           </div>
           <div class="body">
             <div class="vers fade${S.releases && list.length === 1 ? " vers--one" : ""}" role="radiogroup" aria-label="${esc(W.versionsTitle)}">${rows}</div>
-            ${S.releases && list.length === 1 ? `<p class="vers__one">${esc(W.onlyOne)}</p>` : ""}
-            <div class="vers__foot"><span class="vers__more"><span class="bodybar__label num">${S.releases ? esc(W.versionsCount(list.length)) : ""}</span><button type="button" tabindex="-1" class="link" data-scroll="up" aria-hidden="true"></button><button type="button" tabindex="-1" class="link" data-scroll="down" aria-hidden="true"></button></span>
+            <div class="vers__foot"><span class="vers__more">${S.releases && list.length === 1 ? `<span class="vers__one">${esc(W.onlyOne)}</span>` : `<span class="bodybar__label num">${S.releases ? esc(W.versionsCount(list.length)) : ""}</span>`}<button type="button" tabindex="-1" class="link" data-scroll="up" aria-hidden="true"></button><button type="button" tabindex="-1" class="link" data-scroll="down" aria-hidden="true"></button></span>
               <button type="button" class="toggle" data-act="prereleases" role="switch" aria-checked="${S.prereleases}"><span class="switch" aria-hidden="true"></span>${esc(W.showPre)}</button></div>
             ${warn}
           </div>
           <div class="acts">${btn(primary, "use", { primary: true, disabled: !rel || same })}${btn(W.back, "back", { ghost: true, focus: !rel })}</div>`,
+        kindOne: S.releases && list.length === 1,
         say: W.versionsTitle,
       };
     },
@@ -645,7 +751,7 @@
     clearTimeout(S.countT);
     const def = screens[name]();
     const el = document.createElement("section");
-    el.className = `view view--${def.kind} is-in`;
+    el.className = `view view--${def.kind} is-in${def.kindOne ? " view--one" : ""}`;
     el.innerHTML = def.html;
     el.dataset.screen = name;
     const old = current;
@@ -773,11 +879,13 @@
     const el = current;
     if (!el) return;
     const pct = S.pct;
-    portal.set(S.action === "uninstall" ? "remove" : "work", pct / 100);
+    const drain = S.action === "uninstall";
+    portal.set(drain ? "remove" : "work", pct / 100);
     const meter = el.querySelector("#w-meter");
     if (meter && S.prog) {
       meter.classList.remove("is-unknown");
-      meter.style.setProperty("--p", (pct / 100).toFixed(4));
+      // removing drains: the figure counts what's left, the bar and the frame empty together
+      meter.style.setProperty("--p", (drain ? 1 - pct / 100 : pct / 100).toFixed(4));
       meter.setAttribute("aria-valuenow", Math.floor(pct));
     }
     const t = now();
@@ -786,7 +894,7 @@
     const p = S.prog || {};
     const phase = S.phase || "resolving";
     const pctEl = el.querySelector("#w-pct");
-    if (pctEl) pctEl.textContent = Math.floor(pct);
+    if (pctEl) pctEl.textContent = drain ? Math.ceil(100 - pct) : Math.floor(pct);
     let nowText, rate = "";
     if (phase === "downloading" && p.total) {
       nowText = `${W.phase.downloading} · ${W.ofBytes(bytes(p.done), bytes(p.total))}`;
@@ -796,14 +904,15 @@
       if (p.total) rate = W.ofFiles(p.done, p.total);
     } else if (phase === "applying" && S.action === "uninstall") {
       nowText = W.phase.applyingRemove;
-      if (p.total) rate = W.ofFiles(p.done, p.total);
+      const t = p.filesTotal ?? p.total, d = p.filesDone ?? p.done;
+      if (t) rate = W.filesLeft(t - d);
     }
     else nowText = W.phase[phase] || W.phase.resolving;
     const nowEl = el.querySelector("#w-now");
     if (nowEl && nowEl.textContent !== nowText) nowEl.textContent = nowText;
     const rateEl = el.querySelector("#w-rate");
     if (rateEl && rateEl.textContent !== rate) rateEl.textContent = rate;
-    if (meter) meter.setAttribute("aria-valuetext", `${Math.floor(pct)}%, ${nowText}`);
+    if (meter) meter.setAttribute("aria-valuetext", drain ? `${W.leftPct(Math.ceil(100 - pct))}, ${nowText}` : `${Math.floor(pct)}%, ${nowText}`);
     const planEl = el.querySelector("#w-plan");
     if (planEl) {
       const pl = S.plan;
@@ -811,8 +920,14 @@
       if (S.action === "uninstall") txt = W.planRemove;
       else if (pl && S.action === "repair") txt = phase === "scanning" || phase === "resolving" ? W.planRepair : W.planRepaired(pl.fetch, pl.keep);
       else if (pl && pl.from && pl.fetch === 0) txt = W.planNothing(pl.keep);
-      else if (pl && pl.from) txt = W.planChanged(pl.fetch, pl.keep);
-      else if (pl && pl.fetch) txt = W.planFresh(pl.fetch, bytes(pl.downloadBytes));
+      else {
+        // files counted as they arrive, once the download has begun
+        const live = p.filesTotal > 0 && phase !== "resolving" && phase !== "scanning";
+        const got = live ? Math.min(p.filesDone || 0, p.filesTotal) : 0;
+        if (pl && pl.from) txt = live ? W.planChangedLive(got, p.filesTotal, pl.keep) : W.planChanged(pl.fetch, pl.keep);
+        else if (live) txt = W.planFreshLive(got, p.filesTotal);
+        else if (pl && pl.fetch) txt = W.planFresh(pl.fetch, bytes(pl.downloadBytes));
+      }
       const html = txt ? icon(S.action === "uninstall" ? "trash" : S.action === "repair" ? "wrench" : pl && pl.from ? "skip" : "down") + `<span>${esc(txt)}</span>` : "";
       if (planEl.dataset.t !== txt) { planEl.innerHTML = html; planEl.dataset.t = txt; }
     }
@@ -1111,7 +1226,9 @@
     const n = tmp.querySelector(".body > .note");
     if (n) current.querySelector(".body").appendChild(n);
     current.querySelector(".acts").innerHTML = tmp.querySelector(".acts").innerHTML;
+    fitNotes(current);
     fitList(current);
+    fitActs(current);
   }
 
   function toggleOpt(key) {

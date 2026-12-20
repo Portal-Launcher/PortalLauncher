@@ -72,6 +72,19 @@ The site's hero, turned into a window: words on the left, the portal on the righ
 - **Lists that scroll fade** at the edge where more is waiting, keep the chosen version and the one above it
   in sight, and say under them how many sit out of view (*↑ 2 newer · ↓ 4 older*, which scroll there). Every
   version row has one shape; only the chosen one opens to its notes.
+- **Notes from the data are set like ours.** A version row shows whole sentences only: the notes' opening
+  sentences, then each point's bold title, as many as two lines hold (four for a single version). A sentence
+  is never cut, and an ellipsis never follows a stop. Asides to the reader (*New here?*) are left out. Names
+  never break across lines (*Minecraft: Java Edition*, *Portal 2.2.0*, *drive C*), a paragraph never ends on
+  one short word alone, and only long words hyphenate.
+- **One version is a page, not a list of one.** It sits low like the other big moments, shows more of its
+  notes, and says where older versions will appear.
+- **Actions keep to the column.** A row too long for it (a longer language) stacks, each action still
+  starting where text starts.
+- **Work holds still.** The figure sits at one height whatever is being done; the plan line counts files as
+  they come. Removing drains: the figure counts what's left, and the bar and the frame empty together.
+- **Options use one family**: a switch for anything on or off, words (*Change*) for anything that opens
+  somewhere else.
 - **The portal stays put.** It sits in the middle of the space to the right of the column, and it never moves
   between screens. Only the column changes. What changes on the portal is its state (below).
 - **Sparks** drift across the whole window and are pulled into the portal, and they keep out of the column,
@@ -220,7 +233,8 @@ bytes, and says that stopping keeps what is done.
 
 Launcher updates are applied by `PortalUpdate.exe`, a small native helper in the launcher's own files (not
 this page). It shows a window only if the swap has taken more than a second. It is a notice, not a decision:
-no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
+nothing to answer, and one button only while it is waiting on something else (below). Native Win32 and GDI or
+Direct2D, no WebView.
 
 **Window**
 
@@ -235,8 +249,7 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
   `#2a2238` dark and `#d9d0e8` light.
 - Not closable while files are being swapped: Alt+F4 is ignored then, because stopping half way would leave
   Portal broken. While it is still *waiting* for something to close, nothing has been touched yet, so the
-  window shows a close button (the Windows 11 one, 46 × 32, top right) and Alt+F4 works: closing then cancels
-  the update and opens nothing. While the button shows, both lines end at x 346 instead of 376, clear of it. It never steals the keyboard.
+  window shows **Cancel** (below) and Alt+F4 does the same. It never steals the keyboard.
 - **Timing.** Shown 1 s after the swap starts, if it is still going. Once shown it stays at least 600 ms, so it
   never flickers. On success it says *Opening Portal*, and closes when Portal's window appears (see below for when it doesn't).
 
@@ -264,12 +277,17 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
  └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **The mark**: Portal's icon, 40 × 40, left 24, centred on the text block as laid out (the title's ascender top to
-  the bar's foot): top 33 at 100% text size, lower as the text grows. Load the icon from the exe with
+- **The mark**: Portal's icon, 40 × 40, left 24, centred on the text block as laid out (the title's ascender
+  top at 30 to the bar's foot at 78, so centre 54): top 34 at 100% text size, and with every line the text
+  grows by, half that line lower. Load the icon from the exe with
   `LoadIconWithScaleDown` at the device size, so the pixel art stays crisp. It is the portal, still.
 - **Type**: Segoe UI Variable Text (Segoe UI on Windows 10). Title Semibold 14 px; the second line Regular
-  12 px. Both start at x 72 and end before x 376. The second line wraps to a second line rather than
-  ellipsizing (translations run long), and the window grows by that line's height.
+  12 px. Both start at x 72 and end before x 376 (x 296 while Cancel shows). The second line wraps rather
+  than ellipsizing, up to three lines (translations run long); the bar moves down with it and the window
+  grows by each extra line's height (17 px at 100%), so it never clips and never truncates.
+- **Cancel** (only while waiting): a standard push button, 72 × 28, right edge at 376, centred on the title
+  and second line, Segoe UI Variable Text 12 px, the system's button look (`BS_PUSHBUTTON` with the
+  dark-mode theme in dark). It has the keyboard focus ring only if the person tabs to it.
 - **The progress bar**: x 72 to 376, 4 px tall, radius 2, top 74. Files put in place over files to put in
   place; it never goes back. Without a total, a 26%-wide segment sweeps left to right every 1.1 s on
   `cubic-bezier(.3, 0, .3, 1)`; with animations off (`SPI_GETCLIENTAREAANIMATION`) there is no segment at
@@ -284,21 +302,49 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
 | Swapping | Updating Portal | Portal 2.2.1 · putting files in place |
 | Done | Updating Portal | Opening Portal |
 | Rolled back | Portal didn’t update | Nothing changed. Opening the version you had. |
-| Waiting for a game to close | Updating Portal | Waiting for Minecraft to close |
+| Waiting for what holds the files | Updating Portal | Waiting for Minecraft to close |
+| Still waiting after 2 min | Updating Portal | Close Minecraft to finish, or cancel to update Portal later |
 | Swapping for over 30 s | Updating Portal | Still putting files in place. This can take a while on a slow disk. |
+
+*Minecraft* stands for whatever holds Portal's files: Minecraft (a `javaw.exe` Portal started), else the
+program's own name from its version info (`FileDescription`), else *another program*.
 
 The bar shows only while swapping. While waiting it is hidden (nothing is happening yet); on done it fills and
 stays full; on roll back it is hidden.
 
-The taskbar title follows the title column (*Portal didn’t update* after a roll back). The words come from the
-launcher's own translations, in the launcher's language; English is the fallback.
+The taskbar title follows the title column (*Portal didn’t update* after a roll back).
 
-*Waiting for Minecraft* waits as long as it takes: after 2 minutes the second line becomes *Close Minecraft to
-finish updating Portal*, and the close button stays, so the person can always leave it for later.
+**Waiting** waits as long as it takes; nothing has been touched while it waits. At 2 minutes the second line
+changes as above, and the taskbar button flashes once (`FlashWindowEx`, `FLASHW_TRAY`, count 1), because the
+window never takes focus. **Cancel** (or Alt+F4) leaves the update staged and closes without opening
+anything: the launcher puts it in the next time it closes, and its notifications say an update is waiting.
 
-Once it says *Opening Portal*, it watches Portal start the way the installer does (up to 60 s). If Portal's
-window appears, it closes. If Portal gets stuck or closes while starting, it opens the installer on its
-**Portal didn't open** screen (safe mode first), so the hand-off never ends in silence.
+**Words** come from `apply-words.json`, which the launcher writes into the staging folder beside the files,
+in the launcher's own language, before it hands over. UTF-8, one flat object; `{version}` and `{holder}` are
+filled in by `PortalUpdate.exe`. Any key that is missing, empty or unreadable falls back to the English below,
+key by key, and a file that doesn't parse means English throughout.
+
+| Key | English |
+|---|---|
+| `lang` | `en` (BCP 47; a right-to-left language mirrors the layout) |
+| `title.updating` | Updating Portal |
+| `title.failed` | Portal didn’t update |
+| `line.swapping` | Portal {version} · putting files in place |
+| `line.slow` | Still putting files in place. This can take a while on a slow disk. |
+| `line.opening` | Opening Portal |
+| `line.rolledBack` | Nothing changed. Opening the version you had. |
+| `line.waiting` | Waiting for {holder} to close |
+| `line.waitingLong` | Close {holder} to finish, or cancel to update Portal later |
+| `holder.minecraft` | Minecraft |
+| `holder.other` | another program |
+| `button.cancel` | Cancel |
+
+**Opening Portal.** It watches Portal start the way the installer does (up to 60 s). If Portal's window
+appears, it closes. If Portal stops responding, closes while starting, or is still starting after 60 s, it
+starts `PortalLauncherInstaller.exe --not-opened <state> [--code <code>] [--doing "<what Portal was doing>"]`,
+`<state>` one of `stuck`, `crashed`, `starting`, and closes. The installer opens straight on its **Portal didn't
+open** screen with safe mode first, exactly as after its own *Open Portal*, so the hand-off never ends in
+silence.
 
 After *Rolled back*, it opens the old Portal and closes 3 s later; the launcher says what happened in its
 notifications. No sound.
