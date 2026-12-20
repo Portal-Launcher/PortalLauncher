@@ -58,7 +58,7 @@ CONTENT = [
     ("S1-update-short", "s=update&data=short", 3500),
     ("S2-versions-short", "s=install&at=versions&data=short", 4000),
     ("D1-didnt-open-german", "s=open-stuck&at=launch&lang=de", 7000),
-    ("D2-failed-german", "s=install-fail&lang=de", 9000),
+    ("D2-failed-german", "s=install-fail&at=work&lang=de", 20000),
     ("D3-options-german", "s=install&at=options&lang=de", 3500),
 ]
 EXTRA = [
