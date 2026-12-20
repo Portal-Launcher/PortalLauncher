@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ImportSources.h"
 
+#include <QCryptographicHash>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 
 #include <algorithm>
 
@@ -134,6 +137,27 @@ QList<LauncherImport::FoundInstance> withoutInside(const QList<LauncherImport::F
             out.append(inst);
     }
     return out;
+}
+
+QString iconKeyFor(const LauncherImport::FoundInstance& inst)
+{
+    static const QRegularExpression unsafe(QStringLiteral("[^a-z0-9]+"));
+    QString name = inst.name.toLower();
+    name.replace(unsafe, QStringLiteral("_"));
+    while (name.startsWith(QLatin1Char('_')))
+        name.remove(0, 1);
+    while (name.endsWith(QLatin1Char('_')))
+        name.chop(1);
+
+    // The picture itself tells two icons apart; a file that cannot be read falls back to its path.
+    QCryptographicHash hash(QCryptographicHash::Sha1);
+    QFile file(inst.iconPath);
+    if (!file.open(QIODevice::ReadOnly) || !hash.addData(&file)) {
+        hash.reset();
+        hash.addData(inst.iconPath.toUtf8());
+    }
+    const QString tag = QString::fromLatin1(hash.result().toHex().left(8));
+    return name.isEmpty() ? QStringLiteral("import_%1").arg(tag) : QStringLiteral("import_%1_%2").arg(name, tag);
 }
 
 QStringList launchersLookedFor()

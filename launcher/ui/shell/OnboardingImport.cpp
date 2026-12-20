@@ -71,14 +71,6 @@ bool sameDrive(const QString& a, const QString& b)
     return QStorageInfo(a).rootPath().compare(QStorageInfo(b).rootPath(), Qt::CaseInsensitive) == 0;
 }
 
-// A stable, filesystem-safe key for an icon the other launcher had.
-QString iconKeyFor(const LauncherImport::FoundInstance& inst)
-{
-    QString key = QStringLiteral("import_%1").arg(inst.name.toLower());
-    key.replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("_"));
-    return key;
-}
-
 }  // namespace
 
 // ---------------------------------------------------------------- items
@@ -424,7 +416,7 @@ void OnboardingImport::next()
     import->setName(found.name);
     QString icon = QStringLiteral("default");
     if (!found.iconPath.isEmpty() && QFileInfo::exists(found.iconPath)) {
-        const QString key = iconKeyFor(found);
+        const QString key = Onboarding::iconKeyFor(found);
         APPLICATION->icons()->installIcon(found.iconPath, key + QLatin1Char('.') + QFileInfo(found.iconPath).suffix());
         icon = key;
     }
