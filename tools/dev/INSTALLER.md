@@ -262,6 +262,30 @@ place changes it everywhere at once: the launcher watches the key with `RegNotif
 - Installs older than 2.2.0 have no `PortalUpdate.exe`. They reach 2.2.0 through the old `prismupdater` path, a
   whole-zip download. From 2.2.0 on, `PortalUpdate.exe` is there, and `prismupdater` goes one release later.
 
+## Opening Portal afterwards, and knowing it opened
+
+Learned from 2.1.1, where an install succeeded but Portal never opened for one user:
+
+- **Never start Portal elevated.** The installer runs as the user and asks for no rights. If someone starts
+  it as administrator anyway, it still opens Portal as the normal user, through the shell's own token (the
+  desktop's `IShellDispatch2::ShellExecute` route, or `explorer.exe`'s token), never by inheriting its own.
+  The same holds for `PortalUpdate.exe --relaunch`.
+- **Clear stale single-instance locks.** Installing, updating and repairing delete `%TEMP%\pl*-lockfile`. A
+  running Portal keeps its own lock open, so the delete fails harmlessly on that one.
+- **The VC++ runtime is app-local.** From 2.1.2, `msvcp140*.dll` and `vcruntime140*.dll` sit next to
+  `portallauncher.exe` in the zip and the manifest. The installer never downloads or runs `vc_redist`.
+- **Check that Portal really opened.** Portal 2.1.2 and later writes `%LOCALAPPDATA%\PortalLauncher\startup.txt`:
+  - line 1 is the state: `starting`, `open`, `stuck` or `crashed`;
+  - line 2 is what it was doing, in words that read after "while";
+  - line 3 is the pid;
+  - line 4 is an error code in hex.
+
+  After opening Portal, the installer watches the file for up to 60 s. On `open` it is done and closes. On
+  `stuck` or `crashed`, or `starting` after 60 s, it says plainly what happened, using line 2. It offers
+  **Open in safe mode** (`portallauncher.exe --safe-mode`), **Try again**, and a link to help. The page has
+  a state for this ("Portal didn't open"). A version older than 2.1.2 writes no file, so the installer only
+  waits for its window.
+
 ## Safety
 
 - Every file is checked against the manifest's sha256 before it goes in. The manifest is checked against the
