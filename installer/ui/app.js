@@ -86,9 +86,9 @@
   function whatFor() {
     const a = S.action;
     const v = S.target || S.chosen || S.latest || S.installed?.version || "";
-    return a && W.doing[a] ? W.doing[a](v) : S.installed ? `Portal ${S.installed.version}` : "Portal";
+    return a && W.doing[a] ? W.doing[a](v) : !S.releases ? W.lookingUp : S.installed ? `Portal ${S.installed.version}` : "Portal";
   }
-  function summary(md) { return points(md).slice(0, 3).map((t) => t.replace(/[.\s]+$/, "")).join(" · "); }
+  function summary(md) { return points(md).slice(0, 3).map((t) => t.replace(/[.,;:\s]+$/, "")).join("\u00a0· "); }
 
   const ICON = {
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -182,6 +182,19 @@
     const set = () => {
       box.classList.toggle("is-more", box.scrollTop + box.clientHeight < box.scrollHeight - 2);
       box.classList.toggle("is-less", box.scrollTop > 2);
+      // a version list says how many rows sit out of sight above and below
+      const bar = box.classList.contains("vers") && box.parentElement.querySelector(".vers__more");
+      if (bar) {
+        const rows = [...box.querySelectorAll(".ver")];
+        const above = rows.filter((r) => r.offsetTop + r.offsetHeight / 2 < box.scrollTop).length;
+        const below = rows.filter((r) => r.offsetTop + r.offsetHeight / 2 > box.scrollTop + box.clientHeight).length;
+        const [count, up, down] = bar.children;
+        up.textContent = above ? `\u2191 ${W.newerAbove(above)}` : "";
+        down.textContent = below ? `\u2193 ${W.olderBelow(below)}` : "";
+        up.hidden = !above;
+        down.hidden = !below;
+        count.hidden = !!(above || below);
+      }
     };
     set();
     if (!box.dataset.fade) { box.dataset.fade = 1; box.addEventListener("scroll", set, { passive: true }); }
@@ -268,7 +281,6 @@
       more.hidden = false;
       say(total - shown);
     }
-    // a card that had to leave points out fills its room, with the count at its foot
     card.classList.toggle("is-cut", !more.hidden);
   }
   // A list rests on whole rows, and where it is cut, the cut falls through the next row's name, under
@@ -402,9 +414,10 @@
             <h1 class="display">${esc(W.versionsTitle)}</h1>
           </div>
           <div class="body">
-            <div class="bodybar"><span class="bodybar__label num">${S.releases ? esc(W.versionsCount(list.length)) : ""}</span>
+            <div class="vers fade${S.releases && list.length === 1 ? " vers--one" : ""}" role="radiogroup" aria-label="${esc(W.versionsTitle)}">${rows}</div>
+            ${S.releases && list.length === 1 ? `<p class="vers__one">${esc(W.onlyOne)}</p>` : ""}
+            <div class="vers__foot"><span class="vers__more"><span class="bodybar__label num">${S.releases ? esc(W.versionsCount(list.length)) : ""}</span><button type="button" tabindex="-1" class="link" data-scroll="up" aria-hidden="true"></button><button type="button" tabindex="-1" class="link" data-scroll="down" aria-hidden="true"></button></span>
               <button type="button" class="toggle" data-act="prereleases" role="switch" aria-checked="${S.prereleases}"><span class="switch" aria-hidden="true"></span>${esc(W.showPre)}</button></div>
-            <div class="vers fade" role="radiogroup" aria-label="${esc(W.versionsTitle)}">${rows}</div>
             ${warn}
           </div>
           <div class="acts">${btn(primary, "use", { primary: true, disabled: !rel || same })}${btn(W.back, "back", { ghost: true, focus: !rel })}</div>`,
@@ -453,7 +466,7 @@
       return {
         kind: "hero",
         html: `<div class="head">
-            <p class="eyebrow">${esc(W.doneEyebrow(gone ? S.installed?.version || v : v, W.doneVerb[a] || W.doneVerb.install, W.took(secs)))}</p>
+            <p class="eyebrow">${esc(W.doneEyebrow(gone ? S.installed?.version || v : v, W.doneVerb[a === "repair" && !(S.plan && S.plan.fetch) ? "repairClean" : a] || W.doneVerb.install, W.took(secs)))}</p>
             <h1 class="hero">${esc(W.done[key].title)}</h1>
             <p class="lead">${esc(body)}</p>
           </div>
@@ -697,6 +710,7 @@
     if (name === "notopened") portal.set("out");
     else if (name === "work") portal.set(S.action === "uninstall" ? "remove" : "work", S.pct / 100);
     else if (name === "done") portal.set(S.action === "uninstall" ? "out" : "done");
+    else if (name === "error" && S.err && !["offline", "running", "space", "cancelled"].includes(S.err.code)) portal.set("work", 0);
     else if (name !== "error") portal.set("idle");
   }
 
@@ -991,6 +1005,13 @@
       armedT = setTimeout(() => { b.classList.remove("is-armed"); b.textContent = W.holdRemove; }, 6000);
     });
   }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-scroll]");
+    if (!b) return;
+    const box = b.closest(".body")?.querySelector(".vers");
+    if (box) box.scrollBy({ top: (b.dataset.scroll === "up" ? -1 : 1) * box.clientHeight * 0.8, behavior: root.dataset.motion === "reduce" ? "auto" : "smooth" });
+  });
 
   // ---- what the person does ----
   function act(name, el) {

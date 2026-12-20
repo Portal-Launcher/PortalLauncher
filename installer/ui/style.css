@@ -116,7 +116,7 @@ svg { display: block; flex: none; }
 .eyebrow { font: 500 11.5px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero { font: 400 84px/.92 var(--display); text-transform: uppercase; letter-spacing: .004em; word-spacing: -.08em; margin-top: 14px; white-space: pre-line; margin-left: -.03em; }
 .display { font: 400 44px/.96 var(--display); text-transform: uppercase; letter-spacing: .006em; word-spacing: -.06em; margin-top: 12px; margin-left: -.02em; white-space: nowrap; }
-.lead { font-size: 16px; line-height: 1.5; color: var(--muted); margin-top: 14px; max-width: none; text-wrap: pretty; }
+.lead { font-size: 16px; line-height: 1.5; color: var(--muted); margin-top: 14px; max-width: none; text-wrap: wrap; }
 .hero + .lead { margin-top: 22px; }
 .meta { font-size: 13px; color: var(--dim); margin-top: 12px; }
 .body { flex: 1; min-height: 0; margin-top: 18px; display: flex; flex-direction: column; }
@@ -171,8 +171,7 @@ svg { display: block; flex: none; }
 .row__val { display: block; font: 500 12.5px/1.5 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 /* the folder: a field that reads as text until it is used */
 .path { display: block; width: 100%; font: 500 12.5px/1.5 var(--mono); color: var(--muted); background: transparent; border: 0; border-radius: 5px; padding: 0 6px; margin: 0 0 0 -6px; width: calc(100% + 6px); outline: 0; user-select: text; cursor: text; transition: background-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
-.path { box-shadow: inset 0 -1px 0 var(--line-strong); border-radius: 5px 5px 0 0; }
-.path:hover { background: var(--hover); }
+.path:hover { background: var(--hover); box-shadow: inset 0 -1px 0 var(--line-strong); }
 .path:focus { background: var(--sunken); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent-line); }
 .pathbox { position: relative; display: block; }
 /* at rest the field's own text gives way to the fitted one: the end of the path, a leading … for the rest */
@@ -212,7 +211,6 @@ svg { display: block; flex: none; }
 .chk__box { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--line-strong); display: grid; place-items: center; color: transparent; transition: background-color var(--fast) var(--ease); }
 .chk__box svg { width: 12px; height: 12px; }
 .chk[aria-checked="true"] .chk__box { background: var(--mark); box-shadow: none; color: var(--accent-ink); }
-:root[data-theme="light"] .chk[aria-checked="true"] .chk__box { color: #fff; }
 
 /* ---- versions ---- */
 .bodybar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; min-height: 28px; }
@@ -235,6 +233,13 @@ svg { display: block; flex: none; }
 .ver__date { font-size: 13px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ver__notes { grid-column: 2 / 4; font-size: 13px; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
 .ver[aria-checked="true"] .ver__notes { -webkit-line-clamp: 2; }
+/* where the rest of a list is: counts that scroll it */
+.vers__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-top: 6px; flex: none; }
+.vers__more { display: flex; align-items: center; gap: 14px; font-size: 12.5px; }
+.vers--one { flex: none; }
+.vers__more .link { color: var(--dim); font-weight: 500; }
+.vers__more .link:hover { color: var(--accent-text); }
+.vers__one { margin-top: 10px; font-size: 13.5px; color: var(--dim); }
 /* one row shape everywhere: a version's notes show when it is the chosen one */
 .ver:not([aria-checked="true"]) .ver__notes { display: none; }
 .tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font: 500 10px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; background: var(--raised); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
@@ -269,13 +274,13 @@ svg { display: block; flex: none; }
 .news { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 14px 16px 12px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 :root[data-theme="light"] .news { background: rgb(255 255 255 / .7); }
 .news__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.news ul { list-style: none; overflow-y: auto; min-height: 0; display: grid; gap: 6px; align-content: start; scrollbar-width: thin; }
-.news li { position: relative; padding-left: 16px; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.news ul { list-style: none; overflow-y: auto; min-height: 0; display: grid; gap: 5px; align-content: start; scrollbar-width: thin; }
+.news li { position: relative; padding-left: 16px; font-size: 13.5px; color: var(--muted); line-height: 1.4; }
 .news__none { font-size: 14.5px; color: var(--dim); }
 .news li.news__more { padding-left: 16px; font-size: 13px; }
-.news.is-cut { flex: 1; }
-.news.is-cut ul { flex: 1; display: flex; flex-direction: column; }
-.news.is-cut li.news__more { margin-top: auto; }
+/* with points left out, the head's link goes and the count under the last point is the way to the rest */
+.news.is-cut .news__head .link { display: none; }
+.news li.news__more { margin-top: 2px; }
 .news li.news__more::before { display: none; }
 .news li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 1px; background: var(--accent); }
 

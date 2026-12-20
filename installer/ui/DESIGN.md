@@ -69,8 +69,9 @@ The site's hero, turned into a window: words on the left, the portal on the righ
   plate reaches out to the left of it.
 - **Nothing jumps while it works.** The working screen keeps one note's room above the buttons. A slow line,
   a file fetched again, or the question "Stop now?" takes that room, so the figure and bar never move.
-- **Lists that scroll fade** at the edge where more is waiting, rest on whole rows only, and keep the chosen
-  version in sight.
+- **Lists that scroll fade** at the edge where more is waiting, keep the chosen version and the one above it
+  in sight, and say under them how many sit out of view (*↑ 2 newer · ↓ 4 older*, which scroll there). Every
+  version row has one shape; only the chosen one opens to its notes.
 - **The portal stays put.** It sits in the middle of the space to the right of the column, and it never moves
   between screens. Only the column changes. What changes on the portal is its state (below).
 - **Sparks** drift across the whole window and are pulled into the portal, and they keep out of the column,
@@ -237,7 +238,7 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
   window shows a close button (the Windows 11 one, 46 × 32, top right) and Alt+F4 works: closing then cancels
   the update and opens nothing. While the button shows, both lines end at x 346 instead of 376, clear of it. It never steals the keyboard.
 - **Timing.** Shown 1 s after the swap starts, if it is still going. Once shown it stays at least 600 ms, so it
-  never flickers. On success it says *Opening Portal*, and closes when Portal's window appears, or after 3 s.
+  never flickers. On success it says *Opening Portal*, and closes when Portal's window appears (see below for when it doesn't).
 
 **Look** (dark and light from `AppsUseLightTheme`, the accent from `HKCU\Software\PortalLauncher\Accent`)
 
@@ -263,11 +264,12 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
  └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **The mark**: Portal's icon, 40 × 40, left 24, centred on the text block as laid out (title cap top to the
-  bar's foot): top 33 at 100% text size, lower as the text grows. Load the icon from the exe with
+- **The mark**: Portal's icon, 40 × 40, left 24, centred on the text block as laid out (the title's ascender top to
+  the bar's foot): top 33 at 100% text size, lower as the text grows. Load the icon from the exe with
   `LoadIconWithScaleDown` at the device size, so the pixel art stays crisp. It is the portal, still.
 - **Type**: Segoe UI Variable Text (Segoe UI on Windows 10). Title Semibold 14 px; the second line Regular
-  12 px. Both start at x 72 and end with an ellipsis before x 376.
+  12 px. Both start at x 72 and end before x 376. The second line wraps to a second line rather than
+  ellipsizing (translations run long), and the window grows by that line's height.
 - **The progress bar**: x 72 to 376, 4 px tall, radius 2, top 74. Files put in place over files to put in
   place; it never goes back. Without a total, a 26%-wide segment sweeps left to right every 1.1 s on
   `cubic-bezier(.3, 0, .3, 1)`; with animations off (`SPI_GETCLIENTAREAANIMATION`) there is no segment at
@@ -285,11 +287,18 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
 | Waiting for a game to close | Updating Portal | Waiting for Minecraft to close |
 | Swapping for over 30 s | Updating Portal | Still putting files in place. This can take a while on a slow disk. |
 
+The bar shows only while swapping. While waiting it is hidden (nothing is happening yet); on done it fills and
+stays full; on roll back it is hidden.
+
 The taskbar title follows the title column (*Portal didn’t update* after a roll back). The words come from the
 launcher's own translations, in the launcher's language; English is the fallback.
 
 *Waiting for Minecraft* waits as long as it takes: after 2 minutes the second line becomes *Close Minecraft to
 finish updating Portal*, and the close button stays, so the person can always leave it for later.
+
+Once it says *Opening Portal*, it watches Portal start the way the installer does (up to 60 s). If Portal's
+window appears, it closes. If Portal gets stuck or closes while starting, it opens the installer on its
+**Portal didn't open** screen (safe mode first), so the hand-off never ends in silence.
 
 After *Rolled back*, it opens the old Portal and closes 3 s later; the launcher says what happened in its
 notifications. No sound.
