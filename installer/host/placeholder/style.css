@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+:root { color-scheme: light dark; --accent: #4cc2ff; font: 14px "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; }
+body { color: CanvasText; opacity: 0; transition: opacity 220ms ease-out; }
+body.in { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
+#bar { display: flex; align-items: center; height: 40px; padding-left: 16px; }
+#bar .name { font-size: 12px; opacity: .7; }
+#bar .grow { flex: 1; align-self: stretch; }
+#bar button { width: 46px; height: 40px; border: 0; background: transparent; color: inherit; font: 10px "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
+#bar button:hover { background: color-mix(in srgb, CanvasText 8%, transparent); }
+#bar #x:hover { background: #c42b1c; color: white; }
+main { padding: 8px 40px; }
+h1 { font: 600 28px "Segoe UI Variable Display", "Segoe UI", sans-serif; margin: 8px 0 4px; }
+.row { display: flex; gap: 16px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.row.end { justify-content: flex-end; }
+#dir { flex: 1; padding: 6px 8px; font: inherit; }
+.quiet { opacity: .7; min-height: 1.4em; margin: 4px 0; }
+button { font: inherit; padding: 6px 16px; border-radius: 4px; border: 1px solid color-mix(in srgb, CanvasText 20%, transparent); background: color-mix(in srgb, Canvas 60%, transparent); color: inherit; }
+button.primary { background: var(--accent); color: black; border-color: transparent; }
+.bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, CanvasText 12%, transparent); overflow: hidden; margin-top: 24px; }
+#fill { height: 100%; width: 0; background: var(--accent); transition: width 120ms linear; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

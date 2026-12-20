@@ -1,0 +1,465 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// PortalLauncherInstaller.exe: installs, updates, changes version, repairs and removes Portal Launcher, and
+// applies the launcher's own updates. tools/dev/INSTALLER.md is the plan; installer/host/README.md says how
+// this program is put together.
+#include "args.h"
+#include "host.h"
+#include "operations.h"
+#include "places.h"
+#include "processes.h"
+#include "progress_window.h"
+#include "registration.h"
+
+#include <WebView2.h>
+#include <commctrl.h>
+#include <shobjidl.h>
+
+#include <cstdio>
+#include <thread>
+
+using namespace installer;
+
+namespace {
+
+// --- small helpers ------------------------------------------------------------------------------
+
+bool tellConsole(const std::wstring& text)
+{
+    // A GUI program has no console of its own; when started from one, it writes there.
+    if (!AttachConsole(ATTACH_PARENT_PROCESS))
+        return false;
+    HANDLE out = GetStdHandle(STD_ERROR_HANDLE);
+    DWORD written = 0;
+    std::wstring line = L"\r\n" + text + L"\r\n";
+    WriteConsoleW(out, line.c_str(), static_cast<DWORD>(line.size()), &written, nullptr);
+    FreeConsole();
+    return true;
+}
+
+int message(const std::wstring& title, const std::wstring& text, TASKDIALOG_COMMON_BUTTON_FLAGS buttons, PCWSTR icon)
+{
+    TASKDIALOGCONFIG cfg{ sizeof(cfg) };
+    cfg.hInstance = GetModuleHandleW(nullptr);
+    cfg.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_POSITION_RELATIVE_TO_WINDOW | TDF_SIZE_TO_CONTENT;
+    cfg.dwCommonButtons = buttons;
+    cfg.pszWindowTitle = L"Portal Launcher";
+    cfg.pszMainIcon = icon;
+    cfg.pszMainInstruction = title.c_str();
+    cfg.pszContent = text.c_str();
+    int pressed = 0;
+    TaskDialogIndirect(&cfg, &pressed, nullptr, nullptr);
+    return pressed;
+}
+
+std::wstring megabytes(uint64_t bytes)
+{
+    wchar_t buf[32];
+    swprintf_s(buf, L"%.1f MB", static_cast<double>(bytes) / (1024.0 * 1024.0));
+    return buf;
+}
+
+std::wstring describe(const up::Progress& p)
+{
+    switch (p.phase) {
+        case up::Phase::Resolving:
+            return L"Finding the files";
+        case up::Phase::Scanning:
+            return L"Looking at what is there";
+        case up::Phase::Downloading: {
+            std::wstring s = L"Downloading, " + megabytes(p.done) + L" of " + megabytes(p.total);
+            if (p.bytesPerSecond > 0)
+                s += L", " + megabytes(static_cast<uint64_t>(p.bytesPerSecond)) + L"/s";
+            return s;
+        }
+        case up::Phase::Verifying:
+            return L"Checking the files";
+        case up::Phase::Applying:
+            return L"Putting the files in place";
+        case up::Phase::Done:
+            return L"Done";
+    }
+    return {};
+}
+
+double fraction(const up::Progress& p)
+{
+    return p.total ? static_cast<double>(p.done) / static_cast<double>(p.total) : -1.0;
+}
+
+bool webViewAvailable()
+{
+    LPWSTR version = nullptr;
+    HRESULT hr = GetAvailableCoreWebView2BrowserVersionString(nullptr, &version);
+    bool ok = SUCCEEDED(hr) && version && *version;
+    if (version)
+        CoTaskMemFree(version);
+    return ok;
+}
+
+struct Target {
+    std::optional<up::Release> release;
+    up::Error error;
+};
+
+// --version, or the newest of the channel the person is on.
+Target pickRelease(const std::string& wanted, bool prereleases, std::vector<up::Release>& list)
+{
+    auto releases = listReleases(prereleases || !wanted.empty());
+    if (!releases)
+        return { std::nullopt, releases.error() };
+    list = std::move(*releases);
+    const up::Release* r = wanted.empty() ? newest(list, prereleases) : findRelease(list, wanted);
+    if (!r)
+        return { std::nullopt, makeError("no-such-version", "Portal Launcher " + wanted + " is not one of the releases.") };
+    return { *r, {} };
+}
+
+// --- --quiet ------------------------------------------------------------------------------------
+
+int runQuiet(const Args& a)
+{
+    // With --dir somewhere else than the install, the install moves there.
+    std::optional<Installed> installed = findInstalled(a.dir);
+    auto fail = [](const up::Error& e) {
+        logLine("quiet: " + e.code + ": " + e.message);
+        tellConsole(widen(e.message));
+        return exitCodeFor(e);
+    };
+
+    if (a.action == Action::Uninstall) {
+        clearStaleEntries();
+        if (!installed)
+            return exitcode::notInstalled;
+        if (!closePortal(installed->dir, 10000, true))
+            return exitcode::portalRunning;
+        auto r = uninstall(installed->dir, nullptr);
+        return r ? exitcode::ok : fail(r.error());
+    }
+
+    clearStaleEntries();
+    if (a.action == Action::Repair && !installed)
+        return exitcode::notInstalled;
+    fs::path dir = !a.dir.empty() ? a.dir : installed ? installed->dir : places().defaultInstallDir();
+    UpdateSettings settings = readUpdateSettings();
+    std::vector<up::Release> list;
+    std::string wanted = a.version.empty() && a.action == Action::Repair ? installed->version : a.version;
+    Target t = pickRelease(wanted, settings.channel == "beta", list);
+    if (!t.release)
+        return fail(t.error);
+
+    up::Engine engine(dir);
+    auto plan = engine.plan(*t.release, a.action == Action::Repair);
+    if (!plan)
+        return fail(plan.error());
+    if (!installed) {
+        FolderCheck f = checkFolder(dir, plan->installBytes);
+        if (!f.ok)
+            return f.why == "space" ? exitcode::noSpace : exitcode::folder;
+    }
+    if (!closePortal(dir, 10000, true))
+        return exitcode::portalRunning;
+
+    InstallRequest req;
+    req.dir = dir;
+    req.release = *t.release;
+    req.plan = *plan;
+    req.previous = installed;
+    req.startMenu = installed ? hasStartMenuShortcut() : true;
+    req.desktop = installed ? hasDesktopShortcut() : false;
+    req.autoUpdate = settings.autoUpdate;
+    const up::Release* latest = newest(list, settings.channel == "beta");
+    req.pinned = !a.version.empty() && latest && compareVersions(latest->version, t.release->version) != 0;
+    std::stop_source never;
+    auto r = install(req, nullptr, never.get_token());
+    if (!r)
+        return fail(r.error());
+    logLine("quiet: " + *r + " " + t.release->version);
+    return exitcode::ok;
+}
+
+// --- --apply ------------------------------------------------------------------------------------
+
+int runApply(const Args& a)
+{
+    fs::path dir = installDirFor(a.dir);
+    if (dir.empty())
+        return exitcode::notInstalled;
+    ULONGLONG started = GetTickCount64();
+    // The launcher quits right after starting us.
+    if (!waitForProcess(a.pid, 30000)) {
+        logLine(L"apply: the launcher did not exit");
+        return exitcode::portalRunning;
+    }
+
+    int code = exitcode::ok;
+    DWORD mainThread = GetCurrentThreadId();
+    {
+        ProgressWindow win;
+        // Shown only when the swap takes over a second (counted from when we were started).
+        ULONGLONG spent = GetTickCount64() - started;
+        UINT delay = spent >= 1000 ? 1 : static_cast<UINT>(1000 - spent);
+        win.create(L"Updating Portal Launcher", L"Waiting for Portal Launcher to close", delay);
+        win.setProgress(-1);
+        HWND h = win.hwnd();
+        std::jthread job([&, h] {
+            CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+            // Its helpers (the web view, the file link) can outlive it by a moment.
+            closePortal(dir, 10000, false);
+            auto r = applyStaged(dir, a.staging, [h, &win](const up::Progress& p) {
+                std::wstring text = describe(p);
+                double f = fraction(p);
+                runOnWindow(h, [&win, text, f] {
+                    win.setStatus(text);
+                    win.setProgress(f);
+                });
+            });
+            if (!r)
+                logLine("apply: " + r.error().code + ": " + r.error().message);
+            code = r ? exitcode::ok : exitCodeFor(r.error());
+            CoUninitialize();
+            if (h)
+                runOnWindow(h, [&win] { win.finish(); });
+            else
+                PostThreadMessageW(mainThread, WM_QUIT, 0, 0);
+        });
+        MSG msg;
+        while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+    // Back to Portal either way: the new version, or the old one if the swap was rolled back.
+    if (a.relaunch)
+        launchPortal(dir);
+    return code;
+}
+
+// --- without WebView2 ---------------------------------------------------------------------------
+
+// A PC without the WebView2 runtime (rare: Windows 11 has it, and Edge brings it to Windows 10) gets the
+// same install through the small native window instead of the page: the same engine, the same folder and
+// registration, so nothing about the result differs. Cleaner than downloading the full Setup, which would
+// make a different kind of install and depend on a second file.
+int runNative(const Args& a, Mode mode, const std::optional<Installed>& installed)
+{
+    if (mode == Mode::Modify) {
+        TASKDIALOG_BUTTON buttons[] = { { 1001, L"Repair Portal Launcher\nChecks every file and fetches only the broken ones." },
+                                        { 1002, L"Uninstall Portal Launcher\nYour instances, worlds and settings stay." } };
+        TASKDIALOGCONFIG cfg{ sizeof(cfg) };
+        cfg.hInstance = GetModuleHandleW(nullptr);
+        cfg.dwFlags = TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION;
+        cfg.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+        cfg.pszWindowTitle = L"Portal Launcher";
+        cfg.pszMainInstruction = L"What would you like to do?";
+        cfg.cButtons = 2;
+        cfg.pButtons = buttons;
+        int pressed = 0;
+        TaskDialogIndirect(&cfg, &pressed, nullptr, nullptr);
+        if (pressed == 1001)
+            mode = Mode::Repair;
+        else if (pressed == 1002)
+            mode = Mode::Uninstall;
+        else
+            return exitcode::cancelled;
+    }
+    if (mode == Mode::Uninstall) {
+        if (!installed)
+            return exitcode::notInstalled;
+        if (message(L"Remove Portal Launcher?", L"Your instances, worlds and settings stay.", TDCBF_YES_BUTTON | TDCBF_NO_BUTTON,
+                    nullptr) != IDYES)
+            return exitcode::cancelled;
+    }
+
+    int code = exitcode::ok;
+    std::wstring failure;
+    bool launch = false;
+    fs::path dir = installed ? installed->dir : !a.dir.empty() ? a.dir : places().defaultInstallDir();
+    DWORD mainThread = GetCurrentThreadId();
+    for (;;) {
+        ProgressWindow win;
+        std::wstring title = mode == Mode::Uninstall ? L"Removing Portal Launcher"
+                             : mode == Mode::Repair  ? L"Repairing Portal Launcher"
+                             : installed             ? L"Updating Portal Launcher"
+                                                     : L"Installing Portal Launcher";
+        win.create(title, L"Finding the newest version", 0);
+        win.setProgress(-1);
+        HWND h = win.hwnd();
+        std::stop_source stop;
+        win.onCloseRequested([&stop] { stop.request_stop(); });
+        failure.clear();
+        std::jthread job([&, h] {
+            CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+            auto progress = [h, &win](const up::Progress& p) {
+                std::wstring text = describe(p);
+                double f = fraction(p);
+                runOnWindow(h, [&win, text, f] {
+                    win.setStatus(text);
+                    win.setProgress(f);
+                });
+            };
+            auto finish = [&](const up::Error* e) {
+                if (e) {
+                    code = exitCodeFor(*e);
+                    failure = widen(e->message);
+                }
+                if (h)
+                    runOnWindow(h, [&win] { win.finish(); });
+                else
+                    PostThreadMessageW(mainThread, WM_QUIT, 0, 0);
+            };
+            if (portalRunning(dir) && !closePortal(dir, 10000, false)) {
+                up::Error e = makeError("running", "Portal Launcher is open. Close it and try again.", true);
+                finish(&e);
+                CoUninitialize();
+                return;
+            }
+            if (mode == Mode::Uninstall) {
+                auto r = uninstall(dir, progress);
+                finish(r ? nullptr : &r.error());
+                CoUninitialize();
+                return;
+            }
+            UpdateSettings settings = readUpdateSettings();
+            std::vector<up::Release> list;
+            std::string wanted = !a.version.empty() ? a.version : mode == Mode::Repair && installed ? installed->version : std::string();
+            Target t = pickRelease(wanted, settings.channel == "beta", list);
+            if (!t.release) {
+                finish(&t.error);
+                CoUninitialize();
+                return;
+            }
+            runOnWindow(h, [&win, v = t.release->version] { win.setStatus(L"Portal Launcher " + widen(v)); });
+            up::Engine engine(dir);
+            auto plan = engine.plan(*t.release, mode == Mode::Repair);
+            if (!plan) {
+                finish(&plan.error());
+                CoUninitialize();
+                return;
+            }
+            if (!installed) {
+                FolderCheck f = checkFolder(dir, plan->installBytes);
+                if (!f.ok) {
+                    up::Error e = makeError(f.why == "space" ? "space" : "folder",
+                                            f.why == "space" ? "There is not enough room on the drive for Portal Launcher."
+                                                             : "Portal Launcher cannot be installed in " + pathUtf8(dir) + ".");
+                    finish(&e);
+                    CoUninitialize();
+                    return;
+                }
+            }
+            InstallRequest req;
+            req.dir = dir;
+            req.release = *t.release;
+            req.plan = *plan;
+            req.previous = installed;
+            req.startMenu = installed ? hasStartMenuShortcut() : true;
+            req.desktop = installed ? hasDesktopShortcut() : false;
+            req.autoUpdate = settings.autoUpdate;
+            req.pinned = !a.version.empty();
+            auto r = install(req, progress, stop.get_token());
+            launch = r.has_value();
+            finish(r ? nullptr : &r.error());
+            CoUninitialize();
+        });
+        MSG msg;
+        while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        job.join();
+        if (failure.empty() || code == exitcode::cancelled)
+            break;
+        if (message(L"That did not work", failure, TDCBF_RETRY_BUTTON | TDCBF_CLOSE_BUTTON, TD_WARNING_ICON) != IDRETRY)
+            break;
+        code = exitcode::ok;
+    }
+    if (launch)
+        launchPortal(dir);
+    return code;
+}
+
+}  // namespace
+
+int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
+{
+    // Run from the Downloads folder: a DLL is only ever loaded from System32 (and the link step does the
+    // same for the ones the program imports).
+    SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32);
+    HeapSetInformation(nullptr, HeapEnableTerminationOnCorruption, nullptr, 0);
+    logInit();
+    Args a = parseArgs(GetCommandLineW());
+    if (a.action == Action::Cleanup && a.error.empty())
+        return cleanupAfter(a.target, a.pid);
+    if (a.action == Action::Help) {
+        if (!tellConsole(usage()))
+            message(L"Portal Launcher Installer", usage(), TDCBF_OK_BUTTON, nullptr);
+        return exitcode::ok;
+    }
+    if (!a.error.empty()) {
+        logLine(L"bad arguments: " + a.error);
+        tellConsole(a.error + L"\r\n\r\n" + usage());
+        if (!a.quiet && a.action != Action::Apply)
+            message(L"Portal Launcher Installer", a.error, TDCBF_OK_BUTTON, TD_WARNING_ICON);
+        return exitcode::badArguments;
+    }
+
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    SetCurrentProcessExplicitAppUserModelID(L"PortalLauncher.Installer");
+    if (!initPlaces())
+        return exitcode::sandbox;
+
+    // One installer at a time. A second start of the window brings the first forward.
+    std::wstring mutexName = L"Local\\PortalLauncherInstaller";
+    if (places().sandbox)
+        mutexName += L"." + std::to_wstring(std::hash<std::wstring>{}(lower(places().localAppData.native())));
+    Handle mutex(CreateMutexW(nullptr, FALSE, mutexName.c_str()));
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        bool windowed = !a.quiet && a.action != Action::Apply;
+        HWND other = windowed ? FindWindowW(kHostWindowClass, nullptr) : nullptr;
+        if (other) {
+            DWORD pid = 0;
+            GetWindowThreadProcessId(other, &pid);
+            AllowSetForegroundWindow(pid);
+            PostMessageW(other, WM_APP_ACTIVATE, 0, 0);
+            return exitcode::ok;
+        }
+        // A quiet run or the launcher's update is at work: wait for it a little, then give up.
+        if (WaitForSingleObject(mutex.get(), windowed ? 0 : 60000) == WAIT_TIMEOUT)
+            return exitcode::busy;
+    } else {
+        WaitForSingleObject(mutex.get(), 0);
+    }
+    logLine(L"started: " + std::wstring(GetCommandLineW()));
+    sweepLeftovers();
+
+    int code = exitcode::ok;
+    if (a.action == Action::Apply) {
+        code = runApply(a);
+    } else if (a.quiet) {
+        code = runQuiet(a);
+    } else {
+        fs::path own = selfPath().parent_path();
+        std::optional<Installed> installed = findInstalled(a.dir.empty() ? own : a.dir);
+        Mode mode = Mode::Install;
+        if (a.action == Action::Repair)
+            mode = Mode::Repair;
+        else if (a.action == Action::Uninstall)
+            mode = Mode::Uninstall;
+        else if (installed)
+            mode = pathWithin(own, installed->dir) ? Mode::Modify : Mode::Update;
+        clearStaleEntries();
+        if ((mode == Mode::Repair || mode == Mode::Uninstall) && !installed) {
+            message(L"Portal Launcher is not installed", L"There is nothing to repair or remove.", TDCBF_OK_BUTTON, TD_INFORMATION_ICON);
+            code = exitcode::notInstalled;
+        } else if (webViewAvailable()) {
+            Host host(a, mode, installed);
+            code = host.create() ? host.run() : runNative(a, mode, installed);
+        } else {
+            logLine(L"no WebView2 runtime: the native window does it");
+            code = runNative(a, mode, installed);
+        }
+    }
+    logLine(L"exit " + std::to_wstring(code));
+    ReleaseMutex(mutex.get());
+    return code;
+}

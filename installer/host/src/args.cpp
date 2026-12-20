@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "args.h"
+
+#include <shellapi.h>
+
+#include <vector>
+
+namespace installer {
+
+namespace {
+
+bool plainVersion(const std::wstring& v)
+{
+    if (v.empty() || v.size() > 32)
+        return false;
+    for (wchar_t c : v)
+        if (!((c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || c == L'.' || c == L'-' || c == L'+'))
+            return false;
+    return v.front() >= L'0' && v.front() <= L'9';
+}
+
+}  // namespace
+
+Args parseArgs(const wchar_t* commandLine)
+{
+    Args a;
+    int argc = 0;
+    LPWSTR* argv = CommandLineToArgvW(commandLine, &argc);
+    if (!argv)
+        return a;
+    std::vector<std::wstring> words(argv + 1, argv + argc);
+    LocalFree(argv);
+
+    auto refuse = [&](std::wstring why) {
+        if (a.error.empty())
+            a.error = std::move(why);
+    };
+    bool repair = false, uninstall = false, apply = false, cleanup = false;
+    for (size_t i = 0; i < words.size(); ++i) {
+        std::wstring w = lower(words[i]);
+        if (w.size() > 2 && w.starts_with(L"--"))
+            w = w.substr(2);
+        else if (w.size() > 1 && (w[0] == L'/' || w[0] == L'-'))
+            w = w.substr(1);
+        auto next = [&](const wchar_t* what) -> std::wstring {
+            if (i + 1 >= words.size()) {
+                refuse(std::wstring(L"--") + what + L" needs a value.");
+                return {};
+            }
+            return words[++i];
+        };
+        if (w == L"version") {
+            std::wstring v = next(L"version");
+            if (!v.empty() && v[0] == L'v')
+                v.erase(0, 1);
+            if (!plainVersion(v))
+                refuse(L"--version takes a version such as 2.2.0.");
+            a.version = narrow(v);
+        } else if (w == L"dir") {
+            std::wstring d = next(L"dir");
+            if (!d.empty()) {
+                fs::path p(d);
+                if (!p.is_absolute())
+                    refuse(L"--dir takes a full path, such as D:\\Games\\PortalLauncher.");
+                a.dir = p.lexically_normal();
+            }
+        } else if (w == L"quiet" || w == L"silent" || w == L"s") {
+            a.quiet = true;
+        } else if (w == L"repair") {
+            repair = true;
+        } else if (w == L"uninstall") {
+            uninstall = true;
+        } else if (w == L"apply") {
+            apply = true;
+            std::wstring s = next(L"apply");
+            if (!s.empty())
+                a.staging = fs::path(s).lexically_normal();
+        } else if (w == L"cleanup") {
+            cleanup = true;
+            std::wstring t = next(L"cleanup");
+            if (!t.empty())
+                a.target = fs::path(t).lexically_normal();
+        } else if (w == L"pid") {
+            std::wstring p = next(L"pid");
+            wchar_t* end = nullptr;
+            unsigned long v = wcstoul(p.c_str(), &end, 10);
+            if (p.empty() || !end || *end || v == 0)
+                refuse(L"--pid takes a process id.");
+            a.pid = static_cast<DWORD>(v);
+        } else if (w == L"relaunch") {
+            a.relaunch = true;
+        } else if (w == L"help" || w == L"h" || w == L"?") {
+            a.action = Action::Help;
+            return a;
+        } else {
+            refuse(L"Unknown option: " + words[i]);
+        }
+    }
+
+    int actions = int(repair) + int(uninstall) + int(apply) + int(cleanup);
+    if (actions > 1)
+        refuse(L"Use one of --repair, --uninstall and --apply at a time.");
+    if (repair)
+        a.action = Action::Repair;
+    if (uninstall)
+        a.action = Action::Uninstall;
+    if (apply) {
+        a.action = Action::Apply;
+        if (a.staging.empty() || !a.staging.is_absolute())
+            refuse(L"--apply takes the full path of the folder the update was fetched to.");
+        if (!a.pid)
+            refuse(L"--apply needs --pid, the process id of the launcher to wait for.");
+        if (!a.version.empty())
+            refuse(L"--version does not go with --apply.");
+    }
+    if (cleanup) {
+        a.action = Action::Cleanup;
+        if (a.target.empty() || !a.pid)
+            refuse(L"--cleanup needs a file and --pid.");
+    }
+    if (a.relaunch && !apply)
+        refuse(L"--relaunch goes with --apply.");
+    if (a.action == Action::Uninstall && !a.version.empty())
+        refuse(L"--version does not go with --uninstall.");
+    return a;
+}
+
+const wchar_t* usage()
+{
+    return L"PortalLauncherInstaller.exe                       the window\r\n"
+           L"  --version 2.1.0                                 that version instead of the newest\r\n"
+           L"  --dir <folder>                                  install there\r\n"
+           L"  --quiet                                         no window; the exit code says how it went\r\n"
+           L"  --repair | --uninstall\r\n"
+           L"  --apply <staging> --pid <launcher pid> [--relaunch]\r\n"
+           L"\r\n"
+           L"Exit codes: 0 done, 1 failed, 2 bad arguments, 3 cancelled, 4 another installer is at work,\r\n"
+           L"5 offline, 6 not enough space, 7 Portal Launcher stayed open, 8 a download did not match its\r\n"
+           L"fingerprint, 9 nothing is installed, 10 no such version, 11 the folder cannot be used.\r\n";
+}
+
+}  // namespace installer
