@@ -31,11 +31,18 @@ OutFile "../@Launcher_CommonName@-Setup.exe"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_RUN "$InstDir\@Launcher_APP_BINARY_NAME@.exe"
+; Portal is started by Explorer, with the user's own rights, even when this installer runs as administrator. A Portal
+; started as administrator leaves files the user's own starts cannot open (until 2.1.2 that kept it from ever opening).
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION RunPortal
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+
+Function RunPortal
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\@Launcher_APP_BINARY_NAME@.exe"'
+FunctionEnd
 
 ;--------------------------------
 
