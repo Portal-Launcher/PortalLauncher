@@ -24,9 +24,13 @@ function Build-Setup([hashtable]$release) {
         Launcher_APP_BINARY_NAME = 'portallauncher'; Launcher_Branding_ICO = 'portallauncher.ico'; Launcher_CommonName = 'PortalLauncher'
         Launcher_Copyright = 'Test'; Launcher_DisplayName = 'Portal Launcher'; Launcher_MSVC_Redist_NSIS_Section = ''
         Launcher_VERSION_MAJOR = $v[0]; Launcher_VERSION_MINOR = $v[1]; Launcher_VERSION_NAME = $release.version
+        Launcher_VERSION_NAME4 = "$($v[0]).$($v[1]).$($v[2]).0"   # as CMakeLists.txt makes it
     }
     $nsi = [IO.File]::ReadAllText((Join-Path $repo 'program_info\win_install.nsi.in'))
     foreach ($k in $vars.Keys) { $nsi = $nsi.Replace("@$k@", $vars[$k]) }
+    # A variable the template gained and this script does not know yet would build a broken Setup: stop instead.
+    $left = [regex]::Matches($nsi, '@Launcher_[A-Za-z0-9_]+@') | ForEach-Object { $_.Value } | Sort-Object -Unique
+    if ($left) { throw "win_install.nsi.in has variables this script does not fill: $($left -join ', ')" }
     $script = Join-Path $work 'win_install.nsi'
     [IO.File]::WriteAllText($script, $nsi, (New-Object Text.UTF8Encoding($true)))
     Push-Location $tree

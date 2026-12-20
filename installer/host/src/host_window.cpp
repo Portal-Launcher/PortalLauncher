@@ -81,9 +81,6 @@ bool Host::create()
         return false;
 
     m_look = readSystemLook(nullptr);
-    // WebView2's browser process takes the longest to start, and needs no window: it starts first, and the
-    // window is made and painted while it comes up.
-    startWebView();
     RECT r = placeCentered(kWidth, kHeight, kMinWidth, kMinHeight);
     m_hwnd = CreateWindowExW(0, kHostWindowClass, L"Portal Launcher Installer", kFrameStyle, r.left, r.top, r.right - r.left,
                              r.bottom - r.top, nullptr, nullptr, wc.hInstance, this);
@@ -95,6 +92,9 @@ bool Host::create()
     ShowWindow(m_hwnd, SW_SHOWNORMAL);
     UpdateWindow(m_hwnd);
     mark(L"backdrop painted");
+    // Only now the browser: creating its environment holds this thread until the browser process is up (a third
+    // of a second on a slow machine), and the window is to be there before that.
+    startWebView();
     if (m_env && !m_controllerAsked)
         createController();
     SetTimer(m_hwnd, kRunningTimer, 1500, nullptr);
