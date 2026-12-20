@@ -624,11 +624,11 @@ void expired()
     w.expectInstalled(a);
     // every address it is given has run out: a plain error, not a loop
     w.server.faults.bytesPerSecond = 0;
-    w.server.faults.expireSigned = std::numeric_limits<int64_t>::max();
     auto other = w.engine();
     fs::remove(w.install / "Qt6Core.dll");
     const Plan repair = OK(other.plan(w.release("2.2.0")));
     CHECK(repair.fetch == 1);
+    w.server.faults.expireSigned = std::numeric_limits<int64_t>::max();
     const auto staged = other.stage(repair, other.stagingFor(repair), {});
     CHECK(!staged);
     CHECK_MSG(staged.error().code == codes::httpStatus && staged.error().retry, describe(staged.error()));
