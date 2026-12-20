@@ -1469,7 +1469,7 @@ void pathRules()
     using detail::unsafeReason;
     // the table CI's portal-files.py checks too
     const std::string text = slurp(fs::path(PORTAL_UPDATE_TESTS_DIR) / "path-rules.json");
-    const auto table = detail::json::parse(text);
+    const auto table = json::parse(text);
     CHECK(table && table->find("good") && table->find("bad"));
     if (!table || !table->find("good") || !table->find("bad"))
         return;
