@@ -109,6 +109,22 @@ QVariantList toVariants(const QList<InstanceItem*>& items)
     return out;
 }
 
+// Copies of covers that nothing points to any more: a pick that was replaced, or the cover of an
+// instance that was deleted. Left alone when the store could not be read, as its covers are then unknown.
+void sweepCovers(const Store* store)
+{
+    if (!store->setAsidePath().isEmpty())
+        return;
+    QSet<QString> kept;
+    for (const QString& cover : store->covers())
+        kept.insert(QFileInfo(cover).fileName());
+    const QDir dir(FS::PathCombine(APPLICATION->dataRoot(), "covers"));
+    for (const QString& name : dir.entryList(QDir::Files)) {
+        if (!coverCopyOwner(name).isEmpty() && !kept.contains(name))
+            QFile::remove(dir.filePath(name));
+    }
+}
+
 }  // namespace
 
 Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(store)
@@ -192,6 +208,7 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
                 item->bumpIcon();
         }
     });
+    sweepCovers(m_store);
     rebuild();
 }
 
@@ -971,10 +988,16 @@ void Library::setCover(QObject* object, const QUrl& cover)
             item->notifyCover();
             return;
         }
-        // Keep our own copy, so the cover survives the original being moved or deleted.
+        // Keep our own copy, so the cover survives the original being moved or deleted. Each picture
+        // gets its own name, so the one it replaces is still there to go back to.
+        QFile picture(source.absoluteFilePath());
+        if (!picture.open(QIODevice::ReadOnly))
+            return;
+        const QByteArray bytes = picture.readAll();
+        picture.close();
         const QString dir = FS::PathCombine(APPLICATION->dataRoot(), "covers");
         FS::ensureFolderPathExists(dir);
-        const QString target = FS::PathCombine(dir, item->instanceId() + QLatin1Char('.') + source.suffix().toLower());
+        const QString target = FS::PathCombine(dir, coverCopyName(item->instanceId(), source.suffix(), bytes));
         if (source.absoluteFilePath() != QFileInfo(target).absoluteFilePath()) {
             QFile::remove(target);
             if (!QFile::copy(source.absoluteFilePath(), target))

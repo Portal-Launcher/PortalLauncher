@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellCovers.h"
 
+#include <QCryptographicHash>
 #include <QSet>
 #include <QtGlobal>
 
@@ -26,7 +27,31 @@ quint32 spread(const QString& text)
     return h;
 }
 
+// Twelve hex digits: two different pictures for one instance will not share a name.
+constexpr qsizetype StampLength = 12;
+
 }  // namespace
+
+QString coverCopyName(const QString& instanceId, const QString& suffix, const QByteArray& bytes)
+{
+    const QByteArray stamp = QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex().left(StampLength);
+    return instanceId + QLatin1Char('-') + QString::fromLatin1(stamp) + QLatin1Char('.') + suffix.toLower();
+}
+
+QString coverCopyOwner(const QString& fileName)
+{
+    const qsizetype dot = fileName.lastIndexOf(QLatin1Char('.'));
+    const QString base = dot < 0 ? fileName : fileName.left(dot);
+    const qsizetype dash = base.lastIndexOf(QLatin1Char('-'));
+    if (dash <= 0 || base.size() - dash - 1 != StampLength)
+        return {};
+    for (qsizetype i = dash + 1; i < base.size(); i++) {
+        const QChar c = base.at(i);
+        if (!((c >= QLatin1Char('0') && c <= QLatin1Char('9')) || (c >= QLatin1Char('a') && c <= QLatin1Char('f'))))
+            return {};
+    }
+    return base.left(dash);
+}
 
 int CoverPicker::base(const QString& name) const
 {

@@ -1,11 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QByteArray>
 #include <QList>
 #include <QString>
 #include <QStringList>
 
 namespace Portal {
+
+// The name a picture from disk is kept under in the covers folder: the instance's id and a
+// short hash of the picture, so choosing the same one again finds the same file, and a
+// different one never takes the place of the last, which Cancel may still want back.
+QString coverCopyName(const QString& instanceId, const QString& suffix, const QByteArray& bytes);
+// The instance a file in the covers folder was kept for, empty when the name is not one of ours.
+QString coverCopyOwner(const QString& fileName);
 
 // Which of the default cover pictures an instance gets. Each name picks its own
 // by hash, so a cover stays put as long as the name does; when two instances
