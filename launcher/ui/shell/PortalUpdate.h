@@ -31,8 +31,10 @@ class PortalUpdate : public QObject {
     Q_PROPERTY(bool goingBack READ goingBack NOTIFY changed)
     // Update was pressed for this release: it goes in on close, even with Update automatically off.
     Q_PROPERTY(bool requested READ requested NOTIFY changed)
-    // The installer took over this install (another version, a repair): nothing goes in from here.
+    // Handed over (to PortalUpdate.exe or the installer): nothing more goes in from here.
     Q_PROPERTY(bool handedOver READ handedOver NOTIFY changed)
+    // The installer took over this install (another version, a repair).
+    Q_PROPERTY(bool leftToInstaller READ leftToInstaller NOTIFY changed)
     // The version that runs, and the newer one when there is one.
     Q_PROPERTY(QString running READ running CONSTANT)
     Q_PROPERTY(QString version READ version NOTIFY changed)
@@ -73,6 +75,7 @@ class PortalUpdate : public QObject {
     bool goingBack() const;
     bool requested() const;
     bool handedOver() const;
+    bool leftToInstaller() const;
     QString running() const;
     QString version() const;
     QString summary() const;

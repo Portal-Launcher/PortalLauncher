@@ -103,6 +103,11 @@ bool PortalUpdate::handedOver() const
     return service()->flow()->handedOver();
 }
 
+bool PortalUpdate::leftToInstaller() const
+{
+    return service()->flow()->leftToInstaller();
+}
+
 QString PortalUpdate::running() const
 {
     return service()->flow()->places().running;
@@ -198,7 +203,7 @@ bool PortalUpdate::waiting() const
 {
     const Flow::State s = service()->flow()->state();
     return s == Flow::State::Ready || s == Flow::State::Out || s == Flow::State::Unopened ||
-           (s == Flow::State::Failed && !version().isEmpty());
+           (s == Flow::State::Failed && (!version().isEmpty() || goingBack()));
 }
 
 void PortalUpdate::check()
@@ -286,10 +291,16 @@ void PortalUpdate::sayHeld()
     // The toast is only said while it is still true.
     if (what == QLatin1String("updated")) {
         // Said only once the new version's start is open.
-        const QString from = backTo();
-        shell->toastAction(QStringLiteral("success"), tr("You're on Portal %1").arg(running()),
-                           from.isEmpty() ? tr("The update went in, and Portal opened as it should.") : tr("Updated from %1.").arg(from),
-                           tr("What's new"), QStringLiteral("portal.update.notes"));
+        if (service()->flow()->wentBack()) {
+            shell->toast(QStringLiteral("success"), tr("You're back on Portal %1").arg(running()),
+                         tr("Portal stays on it until you go back to updates."));
+        } else {
+            const QString from = backTo();
+            shell->toastAction(
+                QStringLiteral("success"), tr("You're on Portal %1").arg(running()),
+                from.isEmpty() ? tr("The update went in, and Portal opened as it should.") : tr("Updated from %1.").arg(from),
+                tr("What's new"), QStringLiteral("portal.update.notes"));
+        }
     } else if (what == QLatin1String("ready") && state() == QLatin1String("ready")) {
         const bool onClose = autoUpdate() || requested();
         shell->toastAction(

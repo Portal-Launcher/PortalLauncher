@@ -70,7 +70,8 @@ SettingsSection {
             readonly property bool helper: PortalUpdate.way === "helper"
             readonly property bool back: PortalUpdate.goingBack
 
-            label: phase === "unopened" ? qsTr("Portal %1 did not open last time").arg(PortalUpdate.running)
+            label: phase === "unopened" ? qsTr("Portal %1 had trouble opening after the update").arg(PortalUpdate.running)
+                 : back && phase === "failed" ? qsTr("Going back to %1 did not come through").arg(PortalUpdate.pinned)
                  : back && phase === "ready" ? qsTr("Ready to go back to %1").arg(next)
                  : back && phase === "fetching" ? qsTr("Getting Portal %1 to go back").arg(next)
                  : phase === "ready" ? qsTr("Portal %1 is ready").arg(next)
@@ -81,9 +82,10 @@ SettingsSection {
                  : qsTr("Portal %1").arg(PortalUpdate.running)
             searchName: qsTr("Check for updates")
             answers: qsTr("what version do i have; is portal up to date; update portal; new version")
-            description: phase === "unopened" ? qsTr("It closed while starting, the first time after the update. If it does again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
+            description: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
+                       : back && phase === "failed" ? qsTr("Nothing on this PC was changed.")
                        : back ? qsTr("You stay on it until you choose to go back to updates.")
-                       : phase === "pinned" ? qsTr("You chose this version in the installer, so Portal stays on it and does not update.")
+                       : phase === "pinned" ? qsTr("You chose to stay on this version, so Portal does not update.")
                        : phase === "failed" && next.length > 0 ? qsTr("Nothing on this PC was changed. Try again now, or Portal tries by itself at its next check.")
                        : (phase === "ready" || phase === "out" || phase === "fetching") && PortalUpdate.summary.length > 0 ? PortalUpdate.summary
                        : phase === "ready" ? qsTr("Fetched and checked.")
@@ -208,7 +210,7 @@ SettingsSection {
                                                                             : qsTr("It goes in when you restart Portal.")
                 },
                 SettingsNote {
-                    visible: PortalUpdate.handedOver && updateRow.phase === "ready"
+                    visible: PortalUpdate.leftToInstaller && updateRow.phase === "ready"
                     iconName: "info"
                     text: qsTr("The installer has Portal open now, so this waits for it.")
                 },

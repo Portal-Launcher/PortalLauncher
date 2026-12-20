@@ -163,6 +163,10 @@ class Flow : public QObject {
     bool requested() const { return m_requested; }
     // A hand-over started: Portal is on its way out.
     bool handedOver() const { return m_handedOver; }
+    // The installer has this install (another version, a repair).
+    bool leftToInstaller() const { return m_leftToInstaller; }
+    // This version came by going back, not by an update.
+    bool wentBack() const { return m_wentBack; }
     // "Go back to updates": forgets the pinned version and looks for the newest.
     void unpin();
     void setGame(Game game);
@@ -202,7 +206,7 @@ class Flow : public QObject {
     void wasOpened();
     // A hand-over in the cache: from, to, and how many starts of `to` began.
     void readApplied();
-    void writeApplied(const QString& from, const QString& to, int starts);
+    void writeApplied(const QString& from, const QString& to, int starts, bool back = false);
     // Whether a staged or found `version` is the one Portal wants: newer, or the pinned one it goes back to.
     bool wanted(const QString& version) const;
 
@@ -242,6 +246,8 @@ class Flow : public QObject {
     QString m_lookedFor;
     // The version goBack() pinned, kept between starts until Portal is on it.
     QString m_goBackTo;
+    bool m_wentBack = false;
+    bool m_leftToInstaller = false;
 };
 
 }  // namespace SelfUpdate

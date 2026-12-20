@@ -420,6 +420,90 @@ class SelfUpdateTest : public QObject {
                                QStringLiteral("--pid"), QStringLiteral("4242"), QStringLiteral("--relaunch") }));
     }
 
+    // After going back: the old version says it is back once open, and if it too never opens, there is
+    // nowhere further "back" to offer (never the version that did not open).
+    void afterGoingBackNothingPingPongs()
+    {
+        World w;
+        Places after = w.places;
+        after.running = QStringLiteral("2.2.1");
+        {
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            flow.restartNow();
+        }
+        w.port.startState = QStringLiteral("crashed");
+        {
+            Flow crashed(&w.settings, &w.port, after);
+            crashed.begin();
+        }
+        w.port.startState = QStringLiteral("open");
+        {
+            Flow flow(&w.settings, &w.port, after);
+            flow.begin();
+            flow.goBack();
+            w.port.answer({ release(QStringLiteral("2.2.1")), release(QStringLiteral("2.1.0")) });
+            w.port.finishStage();
+            flow.restartNow();
+            QCOMPARE(w.port.started.constLast().constFirst(), w.places.helper);
+        }
+        // 2.1.0 starts, and never opens; the start after it offers nothing.
+        w.port.startState = QStringLiteral("crashed");
+        {
+            Flow back(&w.settings, &w.port, w.places);
+            back.begin();
+            QVERIFY(back.wentBack());
+        }
+        w.port.startState = QStringLiteral("open");
+        Flow flow(&w.settings, &w.port, w.places);
+        QSignalSpy said(&flow, &Flow::announce);
+        flow.begin();
+        QVERIFY(flow.state() != Flow::State::Unopened);
+        QCOMPARE(flow.state(), Flow::State::Pinned);
+        QTRY_COMPARE_WITH_TIMEOUT(said.count(), 1, 3000);
+        QCOMPARE(said.at(0).at(0).toString(), QStringLiteral("updated"));
+        QVERIFY(flow.wentBack());
+    }
+
+    // Going back to a version that is not among the releases any more says so, once, and stays said.
+    void goingBackToAVersionThatIsGoneSaysSo()
+    {
+        World w;
+        Places after = w.places;
+        after.running = QStringLiteral("2.2.1");
+        {
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            flow.restartNow();
+        }
+        w.port.startState = QStringLiteral("crashed");
+        {
+            Flow crashed(&w.settings, &w.port, after);
+            crashed.begin();
+        }
+        w.port.startState = QStringLiteral("open");
+        Flow flow(&w.settings, &w.port, after);
+        flow.begin();
+        QCOMPARE(flow.state(), Flow::State::Unopened);
+        flow.goBack();
+        const int asked = w.port.asked;
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        QCOMPARE(flow.state(), Flow::State::Failed);
+        QVERIFY(flow.goingBack());
+        QVERIFY(!flow.error().isEmpty());
+        QCOMPARE(w.port.asked, asked);
+        // A retry nobody asked for that fails too leaves it said.
+        flow.check(false);
+        w.port.answer({}, QStringLiteral("offline"));
+        QCOMPARE(flow.state(), Flow::State::Failed);
+    }
+
     void keepingTheNewVersionSaysNoMore()
     {
         World w;

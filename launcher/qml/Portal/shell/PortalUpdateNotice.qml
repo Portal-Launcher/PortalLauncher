@@ -13,7 +13,7 @@ Item {
     readonly property string phase: PortalUpdate.state
     readonly property bool hasVersion: PortalUpdate.version.length > 0
     readonly property bool shown: PortalUpdate.offered
-                                  && (phase === "ready" || phase === "pinned" || phase === "unopened"
+                                  && (phase === "ready" || phase === "pinned" || phase === "unopened" || (phase === "failed" && PortalUpdate.goingBack)
                                       || (hasVersion && (phase === "out" || phase === "fetching" || phase === "failed")))
     readonly property bool playing: PortalUpdate.game !== "none"
     // PortalUpdate.exe puts updates in, from 2.2.0. Before it, the old updater fetches the whole version.
@@ -24,7 +24,8 @@ Item {
     // Back to the version before an update that did not open.
     readonly property bool back: PortalUpdate.goingBack
 
-    readonly property string heading: phase === "unopened" ? qsTr("Portal %1 did not open last time").arg(PortalUpdate.running)
+    readonly property string heading: phase === "unopened" ? qsTr("Portal %1 had trouble opening after the update").arg(PortalUpdate.running)
+                                    : back && phase === "failed" ? qsTr("Going back to %1 did not come through").arg(PortalUpdate.pinned)
                                     : back && phase === "ready" ? qsTr("Ready to go back to %1").arg(PortalUpdate.version)
                                     : back && phase === "fetching" ? qsTr("Getting Portal %1 to go back").arg(PortalUpdate.version)
                                     : phase === "ready" ? qsTr("Portal %1 is ready").arg(PortalUpdate.version)
@@ -32,10 +33,10 @@ Item {
                                     : phase === "failed" ? qsTr("Portal %1 did not come through").arg(PortalUpdate.version)
                                     : phase === "fetching" ? qsTr("Getting Portal %1").arg(PortalUpdate.version)
                                     : qsTr("Portal %1 is out").arg(PortalUpdate.version)
-    readonly property string body: phase === "unopened" ? qsTr("It closed while starting, the first time after the update. If it does again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
-                                 : back ? qsTr("You stay on it until you choose to go back to updates.")
-                                 : phase === "pinned" ? qsTr("You chose this version in the installer, so Portal stays on it. Go back to updates to get the newest one again.")
+    readonly property string body: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
                                  : phase === "failed" ? qsTr("Nothing on this PC was changed. %1").arg(PortalUpdate.error)
+                                 : back ? qsTr("You stay on it until you choose to go back to updates.")
+                                 : phase === "pinned" ? qsTr("You chose to stay on this version, so Portal does not update. Go back to updates to get the newest one again.")
                                  : PortalUpdate.summary.length > 0 ? PortalUpdate.summary
                                  : qsTr("A newer version of Portal.")
     // When a ready update goes in, true to the switch and to whether Update was pressed.
@@ -168,7 +169,7 @@ Item {
             wrapMode: Text.Wrap
         }
         Label {
-            visible: PortalUpdate.handedOver && notice.phase === "ready"
+            visible: PortalUpdate.leftToInstaller && notice.phase === "ready"
             x: 44
             width: parent.width - 44
             text: qsTr("The installer has Portal open now, so this waits for it.")

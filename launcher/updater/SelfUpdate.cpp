@@ -100,8 +100,8 @@ Flow::Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent)
     connect(&m_openTimer, &QTimer::timeout, this, [this] {
         if (opened())
             wasOpened();
-        else if (++m_openTicks >= kOpenWait)
-            m_openTimer.stop();  // StartupGuard says what is wrong; nothing goes by itself from a start that never opened
+        else if (++m_openTicks == kOpenWait)
+            m_openTimer.setInterval(5000);  // a slow start: StartupGuard says what is wrong, and this keeps watching, gently
     });
 }
 
@@ -178,6 +178,7 @@ void Flow::watchOpen()
         return;
     }
     m_openTicks = 0;
+    m_openTimer.setInterval(1000);
     m_openTimer.start();
 }
 
@@ -203,6 +204,7 @@ void Flow::readApplied()
     const QString from = cache.value(QStringLiteral("applied_from")).toString();
     const QString to = cache.value(QStringLiteral("applied_to")).toString();
     const int starts = cache.value(QStringLiteral("applied_starts")).toInt();
+    m_wentBack = cache.value(QStringLiteral("applied_back")).toBool();
     m_goBackTo = cache.value(QStringLiteral("going_back")).toString();
     if (!m_goBackTo.isEmpty() && !goingBack()) {
         // There now, or the pin moved on: the way back is done.
@@ -217,19 +219,20 @@ void Flow::readApplied()
         writeApplied({}, {}, 0);
         return;
     }
+    // A way back keeps no `from`: going back never offers to go "back" to the version that did not open.
     if (starts > 0 && !from.isEmpty()) {
         // A start of this version began before and never opened.
         m_unopened = true;
         m_backTo = from;
-        writeApplied(from, to, starts + 1);
+        writeApplied(from, to, starts + 1, m_wentBack);
         return;
     }
-    writeApplied(from, to, starts + 1);
+    writeApplied(from, to, starts + 1, m_wentBack);
     m_backTo = from;  // said in "updated"; going back is offered only when Unopened
     m_sayUpdated = true;
 }
 
-void Flow::writeApplied(const QString& from, const QString& to, int starts)
+void Flow::writeApplied(const QString& from, const QString& to, int starts, bool back)
 {
     if (m_places.cacheFile.isEmpty())
         return;
@@ -239,11 +242,13 @@ void Flow::writeApplied(const QString& from, const QString& to, int starts)
         cache.remove(QStringLiteral("applied_from"));
         cache.remove(QStringLiteral("applied_to"));
         cache.remove(QStringLiteral("applied_starts"));
+        cache.remove(QStringLiteral("applied_back"));
         return;
     }
     cache.setValue(QStringLiteral("applied_from"), from);
     cache.setValue(QStringLiteral("applied_to"), to);
     cache.setValue(QStringLiteral("applied_starts"), starts);
+    cache.setValue(QStringLiteral("applied_back"), back);
 }
 
 void Flow::goBack()
@@ -290,8 +295,10 @@ void Flow::begin()
 
     readApplied();
     if (m_unopened) {
-        // Nothing else is fetched or said until you choose: go back, or keep it.
+        // Nothing else is fetched or said until you choose: go back, or keep it. Nothing goes from a start that
+        // is not open either.
         set(State::Unopened);
+        watchOpen();
         return;
     }
     if (m_sayUpdated)
@@ -347,8 +354,10 @@ void Flow::check(bool byHand)
     m_checkWaiting = false;
     m_checking = true;
     m_checkByHand = byHand;
-    m_error.clear();
-    if (byHand || m_state == State::Idle || m_state == State::Failed)
+    // A retry nobody asked for leaves what went wrong said until it has an answer.
+    if (byHand)
+        m_error.clear();
+    if (byHand || m_state == State::Idle)
         set(State::Checking);
     m_port->releases(m_settings->channel() == QLatin1String("beta"),
                      [this](const QList<Release>& releases, const QString& error) { found(releases, error); });
@@ -593,6 +602,7 @@ void Flow::leave()
 {
     // The installer takes over the install: nothing goes in from here, now or on close.
     m_handedOver = true;
+    m_leftToInstaller = true;
     m_restartArmed = false;
     emit changed();
 }
@@ -708,7 +718,8 @@ bool Flow::handOver(bool relaunch)
         return false;
     }
     m_handedOver = true;
-    writeApplied(m_places.running, m_release.version, 0);
+    const bool back = goingBack();
+    writeApplied(back ? QString() : m_places.running, m_release.version, 0, back);
     emit changed();
     if (relaunch)
         m_port->quit();
