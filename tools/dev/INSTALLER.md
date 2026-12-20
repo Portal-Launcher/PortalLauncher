@@ -186,11 +186,14 @@ Program to page:
 | `releases` | `list` (`[{version, published, notes, prerelease}]`), `latest` |
 | `plan` | the engine's `Plan` |
 | `progress` | the engine's `Progress`, at most 30 times a second |
-| `done` | `{version, action}` |
+| `done` | `{version, action}`, where `action` is `install`, `update`, `change`, `repair` or `uninstall` |
 | `error` | the engine's `Error` |
-| `folder` | `{dir, freeBytes, ok, why}`, after the folder was chosen |
+| `folder` | `{dir, freeBytes, ok, why}`, after the folder was chosen or typed |
+| `system` | `{theme, accent, reducedMotion, highContrast, scale, lang}`, sent again whenever one of them changes |
+| `running` | `{running}`, when Portal opens or closes while the window is up |
+| `closing` | the window was asked to close (Alt+F4, the taskbar) while work is going on: the page asks whether to stop |
 
-Page to program: `ready`, `releases {prereleases}`, `choose {version}`, `option {key, value}`, `browse`,
+Page to program: `ready`, `releases {prereleases}`, `choose {version}`, `option {key, value}` (among them `dir` for a folder typed by hand, answered with `folder`, and `mode` with `update`, `repair` or `uninstall`, which says what `start` does on the modify screen), `browse`,
 `start`, `cancel`, `launch`, `close`, `minimize`, `drag` (the window is dragged from the page's own title
 bar), `open {url}` (only portallauncher.com and the project's GitHub).
 
