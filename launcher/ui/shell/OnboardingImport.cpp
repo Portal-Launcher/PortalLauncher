@@ -377,7 +377,8 @@ ImportCandidateItem* OnboardingImport::itemAt(int index) const
 
 void OnboardingImport::importSelected()
 {
-    if (m_state == QLatin1String("running"))
+    // A look still under way replaces every item when it lands, so the run waits for it.
+    if (m_state == QLatin1String("running") || m_scanning)
         return;
     m_queue.clear();
     m_totalBytes = 0;
