@@ -1403,6 +1403,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             RaiseException(EXCEPTION_ACCESS_VIOLATION, 0, 0, nullptr);
         if (qEnvironmentVariable("PORTAL_TEST_CRASH_START") == QLatin1String("abort"))
             std::abort();
+        if (qEnvironmentVariable("PORTAL_TEST_CRASH_START") == QLatin1String("terminate"))
+            std::terminate();
     }
 #endif
     // initialize and load all instances
