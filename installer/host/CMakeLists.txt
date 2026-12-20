@@ -73,3 +73,9 @@ target_link_options(PortalLauncherInstaller PRIVATE
     /DEPENDENTLOADFLAG:0x800
     # Only what the small window needs, loaded when it is used.
     /DELAYLOAD:d2d1.dll /DELAYLOAD:dwrite.dll /DELAYLOAD:comctl32.dll /DELAYLOAD:windowscodecs.dll)
+
+# The launcher's half of an update, for the tests of --apply (tests/run.ps1).
+add_executable(portal-stage tests/stage.cpp)
+target_link_libraries(portal-stage PRIVATE ${PORTAL_UPDATE_TARGET})
+# portallauncher.exe in the tests' fake releases.
+add_executable(portal-fake-launcher WIN32 tests/fake_launcher.cpp)

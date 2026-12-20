@@ -70,14 +70,18 @@ jobs:
 
       - name: Test
         shell: pwsh
-        run: installer/host/tests/run.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out $env:RUNNER_TEMP/installer-tests
+        # -Interop runs the full NSIS installer against this runner's own HKCU: never anywhere else.
+        run: installer/host/tests/run.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out $env:RUNNER_TEMP/installer-tests -Window -Interop
 
       - name: Keep the test results
         if: always()
         uses: actions/upload-artifact@v7.0.2
         with:
           name: PortalLauncherInstaller-tests
-          path: ${{ runner.temp }}/installer-tests/**
+          path: |
+            ${{ runner.temp }}/installer-tests/**
+            build/installer/host/portal-stage.exe
+            build/installer/host/portal-fake-launcher.exe
           if-no-files-found: ignore
 
       - name: Keep

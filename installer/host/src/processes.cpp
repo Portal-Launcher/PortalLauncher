@@ -116,6 +116,7 @@ bool launchPortal(const fs::path& dir)
         }
     }
     AllowSetForegroundWindow(pi.dwProcessId);
+    logLine(L"started Portal Launcher, process " + std::to_wstring(pi.dwProcessId));
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
     return true;

@@ -394,7 +394,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (a.action == Action::Cleanup && a.error.empty())
         return cleanupAfter(a.target, a.pid);
     if (a.action == Action::Help) {
-        if (!tellConsole(usage()))
+        if (!tellConsole(usage()) && !a.quiet)
             message(L"Portal Launcher Installer", usage(), TDCBF_OK_BUTTON, nullptr);
         return exitcode::ok;
     }

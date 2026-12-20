@@ -269,11 +269,20 @@ void logInit()
     DWORD n = UNLEN + 1;
     if (GetUserNameW(user, &n))
         g_user = user;
-    wchar_t temp[MAX_PATH + 1];
-    DWORD t = GetTempPathW(MAX_PATH + 1, temp);
-    if (t == 0 || t > MAX_PATH)
-        return;
-    std::wstring path = std::wstring(temp) + L"PortalLauncherInstaller.log";
+    std::wstring path;
+    if (auto box = env(L"PORTAL_INSTALLER_SANDBOX")) {
+        // A test run keeps its log in its own folder, beside everything else it touches.
+        std::wstring dir = *box + L"\\Temp";
+        CreateDirectoryW(box->c_str(), nullptr);
+        CreateDirectoryW(dir.c_str(), nullptr);
+        path = dir + L"\\PortalLauncherInstaller.log";
+    } else {
+        wchar_t temp[MAX_PATH + 1];
+        DWORD t = GetTempPathW(MAX_PATH + 1, temp);
+        if (t == 0 || t > MAX_PATH)
+            return;
+        path = std::wstring(temp) + L"PortalLauncherInstaller.log";
+    }
     // Kept to the last few runs: start over past 256 KB.
     WIN32_FILE_ATTRIBUTE_DATA data{};
     bool fresh = !GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data) || data.nFileSizeHigh || data.nFileSizeLow > 256 * 1024;

@@ -1,6 +1,465 @@
 # SPDX-License-Identifier: GPL-3.0-only
-param([Parameter(Mandatory = $true)][string]$Exe, [string]$Out = (Join-Path $env:TEMP 'installer-tests'))
+# The installer's tests: every mode, end to end, against a fake release on disk.
+#
+#   installer\host\tests\run.ps1 -Exe build\installer\host\PortalLauncherInstaller.exe
+#
+# Each test runs in its own sandbox folder (PORTAL_INSTALLER_SANDBOX): the program loads a registry hive file
+# from there as HKCU and keeps its shortcuts, temp files and default install folder inside it, so nothing on
+# this PC is touched. -Window also opens the window (needs a desktop). -Interop runs the full NSIS installer
+# against the real HKCU, so it refuses to run anywhere but a CI runner (a throwaway VM).
+param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    [string]$Out = (Join-Path ([IO.Path]::GetTempPath()) 'installer-tests'),
+    [switch]$Window,
+    [switch]$Interop
+)
+
 $ErrorActionPreference = 'Stop'
-$p = Start-Process -FilePath $Exe -ArgumentList '--bogus','--quiet' -Wait -PassThru
-if ($p.ExitCode -ne 2) { throw "bad arguments gave $($p.ExitCode)" }
-'smoke ok'
+$Exe = (Resolve-Path $Exe).Path
+$bin = Split-Path $Exe
+$Stage = Join-Path $bin 'portal-stage.exe'
+$FakeLauncher = Join-Path $bin 'portal-fake-launcher.exe'
+foreach ($f in $Stage, $FakeLauncher) { if (-not (Test-Path $f)) { throw "$f is missing: build the installer's test tools too." } }
+New-Item -ItemType Directory -Force $Out | Out-Null
+$Out = (Resolve-Path $Out).Path
+
+$script:failures = New-Object System.Collections.Generic.List[string]
+$script:results = New-Object System.Collections.Generic.List[string]
+$script:current = ''
+
+function Section([string]$name) {
+    $script:current = $name
+    Write-Host "`n== $name" -ForegroundColor Cyan
+}
+
+function Check([bool]$ok, [string]$what) {
+    if ($ok) {
+        Write-Host "  ok   $what"
+    } else {
+        Write-Host "  FAIL $what" -ForegroundColor Red
+        $script:failures.Add("$($script:current): $what")
+    }
+}
+
+function Same($actual, $expected, [string]$what) {
+    $ok = "$actual" -eq "$expected"
+    if (-not $ok) { $what = "$what (got '$actual', expected '$expected')" }
+    Check $ok $what
+}
+
+# --- the registry hive ---------------------------------------------------------------------------
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
+
+public static class TestHive {
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+    static extern int RegLoadAppKeyW(string file, out IntPtr key, int sam, int options, int reserved);
+
+    // The same private hive the installer loads as HKCU in a sandbox.
+    public static RegistryKey Open(string file) {
+        IntPtr h;
+        int st = RegLoadAppKeyW(file, out h, 0xF003F, 0, 0);
+        if (st != 0) throw new Exception("RegLoadAppKey failed: " + st);
+        return RegistryKey.FromHandle(new SafeRegistryHandle(h, true));
+    }
+}
+'@
+
+# With no sandbox (the interop tests on a CI runner), the real HKCU.
+function Read-Hive([string]$box, [scriptblock]$body) {
+    if (-not $box) { & $body ([Microsoft.Win32.Registry]::CurrentUser); return }
+    $root = [TestHive]::Open((Join-Path $box 'hive.dat'))
+    try { & $body $root } finally { $root.Dispose() }
+}
+
+function Value($root, [string]$key, [string]$name = '') {
+    $k = $root.OpenSubKey($key)
+    if (-not $k) { return $null }
+    try { return $k.GetValue($name, $null, 'DoNotExpandEnvironmentNames') } finally { $k.Dispose() }
+}
+
+function HasKey($root, [string]$key) {
+    $k = $root.OpenSubKey($key)
+    if ($k) { $k.Dispose(); return $true }
+    return $false
+}
+
+function Write-HiveValue([string]$box, [string]$key, [string]$name, [string]$value) {
+    Read-Hive $box {
+        param($root)
+        $k = $root.CreateSubKey($key)
+        $k.SetValue($name, $value)
+        $k.Dispose()
+    }
+}
+
+# --- running the program -------------------------------------------------------------------------
+
+function Quote([string]$a) {
+    if ($a -notmatch '[\s"]') { return $a }
+    # A trailing backslash would escape the closing quote.
+    return '"' + ($a -replace '(\\*)"', '$1$1\"' -replace '(\\+)$', '$1$1') + '"'
+}
+
+# Runs a program with the sandbox in its environment and returns its exit code.
+function Run([string]$box, [string[]]$arguments, [string]$program = $Exe, [hashtable]$environment = @{}, [int]$timeout = 120, [switch]$NoWait) {
+    $psi = New-Object Diagnostics.ProcessStartInfo $program
+    $psi.Arguments = ($arguments | ForEach-Object { Quote $_ }) -join ' '
+    $psi.UseShellExecute = $false
+    $psi.WorkingDirectory = $Out
+    if ($box) { $psi.EnvironmentVariables['PORTAL_INSTALLER_SANDBOX'] = $box }
+    else { $psi.EnvironmentVariables.Remove('PORTAL_INSTALLER_SANDBOX') }
+    $psi.EnvironmentVariables['PORTAL_FAKE_LAUNCHER_LOG'] = Join-Path $Out 'fake-launcher.log'
+    $psi.EnvironmentVariables.Remove('PORTAL_UPDATE_SOURCE')
+    foreach ($k in $environment.Keys) {
+        if ($null -eq $environment[$k]) { $psi.EnvironmentVariables.Remove($k) } else { $psi.EnvironmentVariables[$k] = $environment[$k] }
+    }
+    if (-not $Interop -and -not $psi.EnvironmentVariables['PORTAL_INSTALLER_SANDBOX'] -and $program -eq $Exe) {
+        throw 'refusing to run the installer outside a sandbox'
+    }
+    $p = [Diagnostics.Process]::Start($psi)
+    if ($NoWait) { return $p }
+    if (-not $p.WaitForExit($timeout * 1000)) {
+        $p.Kill()
+        Check $false "$(Split-Path -Leaf $program) $($psi.Arguments) finished within $timeout s"
+        return -1
+    }
+    return $p.ExitCode
+}
+
+function New-Box([string]$name) {
+    $box = Join-Path $Out $name
+    if (Test-Path $box) { Remove-Item -Recurse -Force $box }
+    New-Item -ItemType Directory $box | Out-Null
+    return $box
+}
+
+function Show-Log([string]$box) {
+    $log = Join-Path $box 'Temp\PortalLauncherInstaller.log'
+    if (Test-Path $log) { Get-Content $log -Tail 25 | ForEach-Object { Write-Host "    | $_" -ForegroundColor DarkGray } }
+}
+
+function Get-Log([string]$box) {
+    $log = Join-Path $box 'Temp\PortalLauncherInstaller.log'
+    if (Test-Path $log) { return [IO.File]::ReadAllText($log) }
+    return ''
+}
+
+function Get-LauncherStarts { $f = Join-Path $Out 'fake-launcher.log'; if (Test-Path $f) { @(Get-Content $f).Count } else { 0 } }
+
+function Stop-Fakes([string]$dir) {
+    Get-CimInstance Win32_Process -Filter "Name = 'portallauncher.exe'" | Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith($dir, 'OrdinalIgnoreCase') } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+}
+
+# --- the fake releases ---------------------------------------------------------------------------
+
+$utf8 = New-Object Text.UTF8Encoding($false)
+
+function Random-Bytes([int]$count, [int]$seed) {
+    $r = New-Object Random $seed
+    $b = New-Object byte[] $count
+    $r.NextBytes($b)
+    return , $b
+}
+
+# Laid out as the stand-in engine reads it (standin/update.cpp): releases.txt, and per version files.txt and
+# the files. The real engine is fed the same releases through a local server instead.
+function New-Source([string]$root, [hashtable[]]$releases) {
+    New-Item -ItemType Directory -Force $root | Out-Null
+    $lines = @()
+    foreach ($rel in $releases) {
+        $v = $rel.version
+        # Every Windows build ships a manifest.txt that lists its files and itself (tools/write-manifest.ps1).
+        $paths = @($rel.files.Keys | Where-Object { $_ -ne 'manifest.txt' }) + 'manifest.txt' | Sort-Object -Unique
+        $rel.files['manifest.txt'] = $utf8.GetBytes((($paths -join "`n") + "`n"))
+        $lines += '{0}|{1}|{2}|{3}' -f $v, '2026-12-01', $(if ($rel.prerelease) { 1 } else { 0 }), "Notes for $v"
+        $list = @()
+        foreach ($path in ($rel.files.Keys | Sort-Object)) {
+            $bytes = [byte[]]$rel.files[$path]
+            $file = Join-Path $root "$v\files\$($path -replace '/', '\')"
+            New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null
+            [IO.File]::WriteAllBytes($file, $bytes)
+            $sha = (Get-FileHash -Algorithm SHA256 $file).Hash.ToLower()
+            $size = if ($rel.declare -and $rel.declare[$path]) { $rel.declare[$path] } else { $bytes.Length }
+            $list += "$sha $size $path"
+        }
+        [IO.File]::WriteAllText((Join-Path $root "$v\files.txt"), (($list -join "`n") + "`n"), $utf8)
+    }
+    [IO.File]::WriteAllText((Join-Path $root 'releases.txt'), (($lines -join "`n") + "`n"), $utf8)
+}
+
+$launcher = [IO.File]::ReadAllBytes($FakeLauncher)
+function Launcher([int]$tag) { return , ([byte[]]($launcher + [byte[]](1..$tag))) }   # an overlay changes the hash, not the program
+
+$qmldir = $utf8.GetBytes("module QtQuick.Window`n")
+$big = Random-Bytes (3MB) 7
+$v1 = @{ version = '2.0.0'; files = @{
+        'portallauncher.exe' = (Launcher 1); 'Qt6Core.dll' = (Random-Bytes 300000 1); 'qml/QtQuick/Window/qmldir' = $qmldir
+        'données/thé.txt' = $utf8.GetBytes('v1'); 'old.txt' = $utf8.GetBytes('only in 2.0.0'); 'big.bin' = $big
+    } }
+$v2 = @{ version = '2.1.0'; files = @{
+        'portallauncher.exe' = (Launcher 2); 'Qt6Core.dll' = (Random-Bytes 300000 2); 'qml/QtQuick/Window/qmldir' = $qmldir
+        'données/thé.txt' = $utf8.GetBytes('v2'); 'new/added.txt' = $utf8.GetBytes('new in 2.1.0'); 'big.bin' = $big
+    } }
+$v3 = @{ version = '2.2.0-beta.1'; prerelease = $true; files = @{
+        'portallauncher.exe' = (Launcher 3); 'Qt6Core.dll' = (Random-Bytes 300000 2); 'qml/QtQuick/Window/qmldir' = $qmldir
+        'données/thé.txt' = $utf8.GetBytes('v3'); 'new/added.txt' = $utf8.GetBytes('changed in 2.2.0-beta.1'); 'big.bin' = $big
+    } }
+$source = Join-Path $Out 'source'
+if (Test-Path $source) { Remove-Item -Recurse -Force $source }
+New-Source $source @($v1, $v2, $v3)
+$huge = Join-Path $Out 'source-huge'
+if (Test-Path $huge) { Remove-Item -Recurse -Force $huge }
+New-Source $huge @(@{ version = '3.0.0'; files = @{ 'portallauncher.exe' = (Launcher 4); 'big.bin' = $utf8.GetBytes('x') }; declare = @{ 'big.bin' = 900TB } })
+$withSource = @{ PORTAL_UPDATE_SOURCE = $source }
+
+function Expected([hashtable]$release) {
+    $map = @{}
+    foreach ($path in $release.files.Keys) {
+        $file = Join-Path $source "$($release.version)\files\$($path -replace '/', '\')"
+        $map[$path] = (Get-FileHash -Algorithm SHA256 $file).Hash
+    }
+    return $map
+}
+
+# The folder holds exactly the release's files (plus the installer and its record), each one intact.
+function Test-Files([string]$dir, [hashtable]$release) {
+    $want = Expected $release
+    $bad = @()
+    foreach ($path in $want.Keys) {
+        $file = Join-Path $dir ($path -replace '/', '\')
+        if (-not (Test-Path -LiteralPath $file) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash -ne $want[$path]) { $bad += $path }
+    }
+    Check ($bad.Count -eq 0) "every file of $($release.version) is in place and intact$(if ($bad) { ': not ' + ($bad -join ', ') })"
+    $extra = Get-ChildItem -LiteralPath $dir -Recurse -File -Force | ForEach-Object { $_.FullName.Substring($dir.Length + 1).Replace('\', '/') } |
+        Where-Object { -not $want.ContainsKey($_) -and $_ -notin @('PortalLauncherInstaller.exe', 'portal-install.json') }
+    Check (@($extra).Count -eq 0) "nothing else is left in the folder$(if ($extra) { ': ' + ($extra -join ', ') })"
+    $record = Get-Content -LiteralPath (Join-Path $dir 'portal-install.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    Same $record.version $release.version 'portal-install.json names the version'
+    Check (Test-Path -LiteralPath (Join-Path $dir 'PortalLauncherInstaller.exe')) 'the installer keeps a copy of itself in the folder'
+    Check (-not (Test-Path -LiteralPath (Join-Path $dir '.update'))) 'the download folder is gone'
+}
+
+function StartMenu([string]$box) { if ($box) { Join-Path $box 'StartMenu' } else { [Environment]::GetFolderPath('Programs') } }
+function Desktop([string]$box) { if ($box) { Join-Path $box 'Desktop' } else { [Environment]::GetFolderPath('Desktop') } }
+
+function Test-Registration([string]$box, [string]$dir, [string]$version, [bool]$startMenu, [bool]$desktop, [string]$pinned) {
+    $exe = Join-Path $dir 'portallauncher.exe'
+    $setup = Join-Path $dir 'PortalLauncherInstaller.exe'
+    Read-Hive $box {
+        param($root)
+        $u = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher'
+        Same (Value $root 'Software\PortalLauncher' 'InstallDir') $dir 'InstallDir'
+        Same (Value $root $u 'DisplayName') 'Portal Launcher' 'uninstall entry: DisplayName'
+        Same (Value $root $u 'DisplayVersion') $version 'uninstall entry: DisplayVersion'
+        Same (Value $root $u 'InstallLocation') $dir 'uninstall entry: InstallLocation'
+        Same (Value $root $u 'DisplayIcon') $exe 'uninstall entry: DisplayIcon'
+        Same (Value $root $u 'UninstallString') "`"$setup`" --uninstall" 'uninstall entry: UninstallString'
+        Same (Value $root $u 'QuietUninstallString') "`"$setup`" --uninstall --quiet" 'uninstall entry: QuietUninstallString'
+        Same (Value $root $u 'ModifyPath') "`"$setup`"" 'uninstall entry: ModifyPath'
+        Same (Value $root $u 'Publisher') 'Portal Launcher Contributors' 'uninstall entry: Publisher'
+        Same (Value $root $u 'NoModify') 0 'uninstall entry: NoModify'
+        Same (Value $root $u 'NoRepair') 1 'uninstall entry: NoRepair'
+        Check ((Value $root $u 'EstimatedSize') -gt 3000) 'uninstall entry: EstimatedSize in KB'
+        Check ((Value $root $u 'InstallDate') -match '^\d{8}$') 'uninstall entry: InstallDate'
+        Check ((Value $root $u 'Version') -match '^\d+\.\d+\.\d+\.\d+$') 'uninstall entry: Version has four parts'
+        foreach ($scheme in 'portallauncher', 'portal', 'modrinth', 'curseforge') {
+            Same (Value $root "Software\Classes\$scheme\shell\open\command") "`"$exe`" `"%1`"" "$scheme:// opens Portal"
+            Check ($null -ne (Value $root "Software\Classes\$scheme" 'URL Protocol')) "$scheme:// is a URL protocol"
+        }
+        Same (Value $root 'Software\Classes\.mrpack') 'PortalLauncher.App' '.mrpack opens in Portal'
+        Same (Value $root 'Software\Classes\PortalLauncher.App\shell\open\command') "`"$exe`" -I `"%1`"" 'the Portal file type opens with -I'
+        Check (HasKey $root 'Software\Classes\.zip\OpenWithProgids') '.zip offers Portal in Open with'
+        Same (Value $root 'Software\PortalLauncher\Update' 'Auto') 1 'Update\Auto'
+        Same (Value $root 'Software\PortalLauncher\Update' 'Channel') 'stable' 'Update\Channel'
+        Same (Value $root 'Software\PortalLauncher\Update' 'Pinned') $pinned 'Update\Pinned'
+        Check ($null -ne (Value $root 'Software\PortalLauncher\Update' 'LastCheck')) 'Update\LastCheck'
+    }
+    $shell = New-Object -ComObject WScript.Shell
+    $sm = Join-Path (StartMenu $box) 'Portal Launcher.lnk'
+    $dt = Join-Path (Desktop $box) 'Portal Launcher.lnk'
+    Same (Test-Path -LiteralPath $sm) $startMenu 'Start menu shortcut'
+    Same (Test-Path -LiteralPath $dt) $desktop 'desktop shortcut'
+    if (Test-Path -LiteralPath $sm) { Same $shell.CreateShortcut($sm).TargetPath $exe 'the Start menu shortcut opens Portal' }
+}
+
+function Test-Removed([string]$box, [string]$dir) {
+    Read-Hive $box {
+        param($root)
+        Check (-not (HasKey $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher')) 'the uninstall entry is gone'
+        Check (-not (HasKey $root 'Software\PortalLauncher')) 'Software\PortalLauncher is gone'
+        foreach ($scheme in 'portallauncher', 'portal', 'modrinth', 'curseforge') { Check (-not (HasKey $root "Software\Classes\$scheme")) "$scheme:// is gone" }
+        Check (-not (HasKey $root 'Software\Classes\PortalLauncher.App')) 'the Portal file type is gone'
+        Same (Value $root 'Software\Classes\.mrpack') '' '.mrpack has its old class back'
+    }
+    Check (-not (Test-Path -LiteralPath (Join-Path (StartMenu $box) 'Portal Launcher.lnk'))) 'the Start menu shortcut is gone'
+    Check (-not (Test-Path -LiteralPath (Join-Path (Desktop $box) 'Portal Launcher.lnk'))) 'the desktop shortcut is gone'
+    $deadline = (Get-Date).AddSeconds(15)
+    while ((Test-Path -LiteralPath $dir) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Check (-not (Test-Path -LiteralPath $dir)) 'the install folder is gone'
+}
+
+# =================================================================================================
+
+Section 'the command line'
+$box = New-Box 'args'
+Same (Run $box '--bogus', '--quiet') 2 'an unknown option exits 2'
+Same (Run $box '--help', '--quiet') 0 '--help exits 0'
+Same (Run $box '--apply', '--quiet') 2 '--apply without --pid exits 2'
+Same (Run $box '--uninstall', '--quiet') 9 'uninstall with nothing installed exits 9'
+Same (Run $box '--repair', '--quiet') 9 'repair with nothing installed exits 9'
+Same (Run $box '--quiet') 5 'offline exits 5'
+Same (Run $box '--quiet', '--version', '9.9.9' -environment $withSource) 10 'a version that is not a release exits 10'
+Same (Run $box '--quiet', '--dir', 'relative\folder' -environment $withSource) 11 'a relative folder exits 11'
+Same (Run $box '--quiet', '--dir', '\\server\share\Portal' -environment $withSource) 11 'a network folder exits 11'
+Same (Run $box '--quiet', '--dir', (Join-Path $env:SystemRoot 'PortalTest') -environment $withSource) 11 'the Windows folder exits 11'
+Check (-not (Test-Path (Join-Path $env:SystemRoot 'PortalTest'))) 'and nothing was made there'
+$od = Join-Path $box 'OneDrive'
+Same (Run $box '--quiet', '--dir', (Join-Path $od 'Portal') -environment @{ PORTAL_UPDATE_SOURCE = $source; OneDrive = $od }) 11 'a folder in OneDrive exits 11'
+Same (Run $box '--quiet' -environment @{ PORTAL_UPDATE_SOURCE = $huge }) 6 'not enough space exits 6'
+Same (Run $box '--quiet' -environment @{ PORTAL_INSTALLER_SANDBOX = (Join-Path $box 'hive.dat\nope') }) 12 'a sandbox whose hive cannot load exits 12'
+Check ((Get-ChildItem (Join-Path $box 'LocalAppData') -Recurse -File -ErrorAction SilentlyContinue | Measure-Object).Count -eq 0) 'none of that installed anything'
+
+Section 'install an older version, quietly'
+$box = New-Box 'main'
+$dir = Join-Path $box 'LocalAppData\Programs\PortalLauncher'
+Same (Run $box '--quiet', '--version', '2.0.0' -environment $withSource) 0 'exit 0'
+Test-Files $dir $v1
+Test-Registration $box $dir '2.0.0' $true $false '2.0.0'
+Check ((Get-Log $box) -notmatch [regex]::Escape($env:USERNAME)) 'the log holds no user name'
+
+Section 'update to the newest (a patch)'
+$before = (Get-Item -LiteralPath (Join-Path $dir 'big.bin')).LastWriteTimeUtc
+Same (Run $box '--quiet' -environment $withSource) 0 'exit 0'
+Test-Files $dir $v2
+Same (Get-Item -LiteralPath (Join-Path $dir 'big.bin')).LastWriteTimeUtc $before 'an unchanged file is left alone'
+Test-Registration $box $dir '2.1.0' $true $false ''
+
+Section 'repair'
+[IO.File]::WriteAllText((Join-Path $dir 'Qt6Core.dll'), 'broken')
+Remove-Item -LiteralPath (Join-Path $dir 'données\thé.txt')
+Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'exit 0'
+Test-Files $dir $v2
+Test-Registration $box $dir '2.1.0' $true $false ''
+
+Section 'Portal is open'
+$fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -PassThru
+Start-Sleep -Milliseconds 500
+Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'a quiet run closes Portal and goes on'
+Check ($fake.HasExited) 'Portal was asked to close and did'
+$fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--stubborn' -PassThru
+Start-Sleep -Milliseconds 500
+Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'one that does not close is ended after 10 s'
+Check ($fake.HasExited) 'and it is gone'
+Stop-Fakes $dir
+
+Section 'the launcher applies its own update (--apply)'
+$staging = Join-Path $dir '.update'
+Same (Run $null $dir, $staging, '2.2.0-beta.1' -program $Stage -environment $withSource) 0 'the engine stages 2.2.0-beta.1'
+$fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--exit-after', '2500' -PassThru
+$starts = Get-LauncherStarts
+$t = [Diagnostics.Stopwatch]::StartNew()
+Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)", '--relaunch' -program (Join-Path $dir 'PortalLauncherInstaller.exe') -environment $withSource) 0 'exit 0'
+Check ($t.ElapsedMilliseconds -ge 2000) 'it waited for the launcher to exit'
+Test-Files $dir $v3
+Test-Registration $box $dir '2.2.0-beta.1' $true $false ''
+Start-Sleep -Milliseconds 500
+Check ((Get-LauncherStarts) -gt $starts) 'Portal was started again'
+Stop-Fakes $dir
+$code = Run $box '--apply', (Join-Path $dir '.update'), '--pid', "$($fake.Id)" -program (Join-Path $dir 'PortalLauncherInstaller.exe')
+Check ($code -ne 0) "with nothing staged it fails (exit $code)"
+Test-Files $dir $v3
+
+Section 'uninstall, from the copy in the install folder'
+Same (Run $box '--uninstall', '--quiet' -program (Join-Path $dir 'PortalLauncherInstaller.exe')) 0 'exit 0'
+Test-Removed $box $dir
+Same (Run $box '--uninstall', '--quiet') 9 'a second uninstall finds nothing'
+
+Section 'a folder with spaces and letters outside ASCII'
+$box = New-Box 'unicode'
+$dir = Join-Path $box 'Mes Programmes\Portál Lançeur ✓'
+Same (Run $box '--quiet', '--dir', $dir -environment $withSource) 0 'exit 0'
+Test-Files $dir $v2
+Test-Registration $box $dir '2.1.0' $true $false ''
+Same (Run $box '--uninstall', '--quiet' -program (Join-Path $dir 'PortalLauncherInstaller.exe')) 0 'uninstall exits 0'
+Test-Removed $box $dir
+
+Section 'stale uninstall entries (2.1.1)'
+$box = New-Box 'stale'
+$gone = Join-Path $box 'Gone'
+Write-HiveValue $box 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher' 'InstallLocation' $gone
+Write-HiveValue $box 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher' 'UninstallString' "`"$gone\uninstall.exe`""
+Write-HiveValue $box 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PrismLauncher' 'DisplayName' 'Portal Launcher'
+Write-HiveValue $box 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PrismLauncher' 'UninstallString' "`"$gone\uninstall.exe`""
+Write-HiveValue $box 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PrismLauncherReal' 'DisplayName' 'Prism Launcher'
+Same (Run $box '--uninstall', '--quiet') 9 'nothing is installed'
+Read-Hive $box {
+    param($root)
+    Check (-not (HasKey $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher')) 'the entry whose program is gone is removed'
+    Check (-not (HasKey $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PrismLauncher')) 'and the old one under the PrismLauncher key'
+    Check (HasKey $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PrismLauncherReal') 'other entries stay'
+}
+
+Section 'one at a time'
+$box = New-Box 'mutex'
+$slow = @{ PORTAL_UPDATE_SOURCE = $source; PORTAL_UPDATE_SLOW = '400' }
+$first = Run $box '--quiet' -environment $slow -NoWait
+Start-Sleep -Milliseconds 700
+$t = [Diagnostics.Stopwatch]::StartNew()
+Same (Run $box '--quiet' -environment $withSource) 0 'a second quiet run waits for the first, then runs'
+Check ($first.HasExited) 'the first had finished by then'
+$first.WaitForExit()
+Same $first.ExitCode 0 'the first one exits 0'
+
+if ($Window) {
+    Section 'the window'
+    $box = New-Box 'window'
+    $p = Run $box @() -environment $withSource -NoWait
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Get-Log $box) -notmatch 'page shown' -and (Get-Date) -lt $deadline -and -not $p.HasExited) { Start-Sleep -Milliseconds 100 }
+    $log = Get-Log $box
+    Check ($log -match 'backdrop painted (\d+) ms') 'the backdrop was painted'
+    if ($Matches) { $script:results.Add("backdrop painted $($Matches[1]) ms after start"); Check ([int]$Matches[1] -lt 300) "under 300 ms ($($Matches[1]) ms)" }
+    Check ($log -match 'page shown (\d+) ms') 'the page was shown'
+    if ($log -match 'page shown (\d+) ms') { $script:results.Add("page shown $($Matches[1]) ms after start") }
+    Start-Sleep -Seconds 2
+    $p.Refresh()
+    $script:results.Add(('installer process: {0:N1} MB private, {1:N1} MB working set' -f ($p.PrivateMemorySize64 / 1MB), ($p.WorkingSet64 / 1MB)))
+    $helpers = Get-CimInstance Win32_Process -Filter "Name = 'msedgewebview2.exe'" | Where-Object { $_.CommandLine -like "*PortalLauncherInstaller.$($p.Id).webview*" }
+    $private = ($helpers | ForEach-Object { (Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue).PrivateMemorySize64 } | Measure-Object -Sum).Sum
+    $script:results.Add(('web view: {0} processes, {1:N1} MB private' -f @($helpers).Count, ($private / 1MB)))
+    $second = Run $box @() -environment $withSource
+    Same $second 0 'a second start hands over to the first and exits 0'
+    Check (-not $p.HasExited) 'the first stays open'
+    $null = $p.CloseMainWindow()
+    Check ($p.WaitForExit(10000)) 'it closes when asked'
+    $webview = Get-ChildItem (Join-Path $box 'Temp') -Directory -Filter 'PortalLauncherInstaller.*.webview' -ErrorAction SilentlyContinue
+    Check (@($webview).Count -eq 0) 'the web view''s data folder is cleaned up'
+}
+
+if ($Interop) {
+    if ($env:GITHUB_ACTIONS -ne 'true') { throw '-Interop installs into the real HKCU: CI runners only.' }
+    . (Join-Path $PSScriptRoot 'interop.ps1')
+}
+
+# =================================================================================================
+
+if ($env:GITHUB_STEP_SUMMARY) {
+    $lines = @('### Installer tests', '')
+    $lines += if ($failures.Count) { "**$($failures.Count) failed**" } else { 'All passed.' }
+    $lines += $failures | ForEach-Object { "- $_" }
+    if ($results.Count) { $lines += ''; $lines += $results | ForEach-Object { "- $_" } }
+    Add-Content $env:GITHUB_STEP_SUMMARY ($lines -join "`n")
+}
+foreach ($r in $results) { Write-Host "  $r" -ForegroundColor Green }
+if ($failures.Count) {
+    Write-Host "`n$($failures.Count) failed:" -ForegroundColor Red
+    $failures | ForEach-Object { Write-Host "  $_" -ForegroundColor Red }
+    exit 1
+}
+Write-Host "`nall passed" -ForegroundColor Green
