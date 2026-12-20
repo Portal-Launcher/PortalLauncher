@@ -118,7 +118,21 @@ LocalPeer::LocalPeer(QObject* parent, const ApplicationId& appId) : QObject(pare
     server.reset(new QLocalServer());
     QString lockName = QDir(QDir::tempPath()).absolutePath() + QLatin1Char('/') + socketName + QLatin1String("-lockfile");
     lockFile.reset(new LockedFile(lockName));
-    lockFile->open(QIODevice::ReadWrite);
+    if (lockFile->open(QIODevice::ReadWrite))
+        return;
+    // A lock file this user cannot open (left by a start as administrator, or one a security program holds on to)
+    // once made every later start take itself for a second one and quit without a word. It is replaced, or, if it
+    // cannot be, the lock is taken in the current folder (the data folder) instead.
+    qWarning("LocalPeer: the lock file %s could not be opened (%s), trying again", qPrintable(lockName), qPrintable(lockFile->errorString()));
+    lockFile.reset();
+    QFile::remove(lockName);
+    lockFile.reset(new LockedFile(lockName));
+    if (lockFile->open(QIODevice::ReadWrite))
+        return;
+    lockName = QDir::current().absoluteFilePath(socketName + QLatin1String("-lockfile"));
+    lockFile.reset(new LockedFile(lockName));
+    if (!lockFile->open(QIODevice::ReadWrite))
+        qWarning("LocalPeer: no lock file can be opened (%s); this start goes on as the only one", qPrintable(lockFile->errorString()));
 }
 
 LocalPeer::~LocalPeer() {}
@@ -132,8 +146,12 @@ bool LocalPeer::isClient()
 {
     if (lockFile->isLocked())
         return false;
+    if (server->isListening())
+        return false;
 
-    if (!lockFile->lock(LockedFile::WriteLock, false))
+    // Without a lock file there is no telling another start apart, and taking this one for a second start would
+    // leave nobody to open: it goes on as the launcher.
+    if (lockFile->isOpen() && !lockFile->lock(LockedFile::WriteLock, false))
         return true;
 
     bool res = server->listen(socketName);

@@ -44,6 +44,11 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
+#include "StartupGuard.h"
+
+#include <chrono>
+#include <cstdlib>
+#include <thread>
 #include "Json.h"
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
@@ -369,7 +374,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setOrganizationName(BuildConfig.LAUNCHER_NAME);
     setOrganizationDomain(BuildConfig.LAUNCHER_DOMAIN);
     setApplicationName(BuildConfig.LAUNCHER_NAME);
-    setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()));
+    setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()) +
+                              (StartupGuard::safeMode() ? tr(" (safe mode)") : QString()));
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
 
@@ -403,6 +409,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { "alive", "Write a small '" + g_liveCheckFile + "' file after the launcher starts" },
           { "show-window", "Show the main launcher window (useful in combination with --launch)" },
           { "classic", "Use the classic main window for this run" },
+          { "safe-mode", "Open with simpler graphics and without friends, play statistics and Discord, for a start that would not open" },
+          { "after-crash", "Started again by a start that went down while opening (it offers safe mode)" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
           { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
     // Has to be positional for some OS to handle that properly
@@ -650,10 +658,25 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                 return;
             }
             std::cerr << "Unable to redirect command to already running instance\n";
+#if defined Q_OS_WIN32
+            // Leaving here without a word once left a user with a Portal that never opened. Either the other one is
+            // gone (a lock nobody holds any more) or it hangs: this start goes on as the launcher, or says why not.
+            if (StartupGuard::handOverFailed() == StartupGuard::HandOver::Quit) {
+                m_status = Application::Succeeded;
+                return;
+            }
+            m_peerInstance->isClient();  // take the lock the other one held, if it can be had now
+#else
             // C function not Qt function - event loop not started yet
             ::exit(1);
+#endif
         }
     }
+    // This start is the launcher: until its window is up, it is watched (see StartupGuard).
+    StartupGuard::primary();
+    if (m_cli.kind != Cli::Command::Kind::None)
+        StartupGuard::settled();
+    StartupGuard::stage("reading its settings");
 
     if (m_cli.kind == Cli::Command::Kind::List || m_cli.kind == Cli::Command::Kind::Info || m_cli.kind == Cli::Command::Kind::Export) {
         // No launcher is running, and none is needed: the answer is on disk. The single-instance
@@ -1218,6 +1241,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     QAccessible::installFactory(groupViewAccessibleFactory);
 #endif /* !QT_NO_ACCESSIBILITY */
 
+    StartupGuard::stage("setting up its network");
     // initialize network access and proxy setup
     {
         m_network.reset(new QNetworkAccessManager());
@@ -1260,6 +1284,18 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 #endif
 
+    StartupGuard::stage("loading your instances");
+#if defined Q_OS_WIN32
+    // For checking the startup guard on a test machine: a start that hangs here, or goes down here. Safe mode skips both.
+    if (!StartupGuard::safeMode()) {
+        if (const int hold = qEnvironmentVariableIntValue("PORTAL_TEST_STALL_START"); hold > 0)
+            std::this_thread::sleep_for(std::chrono::seconds(hold));
+        if (qEnvironmentVariable("PORTAL_TEST_CRASH_START") == QLatin1String("crash"))
+            RaiseException(EXCEPTION_ACCESS_VIOLATION, 0, 0, nullptr);
+        if (qEnvironmentVariable("PORTAL_TEST_CRASH_START") == QLatin1String("abort"))
+            std::abort();
+    }
+#endif
     // initialize and load all instances
     {
         auto instDirSetting = m_settings->getSetting("InstanceDir");
@@ -1300,6 +1336,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
     }
 
+    StartupGuard::stage("loading your accounts");
     // and accounts
     {
         m_accounts.reset(new AccountList(this));
@@ -1332,6 +1369,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Cache initialized.";
     }
 
+    StartupGuard::stage("loading its translations");
     // load translations
     {
         m_translations.reset(new TranslationsModel("translations"));
@@ -1376,6 +1414,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
     });
 
+    StartupGuard::stage("looking for Java and the game's libraries");
     updateCapabilities();
 
     detectLibraries();
@@ -1535,13 +1574,20 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     if (!createSetupWizard()) {
         m_themeManager->applyCurrentlySelectedTheme(true);
     }
-    DiscordPresence::get()->start();
-    if (PortalAccount::Service::available()) {
-        PortalAccount::Worlds::get();
-        // A game the last run went down with is kept, and what waited is sent, without waiting for the next game.
-        PortalAccount::PlayStats::get();
-        Portal::Together::startKeeping();
+    if (StartupGuard::safeMode()) {
+        qInfo() << "Safe mode: software drawing, and no Discord, friends or play statistics for this start.";
+    } else {
+        StartupGuard::stage("connecting to Discord");
+        DiscordPresence::get()->start();
+        if (PortalAccount::Service::available()) {
+            StartupGuard::stage("starting friends and play statistics");
+            PortalAccount::Worlds::get();
+            // A game the last run went down with is kept, and what waited is sent, without waiting for the next game.
+            PortalAccount::PlayStats::get();
+            Portal::Together::startKeeping();
+        }
     }
+    StartupGuard::stage("opening its window");
     performMainStartupAction();
 }
 
@@ -1744,6 +1790,7 @@ void Application::performMainStartupAction()
             launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch);
 
             if (!m_showMainWindow) {
+                StartupGuard::settled();  // a game started from a shortcut: no window is wanted
                 return;
             }
         }
@@ -1753,6 +1800,7 @@ void Application::performMainStartupAction()
         if (inst) {
             qDebug() << "<> Showing window of instance " << m_instanceIdToShowWindowOf;
             showInstanceWindow(inst);
+            StartupGuard::settled();
             return;
         }
     }
@@ -1800,6 +1848,8 @@ void Application::performMainStartupAction()
 void Application::showFatalErrorMessage(const QString& title, const QString& content)
 {
     m_status = Application::Failed;
+    // The user is told what is wrong: not a start that stopped without a word.
+    StartupGuard::settled();
     auto* dialog = CustomMessageBox::selectable(nullptr, title, content, QMessageBox::Critical);
     dialog->exec();
 }
@@ -2407,6 +2457,9 @@ MainWindow* Application::showMainWindow(bool minimized)
             // Instances that wait for the window (see loadListLater) start coming in after its first
             // frame, or a moment later when no frame is drawn (the window started minimized).
             connect(m_shell, &Portal::Window::ready, m_instances.get(), &InstanceList::releaseLoading);
+            // The first frame drawn is what says Portal opened.
+            connect(m_shell, &Portal::Window::ready, this, [] { StartupGuard::settled(); });
+            StartupGuard::stage("drawing its window");
             QTimer::singleShot(1200, m_instances.get(), &InstanceList::releaseLoading);
             m_shell->show(minimized);
             m_openWindows++;
@@ -2429,6 +2482,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
         m_mainWindow->show();
+        StartupGuard::settled();
         m_mainWindow->checkInstancePathForProblems();
         m_openWindows++;
         return m_mainWindow;
@@ -2447,6 +2501,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         } else {
             m_mainWindow->show();
         }
+        StartupGuard::settled();
 
         m_mainWindow->checkInstancePathForProblems();
         connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);
