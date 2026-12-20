@@ -9,19 +9,33 @@
 #include <cstdint>
 #include <expected>
 #include <functional>
+#include <mutex>
 #include <span>
 #include <stop_token>
 #include <string>
+#include <unordered_map>
 
 namespace portal::update::detail {
 
-/// Whether a request that failed with `error` failed only because whether its certificate is revoked could not be
-/// found out: WinHTTP says so (`secureFlags` from its secure-failure notice, or its own error), or, with the check
-/// on, the line stopped or broke after the connection was made and before the request went (`connected`, `sent`),
-/// which is the TLS handshake, where the check runs: a revocation server whose traffic is dropped without a word
-/// shows as that, not as a failed check. Such a request is made again without the check, as browsers do; a
-/// certificate its issuer says is revoked is never taken.
-bool revocationUnknown(unsigned long error, unsigned long secureFlags, bool connected, bool sent) noexcept;
+/// What the revocation check of a server's certificate chain found out.
+enum class Revocation {
+    Good,     ///< none of its certificates is revoked
+    Revoked,  ///< its issuer says one is: refused
+    Unknown,  ///< it could not be found out (no revocation server answered in time): taken, as browsers do
+};
+
+/// The verdict for a chain Windows built with the revocation check, from its CERT_TRUST_* error bits. Anything
+/// else wrong with the chain is not the check's business: WinHTTP has already refused it before the check runs.
+Revocation revocationVerdict(unsigned long trustErrors) noexcept;
+
+/// What the requests of one Http have found out about revocation (http.cpp).
+struct RevocationState {
+    std::mutex lock;                              ///< held while a chain is checked, so the requests that need the same answer wait for it
+    std::unordered_map<std::string, bool> known;  ///< by the certificate's bytes: whether it is revoked
+    /// Until when no chain is checked (steady clock, ms): ten minutes after one could not be, so a network that
+    /// drops revocation traffic costs one wait, not one per request.
+    std::atomic<int64_t> offUntil{ 0 };
+};
 
 class Http {
    public:
@@ -75,9 +89,7 @@ class Http {
    private:
     void* m_session = nullptr;
     bool m_allowLoopbackHttp = false;
-    /// Until when requests skip the revocation check (steady clock, ms): ten minutes after one found it could not
-    /// be done, so the hundreds of ranges of a download do not each wait for a revocation server that never answers.
-    std::atomic<int64_t> m_revocationOffUntil{ 0 };
+    RevocationState m_revocation;
 };
 
 }  // namespace portal::update::detail

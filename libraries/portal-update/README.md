@@ -34,14 +34,18 @@ What the engine does when the line misbehaves:
   its error comes back with `retry`: the line works, and waiting longer is the caller's to decide.
 - **A range answered with other bytes** (a `Content-Range` that is not the one asked for, or gives the file
   another size) is never used: `archive.changed`, and nothing of that answer is written.
-- **Certificates.** Every certificate on the way is checked against its issuer's revocation list or OCSP
-  responder (`WINHTTP_ENABLE_SSL_REVOCATION`), so one withdrawn after a key leaked is refused (`network.tls`). A
-  revocation server that cannot be reached (a captive portal, a firewall that lets only GitHub through, the
-  issuer's own outage) does not stop an install: the request is made again without the check, as browsers do,
-  and the requests of the next ten minutes skip it. That is when WinHTTP says the check could not be done, and
-  also when, with the check on, the TLS handshake times out or is cut (connected, nothing sent yet): a firewall
-  that drops revocation traffic without a word shows as that (`detail::revocationUnknown`). A certificate its
-  issuer says is revoked is refused whatever else happened.
+- **Certificates.** The chain of every server on the way, each redirect's too, is checked against its issuers'
+  revocation lists or OCSP responders once the handshake is done and before the request goes, so a certificate
+  withdrawn after a key leaked is refused (`network.tls`, "certificate revoked"). The engine checks, not WinHTTP
+  (`WINHTTP_ENABLE_SSL_REVOCATION` stays off): WinHTTP's check waits as long as Windows' chain engine likes for a
+  revocation server that never answers, 75 s a process on a network that drops that traffic without a word, and
+  no WinHTTP timeout reaches it. The engine's check gives all the lookups of one chain 5 s together
+  (`CertGetCertificateChain` with `CERT_CHAIN_REVOCATION_ACCUMULATIVE_TIMEOUT`). A chain whose answer did not come
+  (a captive portal, a firewall that lets only GitHub through, the issuer's own outage) is taken, as browsers
+  take it, and no chain is checked for the next ten minutes; each certificate found good or revoked is not looked
+  up again (`detail::revocationVerdict`). A request whose check waited, and whose server gave up on the
+  connection meanwhile (GitHub's API does after about 5 s), is made once more on a new connection. portal-update.yml proves it on the CAs' own revoked test sites, and with
+  the revocation servers refused and silently dropped.
 
 ## portal-files.json, the manifest of a release
 

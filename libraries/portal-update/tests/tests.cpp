@@ -20,6 +20,7 @@
 #include <aclapi.h>
 #include <sddl.h>
 #include <shellapi.h>
+#include <wincrypt.h>
 #include <winhttp.h>
 
 #include <algorithm>
@@ -33,6 +34,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -2144,43 +2146,37 @@ void wrongContentRange()
     }
 }
 
-void revocationSoft()
+void revocationVerdict()
 {
-    // When the revocation check could not be done, a request is made again without it; a revoked certificate never is.
-    using detail::revocationUnknown;
-    CHECK(revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE, WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED, true, false));
-    CHECK(revocationUnknown(ERROR_WINHTTP_SECURE_CERT_REV_FAILED, 0, true, false));
-    // a revocation server whose traffic is dropped without a word: the handshake times out, or the server gives up on it
-    CHECK(revocationUnknown(ERROR_WINHTTP_TIMEOUT, 0, true, false));
-    CHECK(revocationUnknown(ERROR_WINHTTP_CONNECTION_ERROR, 0, true, false));
-    // revoked, alone or with anything else: refused
-    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_CERT_REVOKED, 0, true, false));
-    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE, WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED, true, false));
-    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE,
-                             WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED | WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED, true, false));
-    CHECK(!revocationUnknown(ERROR_WINHTTP_TIMEOUT, WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED, true, false));
-    // a check that failed beside something else wrong with the certificate: that other thing decides
-    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE,
-                             WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED | WINHTTP_CALLBACK_STATUS_FLAG_INVALID_CA, true, false));
-    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE, WINHTTP_CALLBACK_STATUS_FLAG_CERT_DATE_INVALID, true, false));
-    // no connection yet (the server is not there), or the request already sent (the server is slow): not the check
-    CHECK(!revocationUnknown(ERROR_WINHTTP_TIMEOUT, 0, false, false));
-    CHECK(!revocationUnknown(ERROR_WINHTTP_TIMEOUT, 0, true, true));
-    CHECK(!revocationUnknown(ERROR_WINHTTP_CONNECTION_ERROR, 0, true, true));
-    CHECK(!revocationUnknown(ERROR_WINHTTP_CANNOT_CONNECT, 0, false, false));
-    CHECK(!revocationUnknown(ERROR_WINHTTP_NAME_NOT_RESOLVED, 0, false, false));
+    // A chain one of whose certificates is revoked is refused; one whose revocation could not be found out is taken.
+    using detail::Revocation;
+    using detail::revocationVerdict;
+    CHECK(revocationVerdict(0) == Revocation::Good);
+    CHECK(revocationVerdict(CERT_TRUST_IS_REVOKED) == Revocation::Revoked);
+    // revoked, whatever else could not be found out about the rest of the chain
+    CHECK(revocationVerdict(CERT_TRUST_IS_REVOKED | CERT_TRUST_REVOCATION_STATUS_UNKNOWN | CERT_TRUST_IS_OFFLINE_REVOCATION) ==
+          Revocation::Revoked);
+    // no revocation server answered in time, or a certificate names none
+    CHECK(revocationVerdict(CERT_TRUST_REVOCATION_STATUS_UNKNOWN | CERT_TRUST_IS_OFFLINE_REVOCATION) == Revocation::Unknown);
+    CHECK(revocationVerdict(CERT_TRUST_REVOCATION_STATUS_UNKNOWN) == Revocation::Unknown);
+    // an issuer that could not be fetched: its own revocation is not known
+    CHECK(revocationVerdict(CERT_TRUST_IS_PARTIAL_CHAIN) == Revocation::Unknown);
+    // what WinHTTP refuses in the handshake, before the check: not the check's to decide
+    CHECK(revocationVerdict(CERT_TRUST_IS_NOT_TIME_VALID) == Revocation::Good);
+    CHECK(revocationVerdict(CERT_TRUST_IS_UNTRUSTED_ROOT) == Revocation::Good);
 
-    // and WinHTTP tells a synchronous request how far it got, which the handshake rule stands on
-    World w("revocation_soft");
+    // WinHTTP tells a synchronous request when it is about to go, which the check runs from; plain http (the tests'
+    // server) has no certificate to check. portal-update.yml checks real chains (--https-probe, --https-revoked).
+    World w("revocation_verdict");
     w.server.put("/hello.txt", "hello");
     Options options;
     options.allowLoopbackHttp = true;
     detail::Http http{ options };
-    const int connected = detail::testHooks().connectedSeen.load(), sent = detail::testHooks().requestSentSeen.load();
+    const int sending = detail::testHooks().sendingSeen.load(), checks = detail::testHooks().revocationChecks.load();
     const auto reply = OK(http.get(w.server.url("/hello.txt"), 1024, {}));
     CHECK(reply.status == 200 && reply.body == "hello");
-    CHECK(detail::testHooks().connectedSeen.load() > connected);
-    CHECK(detail::testHooks().requestSentSeen.load() > sent);
+    CHECK(detail::testHooks().sendingSeen.load() > sending);
+    CHECK(detail::testHooks().revocationChecks.load() == checks);
 }
 
 void longOutage()
@@ -2867,7 +2863,7 @@ constexpr Case kCases[] = {
     { "settle", settleFolder },
     { "killed_undo", killedUndo },
     { "wrong_content_range", wrongContentRange },
-    { "revocation_soft", revocationSoft },
+    { "revocation_verdict", revocationVerdict },
     { "long_outage", longOutage },
     { "plan_keeps_settings", planKeepsSettings },
 };
@@ -2894,21 +2890,76 @@ int main(int argc, char** argv)
     if (first == "--settle-and-die")
         return settleAndDieChild();
     if (first == "--https-probe" && argc == 3) {
-        // portal-update.yml: a real https download's first byte, through its redirect, with revocation checked; and
-        // WinHTTP said how far each request got, as the soft revocation rule needs
+        // portal-update.yml: a real https download's first byte, through its redirect, every server's chain checked
+        // for revocation, and found out
         detail::Http http{ Options{} };
-        const int connected = detail::testHooks().connectedSeen.load(), sent = detail::testHooks().requestSentSeen.load();
+        auto& hooks = detail::testHooks();
+        const int checks = hooks.revocationChecks.load(), unknown = hooks.revocationUnknown.load();
         const auto probe = http.probe(argv[2], {});
         if (!probe) {
             std::printf("%s\n", describe(probe.error()).c_str());
             return 1;
         }
         const std::string host = probe->url.substr(0, probe->url.find('/', 8));
-        const int connects = detail::testHooks().connectedSeen.load() - connected,
-                  sends = detail::testHooks().requestSentSeen.load() - sent;
-        std::printf("reached %s: ranges %s, %llu bytes; %d connections, %d requests sent\n", host.c_str(), probe->ranges ? "yes" : "no",
-                    static_cast<unsigned long long>(probe->total), connects, sends);
-        return probe->ranges && probe->total > 0 && connects >= 1 && sends >= 1 ? 0 : 1;
+        const int checked = hooks.revocationChecks.load() - checks, unknowns = hooks.revocationUnknown.load() - unknown;
+        std::printf("reached %s: ranges %s, %llu bytes; %d chains checked for revocation, %d not found out\n", host.c_str(),
+                    probe->ranges ? "yes" : "no", static_cast<unsigned long long>(probe->total), checked, unknowns);
+        // github.com and the storage it sends the download on to: two servers, two chains
+        return probe->ranges && probe->total > 0 && checked >= 2 && unknowns == 0 ? 0 : 1;
+    }
+    if (first == "--https-revoked" && argc >= 3) {
+        // portal-update.yml: CAs' own test sites. Before "--", sites whose certificate is revoked: each is refused, or
+        // cannot be reached at all (a test site down), and at least one is refused. After it, the same CAs' sites
+        // whose certificate is good: each answers.
+        detail::Http http{ Options{} };
+        bool ok = true, valid = false;
+        int refused = 0;
+        for (int i = 2; i < argc; ++i) {
+            if (std::string_view(argv[i]) == "--") {
+                valid = true;
+                continue;
+            }
+            const auto reply = http.get(argv[i], size_t(1) << 20, {});
+            const bool isRevoked = !reply && reply.error().detail == "certificate revoked";
+            std::printf("%s: %s\n", argv[i],
+                        reply ? ("answered " + std::to_string(reply->status)).c_str() : describe(reply.error()).c_str());
+            if (valid)
+                ok = ok && reply.has_value();
+            else {
+                refused += isRevoked ? 1 : 0;
+                ok = ok && !reply;
+            }
+        }
+        return ok && refused >= 1 ? 0 : 1;
+    }
+    if (first == "--https-time" && argc >= 5) {
+        // portal-update.yml: real https requests made one engine's way (one Http, in order), each timed with the time
+        // its revocation checks took; at most `limit` ms in all, and with (1) or without (0) a chain whose revocation
+        // could not be found out
+        const long long limit = std::atoll(argv[2]);
+        const bool expectUnknown = std::string_view(argv[3]) == "1";
+        detail::Http http{ Options{} };
+        auto& hooks = detail::testHooks();
+        const auto start = std::chrono::steady_clock::now();
+        bool reached = true;
+        for (int i = 4; i < argc; ++i) {
+            const int checks = hooks.revocationChecks.load(), unknown = hooks.revocationUnknown.load();
+            const int64_t waited = hooks.revocationWaitMs.load();
+            const auto began = std::chrono::steady_clock::now();
+            const auto reply = http.probe(argv[i], {});
+            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
+            const std::string url = argv[i];
+            std::printf("%s: %s in %lld ms; %d chains checked, %d not found out, %lld ms checking\n",
+                        url.substr(0, url.find('/', 8)).c_str(), reply ? "answered" : describe(reply.error()).c_str(),
+                        static_cast<long long>(ms), hooks.revocationChecks.load() - checks, hooks.revocationUnknown.load() - unknown,
+                        static_cast<long long>(hooks.revocationWaitMs.load() - waited));
+            reached = reached && reply.has_value();
+        }
+        const auto all = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+        const bool unknown = hooks.revocationUnknown.load() > 0;
+        std::printf("all in %lld ms (at most %lld); a chain not found out: %s (expected %s)\n", static_cast<long long>(all), limit,
+                    unknown ? "yes" : "no", expectUnknown ? "yes" : "no");
+        return reached && all <= limit && unknown == expectUnknown ? 0 : 1;
     }
     if (first == "--churn")
         return churnChild();
