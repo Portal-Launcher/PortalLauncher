@@ -321,7 +321,8 @@ program's own name from its version info (`FileDescription`), else *another prog
 The bar shows only while swapping. While waiting it is hidden (nothing is happening yet); on done it fills and
 stays full. On roll back the track goes and a 24 × 4 px stub in the danger colour (`#ff5d7c` dark, `#c11f43`
 light, `COLOR_WINDOWTEXT` in high contrast) stays at the bar's start, so the window reads as *didn't* at a
-glance, before the words.
+glance, before the words. *Unchanged* (undone, nothing to reopen) shows the same stub: it is the same outcome. While
+the window says a repair is coming, there is no bar at all.
 
 The taskbar title follows the title column (*Portal updated*, *Portal didn’t update*).
 
