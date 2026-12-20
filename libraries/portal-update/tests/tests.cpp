@@ -2541,7 +2541,7 @@ void signatures()
     CHECK(!detail::signedByPortal(manifest, signManifest(manifest, Signer::Stranger)));
     CHECK(!detail::signedByPortal(manifest + "\n", signManifest(manifest, Signer::Primary)));
     CHECK(!detail::signedByPortal(manifest, ""));
-    // what the engine holds, while these are the tests' keys
+    // a test build of the engine holds the tests' keys, whatever manifest-keys.h holds (Portal's own, since bd3e3b084)
     CHECK(detail::manifestKeys()[0] == detail::kTestKeys[0] && detail::manifestKeys()[1] == detail::kTestKeys[1]);
 }
 

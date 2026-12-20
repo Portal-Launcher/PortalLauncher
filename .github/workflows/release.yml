@@ -43,9 +43,10 @@ jobs:
 
   create_release:
     needs: build_release
-    # PORTAL_MANIFEST_KEY is a secret of this environment alone, which only a tag x.y.z may use, after its
-    # reviewer approves (tools/dev/make-manifest-keys.ps1 sets it up): no other workflow, branch or pull request
-    # can read the key that every installed Portal trusts.
+    # PORTAL_MANIFEST_KEY is a secret of this environment alone, which only a tag x.y.z may use
+    # (tools/dev/make-manifest-keys.ps1 set it up): no other workflow, branch or pull request can read the key that
+    # every installed Portal trusts. It asks no approval, by the owner's choice: a tag pushed by anyone with write
+    # access is signed and published (libraries/portal-update/README.md, "Signed manifests").
     environment: Manifest
     permissions:
       contents: write

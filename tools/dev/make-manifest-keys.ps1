@@ -7,7 +7,8 @@
 #   0. checks everything it needs first (manifest-keys.h in the shape it writes, gh signed in as an admin of the
 #      repository, a new backup file outside the repository), so nothing is made when anything is missing;
 #   1. sets up the repository's environment Manifest: only a tag x.y.z may deploy to it, and you approve each
-#      deployment (where the account's plan cannot give an environment a reviewer, it says so and keeps the tag rule);
+#      deployment (with -NoReviewer, or where the account's plan cannot give an environment a reviewer, the tag
+#      rule alone: a tag pushed by anyone with write access is then signed with no one asked);
 #   2. makes two ECDSA P-256 key pairs on this computer: the primary, which signs every release, and the backup,
 #      for the day the primary is lost or leaked;
 #   3. writes the backup's private key to -BackupKeyPath (a new file, outside the repository; a USB stick is best),
@@ -119,11 +120,19 @@ $null = Invoke-Gh auth status --hostname github.com
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'gh is not signed in: run gh auth login first.' }
 $null = Invoke-Gh secret list --repo $Repo
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage "gh cannot read the secrets of $Repo with this sign-in: it needs admin rights there." }
+# The secret is there once the keys are made: then the header was put back to the tests' keys by mistake, and new
+# keys would strand every install, as no engine out there trusts them.
+$existing = @(Invoke-Gh secret list --env $Environment --repo $Repo)
+if ($existing -match '^PORTAL_MANIFEST_KEY\s') {
+    Stop-WithMessage ("PORTAL_MANIFEST_KEY is already a secret of ${Environment}: Portal's keys were made, and every engine " +
+        'out there trusts them. Put them back with "git checkout bd3e3b084 -- libraries/portal-update/src/manifest-keys.h"; ' +
+        'nothing is made.')
+}
 $myId = "$(Invoke-Gh api user --jq .id)".Trim()
 $myLogin = "$(Invoke-Gh api user --jq .login)".Trim()
 if (-not $myId -or -not $myLogin) { Stop-WithMessage 'gh could not say who is signed in, so nothing is made.' }
 
-# ---- 1. the environment the key is a secret of: tags x.y.z only, each deployment approved by you ----
+# ---- 1. the environment the key is a secret of: tags x.y.z only, each deployment approved by you unless -NoReviewer ----
 function Set-Environment([bool]$withReviewer) {
     $reviewers = if ($withReviewer) { "[{`"type`":`"User`",`"id`":$myId}]" } else { '[]' }
     $json = "{`"wait_timer`":0,`"prevent_self_review`":false,`"reviewers`":$reviewers," +

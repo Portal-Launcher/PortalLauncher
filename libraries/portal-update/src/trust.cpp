@@ -15,8 +15,8 @@
 #error "PORTAL_UPDATE_REQUIRE_REAL_KEYS and PORTAL_UPDATE_TEST_KEYS cannot go together"
 #endif
 static_assert(!portal::update::detail::kTestManifestKeys,
-              "The engine still holds the tests' own manifest keys, whose private halves are in the repository: run "
-              "tools/dev/make-manifest-keys.ps1 before building a program to publish");
+              "The engine holds the tests' own manifest keys, whose private halves are in the repository: put Portal's "
+              "own back (git checkout bd3e3b084 -- libraries/portal-update/src/manifest-keys.h), never make new ones");
 #endif
 
 namespace portal::update::detail {
@@ -55,7 +55,7 @@ constexpr bool holdsATestKey()
 // tests' keys still there, would make a program to publish trust keys anyone can sign with.
 static_assert(kTestManifestKeys || !holdsATestKey(),
               "kTestManifestKeys is false, but kManifestKeys holds one of the tests' own keys (kTestKeys, tests/keys/), whose "
-              "private halves are in the repository: run tools/dev/make-manifest-keys.ps1, never edit the flag by hand");
+              "private halves are in the repository: put Portal's own back (bd3e3b084), never edit the flag by hand");
 static_assert(!kTestManifestKeys || (sameKey(kManifestKeys[0], kTestKeys[0]) && sameKey(kManifestKeys[1], kTestKeys[1])),
               "kTestManifestKeys is true, so kManifestKeys must be the tests' own keys");
 

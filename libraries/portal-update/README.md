@@ -137,14 +137,16 @@ GitHub releases, or who holds the token CI publishes with, still cannot get a by
 
 - **The keys.** Two ECDSA P-256 keys, whose public halves are in the engine (`src/manifest-keys.h`, 64 bytes
   X ‖ Y in hex each). The first signs every release: its private half is `PORTAL_MANIFEST_KEY`, a secret of the
-  repository's `Manifest` environment alone, which only a tag x.y.z may deploy to (`[0-9]*.[0-9]*.[0-9]*`), each
-  deployment approved by the repository's owner where the plan allows a reviewer; `release.yml`'s
-  `create_release` is the one job that deploys to it, so no other workflow, branch or pull request can read the
-  key. (The `Release` environment, which holds the code-signing login, is not limited to tags: the installer's
-  own signing runs from `main`.) The second key is the backup, kept offline and never on GitHub.
-  `tools/dev/make-manifest-keys.ps1` sets up the environment, makes both keys, sets the secret without printing
-  it, writes the backup's private half to a new file of the user's choosing, readable by them alone, and writes
-  `manifest-keys.h`.
+  repository's `Manifest` environment alone, which only a tag x.y.z may deploy to (`[0-9]*.[0-9]*.[0-9]*`);
+  `release.yml`'s `create_release` is the one job that deploys to it, so no other workflow, branch or pull
+  request can read the key. (The `Release` environment, which holds the code-signing login, is not limited to
+  tags: the installer's own signing runs from `main`.) The second key is the backup, never on GitHub.
+  `tools/dev/make-manifest-keys.ps1` set up the environment, made both keys, set the secret without printing it,
+  wrote the backup's private half to a new file of the owner's choosing, readable by them alone, and wrote
+  `manifest-keys.h` (bd3e3b084, Portal's own keys).
+- **No approval per release, by the owner's choice.** The environment has the tag rule and no required
+  reviewer (the script's `-NoReviewer`), so a tag x.y.z pushed by anyone with write access to the repository is
+  built, signed and published with no one asked. Who may push such a tag is who may sign a release.
 - **Accepted risk: a key cannot be revoked.** The installer is one exe that never changes, and every engine out
   there trusts exactly the two keys it was built with. A leaked primary key cannot be taken back from them:
   whoever holds it can sign a manifest every one of them installs, until each has updated to an engine that no
@@ -152,7 +154,7 @@ GitHub releases, or who holds the token CI publishes with, still cannot get a by
   is new and which no longer holds the leaked one) installs everywhere, and from then on that engine is safe; the
   frozen installer still trusts the leaked key for a fresh install, until a new installer is published. If both
   keys are lost, no installed Portal can ever update again. So: the primary lives only in the environment's
-  secret, the backup only offline, and neither is ever on a computer longer than it takes to make it.
+  secret, the backup only where its owner keeps it (never on GitHub or in CI), and neither is in a checkout.
 - **The signature.** `portal-files.json.sig`, published beside the manifest at
   `releases/download/<tag>/portal-files.json.sig`: one or more lines, each the hex of an ECDSA P-256 signature
   (r ‖ s, 32 bytes each, as BCrypt gives it) of the SHA-256 of the manifest's exact bytes. Any one line, by
@@ -167,14 +169,15 @@ GitHub releases, or who holds the token CI publishes with, still cannot get a by
   `kUnsigned`, read from the releases themselves). Any other release without a manifest is not listed by
   `releases()` and is refused by `plan()`. Nothing is ever added to that list: every release from 2.2.0 on has a
   manifest and is signed.
-- **The tests' keys.** Until `make-manifest-keys.ps1` is run, `manifest-keys.h` holds the tests' own keys
-  (`kTestManifestKeys = true`), whose private halves are in `tests/keys/`, and nothing built with them may be
-  published: `release.yml` stops before its build (`manifest-keys.py require-real`), and the CMake option
+- **The tests' keys.** `manifest-keys.h` held the tests' own keys (`kTestManifestKeys = true`), whose private
+  halves are in `tests/keys/`, until Portal's own went in. Should they ever come back, nothing built with them
+  can be published: `release.yml` stops before its build (`manifest-keys.py require-real`), and the CMake option
   `PORTAL_UPDATE_REQUIRE_REAL_KEYS` makes the engine's own build stop. Both look at the keys themselves, not only
   at the flag: a `kTestManifestKeys = false` set by hand with a test key still in `kManifestKeys` stops every
   build of the engine (a `static_assert` in `src/trust.cpp`), and `require-real` compares the keys with
-  `kTestKeys` and `tests/keys/*.pub`. Every workflow that publishes a program
-  with the engine in it must do one of the two. The tests, and a test build of a program (the CMake option
+  `kTestKeys` and `tests/keys/*.pub`. `portal-update.yml` proves all three on every change: the repository's
+  header passes and builds, and a copy with the tests' keys put back, with or without the flag, is refused.
+  Every workflow that publishes a program with the engine in it must do one of the two. The tests, and a test build of a program (the CMake option
   `PORTAL_UPDATE_TEST_KEYS`), always take the tests' keys (`kTestKeys`), whatever `manifest-keys.h` holds, so
   the fake releases they serve are signed by `tests/fixtures.cpp` as `release.yml` signs real ones; such a build
   also takes any release from before signing, as the fake ones are. A program built that way must never be

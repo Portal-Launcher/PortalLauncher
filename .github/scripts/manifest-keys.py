@@ -3,8 +3,8 @@
 
 The engine (libraries/portal-update) installs nothing whose portal-files.json Portal's key did not sign. Its two
 public keys are in libraries/portal-update/src/manifest-keys.h: the first signs every release, the second is kept
-offline for the day the first is lost. Until tools/dev/make-manifest-keys.ps1 has been run they are the tests' own
-keys, whose private halves are in the repository, and nothing built with them may be published.
+offline for the day the first is lost. They are Portal's own (bd3e3b084). Before that they were the tests' own keys,
+whose private halves are in the repository, and nothing built with those may ever be published.
 
     manifest-keys.py require-real <manifest-keys.h>
         Fails while the engine holds the tests' keys. Every workflow that publishes a program with the engine in it
@@ -123,19 +123,21 @@ def test_keys(header: str) -> set[str]:
     return keys
 
 
+# Portal's own keys are made once: every engine out there trusts them, so new ones would strand every install.
+PUT_BACK = ("Put Portal's own keys back (git checkout bd3e3b084 -- libraries/portal-update/src/manifest-keys.h), "
+            "commit, and tag again; never make new keys, and never edit the flag by hand.")
+
+
 def require_real(args: argparse.Namespace) -> int:
     test, keys = read_keys(args.header)
     # the flag, and the keys themselves: a flag set to false by hand with the tests' keys still there is caught too
     known = [k for k in keys if k in test_keys(args.header)]
     if known and not test:
         fail("manifest-keys.h says kTestManifestKeys = false, but kManifestKeys holds the tests' own key "
-             f"{known[0][:16]}..., whose private half is in the repository. Run tools/dev/make-manifest-keys.ps1; never "
-             "edit the flag by hand.")
+             f"{known[0][:16]}..., whose private half is in the repository. " + PUT_BACK)
     if test or known:
         fail("The update engine still holds the tests' own manifest keys (libraries/portal-update/src/manifest-keys.h), whose "
-             "private halves are in the repository. Nothing built with them may be published: run "
-             "tools/dev/make-manifest-keys.ps1 (it makes Portal's keys and sets PORTAL_MANIFEST_KEY), commit "
-             "manifest-keys.h, and tag again.")
+             "private halves are in the repository. Nothing built with them may be published. " + PUT_BACK)
     print("The engine holds Portal's own manifest keys")
     return 0
 

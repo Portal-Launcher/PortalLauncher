@@ -175,23 +175,49 @@ jobs:
           # and what Portal shipped passes: the real 2.1.1 zip, and its Setup, unpacked with 7z
           python "$check" releases/PortalLauncher-Windows-MSVC-2.1.1.zip releases/PortalLauncher-Setup-2.1.1.exe
 
-      - name: A program to publish cannot be built with the tests' keys
+      - name: A program to publish holds Portal's own keys, and cannot be built with the tests' keys
         run: |
-          keys=libraries/portal-update/src/manifest-keys.h
-          cmake -S libraries/portal-update -B build-real -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF \
-            -DPORTAL_UPDATE_REQUIRE_REAL_KEYS=ON \
-            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_MANIFEST_MODE=OFF -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" > /dev/null
-          if python .github/scripts/manifest-keys.py require-real "$keys" > /dev/null 2>&1; then
-            cmake --build build-real --config Release --target portal_update --parallel
-          else
-            # release.yml stops here, before its build; and a build of the engine for a program stops too
-            if cmake --build build-real --config Release --target portal_update --parallel > real.txt 2>&1; then
-              echo "::error::the engine built with PORTAL_UPDATE_REQUIRE_REAL_KEYS while it holds the tests' keys"; exit 1
-            fi
-            grep -q "tests' own manifest keys" real.txt || { cat real.txt; exit 1; }
-            echo "Refused, as it should be, while the engine holds the tests' keys"
+          check() { python .github/scripts/manifest-keys.py require-real "$1/src/manifest-keys.h"; }
+          configure() {
+            cmake -S "$1" -B "$2" -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DPORTAL_UPDATE_REQUIRE_REAL_KEYS=ON \
+              -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
+              -DVCPKG_MANIFEST_MODE=OFF -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" > /dev/null
+          }
+          build() { cmake --build "$1" --config Release --target portal_update --parallel; }
+
+          # what is in the repository: Portal's own keys (bd3e3b084), so release.yml publishes and a program builds
+          check libraries/portal-update
+          configure libraries/portal-update build-real
+          build build-real
+
+          # a copy with the tests' keys put back: release.yml stops before its build, and the engine's build stops
+          copy="$RUNNER_TEMP/engine-test-keys"
+          cp -r libraries/portal-update "$copy"
+          python - "$copy/src/manifest-keys.h" <<'EOF'
+          import re, sys
+          path = sys.argv[1]
+          text = open(path, encoding="utf-8").read()
+          tests = re.search(r"kTestKeys\[2\] = \{(.*?)\};", text, re.S).group(1)
+          text = re.sub(r"(kManifestKeys\[2\] = \{).*?(\};)", lambda m: m.group(1) + tests + m.group(2), text, count=1, flags=re.S)
+          text = text.replace("kTestManifestKeys = false", "kTestManifestKeys = true")
+          open(path, "w", encoding="utf-8", newline="\n").write(text)
+          EOF
+          grep -q "kTestManifestKeys = true" "$copy/src/manifest-keys.h"
+          if check "$copy"; then echo "::error::require-real took the tests' keys"; exit 1; fi
+          configure "$copy" build-test-keys
+          if build build-test-keys > refused.txt 2>&1; then
+            echo "::error::the engine built with PORTAL_UPDATE_REQUIRE_REAL_KEYS while it holds the tests' keys"; exit 1
           fi
+          grep -q "tests' own manifest keys" refused.txt || { cat refused.txt; exit 1; }
+
+          # and with the flag set to false by hand, the tests' keys still there: both look at the keys themselves
+          sed -i 's/kTestManifestKeys = true/kTestManifestKeys = false/' "$copy/src/manifest-keys.h"
+          if check "$copy"; then echo "::error::require-real took the tests' keys under a flag set by hand"; exit 1; fi
+          if build build-test-keys > refused.txt 2>&1; then
+            echo "::error::the engine built with the tests' keys under kTestManifestKeys = false"; exit 1
+          fi
+          grep -q "holds one of the tests' own keys" refused.txt || { cat refused.txt; exit 1; }
+          echo "Portal's own keys build; the tests' keys are refused, by the flag and by the keys themselves"
 
       - name: Benchmarks
         run: ./build/Release/portal_update_bench.exe releases --summary "$GITHUB_STEP_SUMMARY"

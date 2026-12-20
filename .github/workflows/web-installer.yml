@@ -73,7 +73,8 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       # The run that may publish holds Portal's own manifest keys or stops: a program that trusts the tests' keys,
-      # whose private halves are in the repository, must never go out. Every other run builds with the tests' keys.
+      # whose private halves are in the repository, must never go out. What ships takes the keys in manifest-keys.h
+      # (Portal's own since bd3e3b084); only the test builds take the tests' keys.
       - name: Portal's own manifest keys, for a run that may publish
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         shell: pwsh
