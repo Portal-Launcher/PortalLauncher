@@ -259,8 +259,10 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             indexByKey.emplace(pathKey(e.path), &e);
     } else if (exists) {
         std::string list;
-        if (win::readFile(s.installDir / std::string(kLegacyList), list, uint64_t(16) << 20))
+        if (win::readFile(s.installDir / std::string(kLegacyList), list, uint64_t(16) << 20)) {
             oldPaths = parseLegacyList(list);
+            oldPaths.emplace_back(kLegacyList);  // the list is Portal's own file too
+        }
     }
 
     enum class Verdict : uint8_t { Fetch, Keep, Hash };

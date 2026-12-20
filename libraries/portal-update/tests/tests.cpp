@@ -19,6 +19,7 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -600,12 +601,35 @@ void rangesRefused()
 
 void expired()
 {
+    // the signed storage address runs out part way: the engine asks the release address for a new one and goes on
     World w("expired");
     const auto& a = w.add(v220());
-    w.server.faults.expire = 2;
-    w.update("2.2.0");
+    w.server.faults.bytesPerSecond = 30e6;
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.0")));
+    int64_t expiredAt = -1;
+    Recorder progress;
+    progress.extra = [&](const Progress& p) {
+        if (expiredAt < 0 && p.phase == Phase::Downloading && p.total && p.done * 4 >= p.total) {
+            expiredAt = w.server.signedSoFar;
+            w.server.faults.expireSigned = expiredAt;
+        }
+    };
+    OK(engine.stage(plan, engine.stagingFor(plan), progress.fn()));
+    CHECK(expiredAt > 0);
+    CHECK_MSG(w.server.signedSoFar > expiredAt, "the engine never asked for a new address");
+    OK(engine.apply(engine.stagingFor(plan), {}));
     w.expectInstalled(a);
-    CHECK(w.server.faults.expire == 0);
+    // every address it is given has run out: a plain error, not a loop
+    w.server.faults.bytesPerSecond = 0;
+    w.server.faults.expireSigned = std::numeric_limits<int64_t>::max();
+    auto other = w.engine();
+    fs::remove(w.install / "Qt6Core.dll");
+    const Plan repair = OK(other.plan(w.release("2.2.0")));
+    CHECK(repair.fetch == 1);
+    const auto staged = other.stage(repair, other.stagingFor(repair), {});
+    CHECK(!staged);
+    CHECK_MSG(staged.error().code == codes::httpStatus && staged.error().retry, describe(staged.error()));
 }
 
 void dropped()
@@ -729,7 +753,7 @@ void locked()
     {
         // held open the way a scanner or a crashed Portal holds it: reading is fine, moving it is not
         win::Handle held(CreateFileW((w.install / "Qt6Core.dll").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
-                                             FILE_ATTRIBUTE_NORMAL, nullptr));
+                                     FILE_ATTRIBUTE_NORMAL, nullptr));
         CHECK(bool(held));
         const auto applied = engine.apply(engine.stagingFor(plan), {});
         CHECK(!applied);
@@ -1015,13 +1039,28 @@ void busyAndDiscard()
     auto engine = w.engine();
     const Plan plan = OK(engine.plan(w.release("2.2.1")));
     {
+        // another engine changing the install: nothing else may change it meanwhile
         win::LockFile other;
         fs::create_directories(w.install / ".portal-update");
         CHECK(other.acquire(w.install / ".portal-update" / "lock") == 0);
         FAILS(engine.plan(w.release("2.2.1")), codes::busy);
-        FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::busy);
         FAILS(engine.uninstall({}), codes::busy);
+        // staging changes nothing in the install, so it goes on: the launcher downloads while the installer works
+        OK(engine.stage(plan, engine.stagingFor(plan), {}));
+        FAILS(engine.apply(engine.stagingFor(plan), {}), codes::busy);
     }
+    {
+        // another engine downloading into the same staging folder
+        win::LockFile other;
+        CHECK(other.acquire(engine.stagingFor(plan) / "lock") == 0);
+        FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::busy);
+        FAILS(engine.discard(engine.stagingFor(plan)), codes::busy);
+        // removing Portal leaves that folder to it
+        Engine remover(w.install, w.options());
+        OK(remover.uninstall({}));
+        CHECK(fs::exists(engine.stagingFor(plan)));
+    }
+    w.update("2.2.0");
     OK(engine.stage(plan, engine.stagingFor(plan), {}));
     CHECK(fs::exists(engine.stagingFor(plan)));
     OK(engine.discard(engine.stagingFor(plan)));
@@ -1037,7 +1076,7 @@ void pathRules()
 {
     using detail::unsafeReason;
     for (const char* good : { "portallauncher.exe", "a/b/c.dll", "qml/\xC3\x9C/\xC3\x9F.qml", "a b/c d.txt", " x", "COM10.txt", ".hidden",
-                              "a.b.c", "x/..y", "y../x" }) {
+                              "a.b.c", "x/..y", "..y/x" }) {
         CHECK_MSG(unsafeReason(good).empty(), std::string(good) + ": " + std::string(unsafeReason(good)));
     }
     for (const char* bad : { "..",

@@ -436,10 +436,17 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
     for (fs::directory_iterator it(s.workDir(), ec), end; !ec && it != end; it.increment(ec)) {
         if (it->path().filename() == L"lock")
             continue;
-        if (it->is_directory(ec) && !it->is_symlink(ec))
+        if (it->is_directory(ec) && !it->is_symlink(ec)) {
+            // a staging folder another engine is still downloading into is left to it
+            win::LockFile staging;
+            if (staging.acquire(it->path() / "lock") == ERROR_SHARING_VIOLATION)
+                continue;
             win::deleteTree(it->path());
-        else
+            staging.release();
+            RemoveDirectoryW(win::longPath(it->path()).c_str());
+        } else {
             win::deleteFile(it->path());
+        }
     }
     lock.release();
     RemoveDirectoryW(win::longPath(s.workDir()).c_str());

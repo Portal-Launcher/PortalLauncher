@@ -26,7 +26,7 @@ class Server {
     /// Serves `body` at `path`.
     void put(const std::string& path, std::shared_ptr<const std::string> body);
     void put(const std::string& path, std::string body) { put(path, std::make_shared<const std::string>(std::move(body))); }
-    /// Answers `path` with a 302 to `to`.
+    /// Answers `path` with a 302 to `to`, signed the way the storage behind GitHub signs addresses (?se=<n>).
     void redirect(const std::string& path, const std::string& to);
     /// Answers `path` with this status and no body (0 clears it).
     void status(const std::string& path, int status, bool rateLimited = false);
@@ -35,7 +35,7 @@ class Server {
 
     struct Faults {
         std::atomic<bool> refuseRanges{ false };  ///< 200 and the whole file, to any range
-        std::atomic<int> expire{ 0 };             ///< this many range requests under /blob/ get 403
+        std::atomic<int64_t> expireSigned{ -1 };  ///< addresses signed up to this one get 403, as when they run out
         std::atomic<int64_t> corruptAt{ -1 };     ///< flip this byte of anything served under /blob/ ...
         std::atomic<int> corruptTimes{ 0 };       ///< ... this many times; -1 for always
         std::atomic<int64_t> dropAfter{ -1 };     ///< cut the next body after this many bytes, once
@@ -43,7 +43,8 @@ class Server {
         std::atomic<int> latencyMs{ 0 };          ///< before every answer
     } faults;
 
-    std::atomic<uint64_t> bodyBytes{ 0 };  ///< body bytes sent under /blob/
+    std::atomic<uint64_t> bodyBytes{ 0 };   ///< body bytes sent under /blob/
+    std::atomic<int64_t> signedSoFar{ 0 };  ///< every redirect hands out an address signed with the next number
     std::atomic<uint64_t> requests{ 0 };
 
     void resetCounters()

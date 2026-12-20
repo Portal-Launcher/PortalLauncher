@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstring>
 #include <stdexcept>
+#include <string_view>
 
 namespace portal::update::testing {
 
@@ -161,7 +162,14 @@ void Server::serve(uintptr_t socketValue)
         pending.erase(0, end + 4);
         ++requests;
         const size_t firstSpace = head.find(' '), secondSpace = head.find(' ', firstSpace + 1);
-        const std::string path = head.substr(firstSpace + 1, secondSpace - firstSpace - 1);
+        std::string path = head.substr(firstSpace + 1, secondSpace - firstSpace - 1);
+        int64_t signature = -1;
+        if (const size_t question = path.find('?'); question != std::string::npos) {
+            const std::string_view query = std::string_view(path).substr(question + 1);
+            if (query.starts_with("se="))
+                std::from_chars(query.data() + 3, query.data() + query.size(), signature);
+            path.resize(question);
+        }
         std::string range;
         for (size_t at = head.find("\r\n"); at != std::string::npos;) {
             const size_t next = head.find("\r\n", at + 2);
@@ -215,13 +223,15 @@ void Server::serve(uintptr_t socketValue)
         };
         bool ok = true;
         if (!location.empty()) {
-            ok = answer(302, "Found", "Location: " + (location.starts_with("http") ? location : url(location)) + "\r\n", nullptr, 0);
+            const std::string signedTo = location + "?se=" + std::to_string(++signedSoFar);
+            ok = answer(302, "Found", "Location: " + (location.starts_with("http") ? signedTo : url(signedTo)) + "\r\n", nullptr, 0);
         } else if (forced.first) {
             ok = answer(forced.first, "Forced", forced.second ? "X-RateLimit-Remaining: 0\r\n" : "", nullptr, 0);
         } else if (!body) {
             ok = answer(404, "Not Found", "", nullptr, 0);
-        } else if (blob && !range.empty() && faults.expire.load() > 0 && faults.expire.fetch_sub(1) > 0) {
-            ok = answer(403, "Forbidden", "", nullptr, 0);
+        } else if (blob && signature >= 0 && signature <= faults.expireSigned.load()) {
+            const char* why = "Signature not valid in the specified time frame";
+            ok = answer(403, "Server failed to authenticate the request", "", why, std::strlen(why));
         } else {
             uint64_t first = 0, last = body->size() ? body->size() - 1 : 0;
             bool partial = false;

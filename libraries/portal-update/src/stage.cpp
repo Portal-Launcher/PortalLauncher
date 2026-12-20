@@ -23,6 +23,7 @@ namespace {
 constexpr uint64_t kPiece = uint64_t(4) << 20;
 constexpr size_t kOut = size_t(1) << 20;  // what is unpacked and written at a time
 constexpr int kTries = 6;
+constexpr uint64_t kHashStep = uint64_t(64) << 20;  // what is prefetched and hashed at a time
 
 struct Piece {
     uint64_t start = 0, end = 0;
@@ -767,18 +768,8 @@ std::expected<void, Error> Stager::finishLegacy()
     // A release from before portal-files.json: nothing but the zip's own sha256 vouches for its files, so the whole
     // zip is checked before a single file is unpacked from it.
     m_report(Phase::Downloading, m_total, m_total, 0, {}, true);
-    {
-        const FileHash whole = hashFile(m_staging / "archive.part", false);
-        Digest want{};
-        if (!whole.ok || !fromHex(m_plan.archiveSha256, want) || whole.sha != want) {
-            m_part.reset();
-            m_mapping.reset();
-            win::deleteFile(m_staging / "archive.part");
-            win::deleteFile(m_staging / "chunks");
-            return failure(codes::corrupt, "The download was damaged. Try again.", true, "archive sha256");
-        }
-    }
     const uint64_t size = m_plan.target.archiveSize;
+    // through the mapping the pieces were written under: the file is still open for writing, and is read once
     const uint8_t* zip = static_cast<const uint8_t*>(MapViewOfFile(m_mapping.get(), FILE_MAP_READ, 0, 0, 0));
     if (!zip)
         return diskFailure(GetLastError(), "archive.part", "read");
@@ -786,6 +777,26 @@ std::expected<void, Error> Stager::finishLegacy()
         const void* p;
         ~Unmap() { UnmapViewOfFile(p); }
     } unmap{ zip };
+    {
+        Sha256 sha;
+        bool read = true;
+        for (uint64_t at = 0; at < size && read; at += kHashStep) {
+            const size_t n = static_cast<size_t>(std::min<uint64_t>(kHashStep, size - at));
+            WIN32_MEMORY_RANGE_ENTRY range{ const_cast<uint8_t*>(zip + at), n };
+            PrefetchVirtualMemory(GetCurrentProcess(), 1, &range, 0);
+            read = sha.updateMapped(zip + at, n);
+        }
+        Digest want{};
+        if (!read || !fromHex(m_plan.archiveSha256, want) || sha.finish() != want) {
+            unmap.p = nullptr;
+            UnmapViewOfFile(zip);
+            m_mapping.reset();
+            m_part.reset();
+            win::deleteFile(m_staging / "archive.part");
+            win::deleteFile(m_staging / "chunks");
+            return failure(codes::corrupt, "The download was damaged. Try again.", true, read ? "archive sha256" : "archive unreadable");
+        }
+    }
     m_resolved = m_plan.target;
     // the zip's directory again, now from checked bytes: it must be the one the plan was made from
     const uint64_t tailStart = size - std::min<uint64_t>(size, 65535 + 22 + 20 + 56 + 4096);
