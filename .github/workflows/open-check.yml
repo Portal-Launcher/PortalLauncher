@@ -1,0 +1,42 @@
+name: Open check
+# Throwaway branch only: installs a Setup build on a clean machine and tries every way Portal could fail to open.
+on:
+  push:
+    branches: [open-check]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - build: check-run.txt
+            baseline: "0"
+          - build: base-run.txt
+            baseline: "1"
+    name: ${{ matrix.baseline == '1' && '2.1.1 (expected to fail)' || 'fixed' }}
+    runs-on: windows-2022
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the Setup build
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $run = (Get-Content ${{ matrix.build }} -Raw).Trim()
+          $name = gh api "repos/${{ github.repository }}/actions/runs/$run/artifacts" --jq '.artifacts[] | select(.name | test("Setup")) | .name'
+          gh run download $run -n $name -D setup -R ${{ github.repository }}
+      - name: Check
+        shell: pwsh
+        env:
+          BASELINE: ${{ matrix.baseline }}
+        run: ./check-open.ps1
+      - name: Logs
+        if: always()
+        shell: pwsh
+        run: |
+          Get-Content "$env:LOCALAPPDATA\PortalLauncher\startup.txt" -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:APPDATA\PortalLauncher\logs" -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 40 }
