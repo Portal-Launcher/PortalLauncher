@@ -13,7 +13,7 @@ enum class Action {
     Repair,
     Uninstall,
     Cleanup,    // internal: --cleanup <file> --pid <pid>, removes a copy of the installer once its process is gone
-    NotOpened,  // --not-opened: straight to "Portal didn't open", from what startup.txt says (PortalUpdate.exe)
+    NotOpened,  // --not-opened [<state>] [--code <code>] [--doing <text>]: straight to "Portal didn't open" (PortalUpdate.exe)
     Help,
 };
 
@@ -25,6 +25,8 @@ struct Args {
     fs::path target;      // --cleanup
     DWORD pid = 0;        // --pid
     bool relaunch = false;
+    // --not-opened: what the start that did not come up said. Empty state: what startup.txt says.
+    std::string openedState, openedCode, openedDoing;
     std::wstring error;  // why the command line was refused, empty when it was fine
 };
 

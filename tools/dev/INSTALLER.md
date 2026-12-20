@@ -184,7 +184,7 @@ Program to page:
 
 | type | fields |
 |---|---|
-| `hello` | `mode` (`install`, `update`, `modify`, `repair`, `uninstall`, or `notopened` with `--not-opened`), `opened` (with `notopened` only: `{state, doing, code}`, what Portal's last start wrote, as `opened` below), `installed` (`{version, dir}` or null), `defaults` (`{dir, autoUpdate, desktopShortcut, startMenu, launchAfter}`), `system` (`{theme: "dark" or "light", accent, reducedMotion, highContrast, scale, lang}`), `running` (Portal is open: bool) |
+| `hello` | `mode` (`install`, `update`, `modify`, `repair`, `uninstall`), `installed` (`{version, dir}` or null), `defaults` (`{dir, autoUpdate, desktopShortcut, startMenu, launchAfter}`), `system` (`{theme: "dark" or "light", accent, reducedMotion, highContrast, scale, lang}`), `running` (Portal is open: bool) |
 | `releases` | `list` (`[{version, published, notes, prerelease}]`), `latest` |
 | `plan` | the engine's `Plan` |
 | `progress` | the engine's `Progress`, at most 30 times a second; while downloading and while applying also `filesDone` and `filesTotal` ("212 of 415") |
@@ -207,11 +207,13 @@ PortalLauncherInstaller.exe                       the window
   --dir <folder>                                  install there
   --quiet                                         no window; the exit code says how it went
   --repair | --uninstall
-  --not-opened                                    "Portal didn't open", about the last start
+  --not-opened <state> [--code <code>] [--doing "<text>"]
 ```
 
-`--not-opened` opens the window straight on the "Portal didn't open" state, from what `startup.txt` says (see
-"Opening Portal afterwards"). `PortalUpdate.exe` starts it when the version it put in place does not come up.
+`--not-opened` opens the window straight on the "Portal didn't open" state: `hello`, then `opened {state, code,
+doing}` from the arguments, `<state>` one of `stuck`, `crashed` or `starting`. Without a state it reads them from
+`startup.txt` (see "Opening Portal afterwards"). `PortalUpdate.exe` starts it when the version it put in place does
+not come up.
 
 The installer copies itself, unchanged, into the install folder as `PortalLauncherInstaller.exe`. That copy is what
 Windows Settings runs for Modify and Uninstall. It never replaces itself.
@@ -223,16 +225,21 @@ installer's documented codes; 3 means it was stopped while waiting, and the upda
 
 - It waits up to a minute for the launcher's process to end. Then it waits, as long as it takes, for anything
   else that holds a file it replaces or removes, found with the Restart Manager. A game's `java.exe` holds
-  Portal's agent jars, so its window says **Waiting for Minecraft to close**, naming the program, with a close
-  button that stops and keeps the update staged. After two minutes the line asks for it to be closed, the
-  taskbar title follows, and the taskbar button flashes once.
+  Portal's agent jars, so its window says **Waiting for Minecraft to close**: Minecraft for a game, else the
+  program's own name (`FileDescription`), else *another program*. **Cancel** (or Alt+F4) stops and keeps the
+  update staged. After two minutes the line asks for it to be closed and the taskbar button flashes once.
+- Started as administrator with UAC on, `PortalUpdate.exe` and the installer run again as the person, with the
+  desktop shell's token: an elevated engine changes only a folder no one but an administrator may change
+  (`install.unsafe`). A folder under Program Files keeps the rights it needs.
 - Its words come from `apply-words.json` in the staging folder, which the launcher writes in its own language:
   one JSON object of strings, `lang` (a BCP 47 tag) and the keys `title.updating`, `title.failed`,
-  `line.waitingPortal`, `line.waitingFor`, `line.closeToFinish`, `line.swapping`, `line.slow`, `line.opening`,
-  `line.rolledBack`, `line.unchanged`, `line.broken` and `app.minecraft`, with `{version}` and `{app}` filled in.
-  A key that is missing is said in English. The second line wraps, and the window grows to fit.
+  DESIGN.md's keys (`title.updating`, `title.failed`, `line.swapping`, `line.slow`, `line.opening`,
+  `line.rolledBack`, `line.waiting`, `line.waitingLong`, `holder.minecraft`, `holder.other`, `button.cancel`) and
+  two more, `line.unchanged` and `line.broken`, with `{version}` and `{holder}` filled in. A key that is missing
+  is said in English. The second line wraps, and the window grows to fit.
 - With `--relaunch` it watches the new version start as the installer does. On `stuck` or `crashed`, or
-  `starting` after 60 s, it starts `PortalLauncherInstaller.exe --not-opened` from the install folder. After a
+  `starting` after 60 s, it starts `PortalLauncherInstaller.exe --not-opened <state> [--code] [--doing]` from the
+  install folder. After a
   swap that could not be undone it starts `PortalLauncherInstaller.exe --repair`.
 
 ## Registration, the same as the full installer

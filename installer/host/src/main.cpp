@@ -148,6 +148,12 @@ int runQuiet(const Args& a)
     if (a.pid && !waitForProcess(a.pid, 30000))
         return exitcode::portalRunning;
     fs::path dir = !a.dir.empty() ? a.dir : installed ? installed->dir : places().defaultInstallDir();
+    // A folder no install can use is said as such (11) before anything is asked of GitHub or the engine.
+    if (!installed) {
+        FolderCheck f = checkFolder(dir, 0);
+        if (!f.ok && f.why != "space")
+            return exitcode::folder;
+    }
     UpdateSettings settings = readUpdateSettings();
     std::vector<up::Release> list;
     std::string wanted = a.version.empty() && a.action == Action::Repair ? installed->version : a.version;
@@ -361,6 +367,20 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (!initPlaces())
         return exitcode::sandbox;
 
+    // Run as administrator, with UAC on: the per-user install is the person's, and an elevated engine will not
+    // change a folder they can change (install.unsafe). So the same command line runs again as the person, with
+    // the desktop shell's token, and its exit code is this one's. Not for a folder under Program Files, which
+    // needs these rights.
+    if (runningElevated()) {
+        std::optional<Installed> there = findInstalled(a.dir.empty() ? selfPath().parent_path() : a.dir);
+        fs::path target = !a.dir.empty() ? a.dir : there ? there->dir : places().defaultInstallDir();
+        if (!adminOnlyPlace(target))
+            if (std::optional<DWORD> code = runAsPerson()) {
+                logLine(L"run as administrator: ran again as the person, exit " + std::to_wstring(*code));
+                return static_cast<int>(*code);
+            }
+    }
+
     // One installer at a time. A second start of the window brings the first forward.
     Handle mutex(CreateMutexW(nullptr, FALSE, installerMutexName().c_str()));
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
@@ -400,15 +420,19 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         // --repair --pid: the launcher is closing as it starts us, so the window opens once it has.
         if (a.pid)
             waitForProcess(a.pid, 30000);
-        std::optional<Opened> last = a.action == Action::NotOpened ? lastStart() : std::nullopt;
+        // --not-opened: as PortalUpdate.exe says it; else as Portal's last start wrote it in startup.txt.
+        std::optional<Opened> last;
+        if (a.action == Action::NotOpened)
+            last = a.openedState.empty() ? lastStart() : Opened{ a.openedState, a.openedDoing, a.openedCode };
         if (a.action == Action::NotOpened && !installed) {
             code = exitcode::notInstalled;
-        } else if (a.action == Action::NotOpened && last && last->state == "open" && portalWindowUp(installed->dir)) {
-            // It came up after all, only later than PortalUpdate.exe waited: nothing to say.
+        } else if (a.action == Action::NotOpened && last && (last->state == "open" || last->state == "starting") &&
+                   portalWindowUp(installed->dir)) {
+            // It came up after all, only later than its watch waited: nothing to say.
             logLine(L"--not-opened: Portal is open");
         } else if (a.action == Action::NotOpened) {
-            // As its last start wrote it. With no note (a version that writes none), or one about a start that came
-            // up but whose window has gone: still starting while Portal runs, else closed without a word.
+            // With no note (a version that writes none), or one about a start that came up but whose window has gone:
+            // still starting while Portal runs, else closed without a word.
             Opened o = last && last->state != "open"
                            ? *last
                            : Opened{ portalRunning(installed->dir) ? "starting" : "crashed", last ? last->doing : std::string(), {} };

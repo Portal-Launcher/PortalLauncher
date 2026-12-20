@@ -128,11 +128,28 @@ void stepAside(const fs::path& dir)
 }
 
 // What PortalUpdate starts once it has let go of the installer's lock: the installer, which takes that lock itself.
-enum class After { Nothing, Repair, NotOpened };
+// With NotOpened, `opened` is what the watch saw.
+struct After {
+    enum class Then { Nothing, Repair, NotOpened } then = Then::Nothing;
+    Opened opened;
+};
+
+// --not-opened <state> [--code <code>] [--doing "<what Portal was doing>"], as the installer reads it.
+std::wstring notOpenedArgs(const Opened& o)
+{
+    std::wstring line = L"--not-opened " + widen(o.state);
+    if (!o.code.empty())
+        line += L" --code " + widen(o.code);
+    std::wstring doing = widen(o.doing);
+    std::erase(doing, L'"');  // Portal's own words; a quote would end the argument
+    if (!doing.empty())
+        line += L" --doing \"" + doing + L"\"";
+    return line;
+}
 
 // The installer in the install folder, as the person: its repair after a swap that could not be undone, or its
 // "Portal didn't open" screen after a start that did not come up.
-void startInstaller(const fs::path& dir, const wchar_t* args)
+void startInstaller(const fs::path& dir, const std::wstring& args)
 {
     fs::path installer = dir / kInstallerExe;
     if (GetFileAttributesW(installer.c_str()) == INVALID_FILE_ATTRIBUTES)
@@ -144,7 +161,7 @@ void startInstaller(const fs::path& dir, const wchar_t* args)
         AllowSetForegroundWindow(pi.dwProcessId);
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
-        logLine(L"started the installer: " + std::wstring(args));
+        logLine(L"started the installer: " + args);
     }
 }
 
@@ -217,7 +234,10 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
             for (std::vector<Holder> held = holdersOf(files); !held.empty() && !stop.stop_requested(); held = holdersOf(files)) {
                 auto game = std::find_if(held.begin(), held.end(), [](const Holder& x) { return x.game(); });
                 const Holder& first = game != held.end() ? *game : held.front();
-                std::wstring name = game != held.end() ? words.say("app.minecraft") : !first.app.empty() ? first.app : first.exe;
+                // Minecraft for a game, else the program's own name, else "another program" (DESIGN.md).
+                std::wstring name = game != held.end()           ? words.say("holder.minecraft")
+                                    : !first.description.empty() ? first.description
+                                                                 : words.say("holder.other");
                 if (name != said) {
                     logLine(L"waiting for " + (first.exe.empty() ? std::wstring(L"a program") : first.exe) +
                             L" to let go of Portal's files");
@@ -258,12 +278,13 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
                 Sleep(150);
             if (!opened || opened->state != "open") {
                 logLine("the new version did not open: " + (opened ? opened->state : std::string("not started")));
-                after = After::NotOpened;
+                after.then = After::Then::NotOpened;
+                after.opened = opened ? *opened : Opened{ "crashed", {}, {} };
             }
         } else if (code == exitcode::ok || code == exitcode::cancelled) {
             ui([&win] { win.close(); });
         } else if (code == exitcode::rollbackFailed) {
-            after = After::Repair;
+            after.then = After::Then::Repair;
             ui([&win] {
                 win.show(UpdateNotice::Stage::Broken);
                 win.closeWhen(nullptr, 3000);
@@ -318,6 +339,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         logLine(L"no Portal Launcher in " + dir.native());
         return exitcode::notInstalled;
     }
+    // Started elevated with UAC on (a Portal run as administrator): an elevated engine changes only an
+    // administrator's folder, so for a per-user install the same command line runs again as the person.
+    if (runningElevated() && !adminOnlyPlace(dir))
+        if (std::optional<DWORD> code = runAsPerson()) {
+            logLine(L"run as administrator: ran again as the person, exit " + std::to_wstring(*code));
+            return static_cast<int>(*code);
+        }
     // Where Portal's window was, before it goes: the notice comes up on that monitor.
     HMONITOR monitor = monitorOfProcess(o.pid);
 
@@ -329,16 +357,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     }
     stepAside(dir);
     sweepLeftovers();
-    After after = After::Nothing;
+    After after;
     int code = apply(o, dir, monitor, started, after, [&mutex] {
         if (mutex)
             ReleaseMutex(mutex.get());
     });
     logLine(L"exit " + std::to_wstring(code));
-    if (after == After::Repair)
+    if (after.then == After::Then::Repair)
         startInstaller(dir, L"--repair");
-    else if (after == After::NotOpened)
-        startInstaller(dir, L"--not-opened");
+    else if (after.then == After::Then::NotOpened)
+        startInstaller(dir, notOpenedArgs(after.opened));
     CoUninitialize();
     return code;
 }

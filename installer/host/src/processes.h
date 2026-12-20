@@ -4,6 +4,7 @@
 
 #include "util.h"
 
+#include <optional>
 #include <vector>
 
 namespace installer {
@@ -21,6 +22,11 @@ bool waitForProcess(DWORD pid, DWORD waitMs);
 
 // Whether this process has an administrator's full rights (someone started the installer as administrator).
 bool runningElevated();
+
+// Elevated with UAC on: starts this program again, its command line and environment unchanged, as the person (the
+// desktop shell's token), waits for it and gives its exit code. Nothing when that cannot be: UAC off (the person's
+// programs have these rights anyway), no shell, a shell that is elevated too, or no Secondary Logon service.
+std::optional<DWORD> runAsPerson();
 
 // Starts Portal Launcher from `dir`, as the person, with its own folder as the working one. Never with raised
 // rights: from an elevated process it goes through the desktop shell, which starts it with the shell's own token

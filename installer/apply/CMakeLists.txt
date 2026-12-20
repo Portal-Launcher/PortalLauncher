@@ -48,7 +48,7 @@ add_executable(PortalUpdate WIN32
     "${CMAKE_CURRENT_BINARY_DIR}/PortalUpdate.rc"
 )
 target_compile_options(PortalUpdate PRIVATE ${INSTALLER_WARNINGS} /permissive- /utf-8 /Zc:__cplusplus)
-target_link_libraries(PortalUpdate PRIVATE installer_core comctl32 d2d1 dwrite gdi32 windowscodecs)
+target_link_libraries(PortalUpdate PRIVATE installer_core comctl32 d2d1 dwrite gdi32 uxtheme windowscodecs)
 target_link_options(PortalUpdate PRIVATE
     /MANIFEST:NO
     # Every DLL from System32, never from beside the program (it runs from the install folder and from temp).

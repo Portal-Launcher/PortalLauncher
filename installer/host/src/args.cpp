@@ -3,6 +3,10 @@
 
 #include <shellapi.h>
 
+#include <algorithm>
+#include <cctype>
+#include <cwctype>
+
 #include <vector>
 
 namespace installer {
@@ -35,7 +39,7 @@ Args parseArgs(const wchar_t* commandLine)
         if (a.error.empty())
             a.error = std::move(why);
     };
-    bool repair = false, uninstall = false, cleanup = false, notOpened = false;
+    bool repair = false, uninstall = false, cleanup = false, notOpened = false, hasDoing = false;
     for (size_t i = 0; i < words.size(); ++i) {
         std::wstring w = lower(words[i]);
         if (w.size() > 2 && w.starts_with(L"--"))
@@ -86,6 +90,28 @@ Args parseArgs(const wchar_t* commandLine)
             a.relaunch = true;
         } else if (w == L"not-opened") {
             notOpened = true;
+            // Its state, when PortalUpdate.exe says it: stuck, crashed or starting.
+            if (i + 1 < words.size() && !words[i + 1].empty() && words[i + 1][0] != L'-' && words[i + 1][0] != L'/') {
+                std::string s = narrow(lower(words[++i]));
+                if (s != "stuck" && s != "crashed" && s != "starting")
+                    refuse(L"--not-opened takes stuck, crashed or starting.");
+                a.openedState = s;
+            }
+        } else if (w == L"code") {
+            std::wstring c = next(L"code");
+            bool hex = !c.empty() && c.size() <= 8 && std::all_of(c.begin(), c.end(), [](wchar_t ch) { return iswxdigit(ch) != 0; });
+            if (!hex)
+                refuse(L"--code takes an error code in hex, such as C0000005.");
+            std::string upper = narrow(c);
+            for (char& ch : upper)
+                ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            a.openedCode = upper;
+        } else if (w == L"doing") {
+            std::wstring d = next(L"doing");
+            if (d.size() > 200)
+                d.resize(200);
+            a.openedDoing = narrow(d);
+            hasDoing = true;
         } else if (w == L"help" || w == L"h" || w == L"?") {
             a.action = Action::Help;
             return a;
@@ -103,6 +129,8 @@ Args parseArgs(const wchar_t* commandLine)
         if (a.quiet || !a.version.empty() || !a.dir.empty())
             refuse(L"--not-opened goes alone.");
     }
+    if ((!a.openedCode.empty() || hasDoing) && (!notOpened || a.openedState.empty()))
+        refuse(L"--code and --doing go with --not-opened and its state.");
     if (repair)
         a.action = Action::Repair;
     if (uninstall)
@@ -132,7 +160,8 @@ const wchar_t* usage()
            L"  --quiet                                         no window; the exit code says how it went\r\n"
            L"  --repair [--pid <launcher pid> [--relaunch]]     waits for the launcher to close first\r\n"
            L"  --uninstall\r\n"
-           L"  --not-opened                                    \"Portal didn't open\", from what its last start said\r\n"
+           L"  --not-opened [stuck|crashed|starting] [--code <hex>] [--doing <what>]\r\n"
+           L"                                                  \"Portal didn't open\", else from startup.txt\r\n"
            L"\r\n"
            L"Exit codes: 0 done, 1 failed, 2 bad arguments, 3 cancelled, 4 another installer is at work,\r\n"
            L"5 offline, 6 not enough space, 7 Portal Launcher stayed open, 8 a download did not match its\r\n"

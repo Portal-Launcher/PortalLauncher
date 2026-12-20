@@ -21,6 +21,8 @@ namespace up = portal::update;
 
 enum class Mode { Install, Update, Modify, Repair, Uninstall };
 const char* modeName(Mode m);
+// Under Program Files: a folder only an administrator may change, which only an elevated installer can work on.
+bool adminOnlyPlace(const fs::path& dir);
 
 using ProgressFn = up::ProgressFn;
 

@@ -322,10 +322,21 @@ up::Options engineOptions()
             o.releasesUrl = b + "/api/releases";
             o.mirrorUrl = b + "/mirror/releases.json";
             o.latestUrl = b + "/latest/download/portal-latest.txt";
+            o.downloadsUrl = b + "/download/";  // every file's address is made from this: none may reach GitHub
             o.allowLoopbackHttp = true;
         }
     }
     return o;
+}
+
+bool adminOnlyPlace(const fs::path& dir)
+{
+    for (REFKNOWNFOLDERID id : { FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86 }) {
+        fs::path p = knownFolder(id);
+        if (!p.empty() && pathWithin(dir, p))
+            return true;
+    }
+    return false;
 }
 
 const char* modeName(Mode m)

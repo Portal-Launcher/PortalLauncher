@@ -71,7 +71,8 @@ PortalLauncherInstaller.exe                       the window: install, or Modify
   --quiet                                         no window; the exit code says how it went
   --repair [--pid <launcher pid> [--relaunch]]    waits for the launcher to close first
   --uninstall
-  --not-opened                                    straight to "Portal didn't open", from startup.txt
+  --not-opened [stuck|crashed|starting] [--code <hex>] [--doing <what>]
+                                                  straight to "Portal didn't open"
 ```
 
 | Code | Meaning |
@@ -95,10 +96,16 @@ PortalLauncherInstaller.exe                       the window: install, or Modify
 `--apply` was this program's until the contract moved it to `PortalUpdate.exe`; it is now a bad argument (2).
 
 `--not-opened` goes alone (else 2) and needs an install (else 9, with no window). It opens the window on the page's
-"Portal didn't open" screen: `hello` has `mode: "notopened"` and `opened {state, doing, code}` from `startup.txt`. A
-note that says `open` while no Portal window is up, or no note at all, reads as `starting` while Portal runs and
-`crashed` when it does not. Should Portal's window be up after all, it exits 0 with nothing to say. Without WebView2
-a task dialog offers safe mode.
+"Portal didn't open" screen: a normal `hello`, then `opened {state, code, doing}` from its arguments, as
+`PortalUpdate.exe` gives them. With no state it reads `startup.txt`: a note that says `open` while no Portal window
+is up, or no note at all, reads as `starting` while Portal runs and `crashed` when it does not. Should Portal's
+window be up after all (`open` or `starting`), it exits 0 with nothing to say. Without WebView2 a task dialog
+offers safe mode. `--code` and `--doing` go only with a state (else 2).
+
+Started as administrator with UAC on, it runs again as the person, with the desktop shell's token, and gives that
+run's exit code: an elevated engine changes only a folder no one but an administrator may change (`install.unsafe`).
+A folder under Program Files keeps the administrator's rights. With UAC off there is no other token, and it carries
+on. `PortalUpdate.exe` does the same.
 
 When Portal is open, a quiet run asks it to close and ends it after 10 s. The window instead shows the page's "Close Portal" screen and carries on by itself once Portal has closed.
 
@@ -125,13 +132,15 @@ The launcher stages its update with the engine, starts this from its own folder 
 1. It moves its own running file aside (a running program can be renamed on its drive, not replaced) and puts a copy back, so the engine can swap the new `PortalUpdate.exe` in like any other file. The one moved aside is swept the next time either program runs. This keeps it one process, so its exit code is the update's.
 2. It waits up to 60 s for the launcher to exit (else 7). Then, as long as it takes, for any other program that holds a file it replaces or removes: the Restart Manager names them (`holders.*`). A game's `java.exe` is "Minecraft"; services, Explorer and Windows itself are not waited for. After two minutes the line asks for the program to be closed, the taskbar title says the same, and the taskbar button flashes once. Until the engine starts moving files, closing its window stops everything (3) and the update stays staged.
 3. The engine swaps the staged files in, all or nothing. Then the registration is brought up to date and Portal's stale locks go.
-4. With `--relaunch` it opens Portal again, as the person: the new version, or the old one when the swap was undone (13). It watches the new version start as the installer does. Its window goes once Portal's is up, or after 3 s, and it lets go of the installer's lock. If the start ends `stuck`, `crashed` or still `starting` after 60 s, it starts `PortalLauncherInstaller.exe --not-opened`.
+4. With `--relaunch` it opens Portal again, as the person: the new version, or the old one when the swap was undone (13). It watches the new version start as the installer does. Its window goes once Portal's is up, or after 3 s, and it lets go of the installer's lock. If the start ends `stuck`, `crashed` or still `starting` after 60 s, it starts `PortalLauncherInstaller.exe --not-opened <state> [--code] [--doing]`.
 5. When the undo itself failed (14), it starts `PortalLauncherInstaller.exe --repair` from the install folder.
 
 It starts the installer only after letting go of the lock, which is its main thread's (a mutex belongs to the
-thread that took it). Its words are the launcher's: `apply-words.json` in the staging folder (keys in
-`tools/dev/INSTALLER.md`), English for any that are missing. The second line wraps up to three lines, and the
-window grows about its centre to fit.
+thread that took it). Its words are the launcher's: `apply-words.json` in the staging folder, with
+`installer/ui/DESIGN.md`'s keys, English for any that are missing; a right-to-left `lang` mirrors the window. The
+second line wraps up to three lines, and the window grows about its centre to fit. While a program holds a file it
+must replace, the line names it (Minecraft, else the program's own name, else *another program*) and **Cancel**, a
+real button that Tab reaches, stops with 3 and leaves the update staged.
 
 Its window (`installer/ui/DESIGN.md`, "PortalUpdate.exe: the window for a launcher update") shows only when all this takes more than a second,
 on the monitor Portal was on. It waits for the same lock as the installer, so the two never work on one folder at

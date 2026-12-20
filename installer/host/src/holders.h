@@ -11,8 +11,8 @@ namespace installer {
 
 struct Holder {
     DWORD pid = 0;
-    std::wstring app;  // the name Windows shows for it (its window's or service's), may be empty
-    std::wstring exe;  // its program's file name, in lower case
+    std::wstring description;  // the program's own name, its version information's FileDescription; may be empty
+    std::wstring exe;          // its program's file name, in lower case
     // A Minecraft game: Java, which is what holds Portal's files while a game runs.
     bool game() const { return exe == L"java.exe" || exe == L"javaw.exe"; }
 };

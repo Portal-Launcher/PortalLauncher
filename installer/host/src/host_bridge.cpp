@@ -180,15 +180,7 @@ void Host::sendHello()
 {
     json::Value v = json::Value::object();
     v.set("type", "hello");
-    v.set("mode", m_notOpened ? "notopened" : modeName(m_mode));
-    if (m_notOpened) {
-        // What the start that did not come up said (README, "--not-opened"): the page's opened, with the screen.
-        json::Value o = json::Value::object();
-        o.set("state", m_notOpened->state);
-        o.set("doing", m_notOpened->doing);
-        o.set("code", m_notOpened->code);
-        v.set("opened", o);
-    }
+    v.set("mode", modeName(m_mode));
     if (m_installed) {
         json::Value inst = json::Value::object();
         inst.set("version", m_installed->version);
@@ -208,6 +200,16 @@ void Host::sendHello()
     m_running = portalRunning(targetDir());
     v.set("running", m_running);
     send(v);
+    if (m_notOpened) {
+        // --not-opened (installer/ui/README.md, "Hosting the page"): right after hello, what the start that did not
+        // come up said, which opens the page on "Portal didn't open".
+        json::Value o = json::Value::object();
+        o.set("type", "opened");
+        o.set("state", m_notOpened->state);
+        o.set("doing", m_notOpened->doing);
+        o.set("code", m_notOpened->code);
+        send(o);
+    }
 }
 
 void Host::fetchReleases(bool prereleases)

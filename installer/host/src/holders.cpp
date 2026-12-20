@@ -3,7 +3,41 @@
 
 #include <restartmanager.h>
 
+#include <cwctype>
+#include <vector>
+
 namespace installer {
+
+namespace {
+
+// The FileDescription of a program's version information, in its first language: what people call it.
+std::wstring describe(const fs::path& exe)
+{
+    DWORD ignored = 0;
+    DWORD size = GetFileVersionInfoSizeW(exe.c_str(), &ignored);
+    if (!size)
+        return {};
+    std::vector<BYTE> info(size);
+    if (!GetFileVersionInfoW(exe.c_str(), 0, size, info.data()))
+        return {};
+    struct Translation {
+        WORD language, codePage;
+    }* t = nullptr;
+    UINT n = 0;
+    if (!VerQueryValueW(info.data(), L"\\VarFileInfo\\Translation", reinterpret_cast<void**>(&t), &n) || n < sizeof(Translation))
+        return {};
+    wchar_t key[64];
+    swprintf_s(key, L"\\StringFileInfo\\%04x%04x\\FileDescription", t->language, t->codePage);
+    wchar_t* text = nullptr;
+    if (!VerQueryValueW(info.data(), key, reinterpret_cast<void**>(&text), &n) || !text || n <= 1)
+        return {};
+    std::wstring s(text, wcsnlen(text, n));
+    while (!s.empty() && iswspace(s.back()))
+        s.pop_back();
+    return s.size() > 80 ? std::wstring() : s;
+}
+
+}  // namespace
 
 std::vector<Holder> holdersOf(const std::vector<fs::path>& files)
 {
@@ -40,12 +74,14 @@ std::vector<Holder> holdersOf(const std::vector<fs::path>& files)
                     continue;
                 Holder h;
                 h.pid = p.Process.dwProcessId;
-                h.app = p.strAppName;
                 if (Handle proc{ OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, h.pid) }) {
                     wchar_t path[MAX_PATH * 2];
                     DWORD n = MAX_PATH * 2;
-                    if (QueryFullProcessImageNameW(proc.get(), 0, path, &n))
-                        h.exe = lower(fs::path(std::wstring(path, n)).filename().native());
+                    if (QueryFullProcessImageNameW(proc.get(), 0, path, &n)) {
+                        fs::path image(std::wstring(path, n));
+                        h.exe = lower(image.filename().native());
+                        h.description = describe(image);
+                    }
                 }
                 out.push_back(std::move(h));
             }

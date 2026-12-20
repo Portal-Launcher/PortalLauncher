@@ -92,7 +92,9 @@ jobs:
       - name: Test
         shell: pwsh
         # -Interop runs the full NSIS installer against this runner's own HKCU: never anywhere else.
-        run: installer/host/tests/run.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out $env:RUNNER_TEMP/installer-tests -Window -Interop
+        # The sandboxes in a folder only SYSTEM and the administrators may change, on a drive whose folders above it no
+        # one else can rename: the runner is elevated, and an elevated engine changes no other folder.
+        run: installer/host/tests/run.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out C:\PortalInstallerTests -Window -Interop
 
       - name: Keep the test results
         if: always()
@@ -100,7 +102,7 @@ jobs:
         with:
           name: PortalLauncherInstaller-tests
           path: |
-            ${{ runner.temp }}/installer-tests/**
+            C:\PortalInstallerTests\**
             build/installer/host/portal-stage.exe
             build/installer/host/portal-fake-releases.exe
             build/installer/host/portal-fake-launcher.exe

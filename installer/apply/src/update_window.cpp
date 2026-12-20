@@ -8,8 +8,8 @@
 
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <uxtheme.h>
 #include <wincodec.h>
-#include <windowsx.h>
 
 #include <algorithm>
 #include <cmath>
@@ -22,8 +22,11 @@ namespace {
 
 constexpr wchar_t kClass[] = L"PortalUpdate";
 constexpr UINT_PTR kShowTimer = 1, kFrameTimer = 2, kCloseTimer = 3, kSlowTimer = 4;
-constexpr float kWidth = 400, kTextLeft = 72, kTextRight = 376, kTextRightBesideClose = 346;
-constexpr float kCloseW = 46, kCloseH = 32;
+constexpr float kWidth = 400, kTextLeft = 72, kTextRight = 376, kTextRightBesideCancel = 296;
+constexpr float kCancelW = 72, kCancelH = 28;
+// The second line's pitch at 100%: the window grows by this for each line it wraps onto, up to three.
+constexpr float kLinePitch = 17;
+constexpr int kMaxLines = 3;
 constexpr ULONGLONG kLeastOnScreenMs = 600, kSlowSwapMs = 30000, kNagAfterMs = 120000;
 constexpr double kSweepMs = 1100;
 
@@ -75,20 +78,21 @@ float textScale()
     return std::clamp(static_cast<float>(v), 100.0f, 225.0f) / 100.0f;
 }
 
-// The English the window falls back on, for each key the launcher's words may leave out.
+// The English the window falls back on, key by key (installer/ui/DESIGN.md, "Words").
 const std::pair<const char*, const wchar_t*> kEnglish[] = {
     { "title.updating", L"Updating Portal" },
     { "title.failed", L"Portal didn\u2019t update" },
-    { "line.waitingPortal", L"Waiting for Portal to close" },
-    { "line.waitingFor", L"Waiting for {app} to close" },
-    { "line.closeToFinish", L"Close {app} to finish updating Portal" },
     { "line.swapping", L"Portal {version} \u00b7 putting files in place" },
     { "line.slow", L"Still putting files in place. This can take a while on a slow disk." },
     { "line.opening", L"Opening Portal" },
     { "line.rolledBack", L"Nothing changed. Opening the version you had." },
+    { "line.waiting", L"Waiting for {holder} to close" },
+    { "line.waitingLong", L"Close {holder} to finish, or cancel to update Portal later" },
+    { "holder.minecraft", L"Minecraft" },
+    { "holder.other", L"another program" },
+    { "button.cancel", L"Cancel" },
     { "line.unchanged", L"Nothing changed." },
     { "line.broken", L"Opening the installer to repair it." },
-    { "app.minecraft", L"Minecraft" },
 };
 
 void fill(std::wstring& s, std::wstring_view name, std::wstring_view value)
@@ -118,7 +122,7 @@ Words Words::load(const fs::path& file)
     return w;
 }
 
-std::wstring Words::say(const char* key, std::wstring_view version, std::wstring_view app) const
+std::wstring Words::say(const char* key, std::wstring_view version, std::wstring_view holder) const
 {
     std::wstring s;
     if (auto it = m_said.find(std::string_view(key)); it != m_said.end())
@@ -128,8 +132,17 @@ std::wstring Words::say(const char* key, std::wstring_view version, std::wstring
             if (std::string_view(k) == key)
                 s = english;
     fill(s, L"{version}", version);
-    fill(s, L"{app}", app);
+    fill(s, L"{holder}", holder);
     return s;
+}
+
+bool Words::rtl() const
+{
+    std::wstring primary = lower(m_lang.substr(0, m_lang.find_first_of(L"-_")));
+    for (const wchar_t* l : { L"ar", L"he", L"iw", L"fa", L"ur", L"ps", L"sd", L"ug", L"yi", L"dv", L"ckb", L"ks" })
+        if (primary == l)
+            return true;
+    return false;
 }
 
 UpdateNotice::UpdateNotice()
@@ -144,6 +157,10 @@ UpdateNotice::~UpdateNotice()
         SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, 0);
         DestroyWindow(m_hwnd);
     }
+    if (m_buttonFont)
+        DeleteObject(m_buttonFont);
+    if (m_backdrop)
+        DeleteObject(m_backdrop);
 }
 
 bool UpdateNotice::create(HMONITOR monitor, std::wstring version, Words words, UINT showAfterMs)
@@ -154,7 +171,8 @@ bool UpdateNotice::create(HMONITOR monitor, std::wstring version, Words words, U
     PeekMessageW(&peek, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
     m_version = std::move(version);
     m_words = std::move(words);
-    INITCOMMONCONTROLSEX icc{ sizeof(icc), ICC_PROGRESS_CLASS };
+    m_rtl = m_words.rtl();
+    INITCOMMONCONTROLSEX icc{ sizeof(icc), ICC_PROGRESS_CLASS | ICC_STANDARD_CLASSES };
     InitCommonControlsEx(&icc);
     WNDCLASSEXW wc{ sizeof(wc) };
     wc.lpfnWndProc = &UpdateNotice::proc;
@@ -170,10 +188,15 @@ bool UpdateNotice::create(HMONITOR monitor, std::wstring version, Words words, U
     m_text = textScale();
     makeFormats();
     // On the taskbar with Portal's icon, but with no caption: the frame is there only for the system's shadow.
-    m_hwnd = CreateWindowExW(WS_EX_APPWINDOW, kClass, title().c_str(), WS_POPUP | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX, 0, 0, 1, 1,
-                             nullptr, nullptr, wc.hInstance, this);
+    m_hwnd =
+        CreateWindowExW(WS_EX_APPWINDOW, kClass, title().c_str(), WS_POPUP | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN,
+                        0, 0, 1, 1, nullptr, nullptr, wc.hInstance, this);
     if (!m_hwnd)
         return false;
+    // Cancel, the system's own push button; its focus ring shows only once the keyboard is used.
+    m_cancel = CreateWindowExW(0, WC_BUTTONW, m_words.say("button.cancel").c_str(), WS_CHILD | WS_TABSTOP | BS_PUSHBUTTON, 0, 0, 1, 1,
+                               m_hwnd, nullptr, wc.hInstance, nullptr);
+    SendMessageW(m_hwnd, WM_CHANGEUISTATE, MAKEWPARAM(UIS_SET, UISF_HIDEFOCUS | UISF_HIDEACCEL), 0);
     // The progress bar as the system's own control, for UI Automation: it covers no pixels (an empty region), and the
     // window draws the bar where it is.
     m_bar = CreateWindowExW(0, PROGRESS_CLASSW, L"", WS_CHILD | WS_VISIBLE, 0, 0, 1, 1, m_hwnd, nullptr, wc.hInstance, nullptr);
@@ -183,6 +206,7 @@ bool UpdateNotice::create(HMONITOR monitor, std::wstring version, Words words, U
     }
     applyFrame(m_hwnd, m_look.dark);
     place(monitor);
+    makeButtonLook();
     refit();
     SetTimer(m_hwnd, kShowTimer, std::max<UINT>(showAfterMs, 1), nullptr);
     return true;
@@ -218,8 +242,47 @@ void UpdateNotice::relayout()
     if (m_bar)
         SetWindowPos(m_bar, nullptr, static_cast<int>(dip(kTextLeft)), static_cast<int>(dip(barTop)),
                      static_cast<int>(dip(kTextRight - kTextLeft)), static_cast<int>(dip(4)), SWP_NOZORDER | SWP_NOACTIVATE);
+    placeCancel();
     dropResources();
     InvalidateRect(m_hwnd, nullptr, FALSE);
+}
+
+D2D1_RECT_F UpdateNotice::side(D2D1_RECT_F r) const
+{
+    return m_rtl ? D2D1::RectF(kWidth - r.right, r.top, kWidth - r.left, r.bottom) : r;
+}
+
+void UpdateNotice::placeCancel()
+{
+    if (!m_cancel)
+        return;
+    // Right edge at 376, centred on the title and the second line: the title's ascender top to the line's foot.
+    const float t = m_text, titleBase = 28.0f + 14.0f * t, lineBase = titleBase + 19.0f * t;
+    float top = ((titleBase - 12.0f * t) + (lineBase + 3.0f * t + m_extra)) / 2.0f - kCancelH / 2.0f;
+    D2D1_RECT_F b = side(D2D1::RectF(kTextRight - kCancelW, top, kTextRight, top + kCancelH));
+    SetWindowPos(m_cancel, nullptr, static_cast<int>(std::lround(dip(b.left))), static_cast<int>(std::lround(dip(b.top))),
+                 static_cast<int>(std::lround(dip(kCancelW))), static_cast<int>(std::lround(dip(kCancelH))),
+                 SWP_NOZORDER | SWP_NOACTIVATE | (m_visible && closable() && !m_closing ? SWP_SHOWWINDOW : SWP_HIDEWINDOW));
+}
+
+// Cancel in the window's type at this monitor's scale, and in the system's dark button look on a dark window.
+void UpdateNotice::makeButtonLook()
+{
+    if (!m_cancel)
+        return;
+    if (m_buttonFont)
+        DeleteObject(m_buttonFont);
+    m_buttonFont = CreateFontW(-static_cast<int>(std::lround(dip(12.0f))), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                               OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH,
+                               hasMica() ? L"Segoe UI Variable Text" : L"Segoe UI");
+    SendMessageW(m_cancel, WM_SETFONT, reinterpret_cast<WPARAM>(m_buttonFont), TRUE);
+    SetWindowTheme(m_cancel, m_look.dark && !m_look.highContrast ? L"DarkMode_Explorer" : L"Explorer", nullptr);
+    if (m_backdrop)
+        DeleteObject(m_backdrop);
+    m_backdrop = CreateSolidBrush(m_look.highContrast ? GetSysColor(COLOR_WINDOW)
+                                  : m_look.dark       ? RGB(0x0b, 0x09, 0x11)
+                                                      : RGB(0xf3, 0xf0, 0xf8));
+    InvalidateRect(m_cancel, nullptr, TRUE);
 }
 
 void UpdateNotice::makeFormats()
@@ -232,8 +295,6 @@ void UpdateNotice::makeFormats()
                                14.0f * m_text, lang, m_titleFormat.ReleaseAndGetAddressOf());
     m_dwrite->CreateTextFormat(face, nullptr, DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL,
                                12.0f * m_text, lang, m_lineFormat.ReleaseAndGetAddressOf());
-    m_dwrite->CreateTextFormat(hasMica() ? L"Segoe Fluent Icons" : L"Segoe MDL2 Assets", nullptr, DWRITE_FONT_WEIGHT_NORMAL,
-                               DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, 10.0f, L"", m_glyphFormat.ReleaseAndGetAddressOf());
     // The title stays on its line and ends with an ellipsis; the second line wraps (translations run long).
     if (m_titleFormat) {
         m_titleFormat->SetWordWrapping(DWRITE_WORD_WRAPPING_NO_WRAP);
@@ -242,17 +303,20 @@ void UpdateNotice::makeFormats()
         m_dwrite->CreateEllipsisTrimmingSign(m_titleFormat.Get(), ellipsis.GetAddressOf());
         m_titleFormat->SetTrimming(&trim, ellipsis.Get());
     }
-    if (m_lineFormat)
+    if (m_lineFormat) {
         m_lineFormat->SetWordWrapping(DWRITE_WORD_WRAPPING_WRAP);
-    if (m_glyphFormat) {
-        m_glyphFormat->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
-        m_glyphFormat->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
+        // Every line 17 px apart at 100%, as the window grows by.
+        m_lineFormat->SetLineSpacing(DWRITE_LINE_SPACING_METHOD_UNIFORM, kLinePitch * m_text, 13.5f * m_text);
     }
+    // Right to left: the text reads from the right edge of its column.
+    for (IDWriteTextFormat* f : { m_titleFormat.Get(), m_lineFormat.Get() })
+        if (f && m_rtl)
+            f->SetReadingDirection(DWRITE_READING_DIRECTION_RIGHT_TO_LEFT);
 }
 
 float UpdateNotice::textRight() const
 {
-    return closable() ? kTextRightBesideClose : kTextRight;
+    return closable() ? kTextRightBesideCancel : kTextRight;
 }
 
 void UpdateNotice::refit()
@@ -265,12 +329,10 @@ void UpdateNotice::refit()
                                           &layout)))
         return;
     DWRITE_TEXT_METRICS tm{};
-    DWRITE_LINE_METRICS first{};
-    UINT32 n = 0;
     layout->GetMetrics(&tm);
-    layout->GetLineMetrics(&first, 1, &n);
-    // At most three lines; the window grows by the lines past the first.
-    float extra = tm.lineCount > 1 ? std::min(tm.height, first.height * 3.0f) - first.height : 0.0f;
+    // Up to three lines; the window grows by each one past the first.
+    int lines = std::clamp(static_cast<int>(tm.lineCount), 1, kMaxLines);
+    float extra = static_cast<float>(lines - 1) * kLinePitch * m_text;
     if (std::abs(extra - m_extra) < 0.5f)
         return;
     m_extra = extra;
@@ -279,22 +341,19 @@ void UpdateNotice::refit()
 
 std::wstring UpdateNotice::title() const
 {
-    // The taskbar shows the title; after two minutes of waiting for a game, what it asks.
-    if (m_stage == Stage::WaitingForGame && m_nagged)
-        return secondLine();
+    // The taskbar title is the title: Portal didn't update after a roll back.
     return m_words.say(failed() ? "title.failed" : "title.updating");
 }
 
-void UpdateNotice::waitingFor(std::wstring app)
+void UpdateNotice::waitingFor(std::wstring holder)
 {
     if (!m_hwnd || m_closing)
         return;
     if (!m_waitSince)
         m_waitSince = GetTickCount64();
-    if (app != m_holder) {
-        m_holder = std::move(app);
+    if (holder != m_holder) {
+        m_holder = std::move(holder);
         if (m_stage == Stage::WaitingForGame) {
-            SetWindowTextW(m_hwnd, title().c_str());
             if (m_bar)
                 SetWindowTextW(m_bar, secondLine().c_str());
             refit();
@@ -311,8 +370,7 @@ void UpdateNotice::everySecond()
     bool changed = m_stage == Stage::Swapping && m_swapStarted && now - m_swapStarted > kSlowSwapMs;
     if (m_stage == Stage::WaitingForGame && !m_nagged && m_waitSince && now - m_waitSince >= kNagAfterMs) {
         m_nagged = changed = true;
-        SetWindowTextW(m_hwnd, title().c_str());
-        // Once, on the taskbar: it has been a while, and something is asked.
+        // Once, on the taskbar: it has been a while, something is asked, and the window never takes focus.
         FLASHWINFO f{ sizeof(f), m_hwnd, FLASHW_TRAY, 1, 0 };
         FlashWindowEx(&f);
     }
@@ -327,8 +385,8 @@ void UpdateNotice::everySecond()
 bool UpdateNotice::sweeping() const
 {
     bool known = m_stage == Stage::Opening || (m_stage == Stage::Swapping && m_total > 0);
-    return m_visible && !m_look.reducedMotion && !known &&
-           (m_stage == Stage::Waiting || m_stage == Stage::WaitingForGame || m_stage == Stage::Swapping);
+    // The bar shows only while swapping: while it waits nothing is happening yet.
+    return m_visible && !m_look.reducedMotion && !known && m_stage == Stage::Swapping;
 }
 
 void UpdateNotice::animate()
@@ -350,6 +408,7 @@ void UpdateNotice::reveal()
     m_shownAt = GetTickCount64();
     // Never takes the keyboard from whatever the person is doing, and never sits on top of it.
     ShowWindow(m_hwnd, SW_SHOWNOACTIVATE);
+    placeCancel();
     animate();
     SetTimer(m_hwnd, kSlowTimer, 1000, nullptr);
 }
@@ -374,7 +433,7 @@ void UpdateNotice::setStage(Stage s)
     }
     SetWindowTextW(m_hwnd, title().c_str());
     if (wasClosable != closable())
-        m_hover = m_pressed = false;
+        placeCancel();
     refit();
     animate();
     InvalidateRect(m_hwnd, nullptr, FALSE);
@@ -411,6 +470,7 @@ void UpdateNotice::show(Stage stage)
 void UpdateNotice::closeWhen(std::function<bool()> ready, UINT maxMs)
 {
     m_closing = true;
+    placeCancel();
     if (!m_hwnd) {
         PostThreadMessageW(m_thread, WM_QUIT, 0, 0);
         return;
@@ -442,20 +502,13 @@ void UpdateNotice::end()
     DestroyWindow(m_hwnd);  // WM_DESTROY ends the message loop
 }
 
-RECT UpdateNotice::closeButton() const
-{
-    RECT c;
-    GetClientRect(m_hwnd, &c);
-    return RECT{ c.right - static_cast<LONG>(std::lround(dip(kCloseW))), 0, c.right, static_cast<LONG>(std::lround(dip(kCloseH))) };
-}
-
 std::wstring UpdateNotice::secondLine() const
 {
     switch (m_stage) {
         case Stage::Waiting:
-            return m_words.say("line.waitingPortal");
+            return m_words.say("line.waiting", m_version, L"Portal");
         case Stage::WaitingForGame:
-            return m_words.say(m_nagged ? "line.closeToFinish" : "line.waitingFor", m_version, m_holder);
+            return m_words.say(m_nagged ? "line.waitingLong" : "line.waiting", m_version, m_holder);
         case Stage::Swapping:
             if (m_swapStarted && GetTickCount64() - m_swapStarted > kSlowSwapMs)
                 return m_words.say("line.slow", m_version);
@@ -546,74 +599,76 @@ void UpdateNotice::paint()
     }
 
     if (m_icon) {
-        // Centred on the text block as laid out, the title's ascender top to the bar's foot: 32 to 78 at 100%.
-        float textTop = titleBase - 10.0f * t;
+        // Centred on the text block as laid out, the title's ascender top to the bar's foot: 30 to 78 at 100%, so top
+        // 34, and half a line lower for each line the second one wraps onto.
+        float textTop = titleBase - 12.0f * t;
         float top = snap((textTop + barBottom) / 2.0f - 20.0f);
-        m_target->DrawBitmap(m_icon.Get(), D2D1::RectF(24.0f, top, 64.0f, top + 40.0f), 1.0f,
+        m_target->DrawBitmap(m_icon.Get(), side(D2D1::RectF(24.0f, top, 64.0f, top + 40.0f)), 1.0f,
                              D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
     }
 
-    auto text = [&](const std::wstring& s, IDWriteTextFormat* f, float baseline, COLORREF c) {
+    // A column from x 72 to `right`, its first baseline at `baseline`, `lines` lines at most (no more is drawn).
+    auto text = [&](const std::wstring& s, IDWriteTextFormat* f, float baseline, COLORREF c, int lines) {
         ComPtr<IDWriteTextLayout> layout;
         if (!f || FAILED(m_dwrite->CreateTextLayout(s.c_str(), static_cast<UINT32>(s.size()), f, right - kTextLeft, 1000.0f, &layout)))
             return;
         DWRITE_LINE_METRICS lm{};
         UINT32 n = 0;
         layout->GetLineMetrics(&lm, 1, &n);
+        D2D1_RECT_F col = side(D2D1::RectF(kTextLeft, snap(baseline) - lm.baseline, right, 0));
+        col.bottom = col.top + lm.height * static_cast<float>(lines);
         brush->SetColor(color(c));
-        m_target->DrawTextLayout(D2D1::Point2F(kTextLeft, snap(baseline) - lm.baseline), layout.Get(), brush.Get());
+        m_target->PushAxisAlignedClip(D2D1::RectF(col.left - 8.0f, col.top - 8.0f, col.right + 8.0f, col.bottom),
+                                      D2D1_ANTIALIAS_MODE_ALIASED);
+        m_target->DrawTextLayout(D2D1::Point2F(col.left, col.top), layout.Get(), brush.Get());
+        m_target->PopAxisAlignedClip();
     };
     const bool isFailed = failed();
-    text(m_words.say(isFailed ? "title.failed" : "title.updating"), m_titleFormat.Get(), titleBase, ink);
-    text(secondLine(), m_lineFormat.Get(), lineBase, line);
+    text(m_words.say(isFailed ? "title.failed" : "title.updating"), m_titleFormat.Get(), titleBase, ink, 1);
+    text(secondLine(), m_lineFormat.Get(), lineBase, line, kMaxLines);
 
-    // The bar: files put in place over files to put in place. Without a total, a segment sweeps across; with
-    // animations off, the whole track in the fill colour at 30%, which reads as working and never as part done.
+    // The bar, only while swapping and once done: files put in place over files to put in place. Without a total, a
+    // segment sweeps across; with animations off, the whole track in the fill colour at 30%, which reads as working
+    // and never as part done. Waiting and rolled back, there is none.
     D2D1_RECT_F bar = D2D1::RectF(kTextLeft, barTop, kTextRight, barBottom);
+    if (m_stage != Stage::Swapping && m_stage != Stage::Opening) {
+        if (m_target->EndDraw() == D2DERR_RECREATE_TARGET)
+            dropResources();
+        return;
+    }
+    const D2D1_RECT_F onScreen = side(bar);
     brush->SetColor(color(track));
-    m_target->FillRoundedRectangle(D2D1::RoundedRect(bar, 2.0f, 2.0f), brush.Get());
+    m_target->FillRoundedRectangle(D2D1::RoundedRect(onScreen, 2.0f, 2.0f), brush.Get());
     if (hc) {
         brush->SetColor(color(GetSysColor(COLOR_WINDOWTEXT)));
         float half = 0.5f / m_scale;
         m_target->DrawRoundedRectangle(
-            D2D1::RoundedRect(D2D1::RectF(bar.left - half, bar.top - half, bar.right + half, bar.bottom + half), 2.0f, 2.0f), brush.Get(),
-            1.0f / m_scale);
+            D2D1::RoundedRect(D2D1::RectF(onScreen.left - half, onScreen.top - half, onScreen.right + half, onScreen.bottom + half), 2.0f,
+                              2.0f),
+            brush.Get(), 1.0f / m_scale);
     }
     float w = bar.right - bar.left;
     bool known = m_stage == Stage::Opening || (m_stage == Stage::Swapping && m_total > 0);
-    if (isFailed) {
-        // nothing more to show on the bar
-    } else if (known) {
+    if (known) {
         float f = static_cast<float>(m_fraction);
         if (f > 0) {
             brush->SetColor(color(fill));
             m_target->FillRoundedRectangle(
-                D2D1::RoundedRect(D2D1::RectF(bar.left, bar.top, bar.left + std::max(4.0f, w * f), bar.bottom), 2.0f, 2.0f), brush.Get());
+                D2D1::RoundedRect(side(D2D1::RectF(bar.left, bar.top, bar.left + std::max(4.0f, w * f), bar.bottom)), 2.0f, 2.0f),
+                brush.Get());
         }
     } else if (m_look.reducedMotion) {
         brush->SetColor(color(fill, 0.3f));
-        m_target->FillRoundedRectangle(D2D1::RoundedRect(bar, 2.0f, 2.0f), brush.Get());
+        m_target->FillRoundedRectangle(D2D1::RoundedRect(onScreen, 2.0f, 2.0f), brush.Get());
     } else {
         float seg = w * 0.26f;
         float x0 = bar.left - seg + (w + seg) * static_cast<float>(ease(m_sweep));
         brush->SetColor(color(fill));
-        m_target->PushAxisAlignedClip(bar, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
-        m_target->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x0, bar.top, x0 + seg, bar.bottom), 2.0f, 2.0f), brush.Get());
+        m_target->PushAxisAlignedClip(onScreen, D2D1_ANTIALIAS_MODE_PER_PRIMITIVE);
+        m_target->FillRoundedRectangle(D2D1::RoundedRect(side(D2D1::RectF(x0, bar.top, x0 + seg, bar.bottom)), 2.0f, 2.0f), brush.Get());
         m_target->PopAxisAlignedClip();
     }
 
-    // The close button, the Windows 11 one, only while closing it still stops everything.
-    if (closable() && m_glyphFormat) {
-        D2D1_RECT_F b = D2D1::RectF(width - kCloseW, 0, width, kCloseH);
-        COLORREF glyph = ink;
-        if (m_hover || m_pressed) {
-            brush->SetColor(hc ? color(GetSysColor(COLOR_HIGHLIGHT)) : color(RGB(0xc4, 0x2b, 0x1c), m_pressed ? 0.9f : 1.0f));
-            m_target->FillRectangle(b, brush.Get());
-            glyph = hc ? GetSysColor(COLOR_HIGHLIGHTTEXT) : RGB(0xff, 0xff, 0xff);
-        }
-        brush->SetColor(color(glyph, m_pressed && !hc ? 0.7f : 1.0f));
-        m_target->DrawText(L"", 1, m_glyphFormat.Get(), b, brush.Get());
-    }
     if (m_target->EndDraw() == D2DERR_RECREATE_TARGET)
         dropResources();
 }
@@ -638,50 +693,22 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
             if (wp)
                 return 0;  // all client: the thick frame is only for the shadow
             break;
-        case WM_NCHITTEST: {
-            POINT p{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
-            ScreenToClient(m_hwnd, &p);
-            RECT b = closeButton();
-            // Never a sizing edge. The close button is a button; the rest moves the window.
-            return closable() && PtInRect(&b, p) ? HTCLIENT : HTCAPTION;
-        }
-        case WM_MOUSEMOVE: {
-            if (!m_tracking) {
-                TRACKMOUSEEVENT t{ sizeof(t), TME_LEAVE, m_hwnd, 0 };
-                m_tracking = TrackMouseEvent(&t);
-            }
-            RECT b = closeButton();
-            POINT p{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
-            bool over = closable() && PtInRect(&b, p);
-            if (over != m_hover) {
-                m_hover = over;
-                InvalidateRect(m_hwnd, &b, FALSE);
-            }
+        case WM_NCHITTEST:
+            return HTCAPTION;  // never a sizing edge: the window moves from anywhere (Cancel is its own window)
+        case WM_COMMAND:
+            if (reinterpret_cast<HWND>(lp) == m_cancel && HIWORD(wp) == BN_CLICKED)
+                PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
             return 0;
-        }
-        case WM_MOUSELEAVE:
-            m_tracking = false;
-            if (m_hover || m_pressed) {
-                m_hover = m_pressed = false;
-                InvalidateRect(m_hwnd, nullptr, FALSE);
+        case WM_CTLCOLORBTN:
+            return reinterpret_cast<LRESULT>(m_backdrop ? m_backdrop : GetSysColorBrush(COLOR_WINDOW));
+        case WM_KEYDOWN:
+            // The keyboard reaches Cancel with Tab, and from then on its focus ring shows.
+            if (wp == VK_TAB && m_cancel && IsWindowVisible(m_cancel)) {
+                SendMessageW(m_hwnd, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS), 0);
+                SetFocus(m_cancel);
+                return 0;
             }
-            return 0;
-        case WM_LBUTTONDOWN:
-            if (m_hover) {
-                m_pressed = true;
-                SetCapture(m_hwnd);
-                InvalidateRect(m_hwnd, nullptr, FALSE);
-            }
-            return 0;
-        case WM_LBUTTONUP:
-            if (m_pressed) {
-                ReleaseCapture();
-                m_pressed = false;
-                InvalidateRect(m_hwnd, nullptr, FALSE);
-                if (m_hover)
-                    PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
-            }
-            return 0;
+            break;
         case WM_CLOSE:
             // While it waits, nothing has been touched: closing stops the update and opens nothing. Once files move,
             // stopping half way would leave Portal broken, so it is refused.
@@ -695,6 +722,9 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
             BeginPaint(m_hwnd, &ps);
             paint();
             EndPaint(m_hwnd, &ps);
+            // Direct2D presents the whole client: Cancel draws itself again on top.
+            if (m_cancel && IsWindowVisible(m_cancel))
+                RedrawWindow(m_cancel, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
             return 0;
         }
         case WM_SIZE:
@@ -706,6 +736,7 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
             auto* r = reinterpret_cast<RECT*>(lp);
             SetWindowPos(m_hwnd, nullptr, r->left, r->top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             relayout();
+            makeButtonLook();
             return 0;
         }
         case WM_SETTINGCHANGE:
@@ -713,6 +744,7 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
         case WM_DWMCOLORIZATIONCOLORCHANGED: {
             m_look = readSystemLook(m_hwnd);
             applyFrame(m_hwnd, m_look.dark);
+            makeButtonLook();
             float text = textScale();
             if (text != m_text) {
                 m_text = text;
@@ -741,7 +773,7 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
             return 0;
         case WM_DESTROY:
             SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, 0);
-            m_hwnd = m_bar = nullptr;
+            m_hwnd = m_bar = m_cancel = nullptr;
             PostQuitMessage(0);
             return 0;
         case WM_APP_RUN:

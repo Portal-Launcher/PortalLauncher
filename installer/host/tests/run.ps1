@@ -26,6 +26,16 @@ $Update = Join-Path (Split-Path $bin) 'apply\PortalUpdate.exe'
 foreach ($f in $Stage, $FakeLauncher, $FakeReleases, $OpenWatch, $Update) { if (-not (Test-Path $f)) { throw "$f is missing: build the installer's test tools too." } }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
+# Run as administrator (CI), the engine changes only a folder that no one but SYSTEM and the administrators may
+# change, and no folder above it can be renamed or deleted by anyone else: the sandboxes go in such a folder.
+$elevated = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+function Protect-Folder([string]$path) {
+    # SYSTEM and the administrators only: no inherited rights, and none of a new disk's own for every user
+    $null = icacls $path /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F'
+    if ($LASTEXITCODE -ne 0) { throw "icacls could not protect $path" }
+    $null = icacls $path /remove:g '*S-1-5-11' '*S-1-5-32-545' '*S-1-3-0' '*S-1-1-0'
+}
+if ($elevated) { Protect-Folder $Out }
 # The fake launcher's log. It finds it by walking up from its own folder, since Portal may be started through the
 # desktop shell, without this script's environment.
 [IO.File]::WriteAllText((Join-Path $Out 'fake-launcher.log'), '')
@@ -412,7 +422,9 @@ Same (Run $box '--bogus', '--quiet') 2 'an unknown option exits 2'
 Same (Run $box '--help', '--quiet') 0 '--help exits 0'
 Same (Run $box '--apply', 'x', '--quiet') 2 '--apply is PortalUpdate.exe''s, not the installer''s (2)'
 Same (Run $box '--not-opened', '--quiet') 2 '--not-opened goes alone (2)'
-Same (Run $box '--not-opened', '--repair') 2 'and is one action at a time (2)'
+Same (Run $box '--not-opened', '--repair', '--quiet') 2 'and is one action at a time (2)'
+Same (Run $box '--not-opened', 'sideways', '--quiet') 2 'its state is stuck, crashed or starting (2)'
+Same (Run $box '--code', 'C0000005', '--quiet') 2 '--code goes with --not-opened (2)'
 Same (Run $box '--not-opened') 9 '--not-opened with nothing installed exits 9, with no window'
 Same (Run $box '--uninstall', '--quiet') 9 'uninstall with nothing installed exits 9'
 Same (Run $box '--repair', '--quiet') 9 'repair with nothing installed exits 9'
@@ -437,6 +449,7 @@ if (([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::
     Set-Content $script "create vdisk file=`"$vhd`" maximum=24 type=expandable`nselect vdisk file=`"$vhd`"`nattach vdisk`ncreate partition primary`nformat fs=ntfs quick label=PortalTest`nassign letter=$letter" -Encoding ASCII
     $null = diskpart /s $script
     try {
+        if (Test-Path "$($letter):\") { Protect-Folder "$($letter):\" }   # a new disk lets every user add folders
         Check (Test-Path "$($letter):\") "a 24 MB disk at $($letter):"
         $wide = Join-Path $Out 'source-big'
         New-Source $wide @(@{ version = '3.0.0'; files = @{ 'portallauncher.exe' = (Launcher 4); 'big.bin' = (Random-Bytes (40MB) 9) } })
@@ -551,7 +564,7 @@ New-Item -ItemType Directory -Force $games | Out-Null
 $java = Join-Path $games 'java.exe'
 Copy-Item -LiteralPath $FakeLauncher $java
 $game = Start-Process -FilePath $java -ArgumentList '--hold', (Quote (Join-Path $dir 'données\thé.txt')) -PassThru
-[IO.File]::WriteAllText((Join-Path $staging 'apply-words.json'), '{"lang":"de-de","line.waitingFor":"Warten, bis {app} geschlossen ist","app.minecraft":"Minecraft (Test)"}')
+[IO.File]::WriteAllText((Join-Path $staging 'apply-words.json'), '{"lang":"de","line.waiting":"Warten, bis {holder} geschlossen ist","holder.minecraft":"Minecraft (Test)","button.cancel":"Abbrechen"}')
 function Wait-GameLine($p) {
     $deadline = (Get-Date).AddSeconds(15)
     while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
@@ -568,11 +581,14 @@ function Wait-GameLine($p) {
 $p = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait
 $seen = Wait-GameLine $p
 Same $seen.said 'Warten, bis Minecraft (Test) geschlossen ist' 'it waits for the game, named in the launcher''s words'
+$cancel = [TestWindow]::FindWindowExW($seen.window, [IntPtr]::Zero, 'Button', [NullString]::Value)
+Check ($cancel -ne [IntPtr]::Zero -and [TestWindow]::IsWindowVisible($cancel)) 'with a Cancel button'
+Same ([TestWindow]::Text($cancel)) 'Abbrechen' 'in those words too'
 Start-Sleep -Seconds 3
 Check (-not $p.HasExited) 'for as long as it takes'
-$null = [TestWindow]::PostMessageW($seen.window, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_CLOSE
-Check ($p.WaitForExit(15000)) 'it ended once closed'
-if ($p.HasExited) { Same $p.ExitCode 3 'closed while waiting for the game exits 3' } else { $p.Kill() }
+$null = [TestWindow]::PostMessageW($cancel, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero)   # BM_CLICK
+Check ($p.WaitForExit(15000)) 'it ended once Cancel was pressed'
+if ($p.HasExited) { Same $p.ExitCode 3 'cancelled while waiting for the game exits 3' } else { $p.Kill() }
 Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
 Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'and the update is still staged'
 $p = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper -NoWait

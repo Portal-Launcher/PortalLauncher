@@ -122,6 +122,56 @@ bool runningElevated()
     return GetTokenInformation(token.get(), TokenElevation, &e, sizeof(e), &n) && e.TokenIsElevated;
 }
 
+std::optional<DWORD> runAsPerson()
+{
+    HANDLE raw = nullptr;
+    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw))
+        return std::nullopt;
+    Handle own(raw);
+    TOKEN_ELEVATION_TYPE type{};
+    DWORD n = 0;
+    if (!GetTokenInformation(own.get(), TokenElevationType, &type, sizeof(type), &n) || type != TokenElevationTypeFull)
+        return std::nullopt;
+    DWORD shellPid = 0;
+    HWND shellWindow = GetShellWindow();
+    if (!shellWindow || !GetWindowThreadProcessId(shellWindow, &shellPid) || !shellPid)
+        return std::nullopt;
+    Handle shell(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, shellPid));
+    raw = nullptr;
+    if (!shell || !OpenProcessToken(shell.get(), TOKEN_DUPLICATE | TOKEN_QUERY, &raw))
+        return std::nullopt;
+    Handle shellToken(raw);
+    TOKEN_ELEVATION e{};
+    if (!GetTokenInformation(shellToken.get(), TokenElevation, &e, sizeof(e), &n) || e.TokenIsElevated)
+        return std::nullopt;
+    raw = nullptr;
+    if (!DuplicateTokenEx(shellToken.get(),
+                          TOKEN_QUERY | TOKEN_DUPLICATE | TOKEN_ASSIGN_PRIMARY | TOKEN_ADJUST_DEFAULT | TOKEN_ADJUST_SESSIONID, nullptr,
+                          SecurityImpersonation, TokenPrimary, &raw))
+        return std::nullopt;
+    Handle person(raw);
+    fs::path self = selfPath();
+    std::wstring line = GetCommandLineW();
+    LPWCH environment = GetEnvironmentStringsW();
+    STARTUPINFOW si{ sizeof(si) };
+    PROCESS_INFORMATION pi{};
+    BOOL started =
+        CreateProcessWithTokenW(person.get(), 0, self.c_str(), line.data(), CREATE_UNICODE_ENVIRONMENT, environment, nullptr, &si, &pi);
+    DWORD error = GetLastError();
+    FreeEnvironmentStringsW(environment);
+    if (!started) {
+        logLine(L"could not run again as the person: " + std::to_wstring(error));
+        return std::nullopt;
+    }
+    CloseHandle(pi.hThread);
+    Handle child(pi.hProcess);
+    AllowSetForegroundWindow(pi.dwProcessId);
+    WaitForSingleObject(child.get(), INFINITE);
+    DWORD code = 1;
+    GetExitCodeProcess(child.get(), &code);
+    return code;
+}
+
 namespace {
 
 // The desktop's own shell, asked to start a program: it runs with the shell's token, the person's normal one,
