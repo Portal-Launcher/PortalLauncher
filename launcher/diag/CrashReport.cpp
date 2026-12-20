@@ -169,6 +169,8 @@ Report parse(const QString& text)
             report.version = value;
         else if (key == QLatin1String("commit"))
             report.commit = value;
+        else if (key == QLatin1String("symbols"))
+            report.symbols = value;
         else if (key == QLatin1String("thread"))
             report.mainThread = value == QLatin1String("main");
     }
@@ -349,6 +351,8 @@ QString summaryText(const Report& report)
     if (report.uptimeSeconds >= 0)
         out << QStringLiteral("Running:  %1 s").arg(report.uptimeSeconds);
     out << QStringLiteral("Version:  %1%2").arg(report.version, report.commit.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(report.commit.left(12)));
+    if (!report.symbols.isEmpty())
+        out << QStringLiteral("Symbols:  %1").arg(report.symbols);
     out << QStringLiteral("What:     %1 %2").arg(report.what, report.code).trimmed();
     if (!report.where.isEmpty())
         out << QStringLiteral("Where:    %1").arg(report.where);

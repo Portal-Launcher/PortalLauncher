@@ -28,6 +28,9 @@ struct Report {
     QString reason;  // what a fatal message or an uncaught exception said
     QString version;
     QString commit;
+    // The symbol file the addresses belong to, "portallauncher.pdb 3F2A...1": tools/read-crash.ps1 fetches the
+    // release's symbols and checks they are this build's before turning addresses into functions and lines.
+    QString symbols;
     bool mainThread = false;
     QStringList stack;
     QStringList modules;  // file names only

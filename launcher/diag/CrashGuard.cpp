@@ -131,6 +131,8 @@ const char* baseName(const char* path)
 }
 
 wchar_t g_folder[MAX_PATH * 2];
+// Which symbol file this build's addresses belong to: "portallauncher.pdb 3F2A...1", as a symbol server names it.
+char g_symbols[160];
 ULONGLONG g_startTick = 0;
 DWORD g_mainThread = 0;
 
@@ -228,6 +230,50 @@ void writeStack(HANDLE process, HANDLE thread, const CONTEXT* from)
         describe(process, frame.AddrPC.Offset, line);
         line.add("\n");
         put(line);
+    }
+}
+
+// The exe names its symbol file in its own debug directory (the "RSDS" record the linker writes). Read once at
+// start, so a report can say exactly which release's symbols turn its addresses into functions and lines.
+void readSymbolsId()
+{
+    const auto* base = reinterpret_cast<const unsigned char*>(GetModuleHandleW(nullptr));
+    if (!base)
+        return;
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+    if (dos->e_magic != IMAGE_DOS_SIGNATURE)
+        return;
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE)
+        return;
+    const IMAGE_DATA_DIRECTORY& directory = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_DEBUG];
+    if (!directory.VirtualAddress || directory.Size < sizeof(IMAGE_DEBUG_DIRECTORY))
+        return;
+    const auto* entries = reinterpret_cast<const IMAGE_DEBUG_DIRECTORY*>(base + directory.VirtualAddress);
+    const DWORD count = directory.Size / sizeof(IMAGE_DEBUG_DIRECTORY);
+    for (DWORD i = 0; i < count; i++) {
+        const IMAGE_DEBUG_DIRECTORY& entry = entries[i];
+        if (entry.Type != IMAGE_DEBUG_TYPE_CODEVIEW || !entry.AddressOfRawData || entry.SizeOfData < 25)
+            continue;
+        const unsigned char* record = base + entry.AddressOfRawData;
+        if (std::memcmp(record, "RSDS", 4) != 0)
+            continue;
+        GUID guid;
+        DWORD age = 0;
+        std::memcpy(&guid, record + 4, sizeof(guid));
+        std::memcpy(&age, record + 20, sizeof(age));
+        // The path is written in full unless the build asked for the name only; either way only the name is kept.
+        char path[MAX_PATH] = {};
+        const size_t room = std::min<size_t>(entry.SizeOfData - 24, sizeof(path) - 1);
+        std::memcpy(path, record + 24, room);
+        Line line;
+        line.format("%s %08lX%04X%04X", baseName(path), static_cast<unsigned long>(guid.Data1), static_cast<unsigned>(guid.Data2),
+                    static_cast<unsigned>(guid.Data3));
+        for (const unsigned char byte : guid.Data4)
+            line.format("%02X", static_cast<unsigned>(byte));
+        line.format("%lX", static_cast<unsigned long>(age));
+        copyInto(g_symbols, sizeof(g_symbols), QByteArray(line.text, static_cast<qsizetype>(line.size)));
+        return;
     }
 }
 
@@ -332,6 +378,11 @@ DWORD WINAPI writeReport(LPVOID)
         put("\n");
     }
     put(g_facts);
+    if (g_symbols[0]) {
+        put("symbols: ");
+        put(g_symbols);
+        put("\n");
+    }
 
     put("\nstack:\n");
     if (job.pointers && job.pointers->ContextRecord)
@@ -575,6 +626,7 @@ void install()
 #if defined(Q_OS_WIN)
     g_startTick = GetTickCount64();
     g_mainThread = GetCurrentThreadId();
+    readSymbolsId();
     wchar_t temp[MAX_PATH] = {};
     const DWORD length = GetTempPathW(MAX_PATH, temp);
     if (length > 0 && length < MAX_PATH) {

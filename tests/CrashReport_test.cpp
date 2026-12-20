@@ -25,6 +25,7 @@ class CrashReportTest : public QObject {
                               "access: reading 0x10\n"
                               "version: 2.1.1\n"
                               "commit: 973fc397b0123456789\n"
+                              "symbols: portallauncher.pdb 3F2A9C4E1B7D4F0A8E6C5B4A39281706B\n"
                               "platform: win-x64\n"
                               "os: Windows 11 (10.0.26300, x86_64)\n"
                               "\n"
@@ -52,6 +53,7 @@ class CrashReportTest : public QObject {
         QCOMPARE(report.module, QStringLiteral("Qt6Quick.dll"));
         QCOMPARE(report.access, QStringLiteral("reading 0x10"));
         QCOMPARE(report.version, QStringLiteral("2.1.1"));
+        QCOMPARE(report.symbols, QStringLiteral("portallauncher.pdb 3F2A9C4E1B7D4F0A8E6C5B4A39281706B"));
         QCOMPARE(report.uptimeSeconds, qint64(3720));
         QVERIFY(report.mainThread);
         QCOMPARE(report.when, QDateTime(QDate(2026, 12, 19), QTime(21, 4, 33)));
@@ -188,6 +190,17 @@ class CrashReportTest : public QObject {
         QVERIFY(summary.contains(QStringLiteral("EXCEPTION_ACCESS_VIOLATION")));
         QVERIFY(summary.contains(QStringLiteral("2.1.1 (973fc397b012)")));
         QVERIFY(!summary.contains(QStringLiteral("C:\\Users")));
+    }
+
+    // What is shared must still name its symbols, or nobody can read the addresses in it.
+    void aSharedReportKeepsItsSymbols()
+    {
+        const CrashReport::Report report = CrashReport::parse(windowsReport("portallauncher.exe+0x9", "portallauncher.exe+0x9"));
+        LogScrub::Known known;
+        known.people << QStringLiteral("Ann");
+        const QString shared = LogScrub::scrub(CrashReport::summaryText(report), known);
+        QVERIFY(shared.contains(QStringLiteral("Symbols:  portallauncher.pdb 3F2A9C4E1B7D4F0A8E6C5B4A39281706B")));
+        QVERIFY(shared.contains(QStringLiteral("portallauncher.exe+0x1200")));
     }
 
     // ---- Portal's own log: tokens out at write time

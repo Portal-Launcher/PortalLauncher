@@ -71,7 +71,9 @@ if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
 
     # See https://github.com/ccache/ccache/issues/1040
     # TODO(@getchoo): Is sccache affected by this? Would be nice to use `ProgramDatabase`....
-    set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+    # Release too: the objects carry debug information so the programs' symbol files can be written when
+    # they are linked (see portal_release_symbols in launcher/CMakeLists.txt). The code made is the same.
+    set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo,Release>:Embedded>")
 
     # Ensure our runtime library matches our vcpkg dependencies
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreadedDLL")
