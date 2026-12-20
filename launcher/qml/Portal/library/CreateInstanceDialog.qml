@@ -181,10 +181,15 @@ Dialog {
     // A build belongs to one loader and one game version.
     onLoaderChanged: build = ""
     onMcVersionChanged: build = ""
-    // The instance picked as the source was deleted while the dialog was open.
+    // The instance picked as the source was deleted while the dialog was open, or made again
+    // under the same id by an update. The list is empty while Advanced is folded, so the
+    // library is asked rather than the list.
     onSourcesChanged: {
-        if (source !== null && sources.indexOf(source) < 0)
-            source = null
+        if (source === null)
+            return
+        const now = Library.byId(source.instanceId)
+        if (now !== source)
+            source = now
     }
 
     function submit() {
