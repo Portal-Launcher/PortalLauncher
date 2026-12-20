@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The engine's own state and the pieces plan, stage and apply share.
+#pragma once
+
+#include "http.h"
+#include "internal.h"
+#include "win.h"
+
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <thread>
+
+namespace portal::update::detail {
+
+struct EngineState {
+    fs::path installDir;  ///< absolute and normal
+    Options options;
+    std::unique_ptr<Http> http;
+
+    fs::path workDir() const { return installDir / std::string(kWorkDir); }
+    fs::path lockPath() const { return workDir() / "lock"; }
+    fs::path journalPath() const { return workDir() / "apply.json"; }
+    fs::path backupDir() const { return workDir() / "backup"; }
+};
+
+/// Calls the caller's progress function on the caller's thread, at most 20 times a second and at every change
+/// of phase.
+class Reporter {
+   public:
+    explicit Reporter(ProgressFn fn) : m_fn(std::move(fn)) {}
+
+    void operator()(Phase phase, uint64_t done, uint64_t total, double speed = 0, std::string file = {}, bool force = false)
+    {
+        if (!m_fn)
+            return;
+        const auto now = std::chrono::steady_clock::now();
+        if (!force && m_sent && phase == m_phase && now - m_at < std::chrono::milliseconds(50))
+            return;
+        m_sent = true;
+        m_phase = phase;
+        m_at = now;
+        Progress p;
+        p.phase = phase;
+        p.done = done;
+        p.total = total;
+        p.bytesPerSecond = speed;
+        p.file = std::move(file);
+        m_fn(p);
+    }
+
+   private:
+    ProgressFn m_fn;
+    bool m_sent = false;
+    Phase m_phase = Phase::Resolving;
+    std::chrono::steady_clock::time_point m_at{};
+};
+
+/// Runs work(i) for i in [0, count) on a few threads while the calling thread calls tick() every 50 ms.
+void parallel(size_t count, unsigned threads, bool background, const std::function<void(size_t)>& work, const std::function<void()>& tick);
+
+/// The version in portallauncher.exe's version resource ("2.1.1"), for an install with no portal-install.json.
+std::string exeVersion(const fs::path& installDir);
+
+/// Undoes or finishes an apply that was cut off. Needs the install's lock.
+std::expected<void, Error> recover(EngineState& s);
+
+/// Takes the install's lock. An error only when another engine holds it; a folder that cannot be written is
+/// left to the step that writes.
+std::expected<void, Error> lockInstall(EngineState& s, win::LockFile& lock);
+
+std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repair, Reporter& report);
+std::expected<void, Error> stagePlan(EngineState& s, const Plan& plan, const fs::path& staging, Reporter& report, std::stop_token stop);
+std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, Reporter& report, std::stop_token stop);
+std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::stop_token stop);
+
+/// Waits until no program runs from the install folder, for at most Options::waitForExit.
+std::expected<void, Error> waitForExit(EngineState& s, Reporter& report, std::stop_token stop);
+
+// ---- a staging folder ----
+
+struct StageFile {
+    bool complete = false;
+    PlanData plan;
+    std::optional<Manifest> resolved;  ///< a release without a manifest, once its files were unpacked and hashed
+};
+
+std::optional<StageFile> readStageFile(const fs::path& staging, Error* why = nullptr);
+DWORD writeStageFile(const fs::path& staging, const json::Value& plan, bool complete, const Manifest* resolved);
+
+inline fs::path stagedFile(const fs::path& staging, std::string_view relative)
+{
+    return under(staging / "files", relative);
+}
+
+/// The names of a staging folder: removed by discard() and before a new stage starts in it.
+void clearStaging(const fs::path& staging);
+
+// ---- for the tests: never used by a program ----
+
+struct TestHooks {
+    std::atomic<int64_t> freeBytes{ -1 };    ///< pretend the drive has this much free
+    std::atomic<int> crashAfterMoves{ -1 };  ///< apply stops dead after this many moves, as if the power went
+};
+TestHooks& testHooks();
+
+}  // namespace portal::update::detail

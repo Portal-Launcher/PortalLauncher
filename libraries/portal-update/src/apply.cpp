@@ -1,0 +1,450 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// apply(): swaps staged files into the install, all or nothing; recover(), which undoes an apply that was cut
+// off; and uninstall().
+//
+// An apply first writes down every move it is about to make (.portal-update/apply.json), then moves each old file
+// aside into .portal-update/backup, then moves each new one in, then writes "committed". Each move is a rename on
+// the same drive. Whatever happens in between, power included, the journal and the files on disk are enough to
+// put every old file back: undoing looks at where each file is, not at how far the apply got.
+#include "engine.h"
+
+#include <algorithm>
+#include <set>
+
+namespace portal::update::detail {
+
+namespace {
+
+constexpr auto kPatience = std::chrono::milliseconds(2000);  // for a file a virus scanner holds for a moment
+constexpr auto kUndoPatience = std::chrono::milliseconds(5000);
+
+enum class Kind { Put, Remove, State };
+
+struct Op {
+    std::string path;
+    Kind kind = Kind::Put;
+    bool old = false;  ///< there was a file at this path before
+};
+
+struct Journal {
+    std::string staging;
+    bool committed = false;
+    std::vector<Op> ops;
+    std::vector<std::string> dirs;  ///< folders the apply made, outermost first
+};
+
+bool present(const fs::path& path)
+{
+    return GetFileAttributesW(win::longPath(path).c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+std::string journalText(const Journal& j)
+{
+    using json::Value;
+    Value doc = Value::newObject();
+    doc.set("schema", Value::of(kSchema));
+    doc.set("state", Value::of(j.committed ? "committed" : "applying"));
+    doc.set("staging", Value::of(j.staging));
+    Value& ops = doc.set("ops", Value::newArray());
+    for (const auto& op : j.ops) {
+        Value& o = ops.push(Value::newObject());
+        o.set("path", Value::of(op.path));
+        o.set("kind", Value::of(op.kind == Kind::Put ? "put" : op.kind == Kind::Remove ? "remove" : "state"));
+        o.set("old", Value::of(op.old));
+    }
+    Value& dirs = doc.set("dirs", Value::newArray());
+    for (const auto& d : j.dirs)
+        dirs.push(Value::of(d));
+    return json::write(doc) + "\n";
+}
+
+std::optional<Journal> parseJournal(std::string_view text)
+{
+    const auto doc = json::parse(text);
+    if (!doc || !doc->isObject() || doc->u64("schema") != uint64_t(kSchema))
+        return std::nullopt;
+    Journal j;
+    const auto state = doc->str("state");
+    j.committed = state == "committed";
+    if (!j.committed && state != "applying")
+        return std::nullopt;
+    j.staging = std::string(doc->str("staging").value_or(""));
+    const json::Value* ops = doc->find("ops");
+    const json::Value* dirs = doc->find("dirs");
+    if (j.staging.empty() || !ops || !ops->isArray() || !dirs || !dirs->isArray())
+        return std::nullopt;
+    for (const auto& o : ops->array) {
+        Op op;
+        op.path = std::string(o.str("path").value_or(""));
+        const auto kind = o.str("kind");
+        op.kind = kind == "put" ? Kind::Put : kind == "remove" ? Kind::Remove : Kind::State;
+        if (kind != "put" && kind != "remove" && kind != "state")
+            return std::nullopt;
+        op.old = o.flag("old").value_or(false);
+        // the state op is the one path a manifest may not name; everything else passes the manifest rules
+        if (op.kind == Kind::State ? op.path != kStateFile : !unsafeReason(op.path).empty())
+            return std::nullopt;
+        j.ops.push_back(std::move(op));
+    }
+    for (const auto& d : dirs->array) {
+        if (!d.isString() || !unsafeReason(d.string).empty())
+            return std::nullopt;
+        j.dirs.push_back(d.string);
+    }
+    return j;
+}
+
+fs::path freshPath(const fs::path& staging, const Op& op)
+{
+    return op.kind == Kind::State ? staging / std::string(kStateFile) : stagedFile(staging, op.path);
+}
+
+/// Puts every old file back, from wherever each one is now. Safe to run any number of times.
+std::expected<void, Error> undo(EngineState& s, const Journal& j)
+{
+    const fs::path staging(win::widen(j.staging));
+    const fs::path backup = s.backupDir();
+    int failed = 0;
+    std::string firstFailed;
+    const auto note = [&](const std::string& path) {
+        if (failed++ == 0)
+            firstFailed = path;
+    };
+    for (auto it = j.ops.rbegin(); it != j.ops.rend(); ++it) {
+        const Op& op = *it;
+        const fs::path live = op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
+        const fs::path aside = op.kind == Kind::State ? backup / std::string(kStateFile) : under(backup, op.path);
+        if (op.kind != Kind::Remove) {
+            // the new file went in when it is no longer in staging: take it back out
+            const fs::path fresh = freshPath(staging, op);
+            if (!present(fresh) && present(live)) {
+                win::makeDirs(fresh.parent_path());
+                if (win::moveFile(live, fresh, false, kUndoPatience))
+                    note(op.path);
+            }
+        }
+        if (op.old && present(aside) && !present(live)) {
+            if (win::moveFile(aside, live, false, kUndoPatience))
+                note(op.path);
+        }
+    }
+    for (auto it = j.dirs.rbegin(); it != j.dirs.rend(); ++it)
+        RemoveDirectoryW(win::longPath(under(s.installDir, *it)).c_str());
+    if (failed) {
+        // the journal and the backups stay, so the next engine tries again
+        return failure(codes::rollbackFailed,
+                       "The update failed and some of Portal's files could not be put back. Repair Portal to fix it.", true,
+                       std::to_string(failed) + " files, first " + firstFailed);
+    }
+    win::deleteTree(backup);
+    win::deleteFile(s.journalPath());
+    return {};
+}
+
+/// After "committed": the old files and the staging folder go.
+void cleanUp(EngineState& s, const Journal& j)
+{
+    win::deleteTree(s.backupDir());
+    for (const auto& op : j.ops) {
+        if (op.kind == Kind::Remove)
+            win::pruneEmptyDirs(under(s.installDir, op.path).parent_path(), s.installDir);
+    }
+    const fs::path staging(win::widen(j.staging));
+    clearStaging(staging);
+    RemoveDirectoryW(win::longPath(staging).c_str());
+    win::deleteFile(s.journalPath());
+}
+
+}  // namespace
+
+std::expected<void, Error> recover(EngineState& s)
+{
+    std::string text;
+    if (!win::readFile(s.journalPath(), text, uint64_t(64) << 20))
+        return {};
+    const auto journal = parseJournal(text);
+    if (!journal) {
+        // not one this engine wrote whole: keep it for a person to look at, out of the way
+        fs::path aside = s.journalPath();
+        aside += L".unreadable";
+        win::moveFile(s.journalPath(), aside, true, kPatience);
+        return {};
+    }
+    if (journal->committed) {
+        cleanUp(s, *journal);
+        return {};
+    }
+    return undo(s, *journal);
+}
+
+std::expected<void, Error> waitForExit(EngineState& s, Reporter& report, std::stop_token stop)
+{
+    auto pids = win::processesIn(s.installDir);
+    if (pids.empty())
+        return {};
+    const auto start = std::chrono::steady_clock::now();
+    const auto limit = s.options.waitForExit;
+    const auto total = static_cast<uint64_t>(limit.count());
+    while (!pids.empty()) {
+        const auto waited = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
+        report(Phase::Waiting, std::min<uint64_t>(static_cast<uint64_t>(waited.count()), total), total);
+        if (stop.stop_requested())
+            return failure(codes::cancelled, "Stopped. Nothing was changed.");
+        if (waited >= limit)
+            return failure(codes::running, "Portal is still open. Close it, then try again.", true);
+        std::vector<win::Handle> handles;
+        std::vector<HANDLE> raw;
+        for (const DWORD pid : pids) {
+            win::Handle h(OpenProcess(SYNCHRONIZE, FALSE, pid));
+            if (h && raw.size() < MAXIMUM_WAIT_OBJECTS) {
+                raw.push_back(h.get());
+                handles.push_back(std::move(h));
+            }
+        }
+        if (raw.empty())
+            Sleep(100);
+        else
+            WaitForMultipleObjects(static_cast<DWORD>(raw.size()), raw.data(), FALSE, 100);
+        pids = win::processesIn(s.installDir);
+    }
+    return {};
+}
+
+std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, Reporter& report, std::stop_token stop)
+{
+    report(Phase::Verifying, 0, 0, 0, {}, true);
+    Error why;
+    auto file = readStageFile(staging, &why);
+    if (!file || !file->complete)
+        return failure(codes::stagingBad, "The update has not finished downloading.", true, why.detail);
+    const PlanData& plan = file->plan;
+    if (plan.installDir != win::narrow(s.installDir.native()))
+        return failure(codes::stagingBad, "That update was downloaded for Portal in another folder.", false, "install folder");
+    const Manifest& target = file->resolved ? *file->resolved : plan.target;
+    if (target.legacy || std::any_of(target.files.begin(), target.files.end(), [](const FileEntry& f) { return !f.hasSha; }))
+        return failure(codes::stagingBad, "The update has not finished downloading.", true, "unchecked files");
+
+    if (const DWORD e = win::makeDirs(s.installDir))
+        return diskFailure(e, {}, "make the folder for");
+    win::LockFile lock;
+    if (auto locked = lockInstall(s, lock); !locked)
+        return locked;
+    if (!lock.held())
+        return diskFailure(ERROR_ACCESS_DENIED, {}, "change");
+    if (auto recovered = recover(s); !recovered)
+        return recovered;
+
+    // the install must still be the one the plan was made from
+    const auto state = readInstallState(s.installDir);
+    const std::string now = state ? state->manifest.version : exeVersion(s.installDir);
+    if (!plan.from.empty() && now != plan.from)
+        return failure(codes::stagingBad, "Portal changed since this update was downloaded. It will be downloaded again.", true,
+                       "installed " + now + ", planned from " + plan.from);
+
+    // every staged file once more, against its sha256: nothing goes in unchecked
+    uint64_t totalBytes = 0;
+    for (const uint32_t i : plan.fetch)
+        totalBytes += target.files[i].size;
+    std::vector<FileHash> hashes(plan.fetch.size());
+    std::atomic<uint64_t> hashed{ 0 };
+    parallel(
+        plan.fetch.size(), std::clamp(std::thread::hardware_concurrency(), 1u, 8u), false,
+        [&](size_t k) { hashes[k] = hashFile(stagedFile(staging, target.files[plan.fetch[k]].path), false, &hashed); },
+        [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
+    for (size_t k = 0; k < plan.fetch.size(); ++k) {
+        const auto& f = target.files[plan.fetch[k]];
+        if (!hashes[k].ok || hashes[k].size != f.size || hashes[k].sha != f.sha)
+            return failure(codes::stagingBad, "The downloaded update is damaged. It will be downloaded again.", true, f.path);
+    }
+    for (const auto& keep : plan.keep) {
+        uint64_t size = 0, time = 0;
+        if (!win::stat(under(s.installDir, keep.path), size, time) || size != keep.size)
+            return failure(codes::stagingBad, "Portal changed since this update was downloaded. It will be downloaded again.", true,
+                           keep.path);
+    }
+    report(Phase::Verifying, totalBytes, totalBytes, 0, {}, true);
+
+    if (auto waited = waitForExit(s, report, stop); !waited)
+        return waited;
+    if (stop.stop_requested())
+        return failure(codes::cancelled, "Stopped. Nothing was changed.");
+
+    // what portal-install.json will say: the target, with each file as it is on disk after the swap
+    InstallState next;
+    next.manifest = target;
+    next.manifest.legacy = false;
+    next.installedAt = win::utcNow();
+    next.by = s.options.by;
+    next.channel = s.options.channel;
+    next.index = plan.keep;
+    for (size_t k = 0; k < plan.fetch.size(); ++k)
+        next.index.push_back({ target.files[plan.fetch[k]].path, hashes[k].size, hashes[k].mtime });
+    if (const DWORD e = win::writeFileAtomic(staging / std::string(kStateFile), installStateJson(next)))
+        return diskFailure(e, kStateFile, "write");
+
+    // the moves, written down before the first one
+    Journal journal;
+    std::error_code ec;
+    journal.staging = win::narrow(fs::absolute(staging, ec).lexically_normal().native());
+    std::set<std::string> dirs;
+    for (const uint32_t i : plan.fetch) {
+        const auto& path = target.files[i].path;
+        journal.ops.push_back({ path, Kind::Put, present(under(s.installDir, path)) });
+        for (size_t slash = path.find('/'); slash != std::string::npos; slash = path.find('/', slash + 1)) {
+            const std::string dir = path.substr(0, slash);
+            if (!dirs.contains(dir) && !present(under(s.installDir, dir)))
+                dirs.insert(dir);
+        }
+    }
+    for (const auto& path : plan.remove) {
+        if (present(under(s.installDir, path)))
+            journal.ops.push_back({ path, Kind::Remove, true });
+    }
+    journal.ops.push_back({ std::string(kStateFile), Kind::State, present(s.installDir / std::string(kStateFile)) });
+    journal.dirs.assign(dirs.begin(), dirs.end());
+    std::sort(journal.dirs.begin(), journal.dirs.end(), [](const std::string& a, const std::string& b) {
+        return std::count(a.begin(), a.end(), '/') < std::count(b.begin(), b.end(), '/');
+    });
+    win::deleteTree(s.backupDir());
+    if (const DWORD e = win::writeFileAtomic(s.journalPath(), journalText(journal)))
+        return diskFailure(e, "apply.json", "write");
+
+    const size_t moves = journal.ops.size() + static_cast<size_t>(std::count_if(journal.ops.begin(), journal.ops.end(), [](const Op& op) {
+                             return op.old && op.kind != Kind::Remove;
+                         }));
+    size_t moved = 0;
+    const int crashAt = testHooks().crashAfterMoves.load();
+    const auto crashed = [&] { return crashAt >= 0 && moved >= static_cast<size_t>(crashAt); };
+    std::optional<std::pair<DWORD, std::string>> broke;
+
+    // 1. every old file aside: a file another program holds stops the apply here, before anything new is in
+    for (const auto& op : journal.ops) {
+        if (!op.old)
+            continue;
+        if (crashed())
+            return failure(codes::internal, "test: stopped dead", false, "crash hook");
+        const fs::path live = op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
+        const fs::path aside = op.kind == Kind::State ? s.backupDir() / std::string(kStateFile) : under(s.backupDir(), op.path);
+        DWORD e = win::makeDirs(aside.parent_path());
+        if (!e)
+            e = win::moveFile(live, aside, false, kPatience);
+        if (e) {
+            broke.emplace(e, op.path);
+            break;
+        }
+        report(Phase::Applying, ++moved, moves, 0, op.path);
+    }
+    // 2. every new file in
+    if (!broke) {
+        for (const auto& dir : journal.dirs) {
+            if (const DWORD e = win::makeDirs(under(s.installDir, dir))) {
+                broke.emplace(e, dir);
+                break;
+            }
+        }
+    }
+    if (!broke) {
+        for (const auto& op : journal.ops) {
+            if (op.kind == Kind::Remove)
+                continue;
+            if (crashed())
+                return failure(codes::internal, "test: stopped dead", false, "crash hook");
+            const fs::path live = op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
+            if (const DWORD e = win::moveFile(freshPath(staging, op), live, false, kPatience)) {
+                broke.emplace(e, op.path);
+                break;
+            }
+            report(Phase::Applying, ++moved, moves, 0, op.path);
+        }
+    }
+    if (broke) {
+        const auto undone = undo(s, journal);
+        if (!undone)
+            return undone;
+        const DWORD e = broke->first;
+        const std::string detail = win::describe(e) + ": " + broke->second;
+        if (win::isLockError(e))
+            return failure(codes::locked, "Another program is using one of Portal's files, so nothing was changed. Close it and try again.",
+                           true, detail);
+        if (e == ERROR_DISK_FULL || e == ERROR_HANDLE_DISK_FULL)
+            return failure(codes::diskFull, "There is not enough free space on the drive, so nothing was changed.", true, detail);
+        return failure(codes::rolledBack, "The update could not be put in place, so nothing was changed.", true, detail);
+    }
+
+    // 3. committed: from here the new version stays, whatever happens
+    journal.committed = true;
+    if (const DWORD e = win::writeFileAtomic(s.journalPath(), journalText(journal))) {
+        journal.committed = false;
+        if (auto undone = undo(s, journal); !undone)
+            return undone;
+        return diskFailure(e, "apply.json", "write");
+    }
+    cleanUp(s, journal);
+    report(Phase::Done, moves, moves, 0, {}, true);
+    return {};
+}
+
+std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::stop_token stop)
+{
+    if (!present(s.installDir))
+        return failure(codes::installMissing, "Portal is not installed in that folder.", false);
+    win::LockFile lock;
+    if (auto locked = lockInstall(s, lock); !locked)
+        return locked;
+    if (auto recovered = recover(s); !recovered)
+        return recovered;
+    if (auto waited = waitForExit(s, report, stop); !waited)
+        return waited;
+
+    std::vector<std::string> files;
+    const auto state = readInstallState(s.installDir);
+    if (state) {
+        for (const auto& f : state->manifest.files)
+            files.push_back(f.path);
+    } else {
+        std::string list;
+        if (!win::readFile(s.installDir / std::string(kLegacyList), list, uint64_t(16) << 20))
+            return failure(codes::installMissing, "Portal's list of its own files is missing, so nothing was removed.", false);
+        files = parseLegacyList(list);
+        files.emplace_back(kLegacyList);
+    }
+    size_t done = 0, locked = 0, failed = 0;
+    std::string first;
+    for (const auto& path : files) {
+        if (stop.stop_requested())
+            return failure(codes::cancelled, "Stopped. Some of Portal's files are still there: remove it again to finish.", false);
+        const fs::path live = under(s.installDir, path);
+        if (const DWORD e = win::deleteFile(live)) {
+            ++(win::isLockError(e) ? locked : failed);
+            if (first.empty())
+                first = win::describe(e) + ": " + path;
+        } else {
+            win::pruneEmptyDirs(live.parent_path(), s.installDir);
+        }
+        report(Phase::Applying, ++done, files.size(), 0, path);
+    }
+    if (locked || failed) {
+        // portal-install.json stays, so removing again knows what is left
+        if (locked)
+            return failure(codes::locked, "Another program is using some of Portal's files. Close it and remove Portal again.", true,
+                           first);
+        return failure(codes::diskWrite, "Some of Portal's files could not be removed.", true, first);
+    }
+    win::deleteFile(s.installDir / std::string(kStateFile));
+    // and the engine's own folder: staged updates, then the lock, which goes when it is let go
+    std::error_code ec;
+    for (fs::directory_iterator it(s.workDir(), ec), end; !ec && it != end; it.increment(ec)) {
+        if (it->path().filename() == L"lock")
+            continue;
+        if (it->is_directory(ec) && !it->is_symlink(ec))
+            win::deleteTree(it->path());
+        else
+            win::deleteFile(it->path());
+    }
+    lock.release();
+    RemoveDirectoryW(win::longPath(s.workDir()).c_str());
+    report(Phase::Done, done, files.size(), 0, {}, true);
+    return {};
+}
+
+}  // namespace portal::update::detail

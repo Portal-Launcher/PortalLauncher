@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The list of published versions: GitHub's API first, the website's copy of it when GitHub fails or limits the
+// rate, and the newest release's portal-latest.txt when both are out of reach.
+#include "releases.h"
+
+#include "internal.h"
+
+#include <algorithm>
+#include <cctype>
+
+namespace portal::update::detail {
+
+namespace {
+
+constexpr size_t kListLimit = size_t(16) << 20;
+
+std::string lower(std::string_view s)
+{
+    std::string out(s);
+    for (char& c : out)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return out;
+}
+
+/// The sha256 CI wrote into the release body for one file: "sha256 <name> <hex>" on a line of its own.
+std::string bodySum(std::string_view body, std::string_view name)
+{
+    const std::string want = lower(name);
+    size_t at = 0;
+    while (at < body.size()) {
+        const size_t newline = body.find('\n', at);
+        std::string_view line = body.substr(at, newline == std::string_view::npos ? std::string_view::npos : newline - at);
+        at = newline == std::string_view::npos ? body.size() : newline + 1;
+        while (!line.empty() && (line.front() == ' ' || line.front() == '\t'))
+            line.remove_prefix(1);
+        while (!line.empty() && (line.back() == ' ' || line.back() == '\t' || line.back() == '\r'))
+            line.remove_suffix(1);
+        if (!line.starts_with("sha256 "))
+            continue;
+        line.remove_prefix(7);
+        const size_t space = line.find(' ');
+        if (space == std::string_view::npos)
+            continue;
+        std::string_view hex = line.substr(space + 1);
+        while (!hex.empty() && hex.front() == ' ')
+            hex.remove_prefix(1);
+        Digest d{};
+        if (lower(line.substr(0, space)) == want && fromHex(hex, d))
+            return toHex(d);
+    }
+    return {};
+}
+
+/// GitHub's own sha256 of an asset, "sha256:<hex>".
+std::string digestOf(const json::Value& asset)
+{
+    const auto digest = asset.str("digest");
+    Digest d{};
+    if (digest && digest->starts_with("sha256:") && fromHex(digest->substr(7), d))
+        return toHex(d);
+    return {};
+}
+
+/// The two places a sha256 is published must agree; one is enough. Empty when they disagree or neither has it.
+bool agree(const std::string& fromBody, const std::string& fromDigest, std::string& out)
+{
+    if (!fromBody.empty() && !fromDigest.empty() && fromBody != fromDigest)
+        return false;
+    out = fromBody.empty() ? fromDigest : fromBody;
+    return true;
+}
+
+/// The release notes without the part CI generates below its marker.
+std::string notesOf(std::string body)
+{
+    std::string text;
+    text.reserve(body.size());
+    for (const char c : body) {
+        if (c != '\r')
+            text += c;
+    }
+    const size_t marker = text.find("Release notes go above this comment");
+    if (marker != std::string::npos) {
+        const size_t open = text.rfind("<!--", marker);
+        text.resize(open == std::string::npos ? marker : open);
+    }
+    while (!text.empty() && (text.back() == '\n' || text.back() == ' '))
+        text.pop_back();
+    size_t start = 0;
+    while (start < text.size() && (text[start] == '\n' || text[start] == ' '))
+        ++start;
+    return text.substr(start);
+}
+
+}  // namespace
+
+std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool prereleases)
+{
+    const auto doc = json::parse(text);
+    if (!doc || !doc->isArray())
+        return std::nullopt;
+    std::vector<Release> out;
+    for (const auto& item : doc->array) {
+        if (!item.isObject() || item.flag("draft").value_or(true))
+            continue;
+        Release r;
+        r.prerelease = item.flag("prerelease").value_or(false);
+        if (r.prerelease && !prereleases)
+            continue;
+        r.version = std::string(item.str("tag_name").value_or(""));
+        if (!validVersion(r.version))
+            continue;
+        r.published = std::string(item.str("published_at").value_or(""));
+        r.page = std::string(item.str("html_url").value_or(""));
+        const std::string body(item.str("body").value_or(""));
+        r.notes = notesOf(body);
+        const std::string zipName = "PortalLauncher-Windows-MSVC-" + r.version + ".zip";
+        const json::Value* assets = item.find("assets");
+        if (!assets || !assets->isArray())
+            continue;
+        const json::Value* manifest = nullptr;
+        const json::Value* zip = nullptr;
+        for (const auto& asset : assets->array) {
+            const auto name = asset.str("name");
+            if (!name || !asset.str("browser_download_url"))
+                continue;
+            if (*name == kManifestAsset)
+                manifest = &asset;
+            else if (*name == zipName)
+                zip = &asset;
+        }
+        if (zip) {
+            r.archiveUrl = std::string(*zip->str("browser_download_url"));
+            r.archiveSize = zip->u64("size").value_or(0);
+            if (!agree(bodySum(body, zipName), digestOf(*zip), r.archiveSha256))
+                continue;  // the two published sums disagree: nothing about this release can be trusted
+        }
+        if (manifest) {
+            std::string sum;
+            if (!agree(bodySum(body, kManifestAsset), digestOf(*manifest), sum))
+                continue;
+            if (!sum.empty()) {
+                r.manifestUrl = std::string(*manifest->str("browser_download_url"));
+                r.manifestSha256 = sum;
+            }
+        }
+        // installable either from its manifest, or from its whole zip checked by the zip's sum
+        if (r.manifestUrl.empty() && (r.archiveUrl.empty() || r.archiveSha256.empty() || r.archiveSize == 0))
+            continue;
+        out.push_back(std::move(r));
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Release& a, const Release& b) { return a.published > b.published; });
+    return out;
+}
+
+std::optional<Release> parseLatestFile(std::string_view text, std::string_view latestUrl)
+{
+    std::vector<std::string_view> lines;
+    while (!text.empty() && lines.size() < 8) {
+        const size_t newline = text.find('\n');
+        std::string_view line = text.substr(0, newline);
+        while (!line.empty() && (line.back() == '\r' || line.back() == ' '))
+            line.remove_suffix(1);
+        lines.push_back(line);
+        text = newline == std::string_view::npos ? std::string_view() : text.substr(newline + 1);
+    }
+    Digest d{};
+    if (lines.size() < 5 || !validVersion(lines[0]) || lines[3] != kManifestAsset || !fromHex(lines[4], d))
+        return std::nullopt;
+    Release r;
+    r.version = std::string(lines[0]);
+    r.manifestSha256 = toHex(d);
+    // .../releases/latest/download/portal-latest.txt names the newest; its files are under .../releases/download/<v>/
+    const std::string_view latest = "/latest/download/";
+    const size_t at = latestUrl.find(latest);
+    std::string base;
+    if (at != std::string_view::npos)
+        base = std::string(latestUrl.substr(0, at)) + "/download/" + r.version + "/";
+    else
+        base = std::string(latestUrl.substr(0, latestUrl.rfind('/') + 1));
+    r.manifestUrl = base + std::string(kManifestAsset);
+    return r;
+}
+
+std::expected<std::vector<Release>, Error> fetchReleases(Http& http, const Options& options, bool prereleases, std::stop_token stop)
+{
+    std::string why;
+    const auto note = [&why](std::string_view source, std::string_view what) {
+        if (!why.empty())
+            why += "; ";
+        why += std::string(source) + ": " + std::string(what);
+    };
+    const auto attempt = [&](const std::string& url, std::string_view source) -> std::optional<std::vector<Release>> {
+        if (url.empty())
+            return std::nullopt;
+        auto reply = http.get(url, kListLimit, stop, true);
+        if (!reply) {
+            note(source, reply.error().code);
+            return std::nullopt;
+        }
+        if (reply->status != 200) {
+            note(source, reply->rateLimited ? "rate limited" : "status " + std::to_string(reply->status));
+            return std::nullopt;
+        }
+        auto list = parseReleaseList(reply->body, prereleases);
+        if (!list)
+            note(source, "unreadable");
+        return list;
+    };
+    if (auto list = attempt(options.releasesUrl, "github"))
+        return std::move(*list);
+    if (stop.stop_requested())
+        return failure(codes::cancelled, "Stopped.");
+    if (auto list = attempt(options.mirrorUrl, "website"))
+        return std::move(*list);
+    if (stop.stop_requested())
+        return failure(codes::cancelled, "Stopped.");
+    if (!options.latestUrl.empty()) {
+        auto reply = http.get(options.latestUrl, 4096, stop);
+        if (reply && reply->status == 200) {
+            if (auto latest = parseLatestFile(reply->body, options.latestUrl))
+                return std::vector<Release>{ std::move(*latest) };
+            note("latest", "unreadable");
+        } else {
+            note("latest", reply ? "status " + std::to_string(reply->status) : reply.error().code);
+        }
+    }
+    if (stop.stop_requested())
+        return failure(codes::cancelled, "Stopped.");
+    return failure(codes::releasesUnavailable, "Portal could not get the list of versions. Check the connection and try again.", true, why);
+}
+
+}  // namespace portal::update::detail

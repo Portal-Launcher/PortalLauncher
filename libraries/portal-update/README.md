@@ -1,0 +1,119 @@
+# portal-update: the update engine
+
+One engine installs Portal, updates it by fetching only the files that changed, changes version up or down,
+repairs it and removes it. The installer (`installer/host`) and the launcher (`launcher/updater`) link the same
+static library, `portal_update`. The API is `include/portal/update.h`; the plan it belongs to is
+`tools/dev/INSTALLER.md`.
+
+C++23 (for `std::expected`), no Qt. On Windows it uses WinHTTP, BCrypt and zlib and nothing else.
+
+## How a release is fetched
+
+Measured on the 2.1.0 and 2.1.1 releases before anything was built:
+
+- GitHub answers a release download with a 302 to a signed Azure Blob URL that lasts about an hour. The blob
+  answers single ranges with 206. The engine resolves the redirect once per stage, sends every range to the
+  blob, and resolves it again when the blob says 403.
+- Multi-range (`bytes=a-b,c-d`) is refused with 501. So neighbouring entries are fetched as one contiguous range,
+  and a gap between two changed entries is fetched across when that is cheaper than another request.
+- Four connections filled a 200 Mbit/s line; one gave half of that, and more than four did not help.
+- The zip is made by Info-ZIP (`zip -r -9`) on Linux: stored and deflate only, no Zip64, no data descriptors.
+  The local header's extra field is not the central directory's, so its length is only known from the local
+  header itself. That is why the manifest carries `data`, the offset of an entry's first compressed byte, beside
+  `offset`.
+- From 2.1.0 to 2.1.1, 7 of 1,500 files changed: 16.6 MB to fetch instead of the 154 MB zip, 2.7 s at 50 Mbit/s.
+
+## portal-files.json, the manifest of a release
+
+CI writes it from the zip it just made (`.github/scripts/portal-files.py write`), fetches every entry back by
+range from the local zip and checks it (`portal-files.py check`), and attaches it to the release.
+
+```json
+{
+  "schema": 1,
+  "version": "2.2.0",
+  "platform": "windows-x64",
+  "published": "2026-12-20T12:00:00Z",
+  "archive": { "name": "PortalLauncher-Windows-MSVC-2.2.0.zip", "size": 154338267, "sha256": "…" },
+  "files": [
+    { "path": "portallauncher.exe", "size": 31926784, "sha256": "…", "offset": 113135094, "data": 113135163,
+      "csize": 15595189, "method": 8 }
+  ]
+}
+```
+
+- `path`: `/` separated, relative to the install folder. Refused, so the whole manifest is refused: an empty path
+  or segment, `.` or `..`, a drive (`C:`), a leading `/` or `\`, a backslash, a colon anywhere, a control
+  character, a segment ending in a dot or a space, a Windows device name (`CON`, `NUL`, `COM1`, …), the engine's
+  own `portal-install.json` and `.portal-update/`, and two paths that are the same on Windows (case ignored).
+- `offset`: the entry's local file header. `data`: its first compressed byte. `csize`: compressed size.
+  `method`: 0 stored, 8 deflate. A client fetches `[data, data + csize)`.
+- `files` is sorted by `offset`.
+- Zip64 and data descriptors are fine: the fields above are what is read, never the local header's sizes.
+
+The manifest's sha256 is published twice, both over HTTPS from GitHub: as line 5 of `portal-latest.txt`, and as
+`sha256 portal-files.json <hex>` in the release body's generated comment, beside the zip's. GitHub's own
+`digest` of the asset is checked too when the API gives one.
+
+A release from before the manifest (2.1.1 and older) is installed from its whole zip, checked against the zip's
+sha256 from the release body; the engine then writes the manifest itself from what it unpacked.
+
+## portal-latest.txt
+
+Five lines. The first three are read by installers already out there and never change shape.
+
+```
+2.2.0
+PortalLauncher-Setup-2.2.0.exe
+<sha256 of the Setup>
+portal-files.json
+<sha256 of portal-files.json>
+```
+
+## releases.json, the website's copy of the release list
+
+`https://portallauncher.com/releases.json` is used when the GitHub API fails or limits the rate (60 requests an
+hour without a token). It is the GitHub API's `releases?per_page=40` answer, cut down to these fields:
+
+```json
+[ { "tag_name": "2.2.0", "draft": false, "prerelease": false, "published_at": "…", "html_url": "…", "body": "…",
+    "assets": [ { "name": "portal-files.json", "size": 0, "browser_download_url": "…", "digest": "sha256:…" } ] } ]
+```
+
+## portal-install.json, the installed state
+
+In the install folder. The manifest of the installed version, plus:
+
+```json
+{ "installedAt": "…", "by": "installer", "channel": "stable",
+  "index": [ { "path": "portallauncher.exe", "size": 31926784, "mtime": 134111111111111111 } ] }
+```
+
+`mtime` is the file's last write time in Windows ticks (100 ns since 1601) when it was last hashed and found
+right. The next plan rehashes only files whose size or `mtime` differ. A repair ignores the index.
+
+Files in neither the installed manifest nor the target one are never touched.
+
+An install with no `portal-install.json` (the full installer before 2.2.0) is planned by hashing every file the
+target names, and old files are removed only when the old `manifest.txt` the release zips carry names them.
+
+## A staging folder
+
+`stagingFor(plan)` is `<install>/.portal-update/<version>/`, on the same drive, so `apply` is renames.
+
+- `stage.json`: the plan (from, to, the target manifest, the files to fetch and to remove), and whether every
+  file is fetched and checked.
+- `archive.part`: the bytes of the zip that were fetched, at their own offsets, in a sparse file.
+- `chunks`: the byte ranges of the zip that have landed, as 16-byte records (start, end; little-endian). A piece
+  cut off part way is written down up to where it stopped, so a resumed download carries on from that byte.
+  Untrusted: every file is checked by its sha256 before it counts.
+- `verified`: the index in the manifest of each file that is unpacked and checked, one per line.
+- `files/<path>`: every fetched file, unpacked and checked.
+
+`<install>/.portal-update/apply.json` exists only while an apply runs. If it is there when an engine starts work
+on the install, the apply was cut off and is undone first.
+
+## Errors
+
+Every error has a stable `code` (`codes::*` in the header), plain words in `message`, `retry` when trying again
+later may work, and a `detail` for logs that never holds a token, a user name or a full path.
