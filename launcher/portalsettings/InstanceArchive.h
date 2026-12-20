@@ -41,6 +41,9 @@ QString archiveIdFor(const QString& instanceId);
 // already, so archiving a second instance of the same id never writes over the first's description.
 // The zip goes beside it as zipPathFor(folder, id).
 QString newArchiveId(const QString& folder, const QString& instanceId, const QDateTime& when);
+// Whether archiveId is one newArchiveId made for the instance whose archiveIdFor is instanceArchiveId:
+// that name, the date and maybe a number, so "ar-foo" never takes "ar-foo-bar-..." for its own.
+bool isArchiveOf(const QString& archiveId, const QString& instanceArchiveId);
 QString zipPathFor(const QString& folder, const QString& archiveId);
 
 // Links and junctions under instanceRoot, relative to it. A zip cannot hold them, and what

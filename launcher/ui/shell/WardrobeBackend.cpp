@@ -774,6 +774,11 @@ QVariant WardrobeBackend::rename(const QString& skinId, const QString& name)
     const QString wanted = name.trimmed();
     if (wanted == skinId)
         return skinById(skinId);
+    // The account is told which skin it gets by name when the upload ends, so that name has to stay until then.
+    if (m_applying && m_applyingSkin == skinId) {
+        note(QStringLiteral("warning"), tr("%1 is being put on your account").arg(skinId), tr("Wait for it to finish, then try again."));
+        return none();
+    }
     const auto refuse = [this, &skinId](const QString& why) {
         note(QStringLiteral("error"), tr("%1 was not renamed").arg(skinId), why);
         return none();
@@ -851,6 +856,10 @@ void WardrobeBackend::remove(const QString& skinId)
         note(QStringLiteral("warning"), tr("%1 is on your account right now").arg(skinId), tr("Wear another skin first, then delete this one."));
         return;
     }
+    if (m_applying && m_applyingSkin == skinId) {
+        note(QStringLiteral("warning"), tr("%1 is being put on your account").arg(skinId), tr("Wait for it to finish, then try again."));
+        return;
+    }
     // The recycle bin is the first choice, like the older dialog. A scripted run only ever has throwaway files.
     const bool gone = scripted() ? m_list->deleteSkin(skinId, false) : (m_list->deleteSkin(skinId, true) || m_list->deleteSkin(skinId, false));
     if (!gone) {
@@ -879,6 +888,11 @@ int WardrobeBackend::removeMany(const QStringList& skinIds)
         // The one on the account stays, for the reason remove() gives.
         if (!model || m_current.value("skinId").toString() == skinId)
             continue;
+        // So does the one being put on it.
+        if (m_applying && m_applyingSkin == skinId) {
+            note(QStringLiteral("warning"), tr("%1 is being put on your account").arg(skinId), tr("Wait for it to finish, then try again."));
+            continue;
+        }
         Removed kept;
         kept.name = skinId;
         QFile file(model->getPath());
@@ -1386,7 +1400,7 @@ bool WardrobeBackend::saveInto(const QString& skinId, SkinDocument* document, QS
     const QString path = model->getPath();
     const QString temp = path + QStringLiteral(".saving");
     const QString backup = path + QStringLiteral(".backup");
-    if (!document->save(QUrl::fromLocalFile(temp))) {
+    if (!document->saveCopy(QUrl::fromLocalFile(temp))) {
         *problem = document->error();
         QFile::remove(temp);
         return false;
@@ -1406,6 +1420,7 @@ bool WardrobeBackend::saveInto(const QString& skinId, SkinDocument* document, QS
         return false;
     }
     QFile::remove(backup);
+    document->markSaved();
     model->setModel(document->slim() ? SkinModel::SLIM : SkinModel::CLASSIC);
     model->refresh();
     m_list->updateSkin(model);
@@ -1760,12 +1775,20 @@ void WardrobeBackend::startWear(const QString& skinId, bool slim, const QString&
 
 void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reason)
 {
-    const QVariant skin = skinById(job.skinId);
+    // The page reads the skin it is told about, so one that has gone from the folder meanwhile still goes by its name.
+    const auto shown = [this, &job] {
+        const QVariant found = skinById(job.skinId);
+        return isNone(found) ? QVariant(QVariantMap{ { "skinId", job.skinId }, { "name", job.skinId } }) : found;
+    };
+    const QVariant skin = shown();
     if (!ok) {
         m_applyError = reason;
         m_applyProgress = 0;
         emit applyProgressChanged();
         setApplying(false);
+        // Nothing new is on the account, so what it said while the request ran can be taken in now.
+        if (std::exchange(m_pendingAccountUpdate, false))
+            accountTouched();
         emit wearFailed(skin, reason);
         if (!job.forInstance.isEmpty()) {
             const Wardrobe::Outfit* outfit = m_store->find(job.outfitId);
@@ -1814,7 +1837,7 @@ void WardrobeBackend::wearEnded(const WearJob& job, bool ok, const QString& reas
     }
     refreshAll();
     emit applyProgressChanged();
-    emit wearSucceeded(skinById(job.skinId));
+    emit wearSucceeded(shown());
     // Said only when something was sent; an outfit that was already on goes without a word.
     if (!job.forInstance.isEmpty() && !job.plan.isEmpty()) {
         const Wardrobe::Outfit* outfit = m_store->find(job.outfitId);

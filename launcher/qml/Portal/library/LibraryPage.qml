@@ -1334,7 +1334,8 @@ Item {
                                                    : qsTr("%1 instances moved to %2").arg(what.length).arg(group ? group.title : target), "")
         } else if (kind === "group" && target !== null) {
             const names = Library.groups.map(g => g.name).filter(n => n.length > 0 && n !== what)
-            Library.moveGroup(what, names.indexOf(target))
+            // Dropped on Ungrouped, which is always last, it goes just above it.
+            Library.moveGroup(what, target === "" ? names.length : names.indexOf(target))
         }
     }
 

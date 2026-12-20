@@ -41,7 +41,7 @@ SettingRow {
         }
         onEditingFinished: {
             if (acceptableInput && row.store !== null) {
-                row.store[row.settingKey] = parseInt(text)
+                row.store[row.settingKey] = Number.fromLocaleString(Qt.locale(validator.locale), text)
                 row.refusedText = ""
             }
             text = Qt.binding(() => row.value)

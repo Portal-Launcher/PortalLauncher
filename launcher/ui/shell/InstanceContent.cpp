@@ -1740,7 +1740,7 @@ void InstanceContent::reveal(QObject* object)
         DesktopServices::openPath(QFileInfo(item->filePath()).absolutePath());
 }
 
-void InstanceContent::record(const QString& title, const QString& detail, std::function<void()> undo)
+void InstanceContent::record(const QString& title, const QString& detail, std::function<void()> undo, bool files)
 {
     Change change;
     change.id = QStringLiteral("c%1").arg(100 + ++m_serial);
@@ -1748,6 +1748,7 @@ void InstanceContent::record(const QString& title, const QString& detail, std::f
     change.title = title;
     change.detail = detail;
     change.undo = std::move(undo);
+    change.files = files;
     m_history.prepend(change);
     while (m_history.size() > 30)
         m_history.removeLast();
@@ -1769,8 +1770,15 @@ QVariantList InstanceContent::history() const
     return out;
 }
 
-void InstanceContent::undo(const QString& changeId)
+bool InstanceContent::undo(const QString& changeId)
 {
+    // Putting files back is changing files too, so it waits for the game like the change did; the entry stays.
+    // A run of updates waits for the game itself.
+    auto touchesFiles = [&changeId](const QList<Change>& list) {
+        return std::any_of(list.cbegin(), list.cend(), [&changeId](const Change& change) { return change.id == changeId && change.files; });
+    };
+    if (!changeId.startsWith(QLatin1String("run:")) && (touchesFiles(m_history) || touchesFiles(m_snapshotHistory)) && refuseWhileRunning())
+        return false;
     auto take = [&changeId](QList<Change>& list) -> std::optional<Change> {
         for (int i = 0; i < list.size(); i++) {
             if (list.at(i).id == changeId) {
@@ -1784,7 +1792,7 @@ void InstanceContent::undo(const QString& changeId)
     if (!change)
         change = take(m_snapshotHistory);
     if (!change)
-        return;
+        return false;
     if (change->undo)
         change->undo();
     scheduleSync();
@@ -1792,6 +1800,7 @@ void InstanceContent::undo(const QString& changeId)
     // A run of updates is put back off this thread and says itself how that went.
     if (!change->id.startsWith(QLatin1String("run:")))
         say(QStringLiteral("success"), tr("Undone: %1").arg(change->title));
+    return true;
 }
 
 // The mod updates the launcher has made and still has the old files for.
@@ -1868,8 +1877,7 @@ bool InstanceContent::rollback(QObject* object, bool)
     // The launcher keeps its last updates as a whole; going back means going back to before that update.
     for (const Change& change : std::as_const(m_snapshotHistory)) {
         if (std::abs(change.when - item->lastUpdated()) < 1000) {
-            undo(change.id);
-            return true;
+            return undo(change.id);
         }
     }
     return false;
@@ -1991,7 +1999,7 @@ void InstanceContent::hold(const QVariantList& list, const QString& reason)
             for (const QString& key : keys)
                 updates->release(id, key);
         }
-    });
+    }, false);
 }
 
 void InstanceContent::release(const QVariantList& list)
@@ -2018,7 +2026,7 @@ void InstanceContent::release(const QVariantList& list)
             for (auto it = reasons.cbegin(); it != reasons.cend(); ++it)
                 updates->hold(id, it.key(), it.value());
         }
-    });
+    }, false);
 }
 
 void InstanceContent::skipVersion(QObject* object)
@@ -2036,7 +2044,7 @@ void InstanceContent::skipVersion(QObject* object)
     record(tr("Skipped %1 %2").arg(item->name(), version), tr("A newer version than that is offered again"), [id, key] {
         if (UpdatesBackend* updates = UpdatesBackend::active())
             updates->unskip(id, key);
-    });
+    }, false);
 }
 
 void InstanceContent::updateNow(QObject* object)
@@ -2219,7 +2227,7 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
             else
                 m_pins.unpin(key);
             storePins();
-        });
+        }, false);
     };
 
     if (wanted->fileName == m_versions->currentFile) {
@@ -2294,7 +2302,7 @@ void InstanceContent::unpin(const QVariantList& list)
         for (auto it = held.cbegin(); it != held.cend(); ++it)
             m_pins.pin(it.key(), it.value());
         storePins();
-    });
+    }, false);
 }
 
 // ---------------------------------------------------------------------------

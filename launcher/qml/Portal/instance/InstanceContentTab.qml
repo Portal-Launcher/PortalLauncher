@@ -236,10 +236,14 @@ FocusScope {
         const gone = actionItems()
         if (gone.length === 0)
             return
+        const before = content.history.length > 0 ? content.history[0].changeId : ""
         keepScroll(() => content.remove(gone))
-        const changeId = content.history.length > 0 ? content.history[0].changeId : ""
+        const after = content.history.length > 0 ? content.history[0].changeId : ""
+        // Nothing went (the game is open, or no file could be moved): the selection stays and nothing is offered.
+        if (after === "" || after === before)
+            return
         clearSelection()
-        host.offerUndo(gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length), () => keepScroll(() => content.undo(changeId)))
+        host.offerUndo(gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length), () => keepScroll(() => content.undo(after)))
     }
 
     // The keyboard inside the open row's details (its links, chips and buttons): Up and Down walk

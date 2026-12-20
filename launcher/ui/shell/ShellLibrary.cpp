@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
+#include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPixmap>
@@ -109,6 +110,22 @@ QVariantList toVariants(const QList<InstanceItem*>& items)
     return out;
 }
 
+// Copies of covers that nothing points to any more: a pick that was replaced, or the cover of an
+// instance that was deleted. Left alone when the store could not be read, as its covers are then unknown.
+void sweepCovers(const Store* store)
+{
+    if (!store->setAsidePath().isEmpty())
+        return;
+    QSet<QString> kept;
+    for (const QString& cover : store->covers())
+        kept.insert(QFileInfo(cover).fileName());
+    const QDir dir(FS::PathCombine(APPLICATION->dataRoot(), "covers"));
+    for (const QString& name : dir.entryList(QDir::Files)) {
+        if (!coverCopyOwner(name).isEmpty() && !kept.contains(name))
+            QFile::remove(dir.filePath(name));
+    }
+}
+
 }  // namespace
 
 Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(store)
@@ -192,6 +209,7 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
                 item->bumpIcon();
         }
     });
+    sweepCovers(m_store);
     rebuild();
 }
 
@@ -442,19 +460,24 @@ const Library::IconFacts& Library::iconFacts(const QString& key)
     if (m_iconAsked.contains(key))
         return none;
     m_iconAsked.insert(key);
+    // The icon is read here, on the thread that changes the icon list; only its colours are worked out elsewhere.
+    int native = 0;
+    QImage shrunk;
+    {
+        const QMutexLocker locked(&iconLock());
+        const QIcon icon = APPLICATION->icons()->getIcon(key);
+        for (const QSize& size : icon.availableSizes())
+            native = std::max(native, std::max(size.width(), size.height()));
+        if (native <= 0)
+            native = icon.actualSize(QSize(256, 256)).width();
+        const int side = std::clamp(native, 16, 64);
+        shrunk = icon.pixmap(QSize(side, side)).toImage();
+    }
     QPointer<Library> self(this);
-    (void)QtConcurrent::run([self, key, storeKey] {
+    (void)QtConcurrent::run([self, key, storeKey, native, shrunk] {
         IconFacts facts;
-        {
-            const QMutexLocker locked(&iconLock());
-            const QIcon icon = APPLICATION->icons()->getIcon(key);
-            for (const QSize& size : icon.availableSizes())
-                facts.native = std::max(facts.native, std::max(size.width(), size.height()));
-            if (facts.native <= 0)
-                facts.native = icon.actualSize(QSize(256, 256)).width();
-            const int side = std::clamp(facts.native, 16, 64);
-            facts.swatches = Poster::swatches(icon.pixmap(QSize(side, side)).toImage());
-        }
+        facts.native = native;
+        facts.swatches = Poster::swatches(shrunk);
         QMetaObject::invokeMethod(
             qApp,
             [self, key, storeKey, facts] {
@@ -943,10 +966,18 @@ void Library::setIcon(QObject* object, const QUrl& icon)
     if (icon.scheme() == QLatin1String("image")) {
         key = icon.path().mid(1);
     } else if (icon.isLocalFile()) {
-        // A picture from disk becomes a custom icon named after the file.
+        // A picture from disk becomes a custom icon named after the file and what is in it. One
+        // already in the icons folder is used as it is.
         const QFileInfo file(icon.toLocalFile());
-        key = file.completeBaseName();
-        APPLICATION->icons()->installIcon(file.absoluteFilePath(), file.fileName());
+        if (QDir(file.absolutePath()) == QDir(APPLICATION->icons()->getDirectory())) {
+            key = file.completeBaseName();
+        } else {
+            QFile picture(file.absoluteFilePath());
+            if (!picture.open(QIODevice::ReadOnly))
+                return;
+            key = iconCopyKey(file.completeBaseName(), picture.readAll());
+            APPLICATION->icons()->installIcon(file.absoluteFilePath(), key + QLatin1Char('.') + file.suffix());
+        }
     }
     if (key.isEmpty())
         return;
@@ -971,10 +1002,16 @@ void Library::setCover(QObject* object, const QUrl& cover)
             item->notifyCover();
             return;
         }
-        // Keep our own copy, so the cover survives the original being moved or deleted.
+        // Keep our own copy, so the cover survives the original being moved or deleted. Each picture
+        // gets its own name, so the one it replaces is still there to go back to.
+        QFile picture(source.absoluteFilePath());
+        if (!picture.open(QIODevice::ReadOnly))
+            return;
+        const QByteArray bytes = picture.readAll();
+        picture.close();
         const QString dir = FS::PathCombine(APPLICATION->dataRoot(), "covers");
         FS::ensureFolderPathExists(dir);
-        const QString target = FS::PathCombine(dir, item->instanceId() + QLatin1Char('.') + source.suffix().toLower());
+        const QString target = FS::PathCombine(dir, coverCopyName(item->instanceId(), source.suffix(), bytes));
         if (source.absoluteFilePath() != QFileInfo(target).absoluteFilePath()) {
             QFile::remove(target);
             if (!QFile::copy(source.absoluteFilePath(), target))

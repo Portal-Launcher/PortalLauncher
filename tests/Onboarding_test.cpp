@@ -2,6 +2,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -265,6 +266,38 @@ class OnboardingTest : public QObject {
         QCOMPARE(loaderLabel("net.neoforged"), QString("NeoForge"));
         QCOMPARE(loaderLabel("net.minecraftforge"), QString("Forge"));
         QCOMPARE(loaderLabel("org.quiltmc.quilt-loader"), QString("Quilt"));
+    }
+
+    void eachImportedIconKeepsItsOwnKey()
+    {
+        QTemporaryDir dir;
+        put(dir.filePath("a.png"), QByteArray("first picture"));
+        put(dir.filePath("b.png"), QByteArray("second picture"));
+        put(dir.filePath("c.png"), QByteArray("first picture"));
+
+        auto withIcon = [&dir](const QString& name, const QString& icon) {
+            LauncherImport::FoundInstance inst = found(LauncherImport::Source::Prism, name, dir.filePath(name));
+            inst.iconPath = dir.filePath(icon);
+            return inst;
+        };
+        const QString russianA = QString::fromUtf16(u"\u0412\u044B\u0436\u0438\u0432\u0430\u043D\u0438\u0435");
+        const QString russianB = QString::fromUtf16(u"\u0422\u0432\u043E\u0440\u0447\u0435\u0441\u0442\u0432\u043E");
+
+        // Names not in Latin letters, and names that differ only in punctuation, are kept apart by the picture.
+        QVERIFY(iconKeyFor(withIcon(russianA, "a.png")) != iconKeyFor(withIcon(russianB, "b.png")));
+        QVERIFY(iconKeyFor(withIcon("Survival 1", "a.png")) != iconKeyFor(withIcon("survival-1", "b.png")));
+        // The same picture under a name that reads the same gives the same key, wherever it is.
+        QCOMPARE(iconKeyFor(withIcon("Survival 1", "a.png")), iconKeyFor(withIcon("survival-1", "c.png")));
+
+        const QString key = iconKeyFor(withIcon("Survival 1", "a.png"));
+        QVERIFY(key.startsWith("import_survival_1_"));
+        QCOMPARE(key.size(), QString("import_survival_1_").size() + 8);
+        const QString bare = iconKeyFor(withIcon(russianA, "a.png"));
+        QVERIFY(bare.startsWith("import_"));
+        QVERIFY(!bare.startsWith("import__"));
+        QVERIFY(QRegularExpression("^[a-z0-9_]+$").match(bare).hasMatch());
+        // A picture that cannot be read still gets a key of its own.
+        QVERIFY(iconKeyFor(withIcon("Gone", "missing1.png")) != iconKeyFor(withIcon("Gone", "missing2.png")));
     }
 
     // Copying, with and without links

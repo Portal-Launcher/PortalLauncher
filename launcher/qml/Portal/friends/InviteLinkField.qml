@@ -49,6 +49,11 @@ Item {
         if (!readable || waitingFor.length > 0)
             return
         reset()
+        // Without Modrinth it waits for the sign-in, and the message says so; nothing comes back to wait for here.
+        if (!Friends.packsSignedIn) {
+            Friends.openInviteText(typed)
+            return
+        }
         waitingFor = Friends.inviteIdFrom(typed)
         Friends.openInviteText(typed)
     }

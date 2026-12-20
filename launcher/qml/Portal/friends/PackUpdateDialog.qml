@@ -64,6 +64,9 @@ Dialog {
     function apply() {
         view = "working"
         Sharing.update(pack)
+        // Refused, the game running for one; the reason is in a message.
+        if (pack && pack.busy === "")
+            view = pack.updateAvailable ? "review" : "done"
     }
 
     width: Math.min(640, parent.width - 48)

@@ -632,9 +632,19 @@ void InstanceWorlds::restoreRemoved(QObject* world)
     WorldEntry* entry = entryFor(world);
     if (!entry || !m_item)
         return;
+    if (m_item->running() || m_item->launching()) {
+        say(QStringLiteral("warning"), tr("Close the game first"), tr("A world cannot be replaced while Minecraft has it open."));
+        return;
+    }
     const QString saves = savesDir();
     const QString root = rootDir();
     const QString folder = entry->folder();
+    // A world still in the saves folder was not taken away, so no backup is put over it.
+    if (QFileInfo::exists(QDir(saves).filePath(folder))) {
+        if (!entry->busy().isEmpty())
+            say(QStringLiteral("info"), tr("%1 is still being deleted").arg(entry->name()), tr("Once it is done, it can be brought back from the deleted worlds."));
+        return;
+    }
     const QString inBin = m_inBin.take(folder);
     const QVariantList backups = entry->backups();
     const QString newest = backups.isEmpty() ? QString() : backups.first().toMap().value(QStringLiteral("backupId")).toString();

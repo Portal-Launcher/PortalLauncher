@@ -20,6 +20,7 @@
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <utility>
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -554,13 +555,20 @@ void StoreKeeper::finishPass(const StoreTakeIn::Report& report, const StoreTakeI
     emit changed();
     if (!m_pending.isEmpty() || m_pendingAll || m_sweepPending)
         m_queueTimer.start();
+    // A check asked for while the pass ran starts now.
+    if (std::exchange(m_checkPending, false) && !m_stop->load())
+        checkFiles();
 }
 
 void StoreKeeper::checkFiles()
 {
     if (m_busy) {
+        // A pass is under way: the check follows it. One already checking needs no second.
+        if (m_state != QLatin1String("checking"))
+            m_checkPending = true;
         return;
     }
+    m_checkPending = false;
     m_busy = true;
     setState(QStringLiteral("checking"), 0);
     const QList<StoreTakeIn::Instance> all = instancesFor({});

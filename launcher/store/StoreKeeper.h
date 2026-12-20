@@ -115,6 +115,7 @@ class StoreKeeper : public QObject {
     bool m_sweepPending = false;
     bool m_usagePending = false;
     bool m_busy = false;
+    bool m_checkPending = false;
     // The last pass stopped to leave the disk to a game; it carries on once no game runs.
     bool m_yielded = false;
 

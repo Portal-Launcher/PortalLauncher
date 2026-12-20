@@ -18,12 +18,17 @@ qint64 since(const InstanceUse& use)
 
 int idleDays(const InstanceUse& use, qint64 nowMs)
 {
+    // Never started and no known time it was added: nothing says it has been idle.
+    if (since(use) <= 0)
+        return 0;
     const qint64 idle = std::max<qint64>(0, nowMs - since(use));
     return static_cast<int>(idle / DAY_MS);
 }
 
 bool isStale(const InstanceUse& use, qint64 nowMs, int months)
 {
+    if (since(use) <= 0)
+        return false;
     // A month is 30.44 days, so "6 months" is the same wherever it is said.
     const double limit = months * 30.44 * static_cast<double>(DAY_MS);
     return static_cast<double>(nowMs - since(use)) > limit;
