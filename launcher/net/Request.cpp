@@ -47,6 +47,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QUrl>
+#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -170,6 +171,8 @@ void Request::executeTask()
 #else
     request.setTransferTimeout();
 #endif
+    m_transferTimeoutMs = request.transferTimeout();
+    m_timedOut = false;
 
     m_lastProgressTime = std::chrono::steady_clock::now();
     m_lastProgressBytes = 0;
@@ -227,7 +230,10 @@ void Request::onProgress(qint64 bytesReceived, qint64 bytesTotal)
 void Request::downloadError(QNetworkReply::NetworkError error)
 {
     if (error == QNetworkReply::OperationCanceledError) {
-        qCCritical(m_logCat) << getUid().toString() << "Aborted" << m_url.toString();
+        // Nothing here cancels a running request but the transfer timeout: the user's abort and a
+        // refused answer both leave the running state first.
+        m_timedOut = m_state == State::Running;
+        qCCritical(m_logCat) << getUid().toString() << (m_timedOut ? "Timed out" : "Aborted") << m_url.toString();
         m_state = State::Failed;
     } else if (replyStatusCode() == 429 /* HTTP Too Many Requests*/ && m_options.testFlag(Option::AutoRetry)) {
         qCDebug(m_logCat) << getUid().toString() << "Rate Limited!";
@@ -389,7 +395,7 @@ void Request::downloadFinished()
         if (replyStatusCode() >= 400)
             beginSink();
         m_sink->abort();
-        m_failReason = m_sinkProblem.isEmpty() ? m_reply->errorString() : m_sinkProblem;
+        m_failReason = m_sinkProblem.isEmpty() ? plainReplyError() : m_sinkProblem;
         emit failed(m_failReason);
         emit finished();
         return;
@@ -503,7 +509,19 @@ QUrl Request::url() const
 
 QString Request::errorString() const
 {
-    return m_reply ? m_reply->errorString() : "";
+    return m_reply ? plainReplyError() : "";
+}
+
+QString Request::plainReplyError() const
+{
+    const QString host = m_url.host().isEmpty() ? m_url.toString() : m_url.host();
+    if (m_timedOut) {
+        const int seconds = std::max(1, m_transferTimeoutMs / 1000);
+        return tr("No data arrived from %1 for %n second(s). Check your connection and try again.", nullptr, seconds).arg(host);
+    }
+    if (m_reply && m_reply->error() == QNetworkReply::SslHandshakeFailedError)
+        return tr("Secure connection to %1 failed. Check the PC's clock, or HTTPS scanning in your antivirus.").arg(host);
+    return m_reply ? m_reply->errorString() : QString();
 }
 
 void Request::enableAutoRetry(bool enable)

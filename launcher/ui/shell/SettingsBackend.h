@@ -271,6 +271,8 @@ class Settings : public QObject {
     Q_INVOKABLE void browseJava();
 
     Q_INVOKABLE void checkForUpdates();
+    // The classic updater's daily look while the window is open. Portal's update service has its own schedule.
+    void checkForUpdatesInBackground();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void restart();
     // The license Portal is released under, as Markdown.

@@ -40,7 +40,38 @@
 
 #include "net/Logging.h"
 
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileInfo>
+#include <QStorageInfo>
+#include <algorithm>
+
 namespace Net {
+
+namespace {
+
+// A file that cannot be saved is nearly always a full drive or a folder something will not let Portal
+// write to. This says which, names the folder and what to do, and keeps the system's words for the log.
+QString saveProblem(const QString& path, QFileDevice::FileError error, const QString& detail, qint64 needed = 0)
+{
+    const QString folderPath = QFileInfo(path).absolutePath();
+    const QString folder = QDir::toNativeSeparators(folderPath);
+    const QStorageInfo drive(folderPath);
+    // Less than a megabyte left is full for anything a launcher downloads.
+    const qint64 room = std::max<qint64>(needed, 1024 * 1024);
+    if (drive.isValid() && drive.isReady() && drive.bytesAvailable() >= 0 && drive.bytesAvailable() < room)
+        return QCoreApplication::translate("Net::FileSink", "The drive is full, so nothing more could be saved in %1. Free some space on %2, then try again.")
+            .arg(folder, QDir::toNativeSeparators(drive.rootPath()));
+    if (error == QFileDevice::PermissionsError || detail.contains(QLatin1String("denied"), Qt::CaseInsensitive))
+        return QCoreApplication::translate("Net::FileSink",
+                                           "Access to %1 was denied (%2). An antivirus or Windows Controlled Folder Access may be "
+                                           "blocking the folder: allow Portal there, then try again.")
+            .arg(folder, detail);
+    return QCoreApplication::translate("Net::FileSink", "A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.")
+        .arg(folder, detail);
+}
+
+}  // namespace
 
 auto FileSink::init(QNetworkRequest& request) -> InitResult
 {
@@ -52,15 +83,14 @@ auto FileSink::init(QNetworkRequest& request) -> InitResult
     // create a new save file and open it for writing
     if (!FS::ensureFilePathExists(m_filename)) {
         qCCritical(taskNetLogC) << "Could not create folder for " + m_filename;
-        return std::unexpected("Could not create folder");
+        return std::unexpected(saveProblem(m_filename, QFileDevice::OpenError, QStringLiteral("the folder could not be made")));
     }
 
     m_wroteAnyData = false;
     m_outputFile.reset(new PSaveFile(m_filename));
     if (!m_outputFile->open(QIODevice::WriteOnly)) {
-        const auto error = QString("Could not open %1 for writing: %2").arg(m_filename).arg(m_outputFile->errorString());
-        qCCritical(taskNetLogC) << error;
-        return std::unexpected(error);
+        qCCritical(taskNetLogC) << "Could not open" << m_filename << "for writing:" << m_outputFile->errorString();
+        return std::unexpected(saveProblem(m_filename, m_outputFile->error(), m_outputFile->errorString()));
     }
 
     initAllValidators();
@@ -71,13 +101,14 @@ auto FileSink::write(const QByteArray& data) -> Result<>
 {
     writeAllValidators(data);
     if (m_outputFile->write(data) != data.size()) {
-        QString error = QString("Failed writing into %1: %2").arg(m_filename);
+        QString error;
         if (m_outputFile->error() == QFileDevice::NoError) {
-            error = error.arg("Validators failed");
+            error = QString("Failed writing into %1: Validators failed").arg(m_filename);
+            qCCritical(taskNetLogC) << error;
         } else {
-            error = error.arg(m_outputFile->errorString());
+            qCCritical(taskNetLogC) << "Failed writing into" << m_filename << ":" << m_outputFile->errorString();
+            error = saveProblem(m_filename, m_outputFile->error(), m_outputFile->errorString(), data.size());
         }
-        qCCritical(taskNetLogC) << error;
         m_outputFile->cancelWriting();
         m_outputFile.reset();
         m_wroteAnyData = false;
@@ -119,8 +150,8 @@ auto FileSink::finalize(QNetworkReply& reply) -> Result<>
 
         // nothing went wrong...
         if (!m_outputFile->commit()) {
-            const auto error = QString("Failed to commit changes to %1: %2").arg(m_filename).arg(m_outputFile->errorString());
-            qCCritical(taskNetLogC) << error;
+            qCCritical(taskNetLogC) << "Failed to commit changes to" << m_filename << ":" << m_outputFile->errorString();
+            const QString error = saveProblem(m_filename, m_outputFile->error(), m_outputFile->errorString());
             m_outputFile->cancelWriting();
             return std::unexpected(error);
         }

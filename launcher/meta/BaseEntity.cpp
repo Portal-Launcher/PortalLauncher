@@ -162,7 +162,18 @@ void BaseEntityLoadTask::executeTask()
     dl->addValidator(new ParsingValidator(m_entity));
     m_task->addNetAction(dl);
     m_task->setAskRetry(false);
-    connect(m_task.get(), &Task::failed, this, &BaseEntityLoadTask::emitFailed);
+    // A copy already read from disk and checked against its hash is good to start a game with:
+    // the metadata server being down does not stop launches. A refresh someone asked for still fails.
+    const bool localCopyUsable = !m_forceReload && m_entity->m_loadStatus == BaseEntity::LoadStatus::Local &&
+                                 (m_entity->m_sha256.isEmpty() || hashMatches);
+    connect(m_task.get(), &Task::failed, this, [this, localCopyUsable](const QString& reason) {
+        if (!localCopyUsable) {
+            emitFailed(reason);
+            return;
+        }
+        qWarning() << "Could not refresh meta file" << m_entity->localFilename() << "(" << reason << "), using the copy on disk.";
+        emitSucceeded();
+    });
     connect(m_task.get(), &Task::succeeded, this, [this]() {
         m_entity->m_loadStatus = BaseEntity::LoadStatus::Remote;
         m_entity->m_fileSha256 = m_entity->m_sha256;

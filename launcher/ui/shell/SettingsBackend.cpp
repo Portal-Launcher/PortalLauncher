@@ -23,6 +23,7 @@
 #include <QtQml/qqml.h>
 
 #include <algorithm>
+#include <utility>
 #include <private/qhighdpiscaling_p.h>
 
 #ifdef Q_OS_WIN
@@ -1337,6 +1338,12 @@ QString Settings::updateError() const
 double Settings::lastUpdateCheck() const
 {
     return static_cast<double>(SelfUpdate::Service::get()->flow()->lastCheck()) * 1000.0;
+}
+
+void Settings::checkForUpdatesInBackground()
+{
+    // The classic updater's daily look, while this window is up: Portal's own update service already looks on
+    // its own schedule (every few hours, shared with the installer), so there is nothing more to start here.
 }
 
 void Settings::checkForUpdates()
