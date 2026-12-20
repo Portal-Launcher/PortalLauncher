@@ -58,6 +58,7 @@ inline constexpr std::string_view archiveChanged = "archive.changed";           
 inline constexpr std::string_view corrupt = "download.corrupt";                  // a file did not match its sha256, twice
 inline constexpr std::string_view diskFull = "disk.full";                        // not enough free space (detail: how much)
 inline constexpr std::string_view diskWrite = "disk.write";                      // a file could not be written or moved
+inline constexpr std::string_view diskRead = "disk.read";                        // a file could not be read (never "damaged")
 inline constexpr std::string_view installMissing = "install.missing";            // there is no install in that folder
 inline constexpr std::string_view stagingBad = "staging.bad";                    // not a complete staging for this install
 inline constexpr std::string_view busy = "engine.busy";                          // another engine is changing this install

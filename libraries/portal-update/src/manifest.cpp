@@ -177,7 +177,8 @@ std::unexpected<Error> diskFailure(uint32_t windowsError, std::string_view relat
         return failure(codes::diskFull, "There is not enough free space on the drive. Free some up and try again.", true, detail);
     if (win::isLockError(windowsError))
         return failure(codes::locked, "Another program is using one of Portal's files. Close it and try again.", true, detail);
-    return failure(codes::diskWrite, "Portal could not " + std::string(doing) + " one of its files.", true, detail);
+    return failure(doing == "read" ? codes::diskRead : codes::diskWrite, "Portal could not " + std::string(doing) + " one of its files.",
+                   true, detail);
 }
 
 uint64_t Manifest::installBytes() const noexcept

@@ -444,6 +444,10 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     std::vector<std::string> damaged;
     for (size_t k = 0; k < plan.fetch.size(); ++k) {
         const auto& f = target.files[plan.fetch[k]];
+        // one that is there but cannot be opened or read (a scanner holds it) is not damaged: say what it is
+        const DWORD e = hashes[k].ok ? 0 : hashes[k].error;
+        if (e && e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND && e != ERROR_DIRECTORY)
+            return diskFailure(e, f.path, "read");
         if (!hashes[k].ok || hashes[k].size != f.size || hashes[k].sha != f.sha)
             damaged.push_back(f.path);
     }

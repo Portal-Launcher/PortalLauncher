@@ -856,15 +856,19 @@ std::expected<void, Error> Stager::finishLegacy()
             PrefetchVirtualMemory(GetCurrentProcess(), 1, &range, 0);
             read = sha.updateMapped(zip + at, n);
         }
+        if (!read)  // the disk could not give the bytes back: not a damaged download, and kept for next time
+            return diskFailure(ERROR_READ_FAULT, "archive.part", "read");
         Digest want{};
-        if (!read || !fromHex(m_plan.archiveSha256, want) || sha.finish() != want) {
+        if (!fromHex(m_plan.archiveSha256, want) || sha.finish() != want) {
+            // every handle on the zip and its journal closed first, so both really go
             unmap.p = nullptr;
             UnmapViewOfFile(zip);
             m_mapping.reset();
             m_part.reset();
+            m_chunks.reset();
             win::deleteFile(m_staging / "archive.part");
             win::deleteFile(m_staging / "chunks");
-            return failure(codes::corrupt, "The download was damaged. Try again.", true, read ? "archive sha256" : "archive unreadable");
+            return failure(codes::corrupt, "The download was damaged. Try again.", true, "archive sha256");
         }
     }
     m_resolved = m_plan.target;
