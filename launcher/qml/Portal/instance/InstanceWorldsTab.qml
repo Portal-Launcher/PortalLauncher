@@ -27,8 +27,11 @@ Item {
 
     // Deleting sends the world to the backups, so it is one click to take back.
     function deleteWorld(world) {
+        // While the game has it open the world is not deleted, so there is nothing to take back.
+        const open = inst && (inst.running || inst.launching)
         worlds.remove(world)
-        host.offerUndo(qsTr("Moved \"%1\" to backups").arg(world.name), () => worlds.restoreRemoved(world))
+        if (!open)
+            host.offerUndo(qsTr("Moved \"%1\" to backups").arg(world.name), () => worlds.restoreRemoved(world))
     }
 
     // The entries are made when the menu opens, because the list of deleted worlds changes.
