@@ -61,10 +61,17 @@ inline fs::path recoveryCopy(const fs::path& dir)
 }
 // Removes it, and the engine's folder when nothing else is left in it (the engine went to remove it while the copy
 // was there). Fails, harmlessly, for the copy that is running.
+// How many times the recovery entry has run without settling the update: it stops arming itself after 3.
+inline fs::path recoveryCount(const fs::path& dir)
+{
+    return dir / kEngineFolder / L"PortalUpdate-recover.count";
+}
 inline void removeRecoveryCopy(const fs::path& dir)
 {
-    if (DeleteFileW(recoveryCopy(dir).c_str()))
+    if (DeleteFileW(recoveryCopy(dir).c_str())) {
+        DeleteFileW(recoveryCount(dir).c_str());
         RemoveDirectoryW((dir / kEngineFolder).c_str());
+    }
 }
 
 // Whether `dir` holds an apply that was cut off (power, a crash): its journal, or old files the engine moved aside.
