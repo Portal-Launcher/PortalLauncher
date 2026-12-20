@@ -82,7 +82,7 @@ def shot(out, name, query, budget, look, scale, at=""):
         if part.startswith("size="):
             size = part[5:].replace("x", ",")
     path = out / f"{name}-{look}.png"
-    url = (ui / "index.html").as_uri() + f"?bare=1&gl=soft&theme={look}&{query}"
+    url = (ui / "index.html").as_uri() + f"?bare=1&shot=1&gl=soft&theme={look}&{query}"
     for attempt in range(2):  # headless Edge now and then hangs on start: once more, then move on
         try:
             subprocess.run(cmd(name, look, size, scale, budget, path, url), capture_output=True, check=False, timeout=90)

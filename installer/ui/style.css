@@ -390,6 +390,9 @@ svg[viewBox="0 0 24 24"] { stroke-width: 1.8; }
   .ver:not([aria-checked="true"]) .ver__notes { display: none; }
   .ver[aria-checked="true"] .ver__notes { --lines: 1; }
   .slot { min-height: 70px; } .plan { margin-top: 8px; }
+  /* modify: the four choices a little tighter, so Close keeps its own line under them */
+  .choices { gap: 3px; } .choice { padding: 4px 14px 4px 6px; } .choice__icon { width: 30px; height: 30px; border-radius: 8px; }
+  .choice--danger { margin-top: 6px; } .where { margin-top: 4px; }
 }
 
 /* ---- reduced motion: every move becomes a cut ---- */

@@ -6,6 +6,8 @@
 //   &bare=1 drops the picker and the frame: the page fills the browser as it fills the real window.
 //   &data=long|short swaps in much longer or shorter versions, notes, folders and words, to check the page
 //   holds up with whatever the releases bring (the installer is one file for years).
+//   &shot=1 (dev/shots.py) makes a screen's arrival instant: headless Edge's virtual clock can stall a CSS
+//   animation part-way, which would capture a half-faded screen. Everything else, the portal included, runs.
 //   The picker's Look, Motion, Contrast and Accent send a live `system` message, as the program does.
 //
 // Never shipped behaviour: the program does not load this file.
@@ -25,6 +27,7 @@
     bare: q.get("bare") === "1",
     data: q.get("data") || "",
     lang: q.get("lang") || "",
+    shot: q.get("shot") === "1",
   };
   const MB = 1024 * 1024;
 
@@ -363,6 +366,11 @@
 
   // ---- the review chrome ----
   function chrome() {
+    if (P.shot) {
+      const css = document.createElement("style");
+      css.textContent = `.view.is-in, .view.is-in *, .view.is-out, .note.is-in { animation-duration: 1ms !important; animation-delay: 0s !important; }`;
+      document.head.appendChild(css);
+    }
     if (P.bare) {
       if (P.size) {
         const [w, h] = P.size.split("x").map(Number);
