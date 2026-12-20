@@ -3,4 +3,4 @@
 # file published on the "installer" release goes on its own line below, newest last, with the date and the commit.
 # The web-installer workflow refuses to publish a different file unless it is run with "replace" ticked.
 #
-# Nothing of installer/host is published yet: the "installer" release still carries the NSIS web installer.
+b357aa0c09153870ab3404e82776281867851dbc16b740b529fcd2ec3fe843fc  2026-12-20  5e26cfb3b  unsigned, replaces the NSIS web installer (run 50619800361)
