@@ -154,10 +154,19 @@ The launcher stages its update with the engine, starts this from its own folder 
 5. When the undo itself failed (14), it starts `PortalLauncherInstaller.exe --repair` from the install folder.
 
 It takes the installer's lock only for step 3, the swap, so the installer is free while a game holds files. During
-the swap it asks Windows to hold off logging off (`ShutdownBlockReasonCreate`, and no to `WM_QUERYENDSESSION`),
-and arms `HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce\PortalLauncherUpdateRecovery`, which runs
-`PortalUpdate.exe --recover <install>` at the next sign-in should the swap be cut off: that settles it as the
-installer would. A clean finish removes the entry. It settles a cut-off update at every start too.
+the swap it asks Windows to hold off logging off (`ShutdownBlockReasonCreate`, and no to `WM_QUERYENDSESSION`;
+a window still hidden in the swap's first second shows at once, so the reason has a window to stand beside), and
+arms the `PortalLauncherUpdateRecovery` value of `Software\Microsoft\Windows\CurrentVersion\RunOnce`: in HKCU,
+or in HKLM for a folder only an administrator may change. It runs
+`<install>\.portal-update\PortalUpdate-recover.exe --recover <install>` at the next sign-in should the swap be cut
+off, which settles it as the installer would: a copy kept in the install, never in %TEMP%, which no swap replaces
+and no sweep removes while an update is cut off there. A clean finish removes the entry and the copy; a recovery
+that cannot finish arms itself again. The installer settles a cut-off update at every start too, in every place an
+install may be (the folder it runs from included), and removes a recovery copy left where none is cut off.
+
+When the installer cannot put its copy in the install folder, the uninstall entry keeps the commands it had while
+their program is there, or else runs the copy that ran, unless that one is in Downloads or a temp folder: then the
+entry has no commands until the next run of the installer puts its copy in the folder and completes it.
 
 Its result is `%LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json`, beside `startup.txt`, written whole or
 not at all (a `.part` file, then a rename) as the last thing before it exits, a cancel included:
