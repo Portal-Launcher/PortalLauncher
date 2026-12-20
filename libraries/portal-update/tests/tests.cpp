@@ -728,7 +728,7 @@ void locked()
     OK(engine.stage(plan, engine.stagingFor(plan), {}));
     {
         // held open the way a scanner or a crashed Portal holds it: reading is fine, moving it is not
-        detail::win::Handle held(CreateFileW((w.install / "Qt6Core.dll").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+        win::Handle held(CreateFileW((w.install / "Qt6Core.dll").c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
                                              FILE_ATTRIBUTE_NORMAL, nullptr));
         CHECK(bool(held));
         const auto applied = engine.apply(engine.stagingFor(plan), {});
@@ -760,7 +760,7 @@ void running()
     si.cb = sizeof si;
     PROCESS_INFORMATION pi{};
     CHECK(CreateProcessW(helper.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi));
-    detail::win::Handle process(pi.hProcess), thread(pi.hThread);
+    win::Handle process(pi.hProcess), thread(pi.hThread);
 
     Options o = w.options();
     o.waitForExit = std::chrono::milliseconds(500);
@@ -1015,7 +1015,7 @@ void busyAndDiscard()
     auto engine = w.engine();
     const Plan plan = OK(engine.plan(w.release("2.2.1")));
     {
-        detail::win::LockFile other;
+        win::LockFile other;
         fs::create_directories(w.install / ".portal-update");
         CHECK(other.acquire(w.install / ".portal-update" / "lock") == 0);
         FAILS(engine.plan(w.release("2.2.1")), codes::busy);
