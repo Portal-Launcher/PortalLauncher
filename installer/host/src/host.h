@@ -10,6 +10,9 @@
 #include "system_info.h"
 #include "worker.h"
 
+// objbase.h defines what WebView2.h is written in (interface, COM types); lean windows.h leaves it out.
+#include <objbase.h>
+
 #include <WebView2.h>
 #include <wrl/client.h>
 

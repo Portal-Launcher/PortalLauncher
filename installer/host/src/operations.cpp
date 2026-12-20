@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "operations.h"
 
+#include "args.h"
 #include "json.h"
 #include "places.h"
 #include "processes.h"

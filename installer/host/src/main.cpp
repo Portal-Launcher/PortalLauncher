@@ -10,6 +10,9 @@
 #include "progress_window.h"
 #include "registration.h"
 
+// objbase.h defines what WebView2.h is written in (interface, COM types); lean windows.h leaves it out.
+#include <objbase.h>
+
 #include <WebView2.h>
 #include <commctrl.h>
 #include <shobjidl.h>
