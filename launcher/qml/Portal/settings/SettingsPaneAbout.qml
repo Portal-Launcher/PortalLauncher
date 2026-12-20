@@ -1,6 +1,8 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
+import "SettingsText.js" as SettingsText
 
 SettingsSection {
     id: pane
@@ -75,6 +77,155 @@ SettingsSection {
                     clipboard.copy()
                     App.toast("success", qsTr("Version details copied"), "")
                 }
+            }
+        }
+    }
+
+    // Portal's own log and crash reports. Words with "old" in them ("folder", "older") are kept out of these rows on
+    // purpose: search reads every row, and "old crash reports" means the cleanup row in Storage.
+    property string savedReport: ""
+    property string saveError: ""
+
+    PortalReportDialog {
+        id: reportDialog
+    }
+
+    Connections {
+        target: Diagnostics
+        function onSaved(path, error) {
+            pane.savedReport = path
+            pane.saveError = error
+            if (path.length > 0)
+                App.toast("success", qsTr("Report saved"), qsTr("It is in your Downloads. Nothing was sent."))
+            else
+                App.toast("error", qsTr("The report was not saved"), error)
+        }
+    }
+
+    Component.onCompleted: Diagnostics.refresh()
+
+    SettingsGroup {
+        title: qsTr("When something goes wrong")
+
+        SettingRow {
+            label: qsTr("Portal's log")
+            description: qsTr("Everything Portal noted since it started. Sign-in tokens, your account names and this PC's user name are taken out before it is shown, copied or shared.")
+            keywords: "launcher log logs diagnostics debug troubleshoot share upload mclogs paste support help"
+            iconName: "file-text"
+
+            notes: Label {
+                visible: Diagnostics.logCount > 0
+                text: qsTr("%1 kept, %2 in all").arg(Format.count(Diagnostics.logCount, qsTr("1 session"), qsTr("%1 sessions")))
+                                               .arg(SettingsText.bytes(Diagnostics.logBytes))
+                role: "small"
+                color: Theme.textDim
+            }
+
+            Button {
+                objectName: "viewLauncherLog"
+                text: qsTr("View")
+                tip: qsTr("See it as it would be shared, then copy or share it")
+                onClicked: reportDialog.openFor("log", {})
+            }
+            IconButton {
+                iconName: "folder-open"
+                tip: qsTr("Show the log files")
+                onClicked: Diagnostics.open("logs")
+            }
+        }
+
+        SettingRow {
+            id: crashRow
+
+            readonly property var newest: Diagnostics.crashes.length > 0 ? Diagnostics.crashes[0] : null
+
+            label: qsTr("Crash reports")
+            description: newest !== null ? qsTr("Portal last closed unexpectedly %1. %2").arg(Format.ago(newest.when).toLowerCase()).arg(newest.cause)
+                                         : qsTr("Portal has not crashed. If it ever does, a report is written as it happens and Home tells you on the next start.")
+            keywords: "crash crashed crashes report reports closed unexpectedly stopped working minidump dump diagnostics"
+            iconName: "triangle-alert"
+
+            Button {
+                objectName: "viewLatestCrash"
+                visible: crashRow.newest !== null
+                text: qsTr("View latest")
+                onClicked: reportDialog.openFor(crashRow.newest.id, crashRow.newest)
+            }
+            IconButton {
+                visible: crashRow.newest !== null
+                iconName: "folder-open"
+                tip: qsTr("Show the report files")
+                onClicked: Diagnostics.open("crashes")
+            }
+
+            // The ones before it, a line each, so a crash that keeps coming back is seen as one.
+            below: Column {
+                visible: Diagnostics.crashes.length > 1
+                width: parent.width
+                spacing: 2
+
+                Repeater {
+                    model: Diagnostics.crashes.slice(1, 5)
+
+                    Item {
+                        id: earlier
+
+                        required property var modelData
+
+                        width: parent.width
+                        height: 30
+
+                        Label {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: parent.width - view.width - 12
+                            text: qsTr("%1: %2").arg(Format.ago(earlier.modelData.when)).arg(earlier.modelData.cause)
+                            role: "small"
+                            color: Theme.textMuted
+                        }
+                        Button {
+                            id: view
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            variant: "ghost"
+                            size: "sm"
+                            text: qsTr("View")
+                            Accessible.name: qsTr("View the crash report from %1").arg(Format.ago(earlier.modelData.when))
+                            onClicked: reportDialog.openFor(earlier.modelData.id, earlier.modelData)
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingRow {
+            label: qsTr("Problem report")
+            description: qsTr("One zip with Portal's logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it wherever you ask for help.")
+            keywords: "problem report zip diagnostics support help attach send logs crashes export"
+            iconName: "archive"
+
+            notes: Label {
+                visible: pane.savedReport.length > 0
+                width: parent.width
+                text: qsTr("Saved: %1").arg(pane.savedReport.split(/[\\/]/).pop())
+                role: "small"
+                color: Theme.positive
+                wrapMode: Text.WrapAnywhere
+                elide: Text.ElideNone
+            }
+
+            Button {
+                visible: pane.savedReport.length > 0
+                variant: "ghost"
+                text: qsTr("Show")
+                onClicked: Diagnostics.reveal(pane.savedReport)
+            }
+            Button {
+                objectName: "saveProblemReport"
+                iconName: "download"
+                text: qsTr("Save report")
+                busy: Diagnostics.saving
+                enabled: !Diagnostics.saving
+                onClicked: Diagnostics.saveReport()
             }
         }
     }

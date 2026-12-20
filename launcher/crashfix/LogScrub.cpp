@@ -193,6 +193,33 @@ Known ofThisPc()
     return known;
 }
 
+QString secrets(const QString& input)
+{
+    // Every rule above needs one of these words first. A line without any is let through without a single expression run,
+    // which is nearly every line the launcher writes.
+    static const QLatin1String needles[] = {
+        QLatin1String("token"),  QLatin1String("session"), QLatin1String("authorization"), QLatin1String("key"),
+        QLatin1String("cookie"), QLatin1String("bearer"),  QLatin1String("xbl3.0"),        QLatin1String("eyj"),
+        QLatin1String("m.c"),    QLatin1String("m.r"),     QLatin1String("ghp_"),          QLatin1String("gho_"),
+        QLatin1String("ghu_"),   QLatin1String("ghs_"),    QLatin1String("ghr_"),          QLatin1String("github_pat_"),
+        QLatin1String("mra_"),   QLatin1String("mrp_"),    QLatin1String("mro_"),          QLatin1String("$2"),
+        QLatin1String("@"),      QLatin1String("xuid"),    QLatin1String("clientid"),      QLatin1String("gate="),
+        QLatin1String("world="), QLatin1String("ticket"),  QLatin1String("secret"),
+    };
+    bool suspicious = input.size() >= 120 && (input.contains(QLatin1String("Ew")) || input.contains(QLatin1String("EW")));
+    for (const QLatin1String& needle : needles) {
+        if (suspicious)
+            break;
+        suspicious = input.contains(needle, Qt::CaseInsensitive);
+    }
+    if (!suspicious)
+        return input;
+    QString text = input;
+    for (const Rule& rule : tokenRules())
+        text.replace(rule.find, rule.with);
+    return text;
+}
+
 QString hide(const QString& input, const Known& known)
 {
     QString text = input;

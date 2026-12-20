@@ -1802,6 +1802,14 @@ set(LAUNCHER_SOURCES
     crashfix/LogScrub.h
     crashfix/RunStage.cpp
     crashfix/RunStage.h
+    # Portal's own crashes: the handler that writes a report as Portal goes down, reading it in plain
+    # words on the next start, and the page's way to pass logs and reports on.
+    diag/CrashGuard.cpp
+    diag/CrashGuard.h
+    diag/CrashReport.cpp
+    diag/CrashReport.h
+    ui/shell/DiagnosticsBackend.cpp
+    ui/shell/DiagnosticsBackend.h
     ui/shell/InstanceHunt.cpp
     ui/shell/InstanceHunt.h
     ui/shell/InstanceLogText.cpp
@@ -2139,10 +2147,22 @@ install(TARGETS ${Launcher_Name}
     FRAMEWORK DESTINATION ${FRAMEWORK_DEST_DIR} COMPONENT Runtime
 )
 
-# Deploy PDBs
-if(CMAKE_CXX_LINKER_SUPPORTS_PDB)
-    install(FILES $<TARGET_PDB_FILE:${Launcher_Name}> DESTINATION ${BINARY_DEST_DIR} OPTIONAL)
-endif()
+# Symbol files. A Release build writes one for each program but never ships it: it goes into the "symbols"
+# component, which a plain install leaves out, and CI attaches it to the GitHub release on its own, where
+# tools/read-crash.ps1 finds it to turn a crash report's addresses into functions and lines.
+# /DEBUG turns off /OPT:REF and /OPT:ICF, so they are asked for again: the program is the same without it.
+function(portal_release_symbols target)
+    if(NOT CMAKE_CXX_LINKER_SUPPORTS_PDB)
+        return()
+    endif()
+    if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        target_link_options(${target} PRIVATE "$<$<CONFIG:Release>:/DEBUG:FULL;/OPT:REF;/OPT:ICF>")
+    endif()
+    # Debug builds keep theirs beside the program, as before.
+    install(FILES $<TARGET_PDB_FILE:${target}> DESTINATION ${BINARY_DEST_DIR} CONFIGURATIONS Debug RelWithDebInfo OPTIONAL)
+    install(FILES $<TARGET_PDB_FILE:${target}> DESTINATION . COMPONENT symbols EXCLUDE_FROM_ALL OPTIONAL)
+endfunction()
+portal_release_symbols(${Launcher_Name})
 
 if(Launcher_BUILD_UPDATER)
     # Updater
@@ -2193,10 +2213,7 @@ if(Launcher_BUILD_UPDATER)
         FRAMEWORK DESTINATION ${FRAMEWORK_DEST_DIR} COMPONENT Runtime
     )
 
-    # Deploy PDBs
-    if(CMAKE_CXX_LINKER_SUPPORTS_PDB)
-        install(FILES $<TARGET_PDB_FILE:${Launcher_Name}_updater> DESTINATION ${BINARY_DEST_DIR} OPTIONAL)
-    endif()
+    portal_release_symbols(${Launcher_Name}_updater)
 endif()
 
 if(WIN32 OR (DEFINED Launcher_BUILD_FILELINKER AND Launcher_BUILD_FILELINKER))
@@ -2251,10 +2268,7 @@ if(WIN32 OR (DEFINED Launcher_BUILD_FILELINKER AND Launcher_BUILD_FILELINKER))
         FRAMEWORK DESTINATION ${FRAMEWORK_DEST_DIR} COMPONENT Runtime
     )
 
-    # Deploy PDBs
-    if(CMAKE_CXX_LINKER_SUPPORTS_PDB)
-        install(FILES $<TARGET_PDB_FILE:${Launcher_Name}_filelink> DESTINATION ${BINARY_DEST_DIR} OPTIONAL)
-    endif()
+    portal_release_symbols(${Launcher_Name}_filelink)
 endif()
 
 if (UNIX AND APPLE AND Launcher_ENABLE_UPDATER)

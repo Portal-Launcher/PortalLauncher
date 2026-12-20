@@ -6,7 +6,8 @@ import "../instance/InstanceWords.js" as InstanceWords
 
 // One thing that wants a decision, with the one action that settles it.
 // item.kind: crash, crashes, invite, invites, updates (mod updates), update and
-// updatePacks (a modpack has a newer version), disk, account (Play cannot start until somebody signs in).
+// updatePacks (a modpack has a newer version), disk, account (Play cannot start until somebody signs in),
+// portalCrash (Portal itself closed unexpectedly last time).
 HomeRow {
     id: row
 
@@ -41,7 +42,8 @@ HomeRow {
     readonly property string iconName: {
         switch (kind) {
         case "crash":
-        case "crashes": return "triangle-alert"
+        case "crashes":
+        case "portalCrash": return "triangle-alert"
         case "invites": return "mail"
         case "updates":
         case "update":
@@ -51,13 +53,14 @@ HomeRow {
         default: return "mail"
         }
     }
-    readonly property color tone: kind === "crash" || kind === "crashes" ? Theme.danger : kind === "disk" || kind === "account" ? Theme.warning : Theme.textMuted
+    readonly property color tone: kind === "crash" || kind === "crashes" || kind === "portalCrash" ? Theme.danger : kind === "disk" || kind === "account" ? Theme.warning : Theme.textMuted
 
     readonly property string title: {
         switch (kind) {
         // The name leads, so a long one is cut at its own end and the red mark says what happened.
         case "crash": return instance ? instance.name : ""
         case "crashes": return qsTr("%1 instances crashed last time").arg(item.count)
+        case "portalCrash": return qsTr("Portal closed unexpectedly")
         case "invite":
             if (invite.state === "installed")
                 return qsTr("%1 is ready").arg(invite.pack)
@@ -86,6 +89,9 @@ HomeRow {
             return crash !== null && String(crash.cause || "").length > 0 ? qsTr("Crashed %1. %2").arg(Format.ago(item.when).toLowerCase()).arg(crash.cause)
                                                                          : qsTr("Crashed %1").arg(Format.ago(item.when).toLowerCase())
         case "crashes": return item.names
+        // When, and the reading of it in a few words.
+        case "portalCrash": return String(item.crash.cause || "").length > 0 ? qsTr("%1. %2").arg(Format.ago(item.when)).arg(item.crash.cause)
+                                                                           : Format.ago(item.when)
         case "invite":
             if (invite.state === "installing")
                 return invite.stage
@@ -116,6 +122,7 @@ HomeRow {
     readonly property string action: {
         switch (kind) {
         case "crash": return javaWorking ? qsTr("Cancel") : javaFailed ? qsTr("Try again") : way !== null ? way.label : qsTr("See what went wrong")
+        case "portalCrash": return qsTr("See what happened")
         case "crashes":
         case "updatePacks":
         case "invites": return qsTr("Review")
