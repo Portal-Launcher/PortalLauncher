@@ -3,7 +3,8 @@ $ErrorActionPreference = 'Continue'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 Add-Type @"
 using System; using System.Runtime.InteropServices;
-public static class Nt { [DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h); }
+public static class Nt { [DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint m, IntPtr w, IntPtr l); }
 "@
 $base = $env:BASELINE -eq '1'
 $results = [ordered]@{}
@@ -43,7 +44,14 @@ function Answer-Box($seconds, $mustSay, $button) {
       Write-Host "  asked: $($text.Substring(0, [Math]::Min(220, $text.Length)))"
       foreach ($name in @("&$button", $button)) {
         $b = $w.FindFirst([Windows.Automation.TreeScope]::Descendants, (New-Object Windows.Automation.PropertyCondition ($A::NameProperty), $name))
-        if ($b) { $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); return $true }
+        if ($b) {
+          # A button press the way the box itself takes it (WM_COMMAND with the button's id): an automated click on a box
+          # that is not the active window can be dropped, which a person's click never is.
+          $id = [int]$b.Current.AutomationId
+          [Nt]::PostMessageW([IntPtr]$w.Current.NativeWindowHandle, 0x0111, [IntPtr]$id, [IntPtr]::Zero) | Out-Null
+          Write-Host "  pressed $button ($id)"
+          return $true
+        }
       }
     }
     Start-Sleep -Milliseconds 500
