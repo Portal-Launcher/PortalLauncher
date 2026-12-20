@@ -18,6 +18,12 @@ public static class Nt { [DllImport("ntdll.dll")] public static extern int NtSus
       if (pid == of && IsWindowVisible(h) && c.ToString() == "#32770") found.Add(h); return true; }, IntPtr.Zero);
     return found;
   }
+  public static bool Opening() {
+    bool seen = false;
+    EnumWindows((h, l) => { var c = new System.Text.StringBuilder(64); GetClassNameW(h, c, 64);
+      if (IsWindowVisible(h) && c.ToString() == "PortalOpening") { seen = true; return false; } return true; }, IntPtr.Zero);
+    return seen;
+  }
   public static string BoxText(IntPtr h) { var s = new System.Text.StringBuilder(1024); GetDlgItemTextW(h, 0xFFFF, s, 1024); return s.ToString(); } }
 "@
 $base = $env:BASELINE -eq '1'
@@ -37,7 +43,7 @@ function Wait-Window($seconds, $mustSay) {
   $deadline = (Get-Date).AddSeconds($seconds)
   while ((Get-Date) -lt $deadline) {
     foreach ($w in Top-Windows) {
-      if ($w.Current.ClassName -ne '#32770' -and $w.Current.Name -match 'Portal Launcher' -and -not $w.Current.IsOffscreen -and $w.Current.BoundingRectangle.Width -gt 300) {
+      if ($w.Current.ClassName -ne '#32770' -and $w.Current.ClassName -ne 'PortalOpening' -and $w.Current.Name -match 'Portal Launcher' -and -not $w.Current.IsOffscreen -and $w.Current.BoundingRectangle.Width -gt 300) {
         if (-not $mustSay -or $w.Current.Name -match $mustSay) { Write-Host "  window: '$($w.Current.Name)'"; return $true }
       }
     }
@@ -107,17 +113,35 @@ $results['opens past a lock file it cannot open'] = Wait-Window 90
 Stop-Portals
 foreach ($l in $locks) { icacls $l.FullName /remove:d "$($env:USERNAME)" | Out-Null; icacls $l.FullName /grant "$($env:USERNAME):(F)" | Out-Null }
 
+# 3b. what a user had: an older Portal's "update succeeded" marker copied into the data folder without its log
+Write-Host "== update marker without its log"
+Stop-Portals
+$data = "$env:APPDATA\PortalLauncher"
+New-Item -ItemType Directory -Force $data | Out-Null
+Set-Content "$data\.prism_launcher_update.success" ''
+Remove-Item "$data\logs\prism_launcher_update.log" -ErrorAction SilentlyContinue
+Start-Process $exe
+$results['opens past an update marker whose log is not there'] = (Wait-Window 90)
+Write-Host "  marker left: $(Test-Path "$data\.prism_launcher_update.success")"
+Stop-Portals
+Remove-Item "$data\.prism_launcher_update.success" -ErrorAction SilentlyContinue
+
 # 4. a start that hangs before its window: asked, and safe mode opens
 Write-Host "== start that hangs"
 $env:PORTAL_TEST_STALL_START = '300'
 Start-Process $exe
+# within a few seconds the click is answered: a window says Portal is opening, and what it is doing
+$shown = $false
+for ($i = 0; $i -lt 20 -and -not $shown; $i++) { Start-Sleep -Milliseconds 500; $shown = [Nt]::Opening() }
+Write-Host "  opening window shown: $shown"
+$results['a slow start shows at once that it is opening'] = $shown
 $asked = Answer-Box 60 'longer than usual' 'No'
 $results['a stuck start asks, and safe mode opens'] = $asked -and (Wait-Window 120) -and (Safe-Running)
 Remove-Item Env:PORTAL_TEST_STALL_START
 Stop-Portals
 
 # 5. a start that crashes: the next start offers safe mode, which opens
-foreach ($how in 'crash', 'abort') {
+foreach ($how in 'crash', 'abort', 'terminate') {
   Write-Host "== start that goes down ($how)"
   $env:PORTAL_TEST_CRASH_START = $how
   Start-Process $exe
@@ -163,6 +187,8 @@ $results.GetEnumerator() | ForEach-Object { "{0,-6} {1}" -f $(if ($_.Value) { 'P
 if ($base) {
   # 2.1.1: the lock file case is what failed for a user, and must fail here too, or this check does not see it
   if ($results['opens past a lock file it cannot open']) { Write-Host "::error::2.1.1 opened past the lock file: this check does not reproduce the problem"; exit 1 }
+  if ($results['opens past an update marker whose log is not there']) { Write-Host "::error::2.1.1 opened past the update marker: this check does not reproduce the problem"; exit 1 }
+  Write-Host "2.1.1 fails the update marker case, as it did for the user"
   Write-Host "2.1.1 fails the lock file case, as it did for the user"
   exit 0
 }
