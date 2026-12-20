@@ -307,6 +307,8 @@ class Discover : public QObject, public Discovery::Prompts {
         bool scanning = false;
         qint64 scannedAt = 0;
         bool asked = false;
+        // A forced reading asked for while one was running, done once that one ends.
+        bool again = false;
     };
 
     struct ProjectData {

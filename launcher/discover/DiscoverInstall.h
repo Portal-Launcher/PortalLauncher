@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QHash>
 #include <QList>
 #include <QString>
 
@@ -56,6 +57,8 @@ class FilesTask : public Task {
     QList<Failure> m_failures;
     // Steps served from the content pool need no download and no pooling afterwards.
     QList<bool> m_pooled;
+    // Which step each download is for; its address can change on the way.
+    QHash<const Net::Request*, int> m_stepOf;
 };
 
 // Writes the entry that says where a file came from, replacing the one of an older

@@ -269,13 +269,16 @@ class Settings : public QObject {
     // Instance folders. The first one is where new instances go.
     Q_INVOKABLE void addInstanceFolder();
     Q_INVOKABLE bool addInstanceFolderPath(const QString& path);
-    Q_INVOKABLE void removeInstanceFolder(const QString& path);
+    // False when nothing was removed, so the page does not offer to undo it.
+    Q_INVOKABLE bool removeInstanceFolder(const QString& path);
     Q_INVOKABLE void restoreInstanceFolder(const QVariantMap& folder, int index);
     Q_INVOKABLE void setPrimaryFolder(const QString& path);
     // Opens the system file picker for the Java program.
     Q_INVOKABLE void browseJava();
 
     Q_INVOKABLE void checkForUpdates();
+    // The daily look while the window is open: nothing is held still, and a new version is told in a toast.
+    void checkForUpdatesInBackground();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void restart();
     // The license Portal is released under, as Markdown.
@@ -366,6 +369,7 @@ class Settings : public QObject {
     bool m_updaterThere = false;
 
     QString m_updateState = QStringLiteral("idle");
+    bool m_backgroundCheck = false;
     QString m_updateVersion;
     QString m_updateTag;
     QString m_updateSummary;

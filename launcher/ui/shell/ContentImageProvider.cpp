@@ -236,7 +236,8 @@ QUrl ContentImageProvider::serverUrl(const QString& key, const QByteArray& png)
         QMutexLocker lock(&s_serverLock);
         s_serverIcons.insert(key, png);
     }
-    return make(QStringLiteral("server"), { { QStringLiteral("key"), key } });
+    // A new icon under the same key gets a new address, or the page keeps the picture it has.
+    return make(QStringLiteral("server"), { { QStringLiteral("key"), key }, { QStringLiteral("v"), QString::number(qHash(png), 16) } });
 }
 
 QImage ContentImageProvider::requestImage(const QString& id, QSize* size, const QSize& requestedSize)

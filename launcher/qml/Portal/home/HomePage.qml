@@ -404,6 +404,12 @@ FocusScope {
         function onOpenRequested(instance) {
             page.openInstance(instance)
         }
+        function onPackVersionsRequested(instance) {
+            page.navigate("discover", {
+                projectId: InstanceWords.packProjectKey(instance.pack), type: "modpack",
+                projectTab: "versions", packInstanceId: instance.instanceId
+            })
+        }
         function onPersonalizeRequested(instance) {
             if (personalize.item) {
                 personalize.item.show(instance)
@@ -459,7 +465,10 @@ FocusScope {
         target: creator.item
         ignoreUnknownSignals: true
         function onCreated(instance) {
-            App.toast("success", qsTr("%1 is ready").arg(instance.name), instance.fetching ? qsTr("Its game files are downloading in the background. Press Play whenever you like.") : qsTr("Press Play to download the game and start."))
+            const leftOut = instance.leftOut ? instance.leftOut() : ""
+            App.toast("success", qsTr("%1 is ready").arg(instance.name),
+                      leftOut.length > 0 ? qsTr("Left out of the zip, to keep your PC safe: %1. Set them yourself in the instance's settings if you trust where it came from.").arg(leftOut)
+                                         : instance.fetching ? qsTr("Its game files are downloading in the background. Press Play whenever you like.") : qsTr("Press Play to download the game and start."))
         }
     }
 

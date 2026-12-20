@@ -179,7 +179,7 @@ SettingsSection {
                 Accessible.name: qsTr("Window width")
                 onEditingFinished: {
                     if (acceptableInput)
-                        Settings.windowWidth = parseInt(text)
+                        Settings.windowWidth = Number.fromLocaleString(Qt.locale(validator.locale), text)
                     text = Qt.binding(() => Settings.windowWidth)
                 }
             }
@@ -198,7 +198,7 @@ SettingsSection {
                 Accessible.name: qsTr("Window height")
                 onEditingFinished: {
                     if (acceptableInput)
-                        Settings.windowHeight = parseInt(text)
+                        Settings.windowHeight = Number.fromLocaleString(Qt.locale(validator.locale), text)
                     text = Qt.binding(() => Settings.windowHeight)
                 }
             }

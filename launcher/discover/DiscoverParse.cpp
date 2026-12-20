@@ -201,6 +201,8 @@ QString tidyDescription(QString html, bool keepImages)
             target = found.captured(2);
         if (target.isEmpty())
             target = found.captured(3);
+        // The attribute is already escaped once; it is escaped again below.
+        target.replace(QLatin1String("&amp;"), QLatin1String("&"));
         if (webLink(target))
             linked += QStringLiteral("<a href=\"") + target.toHtmlEscaped() + QStringLiteral("\">");
     }

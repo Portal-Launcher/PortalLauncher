@@ -712,6 +712,15 @@ void Together::finishForget(const QString& key)
     emit packsChanged();
 }
 
+Together::~Together()
+{
+    // A pack still waiting for its Undo to run out goes now, when the window closes or Portal quits: the person asked for it.
+    for (auto it = m_forgetting.cbegin(); it != m_forgetting.cend(); ++it) {
+        if (signedIn() && Service::get()->id() == it.value())
+            storePack(it.key(), QJsonObject{ { str("gone"), true }, { str("at"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()) } });
+    }
+}
+
 void Together::getPack(const QString& key)
 {
     const QJsonObject entry = allPacks().value(key).toObject();

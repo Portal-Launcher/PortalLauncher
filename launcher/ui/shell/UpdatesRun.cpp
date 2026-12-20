@@ -219,6 +219,9 @@ void UpdateRun::begin()
         m_job->setStage(tr("Getting the new files"));
         m_job->setPaused(m_paused);
     }
+    // A run tried again is under way once more, so a close part way through is put right on the next start.
+    m_journal.state = QStringLiteral("running");
+    m_journal.ended = 0;
     if (!QDir().mkpath(m_journal.newDir()) || !m_journal.save()) {
         for (Item& item : m_items) {
             if (item.state == QLatin1String("queued")) {

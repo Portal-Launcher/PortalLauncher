@@ -218,6 +218,9 @@ class InstanceLog : public QObject {
     LogUpload* m_upload = nullptr;
     QString m_uploadLink;
     QString m_uploadError;
+    // The instance and log the upload under way was made from.
+    QString m_uploadFor;
+    QString m_uploadLog;
 };
 
 }  // namespace Portal

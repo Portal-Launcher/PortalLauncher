@@ -104,8 +104,7 @@ void InstanceServers::setInstance(QObject* instance)
         m_watcher.removePaths(m_watcher.files());
     if (!m_watcher.directories().isEmpty())
         m_watcher.removePaths(m_watcher.directories());
-    if (m_query)
-        m_query->abort();
+    stopPinging();
     m_asked = false;
     m_item = item;
     emit instanceChanged();
@@ -239,6 +238,7 @@ void InstanceServers::ping(ServerEntry* server)
     auto* task = new ServerPingTask(target.address, target.port);
     QPointer<ServerEntry> entry(server);
     QPointer<InstanceServers> self(this);
+    const int round = m_round;
     connect(task, &Task::succeeded, this, [entry, task] {
         if (entry)
             entry->setOnline(task->m_outputMotd, task->m_outputVersion, task->m_outputOnlinePlayers, task->m_outputMaxPlayers, task->m_outputLatencyMs);
@@ -247,8 +247,8 @@ void InstanceServers::ping(ServerEntry* server)
         if (entry)
             entry->setUnreachable();
     });
-    connect(task, &Task::finished, this, [self] {
-        if (self)
+    connect(task, &Task::finished, this, [self, round] {
+        if (self && self->m_round == round)
             self->finishPinging();
     });
     m_outstanding++;
@@ -282,13 +282,25 @@ void InstanceServers::finishPinging()
     emit pingingChanged();
 }
 
-void InstanceServers::refresh()
+void InstanceServers::stopPinging()
 {
+    // Pings still queued are dropped without a word, and the ones on their way no longer count.
+    m_round++;
     if (m_query)
         m_query->abort();
     m_query.reset();
     m_batch.clear();
+    m_flush.stop();
     m_outstanding = 0;
+    if (m_pinging) {
+        m_pinging = false;
+        emit pingingChanged();
+    }
+}
+
+void InstanceServers::refresh()
+{
+    stopPinging();
     for (ServerEntry* entry : entries())
         ping(entry);
 }

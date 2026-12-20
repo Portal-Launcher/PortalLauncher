@@ -23,6 +23,7 @@
 #include <QtQml/qqml.h>
 
 #include <algorithm>
+#include <utility>
 #include <private/qhighdpiscaling_p.h>
 
 #ifdef Q_OS_WIN
@@ -1290,15 +1291,19 @@ void Settings::addInstanceFolder()
         addInstanceFolderPath(dir);
 }
 
-void Settings::removeInstanceFolder(const QString& path)
+bool Settings::removeInstanceFolder(const QString& path)
 {
     const QStringList dirs = APPLICATION->instances()->instanceDirs();
     // The first one is where new instances go; it stays until another takes over.
     if (dirs.isEmpty() || samePath(dirs.first(), path) || foldersLocked())
-        return;
+        return false;
     QStringList extra = additionalFolders();
+    const qsizetype before = extra.size();
     extra.removeIf([&path](const QString& dir) { return samePath(dir, path); });
+    if (extra.size() == before)
+        return false;
     put("AdditionalInstanceDirs", Json::fromStringList(extra));
+    return true;
 }
 
 void Settings::restoreInstanceFolder(const QVariantMap& folder, int index)
@@ -1368,6 +1373,19 @@ void Settings::finishCheck(const PortalSettings::UpdateAnswer& answer)
                     : answer.kind == Kind::Current ? QStringLiteral("current")
                                                    : QStringLiteral("failed");
     emit updateChanged();
+    // Only a look nobody asked for needs saying; a failed one stays on the update row in Settings.
+    const bool background = std::exchange(m_backgroundCheck, false);
+    if (background && answer.kind == Kind::Available)
+        m_app->toast(QStringLiteral("info"), tr("Portal %1 is available").arg(m_updateVersion), tr("Install it from Settings, under General."));
+}
+
+void Settings::checkForUpdatesInBackground()
+{
+    // Someone already looking, or a version already waiting to be installed, needs no second look.
+    if (scripted() || !m_updaterThere || m_updateState == QLatin1String("checking") || m_updateState == QLatin1String("available"))
+        return;
+    m_backgroundCheck = true;
+    checkForUpdates();
 }
 
 void Settings::checkForUpdates()

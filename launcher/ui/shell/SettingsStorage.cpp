@@ -915,7 +915,7 @@ void Storage::restore(const QString& asked)
     // The page's Undo names an archive by "ar-" and the instance id; archives are dated now, and the
     // newest of that instance is the one just made (the list is newest first).
     if (at == m_archives.end())
-        at = std::find_if(m_archives.begin(), m_archives.end(), [&asked](const auto& info) { return info.archiveId.startsWith(asked + QLatin1Char('-')); });
+        at = std::find_if(m_archives.begin(), m_archives.end(), [&asked](const auto& info) { return PortalSettings::isArchiveOf(info.archiveId, asked); });
     if (at == m_archives.end() || m_working.contains(at->archiveId))
         return;
     const PortalSettings::ArchiveInfo info = *at;

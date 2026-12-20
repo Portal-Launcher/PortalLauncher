@@ -217,8 +217,16 @@ QString withResourcePackOrder(const QString& options, const QStringList& files)
             bare = bare || !entry.startsWith(QLatin1String("file/"));
         }
     }
+    if (!anyFile) {
+        // With no file pack listed yet the data version tells: "file/" came in 17w43a (1444),
+        // and games before 1.9 wrote no version line at all.
+        const auto version = valueOf(options, QStringLiteral("version"));
+        bool known = false;
+        const int data = version.first < 0 ? 0 : QStringView(options).mid(version.first, version.second).trimmed().toInt(&known);
+        bare = version.first < 0 ? valueOf(options, key).first >= 0 : known && data < 1444;
+    }
     for (const QString& file : files)
-        next.append(bare && anyFile ? file : QStringLiteral("file/") + file);
+        next.append(bare ? file : QStringLiteral("file/") + file);
     const QString line = QString::fromUtf8(QJsonDocument(next).toJson(QJsonDocument::Compact));
 
     const auto where = valueOf(options, key);
