@@ -106,11 +106,11 @@ jobs:
           foreach ($exe in 'build/installer/host/PortalLauncherInstaller.exe', 'build/installer/apply/PortalUpdate.exe') {
             foreach ($h in $hooks) { if (Holds $exe $h) { echo "::error::$exe reads $h"; $bad = $true } }
           }
-          # The test builds must hold what is looked for, so the check is known to look in the right place. The engine's
-          # mark is in its signature checks (trust.cpp), which PortalUpdate, applying what is already staged, never links.
+          # The test builds must hold what is looked for, so the check is known to look in the right place: every program
+          # that links the hooked engine carries its mark.
           $expected = @{
             'build/installer/test/PortalLauncherInstaller.exe' = 'PORTAL_INSTALLER_SANDBOX', 'PORTAL-UPDATE-TEST-BUILD'
-            'build/installer/test/PortalUpdate.exe' = @('PORTAL_INSTALLER_SANDBOX')
+            'build/installer/test/PortalUpdate.exe' = 'PORTAL_INSTALLER_SANDBOX', 'PORTAL-UPDATE-TEST-BUILD'
           }
           foreach ($exe in $expected.Keys) {
             foreach ($h in $expected[$exe]) {
