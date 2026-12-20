@@ -39,7 +39,10 @@ FocusScope {
         const waiting = Updates.waiting.filter(w => w.count > 0)
         const mods = waiting.length === 0 ? [] : [{ itemId: "updates", kind: "updates", updates: waiting.reduce((n, w) => n + w.count, 0), instances: waiting.length,
                                                     ids: waiting.map(w => w.instanceId), names: listNames(waiting.map(w => w.name)) }]
-        const own = signIn.concat(Feed.attention, mods)
+        // Portal itself went down last time: said once, before the games' own crashes, until it is looked at.
+        const lastCrash = Diagnostics.lastCrash
+        const portalCrash = lastCrash && lastCrash.id ? [{ itemId: "portalCrash", kind: "portalCrash", crash: lastCrash, when: lastCrash.when }] : []
+        const own = signIn.concat(portalCrash, Feed.attention, mods)
         if (!friendsOn)
             return own
         const listed = own.map(i => i.itemId)
@@ -47,7 +50,7 @@ FocusScope {
                                         .filter(i => listed.indexOf(i.itemId) < 0)
         if (invites.length === 0)
             return own
-        const at = own.findIndex(i => i.kind !== "crash" && i.kind !== "account")
+        const at = own.findIndex(i => i.kind !== "crash" && i.kind !== "account" && i.kind !== "portalCrash")
         return at < 0 ? own.concat(invites) : own.slice(0, at).concat(invites, own.slice(at))
     }
     property var friends: friendsOn && Friends.signedIn ? Friends.online : []
@@ -111,6 +114,15 @@ FocusScope {
     // One reader per crashed instance with a row of its own, kept while its row is: the attention list is made
     // again whenever anything in it changes, and the files would be read again with every row.
     readonly property string crashKey: attentionRows.filter(i => i.kind === "crash").map(i => i.instanceId).join("|")
+
+    // Portal's own crash, opened from its row. Once it has been looked at, the row goes; the report stays in Settings, About.
+    PortalReportDialog {
+        id: portalReport
+        onClosed: {
+            if (isCrash)
+                Diagnostics.dismissCrash()
+        }
+    }
     Instantiator {
         id: crashReaders
         model: page.crashKey.length > 0 ? page.crashKey.split("|") : []
@@ -161,6 +173,9 @@ FocusScope {
 
     function act(item, health) {
         switch (item.kind) {
+        case "portalCrash":
+            portalReport.openFor(item.crash.id, item.crash)
+            break
         case "crash": {
             const way = health && health.crash !== null && health.crashActions.length > 0 ? health.crashActions[0] : null
             if (way !== null && way.key === "getJava" && way.value > 0) {

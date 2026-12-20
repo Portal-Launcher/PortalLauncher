@@ -292,6 +292,8 @@ ecm_add_test(FolderMove_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MA
     TEST_NAME FolderMove)
 ecm_add_test(LogScrub_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME LogScrub)
+ecm_add_test(CrashReport_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME CrashReport)
 
 ecm_add_test(InstanceCfgRules_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME InstanceCfgRules)

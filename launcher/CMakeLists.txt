@@ -1800,6 +1800,14 @@ set(LAUNCHER_SOURCES
     crashfix/LogScrub.h
     crashfix/RunStage.cpp
     crashfix/RunStage.h
+    # Portal's own crashes: the handler that writes a report as Portal goes down, reading it in plain
+    # words on the next start, and the page's way to pass logs and reports on.
+    diag/CrashGuard.cpp
+    diag/CrashGuard.h
+    diag/CrashReport.cpp
+    diag/CrashReport.h
+    ui/shell/DiagnosticsBackend.cpp
+    ui/shell/DiagnosticsBackend.h
     ui/shell/InstanceHunt.cpp
     ui/shell/InstanceHunt.h
     ui/shell/InstanceLogText.cpp

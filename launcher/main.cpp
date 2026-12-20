@@ -41,6 +41,7 @@
 #endif
 
 #include "Application.h"
+#include "diag/CrashGuard.h"
 
 #if defined Q_OS_WIN32
 #include "console/WindowsConsole.h"
@@ -48,6 +49,8 @@
 
 int main(int argc, char* argv[])
 {
+    // Before anything else, so a crash while Portal starts leaves a report too.
+    CrashGuard::install();
 #if QT_VERSION == QT_VERSION_CHECK(6, 10, 2)
     // Incremental GC in this runtime can lose property storage while pages
     // are created asynchronously. Complete passes keep those objects alive.
