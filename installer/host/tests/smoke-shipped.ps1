@@ -13,8 +13,8 @@
 #   4. a repair, after one of Portal's files is damaged: it must come back as it was
 #   5. a quiet uninstall
 #
-# Until a signed release is out, step 3 is skipped with a word saying so, unless -RequireSigned (publishing): then
-# there being none fails the run. A failed run is tried once more from the start (the real GitHub is not always
+# Until a signed release is out, step 3 is skipped with a word saying so; -RequireSigned makes there being none a
+# failure (no run of web-installer.yml asks for it: the installer is published before the first signed release). A failed run is tried once more from the start (the real GitHub is not always
 # there), unless -NoRetry. -LimitSeconds fails a try that takes longer.
 #
 # It installs Portal into C:\PortalShipSmoke and registers it in this user's HKCU, so it runs only on a CI runner.

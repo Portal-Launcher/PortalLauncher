@@ -148,17 +148,15 @@ jobs:
       # The tests above run the test builds. Every run also runs the very bytes that ship (no hooks; in a run that
       # may publish, Portal's own keys), as a standard user, against the real GitHub (tests/smoke-shipped.ps1): a
       # quiet install of 2.1.2, an update to the newest signed release checked file by file against its manifest, a
-      # repair, a removal. Until a signed release is out, the update is skipped with a word saying so; a run that
-      # may publish fails without one. The publish job runs it again on the file it uploads.
+      # repair, a removal. Until a signed release is out, the update is skipped with a word saying so (publishing
+      # too: the installer goes out before the first signed release, by decision). The publish job runs it again on
+      # the file it uploads.
       - name: The file that ships, as people run it
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}   # for the script's own look at the releases; the installer asks without one
-          PUBLISHING: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
         timeout-minutes: 35
-        run: |
-          installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe `
-            -Out C:\PortalShipSmokeOut -Also @{ RequireSigned = ($env:PUBLISHING -eq 'true') }
+        run: installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out C:\PortalShipSmokeOut
 
       # The engine checks certificate revocation and must go on (soft fail) when Windows cannot get an answer, in
       # good time: the same smoke test with the revocation servers the chains name refused, then silently dropped
@@ -331,7 +329,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         timeout-minutes: 35
-        run: installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe PortalLauncherInstaller.exe -Out C:\PortalShipSmokeOut -Also @{ RequireSigned = $true }
+        run: installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe PortalLauncherInstaller.exe -Out C:\PortalShipSmokeOut
       # The same file for years: a different one goes up only when the run says so on purpose.
       - name: Refuse to replace the published installer by accident
         shell: bash
