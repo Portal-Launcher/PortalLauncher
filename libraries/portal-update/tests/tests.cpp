@@ -638,8 +638,10 @@ void rangesRefused()
         w.server.resetCounters();
         w.update("2.2.1");
         w.expectInstalled(b);
-        CHECK(w.server.bodyBytes >= b.zip->size());  // the whole zip, once
-        CHECK(w.server.bodyBytes < b.zip->size() * 2);
+        // the whole zip, once, and what the server wrote of it to the probe before the probe hung up (up to a
+        // socket buffer's worth, which can be most of a small zip)
+        CHECK(w.server.bodyBytes >= b.zip->size());
+        CHECK_MSG(w.server.bodyBytes < b.zip->size() * 3, std::to_string(w.server.bodyBytes) + " of " + std::to_string(b.zip->size()));
     }
 }
 

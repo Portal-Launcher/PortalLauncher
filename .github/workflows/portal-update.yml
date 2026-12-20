@@ -140,6 +140,16 @@ jobs:
           cp "$m" changed.json && printf ' ' >> changed.json
           if "$tests" --verify-manifest changed.json primary.sig; then echo "::error::the engine took a signature of other bytes"; exit 1; fi
 
+      - name: Only a test build of the engine carries its mark
+        run: |
+          # what a workflow that ships a program looks for in its bytes (README.md, "Signed manifests")
+          grep -q -a "PORTAL-UPDATE-TEST-BUILD" build/Release/portal_update_tests.exe || {
+            echo "::error::the tests' build of the engine does not carry PORTAL-UPDATE-TEST-BUILD"; exit 1; }
+          if grep -q -a "PORTAL-UPDATE-TEST-BUILD" build/Release/portal_update.lib; then
+            echo "::error::the engine programs link carries the test build's mark"; exit 1
+          fi
+          echo "The mark is in the tests' build and not in the engine programs link"
+
       - name: A program to publish cannot be built with the tests' keys
         run: |
           keys=libraries/portal-update/src/manifest-keys.h

@@ -102,8 +102,17 @@ constexpr std::array<Unsigned, 15> kUnsigned{ {
 
 }  // namespace
 
+#if defined(PORTAL_UPDATE_TEST_KEYS) || defined(PORTAL_UPDATE_TEST_HOOKS)
+// A string only a test build of the engine holds, for a check of the bytes of a program to ship
+// (README.md, "Signed manifests"). Read below, so no linker drops it.
+extern "C" const char portalUpdateTestBuildMark[] = "PORTAL-UPDATE-TEST-BUILD: trusts the tests' manifest keys, never ship";
+#endif
+
 std::array<std::string_view, 2> manifestKeys()
 {
+#if defined(PORTAL_UPDATE_TEST_KEYS) || defined(PORTAL_UPDATE_TEST_HOOKS)
+    static_cast<void>(*static_cast<const volatile char*>(portalUpdateTestBuildMark));
+#endif
 #ifdef PORTAL_UPDATE_TEST_KEYS
     return { kTestKeys[0], kTestKeys[1] };
 #else

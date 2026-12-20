@@ -147,7 +147,10 @@ GitHub releases, or who holds the token CI publishes with, still cannot get a by
   `PORTAL_UPDATE_TEST_KEYS`), always take the tests' keys (`kTestKeys`), whatever `manifest-keys.h` holds, so
   the fake releases they serve are signed by `tests/fixtures.cpp` as `release.yml` signs real ones; such a build
   also takes any release from before signing, as the fake ones are. A program built that way must never be
-  published, and one built with `PORTAL_UPDATE_REQUIRE_REAL_KEYS` cannot be built that way.
+  published, and one built with `PORTAL_UPDATE_REQUIRE_REAL_KEYS` cannot be built that way. Every test build
+  of the engine (`PORTAL_UPDATE_TEST_KEYS` or `PORTAL_UPDATE_TEST_HOOKS`) holds the ASCII string
+  `PORTAL-UPDATE-TEST-BUILD`, and no other build does, so a workflow can refuse to ship a program whose bytes
+  hold it.
 
 ## Running as administrator
 
