@@ -190,7 +190,7 @@ window.WORDS = {
   choices: {
     update: (v, size) => ({ title: `Update to ${v}`, sub: size ? `Only what changed: ${size}.` : "Only what changed." }),
     version: { title: "Change version", sub: "Newer or older. Only what differs is fetched." },
-    repair: { title: "Repair", sub: "Checks every file, fetches only damaged ones." },
+    repair: { title: "Repair", sub: "Checks every file, replaces damaged ones." },
     remove: { title: "Remove", sub: "Takes Portal off this PC. Your worlds stay." },
   },
 
