@@ -86,6 +86,12 @@ FileProblem swapOne(Journal& journal, int step, const FileOps& ops);
 // gets its old file back. Returns how many steps it put right.
 int repair(Journal& journal, const FileOps& ops);
 
+// The steps of a cut-off run it did not finish, as a run of their own beside it, with the
+// files it had already fetched moved over. The old run then keeps only what it finished,
+// or is let go when that is nothing. With nothing left to do the result has no steps and
+// nothing is changed.
+Journal carryUnfinished(Journal& journal);
+
 // Takes every finished step of a run back, last first. Steps that cannot be taken back
 // are named in `problems`; the rest are.
 bool undo(Journal& journal, const FileOps& ops, QStringList* problems = nullptr);

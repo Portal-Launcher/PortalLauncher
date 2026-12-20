@@ -1874,40 +1874,12 @@ QObject* UpdatesBackend::finishUnfinished(const QString& instanceId)
         bump();
         return nullptr;
     }
-    // Only what it did not get to; the steps it finished stay finished and in its undo.
-    ::Updates::Journal next = *journal;
-    next.steps.clear();
-    for (const ::Updates::SwapStep& step : journal->steps) {
-        if (!step.finished())
-            next.steps.append(step);
-    }
+    ::Updates::Journal next = ::Updates::carryUnfinished(*journal);
     if (next.steps.isEmpty()) {
         watch.unfinished.clear();
         bump();
         return nullptr;
     }
-    journal->steps.erase(std::remove_if(journal->steps.begin(), journal->steps.end(), [](const ::Updates::SwapStep& step) { return !step.finished(); }),
-                         journal->steps.end());
-    journal->state = journal->steps.isEmpty() ? QStringLiteral("empty") : QStringLiteral("done");
-    if (journal->steps.isEmpty())
-        QDir(journal->dir).removeRecursively();
-    else
-        journal->save();
-    next.id = journal->id + QStringLiteral("-b");
-    next.dir = journal->dir + QStringLiteral("-b");
-    next.state = QStringLiteral("running");
-    // The files it had already fetched move with it.
-    QDir().mkpath(next.newDir());
-    for (::Updates::SwapStep& step : next.steps) {
-        if (!step.staged.isEmpty() && QFileInfo::exists(step.staged)) {
-            const QString moved = QDir(next.newDir()).filePath(QFileInfo(step.staged).fileName());
-            if (QFile::rename(step.staged, moved))
-                step.staged = moved;
-        }
-        if (step.state != QLatin1String("staged") || !QFileInfo::exists(step.staged))
-            step.state = QStringLiteral("pending");
-    }
-    next.save();
     watch.unfinished.clear();
     watch.unfinishedCount = 0;
     return enqueue(instanceId, next, false);

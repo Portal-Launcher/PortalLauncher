@@ -568,6 +568,45 @@ class UpdatesTest : public QObject {
         QVERIFY(QDir(bench.mods).exists("lithium-0.14.jar.disabled"));
     }
 
+    void finishingACutOffRunKeepsWhatItHadFetched()
+    {
+        Bench bench;
+        const QString oldDir = bench.journal.dir;
+        // Nothing was in yet: the old run is let go, but not the files it fetched.
+        const Journal next = carryUnfinished(bench.journal);
+        QCOMPARE(next.steps.size(), 2);
+        QVERIFY(next.dir != oldDir);
+        QVERIFY(!QFileInfo::exists(oldDir));
+        for (const SwapStep& step : next.steps) {
+            QCOMPARE(step.state, QStringLiteral("staged"));
+            QVERIFY(step.staged.startsWith(next.newDir() + QLatin1Char('/')));
+            QCOMPARE(read(step.staged), QByteArray("new " + step.key.toUtf8()));
+        }
+        std::optional<Journal> saved = Journal::load(next.dir);
+        QVERIFY(saved.has_value());
+        QCOMPARE(saved->state, QStringLiteral("running"));
+        QCOMPARE(saved->unfinishedCount(), 2);
+        // And it goes through from there without fetching anything again.
+        QCOMPARE(swapOne(*saved, 0, FileOps::real(Bench::index)), FileProblem::None);
+        QVERIFY(QDir(bench.mods).exists("sodium-0.6.5.jar"));
+    }
+
+    void finishingACutOffRunLeavesWhatItFinishedInItsUndo()
+    {
+        Bench bench;
+        QCOMPARE(swapOne(bench.journal, 0, FileOps::real(Bench::index)), FileProblem::None);
+        const Journal next = carryUnfinished(bench.journal);
+        QCOMPARE(next.steps.size(), 1);
+        QCOMPARE(next.steps.at(0).key, QStringLiteral("lithium"));
+        QCOMPARE(next.steps.at(0).state, QStringLiteral("staged"));
+        QVERIFY(QFileInfo::exists(next.steps.at(0).staged));
+        std::optional<Journal> old = Journal::load(bench.journal.dir);
+        QVERIFY(old.has_value());
+        QCOMPARE(old->state, QStringLiteral("done"));
+        QCOMPARE(old->steps.size(), 1);
+        QCOMPARE(old->doneCount(), 1);
+    }
+
     void somethingNewIsAddedAndUndoneAsWell()
     {
         Bench bench;
