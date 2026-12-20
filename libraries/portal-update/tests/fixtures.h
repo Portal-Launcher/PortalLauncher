@@ -27,6 +27,12 @@ struct ZipStyle {
     int level = 6;
 };
 
+/// Who signs a release's portal-files.json: the tests' own keys (tests/keys/), one no engine knows, or no one.
+enum class Signer { Primary, Backup, Stranger, None };
+
+/// The hex of an ECDSA P-256 signature, r || s, of these bytes' SHA-256, as release.yml makes it.
+std::string signManifest(const std::string& bytes, Signer signer);
+
 struct FakeRelease {
     std::string version;
     std::string published;  ///< ISO 8601; newer sorts first
@@ -35,6 +41,8 @@ struct FakeRelease {
     bool withManifest = true;  ///< false: a release from before portal-files.json
     bool manifestSumInBody = true;
     bool lyingDigest = false;  ///< GitHub's digest of the zip disagrees with the body
+    Signer signer = Signer::Primary;
+    std::string signature;  ///< portal-files.json.sig as served, when set; else signed by `signer` when published
     std::string notes;
     std::vector<FakeFile> files;
     std::string zipName;

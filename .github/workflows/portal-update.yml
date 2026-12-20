@@ -3,7 +3,8 @@ name: Update engine
 # The update engine (libraries/portal-update) on its own: built with MSVC at /W4 /WX in Debug and Release, every
 # test case against the local range server in both, and the benchmarks on the real 2.1.0 and 2.1.1 releases, with
 # their numbers in the job summary. The manifest script every release runs (.github/scripts/portal-files.py) is
-# proven here on those same zips: written, checked entry by entry by range, and caught when a manifest lies.
+# proven here on those same zips: written, checked entry by entry by range, and caught when a manifest lies. So is
+# its signing script (.github/scripts/manifest-keys.py): what it signs, the engine takes, and nothing else.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -15,11 +16,13 @@ on:
       - libraries/portal-update/**
       - .github/workflows/portal-update.yml
       - .github/scripts/portal-files.py
+      - .github/scripts/manifest-keys.py
   pull_request:
     paths:
       - libraries/portal-update/**
       - .github/workflows/portal-update.yml
       - .github/scripts/portal-files.py
+      - .github/scripts/manifest-keys.py
   workflow_dispatch:
 
 permissions:
@@ -114,6 +117,46 @@ jobs:
 
       - name: Test (Release)
         run: ctest --test-dir build -C Release --output-on-failure --parallel 4
+
+      - name: What release.yml signs, the engine takes
+        run: |
+          keys=libraries/portal-update/src/manifest-keys.h
+          k=libraries/portal-update/tests/keys
+          tests=./build/Release/portal_update_tests.exe
+          sign() { python .github/scripts/manifest-keys.py sign "$@" --keys "$keys"; }
+          m=releases/portal-files-2.1.1.json
+          # the tests' build of the engine holds the tests' keys, whatever manifest-keys.h holds
+          sign "$m" primary.sig --key-file "$k/primary.pem" --expect "$(cat "$k/primary.pub")"
+          "$tests" --verify-manifest "$m" primary.sig
+          sign "$m" backup.sig --key-file "$k/backup.pem" --expect "$(cat "$k/backup.pub")"
+          "$tests" --verify-manifest "$m" backup.sig
+          # a key that is not the engine's: the script will not sign with it, and the engine takes nothing it signs
+          if sign "$m" refused.sig --key-file "$k/stranger.pem" --expect "$(cat "$k/primary.pub")"; then
+            echo "::error::manifest-keys.py signed with a key that is not the engine's"; exit 1
+          fi
+          sign "$m" stranger.sig --key-file "$k/stranger.pem" --expect "$(cat "$k/stranger.pub")"
+          if "$tests" --verify-manifest "$m" stranger.sig; then echo "::error::the engine took a stranger's signature"; exit 1; fi
+          # nor a signature of other bytes: one byte more
+          cp "$m" changed.json && printf ' ' >> changed.json
+          if "$tests" --verify-manifest changed.json primary.sig; then echo "::error::the engine took a signature of other bytes"; exit 1; fi
+
+      - name: A program to publish cannot be built with the tests' keys
+        run: |
+          keys=libraries/portal-update/src/manifest-keys.h
+          cmake -S libraries/portal-update -B build-real -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF \
+            -DPORTAL_UPDATE_REQUIRE_REAL_KEYS=ON \
+            -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_MANIFEST_MODE=OFF -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" > /dev/null
+          if python .github/scripts/manifest-keys.py require-real "$keys" > /dev/null 2>&1; then
+            cmake --build build-real --config Release --target portal_update --parallel
+          else
+            # release.yml stops here, before its build; and a build of the engine for a program stops too
+            if cmake --build build-real --config Release --target portal_update --parallel > real.txt 2>&1; then
+              echo "::error::the engine built with PORTAL_UPDATE_REQUIRE_REAL_KEYS while it holds the tests' keys"; exit 1
+            fi
+            grep -q "tests' own manifest keys" real.txt || { cat real.txt; exit 1; }
+            echo "Refused, as it should be, while the engine holds the tests' keys"
+          fi
 
       - name: Benchmarks
         run: ./build/Release/portal_update_bench.exe releases --summary "$GITHUB_STEP_SUMMARY"

@@ -44,9 +44,11 @@ range from the local zip and checks it (`portal-files.py check`), and attaches i
 
 - `path`: `/` separated, relative to the install folder. Refused, so the whole manifest is refused: an empty path
   or segment, `.` or `..`, a drive (`C:`), a leading `/` or `\`, a backslash, a colon anywhere, a control
-  character, a segment ending in a dot or a space, a Windows device name (`CON`, `NUL`, `COM1`, …), a `~` followed
+  character, a segment ending in a dot or a space, a Windows device name (`CON`, `NUL`, `COM0` to `COM9`, `LPT0`
+  to `LPT9`, …), a `~` followed
   by a digit (an 8.3 short name such as `PORTAL~1.JSO` can be another file's second name), a path over 1,024 bytes
-  or not UTF-8, the engine's own `portal-install.json` and `.portal-update/`, two paths that are the same on
+  or not UTF-8, the engine's own `portal-install.json` and `.portal-update/`, the installer's own copy
+  `PortalLauncherInstaller.exe` (case ignored, at the top of the folder), two paths that are the same on
   Windows (case ignored), and a file where another path needs a folder. `tests/path-rules.json` is the table both
   the engine's tests and `portal-files.py selftest` check, so CI refuses whatever the engine would; CI also
   refuses any path that is not ASCII, so case folding never depends on which side folds.
@@ -55,11 +57,16 @@ range from the local zip and checks it (`portal-files.py check`), and attaches i
 - `files` is sorted by `offset`.
 - Zip64 and data descriptors are fine: the fields above are what is read, never the local header's sizes.
 - Only what is installed is listed. What a release keeps beside it (`PortalLauncher-Symbols-<v>.zip`, the
-  Setup) is not in the zip, and `portal-files.py write` refuses a zip that holds a symbol file.
+  Setup, `portal-files.json` and its `.sig`, `portal-latest.txt`) is not in the zip, and `portal-files.py write`
+  refuses a zip that holds any of them or a symbol file (`.pdb`, `.ilk`, `.exp`).
 
-A release from before the manifest (2.1.1 and older) is installed from its whole zip, checked against the zip's
+A release from before the manifest (2.1.2 and older) is installed from its whole zip, checked against the zip's
 sha256 from the release body (or GitHub's `digest`, where the API gives one; it may be `null` for older
-assets); the engine then writes the manifest itself from what it unpacked.
+assets); the engine then writes the manifest itself from what it unpacked. Only the zips Portal published are
+taken: see "Signed manifests". Its file list is read from the zip's own central directory, by range; from a
+server (or a proxy) that refuses ranges, the whole zip is fetched once into the staging folder, checked against
+its sha256 and read there, and stage() then uses that copy without fetching again (`whole.sha256` beside it
+names the zip).
 
 ### The formats last
 
@@ -103,8 +110,44 @@ What a website that has been broken into can still do with that list:
 - give its own release notes and release page link, which the launcher shows.
 
 It cannot get a single byte installed that is not in Portal's own GitHub release of that tag. The two published
-sums (the release body and GitHub's `digest`) guard against a damaged download, not against someone who can edit
-Portal's GitHub releases; only a signed manifest, not in this version, would.
+sums (the release body and GitHub's `digest`) guard against a damaged download; against someone who can edit
+Portal's GitHub releases, the manifest is signed.
+
+## Signed manifests
+
+Every release's `portal-files.json` is signed, and the engine installs nothing whose manifest Portal's key did not
+sign: not from GitHub, not from the website's copy of the list, not from a mirror. Someone who can edit Portal's
+GitHub releases, or who holds the token CI publishes with, still cannot get a byte installed.
+
+- **The keys.** Two ECDSA P-256 keys, whose public halves are in the engine (`src/manifest-keys.h`, 64 bytes
+  X ‖ Y in hex each). The first signs every release: its private half is the repository secret
+  `PORTAL_MANIFEST_KEY`, which only `release.yml` reads. The second is the backup, kept offline and never on
+  GitHub, for the day the first is lost or leaked: a release signed by it installs everywhere, and the next
+  engine carries a new first key. `tools/dev/make-manifest-keys.ps1` makes both, sets the secret without
+  printing it, writes the backup's private half to a file of the user's choosing and writes `manifest-keys.h`.
+- **The signature.** `portal-files.json.sig`, published beside the manifest at
+  `releases/download/<tag>/portal-files.json.sig`: one or more lines, each the hex of an ECDSA P-256 signature
+  (r ‖ s, 32 bytes each, as BCrypt gives it) of the SHA-256 of the manifest's exact bytes. Any one line, by
+  either key, will do, so a release can be signed by both while keys change; the engine reads at most 8 lines
+  and 16 KB. `release.yml` signs with `.github/scripts/manifest-keys.py sign`, which first checks the secret is
+  the private half of the engine's first key, then checks the signature as the engine will.
+- **Refused** with `codes::untrusted` and nothing fetched but the manifest: a manifest with no `.sig` (404), a
+  `.sig` none of whose lines is a good signature of those bytes by either key. A `.sig` the server does not
+  answer (5xx, a timeout) is a failure to try again, as for any other file.
+- **Releases from before signing** (2.1.2 and older, which have no manifest at all) are taken only when their tag,
+  zip size and zip sha256 are on the engine's own list of the zips Portal published (`src/trust.cpp`
+  `kUnsigned`, read from the releases themselves). Any other release without a manifest is not listed by
+  `releases()` and is refused by `plan()`. Nothing is ever added to that list: every release from 2.2.0 on has a
+  manifest and is signed.
+- **The tests' keys.** Until `make-manifest-keys.ps1` is run, `manifest-keys.h` holds the tests' own keys
+  (`kTestManifestKeys = true`), whose private halves are in `tests/keys/`, and nothing built with them may be
+  published: `release.yml` stops before its build (`manifest-keys.py require-real`), and the CMake option
+  `PORTAL_UPDATE_REQUIRE_REAL_KEYS` makes the engine's own build stop. Every workflow that publishes a program
+  with the engine in it must do one of the two. The tests, and a test build of a program (the CMake option
+  `PORTAL_UPDATE_TEST_KEYS`), always take the tests' keys (`kTestKeys`), whatever `manifest-keys.h` holds, so
+  the fake releases they serve are signed by `tests/fixtures.cpp` as `release.yml` signs real ones; such a build
+  also takes any release from before signing, as the fake ones are. A program built that way must never be
+  published, and one built with `PORTAL_UPDATE_REQUIRE_REAL_KEYS` cannot be built that way.
 
 ## Running as administrator
 
@@ -129,6 +172,10 @@ PortalLauncher-Setup-2.2.0.exe
 portal-files.json
 <sha256 of portal-files.json>
 ```
+
+The manifest's signature is not a sixth line here but a file of its own, `portal-files.json.sig`, beside the
+manifest in every release: an engine checks it for any version it installs (an older one, a repair), which
+`portal-latest.txt`, of the latest release only, could not give.
 
 ## releases.json, the website's copy of the release list
 
@@ -169,7 +216,11 @@ target names, and old files are removed only when the old `manifest.txt` the rel
 
 - `stage.json`: the plan (from, to, the target manifest, the files to fetch and to remove), and whether every
   file is fetched and checked.
-- `archive.part`: the bytes of the zip that were fetched, at their own offsets, in a sparse file.
+- `archive.part`: the bytes of the zip that were fetched, at their own offsets, in a sparse file. On a drive
+  that cannot keep a file sparse (FAT32, exFAT) it takes the whole zip's size at once, and the free space it
+  needs is counted that way.
+- `whole.sha256`: only when `plan()` fetched the whole zip from a server that refuses ranges: the sha256 of the
+  zip in `archive.part`, so that `stage()` keeps it.
 - `chunks`: the byte ranges of the zip that have landed, as 16-byte records (start, end; little-endian). A piece
   cut off part way is written down up to where it stopped, so a resumed download carries on from that byte.
   Untrusted: every file is checked by its sha256 before it counts.
@@ -181,6 +232,11 @@ target names, and old files are removed only when the old `manifest.txt` the rel
 sha256 of each new file, which is how an undo tells a new file from an old one whatever happened to the staging
 folder since. If it is there when an engine starts work on the install (plan, stage, apply, discard or
 uninstall), the apply was cut off and is undone first, or finished when it had committed.
+
+`settle()` does that on its own, and nothing else: no network, no install needed. It also removes
+`.portal-update/backup` when no `apply.json` goes with it (a clean-up cut off after the apply finished). The
+installer calls it first in every mode, so whatever it shows next is the folder as it really is; it is safe on a
+folder that does not exist, an empty one, or one that holds nothing but that backup.
 
 ## Errors
 

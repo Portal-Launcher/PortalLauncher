@@ -48,11 +48,19 @@ bool Plan::nothingToDo() const noexcept
 
 namespace portal::update::detail {
 
+#ifdef PORTAL_UPDATE_TEST_HOOKS
 TestHooks& testHooks()
 {
     static TestHooks hooks;
     return hooks;
 }
+#else
+const TestHooks& testHooks()
+{
+    static const TestHooks hooks;
+    return hooks;
+}
+#endif
 
 void parallel(size_t count, unsigned threads, bool background, const std::function<void(size_t)>& work, const std::function<void()>& tick)
 {
@@ -175,19 +183,154 @@ std::unexpected<Error> statusFailure(int status)
                    "status " + std::to_string(status));
 }
 
+/// Whether plan() fetched this release's whole zip before, and it is all there: its sha256 is the release's.
+bool fetchedWhole(const EngineState& s, const Release& to)
+{
+    const fs::path staging = s.workDir() / win::widen(to.version);
+    std::string marker;
+    uint64_t have = 0, time = 0;
+    return win::readFile(staging / std::string(kWholeMarker), marker, 128) && marker == to.archiveSha256 &&
+           win::stat(staging / "archive.part", have, time) && have == to.archiveSize;
+}
+
+/// The directory of a zip the server sends only whole: the zip is fetched once into its staging folder, checked
+/// against its sha256, and read there; stage() then finds it there and fetches nothing again.
+std::expected<std::pair<std::string, ZipEnd>, Error> directoryOfWholeZip(EngineState& s,
+                                                                         const Release& to,
+                                                                         Reporter& report,
+                                                                         std::stop_token stop)
+{
+    const uint64_t size = to.archiveSize;
+    const fs::path staging = s.workDir() / win::widen(to.version);
+    unlinkFolder(s.workDir());
+    unlinkFolder(staging);
+    if (const DWORD e = win::makeDirs(staging))
+        return diskFailure(e, {}, "make the folder for");
+    win::LockFile lock;
+    if (lock.acquire(staging / "lock") == ERROR_SHARING_VIOLATION)
+        return failure(codes::busy, "This update is already downloading.", true);
+    const fs::path part = staging / "archive.part";
+    if (!fetchedWhole(s, to)) {
+        clearStaging(staging);
+        const uint64_t free =
+            testHooks().freeBytes.load() >= 0 ? static_cast<uint64_t>(testHooks().freeBytes.load()) : win::freeBytes(staging);
+        if (free < size + (uint64_t(16) << 20))
+            return failure(codes::diskFull, "There is not enough free space on the drive. Free some up and try again.", true,
+                           "need " + std::to_string((size >> 20) + 16) + " MB");
+        win::Handle file(CreateFileW(win::longPath(part).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                     FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN, nullptr));
+        if (!file)
+            return diskFailure(GetLastError(), "archive.part", "write");
+        Sha256 sha;
+        uint64_t at = 0;
+        DWORD writeError = 0;
+        bool tooLong = false;
+        const auto got = s.http->whole(
+            to.archiveUrl,
+            [&](const uint8_t* data, size_t n) {
+                if (at + n > size) {
+                    tooLong = true;
+                    return false;
+                }
+                DWORD wrote = 0;
+                if (!WriteFile(file.get(), data, static_cast<DWORD>(n), &wrote, nullptr) || wrote != n) {
+                    writeError = GetLastError();
+                    return false;
+                }
+                sha.update(data, n);
+                at += n;
+                report(Phase::Downloading, at, size);
+                return true;
+            },
+            stop);
+        file.reset();
+        const auto drop = [&] { win::deleteFile(part); };
+        if (writeError) {
+            drop();
+            return diskFailure(writeError, "archive.part", "write");
+        }
+        if (tooLong || (got && at != size)) {
+            drop();
+            return failure(codes::archiveChanged, "That version's download is not the one that was published.", false, "size");
+        }
+        if (!got) {
+            drop();
+            return std::unexpected(got.error());
+        }
+        if (toHex(sha.finish()) != to.archiveSha256) {
+            drop();
+            return failure(codes::corrupt, "The download was damaged. Try again.", true, "archive sha256");
+        }
+        // every byte landed, as stage() writes it down, and which zip it is
+        char record[16];
+        const uint64_t zero = 0;
+        std::memcpy(record, &zero, 8);
+        std::memcpy(record + 8, &size, 8);
+        if (const DWORD e = win::writeFileAtomic(staging / "chunks", std::string_view(record, sizeof record)))
+            return diskFailure(e, "chunks", "write");
+        if (const DWORD e = win::writeFileAtomic(staging / std::string(kWholeMarker), to.archiveSha256))
+            return diskFailure(e, "whole.sha256", "write");
+    }
+    // the directory, read from the zip on the disk
+    const win::Handle file(CreateFileW(win::longPath(part).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr));
+    if (!file)
+        return diskFailure(GetLastError(), "archive.part", "read");
+    const win::Handle mapping(CreateFileMappingW(file.get(), nullptr, PAGE_READONLY, 0, 0, nullptr));
+    const auto* zip = mapping ? static_cast<const uint8_t*>(MapViewOfFile(mapping.get(), FILE_MAP_READ, 0, 0, 0)) : nullptr;
+    if (!zip)
+        return diskFailure(GetLastError(), "archive.part", "read");
+    struct Unmap {
+        const void* p;
+        ~Unmap() { UnmapViewOfFile(p); }
+    } unmap{ zip };
+    const uint64_t tailStart = size - std::min<uint64_t>(size, 65535 + 22 + 20 + 56 + 4096);
+    std::string tail(static_cast<size_t>(size - tailStart), '\0');
+    if (!copyMapped(tail.data(), zip + tailStart, tail.size()))
+        return diskFailure(ERROR_READ_FAULT, "archive.part", "read");
+    const auto end = findZipEnd(std::span<const uint8_t>(reinterpret_cast<const uint8_t*>(tail.data()), tail.size()), tailStart, size);
+    if (!end || end->directorySize > (uint64_t(64) << 20) || end->directoryOffset + end->directorySize > size)
+        return failure(codes::manifestBad, "That version's zip could not be read.", false, "end record");
+    std::string directory(static_cast<size_t>(end->directorySize), '\0');
+    if (!copyMapped(directory.data(), zip + end->directoryOffset, directory.size()))
+        return diskFailure(ERROR_READ_FAULT, "archive.part", "read");
+    return std::pair{ std::move(directory), *end };
+}
+
 /// Reads a release's file list from its zip's own directory: a release from before portal-files.json.
-std::expected<Manifest, Error> legacyManifest(EngineState& s, const Release& to, std::stop_token stop)
+std::expected<Manifest, Error> legacyManifest(EngineState& s, const Release& to, Reporter& report, std::stop_token stop)
 {
     if (to.archiveUrl.empty() || to.archiveSha256.empty() || to.archiveSize == 0)
         return failure(codes::releaseNotFound, "That version cannot be installed: its download is missing.", false, "no zip");
+    const uint64_t size = to.archiveSize;
+    const auto bytes = [](const std::string& s) { return std::span<const uint8_t>(reinterpret_cast<const uint8_t*>(s.data()), s.size()); };
+    const auto listed = [&](const std::string& directory, const ZipEnd& end) -> std::expected<Manifest, Error> {
+        auto m = manifestFromDirectory(bytes(directory), end, size);
+        if (!m)
+            return std::unexpected(m.error());
+        m->version = to.version;
+        m->published = to.published;
+        m->archiveSha256 = to.archiveSha256;
+        m->archiveName = to.archiveUrl.substr(to.archiveUrl.rfind('/') + 1);
+        if (!unsafeReason(m->archiveName).empty() || m->archiveName.find('/') != std::string::npos)
+            m->archiveName = "PortalLauncher-Windows-MSVC-" + to.version + ".zip";
+        return m;
+    };
+    const auto fromWholeZip = [&]() -> std::expected<Manifest, Error> {
+        const auto whole = directoryOfWholeZip(s, to, report, stop);
+        if (!whole)
+            return std::unexpected(whole.error());
+        return listed(whole->first, whole->second);
+    };
+    // fetched whole before (a server that refuses ranges) and checked by its sum: read there, and nothing asked
+    if (fetchedWhole(s, to))
+        return fromWholeZip();
     const auto probe = s.http->probe(to.archiveUrl, stop);
     if (!probe)
         return std::unexpected(probe.error());
     if (probe->total != to.archiveSize)
         return failure(codes::archiveChanged, "That version's download is not the one that was published.", false, "size");
     if (!probe->ranges)
-        return failure(codes::httpStatus, "That version cannot be installed from this server.", true, "no ranges");
-    const uint64_t size = to.archiveSize;
+        return fromWholeZip();  // a server (or a proxy on the way) that sends whole files only: the whole zip, once
     const uint64_t tailLength = std::min<uint64_t>(size, 65535 + 22 + 20 + 56 + 4096);
     const uint64_t tailStart = size - tailLength;
     std::string tail;
@@ -209,7 +352,6 @@ std::expected<Manifest, Error> legacyManifest(EngineState& s, const Release& to,
     };
     if (auto got = grab(tailStart, size, tail); !got)
         return std::unexpected(got.error());
-    const auto bytes = [](const std::string& s) { return std::span<const uint8_t>(reinterpret_cast<const uint8_t*>(s.data()), s.size()); };
     const auto end = findZipEnd(bytes(tail), tailStart, size);
     if (!end || end->directorySize > (uint64_t(64) << 20))
         return failure(codes::manifestBad, "That version's zip could not be read.", false, "end record");
@@ -219,16 +361,7 @@ std::expected<Manifest, Error> legacyManifest(EngineState& s, const Release& to,
     } else if (auto got = grab(end->directoryOffset, end->directoryOffset + end->directorySize, directory); !got) {
         return std::unexpected(got.error());
     }
-    auto m = manifestFromDirectory(bytes(directory), *end, size);
-    if (!m)
-        return std::unexpected(m.error());
-    m->version = to.version;
-    m->published = to.published;
-    m->archiveSha256 = to.archiveSha256;
-    m->archiveName = to.archiveUrl.substr(to.archiveUrl.rfind('/') + 1);
-    if (!unsafeReason(m->archiveName).empty() || m->archiveName.find('/') != std::string::npos)
-        m->archiveName = "PortalLauncher-Windows-MSVC-" + to.version + ".zip";
-    return m;
+    return listed(directory, *end);
 }
 
 }  // namespace
@@ -239,6 +372,9 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
         return failure(codes::releaseNotFound, "That is not a version Portal can install.", false, "version");
     const auto untrusted = [] {
         return failure(codes::untrusted, "That version is not on Portal's own release page, so Portal will not install it.", false);
+    };
+    const auto unsignedRelease = [](std::string detail) {
+        return failure(codes::untrusted, "That version is not signed by Portal, so Portal will not install it.", false, std::move(detail));
     };
     if (!downloadable(to, s.options.downloadsUrl))
         return untrusted();
@@ -277,6 +413,19 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             return statusFailure(reply->status);
         if (sha256(reply->body.data(), reply->body.size()) != want)
             return failure(codes::manifestHash, "This version's file list is not the one that was published. Try again later.", true);
+        // and signed by Portal: the published sums say only that this is the file the release page names, which
+        // whoever can change that page can change too; a signature only Portal's own key can make
+        const std::string signatureUrl =
+            s.options.downloadsUrl.empty() ? to.manifestUrl + ".sig" : releaseFileUrl(s.options.downloadsUrl, to.version, kSignatureAsset);
+        const auto signature = s.http->get(signatureUrl, 16384, stop);
+        if (!signature)
+            return std::unexpected(signature.error());
+        if (signature->status == 404)
+            return unsignedRelease("no signature");
+        if (signature->status != 200)
+            return statusFailure(signature->status);
+        if (!signedByPortal(reply->body, signature->body))
+            return unsignedRelease("signature");
         std::string why;
         const auto doc = json::parse(reply->body, &why);
         if (!doc)
@@ -297,7 +446,7 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             whole.archiveSize = newer->archiveSize;
             whole.archiveUrl = s.options.downloadsUrl.empty() ? to.manifestUrl.substr(0, to.manifestUrl.rfind('/') + 1) + newer->archiveName
                                                               : releaseFileUrl(s.options.downloadsUrl, to.version, newer->archiveName);
-            auto m = legacyManifest(s, whole, stop);
+            auto m = legacyManifest(s, whole, report, stop);
             if (!m)
                 return std::unexpected(m.error());
             m->archiveName = newer->archiveName;
@@ -322,7 +471,10 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             data.target = std::move(*m);
         }
     } else {
-        auto m = legacyManifest(s, to, stop);
+        // from before signatures: only a release this engine knows, by its zip's sha256
+        if (!knownUnsignedRelease(to.version, to.archiveSize, to.archiveSha256))
+            return unsignedRelease("not a known release");
+        auto m = legacyManifest(s, to, report, stop);
         if (!m)
             return std::unexpected(m.error());
         data.target = std::move(*m);
@@ -523,7 +675,7 @@ DWORD writeStageFile(const fs::path& staging, const json::Value& plan, bool comp
 void clearStaging(const fs::path& staging)
 {
     win::deleteTree(staging / "files");
-    for (const char* name : { "archive.part", "chunks", "verified", "stage.json", "portal-install.json" })
+    for (const char* name : { "archive.part", "chunks", "verified", "stage.json", "portal-install.json", "whole.sha256" })
         win::deleteFile(staging / name);
 }
 
@@ -627,6 +779,29 @@ bool Engine::running() const
     return !win::processesIn(m_state->installDir).empty();
 }
 
+std::expected<void, Error> Engine::settle()
+{
+    if (!isDir(m_state->installDir))
+        return {};  // nothing there to put right
+    const bool journal = GetFileAttributesW(win::longPath(m_state->journalPath()).c_str()) != INVALID_FILE_ATTRIBUTES;
+    if (!journal && !isDir(m_state->backupDir()))
+        return {};
+    if (auto guarded = guardFolder(*m_state); !guarded)
+        return guarded;
+    if (auto settled = detail::settle(*m_state); !settled)
+        return settled;
+    if (isDir(m_state->backupDir())) {
+        // old files set aside by an apply whose clean-up was cut off, with no journal left: no one's any more
+        win::LockFile lock;
+        if (auto locked = lockInstall(*m_state, lock); !locked)
+            return locked;
+        if (lock.held() && GetFileAttributesW(win::longPath(m_state->journalPath()).c_str()) == INVALID_FILE_ATTRIBUTES)
+            win::deleteTree(m_state->backupDir());
+    }
+    RemoveDirectoryW(win::longPath(m_state->workDir()).c_str());
+    return {};
+}
+
 std::expected<Plan, Error> Engine::plan(const Release& to, bool repair, ProgressFn progress, std::stop_token stop)
 {
     Reporter report(std::move(progress));
@@ -648,7 +823,7 @@ std::expected<void, Error> Engine::stage(const Plan& plan, const std::filesystem
     const fs::path staging = ownStaging(*m_state, given);
     if (auto guarded = guardFolder(*m_state); !guarded)
         return guarded;
-    if (auto settled = settle(*m_state); !settled)
+    if (auto settled = detail::settle(*m_state); !settled)
         return settled;
     Reporter report(std::move(progress));
     return stagePlan(*m_state, plan, staging, report, stop);
@@ -716,7 +891,7 @@ std::expected<void, Error> Engine::discard(const std::filesystem::path& given)
     const fs::path staging = ownStaging(*m_state, given);
     if (auto guarded = guardFolder(*m_state); !guarded)
         return guarded;
-    if (auto settled = settle(*m_state); !settled)
+    if (auto settled = detail::settle(*m_state); !settled)
         return settled;
     unlinkFolder(m_state->workDir());
     unlinkFolder(staging);

@@ -31,8 +31,12 @@ SCHEMA = 1
 PLATFORM = "windows-x64"
 LOCAL_HEADER = struct.Struct("<IHHHHHIIIHH")
 LOCAL_SIGNATURE = 0x04034B50
-DEVICE_NAMES = {"con", "prn", "aux", "nul", "conin$", "conout$"} | {f"{p}{n}" for p in ("com", "lpt") for n in "123456789¹²³"}
-RESERVED = {"portal-install.json", ".portal-update"}
+DEVICE_NAMES = {"con", "prn", "aux", "nul", "conin$", "conout$"} | {f"{p}{n}" for p in ("com", "lpt") for n in "0123456789¹²³"}
+# the engine's own files, and the installer's own copy, which it keeps beside Portal for Windows' Modify and Uninstall
+RESERVED = {"portal-install.json", ".portal-update", "portallauncherinstaller.exe"}
+# what a release publishes beside the zip and never installs: never in the zip
+RELEASE_ONLY = re.compile(r"(portal-files\.json(\.sig)?|portal-latest\.txt|portallauncher-setup.*\.exe|portallauncher-symbols.*\.zip|"
+                          r".*\.(pdb|ilk|exp|zsync|appimage|dmg))", re.IGNORECASE)
 
 
 def fail(message: str) -> None:
@@ -129,8 +133,8 @@ def write(zip_path: str, version: str, out_path: str) -> int:
             key = path.lower()
             # what a release keeps beside the install (PortalLauncher-Symbols-<v>.zip) is never installed, so it
             # must never be in the zip the manifest lists
-            if key.endswith((".pdb", ".ilk", ".exp")) or key.rsplit("/", 1)[-1] == "symbols.txt":
-                fail(f"{zip_path}: {path!r} is a symbol file; those ship in the release's symbols zip, never in the install")
+            if RELEASE_ONLY.fullmatch(key.rsplit("/", 1)[-1]) or key.rsplit("/", 1)[-1] == "symbols.txt":
+                fail(f"{zip_path}: {path!r} is published beside the install, never in it (symbols, Setup, manifest, latest)")
             if key in seen:
                 fail(f"{zip_path}: {path!r} and {seen[key]!r} are the same file on Windows")
             seen[key] = path

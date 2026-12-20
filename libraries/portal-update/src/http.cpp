@@ -259,11 +259,8 @@ Http::Http(const Options& options) : m_allowLoopbackHttp(options.allowLoopbackHt
     if (!session)
         return;
     WinHttpSetTimeouts(session, 15000, 15000, 30000, 30000);
-    DWORD protocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2 | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3;
-    if (!WinHttpSetOption(session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof protocols)) {
-        protocols = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
-        WinHttpSetOption(session, WINHTTP_OPTION_SECURE_PROTOCOLS, &protocols, sizeof protocols);
-    }
+    // TLS versions are Windows' own choice (WINHTTP_OPTION_SECURE_PROTOCOLS left alone): the installer is never
+    // rebuilt, so a version that comes later must work without it, and one Windows retires must go without it
     DWORD connections = 16;
     WinHttpSetOption(session, WINHTTP_OPTION_MAX_CONNS_PER_SERVER, &connections, sizeof connections);
     m_session = session;

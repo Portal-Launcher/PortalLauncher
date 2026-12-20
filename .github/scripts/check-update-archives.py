@@ -22,7 +22,8 @@ AGENTS = ["jars/portal-agent.jar", "jars/portal-stats-agent.jar"]
 # the second stage updater has to be present.
 # qml/QtQuick/Window: without it the new interface cannot load and the launcher
 # quietly falls back to the classic window.
-REQUIRED_MSVC = ["portallauncher_updater.exe", "qml/QtQuick/Window/qmldir"]
+# PortalUpdate.exe: the helper that applies the launcher's own updates from 2.2.0 on (installer/apply).
+REQUIRED_MSVC = ["portallauncher_updater.exe", "PortalUpdate.exe", "qml/QtQuick/Window/qmldir"]
 
 
 def main() -> int:

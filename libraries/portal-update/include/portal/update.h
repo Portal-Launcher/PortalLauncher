@@ -53,21 +53,21 @@ inline constexpr std::string_view releaseNotFound = "release.notfound";         
 inline constexpr std::string_view manifestBad = "manifest.bad";                  // portal-files.json is not one we can read
 inline constexpr std::string_view manifestHash = "manifest.hash";                // portal-files.json is not the published one
 inline constexpr std::string_view manifestUnsafe = "manifest.unsafe";            // a path that could reach outside the folder
-inline constexpr std::string_view untrusted = "release.untrusted";               // its files are not on Portal's own release pages
-inline constexpr std::string_view archiveChanged = "archive.changed";            // the zip on the server is not the one described
-inline constexpr std::string_view corrupt = "download.corrupt";                  // a file did not match its sha256, twice
-inline constexpr std::string_view diskFull = "disk.full";                        // not enough free space (detail: how much)
-inline constexpr std::string_view diskWrite = "disk.write";                      // a file could not be written or moved
-inline constexpr std::string_view diskRead = "disk.read";                        // a file could not be read (never "damaged")
-inline constexpr std::string_view installMissing = "install.missing";            // there is no install in that folder
-inline constexpr std::string_view stagingBad = "staging.bad";                    // not a complete staging for this install
-inline constexpr std::string_view busy = "engine.busy";                          // another engine is changing this install
-inline constexpr std::string_view interrupted = "apply.interrupted";  // an apply was cut off; only one that can write here finishes it
-inline constexpr std::string_view denied = "install.denied";          // this user cannot change the folder: the installer can
-inline constexpr std::string_view unsafeFolder = "install.unsafe";    // elevated, and standard users can change the folder
-inline constexpr std::string_view running = "launcher.running";       // Portal is open and did not close in time
-inline constexpr std::string_view locked = "file.locked";             // another program holds a file open
-inline constexpr std::string_view rolledBack = "apply.rolledback";    // apply failed and every file was put back
+inline constexpr std::string_view untrusted = "release.untrusted";     // not on Portal's own release pages, or not signed by Portal
+inline constexpr std::string_view archiveChanged = "archive.changed";  // the zip on the server is not the one described
+inline constexpr std::string_view corrupt = "download.corrupt";        // a file did not match its sha256, twice
+inline constexpr std::string_view diskFull = "disk.full";              // not enough free space (detail: how much)
+inline constexpr std::string_view diskWrite = "disk.write";            // a file could not be written or moved
+inline constexpr std::string_view diskRead = "disk.read";              // a file could not be read (never "damaged")
+inline constexpr std::string_view installMissing = "install.missing";  // there is no install in that folder
+inline constexpr std::string_view stagingBad = "staging.bad";          // not a complete staging for this install
+inline constexpr std::string_view busy = "engine.busy";                // another engine is changing this install
+inline constexpr std::string_view interrupted = "apply.interrupted";   // an apply was cut off; only one that can write here finishes it
+inline constexpr std::string_view denied = "install.denied";           // this user cannot change the folder: the installer can
+inline constexpr std::string_view unsafeFolder = "install.unsafe";     // elevated, and standard users can change the folder
+inline constexpr std::string_view running = "launcher.running";        // Portal is open and did not close in time
+inline constexpr std::string_view locked = "file.locked";              // another program holds a file open
+inline constexpr std::string_view rolledBack = "apply.rolledback";     // apply failed and every file was put back
 inline constexpr std::string_view rollbackFailed = "apply.rollbackfailed";  // and some could not be: repair fixes it
 inline constexpr std::string_view cancelled = "cancelled";                  // the caller stopped it
 inline constexpr std::string_view internal = "internal";                    // a bug: detail says where
@@ -216,6 +216,17 @@ class Engine {
 
     /// Whether Portal is running from this install folder.
     bool running() const;
+
+    /// Puts the folder right after an apply that was cut off (a power cut, a crash, a kill): finishes it when it
+    /// had committed, else puts every old file back. Also takes away what a cut-off clean-up left (old files set
+    /// aside, with no apply to go with them). Local only: no network, and nothing needs to be installed, so it is
+    /// safe first thing in every mode, on any folder, even one that holds nothing but that backup. Does nothing,
+    /// quickly, when there is nothing to put right. Fails with codes::busy while another engine changes the
+    /// folder, codes::interrupted when this user cannot write it (the installer can), codes::rollbackFailed when an
+    /// old file could not be put back (repair fixes it), and, run as administrator, codes::unsafeFolder. plan(),
+    /// stage(), apply(), discard() and uninstall() do the same first, so calling it is never required, only
+    /// clearer: it says what state the folder is in before anything is shown.
+    std::expected<void, Error> settle();
 
     /// Works out what going to `to` takes. Hashes only the files whose size or time changed since they were last
     /// checked; with repair, hashes every file. Finishes or undoes an apply that was cut off (power, a crash) first,

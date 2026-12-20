@@ -79,7 +79,7 @@ bool deviceName(std::string_view segment)
     }
     if (stem.size() >= 4 && (stem.starts_with("com") || stem.starts_with("lpt"))) {
         const std::string_view digit = std::string_view(stem).substr(3);
-        if (digit.size() == 1 && digit[0] >= '1' && digit[0] <= '9')
+        if (digit.size() == 1 && digit[0] >= '0' && digit[0] <= '9')  // COM0 and LPT0 too
             return true;
         // COM¹, COM², COM³ are devices too
         if (digit == "\xC2\xB9" || digit == "\xC2\xB2" || digit == "\xC2\xB3")
@@ -228,6 +228,9 @@ std::string_view unsafeReason(std::string_view path)
             const std::string lower = lowerAscii(segment);
             if (lower == kStateFile || lower == kWorkDir)
                 return "a name the engine keeps for itself";
+            // the installer's own copy, which it keeps beside Portal for Windows' Modify and Uninstall
+            if (lower == "portallauncherinstaller.exe")
+                return "the installer's own name";
             first = false;
         }
         if (slash == std::string_view::npos)

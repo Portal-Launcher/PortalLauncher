@@ -91,6 +91,7 @@ int main(int argc, char** argv)
     }
     // its folders are where CI puts them, which an elevated run would refuse
     portal::update::detail::testHooks().anyFolder = true;
+    portal::update::detail::testHooks().anyUnsignedRelease = true;  // the fake releases without a manifest
     const fs::path dir = argv[1];
     std::string summary;
     for (int i = 2; i + 1 < argc; ++i) {

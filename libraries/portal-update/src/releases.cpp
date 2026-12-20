@@ -201,8 +201,10 @@ std::optional<std::vector<Release>> parseReleaseList(std::string_view text, bool
                 r.manifestSha256 = sum;
             }
         }
-        // installable either from its manifest, or from its whole zip checked by the zip's sum
-        if (r.manifestUrl.empty() && (r.archiveUrl.empty() || r.archiveSha256.empty() || r.archiveSize == 0))
+        // installable either from its manifest, or from its whole zip checked by the zip's sum, when it is one of the
+        // releases from before signatures this engine knows
+        if (r.manifestUrl.empty() && (r.archiveUrl.empty() || r.archiveSha256.empty() || r.archiveSize == 0 ||
+                                      !knownUnsignedRelease(r.version, r.archiveSize, r.archiveSha256)))
             continue;
         out.push_back(std::move(r));
     }

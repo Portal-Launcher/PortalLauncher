@@ -27,13 +27,15 @@ if(PORTAL_UPDATE_ASAN)
     set(portal_update_asan /fsanitize=address)
 endif()
 
-add_library(portal_update STATIC
+set(portal_update_sources
     include/portal/update.h
     src/engine.h
     src/engine.cpp
     src/apply.cpp
     src/stage.cpp
     src/manifest.cpp
+    src/manifest-keys.h
+    src/trust.cpp
     src/releases.h
     src/releases.cpp
     src/http.h
@@ -46,20 +48,44 @@ add_library(portal_update STATIC
     src/win.h
     src/win.cpp
 )
-target_include_directories(portal_update PUBLIC include PRIVATE src)
-target_compile_features(portal_update PUBLIC cxx_std_23)
-target_compile_options(portal_update PRIVATE ${portal_update_warnings} ${portal_update_asan})
-target_compile_definitions(portal_update PRIVATE ${portal_update_definitions})
-target_link_libraries(portal_update PRIVATE ZLIB::ZLIB winhttp bcrypt version)
-# no Qt here: the launcher's build turns moc, uic and rcc on for every target
-set_target_properties(portal_update PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+
+# A program that has the engine in it must hold Portal's own manifest keys: ON makes a build with the tests' keys
+# (src/manifest-keys.h before tools/dev/make-manifest-keys.ps1 is run) stop. Release workflows turn it on.
+option(PORTAL_UPDATE_REQUIRE_REAL_KEYS "Refuse to build the engine with the tests' manifest keys" OFF)
+# For a test build of a program (the installer's tests against fake releases): the engine takes the tests' own keys
+# (tests/keys/), never Portal's, and any release from before signing, as the fake ones are. Never for a program that
+# is published.
+option(PORTAL_UPDATE_TEST_KEYS "Build the engine to take the tests' manifest keys in place of Portal's" OFF)
+
+function(portal_update_library name)
+    add_library(${name} STATIC ${portal_update_sources})
+    target_include_directories(${name} PUBLIC include PRIVATE src)
+    target_compile_features(${name} PUBLIC cxx_std_23)
+    target_compile_options(${name} PRIVATE ${portal_update_warnings} ${portal_update_asan})
+    target_compile_definitions(${name} PRIVATE ${portal_update_definitions} ${ARGN})
+    if(PORTAL_UPDATE_REQUIRE_REAL_KEYS)
+        target_compile_definitions(${name} PRIVATE PORTAL_UPDATE_REQUIRE_REAL_KEYS)
+    endif()
+    if(PORTAL_UPDATE_TEST_KEYS)
+        target_compile_definitions(${name} PRIVATE PORTAL_UPDATE_TEST_KEYS)
+    endif()
+    target_link_libraries(${name} PRIVATE ZLIB::ZLIB winhttp bcrypt version)
+    # no Qt here: the launcher's build turns moc, uic and rcc on for every target
+    set_target_properties(${name} PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
+endfunction()
+
+# What programs link: its test hooks are constants
+portal_update_library(portal_update)
 
 if(BUILD_TESTING)
+    # the same engine with its test hooks (the tests' keys, a crash at a given move, ...), for the tests alone
+    portal_update_library(portal_update_hooked PORTAL_UPDATE_TEST_HOOKS PORTAL_UPDATE_TEST_KEYS)
     add_library(portal_update_testing STATIC tests/server.h tests/server.cpp tests/fixtures.h tests/fixtures.cpp)
     target_include_directories(portal_update_testing PUBLIC tests)
     target_compile_options(portal_update_testing PRIVATE ${portal_update_warnings} ${portal_update_asan})
     target_compile_definitions(portal_update_testing PUBLIC ${portal_update_definitions})
-    target_link_libraries(portal_update_testing PUBLIC portal_update PRIVATE ZLIB::ZLIB ws2_32 bcrypt)
+    target_compile_definitions(portal_update_testing PUBLIC PORTAL_UPDATE_TEST_HOOKS)
+    target_link_libraries(portal_update_testing PUBLIC portal_update_hooked PRIVATE ZLIB::ZLIB ws2_32 bcrypt)
 
     # a stand-in for a running Portal: no dependencies, so it starts from any folder it is copied to
     add_executable(portal_update_sleeper tests/sleeper.cpp)
@@ -94,7 +120,8 @@ if(BUILD_TESTING)
             fresh_install nothing_to_do patch downgrade repair resume corrupt ranges_refused expired dropped hostile
             manifest_tampered disk_full locked running crash_recovery file_to_folder links legacy zip_variants releases_fallback adopt
             uninstall busy_and_discard path_rules damaged_staging killed rollback_failed cancel hostile_offsets fuzz trust empty_only
-            resume_landed interrupted odd_paths elevated contended held_programs journals legacy_real legacy_bad_sum locked_staged formats_last denied throwing_progress)
+            resume_landed interrupted odd_paths elevated contended held_programs journals legacy_real legacy_bad_sum locked_staged formats_last denied throwing_progress
+            signatures unsigned_releases no_ranges_plan settle)
         add_test(NAME portal_update.${case} COMMAND portal_update_tests ${case})
         set_tests_properties(portal_update.${case} PROPERTIES TIMEOUT 180 LABELS portal-update)
     endforeach()

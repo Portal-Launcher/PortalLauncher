@@ -140,7 +140,8 @@ void clearStaging(const fs::path& staging);
 /// Takes the given staged files out and marks the staging folder not complete, so the next stage() fetches them.
 void reopenStaging(const fs::path& staging, const StageFile& file, const std::vector<std::string>& paths);
 
-// ---- for the tests: never used by a program ----
+// ---- for the tests: only a build of the engine for its tests (PORTAL_UPDATE_TEST_HOOKS) can change these; in
+// every other build they are constants, at their defaults ----
 
 struct TestHooks {
     std::atomic<int64_t> freeBytes{ -1 };         ///< pretend the drive has this much free
@@ -149,7 +150,13 @@ struct TestHooks {
     std::atomic<bool> kill{ false };              ///< stopping dead ends the process, as a power cut would
     std::atomic<bool> anyFolder{ false };         ///< no elevation guard: the tests' folders are under %TEMP%
     std::atomic<void (*)(const fs::path& install)> afterHold{ nullptr };  ///< called once apply holds Portal's programs
+    std::atomic<bool> onlyKnownUnsigned{ false };   ///< a test-keys build takes only the published zips, as a real one
+    std::atomic<bool> anyUnsignedRelease{ false };  ///< any release without a manifest counts as a known one
 };
+#ifdef PORTAL_UPDATE_TEST_HOOKS
 TestHooks& testHooks();
+#else
+const TestHooks& testHooks();
+#endif
 
 }  // namespace portal::update::detail

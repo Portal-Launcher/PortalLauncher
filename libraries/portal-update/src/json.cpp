@@ -242,7 +242,7 @@ struct Parser {
                         return failAt("lone surrogate");
                     }
                     if (cp == 0)
-                        return failAt("NUL in a string");
+                        cp = 0xFFFD;  // a NUL in a release body must not make the whole list unreadable
                     utf8(out, cp);
                     break;
                 }

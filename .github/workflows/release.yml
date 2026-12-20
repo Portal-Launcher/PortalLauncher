@@ -12,8 +12,23 @@ on:
 permissions: {}
 
 jobs:
+  # The update engine installs nothing whose portal-files.json Portal's key did not sign. A release built while the
+  # engine still holds the tests' own keys (whose private halves are in the repository) stops here, before the
+  # build: run tools/dev/make-manifest-keys.ps1 first.
+  manifest_keys:
+    name: The engine holds Portal's own manifest keys
+    permissions:
+      contents: read
+    runs-on: ubuntu-slim
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Refuse the tests' keys
+        run: python3 .github/scripts/manifest-keys.py require-real libraries/portal-update/src/manifest-keys.h
+
   build_release:
     name: Build Release
+    needs: manifest_keys
     uses: $/.github/workflows/build.yml
     permissions:
       contents: read
@@ -106,6 +121,17 @@ jobs:
           python3 PortalLauncher-$VERSION/.github/scripts/portal-files.py write "$zip" "$VERSION" portal-files.json
           python3 PortalLauncher-$VERSION/.github/scripts/portal-files.py check portal-files.json "$zip"
 
+      # Signed with Portal's key (the PORTAL_MANIFEST_KEY secret), after checking it is the private half of the key
+      # the engine holds, and checked again as the engine will: portal-files.json.sig, published beside it.
+      - name: Sign the file manifest
+        env:
+          PORTAL_MANIFEST_KEY: ${{ secrets.PORTAL_MANIFEST_KEY }}
+        run: |
+          keys=PortalLauncher-$VERSION/libraries/portal-update/src/manifest-keys.h
+          python3 PortalLauncher-$VERSION/.github/scripts/manifest-keys.py require-real "$keys"
+          python3 PortalLauncher-$VERSION/.github/scripts/manifest-keys.py sign portal-files.json portal-files.json.sig --keys "$keys"
+          python3 PortalLauncher-$VERSION/.github/scripts/manifest-keys.py verify portal-files.json portal-files.json.sig --keys "$keys"
+
       - name: Compute checksums
         id: checksums
         run: |
@@ -132,7 +158,7 @@ jobs:
           if [ -e "PortalLauncher-Symbols-$VERSION.zip" ]; then extras+=("PortalLauncher-Symbols-$VERSION.zip"); fi
           {
             echo "files<<EOF"
-            printf '%s\n' "${downloads[@]}" "${extras[@]}" portal-files.json portal-latest.txt
+            printf '%s\n' "${downloads[@]}" "${extras[@]}" portal-files.json portal-files.json.sig portal-latest.txt
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -145,6 +171,7 @@ jobs:
             PortalLauncher-*.AppImage
             PortalLauncher-*.dmg
             portal-files.json
+            portal-files.json.sig
 
       - name: Write the download and install section of the release notes
         env:
@@ -162,6 +189,7 @@ jobs:
           name: Portal Launcher ${{ env.VERSION }}
           body_path: release-body.md
           draft: true
-          prerelease: false
+          # a tag with a suffix (2.3.0-beta.1) is a pre-release: never offered on the stable channel
+          prerelease: ${{ contains(env.VERSION, '-') }}
           fail_on_unmatched_files: true
           files: ${{ steps.checksums.outputs.files }}

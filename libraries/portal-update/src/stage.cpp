@@ -91,6 +91,7 @@ class Stager {
     std::expected<void, Error> openArchive(bool& fresh);
     void loadJournals(bool fresh);
     std::expected<void, Error> checkSpace();
+    std::expected<void, Error> needSpace(uint64_t bytes);
     std::expected<void, Error> download();
     std::expected<void, Error> finishLegacy();
     std::expected<void, Error> finish();
@@ -122,6 +123,7 @@ class Stager {
     std::vector<size_t> m_todo;  ///< pieces to fetch
     std::atomic<size_t> m_next{ 0 };
     std::atomic<bool> m_refused{ false };
+    bool m_dense = false;                  ///< archive.part is not sparse: it holds the whole zip's space
     std::atomic<bool> m_damaged{ false };  ///< a file did not check out: what chunks says landed is not all good
     std::atomic<uint64_t> m_landed{ 0 };
     uint64_t m_total = 0, m_before = 0;
@@ -189,7 +191,11 @@ std::expected<bool, Error> Stager::openStaging()
             return true;
         reopenStaging(m_staging, *before, gone);
     }
-    if (!same)
+    // a zip plan() fetched whole, from a server that refuses ranges, is this one: kept, and nothing fetched again
+    std::string whole;
+    const bool fetchedByPlan = !before && m_plan.target.legacy && win::readFile(m_staging / std::string(kWholeMarker), whole, 128) &&
+                               whole == m_plan.target.archiveSha256;
+    if (!same && !fetchedByPlan)
         clearStaging(m_staging);
     if (const DWORD e = writeStageFile(m_staging, planJson(m_plan), false, nullptr))
         return diskFailure(e, "stage.json", "write");
@@ -206,10 +212,24 @@ std::expected<void, Error> Stager::openArchive(bool& fresh)
     LARGE_INTEGER size{};
     GetFileSizeEx(m_part.get(), &size);
     fresh = static_cast<uint64_t>(size.QuadPart) != m_plan.target.archiveSize;
-    if (fresh) {
-        // sparse: a patch of a few files takes the space of those files, not of the whole zip
-        DWORD ignored = 0;
+    // sparse: a patch of a few files takes the space of those files, not of the whole zip
+    DWORD ignored = 0;
+    if (fresh)
         DeviceIoControl(m_part.get(), FSCTL_SET_SPARSE, nullptr, 0, nullptr, 0, &ignored, nullptr);
+    BY_HANDLE_FILE_INFORMATION info{};
+    m_dense = !GetFileInformationByHandle(m_part.get(), &info) || !(info.dwFileAttributes & FILE_ATTRIBUTE_SPARSE_FILE);
+    if (fresh) {
+        if (m_dense) {
+            // a drive that cannot (FAT, exFAT): the whole zip's size is taken at once, so that is what must be free
+            uint64_t files = 0;
+            for (const uint32_t i : m_plan.fetch)
+                files += m_plan.target.files[i].size;
+            if (auto space = needSpace(m_plan.target.archiveSize + files); !space) {
+                m_part.reset();
+                win::deleteFile(path);
+                return space;
+            }
+        }
         LARGE_INTEGER end{};
         end.QuadPart = static_cast<LONGLONG>(m_plan.target.archiveSize);
         if (!SetFilePointerEx(m_part.get(), end, nullptr, FILE_BEGIN) || !SetEndOfFile(m_part.get()))
@@ -317,11 +337,19 @@ void Stager::loadJournals(bool fresh)
 
 std::expected<void, Error> Stager::checkSpace()
 {
-    uint64_t need = uint64_t(16) << 20;
-    for (const size_t k : m_todo)
-        need += m_pieces[k].end - m_pieces[k].start;
+    uint64_t need = 0;
+    if (!m_dense) {  // a zip that is not sparse took all its space when it was made
+        for (const size_t k : m_todo)
+            need += m_pieces[k].end - m_pieces[k].start;
+    }
     for (const auto& job : m_jobs)
         need += m_plan.target.files[job.file].size;
+    return needSpace(need);
+}
+
+std::expected<void, Error> Stager::needSpace(uint64_t bytes)
+{
+    const uint64_t need = bytes + (uint64_t(16) << 20);
     const int64_t pretend = testHooks().freeBytes.load();
     const uint64_t free = pretend >= 0 ? static_cast<uint64_t>(pretend) : win::freeBytes(m_staging);
     if (free < need) {
@@ -937,6 +965,7 @@ std::expected<void, Error> Stager::finish()
     m_verified.reset();
     win::deleteFile(m_staging / "archive.part");
     win::deleteFile(m_staging / "chunks");
+    win::deleteFile(m_staging / std::string(kWholeMarker));
     // a release without a manifest: what was unpacked has its sha256 now, and what was kept had it from plan()
     if (m_plan.target.legacy && m_resolved.files.empty()) {
         m_resolved = m_plan.target;

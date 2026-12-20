@@ -7,6 +7,7 @@
 #include "json.h"
 #include "portal/update.h"
 
+#include <array>
 #include <cstdint>
 #include <expected>
 #include <filesystem>
@@ -37,6 +38,9 @@ inline constexpr std::string_view kWorkDir = ".portal-update";   // staging, bac
 inline constexpr std::string_view kLegacyList = "manifest.txt";  // the file list the zips before 2.2.0 carry
 inline constexpr std::string_view kLauncherExe = "portallauncher.exe";
 inline constexpr std::string_view kManifestAsset = "portal-files.json";
+inline constexpr std::string_view kSignatureAsset = "portal-files.json.sig";
+/// Beside a staging folder's archive.part when plan() fetched the whole zip (a server that refuses ranges): its sha256.
+inline constexpr std::string_view kWholeMarker = "whole.sha256";
 inline constexpr int kSchema = 1;
 inline constexpr std::string_view kPlatform = "windows-x64";
 
@@ -94,6 +98,13 @@ struct NewerManifest {
     uint64_t archiveSize = 0;
 };
 std::optional<NewerManifest> newerSchema(const json::Value& doc);
+
+/// The two public keys a manifest may be signed with (manifest-keys.h; the tests' own in a test build).
+std::array<std::string_view, 2> manifestKeys();
+/// Whether `signatures` (portal-files.json.sig) holds a signature of these exact bytes by one of Portal's keys.
+bool signedByPortal(std::string_view manifest, std::string_view signatures);
+/// A release from before signatures, on the list this engine carries: by its tag, its zip's size and sha256.
+bool knownUnsignedRelease(std::string_view version, uint64_t size, std::string_view sha256Hex);
 
 /// A release's tag: x.y.z, numbers, with an optional "-suffix" for a pre-release. Not "installer", nor "latest".
 bool releaseVersion(std::string_view version);

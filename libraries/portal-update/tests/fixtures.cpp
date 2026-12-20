@@ -7,7 +7,9 @@
 #include <zlib.h>
 
 #include <algorithm>
+#include <cstring>
 #include <stdexcept>
+#include <string_view>
 
 namespace portal::update::testing {
 
@@ -80,6 +82,61 @@ std::string escape(const std::string& s)
 }
 
 }  // namespace
+
+namespace {
+
+struct TestKey {
+    const char* d;   ///< the private key
+    const char* xy;  ///< the public key, X || Y
+};
+
+// tests/keys/primary.pem, backup.pem and stranger.pem: manifest-keys.h's kTestKeys are the first two
+constexpr TestKey kKeys[3] = {
+    { "b86a25c271cfa84b5f474b0b55111716316e8449e4f27f1bf745850fdcc14a0e",
+      "1ea559360dfecd7769b53839a7292f5f9aa3da3cae0e4b28128f2dac4f183d9f62e86bf6023cd4920089d549eff18b1fa694a70982573c5555a4ea3c49b2333d" },
+    { "7739abb9d57f1f08d902e8e3d2c05b86c6a9ec32b480aa3e6dd57a77cfdeb3db",
+      "be36a9cdb571e30405a94bdf4288a0ed3b09888be5244d152827e211c02857563de01b66925534bd4d53e8361d1144f6aedffa58fad63c20d5242685db49e617" },
+    { "8880e233ffa5da1d757aca912be81ae96997cf72e683d2f080b489dc960fa0fc",
+      "ac91a4e938424c5a4605c5902ea91f095aef657dfbbbd0a7072a5bbc3ba722c06f77fd3e8f42ccc1ce5d73b00de488e1fad692aa3b7bab8f455cb43ea68fd4e8" },
+};
+
+void unhex(std::string_view hex, uint8_t* out)
+{
+    const auto digit = [](char c) { return c <= '9' ? c - '0' : c - 'a' + 10; };
+    for (size_t i = 0; i < hex.size() / 2; ++i)
+        out[i] = static_cast<uint8_t>(digit(hex[2 * i]) * 16 + digit(hex[2 * i + 1]));
+}
+
+}  // namespace
+
+std::string signManifest(const std::string& bytes, Signer signer)
+{
+    const TestKey& k = kKeys[signer == Signer::Backup ? 1 : signer == Signer::Stranger ? 2 : 0];
+    uint8_t blob[sizeof(BCRYPT_ECCKEY_BLOB) + 96]{};
+    const BCRYPT_ECCKEY_BLOB header{ BCRYPT_ECDSA_PRIVATE_P256_MAGIC, 32 };
+    std::memcpy(blob, &header, sizeof header);
+    unhex(k.xy, blob + sizeof header);
+    unhex(k.d, blob + sizeof header + 64);
+    BCRYPT_KEY_HANDLE key = nullptr;
+    if (BCryptImportKeyPair(BCRYPT_ECDSA_P256_ALG_HANDLE, nullptr, BCRYPT_ECCPRIVATE_BLOB, &key, blob, sizeof blob, 0) != 0)
+        throw std::runtime_error("the test key would not import");
+    uint8_t digest[32];
+    BCryptHash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0, reinterpret_cast<PUCHAR>(const_cast<char*>(bytes.data())),
+               static_cast<ULONG>(bytes.size()), digest, sizeof digest);
+    uint8_t signature[64];
+    ULONG got = 0;
+    const NTSTATUS status = BCryptSignHash(key, nullptr, digest, sizeof digest, signature, sizeof signature, &got, 0);
+    BCryptDestroyKey(key);
+    if (status != 0 || got != sizeof signature)
+        throw std::runtime_error("the test key would not sign");
+    static constexpr char kDigits[] = "0123456789abcdef";
+    std::string hex;
+    for (const uint8_t b : signature) {
+        hex += kDigits[b >> 4];
+        hex += kDigits[b & 15];
+    }
+    return hex;
+}
 
 std::string sha256Hex(const std::string& bytes)
 {
@@ -264,6 +321,10 @@ void publish(Server& server, const FakeRelease& r)
     if (r.withManifest) {
         server.redirect(base + "portal-files.json", blob + "portal-files.json");
         server.put(blob + "portal-files.json", r.manifest);
+        if (!r.signature.empty() || r.signer != Signer::None) {
+            server.redirect(base + "portal-files.json.sig", blob + "portal-files.json.sig");
+            server.put(blob + "portal-files.json.sig", r.signature.empty() ? signManifest(r.manifest, r.signer) + "\n" : r.signature);
+        }
     }
 }
 

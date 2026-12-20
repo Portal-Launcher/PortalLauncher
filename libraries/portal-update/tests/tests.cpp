@@ -8,6 +8,7 @@
 #include "engine.h"
 #include "internal.h"
 #include "json.h"
+#include "manifest-keys.h"
 #include "releases.h"
 #include "win.h"
 
@@ -2201,6 +2202,276 @@ void fuzz()
     CHECK(directories > 0);
 }
 
+/// Releases without a manifest count as Portal's only when they are on the list of those it published.
+struct OnlyKnownUnsigned {
+    OnlyKnownUnsigned()
+    {
+        detail::testHooks().anyUnsignedRelease = false;
+        detail::testHooks().onlyKnownUnsigned = true;
+    }
+    ~OnlyKnownUnsigned()
+    {
+        detail::testHooks().anyUnsignedRelease = true;
+        detail::testHooks().onlyKnownUnsigned = false;
+    }
+    OnlyKnownUnsigned(const OnlyKnownUnsigned&) = delete;
+    OnlyKnownUnsigned& operator=(const OnlyKnownUnsigned&) = delete;
+};
+
+void signatures()
+{
+    World w("signatures");
+    const auto& a = w.add(v220());
+    auto engine = w.engine();
+    // signed by the first key, as every release is
+    const Plan good = OK(engine.plan(w.release("2.2.0")));
+    CHECK(good.fetch > 0);
+    OK(engine.stage(good, engine.stagingFor(good), {}));
+    OK(engine.apply(engine.stagingFor(good), {}));
+    w.expectInstalled(a);
+
+    // by the backup key, the day the first is lost
+    auto byBackup = v221();
+    byBackup.signer = Signer::Backup;
+    const auto& b = w.add(std::move(byBackup));
+    w.update("2.2.1");
+    w.expectInstalled(b);
+
+    const auto refused = [&](const std::string& version, const std::string& detail) {
+        const auto plan = engine.plan(w.release(version));
+        CHECK_MSG(!plan && plan.error().code == codes::untrusted, version + (plan ? " was planned" : ": " + describe(plan.error())));
+        CHECK_MSG(plan.error().detail == detail, plan.error().detail);
+        CHECK(!plan.error().retry);
+        CHECK(plan.error().message.find("signed") != std::string::npos);
+    };
+    // by a key no engine holds
+    auto stranger = make("2.3.0", "2026-12-10T00:00:00Z", { { "portallauncher.exe", "a stranger's" } });
+    stranger.signer = Signer::Stranger;
+    w.add(std::move(stranger));
+    refused("2.3.0", "signature");
+    // not signed at all: no portal-files.json.sig
+    auto none = make("2.3.1", "2026-12-11T00:00:00Z", { { "portallauncher.exe", "no one's" } });
+    none.signer = Signer::None;
+    w.add(std::move(none));
+    refused("2.3.1", "no signature");
+    // a good signature, of other bytes
+    auto other = make("2.3.2", "2026-12-12T00:00:00Z", { { "portallauncher.exe", "other bytes" } });
+    w.add(std::move(other), [](FakeRelease& r) { r.signature = signManifest(r.manifest + " ", Signer::Primary); });
+    refused("2.3.2", "signature");
+    // a good signature with one bit turned, garbage, an empty file, and a line too short
+    const auto& flipped = w.add(make("2.3.3", "2026-12-13T00:00:00Z", { { "portallauncher.exe", "flipped" } }), [](FakeRelease& r) {
+        std::string sig = signManifest(r.manifest, Signer::Primary);
+        sig[10] = sig[10] == '0' ? '1' : '0';
+        r.signature = sig + "\n";
+    });
+    refused(flipped.version, "signature");
+    for (const std::string junk :
+         { std::string("not hex at all\n"), std::string(" \r\n\r\n"), std::string(64, 'a'), std::string(128, 'g') }) {
+        w.server.put("/blob/2.3.3/portal-files.json.sig", junk);
+        refused("2.3.3", "signature");
+    }
+    // a signature that is not answered (the server is down) is a failure to try again, not an untrusted release
+    w.server.status("/blob/2.3.3/portal-files.json.sig", 503);
+    const auto down = engine.plan(w.release("2.3.3"));
+    CHECK_MSG(!down && down.error().code != codes::untrusted && down.error().retry, down ? "planned" : describe(down.error()));
+    w.server.status("/blob/2.3.3/portal-files.json.sig", 0);
+
+    // several lines, as when the keys change: any one of them by either key will do
+    const auto& rotated = w.add(make("2.3.4", "2026-12-14T00:00:00Z", { { "portallauncher.exe", "rotated" } }), [](FakeRelease& r) {
+        r.signature = signManifest(r.manifest, Signer::Stranger) + "\r\n" + std::string(128, '0') + "\r\n" +
+                      signManifest(r.manifest, Signer::Backup) + "\r\n";
+    });
+    w.update("2.3.4");
+    w.expectInstalled(rotated);
+    // but no more than eight lines are read
+    w.add(make("2.3.5", "2026-12-15T00:00:00Z", { { "portallauncher.exe", "long" } }), [](FakeRelease& r) {
+        for (int i = 0; i < 8; ++i)
+            r.signature += signManifest(r.manifest, Signer::Stranger) + "\n";
+        r.signature += signManifest(r.manifest, Signer::Primary) + "\n";
+    });
+    refused("2.3.5", "signature");
+
+    // the check itself, as release.yml's script makes signatures
+    const std::string manifest = "{\"schema\":1}";
+    CHECK(detail::signedByPortal(manifest, signManifest(manifest, Signer::Primary)));
+    CHECK(detail::signedByPortal(manifest, signManifest(manifest, Signer::Backup) + "\n"));
+    CHECK(!detail::signedByPortal(manifest, signManifest(manifest, Signer::Stranger)));
+    CHECK(!detail::signedByPortal(manifest + "\n", signManifest(manifest, Signer::Primary)));
+    CHECK(!detail::signedByPortal(manifest, ""));
+    // what the engine holds, while these are the tests' keys
+    CHECK(detail::manifestKeys()[0] == detail::kTestKeys[0] && detail::manifestKeys()[1] == detail::kTestKeys[1]);
+}
+
+void unsignedReleases()
+{
+    const OnlyKnownUnsigned known;
+    // the list holds every zip Portal published before manifests were signed, by tag, size and sha256
+    CHECK(detail::knownUnsignedRelease("2.1.1", 154338267, "74867701ded218f257a2663a245af9014bd14b3e31149941725a14e36844a7e7"));
+    CHECK(!detail::knownUnsignedRelease("1.0.0", 20811249, "aa4c9594"));  // the whole sum, never a prefix
+    CHECK(!detail::knownUnsignedRelease("2.1.1", 154338268, "74867701ded218f257a2663a245af9014bd14b3e31149941725a14e36844a7e7"));
+    CHECK(!detail::knownUnsignedRelease("2.1.2", 154338267, "74867701ded218f257a2663a245af9014bd14b3e31149941725a14e36844a7e7"));
+    CHECK(!detail::knownUnsignedRelease("2.2.0", 154338267, "74867701ded218f257a2663a245af9014bd14b3e31149941725a14e36844a7e7"));
+
+    World w("unsigned_releases");
+    // a release without a manifest that is not on the list: never listed, and never installed if asked for by hand
+    auto made = make("2.1.9", "2026-09-01T00:00:00Z", { { "portallauncher.exe", fakeBytes(100000, 7) } });
+    made.withManifest = false;
+    const auto& stranger = w.add(std::move(made));
+    w.add(v220());
+    auto engine = w.engine();
+    const auto list = OK(engine.releases(true));
+    CHECK(std::none_of(list.begin(), list.end(), [](const Release& r) { return r.version == "2.1.9"; }));
+    CHECK(std::any_of(list.begin(), list.end(), [](const Release& r) { return r.version == "2.2.0"; }));
+    Release byHand;
+    byHand.version = "2.1.9";
+    byHand.published = stranger.published;
+    byHand.archiveUrl = w.options().downloadsUrl + "2.1.9/" + stranger.zipName;
+    byHand.archiveSha256 = stranger.zipSha;
+    byHand.archiveSize = stranger.zip->size();
+    FAILS(engine.plan(byHand), codes::untrusted);
+    CHECK(!fs::exists(w.install / "portallauncher.exe"));
+
+    // one that is on it: listed, and let past the check (this zip is not the real 2.1.1, so it fails after)
+    auto real = make("2.1.1", "2026-10-15T00:00:00Z", { { "portallauncher.exe", fakeBytes(100000, 8) } });
+    real.withManifest = false;
+    const auto& known211 = w.add(std::move(real));
+    std::string text = releaseList(w.server, { &known211 });
+    const auto swap = [&](const std::string& from, const std::string& to) {
+        for (size_t at = text.find(from); at != std::string::npos; at = text.find(from, at + to.size()))
+            text.replace(at, from.size(), to);
+    };
+    swap(known211.zipSha, "74867701ded218f257a2663a245af9014bd14b3e31149941725a14e36844a7e7");
+    swap("\"size\":" + std::to_string(known211.zip->size()), "\"size\":154338267");
+    w.server.put("/api/releases", text);
+    const auto listed = OK(engine.releases(true));
+    CHECK_MSG(listed.size() == 1 && listed[0].version == "2.1.1" && listed[0].archiveSize == 154338267, std::to_string(listed.size()));
+    const auto plan = engine.plan(listed[0]);
+    CHECK_MSG(!plan || plan->to == "2.1.1", "planned another version");
+    if (!plan)
+        CHECK_MSG(plan.error().code != codes::untrusted, describe(plan.error()));
+}
+
+void noRangesPlan()
+{
+    // a server, or a proxy on the way, that sends whole files only: a release without a manifest is still read
+    World w("no_ranges_plan");
+    auto old = make("2.1.9", "2026-09-01T00:00:00Z", filesOf220());
+    old.withManifest = false;
+    const auto& o = w.add(std::move(old));
+    w.server.faults.refuseRanges = true;
+    auto engine = w.engine();
+    w.server.resetCounters();
+    const Plan plan = OK(engine.plan(w.release("2.1.9")));
+    CHECK(plan.whole && plan.fetch == static_cast<int>(o.files.size()));
+    const uint64_t planned = w.server.bodyBytes;
+    // the whole zip, once (and what the server wrote of it to the probe before the probe hung up)
+    CHECK_MSG(planned >= o.zip->size() && planned < o.zip->size() * 3, std::to_string(planned));
+    // planning again fetches nothing more, and nor does staging: the zip plan() fetched is the one stage() uses
+    const Plan again = OK(engine.plan(w.release("2.1.9")));
+    CHECK(again.fetch == plan.fetch);
+    Recorder progress;
+    OK(engine.stage(again, engine.stagingFor(again), progress.fn()));
+    CHECK_MSG(w.server.bodyBytes < planned + 65536, std::to_string(w.server.bodyBytes - planned));
+    OK(engine.apply(engine.stagingFor(again), {}));
+    w.expectInstalled(o);
+    CHECK(!fs::exists(engine.stagingFor(again)));
+
+    // a zip on the server that is not the one published is refused, and nothing of it is kept
+    {
+        World x("no_ranges_changed");
+        auto changed = make("2.1.8", "2026-08-01T00:00:00Z", { { "portallauncher.exe", fakeBytes(100000, 1) } });
+        changed.withManifest = false;
+        auto& c = x.add(std::move(changed));
+        std::string tampered = *c.zip;
+        tampered[30] ^= 1;
+        x.server.put("/blob/2.1.8/" + c.zipName, tampered);
+        x.server.faults.refuseRanges = true;
+        auto e = x.engine();
+        const auto p = e.plan(x.release("2.1.8"));
+        CHECK_MSG(!p && p.error().code == codes::corrupt, p ? "planned" : describe(p.error()));
+        CHECK(!fs::exists(x.install / ".portal-update" / "2.1.8" / "archive.part"));
+        // and a zip longer than it was published is cut off where it should have ended
+        x.server.put("/blob/2.1.8/" + c.zipName, *c.zip + "more");
+        const auto longer = e.plan(x.release("2.1.8"));
+        CHECK_MSG(!longer && longer.error().code == codes::archiveChanged, longer ? "planned" : describe(longer.error()));
+        // a staging folder another engine holds is not fetched into
+        x.server.put("/blob/2.1.8/" + c.zipName, *c.zip);
+        OK(e.plan(x.release("2.1.8")));
+    }
+    // too little room for the zip: said before it is fetched, and nothing written
+    {
+        World x("no_ranges_full");
+        auto big = make("2.1.7", "2026-07-01T00:00:00Z", { { "portallauncher.exe", fakeBytes(300000, 2) } });
+        big.withManifest = false;
+        x.add(std::move(big));
+        x.server.faults.refuseRanges = true;
+        auto e = x.engine();
+        detail::testHooks().freeBytes = int64_t(1) << 20;
+        const auto p = e.plan(x.release("2.1.7"));
+        detail::testHooks().freeBytes = -1;
+        CHECK_MSG(!p && p.error().code == codes::diskFull, p ? "planned" : describe(p.error()));
+        CHECK(!fs::exists(x.install / ".portal-update" / "2.1.7" / "archive.part"));
+    }
+}
+
+void settleFolder()
+{
+    // nothing there, an empty folder: nothing to do, and no network asked
+    {
+        World w("settle_nothing");
+        Options offline = w.options();
+        offline.releasesUrl = "http://127.0.0.1:1/api/releases";
+        offline.mirrorUrl = offline.latestUrl = offline.downloadsUrl = "http://127.0.0.1:1/";
+        OK(w.engine(offline).settle());
+        fs::create_directories(w.install);
+        OK(w.engine(offline).settle());
+        CHECK(fs::is_empty(w.install));
+    }
+    // a folder that holds nothing but the old files a cut-off clean-up set aside
+    {
+        World w("settle_backup");
+        spit(w.install / ".portal-update" / "backup" / "portallauncher.exe", "old");
+        spit(w.install / ".portal-update" / "backup" / "lib" / "x.dll", "old");
+        spit(w.install / "instances" / "level.dat", "the user's");
+        OK(w.engine().settle());
+        CHECK(!fs::exists(w.install / ".portal-update"));
+        CHECK(slurp(w.install / "instances" / "level.dat") == "the user's");
+    }
+    // an apply cut off part way, then a settle with the network gone: the old version is back, whole
+    {
+        World w("settle_crash");
+        const auto& a = w.add(v220());
+        w.add(v221());
+        w.update("2.2.0");
+        w.addOwnFiles();
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.1")));
+        OK(engine.stage(plan, engine.stagingFor(plan), {}));
+        detail::testHooks().crashAfterMoves = 3;
+        const auto crashed = engine.apply(engine.stagingFor(plan), {});
+        detail::testHooks().crashAfterMoves = -1;
+        CHECK(!crashed);
+        CHECK(fs::exists(w.install / ".portal-update" / "apply.json"));
+        Options offline = w.options();
+        offline.releasesUrl = "http://127.0.0.1:1/api/releases";
+        offline.mirrorUrl = offline.latestUrl = offline.downloadsUrl = "http://127.0.0.1:1/";
+        w.server.resetCounters();
+        OK(w.engine(offline).settle());
+        CHECK(w.server.requests == 0);
+        w.expectInstalled(a);
+        w.expectOwnFiles();
+        OK(w.engine(offline).settle());  // and again: nothing to do
+        // while another engine holds the folder: busy, and nothing touched
+        detail::testHooks().crashAfterMoves = 3;
+        CHECK(!engine.apply(engine.stagingFor(plan), {}));
+        detail::testHooks().crashAfterMoves = -1;
+        win::LockFile held;
+        CHECK(held.acquire(w.install / ".portal-update" / "lock") == 0);
+        FAILS(w.engine(offline).settle(), codes::busy);
+        CHECK(fs::exists(w.install / ".portal-update" / "apply.json"));
+    }
+}
+
 void pathRules()
 {
     using detail::unsafeReason;
@@ -2278,6 +2549,10 @@ constexpr Case kCases[] = {
     { "denied", deniedFolder },
     { "throwing_progress", throwingProgress },
     { "path_rules", pathRules },
+    { "signatures", signatures },
+    { "unsigned_releases", unsignedReleases },
+    { "no_ranges_plan", noRangesPlan },
+    { "settle", settleFolder },
 };
 
 }  // namespace
@@ -2287,6 +2562,16 @@ int main(int argc, char** argv)
     const std::string_view first = argc > 1 ? argv[1] : "";
     // the tests' folders are under %TEMP%, which an elevated run would refuse: the elevated case turns this off
     detail::testHooks().anyFolder = true;
+    // the fake releases without a manifest are not the ones Portal published: unsigned_releases turns this off
+    detail::testHooks().anyUnsignedRelease = true;
+    if (first == "--verify-manifest" && argc == 4) {
+        // portal-update.yml: a signature manifest-keys.py made is one this engine takes
+        std::ifstream manifest(argv[2], std::ios::binary), signature(argv[3], std::ios::binary);
+        const std::string m{ std::istreambuf_iterator<char>(manifest), {} }, s{ std::istreambuf_iterator<char>(signature), {} };
+        const bool ok = !m.empty() && detail::signedByPortal(m, s);
+        std::printf("%s\n", ok ? "signed by Portal's key" : "NOT signed by Portal's key");
+        return ok ? 0 : 1;
+    }
     if (first == "--apply-and-die")
         return applyAndDieChild();
     if (first == "--churn")
