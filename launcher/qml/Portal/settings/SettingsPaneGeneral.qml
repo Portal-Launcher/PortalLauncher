@@ -58,21 +58,6 @@ SettingsSection {
     SettingsGroup {
         title: qsTr("Updates")
 
-        SettingsChoiceRow {
-            label: qsTr("Update channel")
-            answers: qsTr("beta updates; get new versions early; preview builds")
-            description: qsTr("Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.")
-            keywords: "release preview version beta stable"
-            present: Settings.has.updates === true
-            store: Settings
-            settingKey: "updateChannel"
-            choiceName: "updateChannel"
-            options: [
-                { value: "stable", label: qsTr("Stable") },
-                { value: "beta", label: qsTr("Beta") }
-            ]
-        }
-
         // The version on this PC and what is next for it: the same state, words and actions as
         // the notice in Notifications, from the one service the installer shares.
         SettingRow {
@@ -86,13 +71,15 @@ SettingsSection {
             label: phase === "ready" ? qsTr("Portal %1 is ready").arg(next)
                  : (phase === "out" || phase === "fetching") && next.length > 0 ? qsTr("Portal %1 is out").arg(next)
                  : phase === "pinned" ? qsTr("On %1 by choice").arg(PortalUpdate.pinned.length > 0 ? PortalUpdate.pinned : PortalUpdate.running)
+                 : phase === "failed" && next.length > 0 ? qsTr("Portal %1 did not come through").arg(next)
                  : qsTr("Portal %1").arg(PortalUpdate.running)
             searchName: qsTr("Check for updates")
             answers: qsTr("what version do i have; is portal up to date; update portal; new version")
             description: phase === "pinned" ? qsTr("You chose this version in the installer, so Portal stays on it and does not update.")
+                       : phase === "failed" && next.length > 0 ? qsTr("Nothing on this PC was changed. Try again now, or Portal tries by itself at its next check.")
                        : (phase === "ready" || phase === "out" || phase === "fetching") && PortalUpdate.summary.length > 0 ? PortalUpdate.summary
                        : phase === "ready" ? qsTr("Fetched and checked. It goes in when you close Portal, or now with a restart.")
-                       : phase === "out" || phase === "fetching" ? qsTr("A newer version of Portal. You have %1.").arg(PortalUpdate.running)
+                       : phase === "out" || phase === "fetching" ? qsTr("A newer version of Portal.")
                        : qsTr("The version of Portal on this PC, on the %1 channel.").arg(Settings.updateChannel === "beta" ? qsTr("beta") : qsTr("stable"))
             keywords: "update version new release install check upgrade restart latest current"
             present: Settings.has.updates === true
@@ -109,7 +96,7 @@ SettingsSection {
             }
             Button {
                 objectName: "updateButton"
-                readonly property bool waiting: updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "pinned"
+                readonly property bool waiting: updateRow.phase === "ready" || updateRow.phase === "out"
                 visible: updateRow.phase !== "fetching" && !PortalUpdate.restartArmed
                 variant: waiting ? "primary" : "secondary"
                 busy: updateRow.phase === "checking"
@@ -128,6 +115,8 @@ SettingsSection {
                         PortalUpdate.update()
                     else if (updateRow.phase === "pinned")
                         PortalUpdate.unpin()
+                    else if (updateRow.phase === "failed" && updateRow.next.length > 0)
+                        PortalUpdate.update()
                     else
                         PortalUpdate.check()
                 }
@@ -165,6 +154,13 @@ SettingsSection {
                     text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.")
                         : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("You are up to date."))
                         : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("Not checked yet.")
+                },
+                SettingsNote {
+                    // The version on this PC stays said while a newer one is offered.
+                    visible: updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "fetching" || (updateRow.phase === "failed" && updateRow.next.length > 0)
+                    iconName: "info"
+                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.ago(PortalUpdate.lastCheck).toLowerCase())
+                                                     : qsTr("You have Portal %1.").arg(PortalUpdate.running)
                 },
                 SettingsNote {
                     visible: updateRow.phase === "fetching"
@@ -259,6 +255,21 @@ SettingsSection {
                     tone: "danger"
                     text: SourceUpdate.error
                 }
+            ]
+        }
+
+        SettingsChoiceRow {
+            label: qsTr("Update channel")
+            answers: qsTr("beta updates; get new versions early; preview builds")
+            description: qsTr("Stable gets finished releases. Beta gets new features a few weeks early and can have rough edges.")
+            keywords: "release preview version beta stable"
+            present: Settings.has.updates === true
+            store: Settings
+            settingKey: "updateChannel"
+            choiceName: "updateChannel"
+            options: [
+                { value: "stable", label: qsTr("Stable") },
+                { value: "beta", label: qsTr("Beta") }
             ]
         }
 

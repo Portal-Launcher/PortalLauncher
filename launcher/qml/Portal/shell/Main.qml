@@ -1044,6 +1044,8 @@ Item {
         source: active ? "Toasts.qml" : ""
         onLoaded: {
             item.laneX = Qt.binding(() => topBar.x + topBar.laneX)
+            // The bell's list says the same as the update's message, with more room: one place at a time.
+            topBar.notificationsShown.connect(() => item.withdraw("portal.update."))
             item.laneY = Qt.binding(() => topBar.y + 4)
             item.laneWidth = Qt.binding(() => topBar.laneWidth)
             item.laneHeight = Qt.binding(() => topBar.height - 8)
@@ -1403,8 +1405,8 @@ Item {
         case "activity": return JSON.stringify({ busy: Activity.busy, failed: Activity.failed, idle: Activity.busy === 0, jobs: Activity.snapshot() })
         case "toasts": return JSON.stringify(App.toastLog())
         // Portal's own update: what the notice and Settings read, and the presses they offer.
-        // The state is also a key of its own ("ready": true), for an until step.
-        case "portalUpdate": return JSON.stringify({ [PortalUpdate.state]: true, state: PortalUpdate.state, way: PortalUpdate.way, offered: PortalUpdate.offered, running: PortalUpdate.running,
+        // The state is also a key of its own ("is_ready": true), for an until step.
+        case "portalUpdate": return JSON.stringify({ ["is_" + PortalUpdate.state]: true, state: PortalUpdate.state, way: PortalUpdate.way, offered: PortalUpdate.offered, running: PortalUpdate.running,
                                                       version: PortalUpdate.version, progress: PortalUpdate.progress, paused: PortalUpdate.paused,
                                                       autoUpdate: PortalUpdate.autoUpdate, pinned: PortalUpdate.pinned, game: PortalUpdate.game,
                                                       restartArmed: PortalUpdate.restartArmed, waiting: PortalUpdate.waiting, error: PortalUpdate.error,

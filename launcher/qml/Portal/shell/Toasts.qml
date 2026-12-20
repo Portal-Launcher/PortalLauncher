@@ -50,6 +50,28 @@ T.Popup {
         advance()
     }
 
+    // Takes back the messages whose button key starts with `prefix`, shown or waiting: what
+    // they say is seen somewhere else now, or is no longer true.
+    function withdraw(prefix) {
+        queue = queue.filter(m => !m.actionKey.startsWith(prefix))
+        if (current !== null && current.actionKey.startsWith(prefix))
+            advance()
+    }
+
+    // Portal's own update says "ready" or "out" once. Once that has moved on (restarted, fetched,
+    // asked to wait for the game), the message would offer a press that no longer fits.
+    Connections {
+        target: PortalUpdate
+        function onChanged() {
+            if (host.current === null)
+                return
+            const key = host.current.actionKey
+            if ((key === "portal.update.restart" && (PortalUpdate.state !== "ready" || PortalUpdate.restartArmed))
+                    || (key === "portal.update.get" && PortalUpdate.state !== "out"))
+                host.withdraw(key)
+        }
+    }
+
     // The message's button, for a shortcut: the toast itself cannot take keyboard focus.
     function runAction() {
         if (current === null || !hasAction)

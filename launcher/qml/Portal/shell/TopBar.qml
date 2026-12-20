@@ -30,6 +30,8 @@ Item {
                                    + (Together.signedIn ? Together.invites.length : 0) + (PortalUpdate.waiting ? 1 : 0)
 
     signal navigate(string page, var args)
+    // The bell's list came up.
+    signal notificationsShown()
 
     signal back()
     signal forward()
@@ -241,6 +243,7 @@ Item {
                             item.updates = Qt.binding(() => bar.pending)
                             item.openInstance.connect(bar.openInstance)
                             item.navigate.connect(bar.navigate)
+                            item.aboutToShow.connect(bar.notificationsShown)
                         }
                     }
                 }

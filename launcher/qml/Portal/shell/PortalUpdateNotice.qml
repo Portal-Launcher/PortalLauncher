@@ -117,6 +117,7 @@ Item {
                 role: "small"
                 tabular: true
                 color: Theme.textDim
+                wrapMode: Text.Wrap
             }
         }
 
@@ -146,14 +147,17 @@ Item {
         }
 
         Row {
-            x: 44
+            // A ghost button's words sit in from its edge: alone in the row, it moves back so its
+            // words line up with the text above.
+            x: primary.visible || cancel.visible ? 44 : 44 - notes.leftPadding
             spacing: 8
 
             Button {
                 id: primary
                 objectName: "portalUpdateAction"
                 visible: notice.phase !== "fetching" && !PortalUpdate.restartArmed
-                variant: "primary"
+                // Staying on a version is a choice: going back is offered, not pressed on you.
+                variant: notice.phase === "pinned" ? "secondary" : "primary"
                 size: "sm"
                 text: notice.phase === "ready" ? qsTr("Restart now")
                     : notice.phase === "pinned" ? qsTr("Go back to updates")
@@ -172,6 +176,7 @@ Item {
                 }
             }
             Button {
+                id: cancel
                 objectName: "portalUpdateCancel"
                 visible: PortalUpdate.restartArmed
                 size: "sm"
@@ -179,6 +184,7 @@ Item {
                 onClicked: PortalUpdate.cancelRestart()
             }
             Button {
+                id: notes
                 objectName: "portalUpdateNotes"
                 visible: notice.phase !== "pinned" && PortalUpdate.notesUrl.length > 0
                 variant: "ghost"
