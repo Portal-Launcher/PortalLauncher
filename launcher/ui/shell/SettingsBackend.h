@@ -269,7 +269,8 @@ class Settings : public QObject {
     // Instance folders. The first one is where new instances go.
     Q_INVOKABLE void addInstanceFolder();
     Q_INVOKABLE bool addInstanceFolderPath(const QString& path);
-    Q_INVOKABLE void removeInstanceFolder(const QString& path);
+    // False when nothing was removed, so the page does not offer to undo it.
+    Q_INVOKABLE bool removeInstanceFolder(const QString& path);
     Q_INVOKABLE void restoreInstanceFolder(const QVariantMap& folder, int index);
     Q_INVOKABLE void setPrimaryFolder(const QString& path);
     // Opens the system file picker for the Java program.

@@ -1290,15 +1290,19 @@ void Settings::addInstanceFolder()
         addInstanceFolderPath(dir);
 }
 
-void Settings::removeInstanceFolder(const QString& path)
+bool Settings::removeInstanceFolder(const QString& path)
 {
     const QStringList dirs = APPLICATION->instances()->instanceDirs();
     // The first one is where new instances go; it stays until another takes over.
     if (dirs.isEmpty() || samePath(dirs.first(), path) || foldersLocked())
-        return;
+        return false;
     QStringList extra = additionalFolders();
+    const qsizetype before = extra.size();
     extra.removeIf([&path](const QString& dir) { return samePath(dir, path); });
+    if (extra.size() == before)
+        return false;
     put("AdditionalInstanceDirs", Json::fromStringList(extra));
+    return true;
 }
 
 void Settings::restoreInstanceFolder(const QVariantMap& folder, int index)
