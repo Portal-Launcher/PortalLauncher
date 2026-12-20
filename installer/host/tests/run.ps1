@@ -363,8 +363,9 @@ function Test-Files([string]$dir, [hashtable]$release) {
     Check (-not (Test-Path -LiteralPath (Join-Path $dir '.portal-update'))) 'the engine''s folder is gone'
 }
 
-function StartMenu([string]$box) { if ($box) { Join-Path $box 'StartMenu' } else { [Environment]::GetFolderPath('Programs') } }
-function Desktop([string]$box) { if ($box) { Join-Path $box 'Desktop' } else { [Environment]::GetFolderPath('Desktop') } }
+# DoNotVerify: a fresh user (CI's standard one) has no Desktop folder until something is put on it
+function StartMenu([string]$box) { if ($box) { Join-Path $box 'StartMenu' } else { [Environment]::GetFolderPath('Programs', 'DoNotVerify') } }
+function Desktop([string]$box) { if ($box) { Join-Path $box 'Desktop' } else { [Environment]::GetFolderPath('Desktop', 'DoNotVerify') } }
 
 function Test-Registration([string]$box, [string]$dir, [string]$version, [bool]$startMenu, [bool]$desktop, [string]$pinned) {
     $exe = Join-Path $dir 'portallauncher.exe'
