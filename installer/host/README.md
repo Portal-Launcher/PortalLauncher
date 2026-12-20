@@ -88,7 +88,7 @@ PortalLauncherInstaller.exe                       the window: install, or Modify
 | 8 | a download did not match its fingerprint |
 | 9 | nothing is installed |
 | 10 | no such version |
-| 11 | the folder cannot be used: a relative path is code 2; this covers network, system, OneDrive, read-only or a file |
+| 11 | the folder cannot be used: a relative path is code 2; this covers network, system, OneDrive, read-only or a file, and the engine's `install.denied` and `install.unsafe` |
 | 12 | the test sandbox could not be set up |
 | 13 | the swap failed half way and every file was put back (`PortalUpdate.exe`) |
 | 14 | the swap failed and some files could not be put back: the installer's repair puts it right |

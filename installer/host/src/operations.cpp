@@ -652,7 +652,8 @@ int exitCodeFor(const up::Error& e)
         return exitcode::rolledBack;
     if (is(c::rollbackFailed))
         return exitcode::rollbackFailed;
-    if (is(codes::folder))
+    // This user cannot change the folder (install.denied), or an elevated run may not (install.unsafe): the folder.
+    if (is(codes::folder) || is(c::denied) || is(c::unsafeFolder))
         return exitcode::folder;
     return exitcode::failed;
 }
