@@ -825,6 +825,7 @@ void Flow::writeWords(const QString& staging) const
         { QStringLiteral("lang"), language.isEmpty() ? QStringLiteral("en") : language },
         { QStringLiteral("title.updating"), tr("Updating Portal") },
         { QStringLiteral("title.failed"), tr("Portal didn’t update") },
+        { QStringLiteral("title.done"), tr("Portal updated") },
         { QStringLiteral("line.swapping"), tr("Portal {version} · putting files in place") },
         { QStringLiteral("line.slow"), tr("Still putting files in place. This can take a while on a slow disk.") },
         { QStringLiteral("line.opening"), tr("Opening Portal") },
