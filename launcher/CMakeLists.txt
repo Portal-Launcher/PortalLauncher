@@ -2000,10 +2000,9 @@ target_link_libraries(Launcher_logic
 )
 
 # The update engine (libraries/portal-update), on Windows with MSVC. Elsewhere Portal updates through the
-# system's own packages, and the port says so (updater/SelfUpdatePort.cpp).
+# system's own packages, and the port says so (updater/SelfUpdatePort.cpp finds the header or not).
 if(TARGET portal_update)
     target_link_libraries(Launcher_logic portal_update)
-    target_compile_definitions(Launcher_logic PRIVATE PORTAL_UPDATE_ENGINE)
 endif()
 
 # Qt Sql is only used to read the Modrinth App's instance database when

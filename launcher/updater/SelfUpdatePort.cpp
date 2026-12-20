@@ -20,8 +20,11 @@
 #include <thread>
 
 #include "Application.h"
-#ifdef PORTAL_UPDATE_ENGINE
-#include "portal/update.h"  // libraries/portal-update: Windows with MSVC
+// libraries/portal-update, on Windows with MSVC: its header is there only where the engine is linked. (Not a
+// definition from CMake, which the launcher's shared precompiled header would not agree with.)
+#if __has_include("portal/update.h")
+#include "portal/update.h"
+#define PORTAL_UPDATE_ENGINE 1
 #endif
 #include "portalsettings/UpdateProbe.h"
 #include "translations/TranslationsModel.h"
