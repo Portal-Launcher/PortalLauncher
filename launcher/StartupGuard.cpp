@@ -27,6 +27,7 @@
 
 #include <QtGlobal>
 #ifdef PORTAL_STARTUP_GUARD
+#include "diag/CrashGuard.h"
 #include <QtCore/qtenvironmentvariables.h>
 #endif
 
@@ -629,6 +630,11 @@ void begin(int argc, char** argv)
 
     g_previousFilter = SetUnhandledExceptionFilter(onCrash);
     g_previousAbort = std::signal(SIGABRT, onAbort);
+    // The ways out the crash report catches on its own (an uncaught exception, a pure call, qFatal) come here too.
+    CrashGuard::setLastWord([](unsigned long code) {
+        if (!g_settled)
+            crashedWhileStarting(code);
+    });
 
     // How the last start went. Not asked when another Portal is running: this start only hands over to it.
     if (!g_safe && !g_stateFile.empty()) {
