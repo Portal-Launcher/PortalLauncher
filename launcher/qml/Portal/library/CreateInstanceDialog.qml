@@ -190,6 +190,11 @@ Dialog {
     function submit() {
         if (!canCreate)
             return
+        // One made somewhere else (a retried import, say) would end the wait as if it were this one.
+        if (Library.creating) {
+            error = qsTr("Another instance is being created. Try again when it is done.")
+            return
+        }
         const groups = Library.groups.filter(g => g.name.length > 0)
         error = ""
         waiting = true
