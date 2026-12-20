@@ -98,11 +98,10 @@ window.WORDS = {
   ofBytes: (a, b) => `${a} of ${b}`,
   ofFiles: (a, b) => `${N(a)} of ${N(b)} files`,
   filesLeft: (n) => `${N(n)} ${n === 1 ? "file" : "files"} left`,
-  filesLeftWord: (n) => (n === 1 ? "file left" : "files left"),
-  ofFilesRemoved: (a, b) => `of ${N(b)} ${b === 1 ? "file" : "files"}`,
+  filesLeftWord: (n, total) => `of ${N(total)} ${total === 1 ? "file" : "files"} left`,
   // the quiet line under the work, until there's something to say
   untouched: {
-    install: "Nothing outside Portal\u2019s folder is touched.",
+    install: "Your other files and apps aren\u2019t touched.",
     update: "Your worlds, instances and accounts aren\u2019t touched.",
     version: "Your worlds, instances and accounts aren\u2019t touched.",
     repair: "Your worlds, instances and accounts aren\u2019t touched.",

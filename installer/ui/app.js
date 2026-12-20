@@ -237,8 +237,10 @@
     const left = col.offsetLeft;
     const colW = col.offsetWidth;
     // the portal keeps 24 px from the words; its glow never reaches into them (keep, below)
-    const L = left + colW + 24, R = w - 20, T = 44, B = h;
-    const fit = Math.min(((R - L) * (w <= 720 ? 0.9 : 0.97)) / window.Portal.FRAME_W, ((B - T) * 0.7) / window.Portal.FRAME_H);
+    // (a small window lets it come 16 px close, so its art stays at 3 px a cell; the halo may clip at the edge)
+    const small = w <= 720;
+    const L = left + colW + (small ? 16 : 24), R = w - (small ? 12 : 20), T = 44, B = h;
+    const fit = Math.min(((R - L) * 0.97) / window.Portal.FRAME_W, ((B - T) * 0.7) / window.Portal.FRAME_H);
     const cell = Math.max(1, Math.min(6, Math.floor(fit * dpr))) / dpr;
     const x = snap((L + R) / 2), y = snap(T + (B - T) * 0.48);
     portal.layout({ x, y, cell, keep: [0, 44, left + colW + 16, h], ceil: 50 });
@@ -559,7 +561,7 @@
         kind: "work",
         html: `<div class="head">
             <h1 class="eyebrow" id="w-what">${esc(W.doing[a](v))}</h1>
-            <p class="fig" aria-hidden="true"><span id="w-pct">${a === "uninstall" ? N(S.plan?.remove || 0) : 0}</span>${a === "uninstall" ? `<small class="fig__words" id="w-unit">${esc(W.filesLeftWord(S.plan?.remove || 0))}</small>` : "<small>%</small>"}</p>
+            <p class="fig" aria-hidden="true"><span id="w-pct">${a === "uninstall" ? N(S.plan?.remove || 0) : 0}</span>${a === "uninstall" ? `<small class="fig__words" id="w-unit">${esc(W.filesLeftWord(S.plan?.remove || 0, S.plan?.remove || 0))}</small>` : "<small>%</small>"}</p>
             <div class="meter is-unknown" id="w-meter" role="progressbar" aria-labelledby="w-what" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <p class="now" id="w-now">${esc(W.phase.resolving)}</p>
             <p class="rate" id="w-rate"></p>
@@ -845,6 +847,7 @@
   // ---- doing the work ----
   function begin(action) {
     S.action = action;
+    if (action !== "uninstall") S.holdP = 0;
     S.tries = action === S.lastAction ? S.tries : 0;
     S.lastAction = action;
     S.pct = 0;
@@ -902,12 +905,16 @@
     if (!el) return;
     const pct = S.pct;
     const drain = S.action === "uninstall";
-    portal.set(drain ? "remove" : "work", pct / 100);
+    const pr = S.prog || {};
+    const filesTotal = drain ? pr.filesTotal ?? (S.phase === "applying" ? pr.total : 0) ?? 0 : 0;
+    const filesLeft = filesTotal ? Math.max(0, filesTotal - (pr.filesDone ?? pr.done ?? 0)) : S.plan?.remove ?? 0;
+    const leftFrac = filesTotal ? filesLeft / filesTotal : 1 - pct / 100;
+    // removing: the figure, the bar and the frame go down together (the frame keeps what holding took)
+    portal.set(drain ? "remove" : "work", drain ? Math.max(S.holdP || 0, 1 - leftFrac) : pct / 100);
     const meter = el.querySelector("#w-meter");
     if (meter && S.prog) {
       meter.classList.remove("is-unknown");
-      // removing drains: the figure counts what's left, the bar and the frame empty together
-      meter.style.setProperty("--p", (drain ? 1 - pct / 100 : pct / 100).toFixed(4));
+      meter.style.setProperty("--p", (drain ? leftFrac : pct / 100).toFixed(4));
       meter.setAttribute("aria-valuenow", Math.floor(pct));
     }
     const t = now();
@@ -918,11 +925,9 @@
     const pctEl = el.querySelector("#w-pct");
     if (pctEl && drain) {
       // removing counts down what's left, in files; the bar and the frame drain with it
-      const total = p.filesTotal ?? (phase === "applying" ? p.total : 0) ?? 0;
-      const left = total ? Math.max(0, total - (p.filesDone ?? p.done ?? 0)) : S.plan?.remove ?? 0;
-      pctEl.textContent = N(left);
+      pctEl.textContent = N(filesLeft);
       const unit = el.querySelector("#w-unit");
-      if (unit) unit.textContent = W.filesLeftWord(left);
+      if (unit) unit.textContent = W.filesLeftWord(filesLeft, filesTotal || S.plan?.remove || filesLeft);
     } else if (pctEl) pctEl.textContent = Math.floor(pct);
     let nowText, rate = "";
     if (phase === "downloading" && p.total) {
@@ -933,8 +938,6 @@
       if (p.total) rate = W.ofFiles(p.done, p.total);
     } else if (phase === "applying" && S.action === "uninstall") {
       nowText = W.phase.applyingRemove;
-      const t = p.filesTotal ?? p.total;
-      if (t) rate = W.ofFilesRemoved(p.filesDone ?? p.done, t);
     }
     else nowText = W.phase[phase] || W.phase.resolving;
     const nowEl = el.querySelector("#w-now");
@@ -1115,7 +1118,7 @@
     const MS = 1200;
     let start = 0, raf = 0, v = 0, from = 0, held = false, armedT = 0, guard = now() + 500;
     // while held, the button fills and the portal's frame begins to drain with it
-    const setV = (x) => { v = x; b.style.setProperty("--hold", x.toFixed(3)); if (S.screen === "uninstall") portal.set(x > 0 ? "remove" : "idle", x / 12); };
+    const setV = (x) => { v = x; b.style.setProperty("--hold", x.toFixed(3)); if (S.screen === "uninstall") { portal.set(x > 0 ? "hold" : "idle", x / 4); S.holdP = x >= 1 ? 0.25 : 0; } };
     const loop = () => {
       const t = now();
       if (held) {

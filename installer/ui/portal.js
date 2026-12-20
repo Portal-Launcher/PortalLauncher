@@ -81,20 +81,26 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
   if (fleck > 0.9) tone += on > 0.0 ? 2.0 : 0.0;
   else if (fleck < 0.16) tone -= 1.0;
   tone = clamp(tone + floor(lit * 2.99) - 1.0 - (on > 0.0 ? 0.0 : 2.0), 0.0, 4.0);
-  if (on <= 0.0 && rim > 0.0) tone = 1.0; // working: a block not yet lit is dead stone, flat, its shape still there
+  // working: a block not yet lit is flat stone, its shape still there (in the dark a step up, so the frame keeps
+  // its outline against the window)
+  if (on <= 0.0 && rim > 0.0) tone = glow > 0.5 ? 2.0 : 1.0;
   vec3 c = tone < 0.5 ? vec3(0.031, 0.020, 0.059)
          : tone < 1.5 ? vec3(0.067, 0.043, 0.125)
          : tone < 2.5 ? vec3(0.110, 0.071, 0.220)
          : tone < 3.5 ? vec3(0.176, 0.106, 0.384)
                       : vec3(0.310, 0.176, 0.680);
   float reach = hx * 0.57735;
-  if (abs(along) < 0.55 || reach - abs(along) < 0.75) c = vec3(0.020, 0.012, 0.039);
+  bool seam = abs(along) < 0.55 || reach - abs(along) < 0.75;
+  if (seam) c = vec3(0.020, 0.012, 0.039);
+  // light, working: stone not yet lit is the bar's empty track; its seams and edges a shade deeper, never dark
+  float pale = on <= 0.0 && glow < 0.5 ? rim : 0.0;
+  const vec3 TRACK = vec3(0.84, 0.79, 0.93);
   // a lit block has a bright outer edge, so the filled part of the frame reads as one bright arc
   if (depth > A_OUT - A_IN - 1.0 && on > 0.0) c = mix(c, lit > 0.5 ? ramp(5.0) : ramp(4.0), min(1.0, on * 1.6) * rim);
   // on the pale ground, stone not yet lit goes pale lilac, like the bar's empty track, so the lit arc reads as
   // strongly as it does in the dark
-  if (on <= 0.0 && glow < 0.5) c = mix(c, vec3(0.84, 0.79, 0.93), 0.72 * rim);
-  if (depth < 1.0) c *= 0.5;
+  c = mix(c, seam ? TRACK * 0.85 : TRACK, 0.9 * pale);
+  if (depth < 1.0) c *= mix(0.5, 0.85, pale);
 
   float mid = (m + 0.5) * 0.5235988 - 1.5707963;
   float seg = depth * 0.5;
@@ -108,10 +114,11 @@ vec3 frame(vec2 q, vec2 ip, float hx, float ang, float r, float t) {
       float pulse = fract(depth * 0.09 - t * 0.22 + m * 0.31);
       vec3 hot = pulse < 0.34 ? vec3(1.0, 0.82, 1.0) : pulse < 0.67 ? vec3(1.0, 0.36, 0.86) : vec3(0.72, 0.28, 0.96);
       c = mix(c, d < 0.75 ? hot : mix(c, vec3(0.459, 0.161, 0.800), 0.5), min(1.0, 0.35 + on * 3.0));
-    } else if (d < 0.8) c = vec3(0.020, 0.012, 0.039);
+    } else if (d < 0.8) c = mix(vec3(0.020, 0.012, 0.039), TRACK * 0.85, 0.9 * pale);
   }
   c = mix(c, vec3(dot(c, vec3(0.30, 0.55, 0.15)) * 1.1), ash);
-  return mix(c, flashColor, flashOf(m) * 0.85);
+  // the flash keeps the stone's grain: darker stone takes less of it
+  return mix(c, flashColor, flashOf(m) * (0.45 + 0.4 * tone / 4.0));
 }
 
 vec4 sparksAt(vec2 ip, float r, float ang, float t) {
@@ -164,7 +171,8 @@ void main() {
     col = vec4(frame(q, ip, hx, ang, r, t), 1.0);
     onFrame = true;
   } else if (hx <= A_OUT + 1.0) {
-    col = vec4(0.016, 0.010, 0.031, 1.0);
+    float edgePale = glow < 0.5 && litOf(blockAt(ang)) < 0.02 ? rim : 0.0;
+    col = vec4(mix(vec3(0.016, 0.010, 0.031), vec3(0.84, 0.79, 0.93) * 0.85, 0.9 * edgePale), 1.0);
     onFrame = true;
   } else {
     float g = 1.0 - (hx - A_OUT - 1.0) / 15.0;
@@ -369,6 +377,7 @@ void main() {
           for (let k = 0; k < 12; k++) T[k] = Math.max(0, Math.min(1, p * 12 - k));
           power = 0.3 + 0.7 * p;
           break;
+        case "hold":
         case "remove":
           for (let k = 0; k < 12; k++) T[k] = 1 - Math.max(0, Math.min(1, p * 12 - (11 - k)));
           power = 1 - 0.85 * p;
@@ -481,7 +490,7 @@ void main() {
       gl.uniform1f(u.glow, this.light ? 0 : 1);
       gl.uniform3fv(u.sparkColor, this.light ? [0.627, 0.125, 0.541] : [1.0, 0.31, 0.847]);
       // in the light look the flash is the portal's violet, not white, which reads as dust on a pale ground
-      gl.uniform3fv(u.flashColor, this.light ? [0.706, 0.424, 1.0] : [1.0, 0.914, 1.0]);
+      gl.uniform3fv(u.flashColor, this.light ? [0.86, 0.70, 1.0] : [1.0, 0.914, 1.0]);
       gl.uniform1f(u.ash, this.ash || 0);
       gl.uniform1f(u.sparse, this.light ? 1 : 0);
       gl.uniform1f(u.rim, this.rim || 0);

@@ -89,7 +89,10 @@ The site's hero, turned into a window: words on the left, the portal on the righ
   with nothing under the name 40 px. In a smaller window the rows scroll like the versions: whole rows, a
   fade where more waits, no scrollbar. `dev/shots.py` fails if a list holds more than it shows without saying
   so.
-- **The portal keeps its distance**: 24 px from the column, and its glow never reaches into the words.
+- **The portal keeps its distance**: 24 px from the column (16 in a window 720 px wide or less, so its art stays
+  at 3 px a cell), and its glow never reaches into the words.
+- **Hold to remove** drains a quarter of the frame as the button fills, without the working edge; removing
+  then carries on from there, and the figure, the bar and the frame go down together.
 - **The portal stays put.** It sits in the middle of the space to the right of the column, and it never moves
   between screens. Only the column changes. What changes on the portal is its state (below).
 - **Sparks** drift across the whole window and are pulled into the portal, and they keep out of the column,
@@ -107,12 +110,14 @@ blocks, the way the website's year story draws it, and that is what makes it mor
   the same thing in numbers. The swirl gathers strength with it.
 - **Done.** The last block lands, the whole frame flashes once from the top round (about 900 ms in all, so it
   reads as meant), on the same frame as the chime; the swirl surges to 115% of full strength and settles over
-  400 ms, and burns on with a white eye. The words arrive in turn: eyebrow, then title at 60 ms, the line at
-  120 ms and the buttons at 160 ms, each rising 10 px over 240 ms. In the light look the flash is the
+  400 ms, and burns on with a white eye. The flash keeps the stone's grain: darker stone takes less of it. The
+  words arrive in turn once the working screen has gone: eyebrow at 70 ms, title at 130, the line at 190 and
+  the buttons at 230, each rising 10 px over 240 ms. In the light look the flash is the
   portal's violet (`#b46cff`), not white, which on a pale ground reads as dust.
 - **Working blocks.** Only while working or removing, a lit block has a bright outer edge (ramp 4 to 5), so the
   filled part of the frame reads as one bright arc, and a block not yet lit is flat stone, its shape still
-  there: dark in the dark look, pale lilac (like the bar's empty track) in the light one. The edge comes and
+  there: a step above the window in the dark look, so the frame keeps its outline; in the light one the bar's
+  empty track, its seams a shade deeper, never dark. The edge comes and
   goes over a quarter second; resting, the portal is the site's picture. Under the work, until there is
   something to say, a quiet line says what isn't touched; a real note takes its place.
 - **Removed.** The swirl dies down to 10% and the frame greys over half a second: Portal isn't here any more.

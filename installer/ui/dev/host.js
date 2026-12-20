@@ -166,6 +166,13 @@
     const W = window.WORDS;
     if (P.lang !== "de" || !W) return;
     Object.assign(W, { tryAgain: "Erneut versuchen", getHelp: "Hilfe anfordern", cancel: "Abbrechen", back: "Zurück", close: "Schließen", openPortal: "Portal öffnen", otherOptions: "Weitere Optionen", install: "Portal installieren", options: "Optionen" });
+    // Options, row by row: German runs about a third longer than English, so the rows have to hold it
+    Object.assign(W, {
+      optionsTitle: "Optionen", version: "Version", versionNewest: (v) => `${v}, die neueste`, change: "Ändern", folder: "Ordner",
+      folderFree: (free, need) => (need ? `${free} frei · Portal braucht ${need}` : `${free} frei`),
+      autoUpdate: "Automatisch aktualisieren", autoUpdateOn: "Neue Versionen kommen, wenn du Portal schließt.",
+      desktopShortcut: "Verknüpfung auf dem Desktop", startMenuShortcut: "Verknüpfung im Startmenü", launchAfter: "Portal danach öffnen",
+    });
     W.notOpened.safe = "Im abgesicherten Modus öffnen";
   }
   function hello() {
@@ -377,7 +384,8 @@
       // the overflow guard dev/shots.py reads back: a list that holds more than it shows has to say so (its
       // fade and counts), and Options fits whole at the full window size with the usual words
       const check = () => {
-        const small = innerHeight <= 480 || P.data === "long" || P.lang;
+        // only a small window may scroll Options; longer words (data=long, lang=de) have to fit at full size
+        const small = innerHeight <= 480;
         const out = [];
         for (const box of document.querySelectorAll(".view:not(.is-out) .rows, .view:not(.is-out) .vers")) {
           const over = box.scrollHeight - box.clientHeight;
