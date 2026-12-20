@@ -76,7 +76,19 @@ if ($FromSource) {
     $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml'
 } else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
 
-$p = Start-Process -FilePath $exe -ArgumentList @('-d', "`"$Fixture`"") -WindowStyle Hidden -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
+# StartupGuard keeps how the last start went in %LOCALAPPDATA%\PortalLauncher\startup.txt, the installed Portal's
+# own. A run killed at its timeout would leave "starting" there: the person's Portal would then ask about safe
+# mode, and the next run would stop at that hidden question. Each run gets a fresh LocalAppData of its own.
+$local = Join-Path $Out 'localappdata'
+Remove-Item $local -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $local | Out-Null
+$realLocal = $env:LOCALAPPDATA
+$env:LOCALAPPDATA = $local
+try {
+    $p = Start-Process -FilePath $exe -ArgumentList @('-d', "`"$Fixture`"") -WindowStyle Hidden -PassThru -RedirectStandardError $errFile -RedirectStandardOutput (Join-Path $Out 'stdout.txt')
+} finally {
+    $env:LOCALAPPDATA = $realLocal
+}
 if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) {
     $p.Kill()
     'TIMEOUT'

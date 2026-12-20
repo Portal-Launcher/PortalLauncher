@@ -185,6 +185,10 @@ hand with installed builds.
 - Run only against a folder `make-fixture.ps1` made. Never point a run at the real
   data folder, and never copy a real `accounts.json` into a fixture: a second
   launcher using the same Microsoft sign-in can sign the person out of the first.
+- `run-ui-script.ps1` gives each run its own `LOCALAPPDATA`, `<Out>\localappdata`, made fresh. A
+  launcher keeps how its last start went in `%LOCALAPPDATA%\PortalLauncher\startup.txt`. A run killed at its
+  timeout would leave a failed start in the person's own file, and their Portal would then ask about safe mode.
+  Start a lab launcher any other way only with `LOCALAPPDATA` pointed at a scratch folder too.
 - A lab build is as old as the commit it was made from (`lab.txt` beside the exe
   says which). After C++ changes, make a new one before believing a picture.
 - Keep run output out of the repository: `_gate\` is ignored, anything else is not.
