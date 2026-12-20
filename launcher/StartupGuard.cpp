@@ -240,17 +240,23 @@ void crashedWhileStarting(unsigned long code)
     ask(text, MB_OK | MB_ICONERROR);
 }
 
+// What was set before begin(), the crash report: every crash is handed on to it, so it is written as well.
+LPTOP_LEVEL_EXCEPTION_FILTER g_previousFilter = nullptr;
+void (*g_previousAbort)(int) = SIG_DFL;
+
 LONG WINAPI onCrash(EXCEPTION_POINTERS* info)
 {
     if (!g_settled)
         crashedWhileStarting(info && info->ExceptionRecord ? info->ExceptionRecord->ExceptionCode : 0);
-    return EXCEPTION_CONTINUE_SEARCH;
+    return g_previousFilter ? g_previousFilter(info) : EXCEPTION_CONTINUE_SEARCH;
 }
 
-void onAbort(int)
+void onAbort(int sig)
 {
     if (!g_settled)
         crashedWhileStarting(0xAB0127ul);
+    if (g_previousAbort != SIG_DFL && g_previousAbort != SIG_IGN && g_previousAbort != SIG_ERR && g_previousAbort != onAbort)
+        g_previousAbort(sig);
     std::signal(SIGABRT, SIG_DFL);
     std::abort();
 }
@@ -342,8 +348,8 @@ void begin(int argc, char** argv)
         g_stateFile = dir + L"\\startup.txt";
     }
 
-    SetUnhandledExceptionFilter(onCrash);
-    std::signal(SIGABRT, onAbort);
+    g_previousFilter = SetUnhandledExceptionFilter(onCrash);
+    g_previousAbort = std::signal(SIGABRT, onAbort);
 
     // How the last start went. Not asked when another Portal is running: this start only hands over to it.
     if (!g_safe && !g_stateFile.empty()) {
