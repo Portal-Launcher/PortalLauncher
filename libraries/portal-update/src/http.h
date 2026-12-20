@@ -5,6 +5,7 @@
 
 #include "portal/update.h"
 
+#include <atomic>
 #include <cstdint>
 #include <expected>
 #include <functional>
@@ -13,6 +14,14 @@
 #include <string>
 
 namespace portal::update::detail {
+
+/// Whether a request that failed with `error` failed only because whether its certificate is revoked could not be
+/// found out: WinHTTP says so (`secureFlags` from its secure-failure notice, or its own error), or, with the check
+/// on, the line stopped or broke after the connection was made and before the request went (`connected`, `sent`),
+/// which is the TLS handshake, where the check runs: a revocation server whose traffic is dropped without a word
+/// shows as that, not as a failed check. Such a request is made again without the check, as browsers do; a
+/// certificate its issuer says is revoked is never taken.
+bool revocationUnknown(unsigned long error, unsigned long secureFlags, bool connected, bool sent) noexcept;
 
 class Http {
    public:
@@ -66,6 +75,9 @@ class Http {
    private:
     void* m_session = nullptr;
     bool m_allowLoopbackHttp = false;
+    /// Until when requests skip the revocation check (steady clock, ms): ten minutes after one found it could not
+    /// be done, so the hundreds of ranges of a download do not each wait for a revocation server that never answers.
+    std::atomic<int64_t> m_revocationOffUntil{ 0 };
 };
 
 }  // namespace portal::update::detail

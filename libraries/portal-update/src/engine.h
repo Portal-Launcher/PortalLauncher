@@ -166,6 +166,8 @@ struct TestHooks {
     std::atomic<bool> anyUnsignedRelease{ false };  ///< any release without a manifest counts as a known one
     std::atomic<int64_t> retryBudgetMs{ -1 };       ///< how long a dropped line is waited for, in place of two minutes
     std::atomic<int> crashAfterUndoMoves{ -1 };     ///< an undo stops dead after this many files are moved back
+    std::atomic<int> connectedSeen{ 0 };            ///< WinHTTP's notices of a connection made, counted (http.cpp)
+    std::atomic<int> requestSentSeen{ 0 };          ///< and of a request sent
 };
 #ifdef PORTAL_UPDATE_TEST_HOOKS
 TestHooks& testHooks();

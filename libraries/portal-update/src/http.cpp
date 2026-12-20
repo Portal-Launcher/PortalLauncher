@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "http.h"
 
+#include "engine.h"
 #include "internal.h"
 #include "win.h"
 
@@ -8,6 +9,7 @@
 
 #include <atomic>
 #include <charconv>
+#include <chrono>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -79,26 +81,50 @@ std::unexpected<Error> lineFailure(DWORD error, bool stopped)
     }
 }
 
+}  // namespace
+
+bool revocationUnknown(unsigned long error, unsigned long secureFlags, bool connected, bool sent) noexcept
+{
+    if (error == ERROR_WINHTTP_SECURE_CERT_REVOKED || (secureFlags & WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED))
+        return false;
+    if (error == ERROR_WINHTTP_SECURE_CERT_REV_FAILED)
+        return true;
+    if (error == ERROR_WINHTTP_SECURE_FAILURE)
+        return secureFlags == WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED;
+    // the handshake, where the check runs, stopped or was cut: a revocation server that never answers
+    return connected && !sent && (error == ERROR_WINHTTP_TIMEOUT || error == ERROR_WINHTTP_CONNECTION_ERROR);
+}
+
+namespace {
+
 std::unexpected<Error> badAddress()
 {
     return failure(codes::internal, "That address cannot be used.", false, "not an https address");
 }
 
+int64_t steadyMs()
+{
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+constexpr int64_t kRevocationOffMs = 10 * 60 * 1000;
+
 /// One request. The stop token closes the request handle, which makes a blocking WinHTTP call return at once.
 ///
 /// Every certificate on the way is checked against its issuer's revocation list, so one withdrawn after a key
 /// leaked is refused. A revocation server that cannot be reached (a captive portal, a firewall that lets only
-/// GitHub through, the issuer's own outage) does not stop an install: the request is made again without the
-/// check, as browsers do. Only a certificate the issuer says is revoked is refused.
+/// GitHub through and drops the rest without a word, the issuer's own outage) does not stop an install: the
+/// request is made again without the check, as browsers do (revocationUnknown says when), and the requests of the
+/// next ten minutes skip it. Only a certificate the issuer says is revoked is refused.
 class Call {
    public:
-    Call(HINTERNET session, const Url& url, bool followRedirects, std::stop_token stop)
-        : m_stop(stop), m_url(url), m_followRedirects(followRedirects)
+    Call(HINTERNET session, const Url& url, bool followRedirects, std::stop_token stop, std::atomic<int64_t>& revocationOffUntil)
+        : m_stop(stop), m_url(url), m_followRedirects(followRedirects), m_revocationOffUntil(revocationOffUntil)
     {
         m_connect = WinHttpConnect(session, url.host.c_str(), url.port, 0);
         if (!m_connect)
             return;
-        open(url.secure);
+        open(url.secure && steadyMs() >= revocationOffUntil.load());
         m_callback.emplace(m_stop, [this] { close(); });
     }
 
@@ -140,15 +166,18 @@ class Call {
             return lineFailure(GetLastError(), stopped());
         for (int attempt = 0;; ++attempt) {
             m_secureFlags = 0;
+            m_connected = false;
+            m_sent = false;
             if (!WinHttpSendRequest(h, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) ||
                 !WinHttpReceiveResponse(h, nullptr)) {
                 const DWORD error = GetLastError();
-                if (error == ERROR_WINHTTP_SECURE_FAILURE && (m_secureFlags & WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED))
+                if (error == ERROR_WINHTTP_SECURE_CERT_REVOKED ||
+                    (error == ERROR_WINHTTP_SECURE_FAILURE && (m_secureFlags & WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED)))
                     return failure(codes::tls, "The server's security certificate was withdrawn by its issuer, so Portal will not use it.",
                                    true, "certificate revoked");
-                if (error == ERROR_WINHTTP_SECURE_FAILURE && m_revocation &&
-                    m_secureFlags == WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED && !stopped()) {
+                if (m_revocation && !stopped() && revocationUnknown(error, m_secureFlags, m_connected, m_sent)) {
                     // whether it is revoked could not be found out, and nothing else is wrong: soft, as a browser is
+                    m_revocationOffUntil.store(steadyMs() + kRevocationOffMs);
                     open(false);
                     h = handle();
                     if (!h)
@@ -245,11 +274,30 @@ class Call {
         WinHttpSetOption(h, WINHTTP_OPTION_DECOMPRESSION, &flags, sizeof flags);
     }
 
-    /// What went wrong with a secure connection, from WinHTTP itself: why ERROR_WINHTTP_SECURE_FAILURE came.
+    /// From WinHTTP itself, on this thread (the handles are synchronous): why ERROR_WINHTTP_SECURE_FAILURE came, and
+    /// how far the request got, to tell a handshake that stopped from a server that did not answer.
     static void CALLBACK onStatus(HINTERNET, DWORD_PTR context, DWORD status, LPVOID info, DWORD length)
     {
-        if (status == WINHTTP_CALLBACK_STATUS_SECURE_FAILURE && context && info && length >= sizeof(DWORD))
-            reinterpret_cast<Call*>(context)->m_secureFlags |= *static_cast<const DWORD*>(info);
+        auto* self = reinterpret_cast<Call*>(context);
+        if (!self)
+            return;
+        if (status == WINHTTP_CALLBACK_STATUS_SECURE_FAILURE && info && length >= sizeof(DWORD))
+            self->m_secureFlags |= *static_cast<const DWORD*>(info);
+        else if (status == WINHTTP_CALLBACK_STATUS_CONNECTED_TO_SERVER) {
+            self->m_connected = true;
+#ifdef PORTAL_UPDATE_TEST_HOOKS
+            testHooks().connectedSeen.fetch_add(1);
+#endif
+        } else if (status == WINHTTP_CALLBACK_STATUS_REDIRECT) {
+            // a new server and a new handshake: GitHub sends every download on to its blob store
+            self->m_connected = false;
+            self->m_sent = false;
+        } else if (status == WINHTTP_CALLBACK_STATUS_REQUEST_SENT) {
+            self->m_sent = true;
+#ifdef PORTAL_UPDATE_TEST_HOOKS
+            testHooks().requestSentSeen.fetch_add(1);
+#endif
+        }
     }
 
     /// A request handle, in place of the one there was (if any): with the revocation check, or without it.
@@ -265,10 +313,13 @@ class Call {
             WinHttpSetOption(request, WINHTTP_OPTION_DISABLE_FEATURE, &feature, sizeof feature);
         }
         m_revocation = false;
+        DWORD_PTR self = reinterpret_cast<DWORD_PTR>(this);
+        WinHttpSetOption(request, WINHTTP_OPTION_CONTEXT_VALUE, &self, sizeof self);
+        WinHttpSetStatusCallback(request, &Call::onStatus,
+                                 WINHTTP_CALLBACK_FLAG_SECURE_FAILURE | WINHTTP_CALLBACK_FLAG_CONNECT_TO_SERVER |
+                                     WINHTTP_CALLBACK_FLAG_SEND_REQUEST | WINHTTP_CALLBACK_FLAG_REDIRECT,
+                                 0);
         if (m_url.secure) {
-            DWORD_PTR self = reinterpret_cast<DWORD_PTR>(this);
-            WinHttpSetOption(request, WINHTTP_OPTION_CONTEXT_VALUE, &self, sizeof self);
-            WinHttpSetStatusCallback(request, &Call::onStatus, WINHTTP_CALLBACK_FLAG_SECURE_FAILURE, 0);
             DWORD feature = WINHTTP_ENABLE_SSL_REVOCATION;
             m_revocation = revocation && WinHttpSetOption(request, WINHTTP_OPTION_ENABLE_FEATURE, &feature, sizeof feature);
         }
@@ -292,7 +343,10 @@ class Call {
     bool m_followRedirects = true;
     bool m_decompress = false;
     bool m_revocation = false;
+    std::atomic<int64_t>& m_revocationOffUntil;
     DWORD m_secureFlags = 0;
+    bool m_connected = false;
+    bool m_sent = false;
     std::vector<std::wstring> m_headers;
     HINTERNET m_connect = nullptr;
     std::atomic<HINTERNET> m_request{ nullptr };
@@ -346,7 +400,7 @@ std::expected<Http::Reply, Error> Http::get(const std::string& address, size_t l
         return badAddress();
     if (!m_session)
         return lineFailure(ERROR_WINHTTP_INTERNAL_ERROR, false);
-    Call call(static_cast<HINTERNET>(m_session), *url, true, stop);
+    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_revocationOffUntil);
     call.decompress();
     if (json) {
         // no X-GitHub-Api-Version: a dated version is retired one day, and the installer is never rebuilt for it.
@@ -385,7 +439,7 @@ std::expected<Http::Outcome, Error> Http::range(const std::string& address,
         return badAddress();
     if (!m_session)
         return lineFailure(ERROR_WINHTTP_INTERNAL_ERROR, false);
-    Call call(static_cast<HINTERNET>(m_session), *url, true, stop);
+    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_revocationOffUntil);
     call.header(L"Range: bytes=" + std::to_wstring(start) + L"-" + std::to_wstring(end - 1));
     const auto status = call.send();
     if (!status)
@@ -435,7 +489,7 @@ std::expected<Http::Probe, Error> Http::probe(const std::string& address, std::s
         return badAddress();
     if (!m_session)
         return lineFailure(ERROR_WINHTTP_INTERNAL_ERROR, false);
-    Call call(static_cast<HINTERNET>(m_session), *url, true, stop);
+    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_revocationOffUntil);
     call.header(L"Range: bytes=0-0");
     const auto status = call.send();
     if (!status)
@@ -470,7 +524,7 @@ std::expected<uint64_t, Error> Http::whole(const std::string& address, const Sin
         return badAddress();
     if (!m_session)
         return lineFailure(ERROR_WINHTTP_INTERNAL_ERROR, false);
-    Call call(static_cast<HINTERNET>(m_session), *url, true, stop);
+    Call call(static_cast<HINTERNET>(m_session), *url, true, stop, m_revocationOffUntil);
     const auto status = call.send();
     if (!status)
         return std::unexpected(status.error());

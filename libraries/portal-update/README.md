@@ -37,7 +37,11 @@ What the engine does when the line misbehaves:
 - **Certificates.** Every certificate on the way is checked against its issuer's revocation list or OCSP
   responder (`WINHTTP_ENABLE_SSL_REVOCATION`), so one withdrawn after a key leaked is refused (`network.tls`). A
   revocation server that cannot be reached (a captive portal, a firewall that lets only GitHub through, the
-  issuer's own outage) does not stop an install: the request is made again without the check, as browsers do.
+  issuer's own outage) does not stop an install: the request is made again without the check, as browsers do,
+  and the requests of the next ten minutes skip it. That is when WinHTTP says the check could not be done, and
+  also when, with the check on, the TLS handshake times out or is cut (connected, nothing sent yet): a firewall
+  that drops revocation traffic without a word shows as that (`detail::revocationUnknown`). A certificate its
+  issuer says is revoked is refused whatever else happened.
 
 ## portal-files.json, the manifest of a release
 
@@ -147,6 +151,10 @@ GitHub releases, or who holds the token CI publishes with, still cannot get a by
 - **No approval per release, by the owner's choice.** The environment has the tag rule and no required
   reviewer (the script's `-NoReviewer`), so a tag x.y.z pushed by anyone with write access to the repository is
   built, signed and published with no one asked. Who may push such a tag is who may sign a release.
+- **Which tags are signed.** The environment's rule also lets `1.2.3-x` and `1.2.3.4` deploy, so `release.yml`
+  checks the tag itself (`manifest-keys.py check-tag`), before its build and again before signing: `x.y.z`, or a
+  pre-release of the beta channel, `x.y.z-alpha.N`, `-beta.N` or `-rc.N`, numbers without leading zeros, and
+  nothing else. `PORTAL_MANIFEST_KEY` is a secret of `Manifest` alone, not of the repository or the organisation.
 - **Accepted risk: a key cannot be revoked.** The installer is one exe that never changes, and every engine out
   there trusts exactly the two keys it was built with. A leaked primary key cannot be taken back from them:
   whoever holds it can sign a manifest every one of them installs, until each has updated to an engine that no
@@ -281,8 +289,10 @@ itself cut off is safe the same way: the next engine looks again at where each f
 
 `apply()` applies only to the install the plan was made of: the same installed version (a plan of a folder with
 nothing of Portal's in it needs that folder to still have no `portal-install.json` and no Portal), and every file
-the plan keeps as it is still at the size and modified time the plan saw. Anything else is `staging.bad`, with
-`retry`: the next plan sees what is there now.
+the plan keeps as it is still at the size and modified time the plan saw. A kept file whose time alone moved is
+hashed again and kept when it is still the target's (on FAT32 and exFAT, which keep local time, a change of
+daylight saving moves every file by an hour). Anything else is `staging.bad`, with `retry`: the next plan sees
+what is there now.
 
 `settle()` does that on its own, and nothing else: no network, no install needed. It also removes
 `.portal-update/backup` when no `apply.json` goes with it (a clean-up cut off after the apply finished). The

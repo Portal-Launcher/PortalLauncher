@@ -20,6 +20,7 @@
 #include <aclapi.h>
 #include <sddl.h>
 #include <shellapi.h>
+#include <winhttp.h>
 
 #include <algorithm>
 #include <chrono>
@@ -2143,6 +2144,45 @@ void wrongContentRange()
     }
 }
 
+void revocationSoft()
+{
+    // When the revocation check could not be done, a request is made again without it; a revoked certificate never is.
+    using detail::revocationUnknown;
+    CHECK(revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE, WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED, true, false));
+    CHECK(revocationUnknown(ERROR_WINHTTP_SECURE_CERT_REV_FAILED, 0, true, false));
+    // a revocation server whose traffic is dropped without a word: the handshake times out, or the server gives up on it
+    CHECK(revocationUnknown(ERROR_WINHTTP_TIMEOUT, 0, true, false));
+    CHECK(revocationUnknown(ERROR_WINHTTP_CONNECTION_ERROR, 0, true, false));
+    // revoked, alone or with anything else: refused
+    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_CERT_REVOKED, 0, true, false));
+    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE, WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED, true, false));
+    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE,
+                             WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED | WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED, true, false));
+    CHECK(!revocationUnknown(ERROR_WINHTTP_TIMEOUT, WINHTTP_CALLBACK_STATUS_FLAG_CERT_REVOKED, true, false));
+    // a check that failed beside something else wrong with the certificate: that other thing decides
+    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE,
+                             WINHTTP_CALLBACK_STATUS_FLAG_CERT_REV_FAILED | WINHTTP_CALLBACK_STATUS_FLAG_INVALID_CA, true, false));
+    CHECK(!revocationUnknown(ERROR_WINHTTP_SECURE_FAILURE, WINHTTP_CALLBACK_STATUS_FLAG_CERT_DATE_INVALID, true, false));
+    // no connection yet (the server is not there), or the request already sent (the server is slow): not the check
+    CHECK(!revocationUnknown(ERROR_WINHTTP_TIMEOUT, 0, false, false));
+    CHECK(!revocationUnknown(ERROR_WINHTTP_TIMEOUT, 0, true, true));
+    CHECK(!revocationUnknown(ERROR_WINHTTP_CONNECTION_ERROR, 0, true, true));
+    CHECK(!revocationUnknown(ERROR_WINHTTP_CANNOT_CONNECT, 0, false, false));
+    CHECK(!revocationUnknown(ERROR_WINHTTP_NAME_NOT_RESOLVED, 0, false, false));
+
+    // and WinHTTP tells a synchronous request how far it got, which the handshake rule stands on
+    World w("revocation_soft");
+    w.server.put("/hello.txt", "hello");
+    Options options;
+    options.allowLoopbackHttp = true;
+    detail::Http http{ options };
+    const int connected = detail::testHooks().connectedSeen.load(), sent = detail::testHooks().requestSentSeen.load();
+    const auto reply = OK(http.get(w.server.url("/hello.txt"), 1024, {}));
+    CHECK(reply.status == 200 && reply.body == "hello");
+    CHECK(detail::testHooks().connectedSeen.load() > connected);
+    CHECK(detail::testHooks().requestSentSeen.load() > sent);
+}
+
 void longOutage()
 {
     // The line drops part way and stays down for 12 seconds (Wi-Fi out of range, a router starting again): the
@@ -2203,7 +2243,27 @@ void planKeepsSettings()
     CHECK_MSG(state->channel == "beta", state->channel);
     CHECK(std::any_of(state->index.begin(), state->index.end(), [](const detail::IndexEntry& e) { return e.path == "Qt6Core.dll"; }));
 
-    // a file the plan keeps as it is, written again between the plan and the apply, at the same size: refused
+    // a kept file whose time alone moved (FAT32 and exFAT keep local time, and a change of daylight saving moves
+    // every file by an hour): hashed again, still the target's, so kept; and written down by its new time
+    {
+        auto e = w.engine();
+        const Plan plan = OK(e.plan(w.release("2.2.1")));
+        OK(e.stage(plan, e.stagingFor(plan), {}));
+        const fs::path kept = w.install / "Qt6WebEngineCore.dll";
+        fs::last_write_time(kept, fs::last_write_time(kept) - std::chrono::hours(1));
+        OK(e.apply(e.stagingFor(plan), {}));
+        w.expectInstalled(b);
+        uint64_t size = 0, time = 0;
+        CHECK(win::stat(kept, size, time));
+        const auto now = detail::readInstallState(w.install);
+        CHECK(now.has_value());
+        const auto entry = std::find_if(now->index.begin(), now->index.end(),
+                                        [](const detail::IndexEntry& x) { return x.path == "Qt6WebEngineCore.dll"; });
+        CHECK(entry != now->index.end() && entry->mtime == time && entry->size == size);
+        w.update("2.2.0");
+    }
+    // a file the plan keeps as it is, written again between the plan and the apply, at the same size: refused, now
+    // that its bytes are not the target's either
     {
         auto e = w.engine();
         const Plan plan = OK(e.plan(w.release("2.2.1")));
@@ -2807,6 +2867,7 @@ constexpr Case kCases[] = {
     { "settle", settleFolder },
     { "killed_undo", killedUndo },
     { "wrong_content_range", wrongContentRange },
+    { "revocation_soft", revocationSoft },
     { "long_outage", longOutage },
     { "plan_keeps_settings", planKeepsSettings },
 };
@@ -2833,17 +2894,21 @@ int main(int argc, char** argv)
     if (first == "--settle-and-die")
         return settleAndDieChild();
     if (first == "--https-probe" && argc == 3) {
-        // portal-update.yml: a real https download's first byte, through its redirect, with revocation checked
+        // portal-update.yml: a real https download's first byte, through its redirect, with revocation checked; and
+        // WinHTTP said how far each request got, as the soft revocation rule needs
         detail::Http http{ Options{} };
+        const int connected = detail::testHooks().connectedSeen.load(), sent = detail::testHooks().requestSentSeen.load();
         const auto probe = http.probe(argv[2], {});
         if (!probe) {
             std::printf("%s\n", describe(probe.error()).c_str());
             return 1;
         }
         const std::string host = probe->url.substr(0, probe->url.find('/', 8));
-        std::printf("reached %s: ranges %s, %llu bytes\n", host.c_str(), probe->ranges ? "yes" : "no",
-                    static_cast<unsigned long long>(probe->total));
-        return probe->ranges && probe->total > 0 ? 0 : 1;
+        const int connects = detail::testHooks().connectedSeen.load() - connected,
+                  sends = detail::testHooks().requestSentSeen.load() - sent;
+        std::printf("reached %s: ranges %s, %llu bytes; %d connections, %d requests sent\n", host.c_str(), probe->ranges ? "yes" : "no",
+                    static_cast<unsigned long long>(probe->total), connects, sends);
+        return probe->ranges && probe->total > 0 && connects >= 1 && sends >= 1 ? 0 : 1;
     }
     if (first == "--churn")
         return churnChild();
