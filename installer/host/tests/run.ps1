@@ -514,8 +514,12 @@ $lock = Join-Path $box 'Temp\pl5151-lockfile'
 $fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--exit-after', '2500' -PassThru
 $starts = Get-LauncherStarts
 $t = [Diagnostics.Stopwatch]::StartNew()
+# The new version opens as Portal 2.1.2 and later do, saying so in startup.txt: PortalUpdate.exe watches for it.
+[IO.File]::WriteAllText((Join-Path $box 'fake-launcher.mode'), 'open')
 Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)", '--relaunch' -program $helper) 0 'exit 0'
+Remove-Item -Force (Join-Path $box 'fake-launcher.mode')
 Check ($t.ElapsedMilliseconds -ge 2000) 'it waited for the launcher to exit'
+Check ($t.ElapsedMilliseconds -lt 30000) 'and ended once the new version was open'
 Test-Files $dir $v3
 Same (Get-FileHash -LiteralPath $helper).Hash (Expected $v3)['PortalUpdate.exe'] 'it swapped itself for the new one, though it was running'
 Test-Registration $box $dir '2.2.0-beta.1' $true $false ''
