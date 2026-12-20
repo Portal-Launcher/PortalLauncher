@@ -28,8 +28,12 @@ param(
     # The environment whose secret the key is: release.yml's create_release job deploys to it, and nothing else may.
     [string]$Environment = 'Manifest',
     # The checkout whose manifest-keys.h is written. The one this script is in, unless told otherwise.
-    [string]$Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+    [string]$Root = '',
+    # No required reviewer on the environment: releases deploy to it without an approval, by tag alone.
+    [switch]$NoReviewer
 )
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty in a parameter's default, so the default is worked out here
+if (-not $Root) { $Root = (Resolve-Path (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path) '..\..')).Path }
 
 Set-StrictMode -Version 3
 $ErrorActionPreference = 'Stop'
@@ -132,21 +136,23 @@ function Set-Environment([bool]$withReviewer) {
         return $LASTEXITCODE -eq 0
     } finally { Remove-Item -LiteralPath $settings -Force -ErrorAction SilentlyContinue }
 }
-$reviewed = Set-Environment $true
-if (-not $reviewed) {
+$reviewed = if ($NoReviewer) { $false } else { Set-Environment $true }
+if ($NoReviewer) {
+    if (-not (Set-Environment $false)) { Stop-WithMessage "gh could not set up the $Environment environment of $Repo, so nothing is made." }
+} elseif (-not $reviewed) {
     Write-Host ("The $Environment environment of $Repo cannot have a required reviewer on this account's plan (a private " +
         'repository needs GitHub Team or Enterprise for that). It is set up with the tag rule alone, so any tag x.y.z ' +
         'deploys to it without an approval.') -ForegroundColor Yellow
     if (-not (Set-Environment $false)) { Stop-WithMessage "gh could not set up the $Environment environment of $Repo, so nothing is made." }
 }
 $tagRule = '[0-9]*.[0-9]*.[0-9]*'
-$rules = @(Invoke-Gh api "repos/$Repo/environments/$Environment/deployment-branch-policies" --jq '.branch_policies[] | .type + " " + .name')
+$rules = @(Invoke-Gh api "repos/$Repo/environments/$Environment/deployment-branch-policies" --jq '.branch_policies[] | [.type, .name] | @tsv')
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage "gh could not read which refs may deploy to $Environment, so nothing is made." }
-if ($rules -notcontains "tag $tagRule") {
+if ($rules -notcontains "tag`t$tagRule") {
     $null = Invoke-Gh api -X POST "repos/$Repo/environments/$Environment/deployment-branch-policies" -f "name=$tagRule" -f type=tag
     if ($LASTEXITCODE -ne 0) { Stop-WithMessage "gh could not limit $Environment to the tags $tagRule, so nothing is made." }
 }
-$others = @($rules | Where-Object { $_ -and $_ -ne "tag $tagRule" })
+$others = @($rules | Where-Object { $_ -and $_ -ne "tag`t$tagRule" } | ForEach-Object { $_ -replace "`t", ' ' })
 if ($others.Count) {
     Write-Host "($Environment also lets these deploy, from before: $($others -join ', '). Take away any that are not meant to.)" -ForegroundColor Yellow
 }
