@@ -33,7 +33,7 @@ struct Journal {
     std::vector<std::string> dirs;  ///< folders the apply made, outermost first
 };
 
-bool exists(const fs::path& path)
+bool present(const fs::path& path)
 {
     return GetFileAttributesW(win::longPath(path).c_str()) != INVALID_FILE_ATTRIBUTES;
 }
@@ -117,13 +117,13 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
         if (op.kind != Kind::Remove) {
             // the new file went in when it is no longer in staging: take it back out
             const fs::path fresh = freshPath(staging, op);
-            if (!exists(fresh) && exists(live)) {
+            if (!present(fresh) && present(live)) {
                 win::makeDirs(fresh.parent_path());
                 if (win::moveFile(live, fresh, false, kUndoPatience))
                     note(op.path);
             }
         }
-        if (op.old && exists(aside) && !exists(live)) {
+        if (op.old && present(aside) && !present(live)) {
             if (win::moveFile(aside, live, false, kUndoPatience))
                 note(op.path);
         }
@@ -289,18 +289,18 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     std::set<std::string> dirs;
     for (const uint32_t i : plan.fetch) {
         const auto& path = target.files[i].path;
-        journal.ops.push_back({ path, Kind::Put, exists(under(s.installDir, path)) });
+        journal.ops.push_back({ path, Kind::Put, present(under(s.installDir, path)) });
         for (size_t slash = path.find('/'); slash != std::string::npos; slash = path.find('/', slash + 1)) {
             const std::string dir = path.substr(0, slash);
-            if (!dirs.contains(dir) && !exists(under(s.installDir, dir)))
+            if (!dirs.contains(dir) && !present(under(s.installDir, dir)))
                 dirs.insert(dir);
         }
     }
     for (const auto& path : plan.remove) {
-        if (exists(under(s.installDir, path)))
+        if (present(under(s.installDir, path)))
             journal.ops.push_back({ path, Kind::Remove, true });
     }
-    journal.ops.push_back({ std::string(kStateFile), Kind::State, exists(s.installDir / std::string(kStateFile)) });
+    journal.ops.push_back({ std::string(kStateFile), Kind::State, present(s.installDir / std::string(kStateFile)) });
     journal.dirs.assign(dirs.begin(), dirs.end());
     std::sort(journal.dirs.begin(), journal.dirs.end(), [](const std::string& a, const std::string& b) {
         return std::count(a.begin(), a.end(), '/') < std::count(b.begin(), b.end(), '/');
@@ -386,7 +386,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
 
 std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::stop_token stop)
 {
-    if (!exists(s.installDir))
+    if (!present(s.installDir))
         return failure(codes::installMissing, "Portal is not installed in that folder.", false);
     win::LockFile lock;
     if (auto locked = lockInstall(s, lock); !locked)
