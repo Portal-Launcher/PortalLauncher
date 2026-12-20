@@ -185,6 +185,17 @@ class ShellCoversTest : public QObject {
         QCOMPARE(Portal::coverCopyOwner(QStringLiteral("pack-ABCDEF012345.png")), QString());
         QCOMPARE(Portal::coverCopyOwner(QStringLiteral("-abcdef012345.png")), QString());
     }
+
+    void iconCopy_sameFileNameDifferentPicture()
+    {
+        const QString packA = Portal::iconCopyKey(QStringLiteral("icon"), QByteArray("pack A's icon"));
+        const QString packB = Portal::iconCopyKey(QStringLiteral("icon"), QByteArray("pack B's icon"));
+        // Two pictures both called icon.png are kept apart.
+        QVERIFY(packA != packB);
+        // The same picture chosen again finds the icon already kept.
+        QCOMPARE(Portal::iconCopyKey(QStringLiteral("icon"), QByteArray("pack A's icon")), packA);
+        QVERIFY(packA.startsWith(QStringLiteral("icon-")));
+    }
 };
 
 QTEST_GUILESS_MAIN(ShellCoversTest)

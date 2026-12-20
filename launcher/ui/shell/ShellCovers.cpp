@@ -53,6 +53,12 @@ QString coverCopyOwner(const QString& fileName)
     return base.left(dash);
 }
 
+QString iconCopyKey(const QString& baseName, const QByteArray& bytes)
+{
+    const QByteArray stamp = QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex().left(8);
+    return baseName + QLatin1Char('-') + QString::fromLatin1(stamp);
+}
+
 int CoverPicker::base(const QString& name) const
 {
     if (m_names.isEmpty())

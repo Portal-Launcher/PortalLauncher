@@ -14,6 +14,9 @@ namespace Portal {
 QString coverCopyName(const QString& instanceId, const QString& suffix, const QByteArray& bytes);
 // The instance a file in the covers folder was kept for, empty when the name is not one of ours.
 QString coverCopyOwner(const QString& fileName);
+// The key a picture from disk is kept under as an icon: its own name and a short hash of it, so
+// another picture with the same file name never ends up showing the one already kept.
+QString iconCopyKey(const QString& baseName, const QByteArray& bytes);
 
 // Which of the default cover pictures an instance gets. Each name picks its own
 // by hash, so a cover stays put as long as the name does; when two instances

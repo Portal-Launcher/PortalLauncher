@@ -966,10 +966,18 @@ void Library::setIcon(QObject* object, const QUrl& icon)
     if (icon.scheme() == QLatin1String("image")) {
         key = icon.path().mid(1);
     } else if (icon.isLocalFile()) {
-        // A picture from disk becomes a custom icon named after the file.
+        // A picture from disk becomes a custom icon named after the file and what is in it. One
+        // already in the icons folder is used as it is.
         const QFileInfo file(icon.toLocalFile());
-        key = file.completeBaseName();
-        APPLICATION->icons()->installIcon(file.absoluteFilePath(), file.fileName());
+        if (QDir(file.absolutePath()) == QDir(APPLICATION->icons()->getDirectory())) {
+            key = file.completeBaseName();
+        } else {
+            QFile picture(file.absoluteFilePath());
+            if (!picture.open(QIODevice::ReadOnly))
+                return;
+            key = iconCopyKey(file.completeBaseName(), picture.readAll());
+            APPLICATION->icons()->installIcon(file.absoluteFilePath(), key + QLatin1Char('.') + file.suffix());
+        }
     }
     if (key.isEmpty())
         return;
