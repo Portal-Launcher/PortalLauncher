@@ -456,7 +456,7 @@
       const where = S.opts.desktopShortcut && S.opts.startMenu ? W.whereBoth : S.opts.desktopShortcut ? W.whereDesktop : "";
       const body = W.done[key].body(v, {
         where, auto: S.opts.autoUpdate, time: W.took(secs),
-        changed: p.fetch != null ? W.planChanged(p.fetch, p.keep) : "",
+        changed: p.fetch != null ? W.doneChanged(p.fetch, p.keep) : "",
         pinned: S.latest && cmp(v, S.latest) < 0, files: (p.fetch || 0) + (p.keep || 0), fixed: p.fetch || 0,
       });
       const gone = a === "uninstall";
