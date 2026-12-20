@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 
 #include <algorithm>
 
@@ -40,6 +41,13 @@ QString newArchiveId(const QString& folder, const QString& instanceId, const QDa
     for (int n = 2; dir.exists(id + QStringLiteral(".json")) || QFileInfo::exists(zipPathFor(folder, id)); n++)
         id = stamped + QLatin1Char('-') + QString::number(n);
     return id;
+}
+
+bool isArchiveOf(const QString& archiveId, const QString& instanceArchiveId)
+{
+    const QRegularExpression dated(QStringLiteral("^") + QRegularExpression::escape(instanceArchiveId) +
+                                   QStringLiteral("-\\d{8}-\\d{6}(-\\d+)?$"));
+    return dated.match(archiveId).hasMatch();
 }
 
 QStringList linksIn(const QString& instanceRoot)
