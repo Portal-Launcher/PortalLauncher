@@ -100,7 +100,7 @@ QString words(const portal::update::Error& error)
     return error.message.empty() ? text(error.code) : text(error.message);
 }
 
-QString phaseName(portal::update::Phase phase)
+QString stepOf(portal::update::Phase phase)
 {
     switch (phase) {
         case portal::update::Phase::Resolving:
@@ -239,7 +239,7 @@ void EnginePort::stage(const Release& release,
                 if (!last && since.elapsed() - lastSaid < 33)
                     return;
                 lastSaid = since.elapsed();
-                Progress out{ static_cast<qint64>(p.done), static_cast<qint64>(p.total), p.bytesPerSecond, phaseName(p.phase) };
+                Progress out{ static_cast<qint64>(p.done), static_cast<qint64>(p.total), p.bytesPerSecond, stepOf(p.phase) };
                 mail->post([this, run, out] {
                     if (run == m_run && m_progress)
                         m_progress(out);
