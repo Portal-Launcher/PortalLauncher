@@ -44,6 +44,8 @@ target_compile_features(portal_update PUBLIC cxx_std_23)
 target_compile_options(portal_update PRIVATE ${portal_update_warnings})
 target_compile_definitions(portal_update PRIVATE ${portal_update_definitions})
 target_link_libraries(portal_update PRIVATE ZLIB::ZLIB winhttp bcrypt version)
+# no Qt here: the launcher's build turns moc, uic and rcc on for every target
+set_target_properties(portal_update PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 
 if(BUILD_TESTING)
     add_library(portal_update_testing STATIC tests/server.h tests/server.cpp tests/fixtures.h tests/fixtures.cpp)
@@ -66,6 +68,9 @@ if(BUILD_TESTING)
     add_executable(portal_update_bench tests/bench.cpp)
     target_compile_options(portal_update_bench PRIVATE ${portal_update_warnings})
     target_link_libraries(portal_update_bench PRIVATE portal_update_testing)
+
+    set_target_properties(portal_update_testing portal_update_sleeper portal_update_tests portal_update_bench
+        PROPERTIES AUTOMOC OFF AUTOUIC OFF AUTORCC OFF)
 
     # one test per case, each in a process of its own
     foreach(case IN ITEMS
