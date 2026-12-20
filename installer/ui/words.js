@@ -99,6 +99,7 @@ window.WORDS = {
   left: (t) => t,
   planFresh: (n) => `${N(n)} ${n === 1 ? "file" : "files"} to download`,
   planChanged: (n, keep) => `${N(n)} ${n === 1 ? "file" : "files"} to fetch, ${N(keep)} already up to date`,
+  doneChanged: (n, keep) => `Fetched ${N(n)} ${n === 1 ? "file" : "files"}; ${N(keep)} were already up to date`,
   planNothing: (keep) => `All ${N(keep)} files already up to date`,
   planRepair: "Only damaged files are fetched again",
   planRepaired: (n, keep) => (n ? `${N(n)} damaged ${n === 1 ? "file" : "files"} fetched again, ${N(keep)} fine` : `All ${N(keep)} files fine`),
