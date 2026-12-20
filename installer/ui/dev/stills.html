@@ -1,0 +1,32 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Portal stills</title>
+<!-- Renders the first-paint pictures (art/portal-dark.png, art/portal-light.png) from portal.js itself, so
+     the still and the live portal's first frame are the same pixels. Run dev/stills.py. -->
+<body>
+<pre id="out"></pre>
+<script src="../portal.js"></script>
+<script>
+"use strict";
+Portal.software = true;
+(async () => {
+  const out = {};
+  for (const look of ["dark", "light"]) {
+    const d = document.createElement("div");
+    d.style.cssText = "position:fixed;left:0;top:0;width:96px;height:108px";
+    d.innerHTML = '<img class="portal__still"><canvas></canvas>';
+    document.body.appendChild(d);
+    const p = new Portal(d);
+    p.layout({ x: 48, y: 54, cell: 1, keep: null });
+    if (!(await p.start())) { out.error = "no webgl"; break; }
+    p.sparks = 0;
+    p.setLook({ light: look === "light", still: true });
+    cancelAnimationFrame(p.raf);
+    p.raf = 1;
+    p.draw(11, 0);
+    out[look] = p.canvas.toDataURL("image/png");
+    d.remove();
+  }
+  document.getElementById("out").textContent = JSON.stringify(out);
+})();
+</script>

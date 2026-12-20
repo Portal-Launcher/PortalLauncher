@@ -1,0 +1,1031 @@
+// Portal Installer: the page. It talks to the program over WebView2's message bridge
+// (tools/dev/INSTALLER.md, "The bridge") and draws every screen. In a normal browser, with no
+// program behind it, it loads dev/host.js, which plays the program.
+"use strict";
+
+(function () {
+  const W = window.WORDS;
+  const root = document.documentElement;
+  const win = document.getElementById("win");
+  const col = document.getElementById("col");
+  const say = document.getElementById("say");
+  const stage = document.getElementById("stage");
+  const portal = new window.Portal(stage);
+
+  // ---- state: what the program told us, and where the person is ----
+  const S = {
+    mode: null, installed: null, defaults: {}, system: {}, running: false,
+    releases: null, latest: null, prereleases: false, relError: null,
+    chosen: null, pick: null, plan: null, folder: null, opts: {},
+    screen: null, stack: [], action: null, target: null,
+    prog: null, pct: 0, phase: null, startedAt: 0, dlSince: 0, speed: 0,
+    done: null, err: null, tries: 0, note: null,
+  };
+  let bridge = null;
+
+  const post = (type, extra) => bridge && bridge.postMessage(Object.assign({ type }, extra || {}));
+
+  // ---- small helpers ----
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const $ = (s, r = col) => r.querySelector(s);
+  const now = () => performance.now();
+
+  function bytes(n, digits) {
+    if (n == null || !isFinite(n)) return "";
+    let i = 0;
+    while (n >= 1024 && i < 4) { n /= 1024; i++; }
+    const d = digits ?? (i === 0 ? 0 : n < 10 ? 1 : n < 100 ? 1 : 0);
+    return `${n.toFixed(i === 0 ? 0 : d)} ${W.units[i]}`;
+  }
+  function timeLeft(s) {
+    if (!isFinite(s) || s <= 0) return "";
+    if (s < 8) return W.fewSeconds;
+    if (s < 50) return W.aboutSeconds(Math.ceil(s / 5) * 5);
+    if (s < 90) return W.aboutMinute;
+    if (s < 3600) return W.aboutMinutes(Math.round(s / 60));
+    return W.aboutHours(Math.round(s / 3600));
+  }
+  function date(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return "";
+    const lang = S.system.lang || navigator.language || "en";
+    const same = d.getFullYear() === new Date().getFullYear();
+    try { return new Intl.DateTimeFormat(lang, same ? { month: "short", day: "numeric" } : { month: "short", day: "numeric", year: "numeric" }).format(d); }
+    catch (e) { return d.toDateString(); }
+  }
+  // versions: 2.2.0 > 2.2.0-beta.2 > 2.1.1
+  function cmp(a, b) {
+    const pa = String(a).split("-"), pb = String(b).split("-");
+    const na = pa[0].split(".").map(Number), nb = pb[0].split(".").map(Number);
+    for (let i = 0; i < 3; i++) if ((na[i] || 0) !== (nb[i] || 0)) return (na[i] || 0) - (nb[i] || 0);
+    if (!pa[1] && pb[1]) return 1;
+    if (pa[1] && !pb[1]) return -1;
+    return (pa[1] || "").localeCompare(pb[1] || "", undefined, { numeric: true });
+  }
+  // a folder short enough for one line: the drive, …, and the last two parts
+  function shortDir(d) {
+    if (!d || d.length <= 42) return d || "";
+    const parts = d.split(/[\\/]/);
+    if (parts.length <= 4) return d;
+    return `${parts[0]}\\…\\${parts.slice(-2).join("\\")}`;
+  }
+  // release notes are GitHub markdown: keep the points, drop the marks
+  function points(md) {
+    return String(md || "")
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !/^#{1,6}\s/.test(l) && !/^<!--/.test(l) && !/^[-*_]{3,}$/.test(l))
+      .map((l) => l.replace(/^[-*+]\s+/, "").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/[*_`]{1,2}([^*_`]+)[*_`]{1,2}/g, "$1"))
+      .filter((l) => l.length > 2);
+  }
+  function summary(md) { return points(md).slice(0, 2).join(" "); }
+
+  const ICON = {
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    chevron: '<path d="M9 6l6 6-6 6"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+    down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+    layers: '<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0 5 5L21 13a6 6 0 0 1-8.2 2.3L6 22l-4-4 6.7-6.8A6 6 0 0 1 11 3l1.7 1.3a4 4 0 0 0 2 2z"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    alert: '<path d="M12 3l10 18H2L12 3z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+    shield: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    skip: '<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.5"/><path d="M4 4v4.5h4.5"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/>',
+    out: '<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/>',
+    flask: '<path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/>',
+  };
+  const icon = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+  const btn = (label, act, o = {}) =>
+    `<button type="button" class="btn ${o.primary ? "btn--primary btn--lg" : o.ghost ? "btn--ghost btn--lg" : "btn--lg"}${o.cls ? " " + o.cls : ""}" data-act="${act}"${o.focus ? " data-focus" : ""}${o.disabled ? " disabled" : ""}${o.attrs || ""}>${esc(label)}${o.icon ? icon(o.icon) : ""}</button>`;
+  const note = (kind, ic, head, body) => `<div class="note note--${kind}" role="note">${icon(ic)}<b>${esc(head)}</b><span>${esc(body)}</span></div>`;
+
+  // ---- the look ----
+  function applySystem(sys) {
+    S.system = Object.assign({}, S.system, sys);
+    const q = new URLSearchParams(location.search);
+    if (sys.theme) root.dataset.theme = sys.theme;
+    const reduce = sys.reducedMotion ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
+    root.dataset.motion = reduce ? "reduce" : "full";
+    if (sys.highContrast) root.dataset.contrast = "more"; else delete root.dataset.contrast;
+    if (sys.lang) root.lang = sys.lang;
+    const accent = /^#?[0-9a-f]{6}$/i.test(sys.accent || "") ? "#" + sys.accent.replace("#", "") : null;
+    if (accent && !sys.highContrast) {
+      root.style.setProperty("--accent", accent);
+      // ink that reads on the accent: dark on a light accent, white on a deep one
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      root.style.setProperty("--accent-ink", (L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? "#150a24" : "#ffffff");
+    } else {
+      root.style.removeProperty("--accent");
+      root.style.removeProperty("--accent-ink");
+    }
+    portal.setLook({ light: root.dataset.theme === "light", still: reduce });
+    void q;
+  }
+
+  // ---- layout: the portal sits in the middle of the space right of the column ----
+  function place() {
+    const w = win.clientWidth, h = win.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    const snap = (v) => Math.round(v * dpr) / dpr;
+    if (win.classList.contains("is-apply")) {
+      portal.layout({ x: snap(54), y: snap(h / 2), cell: Math.max(1, Math.floor(1 * dpr) / dpr), keep: [96, 0, w, h] });
+      return;
+    }
+    const left = col.offsetLeft;
+    const colW = col.offsetWidth;
+    const L = left + colW + 8, R = w - 20, T = 44, B = h;
+    const fit = Math.min(((R - L) * 0.86) / window.Portal.FRAME_W, ((B - T) * 0.66) / window.Portal.FRAME_H);
+    const cell = Math.max(1, Math.min(6, Math.floor(fit * dpr))) / dpr;
+    const x = snap((L + R) / 2), y = snap(T + (B - T) * 0.48);
+    portal.layout({ x, y, cell, keep: [0, 44, left + colW + 6, h], ceil: 50 });
+  }
+  new ResizeObserver(place).observe(win);
+
+  // ---- screens ----
+  // Each returns { kind: "hero" | "form", html, say }. The column swaps with a short fade up; focus goes to
+  // the element marked data-focus (the primary action), and the live region reads the heading and lead.
+  // a list that scrolls fades at the edge where more is waiting
+  function fade(box) {
+    if (!box) return;
+    const set = () => {
+      box.classList.toggle("is-more", box.scrollTop + box.clientHeight < box.scrollHeight - 2);
+      box.classList.toggle("is-less", box.scrollTop > 2);
+    };
+    set();
+    if (!box.dataset.fade) { box.dataset.fade = 1; box.addEventListener("scroll", set, { passive: true }); }
+  }
+  // the chosen version stays in sight, whatever else the list does
+  function showPicked(box) {
+    const el = box && box.querySelector('[aria-checked="true"]');
+    if (!el) return;
+    const top = el.offsetTop - 4, bottom = el.offsetTop + el.offsetHeight + 4;
+    if (top < box.scrollTop) box.scrollTop = top;
+    else if (bottom > box.scrollTop + box.clientHeight) box.scrollTop = bottom - box.clientHeight;
+  }
+
+  const screens = {
+    blank: () => ({ kind: "hero", html: "" }),
+
+    welcome() {
+      const size = S.plan?.installBytes ? bytes(S.plan.installBytes) : "";
+      return {
+        kind: "hero",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(W.welcomeEyebrow(S.latest))}</p>
+            <h1 class="hero">${esc(W.welcomeTitle)}</h1>
+            <p class="lead">${esc(W.welcomeLead)}</p>
+            <p class="meta">${esc(W.welcomeMeta(size))}</p>
+          </div>
+          <div class="acts">${btn(W.install, "install", { primary: true, focus: true, icon: "arrow" })}${btn(W.options, "options", { ghost: true })}</div>`,
+        say: `${W.welcomeTitle.replace("\n", " ")} ${W.welcomeLead}`,
+      };
+    },
+
+    options() {
+      const v = S.chosen || S.latest;
+      const pinned = v && S.latest && cmp(v, S.latest) < 0;
+      const f = S.folder;
+      const need = S.plan?.installBytes;
+      const dir = f?.dir || S.defaults.dir || "";
+      let sub;
+      if (!f) sub = `<span class="row__sub">${esc(W.folderChecking)}</span>`;
+      else if (f.ok === false) sub = `<span class="row__sub is-bad">${esc(f.why || W.space.lead(bytes(need), dir.slice(0, 2), bytes(f.freeBytes)))}</span>`;
+      else sub = `<span class="row__sub num">${esc(W.folderFree(bytes(f.freeBytes), need ? bytes(need) : ""))}</span>`;
+      const sw = (key, label, labelId) => `<button type="button" class="switch" role="switch" aria-checked="${!!S.opts[key]}" data-opt="${key}" aria-labelledby="${labelId}"></button>`;
+      const chk = (key, label) => `<button type="button" class="chk" role="checkbox" aria-checked="${!!S.opts[key]}" data-opt="${key}"><span class="chk__box">${icon("check")}</span>${esc(label)}</button>`;
+      return {
+        kind: "form",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(W.optionsEyebrow(v || ""))}</p>
+            <h1 class="display">${esc(W.optionsTitle)}</h1>
+          </div>
+          <div class="body"><div class="rows">
+            <div class="row"><div class="row__main"><span class="row__name" id="l-ver">${esc(W.version)}</span><span class="row__sub">${v ? esc(pinned ? W.versionPinned(v) : W.versionNewest(v)) : '<span class="skel"></span>'}</span></div>
+              <div class="row__tools"><button type="button" class="btn btn--sm" data-act="versions" aria-describedby="l-ver">${esc(W.change)}</button></div></div>
+            <div class="row"><div class="row__main"><span class="row__name" id="l-dir">${esc(W.folder)}</span><span class="row__val" title="${esc(dir)}">${esc(shortDir(dir))}</span>${sub}</div>
+              <div class="row__tools"><button type="button" class="btn btn--sm" data-act="browse" aria-describedby="l-dir">${esc(W.change)}</button></div></div>
+            <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto")}</div>
+            <div class="row"><div class="row__main"><span class="row__name" id="l-sc">${esc(W.shortcuts)}</span></div>
+              <div class="row__tools" role="group" aria-labelledby="l-sc">${chk("desktopShortcut", W.desktop)}${chk("startMenu", W.startMenu)}</div></div>
+            <div class="row row--tap" data-tap="launchAfter"><div class="row__main"><span class="row__name" id="l-launch">${esc(W.launchAfter)}</span></div>${sw("launchAfter", W.launchAfter, "l-launch")}</div>
+          </div></div>
+          <div class="acts">${btn(W.install, "install", { primary: true, focus: true, icon: "arrow", disabled: f && f.ok === false })}${btn(W.back, "back", { ghost: true })}</div>`,
+        say: W.optionsTitle,
+      };
+    },
+
+    versions() {
+      const have = S.installed?.version;
+      const list = (S.releases || []).filter((r) => S.prereleases || !r.prerelease);
+      const pick = S.pick || S.chosen || have || S.latest;
+      const rel = list.find((r) => r.version === pick);
+      let rows;
+      if (!S.releases) rows = `<p class="empty">${S.relError ? esc(W.versionsOffline) : '<span class="skel" style="width:9em"></span>'}</p>`;
+      else
+        rows = list.map((r) => {
+          const tags = [
+            r.version === S.latest ? `<span class="tag tag--new">${esc(W.newest)}</span>` : "",
+            r.prerelease ? `<span class="tag tag--pre">${esc(W.pre)}</span>` : "",
+            r.version === have ? `<span class="tag">${esc(W.installedTag)}</span>` : "",
+          ].join("");
+          const on = r.version === pick;
+          return `<div class="ver" role="radio" aria-checked="${on}" tabindex="${on ? 0 : -1}" data-ver="${esc(r.version)}"${on ? " data-focus" : ""}>
+              <span class="ver__dot" aria-hidden="true"></span>
+              <span class="ver__top"><span class="ver__v">${esc(r.version)}</span>${tags}</span>
+              <span class="ver__date">${esc(date(r.published))}</span>
+              <span class="ver__notes">${esc(summary(r.notes))}</span>
+            </div>`;
+        }).join("");
+      let warn = "";
+      if (rel && have && cmp(pick, have) < 0) { const w = W.warnOlder(pick, have); warn = note("warn", "alert", w.head, w.body); }
+      else if (rel && rel.prerelease) warn = note("warn", "flask", W.warnPre.head, W.warnPre.body);
+      else if (rel && S.latest && cmp(pick, S.latest) < 0) { const w = W.warnPinned(pick); warn = note("info", "info", w.head, w.body); }
+      const modify = S.mode === "modify" || (S.installed && S.stack.includes("modify"));
+      const same = modify && pick === have;
+      const primary = same ? W.onIt(pick) : modify ? W.changeTo(pick || "") : W.use(pick || "");
+      return {
+        kind: "form",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(have ? W.versionsEyebrowInstalled(have) : W.versionsEyebrowNew(S.latest || "…"))}</p>
+            <h1 class="display">${esc(W.versionsTitle)}</h1>
+          </div>
+          <div class="body">
+            <div class="bodybar"><span class="bodybar__label num">${S.releases ? esc(W.versionsCount(list.length)) : ""}</span>
+              <button type="button" class="toggle" data-act="prereleases" role="switch" aria-checked="${S.prereleases}"><span class="switch" aria-hidden="true" aria-checked="${S.prereleases}"></span>${esc(W.showPre)}</button></div>
+            <div class="vers fade" role="radiogroup" aria-label="${esc(W.versionsTitle)}">${rows}</div>
+            ${warn}
+          </div>
+          <div class="acts">${btn(primary, "use", { primary: true, disabled: !rel || same })}${btn(W.back, "back", { ghost: true, focus: !rel })}</div>`,
+        say: W.versionsTitle,
+        after: (el) => { const box = el.querySelector(".vers"); showPicked(box); fade(box); },
+      };
+    },
+
+    work() {
+      const a = S.action, v = S.target || S.installed?.version || "";
+      const stop = a !== "uninstall";
+      return {
+        kind: "work",
+        html: `<div class="head">
+            <p class="eyebrow" id="w-what">${esc(W.doing[a](v))}</p>
+            <p class="fig" aria-hidden="true"><span id="w-pct">0</span><small>%</small></p>
+            <div class="meter is-unknown" id="w-meter" role="progressbar" aria-labelledby="w-what" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+            <p class="now" id="w-now">${esc(W.phase.resolving)}</p>
+            <p class="rate" id="w-rate"></p>
+            <p class="plan" id="w-plan"></p>
+            <div class="slot" id="w-note"></div>
+          </div>
+          <div class="acts" id="w-acts">${stop ? btn(W.cancel, "cancel", { ghost: true, focus: true }) : ""}</div>`,
+        say: W.doing[a](v),
+        after: () => { S.lastText = 0; paintWork(true); },
+      };
+    },
+
+    done() {
+      const d = S.done || {};
+      const a = d.action || S.action || "install";
+      const v = d.version || S.target || "";
+      const secs = (d.seconds ?? (now() - S.startedAt) / 1000);
+      const p = S.plan || {};
+      let key = a;
+      if (a === "repair" && !p.fetch) key = "repairClean";
+      const where = S.opts.desktopShortcut && S.opts.startMenu ? W.whereBoth : S.opts.desktopShortcut ? W.whereDesktop : "";
+      const body = W.done[key].body(v, {
+        where, auto: S.opts.autoUpdate, time: W.took(secs),
+        changed: p.fetch != null ? W.planChanged(p.fetch, p.keep).split(",")[0] : "",
+        pinned: S.latest && cmp(v, S.latest) < 0, files: (p.fetch || 0) + (p.keep || 0), fixed: p.fetch || 0,
+      });
+      const gone = a === "uninstall";
+      const acts = gone
+        ? btn(W.close, "close", { primary: true, focus: true })
+        : btn(W.openPortal, "launch", { primary: true, focus: true, icon: "arrow" }) + btn(W.close, "close", { ghost: true });
+      return {
+        kind: "hero",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(W.doneEyebrow(gone ? S.installed?.version || v : v, W.doneVerb[a] || W.doneVerb.install, W.took(secs)))}</p>
+            <h1 class="hero">${esc(W.done[key].title)}</h1>
+            <p class="lead">${esc(body)}</p>
+          </div>
+          <div class="acts">${acts}</div>`,
+        say: `${W.done[key].title} ${body}`,
+      };
+    },
+
+    update() {
+      const have = S.installed?.version, v = S.latest;
+      const p = S.plan;
+      const rel = (S.releases || []).find((r) => r.version === v);
+      const pts = points(rel?.notes).slice(0, 8);
+      const lead = p && p.to === v ? W.updateLead(p.fetch, bytes(p.downloadBytes), p.keep) : W.updateLeadWait;
+      return {
+        kind: "form",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(W.updateEyebrow(have))}</p>
+            <h1 class="display">${esc(W.updateTitle(v))}</h1>
+            <p class="lead num">${esc(lead)}</p>
+          </div>
+          <div class="body">
+            <section class="news" aria-labelledby="n-head">
+              <div class="news__head"><span class="bodybar__label" id="n-head">${esc(W.whatsNew)}</span>
+                <button type="button" class="link" data-act="notes">${esc(W.allNotes)}${icon("out")}</button></div>
+              <ul class="fade">${pts.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+            </section>
+            ${S.running ? note("info", "info", W.running.eyebrow, W.runningNote) : ""}
+          </div>
+          <div class="acts">${btn(W.update, "update", { primary: true, focus: true, icon: "arrow" })}${btn(W.otherOptions, "modify", { ghost: true })}</div>`,
+        say: `${W.updateTitle(v)}. ${lead}`,
+        after: (el) => fade(el.querySelector(".news ul")),
+      };
+    },
+
+    current() {
+      const v = S.installed?.version;
+      const lead = W.currentLead(S.opts.autoUpdate !== false);
+      return {
+        kind: "hero",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(W.currentEyebrow(v))}</p>
+            <h1 class="hero">${esc(W.currentTitle)}</h1>
+            <p class="lead">${esc(lead)}</p>
+          </div>
+          <div class="acts">${btn(W.openPortal, "launch", { primary: true, focus: true, icon: "arrow" })}${btn(W.otherOptions, "modify", { ghost: true })}</div>`,
+        say: `${W.currentTitle.replace("\n", " ")} ${lead}`,
+      };
+    },
+
+    checking() {
+      return {
+        kind: "hero",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(W.currentEyebrow(S.installed?.version || ""))}</p>
+            <p class="lead" style="margin-top:14px">${esc(W.checking)}</p>
+            <div class="meter is-unknown" role="progressbar" aria-label="${esc(W.checking)}"><i></i></div>
+          </div><div class="acts"></div>`,
+        say: W.checking,
+      };
+    },
+
+    modify() {
+      const v = S.installed?.version || "";
+      const newer = S.latest && v && cmp(S.latest, v) > 0;
+      const c = W.choices;
+      const choice = (act, ic, t, cls = "") =>
+        `<button type="button" class="choice ${cls}" data-act="${act}"><span class="choice__icon">${icon(ic)}</span><span><b>${esc(t.title)}</b><span>${esc(t.sub)}</span></span>${icon("chevron").replace("<svg", '<svg class="choice__go"')}</button>`;
+      const up = newer ? choice("update", "up", c.update(S.latest, S.plan?.to === S.latest ? bytes(S.plan.downloadBytes) : ""), "choice--accent") : "";
+      return {
+        kind: "form",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(W.modifyEyebrow)}</p>
+            <h1 class="display">${esc(W.modifyTitle(v))}</h1>
+            <p class="lead" title="${esc(S.installed?.dir)}">${esc(W.modifyLead(shortDir(S.installed?.dir)))}</p>
+          </div>
+          <div class="body"><div class="choices" role="group" aria-label="${esc(W.modifyTitle(v))}">
+            ${up}${choice("versions", "layers", c.version)}${choice("repair", "wrench", c.repair)}${choice("remove", "trash", c.remove, "choice--danger")}
+          </div></div>
+          <div class="acts">${btn(W.close, "close", { ghost: true })}</div>`,
+        say: W.modifyTitle(v),
+        focus: ".choice",
+      };
+    },
+
+    uninstall() {
+      const v = S.installed?.version || "";
+      return {
+        kind: "form",
+        html: `<div class="head">
+            <p class="eyebrow">${esc(W.removeEyebrow)}</p>
+            <h1 class="display">${esc(W.removeTitle)}</h1>
+            <p class="lead">${esc(W.removeLead(v))}</p>
+          </div>
+          <div class="body">${note("good", "shield", W.removeKeep.head, W.removeKeep.body)}</div>
+          <div class="acts">${btn(W.keepPortal, "keep", { primary: true, focus: true })}
+            <button type="button" class="btn btn--lg btn--hold" data-hold aria-describedby="hold-help">${esc(W.holdRemove)}</button>
+            <span class="sr" id="hold-help">${esc(W.holdHelp)}</span></div>`,
+        say: `${W.removeTitle} ${W.removeLead(v)}`,
+        after: (el) => holdButton(el.querySelector("[data-hold]"), () => begin("uninstall")),
+      };
+    },
+
+    error() {
+      const e = S.err || {};
+      const code = e.code;
+      if (code === "offline") {
+        return {
+          kind: "form",
+          html: `<div class="head"><p class="eyebrow">${esc(W.offline.eyebrow)}</p><h1 class="display">${esc(W.offline.title)}</h1><p class="lead">${esc(W.offline.lead)}</p></div>
+            <div class="body"><p class="live" id="e-live" aria-live="off"><i></i><span id="e-count">${esc(W.retryNow)}</span></p></div>
+            <div class="acts">${btn(W.tryNow, "retry", { primary: true, focus: true })}${btn(S.stack.length ? W.back : W.close, S.stack.length ? "back" : "close", { ghost: true })}</div>`,
+          say: `${W.offline.title}. ${W.offline.lead}`,
+          after: () => countdown(),
+        };
+      }
+      if (code === "space") {
+        const f = S.folder || {};
+        const need = S.plan?.installBytes || e.need;
+        const dir = f.dir || S.defaults.dir || "C:";
+        const lead = W.space.lead(bytes(need), dir.slice(0, 2), bytes(f.freeBytes ?? e.free));
+        return {
+          kind: "form",
+          html: `<div class="head"><p class="eyebrow">${esc(W.space.eyebrow(dir.slice(0, 2)))}</p><h1 class="display">${esc(W.space.title)}</h1><p class="lead num">${esc(lead)}</p></div>
+            <div class="body"><div class="need" aria-hidden="true"><div class="meter meter--need" style="--p:${Math.min(1, (f.freeBytes ?? e.free ?? 0) / (need || 1)).toFixed(3)}"><i></i></div>
+              <p class="need__row num"><span>${esc(W.space.free(bytes(f.freeBytes ?? e.free)))}</span><span>${esc(W.space.need(bytes(need)))}</span></p></div></div>
+            <div class="acts">${btn(W.space.other, "browse", { primary: true, focus: true })}${btn(W.tryAgain, "retry", { ghost: true })}</div>`,
+          say: `${W.space.title}. ${lead}`,
+        };
+      }
+      if (code === "running") {
+        const lead = S.action === "uninstall" ? W.running.leadRemove : S.action === "update" || S.action === "version" ? W.running.leadUpdate : W.running.lead;
+        return {
+          kind: "form",
+          html: `<div class="head"><p class="eyebrow">${esc(W.running.eyebrow)}</p><h1 class="display">${esc(W.running.title)}</h1><p class="lead">${esc(lead)}</p></div>
+            <div class="body"><p class="live" id="e-live" role="status"><i></i><span>${esc(W.running.waiting)}</span></p></div>
+            <div class="acts">${btn(W.notNow, "abandon", { ghost: true, focus: true })}</div>`,
+          say: `${W.running.title}. ${lead}`,
+        };
+      }
+      const why = W.failed[code] || e.message || "";
+      return {
+        kind: "form",
+        html: `<div class="head"><p class="eyebrow">${esc(W.failed.eyebrow)}</p><h1 class="display">${esc(W.failed.title)}</h1>
+            <p class="lead">${esc(why)} ${esc(W.failed.still(S.installed?.version))}</p>
+            ${code ? `<p class="code">${esc(code)}${S.tries > 1 ? ` · ${S.tries}` : ""}</p>` : ""}</div>
+          <div class="body"></div>
+          <div class="acts">${btn(W.tryAgain, "retry", { primary: true, focus: true })}${btn(W.getHelp, "help", { ghost: true, icon: "out" })}</div>`,
+        say: `${W.failed.title}. ${why}`,
+      };
+    },
+
+    apply() {
+      const v = S.target || "";
+      return {
+        kind: "apply",
+        html: `<p class="apply__title" id="a-what">${esc(W.applyTitle)}</p>
+          <p class="apply__sub" id="w-now">${esc(W.applySub(v))}</p>
+          <div class="meter" id="w-meter" role="progressbar" aria-labelledby="a-what" aria-valuemin="0" aria-valuemax="100"><i></i></div>`,
+        say: W.applyTitle,
+        after: () => paintWork(true),
+      };
+    },
+  };
+
+  // ---- moving between screens ----
+  let current = null;
+  function go(name, { push = false, replace = false } = {}) {
+    if (push && S.screen && S.screen !== name) S.stack.push(S.screen);
+    if (replace) S.stack = [];
+    S.screen = name;
+    clearTimeout(S.countT);
+    const def = screens[name]();
+    const el = document.createElement("section");
+    el.className = `view view--${def.kind} is-in`;
+    el.innerHTML = def.html;
+    el.dataset.screen = name;
+    const old = current;
+    if (old) {
+      old.classList.remove("is-in");
+      old.classList.add("is-out");
+      old.setAttribute("aria-hidden", "true");
+      old.inert = true;
+      setTimeout(() => old.remove(), 90);
+    }
+    col.appendChild(el);
+    current = el;
+    el.addEventListener("animationend", () => el.classList.remove("is-in"), { once: true });
+    def.after && def.after(el);
+    focusIn(el, def.focus);
+    if (def.say) announce(def.say);
+    portalFor(name);
+    place();
+  }
+  // draw the current screen again where it stands, keeping focus, after new facts arrive
+  function refresh() {
+    if (!current || S.screen === "work" || S.screen === "apply") return;
+    const name = S.screen;
+    const active = document.activeElement;
+    const key = active && current.contains(active) ? active.dataset.ver || active.dataset.act || active.dataset.opt : null;
+    const scroll = current.querySelector(".vers")?.scrollTop;
+    const def = screens[name]();
+    current.innerHTML = def.html;
+    if (scroll != null && current.querySelector(".vers")) current.querySelector(".vers").scrollTop = scroll;
+    def.after && def.after(current);
+    if (key) {
+      const again = current.querySelector(`[data-ver="${CSS.escape(key)}"], [data-act="${CSS.escape(key)}"], [data-opt="${CSS.escape(key)}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }
+  }
+  function focusIn(el, sel) {
+    const t = el.querySelector(sel || "[data-focus]:not([disabled])") || el.querySelector("button:not([disabled]), [tabindex='0']");
+    if (t) requestAnimationFrame(() => t.focus({ preventScroll: true }));
+  }
+  function announce(text) {
+    say.textContent = "";
+    setTimeout(() => (say.textContent = text), 30);
+  }
+  function back() {
+    const to = S.stack.pop();
+    if (to) go(to);
+  }
+
+  function portalFor(name) {
+    if (name === "work" || name === "apply") portal.set(S.action === "uninstall" ? "remove" : "work", S.pct / 100);
+    else if (name === "done") portal.set(S.action === "uninstall" ? "out" : "done");
+    else if (name !== "error") portal.set("idle");
+  }
+
+  // ---- doing the work ----
+  function begin(action) {
+    S.action = action;
+    S.tries = action === S.lastAction ? S.tries : 0;
+    S.lastAction = action;
+    S.pct = 0;
+    S.phase = null;
+    S.prog = null;
+    S.speed = 0;
+    S.dlSince = 0;
+    S.slow = false;
+    S.note = null;
+    S.asking = false;
+    S.startedAt = now();
+    if (action === "install" || action === "version") S.target = S.chosen || S.latest;
+    else if (action === "update") S.target = S.latest;
+    else S.target = S.installed?.version;
+    post("start", { action, version: S.target });
+    go(S.mode === "apply" ? "apply" : "work");
+  }
+
+  // where each phase sits in the whole: downloads are most of a fresh install, hashing most of a repair
+  function span(phase) {
+    const a = S.action;
+    if (a === "uninstall" || S.mode === "apply") return { applying: [0, 1], done: [1, 1] }[phase] || [0, 0];
+    if (a === "repair") return { resolving: [0, 0.02], scanning: [0.02, 0.55], downloading: [0.55, 0.88], verifying: [0.88, 0.93], applying: [0.93, 1], done: [1, 1] }[phase] || [0, 0];
+    return { resolving: [0, 0.02], scanning: [0.02, 0.07], downloading: [0.07, 0.9], verifying: [0.9, 0.95], applying: [0.95, 1], done: [1, 1] }[phase] || [0, 0];
+  }
+
+  function onProgress(p) {
+    const phase = String(p.phase || "").toLowerCase();
+    const t = now();
+    if (phase !== S.phase) {
+      S.phase = phase;
+      if (phase === "downloading") S.dlSince = t;
+      S.phaseChanged = true;
+    }
+    S.prog = p;
+    const [a, b] = span(phase);
+    const f = p.total > 0 ? Math.min(1, p.done / p.total) : 0;
+    S.pct = Math.max(S.pct, (a + (b - a) * f) * 100);
+    if (phase === "downloading" && p.bytesPerSecond > 0) {
+      // a second's worth of smoothing, so the figure reads and does not flicker
+      S.speed = S.speed ? S.speed + (p.bytesPerSecond - S.speed) * 0.08 : p.bytesPerSecond;
+      const left = (p.total - p.done) / S.speed;
+      S.slow = t - S.dlSince > 4000 && S.speed < 600 * 1024 && left > 45;
+    }
+    paintWork(false);
+  }
+
+  // The bar and the portal move with every message; the words change at most eight times a second.
+  function paintWork(force) {
+    const el = current;
+    if (!el) return;
+    const pct = S.pct;
+    portal.set(S.action === "uninstall" ? "remove" : "work", pct / 100);
+    const meter = el.querySelector("#w-meter");
+    if (meter && S.prog) {
+      meter.classList.remove("is-unknown");
+      meter.style.setProperty("--p", (pct / 100).toFixed(4));
+      meter.setAttribute("aria-valuenow", Math.floor(pct));
+    }
+    const t = now();
+    if (!force && !S.phaseChanged && t - (S.lastText || 0) < 125) return;
+    S.lastText = t;
+    const p = S.prog || {};
+    const phase = S.phase || "resolving";
+    const pctEl = el.querySelector("#w-pct");
+    if (pctEl) pctEl.textContent = Math.floor(pct);
+    let nowText, rate = "";
+    if (S.mode === "apply") {
+      nowText = phase === "done" ? W.applyDone : W.applySub(S.target || "");
+    } else if (phase === "downloading" && p.total) {
+      nowText = `${W.phase.downloading} · ${W.ofBytes(bytes(p.done), bytes(p.total))}`;
+      if (S.speed) rate = `${W.speed(bytes(S.speed))}${t - S.dlSince > 1500 ? " · " + timeLeft((p.total - p.done) / S.speed) : ""}`;
+    } else if (phase === "scanning") {
+      nowText = S.action === "repair" ? W.phase.scanningRepair : W.phase.scanning;
+      if (p.total) rate = W.ofFiles(p.done, p.total);
+    } else if (phase === "applying" && S.action === "uninstall") nowText = W.phase.applyingRemove;
+    else nowText = W.phase[phase] || W.phase.resolving;
+    const nowEl = el.querySelector("#w-now");
+    if (nowEl && nowEl.textContent !== nowText) nowEl.textContent = nowText;
+    const rateEl = el.querySelector("#w-rate");
+    if (rateEl && rateEl.textContent !== rate) rateEl.textContent = rate;
+    if (meter) meter.setAttribute("aria-valuetext", `${Math.floor(pct)}%, ${nowText}`);
+    const planEl = el.querySelector("#w-plan");
+    if (planEl) {
+      const pl = S.plan;
+      let txt = "";
+      if (S.action === "uninstall") txt = W.planRemove;
+      else if (pl && S.action === "repair" && phase === "scanning") txt = W.planRepair(pl.fetch + pl.keep);
+      else if (pl && pl.from && pl.fetch === 0) txt = W.planNothing(pl.keep);
+      else if (pl && pl.from) txt = W.planChanged(pl.fetch, pl.keep);
+      else if (pl && pl.fetch) txt = W.planFresh(pl.fetch, bytes(pl.downloadBytes));
+      const html = txt ? icon(S.action === "uninstall" ? "trash" : pl && pl.from ? "skip" : "down") + `<span>${esc(txt)}</span>` : "";
+      if (planEl.dataset.t !== txt) { planEl.innerHTML = html; planEl.dataset.t = txt; }
+    }
+    // a word to know while it works: a slow line, or a file being fetched again
+    const noteEl = el.querySelector("#w-note");
+    if (noteEl) {
+      let want = "", key = "";
+      if (S.asking) { key = "ask"; want = note("warn", "alert", W.stopAsk, stopSafe()); }
+      else if (S.note) { key = "retry" + S.note.n; const r = W.retrying(S.note.n, 3); want = note("warn", "skip", r.head, r.body); }
+      else if (S.slow && phase === "downloading") { key = "slow"; want = note("info", "info", W.slow.head, W.slow.body); }
+      if (noteEl.dataset.k !== key) {
+        noteEl.dataset.k = key;
+        noteEl.innerHTML = want;
+        if (want) { noteEl.firstChild.classList.add("is-in"); announce(noteEl.textContent); }
+      }
+    }
+    // the last step can't be stopped part way
+    const acts = el.querySelector("#w-acts");
+    if (acts && phase === "applying" && acts.querySelector("[data-act=cancel], [data-act=stopyes]")) {
+      if (S.asking) { S.asking = false; paintWork(true); }
+      acts.innerHTML = `<span class="acts__say">${esc(W.waitingFinish)}</span>`;
+    }
+    if (S.phaseChanged) {
+      S.phaseChanged = false;
+      announce(nowText);
+    }
+  }
+
+  function onDone(m) {
+    S.done = Object.assign({ seconds: (now() - S.startedAt) / 1000 }, m);
+    S.pct = 100;
+    if (m.version && S.action !== "uninstall") S.installed = { version: m.version, dir: S.installed?.dir || S.folder?.dir || S.defaults.dir };
+    if (S.mode === "apply") {
+      paintWork(true);
+      portal.set("open");
+      return;
+    }
+    go("done", { replace: true });
+    chime(S.action);
+    if (S.opts.launchAfter && S.action === "install") {
+      const acts = current.querySelector(".acts");
+      acts.insertAdjacentHTML("afterbegin", `<span class="acts__say" role="status">${esc(W.opening)}</span>`);
+      acts.querySelectorAll("button").forEach((b) => (b.hidden = true));
+      setTimeout(launch, root.dataset.motion === "reduce" ? 900 : 1500);
+    }
+  }
+
+  function onError(e) {
+    S.err = e;
+    const working = S.screen === "work";
+    if (e.code === "cancelled") {
+      const to = S.stack.pop() || (S.installed ? "update" : "welcome");
+      go(to);
+      announce(W.stopped);
+      return;
+    }
+    // a check that failed: fetch it again from where it stopped, three times, then say so
+    if (working && e.retry && e.code !== "offline" && e.code !== "running" && S.tries < 3) {
+      S.tries++;
+      S.note = { n: S.tries + 0 };
+      paintWork(true);
+      setTimeout(() => {
+        if (S.screen !== "work") return;
+        post("start", { action: S.action, version: S.target });
+      }, 1800);
+      return;
+    }
+    if (working) S.resume = S.action;
+    if (S.screen !== "error" || S.err?.code !== e.code) {
+      if (S.screen !== "error" && S.screen !== "work" && S.screen !== "checking") S.stack.push(S.screen);
+      go("error");
+    } else refresh();
+  }
+
+  // offline: try again on its own, waiting a little longer each time
+  function countdown() {
+    let n = Math.min(30, 5 * 2 ** Math.min(3, S.offlineTries || 0));
+    const span = $("#e-count");
+    const tick = () => {
+      if (S.screen !== "error") return;
+      if (n <= 0) return retry();
+      if (span) span.textContent = W.retryIn(n);
+      n--;
+      S.countT = setTimeout(tick, 1000);
+    };
+    tick();
+  }
+
+  function retry() {
+    clearTimeout(S.countT);
+    const code = S.err?.code;
+    if (code === "offline") S.offlineTries = (S.offlineTries || 0) + 1;
+    const span = $("#e-count");
+    if (span) span.textContent = W.retryNow;
+    if (S.resume) {
+      const a = S.resume;
+      S.resume = null;
+      S.tries = 0;
+      return begin(a);
+    }
+    // the list of versions never came: ask again, and the answer moves us on
+    S.relError = null;
+    post("releases", { prereleases: S.prereleases });
+    if (code !== "offline") back();
+  }
+
+  function launch() {
+    post("launch");
+    portal.set("open");
+    setTimeout(() => post("close"), root.dataset.motion === "reduce" ? 0 : 820);
+  }
+
+  // one soft sound, once, when the work is done: only in front, and never with Windows sounds off
+  let sound = null;
+  function chime(action) {
+    if (action === "uninstall" || S.system.sounds === false || !document.hasFocus()) return;
+    try {
+      sound = sound || new Audio("sound/done.mp3");
+      sound.volume = 0.35;
+      sound.currentTime = 0;
+      sound.play().catch(() => {});
+    } catch (e) { /* no audio device: silence is fine */ }
+  }
+
+  // ---- Hold to remove: a press held for 1.2 s. A screen reader's click arms it; a second click removes. ----
+  function holdButton(b, fire) {
+    if (!b) return;
+    const MS = 1200;
+    let start = 0, raf = 0, v = 0, from = 0, held = false, armedT = 0, guard = now() + 500;
+    const setV = (x) => { v = x; b.style.setProperty("--hold", x.toFixed(3)); };
+    const loop = () => {
+      const t = now();
+      if (held) {
+        setV(Math.min(1, from + (t - start) / MS));
+        if (v >= 1) { held = false; cancelAnimationFrame(raf); fire(); return; }
+      } else {
+        setV(Math.max(0, from - (t - start) / 200));
+        if (v <= 0) return;
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    const down = () => {
+      if (held || now() < guard) return;
+      held = true; from = v; start = now();
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    };
+    const up = () => {
+      if (!held) return;
+      held = false; from = v; start = now();
+      cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    };
+    let pressed = 0;
+    b.addEventListener("pointerdown", (e) => { if (e.button === 0) { pressed = now(); b.setPointerCapture(e.pointerId); down(); } });
+    b.addEventListener("pointerup", up);
+    b.addEventListener("pointercancel", up);
+    b.addEventListener("lostpointercapture", up);
+    b.addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); pressed = now(); if (!e.repeat) down(); }
+    });
+    b.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); up(); } });
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      // a click with no press behind it comes from assistive technology: arm, and ask once more
+      if (now() - pressed < 1500 && pressed) return;
+      if (b.classList.contains("is-armed")) return fire();
+      b.classList.add("is-armed");
+      b.textContent = W.holdAgain;
+      announce(W.holdAgainSay);
+      clearTimeout(armedT);
+      armedT = setTimeout(() => { b.classList.remove("is-armed"); b.textContent = W.holdRemove; }, 6000);
+    });
+  }
+
+  // ---- what the person does ----
+  function act(name, el) {
+    switch (name) {
+      case "minimize": return post("minimize");
+      case "close":
+        if (S.screen === "work" && S.action !== "uninstall" && S.phase !== "applying") return askStop();
+        return post("close");
+      case "install": return begin(S.installed && S.chosen && S.chosen !== S.installed.version ? "version" : "install");
+      case "options": return go("options", { push: true });
+      case "versions": S.pick = null; return go("versions", { push: true });
+      case "back": return back();
+      case "browse": return post("browse");
+      case "prereleases":
+        S.prereleases = !S.prereleases;
+        post("releases", { prereleases: S.prereleases });
+        post("option", { key: "prereleases", value: S.prereleases });
+        return refresh();
+      case "use": {
+        const v = S.pick || S.chosen;
+        if (!v) return;
+        if (S.installed && S.stack.includes("modify")) {
+          S.chosen = v;
+          post("choose", { version: v });
+          return begin("version");
+        }
+        S.chosen = v;
+        S.plan = null;
+        post("choose", { version: v });
+        return back();
+      }
+      case "update": return begin("update");
+      case "modify": return go("modify", { push: true });
+      case "repair": return begin("repair");
+      case "remove": return go("uninstall", { push: true });
+      case "keep": return S.stack.length ? back() : post("close");
+      case "launch": return launch();
+      case "notes": {
+        const v = S.latest;
+        return post("open", { url: `https://github.com/Portal-Launcher/PortalLauncher/releases/tag/${encodeURIComponent(v)}` });
+      }
+      case "help": return post("open", { url: "https://portallauncher.com/help" });
+      case "retry": return retry();
+      case "abandon":
+        post("cancel");
+        S.resume = null;
+        return go(S.stack.pop() || (S.installed ? "update" : "welcome"));
+      case "cancel": return askStop();
+      case "stopyes":
+        post("cancel");
+        return;
+      case "stopno": {
+        S.asking = false;
+        paintWork(true);
+        const acts = $("#w-acts");
+        if (acts) { acts.innerHTML = btn(W.cancel, "cancel", { ghost: true }); acts.querySelector("button").focus(); }
+        return;
+      }
+    }
+  }
+
+  function stopSafe() {
+    const a = S.action;
+    return a === "install" ? W.stopSafe.install : W.stopSafe[a] ? W.stopSafe[a](S.installed?.version || "") : "";
+  }
+  // the question takes the note's place above the buttons, so nothing moves
+  function askStop() {
+    const acts = $("#w-acts");
+    if (!acts || S.phase === "applying") return;
+    S.asking = true;
+    acts.innerHTML = `${btn(W.keepGoing, "stopno", { primary: true })}${btn(W.stop, "stopyes", { ghost: true })}`;
+    paintWork(true);
+    acts.querySelector("button").focus();
+  }
+
+  function toggleOpt(key) {
+    S.opts[key] = !S.opts[key];
+    post("option", { key, value: S.opts[key] });
+    const sw = current.querySelectorAll(`[data-opt="${key}"]`);
+    sw.forEach((s) => s.setAttribute("aria-checked", String(S.opts[key])));
+  }
+
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-act], [data-opt], [data-ver], [data-tap]");
+    if (!t || t.disabled) return;
+    if (t.dataset.act) return act(t.dataset.act, t);
+    if (t.dataset.opt) return toggleOpt(t.dataset.opt);
+    if (t.dataset.tap) return toggleOpt(t.dataset.tap);
+    if (t.dataset.ver) { S.pick = t.dataset.ver; refresh(); }
+  });
+
+  // focus rings show once the keyboard is in use, and go when the pointer is
+  addEventListener("keydown", (e) => { if (e.key === "Tab" || e.key.startsWith("Arrow") || e.key === " " || e.key === "Enter") root.classList.add("kb"); }, true);
+  addEventListener("pointerdown", () => root.classList.remove("kb"), true);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (S.screen === "work") return;
+      if (S.stack.length) { e.preventDefault(); back(); }
+      return;
+    }
+    // arrows move through a list of choices
+    const t = document.activeElement;
+    if (!t || !["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const group = t.closest("[role=radiogroup], .choices");
+    if (!group) return;
+    const items = [...group.querySelectorAll("[role=radio], .choice")];
+    let i = items.indexOf(t);
+    if (i < 0) return;
+    e.preventDefault();
+    i = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : Math.max(0, Math.min(items.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+    if (t.getAttribute("role") === "radio") { S.pick = items[i].dataset.ver; refresh(); current.querySelector(`[data-ver="${CSS.escape(S.pick)}"]`)?.focus(); current.querySelector(`[data-ver="${CSS.escape(S.pick)}"]`)?.scrollIntoView({ block: "nearest" }); }
+    else items[i].focus();
+  });
+
+  // the title bar drags the window (the program does the moving)
+  document.getElementById("drag").addEventListener("pointerdown", (e) => {
+    if (e.button === 0) post("drag");
+  });
+
+  // ---- what the program says ----
+  function onMessage(m) {
+    if (typeof m === "string") { try { m = JSON.parse(m); } catch (e) { return; } }
+    if (!m || !m.type) return;
+    switch (m.type) {
+      case "hello": return onHello(m);
+      case "releases": {
+        S.releases = (m.list || []).slice().sort((a, b) => cmp(b.version, a.version));
+        S.latest = m.latest || S.releases.find((r) => !r.prerelease)?.version || null;
+        S.relError = null;
+        if (!S.chosen) S.chosen = S.latest;
+        if (S.screen === "error" && S.err?.code === "offline" && !S.resume) { S.err = null; return route(); }
+        if (S.screen === "checking") return route();
+        if ((S.mode === "install" || S.screen === "update" || S.screen === "modify") && S.latest && !S.planAsked) {
+          S.planAsked = true;
+          post("choose", { version: S.installed && S.chosen === S.installed.version && S.latest ? S.latest : S.chosen });
+        }
+        return refresh();
+      }
+      case "plan": S.plan = m; return S.screen === "work" ? paintWork(true) : refresh();
+      case "folder":
+        S.folder = m;
+        if (S.screen === "error" && S.err?.code === "space" && m.ok !== false) { S.err = null; return back(); }
+        return refresh();
+      case "progress": if (S.screen === "work" || S.screen === "apply") onProgress(m); return;
+      case "closing": return act("close");
+      case "done": return onDone(m);
+      case "error":
+        if (S.screen === "checking" || (!S.releases && (S.screen === "welcome" || S.screen === "versions"))) S.relError = m;
+        return onError(m);
+      case "running": {
+        S.running = !!m.running;
+        if (S.screen === "error" && S.err?.code === "running" && !S.running) {
+          const live = $("#e-live");
+          if (live) { live.classList.add("is-good"); live.querySelector("span").textContent = W.running.closed; }
+          announce(W.running.closed);
+          setTimeout(() => { if (S.screen === "error") { const a = S.resume; S.resume = null; begin(a || S.action); } }, 700);
+        } else refresh();
+        return;
+      }
+    }
+  }
+
+  function onHello(m) {
+    S.mode = m.mode || "install";
+    S.installed = m.installed || null;
+    S.defaults = m.defaults || {};
+    S.running = !!m.running;
+    S.opts = {
+      autoUpdate: S.defaults.autoUpdate !== false,
+      desktopShortcut: S.defaults.desktopShortcut !== false,
+      startMenu: S.defaults.startMenu !== false,
+      launchAfter: !!S.defaults.launchAfter,
+    };
+    S.folder = m.folder || S.folder;
+    applySystem(m.system || {});
+    if (S.mode === "apply") {
+      win.classList.add("is-apply");
+      portal.sparks = 0;
+      S.target = m.version || m.installed?.version || "";
+      S.action = "apply";
+      S.startedAt = now();
+      S.pct = 0;
+      go("apply");
+      return;
+    }
+    if (S.mode === "uninstall") return go("uninstall", { replace: true });
+    if (S.mode === "repair") { go("blank"); return begin("repair"); }
+    post("releases", { prereleases: false });
+    route();
+  }
+
+  // the first screen for the mode, once the program has said enough
+  function route() {
+    const m = S.mode;
+    if (m === "modify") return go("modify", { replace: true });
+    if (m === "install" && !S.installed) return go("welcome", { replace: true });
+    if (!S.releases) return go("checking", { replace: true });
+    if (S.latest && cmp(S.latest, S.installed.version) > 0) {
+      if (!S.planAsked) { S.planAsked = true; post("choose", { version: S.latest }); }
+      return go("update", { replace: true });
+    }
+    return go("current", { replace: true });
+  }
+
+  // ---- start ----
+  function connect(b) {
+    bridge = b;
+    b.addEventListener("message", (e) => onMessage(e.data));
+    applySystem({});
+    place();
+    // the live portal comes once the page has painted; the still is there until then
+    setTimeout(() => portal.start(), 30);
+    post("ready");
+  }
+
+  if (window.chrome && window.chrome.webview) connect(window.chrome.webview);
+  else {
+    // a normal browser: the stand-in host plays the program (dev/host.js)
+    const s = document.createElement("script");
+    s.src = "dev/host.js";
+    s.onload = () => connect(window.chrome.webview);
+    document.head.appendChild(s);
+  }
+
+  window.__portalInstaller = { S, go, place, begin, portal };
+})();
