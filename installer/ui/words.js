@@ -1,0 +1,223 @@
+// Every word the installer says, in one place. Plain and short, sentence case, no "please", no
+// "successfully", no exclamation marks, no keyboard-shortcut hints. Headings are set in capitals by the
+// style sheet; write them in sentence case here.
+"use strict";
+
+window.WORDS = {
+  app: "Portal",
+  minimize: "Minimize",
+  close: "Close",
+  back: "Back",
+  options: "Options",
+  otherOptions: "Other options",
+  openPortal: "Open Portal",
+  tryAgain: "Try again",
+  tryNow: "Try now",
+  getHelp: "Get help",
+  notNow: "Not now",
+  change: "Change",
+  newest: "Newest",
+  installedTag: "Installed",
+  pre: "Pre-release",
+
+  // welcome
+  welcomeEyebrow: (v) => (v ? `Portal Launcher · ${v}` : "Portal Launcher"),
+  welcomeTitle: "Step\nthrough.",
+  welcomeLead: "Portal is a free launcher for Minecraft: Java Edition. It installs in about a minute and keeps itself up to date.",
+  welcomeMeta: (size) => (size ? `${size} · Just for you, no administrator needed` : "Just for you, no administrator needed"),
+  install: "Install Portal",
+
+  // options
+  optionsEyebrow: (v) => `Installing Portal ${v}`,
+  optionsTitle: "Options",
+  version: "Version",
+  versionNewest: (v) => `${v}, the newest`,
+  versionPinned: (v) => `${v}, kept until you choose the newest`,
+  folder: "Folder",
+  folderFree: (free, need) => (need ? `${free} free · Portal takes ${need}` : `${free} free`),
+  folderChecking: "Checking the space there",
+  autoUpdate: "Update automatically",
+  autoUpdateOn: "New versions come in on their own when you close Portal.",
+  autoUpdatePinned: (v) => `Paused while you stay on ${v}.`,
+  shortcuts: "Shortcuts",
+  desktop: "Desktop",
+  startMenu: "Start menu",
+  launchAfter: "Open Portal when done",
+  launchAfterSub: "Straight in, the moment it's installed.",
+
+  // versions
+  versionsTitle: "Choose a version",
+  versionsEyebrowInstalled: (v) => `You have ${v}`,
+  versionsEyebrowNew: (v) => `The newest is ${v}`,
+  showPre: "Pre-releases",
+  versionsCount: (n) => `${n} ${n === 1 ? "version" : "versions"}`,
+  use: (v) => `Use ${v}`,
+  changeTo: (v) => `Change to ${v}`,
+  onIt: (v) => `You're on ${v}`,
+  warnOlder: (v, have) => ({
+    head: "An older version may not read newer data",
+    body: `Settings and instances saved by ${have} may not open in ${v}. Your worlds are kept either way.`,
+  }),
+  warnPinned: (v) => ({
+    head: `Portal stays on ${v}`,
+    body: "It won't update itself until you choose the newest again. Older versions don't get fixes.",
+  }),
+  warnPre: {
+    head: "Pre-releases are for trying what's next",
+    body: "They can have rough edges. You can go back to the newest any time.",
+  },
+  versionsEmpty: "Finding the versions",
+  versionsOffline: "The list needs the internet.",
+
+  // working
+  doing: {
+    install: (v) => `Installing Portal ${v}`,
+    update: (v) => `Updating to ${v}`,
+    version: (v) => `Changing to ${v}`,
+    repair: (v) => `Repairing Portal ${v}`,
+    uninstall: () => "Removing Portal",
+    apply: (v) => `Updating Portal to ${v}`,
+  },
+  phase: {
+    resolving: "Getting ready",
+    scanning: "Looking at what's already here",
+    scanningRepair: "Checking every file",
+    downloading: "Downloading",
+    verifying: "Checking the files",
+    applying: "Putting everything in place",
+    applyingRemove: "Removing files",
+    done: "Done",
+  },
+  ofBytes: (a, b) => `${a} of ${b}`,
+  ofFiles: (a, b) => `${a} of ${b} files`,
+  speed: (s) => `${s}/s`,
+  left: (t) => t,
+  planFresh: (n, size) => `${n} files, ${size} to download`,
+  planChanged: (n, keep) => `${n} ${n === 1 ? "file" : "files"} changed, ${keep} already up to date`,
+  planNothing: (keep) => `All ${keep} files already up to date`,
+  planRepair: "Only damaged files are fetched again",
+  planRepaired: (n, keep) => (n ? `${n} damaged ${n === 1 ? "file" : "files"} fetched again, ${keep} fine` : `All ${keep} files fine`),
+  planRemove: "Shortcuts, files and the entry in Settings",
+  slow: {
+    head: "Slow connection",
+    body: "Leave it running. If you stop, what's done is kept.",
+  },
+  retrying: (n, of) => ({
+    head: "A file didn't check out",
+    body: `It's being fetched again. Try ${n} of ${of}.`,
+  }),
+  cancel: "Cancel",
+  stopAsk: "Stop now?",
+  stopSafe: {
+    install: "Nothing has been installed yet.",
+    update: (v) => `Portal ${v} stays as it is.`,
+    version: (v) => `Portal ${v} stays as it is.`,
+    repair: () => "Nothing has been changed yet.",
+  },
+  keepGoing: "Keep going",
+  stop: "Stop",
+  stopped: "Stopped. Nothing was changed.",
+  waitingFinish: "Finishing up. This can't be stopped part way.",
+
+  // done
+  done: {
+    install: { title: "Ready.", body: (v, o) => `Portal ${v} is installed${o.where}. ${o.auto ? "It keeps itself up to date." : "It tells you when there's a new version."}` },
+    update: { title: "Updated.", body: (v, o) => `Portal is on ${v}. ${o.changed}.` },
+    version: { title: "Done.", body: (v, o) => (o.pinned ? `Portal is on ${v}, and stays there until you choose the newest again.` : `Portal is on ${v}, the newest.`) },
+    repair: { title: "Repaired.", body: (v, o) => `Checked all ${o.files} files. ${o.fixed} ${o.fixed === 1 ? "was" : "were"} damaged and ${o.fixed === 1 ? "has" : "have"} been replaced.` },
+    repairClean: { title: "All good.", body: (v, o) => `Checked all ${o.files} files. Nothing needed fixing.` },
+    uninstall: { title: "Removed.", body: () => "Portal is off this PC. Your worlds and instances are still in your data folder, if you come back." },
+  },
+  whereBoth: " with shortcuts on the desktop and in Start",
+  whereDesktop: " with a shortcut on the desktop",
+  whereStart: " and in Start",
+  doneEyebrow: (v, verb, secs) => `Portal ${v} · ${verb} in ${secs}`,
+  doneVerb: { install: "installed", update: "updated", version: "changed", repair: "checked", uninstall: "removed" },
+  opening: "Opening Portal",
+
+  // update
+  updateEyebrow: (have) => `Update · you have ${have}`,
+  updateTitle: (v) => `Portal ${v}`,
+  updateLead: (n, size, keep) => `${n} ${n === 1 ? "file" : "files"} changed, ${size}. The other ${keep} are already up to date, so this takes seconds.`,
+  updateLeadWait: "Working out what changed.",
+  whatsNew: "What's new",
+  allNotes: "All notes",
+  update: "Update",
+  runningNote: "Portal is open. The update downloads now and goes in when you close it.",
+
+  // up to date
+  currentEyebrow: (v) => `Portal ${v}`,
+  currentTitle: "Up to\ndate.",
+  currentLead: (auto) => `You have the newest Portal. ${auto ? "New versions come in on their own." : "Portal tells you when there's a new one."}`,
+  checking: "Checking for updates",
+
+  // modify
+  modifyEyebrow: "Installed",
+  modifyTitle: (v) => `Portal ${v}`,
+  modifyLead: (dir) => `In ${dir}`,
+  choices: {
+    update: (v, size) => ({ title: `Update to ${v}`, sub: size ? `Only what changed: ${size}.` : "Only what changed." }),
+    version: { title: "Change version", sub: "Newer or older. Only the files that differ are fetched." },
+    repair: { title: "Repair", sub: "Check every file and fetch only the damaged ones." },
+    remove: { title: "Remove", sub: "Take Portal off this PC. Your worlds stay." },
+  },
+
+  // uninstall
+  removeEyebrow: "Remove",
+  removeTitle: "Remove Portal?",
+  removeLead: (v) => `Portal ${v} comes off this PC, with its shortcuts and its entry in Settings.`,
+  removeKeep: { head: "Your worlds, instances and settings stay", body: "They're in your data folder, ready if you come back." },
+  keepPortal: "Keep Portal",
+  holdRemove: "Hold to remove",
+  holdHelp: "Press and hold for a second to remove Portal.",
+  holdAgain: "Remove now",
+  holdAgainSay: "Press again to remove Portal.",
+
+  // errors
+  offline: {
+    eyebrow: "No connection",
+    title: "You're offline",
+    lead: "Portal can't reach the internet. Nothing on this PC has changed.",
+  },
+  retryIn: (s) => `Trying again in ${s} s`,
+  retryNow: "Trying again",
+  space: {
+    eyebrow: (drive) => `Drive ${drive}`,
+    title: "Not enough space",
+    free: (n) => `${n} free`,
+    need: (n) => `${n} needed`,
+    lead: (need, drive, free) => `Portal needs ${need} on ${drive}, and ${free} is free. Free some up, or choose another folder.`,
+    other: "Choose another folder",
+  },
+  running: {
+    eyebrow: "Portal is open",
+    title: "Close Portal",
+    leadUpdate: "Everything is downloaded and checked. It goes in the moment Portal closes.",
+    leadRemove: "Close Portal, and removing carries on by itself.",
+    lead: "Close Portal, and this carries on by itself.",
+    waiting: "Waiting for Portal to close",
+    closed: "Portal closed. Carrying on.",
+  },
+  failed: {
+    eyebrow: "Something went wrong",
+    title: "That didn't work",
+    still: (v) => (v ? `Nothing was changed. Portal ${v} still works.` : "Nothing was changed."),
+    checksum: "A file kept failing its check against the release, so it wasn't used.",
+    server: "The list of versions couldn't be reached on GitHub or portallauncher.com.",
+    folder: "Portal couldn't write to that folder.",
+  },
+
+  // apply
+  applyTitle: "Updating Portal",
+  applySub: (v) => `To ${v} · putting files in place`,
+  applyDone: "Opening Portal",
+
+  // sizes and times
+  units: ["bytes", "KB", "MB", "GB", "TB"],
+  fewSeconds: "a few seconds left",
+  aboutSeconds: (n) => `about ${n} seconds left`,
+  aboutMinute: "about a minute left",
+  aboutMinutes: (n) => `about ${n} minutes left`,
+  aboutHours: (n) => `about ${n} hours left`,
+  took: (s) => (s < 1.5 ? "under a second" : s < 90 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`),
+};
