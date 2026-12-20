@@ -15,11 +15,18 @@
 namespace Portal::Home {
 
 // One stretch of play: the instance, when the game came up (ms since epoch)
-// and how many seconds it stayed up.
+// and how many seconds it stayed up. What came after is known only for sessions
+// written down since Portal noted it, and empty for the ones before.
 struct Session {
     QString instanceId;
     qint64 start = 0;
     qint64 seconds = 0;
+    // How the game ended: closed, crashed or killed (stopped from the launcher).
+    QString ended;
+    // The Minecraft version and the loader (fabric, forge, neoforge, quilt; empty
+    // for none) the session was played on.
+    QString mc;
+    QString loader;
 
     bool operator==(const Session& other) const = default;
 };

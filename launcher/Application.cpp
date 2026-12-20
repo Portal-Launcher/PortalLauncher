@@ -44,6 +44,11 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
+#include "StartupGuard.h"
+
+#include <chrono>
+#include <cstdlib>
+#include <thread>
 #include "Json.h"
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
@@ -167,6 +172,18 @@
 
 #include <stdlib.h>
 #include "SysInfo.h"
+#include "HardwareInfo.h"
+#include "crashfix/LogScrub.h"
+#include "diag/CrashGuard.h"
+#include "diag/CrashReport.h"
+
+#include <QGuiApplication>
+#include <QLocale>
+#include <QScreen>
+#include <QSysInfo>
+#include <QTime>
+#include <QtConcurrentRun>
+#include <optional>
 
 #ifdef Q_OS_LINUX
 #include <dlfcn.h>
@@ -261,16 +278,41 @@ static const QString g_ansiLogFormat = QStringLiteral(
 
 namespace {
 
+// One line of Portal's own log, as a person helping reads it:
+//   21:04:33.481 WARN  [launcher.net] what happened  (Updater::check:120)
+// The clock is the wall clock; the log's first lines say the day. Where in the code a line came from is
+// only known to builds that record it, and is left out where it is not, rather than printed as "(:0)".
+QString logLine(QtMsgType type, const QMessageLogContext& context, const QString& message)
+{
+    static const char* const levels[] = { "DEBUG", "WARN ", "ERROR", "FATAL", "INFO " };
+    const int level = static_cast<int>(type);
+    QString line = QTime::currentTime().toString(QStringLiteral("HH:mm:ss.zzz"));
+    line += QLatin1Char(' ');
+    line += QLatin1String(level >= 0 && level < 5 ? levels[level] : "     ");
+    line += QLatin1Char(' ');
+    if (context.category && qstrcmp(context.category, "default") != 0 && qstrcmp(context.category, "qml") != 0) {
+        line += QLatin1Char('[');
+        line += QLatin1String(context.category);
+        line += QStringLiteral("] ");
+    }
+    line += message;
+    if (context.function && context.line > 0) {
+        // "void Portal::Updater::check(bool)" says it as "Portal::Updater::check".
+        QString function = QString::fromLatin1(context.function);
+        const int open = function.indexOf(QLatin1Char('('));
+        if (open > 0)
+            function.truncate(open);
+        function = function.mid(function.lastIndexOf(QLatin1Char(' ')) + 1);
+        line += QStringLiteral("  (%1:%2)").arg(function).arg(context.line);
+    }
+    return line;
+}
+
 /** This is used so that we can output to the log file in addition to the CLI. */
 void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
     static std::mutex s_loggerMutex;
     const std::lock_guard<std::mutex> lock(s_loggerMutex);  // synchronized, QFile logFile is not thread-safe
-
-    if (isANSIColorConsole) {
-        // ensure default is set for log file
-        qSetMessagePattern(g_defaultLogFormat);
-    }
 
     // Qt says this each time something asks for a window Windows will not make. See windowsKeepFailing.
     if (type == QtWarningMsg && msg.startsWith(QLatin1String("Failed to create platform window"))) {
@@ -285,15 +327,20 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
             QMetaObject::invokeMethod(APPLICATION, "windowsKeepFailing", Qt::QueuedConnection);
     }
 
-    QString out = qFormatLogMessage(type, context, msg);
+    // Tokens, keys and cookies never reach the disk, the screen or a crash report, whoever logged them.
+    const QString message = LogScrub::secrets(msg);
+    QString out = logLine(type, context, message);
     if (APPLICATION->logModel) {
         APPLICATION->logModel->append(MessageLevel::fromQtMsgType(type), out);
     }
 
-    out += QChar::LineFeed;
-    APPLICATION->logFile->write(out.toUtf8());
+    const QByteArray bytes = out.toUtf8();
+    CrashGuard::remember(bytes);
+    APPLICATION->logFile->write(bytes);
+    APPLICATION->logFile->write("\n", 1);
     // Flushing every line costs a syscall per message, and startup logs
-    // hundreds of them. Push warnings out immediately, batch the rest.
+    // hundreds of them. Push warnings out immediately, batch the rest:
+    // should Portal crash in between, the report repeats the last lines.
     static qint64 lastFlushMs = 0;
     const bool important = type != QtDebugMsg && type != QtInfoMsg;
     const qint64 nowMs = QDateTime::currentMSecsSinceEpoch();
@@ -305,12 +352,16 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
     if (isANSIColorConsole) {
         // format ansi for console;
         qSetMessagePattern(g_ansiLogFormat);
-        out = qFormatLogMessage(type, context, msg);
-        out += QChar::LineFeed;
+        out = qFormatLogMessage(type, context, message);
     }
+    out += QChar::LineFeed;
 
     QTextStream(stderr) << out.toLocal8Bit();
     fflush(stderr);
+
+    // Qt ends the process right after this, on Windows in a way no crash handler sees.
+    if (type == QtFatalMsg)
+        CrashGuard::reportFatal(message.toUtf8());
 }
 
 // While a question from a terminal is answered the launcher's own log has not started, and Qt's
@@ -369,7 +420,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setOrganizationName(BuildConfig.LAUNCHER_NAME);
     setOrganizationDomain(BuildConfig.LAUNCHER_DOMAIN);
     setApplicationName(BuildConfig.LAUNCHER_NAME);
-    setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()));
+    setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()) +
+                              (StartupGuard::safeMode() ? tr(" (safe mode)") : QString()));
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
 
@@ -403,6 +455,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { "alive", "Write a small '" + g_liveCheckFile + "' file after the launcher starts" },
           { "show-window", "Show the main launcher window (useful in combination with --launch)" },
           { "classic", "Use the classic main window for this run" },
+          { "safe-mode", "Open with simpler graphics and without friends, play statistics and Discord, for a start that would not open" },
+          { "after-crash", "Started again by a start that went down while opening (it offers safe mode)" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
           { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
     // Has to be positional for some OS to handle that properly
@@ -650,10 +704,25 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                 return;
             }
             std::cerr << "Unable to redirect command to already running instance\n";
+#if defined Q_OS_WIN32
+            // Leaving here without a word once left a user with a Portal that never opened. Either the other one is
+            // gone (a lock nobody holds any more) or it hangs: this start goes on as the launcher, or says why not.
+            if (StartupGuard::handOverFailed() == StartupGuard::HandOver::Quit) {
+                m_status = Application::Succeeded;
+                return;
+            }
+            m_peerInstance->isClient();  // take the lock the other one held, if it can be had now
+#else
             // C function not Qt function - event loop not started yet
             ::exit(1);
+#endif
         }
     }
+    // This start is the launcher: until its window is up, it is watched (see StartupGuard).
+    StartupGuard::primary();
+    if (m_cli.kind != Cli::Command::Kind::None)
+        StartupGuard::settled();
+    StartupGuard::stage("reading its settings");
 
     if (m_cli.kind == Cli::Command::Kind::List || m_cli.kind == Cli::Command::Kind::Info || m_cli.kind == Cli::Command::Kind::Export) {
         // No launcher is running, and none is needed: the answer is on disk. The single-instance
@@ -692,6 +761,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     // init the logger
     {
+        // Whether the last session ended the way a session ends: its mark is read before this one writes its own,
+        // and before its log is moved along.
+        const std::optional<CrashReport::Session> unfinished = CrashReport::unfinished("logs");
         static const QString s_baseLogFile = BuildConfig.LAUNCHER_NAME + "-%0.log";
         static const QString s_logBase = FS::PathCombine("logs", s_baseLogFile);
         if (FS::ensureFolderPathExists("logs")) {  // if this did not fail
@@ -722,6 +794,38 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
         qInstallMessageHandler(appDebugOutput);
         qSetMessagePattern(g_defaultLogFormat);
+
+        // Crash reports from now on go into the data folder, with what an earlier crash left elsewhere.
+        {
+            FS::ensureFolderPathExists("crashes");
+            const QString crashes = QDir(QStringLiteral("crashes")).absolutePath();
+            CrashGuard::setFolder(crashes);
+            CrashGuard::setFacts(QStringLiteral("version: %1\ncommit: %2\nplatform: %3\n")
+                                     .arg(BuildConfig.printableVersionString(), BuildConfig.GIT_COMMIT, BuildConfig.BUILD_PLATFORM));
+            const int early = CrashReport::collect(CrashGuard::earlyFolder(), crashes);
+            CrashReport::begin(QStringLiteral("logs"), BuildConfig.printableVersionString());
+
+            qInfo().noquote() << "Session started" << QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH:mm:ss t"));
+            if (unfinished || early > 0) {
+                // The newest report written while that session ran is its own; it keeps the session's whole log,
+                // which would otherwise be pushed out by the next few starts.
+                const QList<CrashReport::Report> reports = CrashReport::list(crashes);
+                const bool ours = !reports.isEmpty() && (early > 0 || !unfinished->started.isValid() ||
+                                                         reports.first().when >= unfinished->started.addSecs(-5));
+                if (ours) {
+                    const CrashReport::Report& last = reports.first();
+                    if (last.logPath.isEmpty())
+                        QFile::copy(s_logBase.arg(1), QDir(crashes).filePath(last.id + QStringLiteral(".log")));
+                    qWarning().noquote() << "The last session crashed:" << last.what << "in" << (last.module.isEmpty() ? QStringLiteral("?") : last.module)
+                                         << "- report" << last.id;
+                } else if (unfinished) {
+                    qWarning().noquote() << "The last session (started" << unfinished->started.toString(Qt::ISODate) << "with"
+                                         << unfinished->version
+                                         << ") did not close normally and left no crash report: it was ended from outside, or the PC lost power.";
+                }
+            }
+            CrashReport::prune(crashes);
+        }
 
         logModel = std::make_unique<LogModel>(this);
 
@@ -830,6 +934,34 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             qInfo() << "Name of the world to join  :" << m_worldToJoin;
         }
         qInfo() << "<> Paths set.";
+    }
+
+    {
+        // What this session runs on, for whoever reads the log or a crash report later. Nothing here names the
+        // person. Asking for the graphics cards loads a driver part and takes a moment, so it is done on the side.
+        const QString base = QStringLiteral("version: %1\ncommit: %2\nplatform: %3\n")
+                                 .arg(BuildConfig.printableVersionString(), BuildConfig.GIT_COMMIT, BuildConfig.BUILD_PLATFORM);
+        QStringList screens;
+        for (const QScreen* screen : QGuiApplication::screens())
+            screens << QStringLiteral("%1x%2 at %3%").arg(screen->size().width()).arg(screen->size().height()).arg(qRound(screen->devicePixelRatio() * 100));
+        (void)QtConcurrent::run([base, screens, portable = isPortable()] {
+            const QString os = QStringLiteral("%1 (%2, %3)").arg(QSysInfo::prettyProductName(), QSysInfo::kernelVersion(), QSysInfo::currentCpuArchitecture());
+            const QString cpu = HardwareInfo::cpuInfo();
+            const QString memory = QStringLiteral("%1 MiB, %2 MiB free").arg(HardwareInfo::totalRamMiB()).arg(HardwareInfo::availableRamMiB());
+            const QStringList gpus = HardwareInfo::gpuInfo();
+            qInfo() << "Operating system           :" << os;
+            qInfo() << "Qt                         :" << qVersion();
+            qInfo() << "Processor                  :" << cpu;
+            qInfo() << "Memory                     :" << memory;
+            for (const QString& gpu : gpus)
+                qInfo() << "Graphics                   :" << gpu;
+            qInfo() << "Screens                    :" << screens.join(QStringLiteral(", "));
+            qInfo() << "Language                   :" << QLocale::system().name();
+            qInfo() << "Portable                   :" << (portable ? "Yes" : "No");
+            CrashGuard::setFacts(base + QStringLiteral("os: %1\nqt: %2\ncpu: %3\nmemory: %4\ngraphics: %5\nscreens: %6\n")
+                                            .arg(os, QString::fromLatin1(qVersion()), cpu, memory, gpus.join(QStringLiteral("; ")),
+                                                 screens.join(QStringLiteral(", "))));
+        });
     }
 
     if (m_liveCheck) {
@@ -1218,6 +1350,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     QAccessible::installFactory(groupViewAccessibleFactory);
 #endif /* !QT_NO_ACCESSIBILITY */
 
+    StartupGuard::stage("setting up its network");
     // initialize network access and proxy setup
     {
         m_network.reset(new QNetworkAccessManager());
@@ -1260,6 +1393,18 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     }
 #endif
 
+    StartupGuard::stage("loading your instances");
+#if defined Q_OS_WIN32
+    // For checking the startup guard on a test machine: a start that hangs here, or goes down here. Safe mode skips both.
+    if (!StartupGuard::safeMode()) {
+        if (const int hold = qEnvironmentVariableIntValue("PORTAL_TEST_STALL_START"); hold > 0)
+            std::this_thread::sleep_for(std::chrono::seconds(hold));
+        if (qEnvironmentVariable("PORTAL_TEST_CRASH_START") == QLatin1String("crash"))
+            RaiseException(EXCEPTION_ACCESS_VIOLATION, 0, 0, nullptr);
+        if (qEnvironmentVariable("PORTAL_TEST_CRASH_START") == QLatin1String("abort"))
+            std::abort();
+    }
+#endif
     // initialize and load all instances
     {
         auto instDirSetting = m_settings->getSetting("InstanceDir");
@@ -1300,6 +1445,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
     }
 
+    StartupGuard::stage("loading your accounts");
     // and accounts
     {
         m_accounts.reset(new AccountList(this));
@@ -1332,6 +1478,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Cache initialized.";
     }
 
+    StartupGuard::stage("loading its translations");
     // load translations
     {
         m_translations.reset(new TranslationsModel("translations"));
@@ -1376,6 +1523,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
     });
 
+    StartupGuard::stage("looking for Java and the game's libraries");
     updateCapabilities();
 
     detectLibraries();
@@ -1535,13 +1683,20 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     if (!createSetupWizard()) {
         m_themeManager->applyCurrentlySelectedTheme(true);
     }
-    DiscordPresence::get()->start();
-    if (PortalAccount::Service::available()) {
-        PortalAccount::Worlds::get();
-        // A game the last run went down with is kept, and what waited is sent, without waiting for the next game.
-        PortalAccount::PlayStats::get();
-        Portal::Together::startKeeping();
+    if (StartupGuard::safeMode()) {
+        qInfo() << "Safe mode: software drawing, and no Discord, friends or play statistics for this start.";
+    } else {
+        StartupGuard::stage("connecting to Discord");
+        DiscordPresence::get()->start();
+        if (PortalAccount::Service::available()) {
+            StartupGuard::stage("starting friends and play statistics");
+            PortalAccount::Worlds::get();
+            // A game the last run went down with is kept, and what waited is sent, without waiting for the next game.
+            PortalAccount::PlayStats::get();
+            Portal::Together::startKeeping();
+        }
     }
+    StartupGuard::stage("opening its window");
     performMainStartupAction();
 }
 
@@ -1744,6 +1899,7 @@ void Application::performMainStartupAction()
             launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch);
 
             if (!m_showMainWindow) {
+                StartupGuard::settled();  // a game started from a shortcut: no window is wanted
                 return;
             }
         }
@@ -1753,6 +1909,7 @@ void Application::performMainStartupAction()
         if (inst) {
             qDebug() << "<> Showing window of instance " << m_instanceIdToShowWindowOf;
             showInstanceWindow(inst);
+            StartupGuard::settled();
             return;
         }
     }
@@ -1800,12 +1957,17 @@ void Application::performMainStartupAction()
 void Application::showFatalErrorMessage(const QString& title, const QString& content)
 {
     m_status = Application::Failed;
+    // The user is told what is wrong: not a start that stopped without a word.
+    StartupGuard::settled();
     auto* dialog = CustomMessageBox::selectable(nullptr, title, content, QMessageBox::Critical);
     dialog->exec();
 }
 
 Application::~Application()
 {
+    // The session ended the way a session ends: the next start has nothing to tell.
+    if (logFile && !m_dataPath.isEmpty())
+        CrashReport::end(FS::PathCombine(m_dataPath, "logs"));
     // Shut down logger by setting the logger function to nothing
     qInstallMessageHandler(nullptr);
 }
@@ -2407,6 +2569,9 @@ MainWindow* Application::showMainWindow(bool minimized)
             // Instances that wait for the window (see loadListLater) start coming in after its first
             // frame, or a moment later when no frame is drawn (the window started minimized).
             connect(m_shell, &Portal::Window::ready, m_instances.get(), &InstanceList::releaseLoading);
+            // The first frame drawn is what says Portal opened.
+            connect(m_shell, &Portal::Window::ready, this, [] { StartupGuard::settled(); });
+            StartupGuard::stage("drawing its window");
             QTimer::singleShot(1200, m_instances.get(), &InstanceList::releaseLoading);
             m_shell->show(minimized);
             m_openWindows++;
@@ -2429,6 +2594,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
         m_mainWindow->show();
+        StartupGuard::settled();
         m_mainWindow->checkInstancePathForProblems();
         m_openWindows++;
         return m_mainWindow;
@@ -2447,6 +2613,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         } else {
             m_mainWindow->show();
         }
+        StartupGuard::settled();
 
         m_mainWindow->checkInstancePathForProblems();
         connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);

@@ -87,6 +87,13 @@ jobs:
             cd ..
           done
 
+          # The symbol files: never installed, only read by tools/read-crash.ps1 to turn a crash report's
+          # addresses into functions and lines. The name leaves out "Windows-MSVC" on purpose, so the
+          # in-app updater can never take it for the update zip.
+          for d in PortalLauncher-Symbols-*; do
+            if [ -d "$d" ]; then (cd "$d" && zip -r -9 "../PortalLauncher-Symbols-${{ env.VERSION }}.zip" .); fi
+          done
+
       - name: Check the update archives are safe to ship
         run: python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/check-update-archives.py
 
@@ -121,6 +128,8 @@ jobs:
           # Published, not listed as a download: only AppImageUpdate reads it
           extras=()
           if [ -e PortalLauncher-Linux-x86_64.AppImage.zsync ]; then extras+=(PortalLauncher-Linux-x86_64.AppImage.zsync); fi
+          # Published for tools/read-crash.ps1, not listed as a download
+          if [ -e "PortalLauncher-Symbols-$VERSION.zip" ]; then extras+=("PortalLauncher-Symbols-$VERSION.zip"); fi
           {
             echo "files<<EOF"
             printf '%s\n' "${downloads[@]}" "${extras[@]}" portal-files.json portal-latest.txt

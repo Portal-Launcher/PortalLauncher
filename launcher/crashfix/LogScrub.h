@@ -29,6 +29,10 @@ struct Known {
 // What this PC says about who is using it: the account name, the PC's name and the home folder.
 Known ofThisPc();
 
+// Only what can be used to act as the person: sign-in tokens, keys, cookies and passwords in addresses.
+// Cheap on a line that has none of them, so the launcher runs it over every line before it reaches the disk.
+QString secrets(const QString& text);
+
 QString hide(const QString& text, const Known& known);
 QString scrub(const QString& text, const Known& known);
 

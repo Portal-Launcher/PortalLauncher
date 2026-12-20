@@ -31,11 +31,18 @@ OutFile "../@Launcher_CommonName@-Setup.exe"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
-!define MUI_FINISHPAGE_RUN "$InstDir\@Launcher_APP_BINARY_NAME@.exe"
+; Portal is started by Explorer, with the user's own rights, even when this installer runs as administrator. A Portal
+; started as administrator leaves files the user's own starts cannot open (until 2.1.2 that kept it from ever opening).
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION RunPortal
 !insertmacro MUI_PAGE_FINISH
 
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+
+Function RunPortal
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\@Launcher_APP_BINARY_NAME@.exe"'
+FunctionEnd
 
 ;--------------------------------
 
@@ -426,6 +433,10 @@ Section "@Launcher_DisplayName@"
     !error "The install tree has no qml\QtQuick\Window: run makensis from a folder cmake --install has filled"
   !endif
   File /r /x "portable.txt" "*.*"
+
+  ; Lock files a start of Portal keeps in the temporary folder. One this user could not open (left by a start as
+  ; administrator, say) made every later start quit without a word, until 2.1.2; a running Portal keeps its own.
+  Delete "$TEMP\pl*-lockfile"
 
   ; Write the installation path into the registry
   WriteRegStr HKCU Software\@Launcher_CommonName@ "InstallDir" "$INSTDIR"
