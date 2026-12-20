@@ -97,6 +97,15 @@ jobs:
       - name: Check the update archives are safe to ship
         run: python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/check-update-archives.py
 
+      # What the update engine (libraries/portal-update) reads to fetch only the files that changed: each file's
+      # sha256 and where it sits in the zip. Every entry is then fetched back by range from a local server, unpacked
+      # and checked, as a client will: a manifest that does not hold up stops the release here.
+      - name: Write the file manifest and check every entry by range
+        run: |
+          zip="PortalLauncher-Windows-MSVC-$VERSION.zip"
+          python3 PortalLauncher-$VERSION/.github/scripts/portal-files.py write "$zip" "$VERSION" portal-files.json
+          python3 PortalLauncher-$VERSION/.github/scripts/portal-files.py check portal-files.json "$zip"
+
       - name: Compute checksums
         id: checksums
         run: |
@@ -105,13 +114,16 @@ jobs:
           for f in "PortalLauncher-macOS-$VERSION.dmg" PortalLauncher-Linux-x86_64.AppImage; do
             if [ -e "$f" ]; then downloads+=("$f"); fi
           done
-          sha256sum "${downloads[@]}" > checksums.txt
+          # portal-files.json is listed beside the downloads, so the release body carries its sha256 too
+          sha256sum "${downloads[@]}" portal-files.json > checksums.txt
           cat checksums.txt
           # What the web installer (program_info/win_web_install.nsi) reads from
           # the newest release: the tag, the installer's name and its SHA-256, a
-          # line each. It must stay this shape: installers already out read it.
+          # line each. Those three must keep this shape: installers already out read them.
+          # Lines 4 and 5 are for the update engine: the file manifest's name and its SHA-256.
           setup="PortalLauncher-Setup-$VERSION.exe"
-          printf '%s\n%s\n%s\n' "$VERSION" "$setup" "$(sha256sum "$setup" | cut -d' ' -f1)" > portal-latest.txt
+          printf '%s\n%s\n%s\n%s\n%s\n' "$VERSION" "$setup" "$(sha256sum "$setup" | cut -d' ' -f1)" \
+            portal-files.json "$(sha256sum portal-files.json | cut -d' ' -f1)" > portal-latest.txt
           cat portal-latest.txt
           # Published, not listed as a download: only AppImageUpdate reads it
           extras=()
@@ -120,7 +132,7 @@ jobs:
           if [ -e "PortalLauncher-Symbols-$VERSION.zip" ]; then extras+=("PortalLauncher-Symbols-$VERSION.zip"); fi
           {
             echo "files<<EOF"
-            printf '%s\n' "${downloads[@]}" "${extras[@]}" portal-latest.txt
+            printf '%s\n' "${downloads[@]}" "${extras[@]}" portal-files.json portal-latest.txt
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -132,6 +144,7 @@ jobs:
             PortalLauncher-*.exe
             PortalLauncher-*.AppImage
             PortalLauncher-*.dmg
+            portal-files.json
 
       - name: Write the download and install section of the release notes
         env:
