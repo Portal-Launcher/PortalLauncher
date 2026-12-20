@@ -100,6 +100,7 @@ Item {
         onTriggered: page.built = true
     }
 
+    property bool saidReading: false
     onActiveChanged: if (active) Qt.callLater(() => Stats.wantEverything())
     Component.onCompleted: {
         madeAt = Date.now()
@@ -110,6 +111,16 @@ Item {
         function onReadingChanged() {
             if (page.readAllAt === 0 && Stats.everythingRead)
                 page.readAllAt = Date.now()
+            // A screen reader hears when the worlds begin to be read, and when the figures are whole.
+            if (!page.active)
+                return
+            if (!Stats.everythingRead && Stats.waiting > 0 && !page.saidReading) {
+                page.saidReading = true
+                readingRow.Accessible.announce(qsTr("Reading the worlds of every instance"))
+            } else if (Stats.everythingRead && page.saidReading) {
+                page.saidReading = false
+                readingRow.Accessible.announce(qsTr("Every world has been read"))
+            }
         }
     }
 
@@ -195,9 +206,9 @@ Item {
                 }
             }
 
-            // The play history file could not be read and was set aside.
+            // Play time is not being kept (Settings), or the play history file could not be read and was set aside.
             Row {
-                visible: Stats.historySetAside
+                visible: Stats.historySetAside || page.play.recording === false
                 width: parent.width
                 spacing: 8
 
@@ -209,7 +220,8 @@ Item {
                 }
                 Label {
                     width: parent.width - 22
-                    text: qsTr("The play history could not be read, so days before now are missing.")
+                    text: page.play.recording === false ? qsTr("Play time is not being kept, so new games are not counted here. Settings can turn it back on.")
+                                                        : qsTr("The play history could not be read, so days before now are missing.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -223,6 +235,15 @@ Item {
                 objectName: "statsPageSummary"
                 width: parent.width
                 height: grid.height + 40
+
+                // One stop for the keyboard, the controller and a screen reader, which hears every figure.
+                activeFocusOnTab: visible
+                Accessible.role: Accessible.StaticText
+                Accessible.name: Words.figuresSaid(grid.children)
+                FocusRing {
+                    visible: parent.activeFocus
+                    ringRadius: Theme.radiusLg
+                }
 
                 readonly property int columns: width >= 760 ? 4 : 2
 
@@ -243,9 +264,10 @@ Item {
                         label: qsTr("Played")
                         value: Words.spanParts(page.play.total)[0]
                         unit: Words.spanParts(page.play.total)[1]
-                        detail: (page.play.sessions || 0) > 0 && page.ranked.length > 1
-                                ? qsTr("%1 in %2 instances").arg(Words.sessions(page.play.sessions)).arg(Words.whole(page.ranked.length))
-                                : (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
+                        // The instances' own counters reach back before the history did; that part is said.
+                        readonly property real before: Math.max(0, (page.play.total || 0) - (page.play.seconds || 0))
+                        detail: before >= 3600 && (page.play.first || 0) > 0 ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(page.play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
+                              : (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -311,7 +333,9 @@ Item {
                     note: page.ranked.length > 1 ? Words.whole(page.ranked.length) : ""
                     spacing: 2
 
-                    property int shownCount: 6
+                    // Folded only when it hides at least three; the button stays, as "Show fewer".
+                    property bool open: false
+                    readonly property int shownCount: page.ranked.length > 8 && !open ? 6 : page.ranked.length
                     readonly property real most: page.ranked.length > 0 ? page.ranked[0].seconds : 0
 
                     Repeater {
@@ -403,13 +427,13 @@ Item {
                         }
                     }
                     Button {
-                        visible: page.ranked.length > mostPlayed.shownCount
+                        visible: page.ranked.length > 8
                         x: -8
                         variant: "ghost"
                         size: "sm"
-                        text: qsTr("Show all %1").arg(page.ranked.length)
-                        trailingIconName: "chevron-down"
-                        onClicked: mostPlayed.shownCount = page.ranked.length
+                        text: mostPlayed.open ? qsTr("Show fewer") : qsTr("Show all %1").arg(page.ranked.length)
+                        trailingIconName: mostPlayed.open ? "chevron-up" : "chevron-down"
+                        onClicked: mostPlayed.open = !mostPlayed.open
                     }
                 }
 
@@ -424,8 +448,16 @@ Item {
                     note: qsTr("Share of play time")
                     spacing: 10
 
-                    readonly property var byVersion: (page.play.versions || []).slice(0, 6)
                     readonly property var byLoader: page.play.loaders || []
+                    // Beside Most played, as many versions as fill the same height (rows of 52 there, of 40
+                    // here, less the loaders), so neither card has an empty band.
+                    readonly property int fits: {
+                        const said = (page.play.versionUnrecorded || 0) >= 600 ? 1 : 0
+                        const rows = Math.min(mostPlayed.shownCount, page.ranked.length)
+                        const beside = rows * 54 + (page.ranked.length > 8 ? 32 : 0)
+                        return Math.max(4, Math.floor((beside - (byLoader.length > 0 ? 96 : 0) - said * 46 + 10) / 40))
+                    }
+                    readonly property var byVersion: (page.play.versions || []).slice(0, page.wide ? fits : 6)
                     readonly property real versionTotal: (page.play.versions || []).reduce((s, v) => s + v.seconds, 0)
                     readonly property real loaderTotal: byLoader.reduce((s, v) => s + v.seconds, 0)
 
@@ -473,6 +505,16 @@ Item {
                                 }
                             }
                         }
+                    }
+
+                    // Games from before Portal noted their version are not filed under what the instance is now.
+                    Label {
+                        visible: (page.play.versionUnrecorded || 0) >= 600
+                        width: parent.width
+                        text: qsTr("%1 played before Portal noted versions is left out.").arg(Words.span(page.play.versionUnrecorded || 0))
+                        role: "small"
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
                     }
 
                     // The loaders as one bar, shared out.
@@ -543,6 +585,9 @@ Item {
 
             // Reading the worlds of every instance, one at a time, quietly.
             Row {
+                id: readingRow
+                Accessible.role: Accessible.StatusBar
+                Accessible.name: visible ? qsTr("Reading worlds, %1 instances to go").arg(Words.whole(Stats.waiting)) : ""
                 visible: page.played && !Stats.everythingRead && Stats.waiting > 0
                 spacing: 8
                 height: 18
@@ -615,7 +660,8 @@ Item {
                             height: 52
                             clickable: friendId.length > 0
                             current: activeFocus
-                            activeFocusOnTab: clickable
+                            // Everyone is a stop, so each can be heard; only a friend opens anything.
+                            activeFocusOnTab: true
                             onActivated: if (clickable) page.navigate("friends", { userId: friendId })
                             Keys.onReturnPressed: activated()
                             Keys.onEnterPressed: activated()
@@ -638,22 +684,43 @@ Item {
                                 id: who
                                 anchors.left: face.right
                                 anchors.leftMargin: 10
-                                anchors.right: parent.right
-                                anchors.rightMargin: 8
+                                width: Math.min(implicitWidth, met.width - x - 8 - (tag.visible ? tag.width + 8 : 0))
                                 y: 8
                                 text: met.modelData.name || ""
                                 role: "strong"
                                 elide: Text.ElideRight
                             }
+                            // A friend is marked by a small tag beside the name, the line under it kept plain.
+                            Rectangle {
+                                id: tag
+                                visible: met.friendName.length > 0
+                                anchors.left: who.right
+                                anchors.leftMargin: 8
+                                anchors.verticalCenter: who.verticalCenter
+                                width: tagText.implicitWidth + 12
+                                height: 18
+                                radius: 5
+                                color: Theme.accentWash
+                                border.width: 1
+                                border.color: Theme.accentLine
+
+                                Label {
+                                    id: tagText
+                                    anchors.centerIn: parent
+                                    text: qsTr("Friend")
+                                    role: "meta"
+                                    color: Theme.accentText
+                                }
+                            }
                             Label {
                                 anchors.left: who.left
-                                anchors.right: who.right
+                                anchors.right: parent.right
+                                anchors.rightMargin: 8
                                 anchors.top: who.bottom
                                 anchors.topMargin: 1
-                                text: [met.friendName.length > 0 ? qsTr("Friend") : "", met.inst ? met.inst.name : "",
-                                       met.modelData.lastSeen > 0 ? Format.ago(met.modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
+                                text: [met.inst ? met.inst.name : "", met.modelData.lastSeen > 0 ? Format.ago(met.modelData.lastSeen) : ""].filter(t => t.length > 0).join(", ")
                                 role: "small"
-                                color: met.friendName.length > 0 ? Theme.accent : Theme.textDim
+                                color: Theme.textDim
                                 elide: Text.ElideRight
                             }
                         }
@@ -707,8 +774,10 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("See my year")
                     trailingIconName: "arrow-up-right"
-                    enabled: Together.online
-                    onClicked: Together.openWebsite()
+                    // Kept as a stop while offline, so it can be heard why it waits.
+                    opacity: Together.online ? 1 : 0.5
+                    Accessible.description: Together.online ? "" : qsTr("Needs a connection")
+                    onClicked: if (Together.online) Together.openWebsite()
                 }
             }
         }
@@ -748,7 +817,8 @@ Item {
             anchors.leftMargin: 14
             anchors.baseline: title.baseline
             visible: (page.play.first || 0) > 0
-            text: qsTr("Since %1").arg(new Date(page.play.first || 0).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
+            // When the play history begins; the counters of older play are said under Played.
+            text: qsTr("Sessions since %1").arg(new Date(page.play.first || 0).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
             role: "meta"
             color: Theme.textDim
         }

@@ -28,6 +28,18 @@ Item {
         return instanceId.length > 0 ? Stats.life(instanceId) : ({})
     }
     readonly property bool shown: host.active && host.tab === "stats"
+    // The color this instance has on the page of every instance, where the five played most each have one,
+    // so its bars are the same color in both; the accent for the rest. Ranked the same way as there.
+    readonly property color tone: {
+        Stats.revision
+        Library.revision
+        const ranked = (Stats.play("").instances || []).map(i => {
+            const it = Library.byId(i.instanceId)
+            return it ? { id: i.instanceId, seconds: Math.max(i.seconds, it.playtime) } : null
+        }).filter(r => r !== null).sort((a, b) => b.seconds - a.seconds)
+        const at = ranked.slice(0, Theme.series.length).findIndex(r => r.id === instanceId)
+        return at >= 0 ? Theme.series[at] : Theme.accent
+    }
     readonly property bool played: (play.total || 0) >= 60 || (play.sessions || 0) > 0
     readonly property bool fresh: !played && game.state === "ready" && (game.counted || 0) === 0 && (game.unreadable || 0) === 0
     readonly property var thisWeek: play.weeks && play.weeks.length > 0 ? play.weeks[play.weeks.length - 1] : null
@@ -66,6 +78,24 @@ Item {
     }
 
     // The one way to have this instance's servers counted: its own setting, or the account's.
+    // Brings an item's top into view, gliding unless motion is reduced.
+    function reveal(item) {
+        const y = item.mapToItem(flick.contentItem, 0, 0).y
+        const onScreen = y - flick.contentY
+        if (onScreen >= flick.topMargin && onScreen < flick.height * 0.5)
+            return
+        const end = flick.originY - flick.topMargin + Math.max(0, flick.contentHeight + flick.topMargin + flick.bottomMargin - flick.height)
+        glide.to = Math.min(end, Math.max(flick.originY - flick.topMargin, y - flick.topMargin - 12))
+        glide.restart()
+    }
+    NumberAnimation {
+        id: glide
+        target: flick
+        property: "contentY"
+        duration: Theme.reduceMotion ? 0 : 320
+        easing.type: Easing.OutCubic
+    }
+
     function reachTo(what) {
         if (what === "agent") {
             SettingsUi.landInstance = instanceId
@@ -202,6 +232,15 @@ Item {
                 width: parent.width
                 height: summaryGrid.height + 40
 
+                // One stop for the keyboard, the controller and a screen reader, which hears every figure.
+                activeFocusOnTab: visible
+                Accessible.role: Accessible.StaticText
+                Accessible.name: Words.figuresSaid(summaryGrid.children)
+                FocusRing {
+                    visible: parent.activeFocus
+                    ringRadius: Theme.radiusLg
+                }
+
                 readonly property int columns: width >= 760 ? 4 : 2
 
                 Grid {
@@ -218,10 +257,10 @@ Item {
                     StatsTile {
                         width: parent.cellWidth
                         big: true
-                        label: qsTr("Played")
-                        value: Words.spanParts(tab.play.total)[0]
-                        unit: Words.spanParts(tab.play.total)[1]
-                        detail: (tab.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(tab.play.sessions)) : ""
+                        // The banner says how long in all; this says in how many sittings.
+                        label: qsTr("Sessions")
+                        value: Words.whole(tab.play.sessions || 0)
+                        detail: (tab.play.sessions || 0) > 0 ? qsTr("About %1 each").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -229,11 +268,8 @@ Item {
                         label: qsTr("This week")
                         value: Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[0]
                         unit: Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[1]
-                        readonly property real change: (tab.thisWeek ? tab.thisWeek.seconds : 0) - tab.weekAverage
-                        detail: tab.weekAverage < 60 ? "" : Math.abs(change) < Math.max(600, tab.weekAverage * 0.15) ? qsTr("About usual")
-                              : change > 0 ? qsTr("%1 above usual").arg(Words.span(change)) : qsTr("%1 below usual").arg(Words.span(-change))
-                        detailIcon: tab.weekAverage < 60 || Math.abs(change) < Math.max(600, tab.weekAverage * 0.15) ? "" : change > 0 ? "trending-up" : "trending-down"
-                        detailTone: tab.weekAverage >= 60 && change >= Math.max(600, tab.weekAverage * 0.15) ? Theme.positive : Theme.textDim
+                        // The week is not over, so it is set beside a usual week, not called above or below it.
+                        detail: tab.weekAverage >= 60 ? qsTr("A usual week is %1").arg(Words.span(tab.weekAverage)) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -270,6 +306,7 @@ Item {
                     width: parent ? parent.width : 0
                     gap: tab.gap
                     play: tab.play
+                    tone: tab.tone
                 }
             }
 
@@ -290,6 +327,7 @@ Item {
                     instance: tab.inst
                     agentOff: tab.host.detail.settings.values.noPortalAgent === true
                     onReachRequested: what => tab.reachTo(what)
+                    onRevealRequested: item => tab.reveal(item)
                 }
             }
 

@@ -95,8 +95,7 @@ qint64 msOn(const QHash<qint64, QHash<QString, qint64>>& perDay, qint64 julian)
 
 }  // namespace
 
-Report report(const QList<Home::Session>& sessions, qint64 nowMs, const QTimeZone& zone, const QString& instanceId, Qt::DayOfWeek firstDay,
-              const VersionOf& versionOf)
+Report report(const QList<Home::Session>& sessions, qint64 nowMs, const QTimeZone& zone, const QString& instanceId, Qt::DayOfWeek firstDay)
 {
     Report r;
     QHash<qint64, QHash<QString, qint64>> perDay;
@@ -123,19 +122,15 @@ Report report(const QList<Home::Session>& sessions, qint64 nowMs, const QTimeZon
         r.sessionsBy[session.instanceId] += 1;
         r.lastBy[session.instanceId] = std::max(r.lastBy.value(session.instanceId), session.start + session.seconds * 1000);
 
-        QString version = session.mc;
-        QString loader = session.loader;
-        if ((version.isEmpty() || loader.isEmpty()) && versionOf) {
-            const QPair<QString, QString> now = versionOf(session.instanceId);
-            if (version.isEmpty())
-                version = now.first;
-            if (loader.isEmpty())
-                loader = now.second;
-        }
-        if (!version.isEmpty())
+        // A session notes its version and loader together; one without them is from before Portal noted them.
+        const QString& version = session.mc;
+        const QString& loader = session.loader;
+        if (version.isEmpty()) {
+            r.versionUnrecorded += session.seconds;
+        } else {
             r.byVersion[version] += session.seconds;
-        if (!version.isEmpty() || !loader.isEmpty())
             r.byLoader[loader.isEmpty() ? QStringLiteral("vanilla") : loader.toLower()] += session.seconds;
+        }
 
         if (session.ended == QLatin1String("crashed"))
             r.crashes++;

@@ -5,7 +5,8 @@ import "StatsWords.js" as Words
 // The days played over the last year, a column for each week: deeper on days with more play,
 // today ringed. It starts at the week of the first game (with a few weeks before it, drawn fainter,
 // for a new instance), and as many weeks as the width holds, the newest on the right; with fewer
-// weeks the squares widen to fill the card. Its rows are as tall as those of StatsHeat beside it.
+// weeks the squares stay square and keep to the right, by today. Its rows are as tall as those of
+// StatsHeat beside it.
 FocusScope {
     id: calendar
 
@@ -15,6 +16,7 @@ FocusScope {
     property int firstDay: 1
     // When the first game was, ms; 0 when not known.
     property real since: 0
+    property color tone: Theme.series[0]
 
     readonly property real gap: 3
     readonly property real labelWidth: 34
@@ -23,8 +25,10 @@ FocusScope {
     readonly property int sinceWeek: since > start ? Math.min(allWeeks - 1, Math.floor((since - start) / (7 * 86400000))) : 0
     readonly property int fits: Math.max(1, Math.floor((width - labelWidth + gap) / (9 + gap)))
     readonly property int weeks: Math.max(1, Math.min(allWeeks, fits, Math.max(16, allWeeks - sinceWeek)))
-    readonly property real cellWidth: Math.max(9, Math.min(28, Math.floor((width - labelWidth - (weeks - 1) * gap) / weeks)))
-    readonly property real cell: Math.min(14, cellWidth)
+    readonly property real cell: Math.max(9, Math.min(14, Math.floor((width - labelWidth - (weeks - 1) * gap) / weeks)))
+    readonly property real cellWidth: cell
+    // Room left of the first week when the weeks drawn do not fill the width.
+    readonly property real lead: Math.max(0, width - labelWidth - weeks * (cell + gap) + gap)
     // The first day drawn: whole weeks, the last of them this one.
     readonly property int offset: Math.max(0, (allWeeks - weeks) * 7)
     // The first day that counts: days before the first game are drawn fainter.
@@ -33,6 +37,7 @@ FocusScope {
 
     property int hovered: -1
     property int picked: -1
+    onPickedChanged: if (picked >= 0 && grid.activeFocus) grid.Accessible.announce(detail(picked))
     readonly property int shown: grid.activeFocus ? picked : hovered
 
     readonly property int played: {
@@ -94,10 +99,18 @@ FocusScope {
             if (event.accepted)
                 calendar.picked = to
         }
-        Keys.onLeftPressed: event => step(-7, event)
-        Keys.onRightPressed: event => step(7, event)
-        Keys.onUpPressed: event => step(-1, event)
-        Keys.onDownPressed: event => step(1, event)
+        // With a controller, up and down go on to what is above and below, and left and right read the
+        // days one after another; the keyboard moves by week as well.
+        function walk(by, event) {
+            const to = calendar.picked + by
+            event.accepted = to >= calendar.offset && to < calendar.days.length
+            if (event.accepted)
+                calendar.picked = to
+        }
+        Keys.onLeftPressed: event => Pad.active ? walk(-1, event) : step(-7, event)
+        Keys.onRightPressed: event => Pad.active ? walk(1, event) : step(7, event)
+        Keys.onUpPressed: event => Pad.active ? (event.accepted = false) : step(-1, event)
+        Keys.onDownPressed: event => Pad.active ? (event.accepted = false) : step(1, event)
 
         // Every other row is named, as a paper calendar would.
         Repeater {
@@ -120,7 +133,7 @@ FocusScope {
                 for (let w = 0; w < calendar.weeks; w++) {
                     const end = new Date(calendar.dayAt(calendar.offset + w * 7 + 6))
                     if (end.getMonth() !== last && (w > 0 || end.getDate() <= 7))
-                        out.push({ x: calendar.labelWidth + w * (calendar.cellWidth + calendar.gap), text: Words.shortMonth(end.getTime()) })
+                        out.push({ x: calendar.labelWidth + calendar.lead + w * (calendar.cellWidth + calendar.gap), text: Words.shortMonth(end.getTime()) })
                     last = end.getMonth()
                 }
                 return out
@@ -139,13 +152,13 @@ FocusScope {
         // Every day in one picture: three hundred and seventy items would cost more to make than to draw.
         Canvas {
             id: squares
-            x: calendar.labelWidth
+            x: calendar.labelWidth + calendar.lead
             y: calendar.headroom
             width: calendar.weeks * (calendar.cellWidth + calendar.gap)
             height: 7 * (calendar.cell + calendar.gap)
             renderStrategy: Canvas.Cooperative
 
-            readonly property color ink: Theme.series[0]
+            readonly property color ink: calendar.tone
             readonly property color empty: Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06)
             readonly property color ring: Theme.textMuted
             readonly property color before: Theme.alpha(Theme.text, Theme.dark ? 0.02 : 0.025)
@@ -203,7 +216,7 @@ FocusScope {
         Rectangle {
             readonly property int i: calendar.shown - calendar.offset
             visible: calendar.shown >= 0 && i >= 0
-            x: calendar.labelWidth + Math.floor(i / 7) * (calendar.cellWidth + calendar.gap) - 1
+            x: calendar.labelWidth + calendar.lead + Math.floor(i / 7) * (calendar.cellWidth + calendar.gap) - 1
             y: calendar.headroom + (i % 7) * (calendar.cell + calendar.gap) - 1
             width: calendar.cellWidth + 2
             height: calendar.cell + 2
@@ -253,7 +266,7 @@ FocusScope {
                     height: 10
                     radius: 2
                     anchors.verticalCenter: parent.verticalCenter
-                    color: index === 0 ? Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06) : Theme.alpha(Qt.color(Theme.series[0]), [0, 0.32, 0.55, 0.78, 1][index])
+                    color: index === 0 ? Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06) : Theme.alpha(calendar.tone, [0, 0.32, 0.55, 0.78, 1][index])
                 }
             }
             Item { width: 3; height: 1 }

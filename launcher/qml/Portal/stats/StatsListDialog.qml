@@ -52,7 +52,13 @@ Dialog {
             width: parent.width
             placeholderText: qsTr("Filter")
             onTextChanged: sheet.filter = text
-            Keys.onDownPressed: rows.forceActiveFocus()
+            Keys.onDownPressed: {
+                if (rows.count === 0)
+                    return
+                if (rows.currentIndex < 0)
+                    rows.currentIndex = 0
+                rows.forceActiveFocus()
+            }
         }
 
         Column {
@@ -97,6 +103,19 @@ Dialog {
             activeFocusOnTab: true
             highlightMoveDuration: 0
             currentIndex: -1
+            // Reached with Tab, it starts on the first row; Up from the first goes back to the filter.
+            onActiveFocusChanged: if (activeFocus && currentIndex < 0 && count > 0) currentIndex = 0
+            onCurrentIndexChanged: if (activeFocus && currentItem) Accessible.announce(currentItem.Accessible.name)
+            Keys.onUpPressed: event => {
+                if (currentIndex <= 0) {
+                    field.forceActiveFocus()
+                    event.accepted = true
+                } else {
+                    event.accepted = false
+                }
+            }
+            // A new filter starts the list over.
+            onModelChanged: currentIndex = -1
 
             Accessible.role: Accessible.List
             Accessible.name: sheet.title
@@ -115,7 +134,9 @@ Dialog {
                 height: 36
 
                 Accessible.role: Accessible.ListItem
-                Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(Words.count(modelData.n))
+                Accessible.name: row.modded ? qsTr("%1, %2, from %3").arg(modelData.name).arg(Words.count(modelData.n)).arg(Words.modName(modelData.space, sheet.modNames))
+                                            : qsTr("%1, %2").arg(modelData.name).arg(Words.count(modelData.n))
+                Accessible.selected: rows.currentIndex === row.index
 
                 Rectangle {
                     anchors.fill: parent
@@ -174,7 +195,7 @@ Dialog {
                         width: sheet.most > 0 ? Math.max(3, parent.width * row.modelData.n / sheet.most) : 0
                         height: parent.height
                         radius: 1.5
-                        color: Theme.alpha(Qt.color(Theme.series[0]), 0.7)
+                        color: Theme.alpha(Theme.accent, 0.7)
                     }
                 }
             }

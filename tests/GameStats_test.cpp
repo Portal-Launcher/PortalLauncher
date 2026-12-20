@@ -409,18 +409,22 @@ class GameStatsTest : public QObject {
         QCOMPARE(PlayHistory::report(short_, now, utc).daysPlayed, 0);
     }
 
-    void versionsFromTheSessionOrTheInstance()
+    void versionsOnlyAsTheSessionNotedThem()
     {
         Home::Session noted = session("a", at(2026, 3, 1, 10), 600);
         noted.mc = "1.20.1";
         noted.loader = "forge";
-        const QList<Home::Session> sessions{ noted, session("a", at(2026, 3, 2, 10), 300) };
-        const PlayHistory::Report r = PlayHistory::report(sessions, at(2026, 3, 3), QTimeZone::utc(), {}, Qt::Monday,
-                                                          [](const QString&) { return QPair<QString, QString>("1.21.1", "NeoForge"); });
+        Home::Session vanilla = session("a", at(2026, 3, 1, 14), 120);
+        vanilla.mc = "1.21.1";
+        const QList<Home::Session> sessions{ noted, vanilla, session("a", at(2026, 3, 2, 10), 300) };
+        const PlayHistory::Report r = PlayHistory::report(sessions, at(2026, 3, 3), QTimeZone::utc(), {}, Qt::Monday);
         QCOMPARE(r.byVersion.value("1.20.1"), qint64(600));
-        QCOMPARE(r.byVersion.value("1.21.1"), qint64(300));
+        QCOMPARE(r.byVersion.value("1.21.1"), qint64(120));
+        QCOMPARE(r.byVersion.size(), 2);
         QCOMPARE(r.byLoader.value("forge"), qint64(600));
-        QCOMPARE(r.byLoader.value("neoforge"), qint64(300));
+        QCOMPARE(r.byLoader.value("vanilla"), qint64(120));
+        // The older session is not filed under what the instance is now.
+        QCOMPARE(r.versionUnrecorded, qint64(300));
     }
 
     void recentDaysPerInstance()

@@ -12,6 +12,7 @@ FocusScope {
     property var hours: []
     // Qt's first day of the week: 1 Monday ... 7 Sunday.
     property int firstDay: 1
+    property color tone: Theme.series[0]
 
     readonly property real peak: hours.reduce((m, s) => Math.max(m, s), 0)
     readonly property real labelWidth: 34
@@ -21,6 +22,8 @@ FocusScope {
     readonly property real cellHeight: Math.min(14, Math.max(9, cell))
     property int hovered: -1
     property int picked: -1
+    // A screen reader hears each hour as it is reached, not only when it asks.
+    onPickedChanged: if (picked >= 0 && grid.activeFocus) grid.Accessible.announce(detail(picked))
     readonly property int shown: grid.activeFocus ? picked : hovered
 
     // The day of the week a row shows, Monday 0.
@@ -60,6 +63,7 @@ FocusScope {
                 heat.picked = -1
                 return
             }
+            // The busiest hour first: a controller's up and down still leave at once.
             let best = 0
             for (let i = 1; i < heat.hours.length; i++) {
                 if (heat.hours[i] > heat.hours[best])
@@ -82,10 +86,23 @@ FocusScope {
             if (event.accepted)
                 heat.picked = heat.dayOfRow(toRow) * 24 + hour
         }
-        Keys.onLeftPressed: event => move(0, -1, event)
-        Keys.onRightPressed: event => move(0, 1, event)
-        Keys.onUpPressed: event => move(-1, 0, event)
-        Keys.onDownPressed: event => move(1, 0, event)
+        // With a controller, up and down go on to what is above and below, and left and right read the
+        // whole week, hour by hour, on into the next day; the keyboard moves by day as well.
+        function walk(by, event) {
+            let row = 0
+            for (let r = 0; r < 7; r++) {
+                if (heat.dayOfRow(r) === Math.floor(heat.picked / 24))
+                    row = r
+            }
+            const at = row * 24 + heat.picked % 24 + by
+            event.accepted = at >= 0 && at < 7 * 24
+            if (event.accepted)
+                heat.picked = heat.dayOfRow(Math.floor(at / 24)) * 24 + at % 24
+        }
+        Keys.onLeftPressed: event => Pad.active ? walk(-1, event) : move(0, -1, event)
+        Keys.onRightPressed: event => Pad.active ? walk(1, event) : move(0, 1, event)
+        Keys.onUpPressed: event => Pad.active ? (event.accepted = false) : move(-1, 0, event)
+        Keys.onDownPressed: event => Pad.active ? (event.accepted = false) : move(1, 0, event)
 
         Repeater {
             model: 7
@@ -108,7 +125,7 @@ FocusScope {
             height: 7 * (heat.cellHeight + heat.gap)
             renderStrategy: Canvas.Cooperative
 
-            readonly property color ink: Theme.series[0]
+            readonly property color ink: heat.tone
             readonly property color empty: Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06)
             onInkChanged: requestPaint()
             onEmptyChanged: requestPaint()

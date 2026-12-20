@@ -66,20 +66,19 @@ struct Report {
     QHash<QString, qint64> byInstance;
     QHash<QString, int> sessionsBy;
     QHash<QString, qint64> lastBy;
-    // Seconds by Minecraft version and by loader ("vanilla" for none), as each session was played.
+    // Seconds by Minecraft version and by loader ("vanilla" for none), as each session was played. Sessions written
+    // down before Portal noted these are not guessed from what the instance is now: their seconds are counted apart.
     QHash<QString, qint64> byVersion;
     QHash<QString, qint64> byLoader;
+    qint64 versionUnrecorded = 0;
 };
 
 constexpr int kCrashesListed = 200;
 
-// The version and loader of an instance now, for sessions written down before Portal noted them per session.
-using VersionOf = std::function<QPair<QString, QString>(const QString& instanceId)>;
-
 // The history of one instance (`instanceId`), or of all of them (empty), at `nowMs` in `zone`. A session that crosses
 // midnight is split between the two days, and one that crosses the hour between the two hours.
 Report report(const QList<Home::Session>& sessions, qint64 nowMs, const QTimeZone& zone, const QString& instanceId = {},
-              Qt::DayOfWeek firstDay = Qt::Monday, const VersionOf& versionOf = nullptr);
+              Qt::DayOfWeek firstDay = Qt::Monday);
 
 // Seconds played each of the last `count` days for every instance, oldest first, today last: the small charts on
 // cards and rows. Built in one pass over the history.

@@ -18,6 +18,8 @@ FocusScope {
     property var leaders: []
     // What gives each instance its color (tintOf(id)), so it has one color across a page; the series by order when not.
     property var tinter: null
+    // The color of the bars of one instance.
+    property color tone: Theme.series[0]
     property real barsHeight: 132
     property string emptyText: qsTr("Nothing played in this time")
 
@@ -56,7 +58,7 @@ FocusScope {
 
     function colorOf(part) {
         if (!stacked)
-            return Theme.series[0]
+            return tone
         if (part >= leaders.length)
             return Theme.alpha(Theme.textDim, 0.55)
         return tinter ? tinter.tintOf(leaders[part], leaders) : Theme.series[part % Theme.series.length]
@@ -117,6 +119,14 @@ FocusScope {
                                                  : chart.empty ? chart.emptyText : qsTr("Average %1").arg(Words.span(chart.average))
 
         onActiveFocusChanged: chart.picked = activeFocus ? chart.n - 1 : -1
+        // A screen reader hears each bar as it is reached, not only when it asks.
+        Connections {
+            target: chart
+            function onPickedChanged() {
+                if (chart.picked >= 0 && plot.activeFocus)
+                    plot.Accessible.announce(chart.summaryOf(chart.picked))
+            }
+        }
         // The arrows read the chart, and let go at its ends so a controller moves on from there.
         readonly property bool padArrows: true
         Keys.onLeftPressed: event => {
@@ -276,8 +286,8 @@ FocusScope {
                             topLeftRadius: isTop ? Math.min(4, width / 2) : 0
                             topRightRadius: isTop ? Math.min(4, width / 2) : 0
                             color: chart.stacked ? chart.colorOf(index)
-                                 : column.current || column.marked ? Theme.series[0]
-                                 : Theme.alpha(Qt.color(Theme.series[0]), 0.5)
+                                 : column.current || column.marked ? chart.tone
+                                 : Theme.alpha(chart.tone, 0.5)
 
                             Behavior on color {
                                 ColorAnimation { duration: Theme.fast }

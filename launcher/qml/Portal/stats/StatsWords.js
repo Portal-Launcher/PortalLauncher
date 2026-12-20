@@ -103,7 +103,8 @@ function distanceParts(cm) {
         return [whole(m), qsTr("m")]
     const km = m / 1000
     if (km < 100)
-        return [(Math.round(km * 10) / 10).toLocaleString(Qt.locale(), "f", 1), qsTr("km")]
+        const r = Math.round(km * 10) / 10
+        return [r.toLocaleString(Qt.locale(), "f", r === Math.round(r) ? 0 : 1), qsTr("km")]
     return [whole(km), qsTr("km")]
 }
 
@@ -119,10 +120,14 @@ function distanceLike(cm) {
         return km < 40075 * 1.05 ? qsTr("About once around the Earth") : qsTr("About %1 times around the Earth").arg(times(km / 40075))
     if (km >= 3940 * 0.95)
         return km < 3940 * 1.05 ? qsTr("About once across the United States") : qsTr("About %1 times across the United States").arg(times(km / 3940))
-    if (km >= 42.195)
+    if (km >= 42.195 * 1.5)
         return qsTr("About %1 marathons").arg(whole(km / 42.195))
-    if (km >= 5)
+    if (km >= 42.195 * 0.95)
+        return qsTr("About a marathon")
+    if (km >= 7.5)
         return qsTr("About %1 hours on foot").arg(whole(km / 5))
+    if (km >= 4)
+        return qsTr("About an hour on foot")
     return ""
 }
 
@@ -184,7 +189,7 @@ function dayName(ms) {
     if (back === 1)
         return qsTr("Yesterday")
     if (back < 7 && back > 0)
-        return Qt.locale().dayName(d.getDay(), Locale.LongFormat)
+        return Qt.locale().dayName(d.getDay())
     return longDate(ms)
 }
 
@@ -448,13 +453,14 @@ function rhythm(hours, firstDay) {
     case "weekday afternoons": return qsTr("Mostly weekday afternoons")
     case "weekday evenings": return qsTr("Mostly weekday evenings")
     case "weekday nights": return qsTr("Mostly weekday nights")
-    case "weekend ": return qsTr("Mostly on weekends, at all hours")
-    case "weekday ": return qsTr("Mostly on weekdays, at all hours")
+    case "weekend ": return qsTr("Mostly on weekends")
+    case "weekday ": return qsTr("Mostly on weekdays")
     case "mornings": return qsTr("Mostly in the morning")
     case "afternoons": return qsTr("Mostly in the afternoon")
     case "evenings": return qsTr("Mostly in the evening")
     case "nights": return qsTr("Mostly at night")
-    default: return qsTr("All through the week, at all hours")
+    // No part of the week holds most of it: nothing to say that would be true.
+    default: return ""
     }
 }
 
@@ -504,7 +510,21 @@ function serverReach(inst, agentOff, account) {
         return { text: qsTr("Servers are counted with a Portal account that keeps your play statistics."), action: "account" }
     if (!account.keeps)
         return { text: qsTr("Servers are counted while Keep my play statistics is on."), action: "account" }
+    // Only for the account's own player: a game started with another Minecraft account is not counted.
+    const who = account.player && account.player.length > 0 ? account.player : ""
     if (inst)
-        return { text: qsTr("Servers are counted by Portal's helper. Realms are not counted yet."), action: "" }
-    return { text: qsTr("Servers are counted by Portal's helper in Minecraft 1.19 and newer, on vanilla, Fabric, Forge and NeoForge. Realms are not counted yet."), action: "" }
+        return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1. Realms are not counted yet.").arg(who)
+                                      : qsTr("Servers are counted by Portal's helper. Realms are not counted yet."), action: "" }
+    return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1, in Minecraft 1.19 and newer on vanilla, Fabric, Forge and NeoForge. Realms are not counted yet.").arg(who)
+                                  : qsTr("Servers are counted by Portal's helper in Minecraft 1.19 and newer, on vanilla, Fabric, Forge and NeoForge. Realms are not counted yet."), action: "" }
+}
+
+// What a row of figures says to a screen reader from its one focus stop: each figure's own words.
+function figuresSaid(items) {
+    const out = []
+    for (const item of items || []) {
+        if (item && item.visible !== false && item.Accessible && item.Accessible.name && item.Accessible.name.trim().length > 0)
+            out.push(item.Accessible.name)
+    }
+    return out.join(". ")
 }

@@ -24,7 +24,8 @@ HomeRow {
 
     height: 56
     clickable: readable
-    activeFocusOnTab: readable
+    // A file that could not be read is still a stop, so it can be heard; it opens nothing.
+    activeFocusOnTab: true
     current: activeFocus
 
     Accessible.checkable: !showInstance
@@ -40,13 +41,15 @@ HomeRow {
         border.width: 1
         border.color: Theme.alpha(Qt.color(Theme.series[0]), 0.45)
     }
-    onActivated: row.picked()
+    onActivated: if (row.readable) row.picked()
     Keys.onReturnPressed: activated()
     Keys.onEnterPressed: activated()
     Keys.onSpacePressed: activated()
 
     Accessible.role: Accessible.Button
-    Accessible.name: [Words.placeName(place), Words.modeLabel(place.mode, place.hardcore), readable ? qsTr("%1 in the game").arg(Words.span(place.seconds)) : qsTr("Could not be read")].filter(t => t.length > 0).join(", ")
+    Accessible.name: [Words.placeName(place), Words.modeLabel(place.mode, place.hardcore), readable ? qsTr("%1 in the game").arg(Words.span(place.seconds))
+                                                                         : place.state === "tooBig" ? qsTr("Statistics too big to read")
+                                                                         : broken ? qsTr("Statistics could not be read") : qsTr("Nothing counted for your players yet")].filter(t => t.length > 0).join(", ")
 
     Rectangle {
         id: art

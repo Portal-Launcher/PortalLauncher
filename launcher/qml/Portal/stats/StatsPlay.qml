@@ -14,6 +14,8 @@ Column {
     property real gap: 16
     // What gives each instance its color (tintOf(id)), the same as elsewhere on the page; the series by order when not given.
     property var tinter: null
+    // The color of one instance's bars: the one it has on the page of every instance.
+    property color tone: Theme.series[0]
 
     // Kept between visits, the same for every view.
     property string chosen: String(Library.pref("statsRange", "days"))
@@ -31,7 +33,10 @@ Column {
     readonly property var buckets: play[range] || []
     readonly property var leaders: stacked && play.leaders ? (play.leaders[range] || []) : []
     readonly property real inRange: buckets.reduce((s, b) => s + b.seconds, 0)
-    readonly property real before: range === "days" ? (play.daysBefore || 0) : range === "weeks" ? (play.weeksBefore || 0) : -1
+    // Set beside the 30 days before only when the history reaches back over all of them: a history that began
+    // inside them would make any span look like more. Weeks are not set beside each other, as this one is not over.
+    readonly property bool reachesBack: (play.first || 0) > 0 && buckets.length > 0 && play.first <= buckets[0].start - 30 * 86400000
+    readonly property real before: range === "days" && reachesBack ? (play.daysBefore || 0) : -1
     readonly property bool wide: width >= 860
 
     spacing: gap
@@ -110,6 +115,7 @@ Column {
             kind: section.range
             leaders: section.leaders
             tinter: section.tinter
+            tone: section.tone
             emptyText: section.range === "days" ? qsTr("Nothing played in the last 30 days")
                      : section.range === "weeks" ? qsTr("Nothing played in the last 12 weeks") : qsTr("Nothing played in the last 12 months")
         }
@@ -171,6 +177,7 @@ Column {
                 days: section.play.calendar || []
                 firstDay: section.play.firstDay || 1
                 since: section.play.first || 0
+                tone: section.tone
             }
         }
 
@@ -187,6 +194,7 @@ Column {
                 width: parent.width
                 hours: section.play.hours || []
                 firstDay: section.play.firstDay || 1
+                tone: section.tone
             }
         }
     }

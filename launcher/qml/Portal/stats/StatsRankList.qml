@@ -66,11 +66,16 @@ Item {
             visible: list.canShowAll
             anchors.right: parent.right
             anchors.rightMargin: -8
-            anchors.verticalCenter: list.total >= 0 ? totalLabel.verticalCenter : parent.verticalCenter
+            // Beside what it opens the whole of, not beside the figure.
+            anchors.verticalCenter: titleRow.verticalCenter
             variant: "ghost"
             size: "sm"
             text: qsTr("Show all")
             Accessible.name: qsTr("Show all, %1").arg(list.title)
+            // What a screen reader hears of the list from its one stop.
+            Accessible.description: [list.total >= 0 ? qsTr("%1 in all").arg(Words.count(list.total)) : ""]
+                                    .concat(list.shownItems.map(i => qsTr("%1, %2").arg(i.name).arg(Words.count(i.n))))
+                                    .filter(t => t.length > 0).join(". ")
             onClicked: list.showAll()
         }
     }

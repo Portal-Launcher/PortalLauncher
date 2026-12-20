@@ -2,8 +2,8 @@ import QtQuick
 import Portal
 import "StatsWords.js" as Words
 
-// Advancements as a line through time, the newest at the top: the game's title for each, what it
-// asked (or its tab when the game's own words are not on this PC), and when.
+// Advancements as a line through time, the newest at the top: the game's title for each, and under
+// it when and what it asked (or its tab when the game's own words are not on this PC).
 Item {
     id: line
 
@@ -13,7 +13,9 @@ Item {
     property int rows: 6
     property bool expanded: false
 
-    readonly property var shownItems: expanded ? items : items.slice(0, rows)
+    // Folded only when that hides at least three.
+    readonly property bool folds: items.length > rows + 2
+    readonly property var shownItems: expanded || !folds ? items : items.slice(0, rows)
     readonly property real weekAgo: Date.now() - 7 * 86400000
 
     implicitHeight: column.height + (more.visible ? more.height + 4 : 0)
@@ -56,9 +58,9 @@ Item {
                     width: 24
                     height: 24
                     radius: 12
-                    color: row.fresh ? Theme.alpha(Qt.color(Theme.series[0]), 0.22) : Theme.raised
+                    color: row.fresh ? Theme.accentWash : Theme.raised
                     border.width: 1
-                    border.color: row.fresh ? Theme.alpha(Qt.color(Theme.series[0]), 0.6) : Theme.line
+                    border.color: row.fresh ? Theme.accentLine : Theme.line
 
                     Icon {
                         anchors.centerIn: parent
@@ -71,7 +73,7 @@ Item {
                     id: title
                     x: 38
                     y: 4
-                    width: parent.width - x - when.implicitWidth - 12
+                    width: parent.width - x - 12
                     text: row.modelData.name
                     role: "small"
                     elide: Text.ElideRight
@@ -81,19 +83,13 @@ Item {
                     width: parent.width - x - 12
                     anchors.top: title.bottom
                     anchors.topMargin: 1
-                    text: row.about
+                    // The day first, by the name, so the eye does not cross the card for it.
+                    textFormat: Text.StyledText
+                    text: "<font color=\"" + (row.fresh ? Theme.accentText : Theme.textMuted) + "\">" + Words.date(row.modelData.at) + "</font>"
+                          + "&nbsp;&nbsp;·&nbsp;&nbsp;" + row.about.replace(/&/g, "&amp;").replace(/</g, "&lt;")
                     role: "caption"
                     color: Theme.textDim
                     elide: Text.ElideRight
-                }
-                Label {
-                    id: when
-                    anchors.right: parent.right
-                    anchors.baseline: title.baseline
-                    text: Words.date(row.modelData.at)
-                    role: "small"
-                    tabular: true
-                    color: row.fresh ? Theme.text : Theme.textMuted
                 }
             }
         }
@@ -101,7 +97,7 @@ Item {
 
     Button {
         id: more
-        visible: line.items.length > line.rows
+        visible: line.folds
         anchors.top: column.bottom
         anchors.topMargin: 4
         x: -8

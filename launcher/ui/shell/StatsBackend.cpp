@@ -230,16 +230,9 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
         return memo.value();
 
     const Library* library = m_library;
-    const PlayHistory::VersionOf versionOf = [library](const QString& id) -> QPair<QString, QString> {
-        const InstanceItem* item = library ? library->itemFor(id) : nullptr;
-        if (!item || !item->versionKnown())
-            return {};
-        const QString loader = item->loader();
-        return { item->mcVersion(), loader.compare(QLatin1String("Vanilla"), Qt::CaseInsensitive) == 0 ? QString() : loader };
-    };
     const QLocale locale;
     const PlayHistory::Report r = PlayHistory::report(recorder()->log().sessions(), QDateTime::currentMSecsSinceEpoch(), QTimeZone::systemTimeZone(),
-                                                      instanceId, locale.firstDayOfWeek(), versionOf);
+                                                      instanceId, locale.firstDayOfWeek());
 
     // What the instances' own counters say: they go back before the history did.
     qint64 total = 0;
@@ -321,6 +314,7 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
         { "instances", instances },
         { "versions", ranked(r.byVersion) },
         { "loaders", ranked(r.byLoader) },
+        { "versionUnrecorded", num(r.versionUnrecorded) },
     };
     m_playMemo.insert(instanceId, out);
     return out;

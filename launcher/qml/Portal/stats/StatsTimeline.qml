@@ -3,12 +3,12 @@ import Portal
 import "StatsWords.js" as Words
 
 // An instance's life on one line, from its first game to today: the mods that changed above it and
-// the crashes below, a ring round those a later clean game fixed. Point at a mark, or use
-// the arrow keys, to read it.
+// the crashes below, one mark a day, a ring for a day a clean game came after. Point at a mark, or
+// use the arrow keys, to read it.
 FocusScope {
     id: line
 
-    // [{ at, kind: "mods", added, updated, removed } or { at, kind: "crash", fixed }], any order.
+    // [{ at, kind: "mods", added, updated, removed } or { at, kind: "crash", count, fixed }], any order.
     property var events: []
     property real from: 0
     property real to: Date.now()
@@ -20,6 +20,7 @@ FocusScope {
 
     property int hovered: -1
     property int picked: -1
+    onPickedChanged: if (picked >= 0 && plot.activeFocus) plot.Accessible.announce(words(marks[picked]))
     readonly property int shown: plot.activeFocus ? picked : hovered
 
     function xOf(at) {
@@ -29,8 +30,10 @@ FocusScope {
         if (!e)
             return ""
         const when = Words.date(e.at)
-        if (e.kind === "crash")
-            return e.fixed ? qsTr("%1: crashed, fixed by a later game").arg(when) : qsTr("%1: crashed, not fixed yet").arg(when)
+        if (e.kind === "crash") {
+            const crashed = (e.count || 1) === 1 ? qsTr("crashed") : qsTr("crashed %1 times").arg(e.count)
+            return e.fixed ? qsTr("%1: %2, then a game closed cleanly").arg(when).arg(crashed) : qsTr("%1: %2, no clean game since").arg(when).arg(crashed)
+        }
         const parts = []
         if (e.added > 0)
             parts.push(e.added === 1 ? qsTr("1 mod added") : qsTr("%1 mods added").arg(e.added))
@@ -196,7 +199,7 @@ FocusScope {
                 model: [
                     { text: qsTr("Mods changed"), kind: "mods" },
                     { text: qsTr("Crashed"), kind: "crash" },
-                    { text: qsTr("Crashed, fixed later"), kind: "fixed" }
+                    { text: qsTr("Crashed, a clean game after"), kind: "fixed" }
                 ].filter(k => k.kind === "mods" ? line.marks.some(m => m.kind === "mods")
                             : k.kind === "crash" ? line.marks.some(m => m.kind === "crash" && !m.fixed)
                             : line.marks.some(m => m.kind === "crash" && m.fixed))

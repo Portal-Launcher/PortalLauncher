@@ -4,9 +4,10 @@ import Portal
 import Portal.Backend
 import "StatsWords.js" as Words
 
-// What changed in the instance itself: its life on one line (mods changed, crashes and whether a
-// later game fixed them), how long it takes to start, and how its mods grew. Each part only when
-// there is something to show.
+// What changed in the instance itself: its life on one line (the mods that changed between games that
+// closed cleanly, the crashes and whether a clean game came after), how long it takes to start, and how
+// its games ended. Each part only when there is something to show. Only what was recorded: the dates mod
+// files carry are not a record of when they came, so they are not used.
 InstancePanel {
     id: life
 
@@ -19,21 +20,29 @@ InstancePanel {
     readonly property var mods: facts.mods || []
     readonly property var changes: facts.changes || []
     readonly property int noted: (play.crashes || 0) + (play.closed || 0) + (play.killed || 0)
-    // The changes between good games, the days mods came into the folder (when no such change says it
-    // already), and the crashes.
+    // The changes between good games and the crashes, one mark a day for each, so a day of several reads as one.
     readonly property var events: {
-        const out = changes.map(c => ({ at: c.at, kind: "mods", added: c.added, updated: c.updated, removed: c.removed }))
-        for (let i = 1; i < mods.length; i++) {
-            const added = mods[i].n - mods[i - 1].n
-            if (added > 0 && !changes.some(c => Math.abs(c.at - mods[i].at) < 86400000))
-                out.push({ at: mods[i].at, kind: "mods", added: added, updated: 0, removed: 0 })
+        const byDay = {}
+        const dayOf = at => { const d = new Date(at); d.setHours(0, 0, 0, 0); return d.getTime() }
+        for (const c of changes) {
+            const key = "m" + dayOf(c.at)
+            const e = byDay[key] || (byDay[key] = { at: c.at, kind: "mods", added: 0, updated: 0, removed: 0 })
+            e.added += c.added || 0
+            e.updated += c.updated || 0
+            e.removed += c.removed || 0
         }
-        return out.concat((play.crashList || []).map(c => ({ at: c.at, kind: "crash", fixed: c.fixed })))
+        for (const c of (play.crashList || [])) {
+            const key = "c" + dayOf(c.at)
+            const e = byDay[key] || (byDay[key] = { at: c.at, kind: "crash", count: 0, fixed: true })
+            e.count++
+            e.fixed = e.fixed && c.fixed === true
+        }
+        return Object.keys(byDay).map(k => byDay[k])
     }
     // The line starts at the first game, or the first mod when that came before.
     readonly property real since: {
         let first = play.first || 0
-        for (const t of [mods.length > 0 ? mods[0].at : 0].concat(events.map(e => e.at))) {
+        for (const t of events.map(e => e.at)) {
             if (t > 0 && (first === 0 || t < first))
                 first = t
         }
@@ -48,17 +57,6 @@ InstancePanel {
         const late = launches.slice(-3).reduce((s, l) => s + l.seconds, 0) / 3
         return early > 0 ? (late - early) / early : 0
     }
-    readonly property int modsLately: {
-        if (mods.length === 0)
-            return 0
-        const since = Date.now() - 30 * 86400000
-        let before = 0
-        for (const m of mods) {
-            if (m.at < since)
-                before = m.n
-        }
-        return mods[mods.length - 1].n - before
-    }
 
     function seconds(s) {
         if (s < 60)
@@ -66,7 +64,7 @@ InstancePanel {
         return qsTr("%1 min %2 s").arg(Math.floor(s / 60)).arg(Math.round(s % 60))
     }
 
-    visible: launches.length > 0 || noted > 0 || mods.length > 1 || changes.length > 0
+    visible: launches.length > 0 || noted > 0 || changes.length > 0
     objectName: "statsLife"
     title: qsTr("What changed")
     iconName: "history"
@@ -124,81 +122,29 @@ InstancePanel {
                         y: parent.height - height
                         topLeftRadius: 2
                         topRightRadius: 2
-                        color: index === life.launches.length - 1 ? Theme.series[2] : Theme.alpha(Qt.color(Theme.series[2]), 0.45)
+                        color: index === life.launches.length - 1 ? Theme.accent : Theme.alpha(Theme.textDim, 0.45)
                     }
                 }
             }
         }
 
-        // Crashes, and how many of them a later clean game put behind it.
+        // Crashes, of the games that say how they ended, and how many a clean game came after. A clean
+        // game after one is all that is known: not that anything was fixed.
         StatsTile {
             visible: life.noted > 0
             width: life.cellWidth
             iconName: "heart-pulse"
             label: qsTr("Crashes")
             value: Words.whole(life.play.crashes || 0)
-            detail: (life.play.crashes || 0) === 0 ? qsTr("Every game closed cleanly")
-                  : life.play.recovered >= life.play.crashes ? qsTr("All fixed by a later game")
-                  : life.play.recovered > 0 ? qsTr("%1 of %2 fixed by a later game").arg(life.play.recovered).arg(life.play.crashes)
-                  : qsTr("Not fixed yet")
+            detail: (life.play.crashes || 0) === 0 ? (life.noted === 1 ? qsTr("None in the 1 game that says how it ended")
+                                                                       : qsTr("None in the %1 games that say how they ended").arg(Words.whole(life.noted)))
+                  : life.play.recovered >= life.play.crashes ? qsTr("A clean game came after each")
+                  : life.play.recovered > 0 ? qsTr("A clean game came after %1 of %2").arg(life.play.recovered).arg(life.play.crashes)
+                  : qsTr("No clean game since")
             detailTone: (life.play.crashes || 0) === 0 || life.play.recovered >= life.play.crashes ? Theme.positive : life.play.recovered > 0 ? Theme.textDim : Theme.warning
             detailIcon: (life.play.crashes || 0) === 0 || life.play.recovered >= life.play.crashes ? "circle-check" : ""
         }
 
-        // How the mods grew, from when each file came into the folder.
-        Column {
-            visible: life.mods.length > 1
-            width: life.cellWidth
-            spacing: 10
-
-            StatsTile {
-                width: parent.width
-                iconName: "blocks"
-                label: qsTr("Mods")
-                value: Words.whole(life.instance ? life.instance.modCount : (life.mods.length > 0 ? life.mods[life.mods.length - 1].n : 0))
-                detail: life.modsLately > 0 ? (life.modsLately === 1 ? qsTr("1 added in the last 30 days") : qsTr("%1 added in the last 30 days").arg(life.modsLately))
-                                            : qsTr("Since %1").arg(Words.date(life.mods.length > 0 ? life.mods[0].at : 0))
-            }
-            Shape {
-                id: growth
-                width: parent.width
-                height: 34
-                preferredRendererType: Shape.CurveRenderer
-
-                readonly property real from: life.mods.length > 0 ? life.mods[0].at : 0
-                readonly property real to: Date.now()
-                readonly property real most: life.mods.length > 0 ? life.mods[life.mods.length - 1].n : 1
-                function px(at) { return (at - from) / Math.max(1, to - from) * width }
-                function py(n) { return height - 1 - (height - 2) * n / Math.max(1, most) }
-
-                Accessible.role: Accessible.Chart
-                Accessible.name: qsTr("Mods over time")
-
-                ShapePath {
-                    strokeColor: Theme.series[4]
-                    strokeWidth: 2
-                    fillColor: Theme.alpha(Qt.color(Theme.series[4]), 0.14)
-                    joinStyle: ShapePath.RoundJoin
-                    capStyle: ShapePath.RoundCap
-                    startX: 0
-                    startY: growth.height
-
-                    PathPolyline {
-                        path: {
-                            const pts = [Qt.point(0, growth.height), Qt.point(0, growth.py(life.mods.length > 0 ? life.mods[0].n : 0))]
-                            for (let i = 1; i < life.mods.length; i++) {
-                                const x = growth.px(life.mods[i].at)
-                                pts.push(Qt.point(x, growth.py(life.mods[i - 1].n)))
-                                pts.push(Qt.point(x, growth.py(life.mods[i].n)))
-                            }
-                            pts.push(Qt.point(growth.width, growth.py(growth.most)))
-                            pts.push(Qt.point(growth.width, growth.height))
-                            return pts
-                        }
-                    }
-                }
-            }
-        }
     }
 
     // What changed between the sets of mods that closed the game cleanly.
@@ -209,7 +155,7 @@ InstancePanel {
 
         Item { width: 1; height: 20 }
         Label {
-            text: qsTr("Changes between good games")
+            text: qsTr("Mods changed between games that closed cleanly")
             role: "strong"
         }
         Item { width: 1; height: 6 }

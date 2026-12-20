@@ -29,6 +29,8 @@ Column {
     signal openInstance(string instanceId)
     // The way to have servers counted: "agent" (the instance's setting) or "account" (Settings).
     signal reachRequested(string what)
+    // A world picked in the list changes every figure above it: the view that holds this goes up to them.
+    signal revealRequested(Item item)
 
     property string scope: ""
     readonly property var counted: places.filter(p => p.state === "ok")
@@ -58,11 +60,20 @@ Column {
 
     // Who sees these numbers, in one line.
     readonly property bool keeps: Together.available && Together.signedIn && Together.prefs.stats !== false
-    readonly property string privacy: keeps ? qsTr("Counted by Minecraft on this PC, and kept with your Portal account.")
-                                            : qsTr("Counted by Minecraft on this PC. Nothing here leaves it.")
+    readonly property string privacy: keeps ? qsTr("Worlds are counted by Minecraft on this PC. What you see here is also kept with your Portal account.")
+                                            : qsTr("Worlds are counted by Minecraft on this PC. Nothing here leaves it.")
+    // The places the figures add up, said when there is more than one: advancements are each world's own.
+    readonly property int placesCounted: (all.worlds || 0) + (all.servers || 0)
+    // "Mostly" only when it is most of them; otherwise the one met most often.
+    function mostly(list, total, often, mostlyText) {
+        if (!list || list.length === 0 || total <= 0)
+            return ""
+        return list[0].n * 2 > total ? mostlyText.arg(list[0].name.toLowerCase()) : often.arg(list[0].name.toLowerCase()).arg(Words.count(list[0].n))
+    }
     // And what counts the servers, which the game does not keep here.
     readonly property var reach: Words.serverReach(instance, agentOff,
-                                                   { available: Together.available, signedIn: Together.available && Together.signedIn, keeps: keeps })
+                                                   { available: Together.available, signedIn: Together.available && Together.signedIn, keeps: keeps,
+                                                     player: Together.name || "" })
 
     InstancePanel {
         id: head
@@ -84,16 +95,6 @@ Column {
             searchable: game.counted.length > 10
             Accessible.name: qsTr("Which world or server")
             onActivated: index => game.scope = model[index].key
-        }
-
-        StatsSource {
-            objectName: "statsSource"
-            width: parent.width
-            text: game.privacy
-            reach: game.reach.text
-            actionText: game.reach.action === "agent" ? qsTr("Instance settings")
-                      : game.reach.action === "account" ? qsTr("Portal account") : ""
-            onActivated: game.reachRequested(game.reach.action)
         }
 
         // Not read yet: the figures' places, so nothing moves when they come.
@@ -125,57 +126,86 @@ Column {
                                                : qsTr("Minecraft counts what you mine, build and fight in each world. It shows here once you play.")
         }
 
-        Grid {
+        // The four figures, one stop for the keyboard, the controller and a screen reader.
+        Item {
+            objectName: "statsFigures"
             visible: game.hasNumbers
             width: parent.width
-            columns: game.columns
-            columnSpacing: 24
-            rowSpacing: 22
+            height: figures.height
+            activeFocusOnTab: visible
+            Accessible.role: Accessible.StaticText
+            Accessible.name: Words.figuresSaid(figures.children)
 
-            readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
+            Grid {
+                id: figures
+                width: parent.width
+                columns: game.columns
+                columnSpacing: 24
+                rowSpacing: 22
 
-            // The time by the game's own clock, which counts from the day the world was made, so before
-            // Portal kept play time too.
-            StatsTile {
-                width: parent.cellWidth
-                big: true
-                label: qsTr("Time in worlds")
-                value: Words.spanParts(game.all.seconds)[0]
-                unit: Words.spanParts(game.all.seconds)[1]
-                // The game counts from the day the world was made; Portal only from when it began keeping time.
-                detail: game.keptSeconds >= 0 && game.scope.length === 0 && game.all.seconds > game.keptSeconds * 1.1 + 600
-                        ? qsTr("Counted since each world began") : Words.minecraftDays(game.all.seconds)
+                readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
+
+                // The time by the game's own clock, which counts from the day the world was made, so before
+                // Portal kept play time too.
+                StatsTile {
+                    width: parent.cellWidth
+                    big: true
+                    // Worlds and servers both: the game's own clock in each.
+                    label: qsTr("Time in game")
+                    value: Words.spanParts(game.all.seconds)[0]
+                    unit: Words.spanParts(game.all.seconds)[1]
+                    // The game counts from the day a world was made; Portal only from when it began keeping time.
+                    detail: game.keptSeconds >= 0 && game.scope.length === 0 && game.all.seconds > game.keptSeconds * 1.1 + 600
+                            ? qsTr("By the game's own clock, from before Portal too") : Words.minecraftDays(game.all.seconds)
+                }
+                StatsTile {
+                    width: parent.cellWidth
+                    big: true
+                    label: qsTr("Distance")
+                    value: Words.distanceParts(game.all.distance)[0]
+                    unit: Words.distanceParts(game.all.distance)[1]
+                    detail: Words.distanceLike(game.all.distance)
+                }
+                StatsTile {
+                    width: parent.cellWidth
+                    big: true
+                    label: qsTr("Deaths")
+                    value: Words.count(game.custom["minecraft:deaths"] || 0)
+                    // Killed by names only the mobs; falls, lava and the rest are deaths too.
+                    detail: (game.custom["minecraft:deaths"] || 0) === 0 ? qsTr("Not once")
+                          : game.mostly(game.tops.killed_by, game.custom["minecraft:deaths"] || 0, qsTr("Most often by %1, %2 times"), qsTr("Mostly by %1"))
+                }
+                // Before 1.12 the game has no advancements: what was fought instead.
+                StatsTile {
+                    width: parent.cellWidth
+                    big: true
+                    readonly property bool advancements: (game.all.advancementCount || 0) > 0
+                    readonly property real kills: game.custom["minecraft:mob_kills"] || game.totals.killed || 0
+                    label: advancements ? (game.placesCounted > 1 ? qsTr("Advancements earned") : qsTr("Advancements")) : qsTr("Mobs killed")
+                    value: advancements ? Words.whole(game.all.advancementCount) : Words.countParts(kills)[0]
+                    unit: advancements ? "" : Words.countParts(kills)[1]
+                    detail: !advancements ? game.mostly(game.tops.killed, kills, qsTr("Most often %1, %2"), qsTr("Mostly %1"))
+                          : game.recentAdvancements > 0 ? (game.recentAdvancements === 1 ? qsTr("1 in the last 7 days") : qsTr("%1 in the last 7 days").arg(game.recentAdvancements))
+                          : game.placesCounted > 1 ? ((game.all.servers || 0) > 0 ? qsTr("In %1 worlds and servers together").arg(Words.whole(game.placesCounted))
+                                                                                  : qsTr("In %1 worlds together").arg(Words.whole(game.placesCounted)))
+                          : game.all.firstAdvancement > 0 ? qsTr("Since %1").arg(Words.date(game.all.firstAdvancement)) : ""
+                    detailTone: advancements && game.recentAdvancements > 0 ? Theme.positive : Theme.textDim
+                }
             }
-            StatsTile {
-                width: parent.cellWidth
-                big: true
-                label: qsTr("Distance")
-                value: Words.distanceParts(game.all.distance)[0]
-                unit: Words.distanceParts(game.all.distance)[1]
-                detail: Words.distanceLike(game.all.distance)
+            FocusRing {
+                visible: parent.activeFocus
+                anchors.margins: -8
             }
-            StatsTile {
-                width: parent.cellWidth
-                big: true
-                label: qsTr("Deaths")
-                value: Words.count(game.custom["minecraft:deaths"] || 0)
-                detail: (game.tops.killed_by || []).length > 0 ? qsTr("Mostly by %1").arg(game.tops.killed_by[0].name.toLowerCase())
-                      : (game.custom["minecraft:deaths"] || 0) === 0 ? qsTr("Not once") : ""
-            }
-            // Before 1.12 the game has no advancements: what was fought instead.
-            StatsTile {
-                width: parent.cellWidth
-                big: true
-                readonly property bool advancements: (game.all.advancementCount || 0) > 0
-                readonly property real kills: game.custom["minecraft:mob_kills"] || game.totals.killed || 0
-                label: advancements ? qsTr("Advancements") : qsTr("Mobs killed")
-                value: advancements ? Words.whole(game.all.advancementCount) : Words.countParts(kills)[0]
-                unit: advancements ? "" : Words.countParts(kills)[1]
-                detail: !advancements ? ((game.tops.killed || []).length > 0 ? qsTr("Mostly %1").arg(game.tops.killed[0].name.toLowerCase()) : "")
-                      : game.recentAdvancements > 0 ? (game.recentAdvancements === 1 ? qsTr("1 new this week") : qsTr("%1 new this week").arg(game.recentAdvancements))
-                      : game.all.firstAdvancement > 0 ? qsTr("Since %1").arg(Words.date(game.all.firstAdvancement)) : ""
-                detailTone: advancements && game.recentAdvancements > 0 ? Theme.positive : Theme.textDim
-            }
+        }
+
+        StatsSource {
+            objectName: "statsSource"
+            width: parent.width
+            text: game.privacy
+            reach: game.reach.text
+            actionText: game.reach.action === "agent" ? qsTr("Instance settings")
+                      : game.reach.action === "account" ? qsTr("Portal account") : ""
+            onActivated: game.reachRequested(game.reach.action)
         }
 
         // The world or server picked, said plainly.
@@ -214,8 +244,10 @@ Column {
         iconName: "medal"
         spacing: 0
 
-        readonly property int lists: game.width >= 900 ? 3 : game.width >= 560 ? 2 : 1
-        readonly property var kinds: ["mined", "placed", "crafted", "killed", "killed_by"].filter(k => (game.tops[k] || []).length > 0)
+        // Four lists, so a row is never left with a hole: what the game counts as mined, used (blocks placed
+        // among them, and food, tools and the rest), crafted and killed. What killed you is the Deaths figure's.
+        readonly property var kinds: ["mined", "used", "crafted", "killed"].filter(k => (game.tops[k] || []).length > 0)
+        readonly property int lists: game.width >= 1100 ? Math.min(4, Math.max(1, kinds.length)) : game.width >= 560 ? 2 : 1
 
         Grid {
             width: parent.width
@@ -313,7 +345,9 @@ Column {
         width: parent.width
         title: qsTr("Advancements")
         iconName: "trophy"
-        note: game.all.firstAdvancement > 0 ? qsTr("%1 since %2").arg(Words.whole(game.all.advancementCount)).arg(Words.date(game.all.firstAdvancement)) : ""
+        // Each world keeps its own, so with several they are counted in each.
+        note: game.placesCounted > 1 ? qsTr("%1 earned in %2 places").arg(Words.whole(game.all.advancementCount)).arg(Words.whole(game.placesCounted))
+            : game.all.firstAdvancement > 0 ? qsTr("%1 since %2").arg(Words.whole(game.all.advancementCount)).arg(Words.date(game.all.firstAdvancement)) : ""
         spacing: 8
 
         // Wide, the line on the left and how many in each tab beside it; narrow, the tabs under it.
@@ -404,8 +438,10 @@ Column {
         note: Words.whole(game.places.length)
         spacing: 2
 
-        property int shownCount: 8
-        readonly property var rows: game.places.slice(0, shownCount)
+        // Folded only when it hides at least three; the button stays, as "Show fewer", so the keyboard keeps its place.
+        property bool open: false
+        readonly property bool folds: game.places.length > 10
+        readonly property var rows: folds && !open ? game.places.slice(0, 8) : game.places
 
         StatsPlaceHeader {
             visible: game.counted.length > 0
@@ -426,19 +462,26 @@ Column {
                 onPicked: {
                     if (game.instanceId.length === 0)
                         game.openInstance(modelData.instanceId)
-                    else
+                    else {
                         game.scope = game.scope === modelData.key ? "" : modelData.key
+                        // To the figures it changed, with the keyboard on the picker that now names it.
+                        game.revealRequested(head)
+                        scopeSelect.forceActiveFocus()
+                        Qt.callLater(() => scopeSelect.Accessible.announce(
+                            qsTr("Figures for %1").arg(game.scoped ? Words.placeName(game.scoped) : qsTr("every world and server"))))
+                    }
                 }
             }
         }
         Button {
-            visible: game.places.length > placesPanel.shownCount
+            objectName: "statsPlacesMore"
+            visible: placesPanel.folds
             x: -8
             variant: "ghost"
             size: "sm"
-            text: qsTr("Show all %1").arg(game.places.length)
-            trailingIconName: "chevron-down"
-            onClicked: placesPanel.shownCount = game.places.length
+            text: placesPanel.open ? qsTr("Show fewer") : qsTr("Show all %1").arg(game.places.length)
+            trailingIconName: placesPanel.open ? "chevron-up" : "chevron-down"
+            onClicked: placesPanel.open = !placesPanel.open
         }
     }
 }
