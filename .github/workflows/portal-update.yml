@@ -83,19 +83,22 @@ jobs:
           with open("lying.json", "w", encoding="utf-8", newline="\n") as f:
               json.dump(m, f, separators=(",", ":"))
           EOF
-          if python .github/scripts/portal-files.py check lying.json releases/PortalLauncher-Windows-MSVC-2.1.1.zip; then
+          if python .github/scripts/portal-files.py check lying.json releases/PortalLauncher-Windows-MSVC-2.1.1.zip > lying.txt 2>&1; then
             echo "::error::the check passed a manifest with a wrong sha256"
             exit 1
           fi
+          grep -q "is not the file the manifest describes" lying.txt || { cat lying.txt; exit 1; }
+          echo "The lying manifest was caught: $(cat lying.txt)"
 
       - name: Install zlib
-        run: '"$VCPKG_INSTALLATION_ROOT/vcpkg.exe" install "zlib:$VCPKG_TRIPLET"'
+        # classic mode: the repo's vcpkg.json is the launcher's, and the engine needs only zlib
+        run: '"$VCPKG_INSTALLATION_ROOT/vcpkg.exe" install --classic "zlib:$VCPKG_TRIPLET"'
 
       - name: Configure
         run: |
           cmake -S libraries/portal-update -B build -G "Visual Studio 17 2022" -A x64 \
             -DCMAKE_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
-            -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET"
+            -DVCPKG_MANIFEST_MODE=OFF -DVCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET"
 
       - name: Build (Debug)
         run: cmake --build build --config Debug --parallel
