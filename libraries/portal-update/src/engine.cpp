@@ -277,22 +277,50 @@ std::expected<Plan, Error> makePlan(EngineState& s, const Release& to, bool repa
             return statusFailure(reply->status);
         if (sha256(reply->body.data(), reply->body.size()) != want)
             return failure(codes::manifestHash, "This version's file list is not the one that was published. Try again later.", true);
-        auto m = parseManifest(reply->body);
-        if (!m)
-            return std::unexpected(m.error());
-        if (m->version != to.version)
-            return failure(codes::manifestBad, "This version's file list is for another version.", false, m->version);
-        if ((to.archiveSize && to.archiveSize != m->archiveSize) || (!to.archiveSha256.empty() && to.archiveSha256 != m->archiveSha256))
-            return failure(codes::archiveChanged, "This version's download is not the one its file list describes.", false);
-        if (!s.options.downloadsUrl.empty()) {
-            // beside the manifest, under the release's own tag: never an address a list gave
-            if (!plainFileName(m->archiveName))
+        std::string why;
+        const auto doc = json::parse(reply->body, &why);
+        if (!doc)
+            return failure(codes::manifestBad, "This version's file list could not be read.", false, why);
+        if (const auto newer = newerSchema(*doc)) {
+            // A file list from a later engine than this one: its version and zip are all it is sure to share, and
+            // enough to install the release from its whole zip, checked by the zip's sum from the checked list.
+            if (newer->version != to.version)
+                return failure(codes::manifestBad, "This version's file list is for another version.", false, newer->version);
+            if ((to.archiveSize && to.archiveSize != newer->archiveSize) ||
+                (!to.archiveSha256.empty() && to.archiveSha256 != newer->archiveSha256))
+                return failure(codes::archiveChanged, "This version's download is not the one its file list describes.", false);
+            if (!plainFileName(newer->archiveName))
                 return failure(codes::manifestBad, "This version's file list could not be read.", false, "archive name");
-            data.archiveUrl = releaseFileUrl(s.options.downloadsUrl, to.version, m->archiveName);
-        } else if (data.archiveUrl.empty()) {
-            data.archiveUrl = to.manifestUrl.substr(0, to.manifestUrl.rfind('/') + 1) + m->archiveName;
+            Release whole = to;
+            whole.manifestUrl.clear();
+            whole.archiveSha256 = newer->archiveSha256;
+            whole.archiveSize = newer->archiveSize;
+            whole.archiveUrl = s.options.downloadsUrl.empty() ? to.manifestUrl.substr(0, to.manifestUrl.rfind('/') + 1) + newer->archiveName
+                                                              : releaseFileUrl(s.options.downloadsUrl, to.version, newer->archiveName);
+            auto m = legacyManifest(s, whole, stop);
+            if (!m)
+                return std::unexpected(m.error());
+            m->archiveName = newer->archiveName;
+            data.archiveUrl = whole.archiveUrl;
+            data.target = std::move(*m);
+        } else {
+            auto m = parseManifest(*doc);
+            if (!m)
+                return std::unexpected(m.error());
+            if (m->version != to.version)
+                return failure(codes::manifestBad, "This version's file list is for another version.", false, m->version);
+            if ((to.archiveSize && to.archiveSize != m->archiveSize) || (!to.archiveSha256.empty() && to.archiveSha256 != m->archiveSha256))
+                return failure(codes::archiveChanged, "This version's download is not the one its file list describes.", false);
+            if (!s.options.downloadsUrl.empty()) {
+                // beside the manifest, under the release's own tag: never an address a list gave
+                if (!plainFileName(m->archiveName))
+                    return failure(codes::manifestBad, "This version's file list could not be read.", false, "archive name");
+                data.archiveUrl = releaseFileUrl(s.options.downloadsUrl, to.version, m->archiveName);
+            } else if (data.archiveUrl.empty()) {
+                data.archiveUrl = to.manifestUrl.substr(0, to.manifestUrl.rfind('/') + 1) + m->archiveName;
+            }
+            data.target = std::move(*m);
         }
-        data.target = std::move(*m);
     } else {
         auto m = legacyManifest(s, to, stop);
         if (!m)

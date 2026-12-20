@@ -230,6 +230,15 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j, bool stagingHe
     return {};
 }
 
+/// Whether two staging folder names are the same, as Windows compares names.
+bool sameName(std::string_view a, std::string_view b)
+{
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+               const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+               return lower(x) == lower(y);
+           });
+}
+
 /// After "committed": the old files and the staging folder go; the staging folder only while no other engine is
 /// downloading into it again. `stagingHeld`: the caller holds its lock.
 void cleanUp(EngineState& s, const Journal& j, bool stagingHeld = false)
@@ -255,7 +264,7 @@ void cleanUp(EngineState& s, const Journal& j, bool stagingHeld = false)
 
 }  // namespace
 
-std::expected<void, Error> recover(EngineState& s, bool force)
+std::expected<void, Error> recover(EngineState& s, bool force, std::string_view held)
 {
     std::string text;
     if (!win::readFile(s.journalPath(), text, uint64_t(64) << 20))
@@ -272,11 +281,12 @@ std::expected<void, Error> recover(EngineState& s, bool force)
         win::moveFile(s.journalPath(), aside, true, kPatience);
         return {};
     }
+    const bool mine = !held.empty() && sameName(held, journal->staging);
     if (journal->committed) {
-        cleanUp(s, *journal);
+        cleanUp(s, *journal, mine);
         return {};
     }
-    auto undone = undo(s, *journal);
+    auto undone = undo(s, *journal, mine);
     if (!undone && force) {
         // a repair fetches every file that is not right, so it can start from wherever the undo got to
         fs::path aside = s.journalPath();
@@ -359,7 +369,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
         return locked;
     if (!lock.held())
         return diskFailure(ERROR_ACCESS_DENIED, {}, "change");
-    if (auto recovered = recover(s); !recovered)
+    if (auto recovered = recover(s, false, stagingName(staging)); !recovered)
         return recovered;
     if (!present(staging / "stage.json")) {
         // an apply of this very staging committed and was cut off before its clean-up, which recovery just did
@@ -403,26 +413,21 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     uint64_t totalBytes = 0;
     for (const uint32_t i : plan.fetch)
         totalBytes += target.files[i].size;
+    // And each flushed once checked: on the disk before "committed" says they are in, so a power cut after it
+    // finds these bytes. Sixteen files at a time whatever the drive, so it can write them in the order that suits
+    // it, and one file's wait for the disk overlaps the next one's hashing.
     std::vector<FileHash> hashes(plan.fetch.size());
-    std::atomic<uint64_t> hashed{ 0 };
-    parallel(
-        plan.fetch.size(), hashThreads(staging), false,
-        [&](size_t k) {
-            if (!stop.stop_requested())
-                hashes[k] = hashFile(stagedFile(staging, target.files[plan.fetch[k]].path), false, &hashed);
-        },
-        [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
-    if (stop.stop_requested())
-        return failure(codes::cancelled, "Stopped. Nothing was changed.");
-    // And flushed: on the disk before "committed" says they are in, so a power cut after it finds these bytes.
-    // Sixteen at a time whatever the drive, so it can write them in the order that suits it, rather than one
-    // file and one wait after another.
     std::vector<DWORD> flushed(plan.fetch.size(), 0);
+    std::atomic<uint64_t> hashed{ 0 };
     parallel(
         plan.fetch.size(), 16u, false,
         [&](size_t k) {
-            if (!stop.stop_requested() && hashes[k].ok)
-                flushed[k] = win::flushFile(stagedFile(staging, target.files[plan.fetch[k]].path));
+            if (stop.stop_requested())
+                return;
+            const fs::path path = stagedFile(staging, target.files[plan.fetch[k]].path);
+            hashes[k] = hashFile(path, false, &hashed);
+            if (hashes[k].ok)
+                flushed[k] = win::flushFile(path);
         },
         [&] { report(Phase::Verifying, hashed.load(), totalBytes); });
     if (stop.stop_requested())
@@ -434,6 +439,10 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     std::vector<std::string> damaged;
     for (size_t k = 0; k < plan.fetch.size(); ++k) {
         const auto& f = target.files[plan.fetch[k]];
+        // one that is there but cannot be opened or read (a scanner holds it) is not damaged: say what it is
+        const DWORD e = hashes[k].ok ? 0 : hashes[k].error;
+        if (e && e != ERROR_FILE_NOT_FOUND && e != ERROR_PATH_NOT_FOUND && e != ERROR_DIRECTORY)
+            return diskFailure(e, f.path, "read");
         if (!hashes[k].ok || hashes[k].size != f.size || hashes[k].sha != f.sha)
             damaged.push_back(f.path);
     }

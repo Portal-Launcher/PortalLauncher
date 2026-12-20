@@ -87,6 +87,17 @@ struct Manifest {
 std::expected<Manifest, Error> parseManifest(const json::Value& doc, bool ownFile = false);
 std::expected<Manifest, Error> parseManifest(std::string_view text);
 
+/// What every schema of portal-files.json keeps, for ever: its version and its zip. Set only for a manifest whose
+/// `schema` is newer than this engine reads, which is then installed from its whole zip, checked by this sum.
+struct NewerManifest {
+    std::string version, archiveName, archiveSha256;
+    uint64_t archiveSize = 0;
+};
+std::optional<NewerManifest> newerSchema(const json::Value& doc);
+
+/// A release's tag: x.y.z, numbers, with an optional "-suffix" for a pre-release. Not "installer", nor "latest".
+bool releaseVersion(std::string_view version);
+
 /// The manifest as portal-files.json writes it.
 json::Value manifestJson(const Manifest& manifest);
 
