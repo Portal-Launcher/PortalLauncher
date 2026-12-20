@@ -276,6 +276,8 @@ class Settings : public QObject {
     Q_INVOKABLE void browseJava();
 
     Q_INVOKABLE void checkForUpdates();
+    // The daily look while the window is open: nothing is held still, and a new version is told in a toast.
+    void checkForUpdatesInBackground();
     Q_INVOKABLE void installUpdate();
     Q_INVOKABLE void restart();
     // The license Portal is released under, as Markdown.
@@ -366,6 +368,7 @@ class Settings : public QObject {
     bool m_updaterThere = false;
 
     QString m_updateState = QStringLiteral("idle");
+    bool m_backgroundCheck = false;
     QString m_updateVersion;
     QString m_updateTag;
     QString m_updateSummary;

@@ -60,6 +60,7 @@
 #include "ui/MainWindow.h"
 #include <QQuickWindow>
 #include "ui/shell/ShellWindow.h"
+#include "ui/shell/SettingsBackend.h"
 #include "ui/shell/TogetherBackend.h"
 #include "ui/shell/FriendsLinks.h"
 #include "ui/shell/ShellGraphicsWarm.h"
@@ -1940,7 +1941,16 @@ void Application::performMainStartupAction()
         m_updater.reset(new MacSparkleUpdater());
 #endif
 #else
-        m_updater.reset(new PrismExternalUpdater(m_mainWindow, m_rootPath, m_dataPath));
+        // While the new window is up it looks for updates itself, without holding the window still for the
+        // updater's answer. The classic window, or the one that takes over when the new one fails, waits as before.
+        auto lookInShell = [this] {
+            Portal::Settings* shellSettings = m_shell ? m_shell->settings() : nullptr;
+            if (!shellSettings)
+                return false;
+            shellSettings->checkForUpdatesInBackground();
+            return true;
+        };
+        m_updater.reset(new PrismExternalUpdater(m_mainWindow, m_rootPath, m_dataPath, lookInShell));
 #endif
         qDebug() << "<> Updater started.";
     }

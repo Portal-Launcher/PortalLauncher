@@ -23,6 +23,7 @@
 #include <QtQml/qqml.h>
 
 #include <algorithm>
+#include <utility>
 #include <private/qhighdpiscaling_p.h>
 
 #ifdef Q_OS_WIN
@@ -1368,6 +1369,19 @@ void Settings::finishCheck(const PortalSettings::UpdateAnswer& answer)
                     : answer.kind == Kind::Current ? QStringLiteral("current")
                                                    : QStringLiteral("failed");
     emit updateChanged();
+    // Only a look nobody asked for needs saying; a failed one stays on the update row in Settings.
+    const bool background = std::exchange(m_backgroundCheck, false);
+    if (background && answer.kind == Kind::Available)
+        m_app->toast(QStringLiteral("info"), tr("Portal %1 is available").arg(m_updateVersion), tr("Install it from Settings, under General."));
+}
+
+void Settings::checkForUpdatesInBackground()
+{
+    // Someone already looking, or a version already waiting to be installed, needs no second look.
+    if (scripted() || !m_updaterThere || m_updateState == QLatin1String("checking") || m_updateState == QLatin1String("available"))
+        return;
+    m_backgroundCheck = true;
+    checkForUpdates();
 }
 
 void Settings::checkForUpdates()

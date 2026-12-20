@@ -22,6 +22,8 @@
 
 #pragma once
 
+#include <functional>
+
 #include "ExternalUpdater.h"
 
 /*!
@@ -32,7 +34,11 @@ class PrismExternalUpdater : public ExternalUpdater {
     Q_OBJECT
 
    public:
-    PrismExternalUpdater(QWidget* parent, const QString& appDir, const QString& dataDir);
+    /*!
+     * \param lookElsewhere Asked before each automatic check. When it returns true it has started a check of its
+     *        own that does not block the window, and this one does not run.
+     */
+    PrismExternalUpdater(QWidget* parent, const QString& appDir, const QString& dataDir, std::function<bool()> lookElsewhere = {});
     ~PrismExternalUpdater() override;
 
     /*!
