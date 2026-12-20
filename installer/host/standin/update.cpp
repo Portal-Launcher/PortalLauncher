@@ -9,11 +9,16 @@
 
 #include "portal/update.h"
 
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
+#include <windows.h>
+
 #include <bcrypt.h>
 #include <tlhelp32.h>
-#include <windows.h>
 
 #include <chrono>
 #include <fstream>
@@ -70,8 +75,16 @@ std::string sha256File(const fs::path& file)
                            FILE_FLAG_SEQUENTIAL_SCAN, nullptr);
     if (h == INVALID_HANDLE_VALUE)
         return {};
+    static BCRYPT_ALG_HANDLE alg = [] {
+        BCRYPT_ALG_HANDLE a = nullptr;
+        BCryptOpenAlgorithmProvider(&a, BCRYPT_SHA256_ALGORITHM, nullptr, 0);
+        return a;
+    }();
     BCRYPT_HASH_HANDLE hash = nullptr;
-    BCryptCreateHash(BCRYPT_SHA256_ALG_HANDLE, &hash, nullptr, 0, nullptr, 0, 0);
+    if (!alg || BCryptCreateHash(alg, &hash, nullptr, 0, nullptr, 0, 0) != 0) {
+        CloseHandle(h);
+        return {};
+    }
     std::vector<unsigned char> buf(1 << 20);
     DWORD got = 0;
     while (ReadFile(h, buf.data(), static_cast<DWORD>(buf.size()), &got, nullptr) && got > 0)

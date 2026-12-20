@@ -28,7 +28,7 @@ if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
 
 & cmake -S (Join-Path $repo 'installer') -B $Out -G Ninja "-DCMAKE_BUILD_TYPE=$Config" @CMakeArgs
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
-& cmake --build $Out
+& cmake --build $Out -- -k 0
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 $exe = Join-Path $Out 'host\PortalLauncherInstaller.exe'
 "{0}: {1:N0} bytes" -f $exe, (Get-Item $exe).Length

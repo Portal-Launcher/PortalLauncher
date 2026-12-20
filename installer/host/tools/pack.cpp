@@ -13,10 +13,15 @@
 //   count x { u16 pathBytes, path (UTF-8, '/'), u32 offset, u32 size }
 //   packedSize bytes of (compressed) file data
 
+#ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
 #define NOMINMAX
-#include <compressapi.h>
+#endif
 #include <windows.h>
+
+#include <compressapi.h>
 
 #include <algorithm>
 #include <cstdint>
