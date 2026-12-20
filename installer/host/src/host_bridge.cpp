@@ -533,7 +533,10 @@ void Host::start()
                 send(v);
                 if (launch && !m_closing)
                     launchPortal(req.dir);
-                // A plan for what is there now: nothing left to do.
+                // A plan for what is there now: nothing left to do. Not a repair's, which would hash every file
+                // again for nothing.
+                if (m_mode == Mode::Repair || m_mode == Mode::Install)
+                    m_mode = Mode::Update;
                 replan();
             }
             if (m_closing)
@@ -562,6 +565,8 @@ void Host::cancel()
         // Nothing had started: the plan goes on, and the page hears that nothing changed.
         finishJob();
         sendError(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
+        if (m_closing)
+            requestClose();
         return;
     }
     if (m_busy && !m_applying)

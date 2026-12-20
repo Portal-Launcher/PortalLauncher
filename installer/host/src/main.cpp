@@ -164,10 +164,9 @@ int runQuiet(const Args& a)
         if (!f.ok)
             return f.why == "space" ? exitcode::noSpace : exitcode::folder;
     }
-    if (!closePortal(dir, 10000, true))
-        return exitcode::portalRunning;
-
     InstallRequest req;
+    // Asked to close once the download is done; ended after 10 s if it does not.
+    req.closePortal = [](const fs::path& d) { return closePortal(d, 10000, true); };
     req.dir = dir;
     req.release = *t.release;
     req.plan = *plan;
@@ -317,13 +316,13 @@ int runNative(const Args& a, Mode mode, const std::optional<Installed>& installe
                 else
                     PostThreadMessageW(mainThread, WM_QUIT, 0, 0);
             };
-            if (portalRunning(dir) && !closePortal(dir, 10000, false)) {
-                up::Error e = makeError(up::codes::running, "Portal Launcher is open. Close it and try again.", true);
-                finish(&e);
-                CoUninitialize();
-                return;
-            }
             if (mode == Mode::Uninstall) {
+                if (portalRunning(dir) && !closePortal(dir, 10000, false)) {
+                    up::Error e = makeError(up::codes::running, "Portal Launcher is open. Close it and try again.", true);
+                    finish(&e);
+                    CoUninitialize();
+                    return;
+                }
                 auto r = uninstall(dir, progress);
                 finish(r ? nullptr : &r.error());
                 CoUninitialize();
@@ -366,6 +365,7 @@ int runNative(const Args& a, Mode mode, const std::optional<Installed>& installe
             req.desktop = installed ? hasDesktopShortcut() : false;
             req.autoUpdate = settings.autoUpdate;
             req.pinned = !a.version.empty();
+            req.closePortal = [](const fs::path& d) { return closePortal(d, 10000, false); };
             auto r = install(req, progress, stop.get_token());
             launch = r.has_value();
             finish(r ? nullptr : &r.error());

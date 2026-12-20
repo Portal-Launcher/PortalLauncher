@@ -412,10 +412,13 @@ Test-Files $dir $v2
 Test-Registration $box $dir '2.1.0' $true $false ''
 
 Section 'Portal is open'
+# Something to swap, so Portal has to close (with nothing to change, it is left open).
+[IO.File]::WriteAllText((Join-Path $dir 'Qt6Core.dll'), 'broken')
 $fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -PassThru
 Start-Sleep -Milliseconds 500
-Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'a quiet run closes Portal and goes on'
+Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'a quiet run closes Portal once the download is done, and goes on'
 Check ($fake.HasExited) 'Portal was asked to close and did'
+[IO.File]::WriteAllText((Join-Path $dir 'Qt6Core.dll'), 'broken')
 $fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--stubborn' -PassThru
 Start-Sleep -Milliseconds 500
 Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'one that does not close is ended after 10 s'

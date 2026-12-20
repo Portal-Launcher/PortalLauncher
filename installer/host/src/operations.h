@@ -62,6 +62,9 @@ struct InstallRequest {
     bool autoUpdate = true;
     bool pinned = false;  // a version other than the newest, on purpose
     std::optional<Installed> previous;
+    // Asked once everything is downloaded, when Portal is open: close it and say whether it did. Unset, an
+    // open Portal is an error (the window shows the page's Close Portal screen instead).
+    std::function<bool(const fs::path&)> closePortal;
 };
 
 // Fetches, checks and swaps in the plan, then writes the registration, the update settings and the copy of

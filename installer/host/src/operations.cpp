@@ -493,7 +493,8 @@ std::expected<std::string, up::Error> install(const InstallRequest& r, const Pro
             return std::unexpected(s.error());
         if (stop.stop_requested())
             return std::unexpected(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
-        if (portalRunning(dir))
+        // Portal stays open while the download runs, and is closed only for the swap.
+        if (portalRunning(dir) && !(r.closePortal && r.closePortal(dir)))
             return std::unexpected(makeError(up::codes::running, "Portal Launcher is open. Close it to continue.", true));
         if (auto a = engine.apply(staging, progress, stop); !a)
             return std::unexpected(a.error());
