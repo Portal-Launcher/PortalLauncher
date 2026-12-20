@@ -206,7 +206,8 @@ class Friends : public QObject {
     void startPacks();
     void clearInvites();
     void watchGames();
-    void recordPlayer(const QString& uuid, const QString& name, const QString& instance);
+    // `instance` is the instance's name as shown; `instanceId` finds it again after a rename.
+    void recordPlayer(const QString& uuid, const QString& name, const QString& instance, const QString& instanceId = {});
     QJsonObject minecraftLinks() const;
     void saveMinecraftLink(const QString& userId, const QJsonObject& profile);
     void onSessionChanged();

@@ -265,7 +265,7 @@ Item {
                         value: Words.spanParts(page.play.total)[0]
                         unit: Words.spanParts(page.play.total)[1]
                         // The instances' own counters reach back before the history did; that part is said.
-                        readonly property real before: Math.max(0, (page.play.total || 0) - (page.play.seconds || 0))
+                        readonly property real before: page.play.before !== undefined ? page.play.before : Math.max(0, (page.play.total || 0) - (page.play.seconds || 0))
                         detail: before >= 3600 && (page.play.first || 0) > 0 ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(page.play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
                               : (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
                     }
@@ -455,7 +455,7 @@ Item {
                         const said = (page.play.versionUnrecorded || 0) >= 600 ? 1 : 0
                         const rows = Math.min(mostPlayed.shownCount, page.ranked.length)
                         const beside = rows * 54 + (page.ranked.length > 8 ? 32 : 0)
-                        return Math.max(4, Math.floor((beside - (byLoader.length > 0 ? 96 : 0) - said * 46 + 10) / 40))
+                        return Math.max(4, Math.floor((beside - (byLoader.length > 0 ? 88 : 0) - said * 46 + 10) / 40))
                     }
                     readonly property var byVersion: (page.play.versions || []).slice(0, page.wide ? fits : 6)
                     readonly property real versionTotal: (page.play.versions || []).reduce((s, v) => s + v.seconds, 0)
@@ -517,14 +517,10 @@ Item {
                         wrapMode: Text.WordWrap
                     }
 
-                    // The loaders as one bar, shared out.
-                    Item {
-                        visible: versions.byLoader.length > 0
-                        width: parent.width
-                        height: 14
-                    }
+                    // The loaders as one bar, shared out, a section gap under the versions.
                     Label {
                         visible: versions.byLoader.length > 0
+                        topPadding: 6
                         text: qsTr("Loaders")
                         role: "strong"
                     }
@@ -650,8 +646,16 @@ Item {
                         HomeRow {
                             id: met
                             required property var modelData
-                            // The game's log names the instance it was played in by its name (FriendsBackend).
-                            readonly property var inst: modelData.instance ? (Library.byId(modelData.instance) || Library.all.find(i => i.name === modelData.instance) || null) : null
+                            // The instance it was played in, by its id; an older entry kept only the name, which counts
+                            // only while exactly one instance has it (a rename could otherwise give it to another).
+                            readonly property var inst: {
+                                if (modelData.instanceId)
+                                    return Library.byId(modelData.instanceId) || null
+                                if (!modelData.instance)
+                                    return null
+                                const named = Library.all.filter(i => i.name === modelData.instance)
+                                return named.length === 1 ? named[0] : null
+                            }
                             readonly property var friend: page.friendOf(modelData)
                             readonly property string friendName: friend ? (friend.name || "") : (modelData.friendName || "")
                             readonly property string friendId: friend ? (friend.userId || "") : (modelData.friendId || "")

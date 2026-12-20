@@ -168,7 +168,7 @@ Column {
             height: section.wide ? Math.max(implicitHeight, whenPanel.implicitHeight) : implicitHeight
             title: qsTr("Days played")
             iconName: "calendar-days"
-            note: (section.play.daysPlayed || 0) > 0 ? Words.days(section.play.daysPlayed) : ""
+            note: (section.play.daysPlayed || 0) > 0 ? qsTr("%1 in all").arg(Words.days(section.play.daysPlayed)) : ""
             spacing: 12
 
             StatsCalendar {

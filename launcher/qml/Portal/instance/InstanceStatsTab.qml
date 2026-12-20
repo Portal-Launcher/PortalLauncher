@@ -43,6 +43,10 @@ Item {
     readonly property bool played: (play.total || 0) >= 60 || (play.sessions || 0) > 0
     readonly property bool fresh: !played && game.state === "ready" && (game.counted || 0) === 0 && (game.unreadable || 0) === 0
     readonly property var thisWeek: play.weeks && play.weeks.length > 0 ? play.weeks[play.weeks.length - 1] : null
+    // Not played this week nor for a fortnight: the figures say what its play was, not a zero and a date the
+    // banner already gives.
+    readonly property bool resting: (thisWeek ? thisWeek.seconds : 0) < 60 && (play.lastStart || 0) > 0 && Date.now() - play.lastStart > 14 * 86400000
+    readonly property var bestMonth: (play.months || []).reduce((b, m) => !b || m.seconds > b.seconds ? m : b, null)
     readonly property real weekAverage: {
         const w = play.weeks || []
         if (w.length < 2)
@@ -265,11 +269,13 @@ Item {
                     StatsTile {
                         width: parent.cellWidth
                         big: true
-                        label: qsTr("This week")
-                        value: Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[0]
-                        unit: Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[1]
+                        label: tab.resting ? qsTr("Days played") : qsTr("This week")
+                        value: tab.resting ? Words.whole(tab.play.daysPlayed || 0) : Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[0]
+                        unit: tab.resting ? "" : Words.spanParts(tab.thisWeek ? tab.thisWeek.seconds : 0)[1]
                         // The week is not over, so it is set beside a usual week, not called above or below it.
-                        detail: tab.weekAverage >= 60 ? qsTr("A usual week is %1").arg(Words.span(tab.weekAverage)) : ""
+                        detail: tab.resting ? (tab.bestMonth && tab.bestMonth.seconds >= 60
+                                               ? qsTr("Most in %1, %2").arg(new Date(tab.bestMonth.start).toLocaleDateString(Qt.locale(), "MMMM")).arg(Words.span(tab.bestMonth.seconds)) : "")
+                              : tab.weekAverage >= 60 ? qsTr("A usual week is %1").arg(Words.span(tab.weekAverage)) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -277,10 +283,14 @@ Item {
                         // A run that has ended says how long ago instead of a zero.
                         readonly property int streak: tab.play.streak || 0
                         readonly property int since: (tab.play.lastStart || 0) > 0 ? Math.max(2, Math.floor((Date.now() - tab.play.lastStart) / 86400000)) : 0
-                        label: streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
-                        value: streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(tab.play.lastStart)[0]
-                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(tab.play.lastStart)[1]
-                        detail: streak === 0 ? ((tab.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(tab.play.bestStreak)) : "")
+                        // Resting, its best run; the banner says when it was last played.
+                        readonly property int best: tab.play.bestStreak || 0
+                        label: tab.resting ? qsTr("Best streak") : streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
+                        value: tab.resting ? Words.whole(best) : streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(tab.play.lastStart)[0]
+                        unit: tab.resting ? (best === 1 ? qsTr("day") : qsTr("days"))
+                            : streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(tab.play.lastStart)[1]
+                        detail: tab.resting ? ((tab.play.bestStreakEnd || 0) > 0 ? qsTr("Ended %1").arg(Words.date(tab.play.bestStreakEnd)) : "")
+                              : streak === 0 ? ((tab.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(tab.play.bestStreak)) : "")
                               : (tab.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(tab.play.bestStreak))
                               : streak > 1 ? qsTr("Your best yet") : ""
                         detailTone: streak > 1 && tab.play.bestStreak <= streak ? Theme.positive : Theme.textDim

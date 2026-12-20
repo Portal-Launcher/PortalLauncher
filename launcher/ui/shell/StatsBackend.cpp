@@ -234,17 +234,19 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
     const PlayHistory::Report r = PlayHistory::report(recorder()->log().sessions(), QDateTime::currentMSecsSinceEpoch(), QTimeZone::systemTimeZone(),
                                                       instanceId, locale.firstDayOfWeek());
 
-    // What the instances' own counters say: they go back before the history did.
-    qint64 total = 0;
+    // What the instances' own counters hold beyond the history: play from before Portal kept it. Worked out
+    // instance by instance, so an instance that is gone (in the history, in no counter) or a counter that was
+    // reset takes nothing from the others; the total is the history and that.
+    qint64 before = 0;
     bool recording = true;
     if (library) {
         if (instanceId.isEmpty()) {
             for (const InstanceItem* item : library->instances())
-                total += item->playtime();
+                before += std::max<qint64>(0, item->playtime() - r.byInstance.value(item->id()));
             const QVariant setting = APPLICATION->settings()->get("RecordGameTime");
             recording = !setting.isValid() || setting.toBool();
         } else if (const InstanceItem* item = library->itemFor(instanceId)) {
-            total = item->playtime();
+            before = std::max<qint64>(0, item->playtime() - r.seconds);
             if (item->instance()) {
                 const QVariant setting = item->instance()->settings()->get("RecordGameTime");
                 recording = !setting.isValid() || setting.toBool();
@@ -282,7 +284,8 @@ QVariantMap StatsBackend::play(const QString& instanceId) const
 
     QVariantMap out{
         { "instanceId", instanceId },
-        { "total", num(std::max(total, r.seconds)) },
+        { "total", num(r.seconds + before) },
+        { "before", num(before) },
         { "seconds", num(r.seconds) },
         { "recording", recording },
         { "sessions", r.sessions },
@@ -397,7 +400,6 @@ void StatsBackend::pump()
             cached.insert(place.key, place);
         const QString gameRoot = instance->gameRoot();
         const QString instanceRoot = instance->instanceRoot();
-        const QString modsDir = instance->modsRoot();
         const QStringList players = ownPlayers();
         const QString launchDir = RuntimeLaunch::dataDir(QStringLiteral("launches"));
         // The Minecraft jar the instance plays, for the game's own names; found here, read on the worker.
@@ -411,8 +413,8 @@ void StatsBackend::pump()
             }
         }
         QPointer<StatsBackend> self(this);
-        (void)QtConcurrent::run(&m_pool, [self, id, gameRoot, instanceRoot, modsDir, players, cached, launchDir, clientJar] {
-            Read read = readNow(id, gameRoot, instanceRoot, modsDir, players, cached, launchDir);
+        (void)QtConcurrent::run(&m_pool, [self, id, gameRoot, instanceRoot, players, cached, launchDir, clientJar] {
+            Read read = readNow(id, gameRoot, instanceRoot, players, cached, launchDir);
             read.names = GameStats::gameNames(clientJar);
             QMetaObject::invokeMethod(
                 qApp,
@@ -428,7 +430,7 @@ void StatsBackend::pump()
     emit readingChanged();
 }
 
-StatsBackend::Read StatsBackend::readNow(const QString& instanceId, const QString& gameRoot, const QString& instanceRoot, const QString& modsDir,
+StatsBackend::Read StatsBackend::readNow(const QString& instanceId, const QString& gameRoot, const QString& instanceRoot,
                                          const QStringList& players, const QHash<QString, GameStats::Place>& cached, const QString& launchDir)
 {
     Read read;
@@ -447,29 +449,6 @@ StatsBackend::Read StatsBackend::readNow(const QString& instanceId, const QStrin
         std::sort(took.begin(), took.end());
         const qsizetype mid = took.size() / 2;
         read.usualLaunch = (took.size() % 2 == 1 ? took.at(mid) : (took.at(mid - 1) + took.at(mid)) / 2) / 1000.0;
-    }
-
-    // How many mods there were over time: when each file came into the folder, one point a day.
-    QList<qint64> came;
-    // The same files the library counts, so the line ends where the instance's count is.
-    for (const QFileInfo& file : QDir(modsDir).entryInfoList({ QStringLiteral("*.jar"), QStringLiteral("*.jar.disabled"), QStringLiteral("*.zip"), QStringLiteral("*.zip.disabled"),
-                                                                QStringLiteral("*.litemod"), QStringLiteral("*.litemod.disabled") },
-                                                              QDir::Files)) {
-        const QDateTime born = file.birthTime();
-        came.append((born.isValid() ? born : file.lastModified()).toMSecsSinceEpoch());
-    }
-    std::sort(came.begin(), came.end());
-    QDate lastDay;
-    int n = 0;
-    for (qint64 at : came) {
-        n++;
-        const QDate day = QDateTime::fromMSecsSinceEpoch(at).date();
-        const QVariantMap point{ { "at", num(at) }, { "n", n } };
-        if (!read.mods.isEmpty() && day == lastDay)
-            read.mods.last() = point;
-        else
-            read.mods.append(point);
-        lastDay = day;
     }
 
     // What changed between the sets of mods that last closed the game cleanly, and the mods' own names.
@@ -661,13 +640,18 @@ QVariantMap StatsBackend::breakdown(const QString& instanceId, const QString& pl
     QVariantList advancements;
     QVariantMap groups;
     int advancementCount = 0;
+    // Each world keeps its own: the same advancement earned in two worlds is counted once here.
+    QSet<QString> distinct;
     qint64 firstAt = 0;
     for (const GameStats::Advancement& one : all.advancements) {
         if (GameStats::rootAdvancement(one.id))
             continue;
         advancementCount++;
         const QString group = GameStats::advancementGroup(one.id);
-        groups.insert(group, groups.value(group).toInt() + 1);
+        if (!distinct.contains(one.id)) {
+            distinct.insert(one.id);
+            groups.insert(group, groups.value(group).toInt() + 1);
+        }
         if (firstAt == 0 || one.at < firstAt)
             firstAt = one.at;
         if (advancements.size() < kAdvancementsListed)
@@ -707,6 +691,7 @@ QVariantMap StatsBackend::breakdown(const QString& instanceId, const QString& pl
         { "top", top },
         { "advancements", advancements },
         { "advancementCount", advancementCount },
+        { "advancementDistinct", static_cast<int>(distinct.size()) },
         { "advancementGroups", groups },
         { "firstAdvancement", num(firstAt) },
         { "lastPlayed", num(all.lastPlayed) },
@@ -792,7 +777,7 @@ QVariantMap StatsBackend::life(const QString& instanceId) const
     const auto there = m_read.constFind(instanceId);
     if (there == m_read.constEnd())
         return {};
-    return { { "launches", there->launches }, { "usualLaunch", there->usualLaunch }, { "mods", there->mods }, { "changes", there->changes },
+    return { { "launches", there->launches }, { "usualLaunch", there->usualLaunch }, { "changes", there->changes },
              { "modNames", there->modNames } };
 }
 

@@ -17,7 +17,6 @@ InstancePanel {
     property var facts: ({})
 
     readonly property var launches: facts.launches || []
-    readonly property var mods: facts.mods || []
     readonly property var changes: facts.changes || []
     readonly property int noted: (play.crashes || 0) + (play.closed || 0) + (play.killed || 0)
     // The changes between good games and the crashes, one mark a day for each, so a day of several reads as one.
@@ -39,14 +38,16 @@ InstancePanel {
         }
         return Object.keys(byDay).map(k => byDay[k])
     }
-    // The line starts at the first game, or the first mod when that came before.
+    // The line covers the last 90 days, from the first change in them (a little before it); when nothing
+    // changed in them, all of the instance's changes.
     readonly property real since: {
-        let first = play.first || 0
-        for (const t of events.map(e => e.at)) {
-            if (t > 0 && (first === 0 || t < first))
-                first = t
-        }
-        return first
+        const window = Date.now() - 90 * 86400000
+        const recent = events.filter(e => e.at >= window)
+        const base = recent.length > 0 ? recent : events
+        if (base.length === 0)
+            return 0
+        const first = base.reduce((m, e) => Math.min(m, e.at), base[0].at)
+        return Math.max(recent.length > 0 ? window : 0, first - 3 * 86400000)
     }
     readonly property int columns: width >= 820 ? 3 : width >= 520 ? 2 : 1
     readonly property real cellWidth: (width - pad * 2 - (columns - 1) * 28) / columns

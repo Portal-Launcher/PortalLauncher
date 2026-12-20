@@ -20,6 +20,8 @@ FocusScope {
     property var tinter: null
     // The color of the bars of one instance.
     property color tone: Theme.series[0]
+    // With nothing played in the span that is now, no bar stands for now: all are drawn full.
+    readonly property bool nowEmpty: buckets.length > 0 && (buckets[buckets.length - 1].seconds || 0) < 60
     property real barsHeight: 132
     property string emptyText: qsTr("Nothing played in this time")
 
@@ -286,7 +288,7 @@ FocusScope {
                             topLeftRadius: isTop ? Math.min(4, width / 2) : 0
                             topRightRadius: isTop ? Math.min(4, width / 2) : 0
                             color: chart.stacked ? chart.colorOf(index)
-                                 : column.current || column.marked ? chart.tone
+                                 : column.current || column.marked || chart.nowEmpty ? chart.tone
                                  : Theme.alpha(chart.tone, 0.5)
 
                             Behavior on color {

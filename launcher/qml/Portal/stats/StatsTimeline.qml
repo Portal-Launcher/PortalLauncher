@@ -246,7 +246,7 @@ FocusScope {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         text: parent.modelData.text
-                        role: "meta"
+                        role: "caption"
                         color: Theme.textDim
                     }
                 }

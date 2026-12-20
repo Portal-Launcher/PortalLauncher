@@ -23,7 +23,7 @@ class SessionRecorder;
 }
 
 // What the statistics views read: the play history Portal keeps on this PC (Home::SessionLog), the time each
-// instance's settings keep, the launches Portal Runtime timed, the mods over time, and what Minecraft itself counted
+// instance's settings keep, the launches Portal Runtime timed, the mods that changed between good games, and what Minecraft itself counted
 // in every world and server (GameStats). It only reads: what the play statistics keep with the account and send
 // (PortalAccount::PlayStats, PlayLedger) is theirs, and nothing here changes it or sends anything.
 //
@@ -82,7 +82,7 @@ class StatsBackend : public QObject {
     // Asks for one whole list of a kind (mined, placed, crafted, used, broken, picked_up, dropped, killed,
     // killed_by) in the same scope; it comes as `list`.
     Q_INVOKABLE void wantList(const QString& instanceId, const QString& placeKey, const QString& kind);
-    // The instance's life beside the game: { launches: [{ at, seconds }], usualLaunch, mods: [{ at, n }],
+    // The instance's life beside the game: { launches: [{ at, seconds }], usualLaunch,
     // changes: [{ at, added, removed, updated }], modNames: { namespace: name } }, read with the worlds.
     Q_INVOKABLE QVariantMap life(const QString& instanceId) const;
     // A readable name for a block, item, mob or advancement id; `modNames` from life() names a mod's own namespace.
@@ -102,7 +102,6 @@ class StatsBackend : public QObject {
         QList<GameStats::Place> places;
         QVariantList launches;
         double usualLaunch = 0;
-        QVariantList mods;
         QVariantList changes;
         QVariantMap modNames;
         qint64 readAt = 0;
@@ -112,7 +111,7 @@ class StatsBackend : public QObject {
     };
 
     // Reads one instance: on the worker.
-    static Read readNow(const QString& instanceId, const QString& gameRoot, const QString& instanceRoot, const QString& modsDir,
+    static Read readNow(const QString& instanceId, const QString& gameRoot, const QString& instanceRoot,
                         const QStringList& players, const QHash<QString, GameStats::Place>& cached, const QString& launchDir);
 
     void bump();

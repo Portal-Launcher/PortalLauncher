@@ -303,7 +303,7 @@ Item {
                 }
                 Label {
                     id: freshLabel
-                    text: Format.count(fresh.count, qsTr("1 new advancement"), qsTr("%1 new advancements"))
+                    text: Format.count(fresh.count, qsTr("1 advancement in the last 7 days"), qsTr("%1 advancements in the last 7 days"))
                     role: "meta"
                     color: fresh.hovered ? hero.ink : hero.inkMuted
                     font.underline: fresh.hovered

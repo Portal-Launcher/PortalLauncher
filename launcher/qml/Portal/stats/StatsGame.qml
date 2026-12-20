@@ -64,6 +64,7 @@ Column {
                                             : qsTr("Worlds are counted by Minecraft on this PC. Nothing here leaves it.")
     // The places the figures add up, said when there is more than one: advancements are each world's own.
     readonly property int placesCounted: (all.worlds || 0) + (all.servers || 0)
+    readonly property int distinctAdvancements: all.advancementDistinct !== undefined ? all.advancementDistinct : (all.advancementCount || 0)
     // "Mostly" only when it is most of them; otherwise the one met most often.
     function mostly(list, total, often, mostlyText) {
         if (!list || list.length === 0 || total <= 0)
@@ -181,13 +182,13 @@ Column {
                     big: true
                     readonly property bool advancements: (game.all.advancementCount || 0) > 0
                     readonly property real kills: game.custom["minecraft:mob_kills"] || game.totals.killed || 0
-                    label: advancements ? (game.placesCounted > 1 ? qsTr("Advancements earned") : qsTr("Advancements")) : qsTr("Mobs killed")
-                    value: advancements ? Words.whole(game.all.advancementCount) : Words.countParts(kills)[0]
+                    // Each one counted once, however many worlds earned it.
+                    label: advancements ? qsTr("Advancements") : qsTr("Mobs killed")
+                    value: advancements ? Words.whole(game.distinctAdvancements) : Words.countParts(kills)[0]
                     unit: advancements ? "" : Words.countParts(kills)[1]
                     detail: !advancements ? game.mostly(game.tops.killed, kills, qsTr("Most often %1, %2"), qsTr("Mostly %1"))
-                          : game.recentAdvancements > 0 ? (game.recentAdvancements === 1 ? qsTr("1 in the last 7 days") : qsTr("%1 in the last 7 days").arg(game.recentAdvancements))
-                          : game.placesCounted > 1 ? ((game.all.servers || 0) > 0 ? qsTr("In %1 worlds and servers together").arg(Words.whole(game.placesCounted))
-                                                                                  : qsTr("In %1 worlds together").arg(Words.whole(game.placesCounted)))
+                          : game.recentAdvancements > 0 ? (game.recentAdvancements === 1 ? qsTr("1 earned in the last 7 days") : qsTr("%1 earned in the last 7 days").arg(game.recentAdvancements))
+                          : game.placesCounted > 1 ? qsTr("Each counted once, from %1 places").arg(Words.whole(game.placesCounted))
                           : game.all.firstAdvancement > 0 ? qsTr("Since %1").arg(Words.date(game.all.firstAdvancement)) : ""
                     detailTone: advancements && game.recentAdvancements > 0 ? Theme.positive : Theme.textDim
                 }
@@ -346,7 +347,8 @@ Column {
         title: qsTr("Advancements")
         iconName: "trophy"
         // Each world keeps its own, so with several they are counted in each.
-        note: game.placesCounted > 1 ? qsTr("%1 earned in %2 places").arg(Words.whole(game.all.advancementCount)).arg(Words.whole(game.placesCounted))
+        note: game.placesCounted > 1 && game.all.advancementCount > game.distinctAdvancements
+            ? qsTr("%1 different, earned %2 times in %3 places").arg(Words.whole(game.distinctAdvancements)).arg(Words.whole(game.all.advancementCount)).arg(Words.whole(game.placesCounted))
             : game.all.firstAdvancement > 0 ? qsTr("%1 since %2").arg(Words.whole(game.all.advancementCount)).arg(Words.date(game.all.firstAdvancement)) : ""
         spacing: 8
 
@@ -359,12 +361,14 @@ Column {
             rowSpacing: 10
 
             readonly property bool wide: width >= 820
-            readonly property real tabsWidth: wide ? Math.min(280, width * 0.32) : width
+            // The line as wide as its words need, and the tabs in the rest, so no band is left between them.
+            readonly property real listWidth: wide ? Math.min(520, width * 0.5) : width
+            readonly property real tabsWidth: wide ? width - listWidth - columnSpacing : width
             readonly property var groups: Object.keys(game.all.advancementGroups || {}).sort((x, y) => game.all.advancementGroups[y] - game.all.advancementGroups[x])
             readonly property int most: groups.length > 0 ? game.all.advancementGroups[groups[0]] : 1
 
             StatsAdvancements {
-                width: advGrid.wide ? advGrid.width - advGrid.tabsWidth - advGrid.columnSpacing : advGrid.width
+                width: advGrid.listWidth
                 items: game.all.advancements || []
                 modNames: game.modNames
             }
