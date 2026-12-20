@@ -4,7 +4,7 @@
 "use strict";
 
 // The page is built into an installer that stays the same file for years, so no word here names a version,
-// a size or a date: those all come from the data. Counts are written the reader's way (12,345).
+// a size or a date: those all come from the data. Counts are written the reader’s way (12,345).
 const N = (n) => (typeof n === "number" ? n.toLocaleString(document.documentElement.lang || undefined) : n);
 
 window.WORDS = {
@@ -19,6 +19,8 @@ window.WORDS = {
   tryNow: "Try now",
   getHelp: "Get help",
   notNow: "Not now",
+  updateLater: "Update later",
+  keepPortal: "Keep Portal",
   change: "Change",
   newest: "Newest",
   installedTag: "Installed",
@@ -28,7 +30,7 @@ window.WORDS = {
   welcomeEyebrow: (v) => (v ? `Portal Launcher · ${v}` : "Portal Launcher"),
   welcomeTitle: "Step\nthrough.",
   welcomeLead: "Portal is a free launcher for Minecraft: Java Edition, and it keeps itself up to date.",
-  welcomeMeta: (size) => (size ? `${size} · Just for you, no administrator needed` : "Just for you, no administrator needed"),
+  welcomeMeta: (size) => (size ? `${size} · just for you, no administrator needed` : "Just for you, no administrator needed"),
   install: "Install Portal",
 
   // options
@@ -57,17 +59,17 @@ window.WORDS = {
   folderEdit: "Type a folder, or choose one with Change",
   use: (v) => `Use ${v}`,
   changeTo: (v) => `Change to ${v}`,
-  onIt: (v) => `You're on ${v}`,
+  onIt: (v) => `You’re on ${v}`,
   warnOlder: (v, have) => ({
     head: "An older version may not read newer data",
     body: `Settings and instances saved by ${have} may not open in ${v}. Your worlds are kept either way.`,
   }),
   warnPinned: (v) => ({
     head: `Portal stays on ${v}`,
-    body: "It won't update itself until you choose the newest again. Older versions don't get fixes.",
+    body: "It won’t update itself until you choose the newest again. Older versions don’t get fixes.",
   }),
   warnPre: {
-    head: "Pre-releases are for trying what's next",
+    head: "Pre-releases are for trying what’s next",
     body: "They can have rough edges. You can go back to the newest any time.",
   },
   versionsEmpty: "Finding the versions",
@@ -83,7 +85,7 @@ window.WORDS = {
   },
   phase: {
     resolving: "Getting ready",
-    scanning: "Looking at what's already here",
+    scanning: "Looking at what’s already here",
     scanningRepair: "Checking every file",
     downloading: "Downloading",
     verifying: "Checking the files",
@@ -103,7 +105,7 @@ window.WORDS = {
   planRemove: "Shortcuts, files and the entry in Settings",
   slow: {
     head: "Slow connection",
-    body: "Leave it running. If you stop, what's done is kept.",
+    body: "Leave it running. If you stop, what’s done is kept.",
   },
   retrying: (n, of) => ({
     head: "A file arrived damaged",
@@ -120,13 +122,14 @@ window.WORDS = {
   keepGoing: "Keep going",
   stop: "Stop",
   stopped: "Stopped. Nothing was changed.",
-  waitingFinish: "Finishing up. This can't be stopped part way.",
+  removeNoStop: "Removing can’t be stopped part way.",
+  waitingFinish: "Finishing up. This can’t be stopped part way.",
 
   // done
   done: {
-    install: { title: "Ready.", body: (v, o) => `Portal ${v} is installed${o.where}. ${o.auto ? "It keeps itself up to date." : "It tells you when there's a new version."}` },
+    install: { title: "Ready.", body: (v, o) => `Portal ${v} is installed${o.where}. ${o.auto ? "It keeps itself up to date." : "It tells you when there’s a new version."}` },
     update: { title: "Updated.", body: (v, o) => `Portal is on ${v}. ${o.changed}.` },
-    version: { title: "Done.", body: (v, o) => (o.pinned ? `Portal is on ${v}, and stays there until you choose the newest again.` : `Portal is on ${v}, the newest.`) },
+    version: { title: "Changed.", body: (v, o) => (o.pinned ? `Portal is on ${v}, and stays there until you choose the newest again.` : `Portal is on ${v}, the newest.`) },
     repair: { title: "Repaired.", body: (v, o) => `Checked all ${N(o.files)} files. ${N(o.fixed)} ${o.fixed === 1 ? "was" : "were"} damaged and ${o.fixed === 1 ? "has" : "have"} been replaced.` },
     repairClean: { title: "All good.", body: (v, o) => `Checked all ${N(o.files)} files. Nothing needed fixing.` },
     uninstall: { title: "Removed.", body: () => "Portal is off this PC. Your worlds and instances are still in your data folder, if you come back." },
@@ -137,7 +140,7 @@ window.WORDS = {
   doneEyebrow: (v, verb, secs) => `Portal ${v} · ${verb} in ${secs}`,
   doneVerb: { install: "installed", update: "updated", version: "changed", repair: "checked", uninstall: "removed" },
   opening: "Opening Portal",
-  openingSay: "Opening Portal. This window closes once it's up.",
+  openingSay: "Opening Portal. This window closes once it’s up.",
 
   // update
   updateEyebrow: (have) => `Update · you have ${have}`,
@@ -145,33 +148,34 @@ window.WORDS = {
   updateLead: (n, size, keep) => `${N(n)} ${n === 1 ? "file" : "files"} changed, ${size}. ${keep ? `The other ${N(keep)} are already up to date.` : ""}`.trim(),
   noNotes: "This version came without notes.",
   updateLeadWait: "Working out what changed.",
-  whatsNew: "What's new",
+  whatsNew: "What’s new",
   allNotes: "All notes",
+  moreNotes: (n) => `And ${N(n)} more in All notes`,
   update: "Update",
   runningNote: "Portal is open. The update downloads now and goes in when you close it.",
 
   // up to date
   currentEyebrow: (v) => `Portal ${v}`,
   currentTitle: "Up to\ndate.",
-  currentLead: (auto) => `You have the newest Portal. ${auto ? "New versions come in on their own." : "Portal tells you when there's a new one."}`,
+  currentLead: (auto) => `You have the newest Portal. ${auto ? "New versions come in on their own." : "Portal tells you when there’s a new one."}`,
   checking: "Checking for updates",
 
   // modify
   modifyEyebrow: "Installed",
   modifyTitle: (v) => `Portal ${v}`,
-  modifyLead: (dir) => `In ${dir}`,
+  modifyIn: "In",
   choices: {
     update: (v, size) => ({ title: `Update to ${v}`, sub: size ? `Only what changed: ${size}.` : "Only what changed." }),
     version: { title: "Change version", sub: "Newer or older. Only files that differ are fetched." },
-    repair: { title: "Repair", sub: "Check every file and fetch only the damaged ones." },
-    remove: { title: "Remove", sub: "Take Portal off this PC. Your worlds stay." },
+    repair: { title: "Repair", sub: "Checks every file and fetches only damaged ones." },
+    remove: { title: "Remove", sub: "Takes Portal off this PC. Your worlds stay." },
   },
 
   // uninstall
-  removeEyebrow: "Remove",
+  removeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
   removeTitle: "Remove Portal?",
   removeLead: (v) => `Portal ${v} comes off this PC, with its shortcuts and its entry in Settings.`,
-  removeKeep: { head: "Your worlds, instances and settings stay", body: "They're in your data folder, ready if you come back." },
+  removeKeep: { head: "Your worlds, instances and settings stay", body: "They’re in your data folder, ready if you come back." },
   keepPortal: "Keep Portal",
   holdRemove: "Hold to remove",
   holdHelp: "Press and hold for a second to remove Portal.",
@@ -181,8 +185,8 @@ window.WORDS = {
   // errors
   offline: {
     eyebrow: "No connection",
-    title: "You're offline",
-    lead: "Portal can't reach the internet. Nothing on this PC has changed.",
+    title: "You’re offline",
+    lead: "Portal can’t reach the internet. Nothing on this PC has changed.",
   },
   retryIn: (s) => `Trying again in ${s} ${s === 1 ? "second" : "seconds"}`,
   tries: (n) => `${n} tries`,
@@ -192,13 +196,13 @@ window.WORDS = {
     title: "Not enough space",
     free: (n) => `${n} free`,
     need: (n) => `${n} needed`,
-    lead: (need, drive, free) => `Portal needs ${need} on drive ${drive}, and there's ${free} free. Free some up, or choose another folder.`,
+    lead: (need, drive, free) => `Portal needs ${need} on drive ${drive}, and there’s ${free} free. Free some up, or choose another folder.`,
     other: "Choose another folder",
   },
   running: {
     eyebrow: "Portal is open",
     title: "Close Portal",
-    leadUpdate: "Everything is downloaded and checked. It goes in the moment Portal closes.",
+    leadUpdate: "Everything is downloaded and checked. The update goes in the moment Portal closes.",
     leadRemove: "Removing carries on as soon as Portal closes.",
     lead: "This carries on as soon as Portal closes.",
     waiting: "Waiting for Portal to close",
@@ -206,23 +210,23 @@ window.WORDS = {
   },
   failed: {
     eyebrow: "Something went wrong",
-    title: "That didn't work",
+    title: "That didn’t work",
     still: (v) => (v ? `Nothing was changed. Portal ${v} still works.` : "Nothing was changed."),
-    checksum: "A file kept failing its check against the release, so it wasn't used.",
-    server: "The list of versions couldn't be reached on GitHub or portallauncher.com.",
-    folder: "Portal couldn't write to that folder.",
+    checksum: "A file kept failing its check against the release, so it wasn’t used.",
+    server: "The list of versions couldn’t be reached on GitHub or portallauncher.com.",
+    folder: "Portal couldn’t write to that folder.",
   },
 
-  // Portal didn't open: the installer watched it start, and it got stuck or closed
+  // Portal didn’t open: the installer watched it start, and it got stuck or closed
   notOpened: {
     eyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
-    title: "Portal didn't open",
+    title: "Portal didn’t open",
     stuck: (d) => `It stopped responding${d ? ` while ${d}` : ""}.`,
     crashed: (d) => `It closed${d ? ` while ${d}` : ""}.`,
     starting: (d) => `It was still starting a minute later${d ? `, while ${d}` : ""}.`,
     after: "The install itself is fine. Safe mode starts Portal with only what it needs.",
     safe: "Open in safe mode",
-    help: "Get help with this",
+    help: "Get help",
     details: "Details",
     code: (c) => `Code ${c}`,
   },

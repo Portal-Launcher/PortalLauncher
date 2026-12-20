@@ -116,7 +116,7 @@ svg { display: block; flex: none; }
 .eyebrow { font: 500 11.5px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero { font: 400 84px/.92 var(--display); text-transform: uppercase; letter-spacing: .004em; word-spacing: -.08em; margin-top: 14px; white-space: pre-line; margin-left: -.03em; }
 .display { font: 400 44px/.96 var(--display); text-transform: uppercase; letter-spacing: .006em; word-spacing: -.06em; margin-top: 12px; margin-left: -.02em; white-space: nowrap; }
-.lead { font-size: 16px; line-height: 1.5; color: var(--muted); margin-top: 14px; max-width: 400px; text-wrap: balance; }
+.lead { font-size: 16px; line-height: 1.5; color: var(--muted); margin-top: 14px; max-width: 400px; text-wrap: pretty; }
 .hero + .lead { margin-top: 22px; }
 .meta { font-size: 13px; color: var(--dim); margin-top: 12px; }
 .body { flex: 1; min-height: 0; margin-top: 18px; display: flex; flex-direction: column; }
@@ -126,9 +126,9 @@ svg { display: block; flex: none; }
 /* the work screen keeps room for one note, so nothing moves when one comes or goes */
 .slot { min-height: 78px; }
 /* lists that scroll fade where more is waiting */
-.fade.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+.fade.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .14)); mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .14)); }
 .fade.is-less { -webkit-mask-image: linear-gradient(transparent, #000 20px); mask-image: linear-gradient(transparent, #000 20px); }
-.fade.is-more.is-less { -webkit-mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 28px), transparent); }
+.fade.is-more.is-less { -webkit-mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 30px), rgb(0 0 0 / .14)); mask-image: linear-gradient(transparent, #000 20px, #000 calc(100% - 30px), rgb(0 0 0 / .14)); }
 .acts { flex: none; display: flex; align-items: center; gap: 8px; margin-top: 24px; min-height: 46px; }
 /* a quiet button first in the row lines its words up with the column, not its hover plate */
 .acts > .btn--ghost:first-child { margin-left: -22px; }
@@ -159,7 +159,7 @@ svg { display: block; flex: none; }
 
 /* ---- rows: options ---- */
 .rows { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; margin: 0 -10px; padding: 0 10px; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-.row { flex: none; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 6px 0; box-shadow: 0 -1px 0 var(--line); }
+.row { flex: none; display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 5px 0; box-shadow: 0 -1px 0 var(--line); }
 .row:first-child { box-shadow: none; }
 .row__main { flex: 1; min-width: 0; }
 .row__name { font-weight: 600; display: block; }
@@ -167,24 +167,31 @@ svg { display: block; flex: none; }
 .row__sub.is-bad { color: var(--danger); white-space: normal; }
 .row__val { display: block; font: 500 12.5px/1.5 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 /* the folder: a field that reads as text until it is used */
-.path { display: block; width: 100%; font: 500 12.5px/1.5 var(--mono); color: var(--muted); background: transparent; border: 0; border-radius: 5px; padding: 1px 6px; margin: 1px 0 1px -6px; width: calc(100% + 6px); outline: 0; user-select: text; cursor: text; transition: background-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+.path { display: block; width: 100%; font: 500 12.5px/1.5 var(--mono); color: var(--muted); background: transparent; border: 0; border-radius: 5px; padding: 0 6px; margin: 0 0 0 -6px; width: calc(100% + 6px); outline: 0; user-select: text; cursor: text; transition: background-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
 .path:hover { background: var(--hover); }
 .path:focus { background: var(--sunken); color: var(--text); box-shadow: inset 0 0 0 1px var(--accent-line); }
-.path.is-long { -webkit-mask-image: linear-gradient(90deg, transparent, #000 24px); mask-image: linear-gradient(90deg, transparent, #000 24px); }
-:root[data-contrast="more"] .path { box-shadow: inset 0 -1px 0 var(--line); }
+.pathbox { position: relative; display: block; }
+/* at rest the field's own text gives way to the fitted one: the end of the path, a leading … for the rest */
+.path__show { position: absolute; left: 0; right: 0; top: 0; font: 500 12.5px/1.5 var(--mono); color: var(--muted); white-space: nowrap; overflow: hidden; pointer-events: none; }
+.pathbox:not(:focus-within) .path { color: transparent; }
+.pathbox:focus-within .path__show { display: none; }
+.lead--dir { white-space: nowrap; overflow: hidden; }
+.pfit { font: 500 14px/1 var(--mono); color: var(--muted); }
 .row__tools { display: flex; gap: 6px; flex: none; }
 .row--tap { cursor: default; }
 
-.switch { position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--pressed); flex: none; transition: background-color var(--fast) var(--ease); }
+/* an off switch keeps a 3:1 edge against the window */
+.switch { position: relative; width: 40px; height: 24px; border-radius: 12px; background: var(--pressed); box-shadow: inset 0 0 0 1.5px var(--switch-edge, #6e6290); flex: none; transition: background-color var(--fast) var(--ease); }
 .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: transform var(--normal) var(--emph), background-color var(--fast) var(--ease); }
-.switch[aria-checked="true"] { background: var(--mark); }
+.switch[aria-checked="true"] { background: var(--mark); box-shadow: none; }
 .switch[aria-checked="true"]::after { transform: translateX(16px); background: var(--accent-ink); }
 /* the light look: the filled button takes the deeper accent with white words, and the portal stands on a
    soft violet ground so it never reads as a sticker */
-:root[data-theme="light"] .btn--primary { background: var(--mark); color: var(--mark-ink, #fff); }
-:root[data-theme="light"] .btn--primary:hover { background: color-mix(in oklab, var(--mark), #fff 10%); }
-:root[data-theme="light"] .btn--primary:active { background: color-mix(in oklab, var(--mark), #000 10%); }
-:root[data-theme="light"] .stage::before { content: ""; position: absolute; left: var(--px, 70%); top: var(--py, 50%); width: var(--pr, 360px); height: var(--pr, 360px); translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--mark) 20%, transparent), color-mix(in srgb, var(--mark) 7%, transparent) 55%, transparent); }
+:root[data-theme="light"] { --switch-edge: #8f82a8; }
+:root[data-theme="light"] .btn--primary { background: var(--mark-fill, var(--mark)); color: var(--mark-ink, #fff); }
+:root[data-theme="light"] .btn--primary:hover { background: color-mix(in oklab, var(--mark-fill, var(--mark)), #fff 8%); }
+:root[data-theme="light"] .btn--primary:active { background: color-mix(in oklab, var(--mark-fill, var(--mark)), #000 10%); }
+:root[data-theme="light"] .stage::before { content: ""; position: absolute; left: var(--px, 70%); top: var(--py, 50%); width: var(--pr, 360px); height: var(--pr, 360px); translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(149 80 220 / .2), rgb(149 80 220 / .07) 55%, transparent); } /* the portal's own violet, whatever the accent */
 :root[data-theme="light"] .note--warn { background: #fff7ea; box-shadow: inset 0 0 0 1px rgb(214 140 30 / .32); }
 :root[data-theme="light"][data-contrast="more"] .stage::before { display: none; }
 :root[data-theme="light"] .switch::after { background: #fff; box-shadow: 0 1px 2px rgb(23 17 31 / .25); }
@@ -237,7 +244,7 @@ svg { display: block; flex: none; }
 .note.is-in { animation: arrive var(--normal) var(--emph) both; }
 
 /* ---- working ---- */
-.fig { font: 400 84px/.9 var(--display); margin-top: 14px; display: flex; align-items: baseline; font-variant-numeric: tabular-nums; margin-left: -.03em; }
+.fig { font: 400 84px/.9 var(--display); margin-top: 14px; display: flex; align-items: baseline; font-variant-numeric: proportional-nums; margin-left: -.03em; }
 .fig small { font-size: 38px; color: var(--muted); margin-left: 6px; }
 .meter { position: relative; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; margin-top: 20px; }
 .meter i { position: absolute; inset: 0; background: var(--accent); border-radius: 2px; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); transition: transform var(--normal) var(--ease); }
@@ -249,12 +256,14 @@ svg { display: block; flex: none; }
 .plan svg { width: 14px; height: 14px; }
 
 /* ---- update: what's new ---- */
-.news { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 16px 12px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.news { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 14px 16px 12px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 :root[data-theme="light"] .news { background: rgb(255 255 255 / .7); }
 .news__head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .news ul { list-style: none; overflow-y: auto; min-height: 0; display: grid; gap: 6px; align-content: start; scrollbar-width: thin; }
 .news li { position: relative; padding-left: 16px; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
-.news__none { font-size: 13.5px; color: var(--dim); }
+.news__none { font-size: 14.5px; color: var(--dim); }
+.news li.news__more { padding-left: 16px; color: var(--dim); font-size: 13px; }
+.news li.news__more::before { display: none; }
 .news li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 5px; height: 5px; border-radius: 1px; background: var(--accent); }
 
 /* ---- modify: the choices ---- */
@@ -273,7 +282,7 @@ svg { display: block; flex: none; }
 
 /* ---- live status: waiting for something outside ---- */
 .live { display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 14px 0 12px; border-radius: 17px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 500; font-size: 13.5px; color: var(--muted); align-self: flex-start; margin-top: 18px; font-variant-numeric: tabular-nums; }
-.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); animation: pulse 1.8s ease-in-out infinite; }
+.live i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.8s ease-in-out infinite; }
 .live.is-good i { background: var(--positive); animation: none; }
 @keyframes pulse { 50% { opacity: .35; } }
 /* a detail for support, out of the way until asked for */
@@ -290,7 +299,7 @@ svg { display: block; flex: none; }
 .code { margin-top: 14px; font: 500 11.5px/1.4 var(--mono); color: var(--dim); letter-spacing: .04em; }
 
 /* not enough space: what is free against what is needed */
-.need { margin-top: 4px; }
+.need { margin-top: 14px; }
 .meter--need { height: 6px; border-radius: 3px; margin-top: 0; }
 .meter--need i { background: var(--warning); }
 .need__row { display: flex; justify-content: space-between; margin-top: 10px; font-size: 13px; color: var(--dim); }
@@ -305,8 +314,8 @@ svg { display: block; flex: none; }
   /* versions: the switch moves up beside the eyebrow, so the list keeps its room */
   .bodybar { position: absolute; top: -7px; right: 0; margin: 0; } .bodybar__label { display: none; }
   .note { padding: 9px 12px; margin-top: 10px; }
-  /* a small window keeps a version note to its one line, so two whole versions stay in sight */
-  .body > .note span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* a small window shows notes only on the chosen version, so more whole versions stay in sight */
+  .ver:not([aria-checked="true"]) .ver__notes { display: none; }
   .ver[aria-checked="true"] .ver__notes { -webkit-line-clamp: 1; }
   .slot { min-height: 70px; } .plan { margin-top: 8px; }
 }

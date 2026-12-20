@@ -35,7 +35,8 @@
     let i = 0;
     while (n >= 1024 && i < 4) { n /= 1024; i++; }
     const d = digits ?? (i === 0 ? 0 : n < 10 ? 1 : 0);
-    return `${n.toFixed(i === 0 ? 0 : d)} ${W.units[i]}`;
+    // a number never parts from its unit
+    return `${n.toFixed(i === 0 ? 0 : d)}\u00a0${W.units[i]}`;
   }
   function timeLeft(s) {
     if (!isFinite(s) || s <= 0) return "";
@@ -118,14 +119,22 @@
         const [r, g, b] = [1, 3, 5].map((i) => (parseInt(accent.slice(i, i + 2), 16) / 255) * k).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
-      const ink = (L) => ((L + 0.05) / 0.05 > 1.05 / (L + 0.05) ? "#150a24" : "#ffffff");
+      const INK = 0.0075; // #150a24
+      const best = (L) => Math.max(1.05 / (L + 0.05), (L + 0.05) / (INK + 0.05));
+      const ink = (L) => ((L + 0.05) / (INK + 0.05) > 1.05 / (L + 0.05) ? "#150a24" : "#ffffff");
       root.style.setProperty("--accent-ink", ink(lum(1)));
-      // the light look fills buttons with the accent darkened by about a fifth (--mark)
-      root.style.setProperty("--mark-ink", ink(lum(0.8)));
+      // the light look fills buttons with the accent darkened by about a fifth, and further if neither ink
+      // would reach 4.5:1 on it
+      let k = 0.8;
+      while (k > 0.4 && best(lum(k)) < 4.5) k -= 0.04;
+      const fill = "#" + [1, 3, 5].map((i) => Math.round(parseInt(accent.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+      root.style.setProperty("--mark-fill", fill);
+      root.style.setProperty("--mark-ink", ink(lum(k)));
     } else {
       root.style.removeProperty("--accent");
       root.style.removeProperty("--accent-ink");
       root.style.removeProperty("--mark-ink");
+      root.style.removeProperty("--mark-fill");
     }
     portal.setLook({ light: root.dataset.theme === "light", still: reduce });
     void q;
@@ -169,7 +178,8 @@
   function pathField(f) {
     if (!f) return;
     const was = f.value;
-    const rest = () => { f.scrollLeft = f.scrollWidth; f.classList.toggle("is-long", f.scrollWidth > f.clientWidth + 1); };
+    const show = f.parentElement.querySelector(".path__show");
+    const rest = () => { f.scrollLeft = f.scrollWidth; if (show) { show.dataset.path = f.value; fitPaths(f.parentElement); } };
     requestAnimationFrame(rest);
     const send = () => {
       const v = f.value.trim();
@@ -180,12 +190,30 @@
       if (e.key === "Enter") { e.preventDefault(); send(); }
       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); f.value = was; rest(); }
     });
-    f.addEventListener("focus", () => f.classList.remove("is-long"));
     f.addEventListener("blur", () => { if (!S.redrawing) send(); });
   }
   // Headings carry versions from the data, so they shrink to fit the column rather than spill or wrap.
+  // The working screen keeps room for the tallest note it could show (a slow line, a file fetched again,
+  // "Stop now?"), measured in the words and width it has, so the figure and bar never move.
+  function reserveSlot(el) {
+    const slot = el.querySelector("#w-note");
+    if (!slot) return;
+    const r = W.retrying(3, 3);
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;left:0;right:0;top:0";
+    probe.innerHTML = [note("warn", "alert", W.stopAsk, stopSafe()), note("warn", "skip", r.head, r.body), note("info", "info", W.slow.head, W.slow.body)].join("");
+    slot.style.position = "relative";
+    slot.appendChild(probe);
+    let tall = 0;
+    for (const n of probe.children) tall = Math.max(tall, n.getBoundingClientRect().height + parseFloat(getComputedStyle(n).marginTop));
+    probe.remove();
+    slot.style.minHeight = Math.ceil(tall) + "px";
+  }
   function fit(el) {
+    reserveSlot(el);
     fitNews(el);
+    fitList(el);
+    fitPaths(el);
     el.querySelectorAll(".display, .hero").forEach((h) => {
       h.style.fontSize = "";
       let size = parseFloat(getComputedStyle(h).fontSize);
@@ -212,13 +240,67 @@
   function fitNews(el) {
     const ul = el.querySelector(".news ul");
     if (!ul) return;
-    const items = [...ul.children];
+    const items = [...ul.querySelectorAll("li:not(.news__more)")];
+    const more = ul.querySelector(".news__more");
+    const total = Number(ul.dataset.total) || items.length;
     items.forEach((li) => (li.hidden = false));
+    more.hidden = total <= items.length;
+    more.textContent = W.moreNotes(total - items.length);
     const room = ul.clientHeight;
-    let cut = false;
-    for (const li of items) {
-      if (cut || li.offsetTop - ul.offsetTop + li.offsetHeight > room + 1) { li.hidden = true; cut = true; }
+    const fits = (li) => li.hidden || li.offsetTop - ul.offsetTop + li.offsetHeight <= room + 1;
+    let shown = items.length;
+    while (shown > 1 && !(fits(items[shown - 1]) && fits(more))) {
+      items[--shown].hidden = true;
+      more.hidden = false;
+      more.textContent = W.moreNotes(total - shown);
     }
+  }
+  // A list rests on whole rows, and where it is cut, the cut falls through the next row's name, under
+  // the fade: a long list never looks like a short one, and no row is ever sliced through its notes.
+  function fitList(el) {
+    const box = el && el.querySelector(".vers");
+    if (!box) return;
+    box.style.flex = "";
+    box.style.height = "";
+    showPicked(box);
+    const avail = box.clientHeight;
+    const end = box.scrollTop + avail;
+    const rows = [...box.querySelectorAll(".ver")];
+    const cut = rows.find((r) => r.offsetTop < end && r.offsetTop + r.offsetHeight > end);
+    if (cut) {
+      const into = end - cut.offsetTop;
+      const PEEK = 30;
+      let h = avail;
+      if (into > PEEK + 10) h = avail - (into - PEEK);
+      else if (into < 16) {
+        const prev = rows[rows.indexOf(cut) - 1];
+        if (prev && prev.offsetTop + PEEK > box.scrollTop + 40) h = prev.offsetTop + PEEK - box.scrollTop;
+      }
+      if (h < avail) { box.style.flex = "none"; box.style.height = Math.round(h) + "px"; }
+    }
+    fade(box);
+  }
+  // A folder shows its end, the part that names it, with a leading … in place of what doesn't fit.
+  const measure = document.createElement("canvas").getContext("2d");
+  function fitPath(text, width, font) {
+    measure.font = font;
+    if (!text || measure.measureText(text).width <= width) return text || "";
+    const parts = text.split(/(?=[\\/])/);
+    for (let i = 1; i < parts.length; i++) {
+      const t = "…" + parts.slice(i).join("");
+      if (measure.measureText(t).width <= width) return t;
+    }
+    let t = parts[parts.length - 1];
+    while (t.length > 1 && measure.measureText("…" + t).width > width) t = t.slice(1);
+    return "…" + t;
+  }
+  function fitPaths(el) {
+    el.querySelectorAll("[data-path]").forEach((p) => {
+      const box = p.parentElement;
+      const width = box.clientWidth - (p.offsetLeft - box.offsetLeft) - 1;
+      const cs = getComputedStyle(p);
+      p.textContent = fitPath(p.dataset.path, width, `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`);
+    });
   }
 
   const screens = {
@@ -260,7 +342,7 @@
           <div class="body"><div class="rows">
             <div class="row"><div class="row__main"><span class="row__name" id="l-ver">${esc(W.version)}</span><span class="row__sub">${v ? esc(pinned ? W.versionPinned(v) : W.versionNewest(v)) : '<span class="skel"></span>'}</span></div>
               <div class="row__tools"><button type="button" class="btn btn--sm" data-act="versions" id="b-ver" aria-labelledby="b-ver l-ver">${esc(W.change)}</button></div></div>
-            <div class="row"><div class="row__main"><span class="row__name" id="l-dir">${esc(W.folder)}</span><input class="path" id="i-dir" value="${esc(dir)}" spellcheck="false" autocomplete="off" aria-labelledby="l-dir" aria-describedby="d-dir" title="${esc(W.folderEdit)}"><span id="d-dir">${sub}</span></div>
+            <div class="row"><div class="row__main"><span class="row__name" id="l-dir">${esc(W.folder)}</span><span class="pathbox"><input class="path" id="i-dir" value="${esc(dir)}" spellcheck="false" autocomplete="off" aria-labelledby="l-dir" aria-describedby="d-dir" title="${esc(W.folderEdit)}"><span class="path__show" aria-hidden="true" data-path="${esc(dir)}"></span></span><span id="d-dir">${sub}</span></div>
               <div class="row__tools"><button type="button" class="btn btn--sm" data-act="browse" id="b-dir" aria-labelledby="b-dir l-dir" aria-describedby="d-dir">${esc(W.change)}</button></div></div>
             <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub" id="d-auto">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto").replace("<button", '<button aria-describedby="d-auto"')}</div>
             <div class="row"><div class="row__main"><span class="row__name" id="l-sc">${esc(W.shortcuts)}</span></div>
@@ -316,7 +398,6 @@
           </div>
           <div class="acts">${btn(primary, "use", { primary: true, disabled: !rel || same })}${btn(W.back, "back", { ghost: true, focus: !rel })}</div>`,
         say: W.versionsTitle,
-        after: (el) => { const box = el.querySelector(".vers"); showPicked(box); fade(box); },
       };
     },
 
@@ -334,7 +415,7 @@
             <p class="plan" id="w-plan"></p>
             <div class="slot" id="w-note"></div>
           </div>
-          <div class="acts" id="w-acts">${stop ? btn(W.cancel, "cancel", { ghost: true, focus: true }) : ""}</div>`,
+          <div class="acts" id="w-acts">${stop ? btn(W.cancel, "cancel", { ghost: true, focus: true }) : `<span class="acts__say">${esc(W.removeNoStop)}</span>`}</div>`,
         say: W.doing[a](v),
         after: () => { S.lastText = 0; paintWork(true); },
       };
@@ -374,7 +455,7 @@
       const have = S.installed?.version, v = S.latest;
       const p = S.plan;
       const rel = (S.releases || []).find((r) => r.version === v);
-      const pts = points(rel?.notes).slice(0, 8);
+      const pts = points(rel?.notes);
       const lead = p && p.to === v ? W.updateLead(p.fetch, bytes(p.downloadBytes), p.keep) : W.updateLeadWait;
       return {
         kind: "form",
@@ -384,11 +465,11 @@
             <p class="lead num">${esc(lead)}</p>
           </div>
           <div class="body">
-            <section class="news" aria-labelledby="n-head">
+            ${pts.length ? `<section class="news" aria-labelledby="n-head">
               <div class="news__head"><span class="bodybar__label" id="n-head">${esc(W.whatsNew)}</span>
                 <button type="button" class="link" data-act="notes">${esc(W.allNotes)}${icon("out")}</button></div>
-              ${pts.length ? `<ul>${pts.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="news__none">${esc(rel || !S.releases ? W.noNotes : "")}</p>`}
-            </section>
+              <ul data-total="${pts.length}">${pts.slice(0, 12).map((t) => `<li>${esc(t)}</li>`).join("")}<li class="news__more" hidden></li></ul>
+            </section>` : rel ? `<p class="news__none">${esc(W.noNotes)}</p>` : ""}
             ${S.running ? note("info", "info", W.running.eyebrow, W.runningNote) : ""}
           </div>
           <div class="acts">${btn(W.update, "update", { primary: true, focus: true, icon: "arrow" })}${btn(W.otherOptions, "modify", { ghost: true })}</div>`,
@@ -436,7 +517,7 @@
         html: `<div class="head">
             <p class="eyebrow">${esc(W.modifyEyebrow)}</p>
             <h1 class="display">${esc(W.modifyTitle(v))}</h1>
-            <p class="lead" title="${esc(S.installed?.dir)}">${esc(W.modifyLead(shortDir(S.installed?.dir)))}</p>
+            <p class="lead lead--dir" title="${esc(S.installed?.dir)}">${esc(W.modifyIn)} <span class="pfit" data-path="${esc(S.installed?.dir || "")}"></span></p>
           </div>
           <div class="body"><div class="choices" role="group" aria-label="${esc(W.modifyTitle(v))}">
             ${up}${choice("versions", "layers", c.version)}${choice("repair", "wrench", c.repair)}${choice("remove", "trash", c.remove, "choice--danger")}
@@ -452,7 +533,7 @@
       return {
         kind: "hero",
         html: `<div class="head">
-            <p class="eyebrow">${esc(W.removeEyebrow)}</p>
+            <p class="eyebrow">${esc(W.removeEyebrow(S.installed?.version))}</p>
             <h1 class="display">${esc(W.removeTitle)}</h1>
             <p class="lead">${esc(W.removeLead(v))}</p>
           </div>
@@ -498,7 +579,7 @@
           kind: "hero",
           html: `<div class="head"><p class="eyebrow">${esc(W.running.eyebrow)}</p><h1 class="display">${esc(W.running.title)}</h1><p class="lead">${esc(lead)}</p></div>
             <div class="body"><p class="live" id="e-live" role="status"><i></i><span>${esc(W.running.waiting)}</span></p></div>
-            <div class="acts">${btn(W.notNow, "abandon", { ghost: true, focus: true })}</div>`,
+            <div class="acts">${btn(S.action === "uninstall" ? W.keepPortal : S.action === "update" || S.action === "version" ? W.updateLater : W.notNow, "abandon", { ghost: true, focus: true })}</div>`,
           say: `${W.running.title}. ${lead}`,
         };
       }
@@ -524,9 +605,8 @@
         kind: "hero",
         html: `<div class="head"><p class="eyebrow">${esc(T.eyebrow(v))}</p><h1 class="display">${esc(T.title)}</h1>
             <p class="lead">${esc(lead)} ${esc(T.after)}</p></div>
-          <div class="body"><button type="button" class="link" data-act="help">${esc(T.help)}${icon("out")}</button>
-            ${o.code ? `<details class="details"><summary>${esc(T.details)}</summary><p class="code">${esc(T.code(o.code))}${o.state ? ` · ${esc(o.state)}` : ""}</p></details>` : ""}</div>
-          <div class="acts">${btn(T.safe, "safe", { primary: true, focus: true })}${btn(W.tryAgain, "launch", { ghost: true })}</div>`,
+          <div class="body">${o.code ? `<details class="details"><summary>${esc(T.details)}</summary><p class="code">${esc(T.code(o.code))}${o.state ? ` · ${esc(o.state)}` : ""}</p></details>` : ""}</div>
+          <div class="acts">${btn(T.safe, "safe", { primary: true, focus: true })}${btn(W.tryAgain, "launch", { ghost: true })}${btn(W.getHelp, "help", { ghost: true, icon: "out" })}</div>`,
         say: `${T.title}. ${lead}`,
       };
     },
@@ -689,7 +769,10 @@
     } else if (phase === "scanning") {
       nowText = S.action === "repair" ? W.phase.scanningRepair : W.phase.scanning;
       if (p.total) rate = W.ofFiles(p.done, p.total);
-    } else if (phase === "applying" && S.action === "uninstall") nowText = W.phase.applyingRemove;
+    } else if (phase === "applying" && S.action === "uninstall") {
+      nowText = W.phase.applyingRemove;
+      if (p.total) rate = W.ofFiles(p.done, p.total);
+    }
     else nowText = W.phase[phase] || W.phase.resolving;
     const nowEl = el.querySelector("#w-now");
     if (nowEl && nowEl.textContent !== nowText) nowEl.textContent = nowText;
@@ -996,8 +1079,7 @@
     const n = tmp.querySelector(".body > .note");
     if (n) current.querySelector(".body").appendChild(n);
     current.querySelector(".acts").innerHTML = tmp.querySelector(".acts").innerHTML;
-    showPicked(box);
-    fade(box);
+    fitList(current);
   }
 
   function toggleOpt(key) {

@@ -83,5 +83,5 @@ the contract yet:
 `launch` starts `PortalLauncher.exe` from the install folder, as the user. The portal opens and *Opening
 Portal* pulses until `opened` comes: on `open` the page posts `close`; on `stuck`, `crashed` or `starting` it
 shows **Portal didn't open** (`doing` reads after "while", `code` sits behind Details). **Try again** posts
-`launch` again, and **Get help with this** posts `open` with the help page. `open {url}` only ever carries `https://portallauncher.com/…` or
+`launch` again, and **Get help** posts `open` with the help page. `open {url}` only ever carries `https://portallauncher.com/…` or
 `https://github.com/Portal-Launcher/PortalLauncher/…`; refuse anything else.

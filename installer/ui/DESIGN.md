@@ -94,8 +94,8 @@ blocks, the way the website's year story draws it, and that is what makes it mor
   again, gently, and the portal burns down to embers for **Portal didn't open**.
 - **Removing.** The blocks go dark in reverse, and the swirl ends as embers.
 - **Light look.** The portal is obsidian in both looks, like the launcher's covers. On a light window it loses
-  its dark-only halo, stands on a soft violet ground (a radial wash of the accent, 20% at the centre to
-  nothing), and its sparks turn a deeper magenta so they still read.
+  its dark-only halo, stands on a soft violet ground (a radial wash of its own violet `#9550dc`, 20% at the
+  centre to nothing, whatever the accent), and its sparks turn a deeper magenta so they still read.
 - **Accent.** The portal is the logo, so it stays violet whatever accent is set. The accent colours the
   controls.
 
@@ -176,6 +176,9 @@ Windows sounds are off or muted (`system.sounds: false`). No sound on removing: 
   everything in place*. Never a phase name, never an error code on its own.
 - Every number means something: *3 files changed, 412 already up to date*.
 - A support code is never the message. It waits behind **Details**, small, for whoever asks for it.
+- Set like print: curly apostrophes (*didn’t*), a real ellipsis (…), a no-break space between a number and its
+  unit (*6.4 MB* never splits), and leads that run the full measure rather than being balanced short.
+- A folder always shows its end, the part that names it, on one line in mono, with a leading … for the rest.
 - Reassure with facts: *Nothing on this PC has changed*, *Your worlds and instances stay*.
 - No keyboard-shortcut hints anywhere.
 
@@ -189,7 +192,7 @@ Windows sounds are off or muted (`system.sounds: false`). No sound on removing: 
 | Working | the percentage | Real progress: phase in plain words, bytes, speed, time left, and what was skipped. The portal's frame fills with it. |
 | Done | READY. / UPDATED. / REPAIRED. / ALL GOOD. / REMOVED. | What happened and how fast, in one sentence, and **Open Portal**. One soft sound. A hand-off, not a dead end: with *Open Portal when done* it opens Portal by itself a moment later. |
 | Opening | (the done or up-to-date screen) | The portal opens into light, *Opening Portal* pulses where the buttons were, and the window closes once Portal is up. |
-| Portal didn't open | PORTAL DIDN'T OPEN | Calm and specific: what Portal was doing when it stopped responding, closed, or was still starting after a minute, using the program's own words ("while loading your instances"). That the install is fine. **Open in safe mode** first, **Try again**, a help link, and the code behind **Details**. |
+| Portal didn't open | PORTAL DIDN'T OPEN | Calm and specific: what Portal was doing when it stopped responding, closed, or was still starting after a minute, using the program's own words ("while loading your instances"). That the install is fine. **Open in safe mode** first, then **Try again** and **Get help** in the same row as on every error, and the code behind **Details**. |
 | Update | PORTAL 2.2.0 | One press. Only what changed, with the size, and what's new. |
 | Up to date | UP TO DATE. | Nothing to do, said so, with **Open Portal**. |
 | Modify | PORTAL 2.1.1 | Update (when there is one), change version, repair, remove. |
@@ -219,15 +222,19 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
 
 **Window**
 
-- **400 × 104 DIPs**, per-monitor DPI aware (v2), every size below in DIPs. `WS_POPUP` with no caption,
+- **400 × 104 DIPs** at 100% text size, per-monitor DPI aware (v2), every size below in DIPs. With Windows'
+  text scaling (Accessibility › Text size) the two lines grow by that factor, and the window grows taller by
+  what they need, so nothing clips; the width stays. `WS_POPUP` with no caption,
   `WS_EX_APPWINDOW` so it is on the taskbar with Portal's icon and the title *Updating Portal*.
 - Centred on the monitor Portal's window was on (from the launcher's last window rectangle, else the primary
   monitor's work area).
 - Shown without taking focus (`SW_SHOWNOACTIVATE`), never topmost.
 - Windows 11: round corners (`DWMWCP_ROUND`) and the system shadow. Windows 10: square, with a 1 px border,
   `#2a2238` dark and `#d9d0e8` light.
-- Not movable and not closable while files are being swapped: Alt+F4 is ignored until it is done. It never
-  steals the keyboard.
+- Not closable while files are being swapped: Alt+F4 is ignored then, because stopping half way would leave
+  Portal broken. While it is still *waiting* for something to close, nothing has been touched yet, so the
+  window shows a close button (the Windows 11 one, 46 × 32, top right) and Alt+F4 works: closing then cancels
+  the update and opens nothing. It never steals the keyboard.
 - **Timing.** Shown 1 s after the swap starts, if it is still going. Once shown it stays at least 600 ms, so it
   never flickers. On success it says *Opening Portal*, and closes when Portal's window appears, or after 3 s.
 
@@ -255,14 +262,16 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
  └──────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **The mark**: Portal's icon, 40 × 40, left 24, top 32. Load the icon from the exe with
+- **The mark**: Portal's icon, 40 × 40, left 24, top 33, centred on the text block (title cap height at 30
+  to the bar's foot at 78). Load the icon from the exe with
   `LoadIconWithScaleDown` at the device size, so the pixel art stays crisp. It is the portal, still.
 - **Type**: Segoe UI Variable Text (Segoe UI on Windows 10). Title Semibold 14 px; the second line Regular
   12 px. Both start at x 72 and end with an ellipsis before x 376.
 - **The progress bar**: x 72 to 376, 4 px tall, radius 2, top 74. Files put in place over files to put in
   place; it never goes back. Without a total, a 26%-wide segment sweeps left to right every 1.1 s on
-  `cubic-bezier(.3, 0, .3, 1)`; with animations off (`SPI_GETCLIENTAREAANIMATION`) the whole track fills at
-  35% instead. Expose it to UI Automation as a progress bar (a `PROGRESS_CLASS` child that the window paints
+  `cubic-bezier(.3, 0, .3, 1)`; with animations off (`SPI_GETCLIENTAREAANIMATION`) there is no segment at
+  all: the whole track shows in the fill colour at 30% opacity, which reads as "working" and never as a
+  part done. Expose it to UI Automation as a progress bar (a `PROGRESS_CLASS` child that the window paints
   over is enough), with the second line as its name.
 
 **Words**: this file ships with every release, so it may name the version it brings.
@@ -273,6 +282,7 @@ no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
 | Done | Updating Portal | Opening Portal |
 | Rolled back | Portal didn't update | Nothing changed. Opening the version you had. |
 | Waiting for a game to close | Updating Portal | Waiting for Minecraft to close |
+| Swapping for over 30 s | Updating Portal | Still putting files in place. This can take a while on a slow disk. |
 
 After *Rolled back*, it opens the old Portal and closes 3 s later; the launcher says what happened in its
 notifications. No sound.
