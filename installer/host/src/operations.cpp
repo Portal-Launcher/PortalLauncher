@@ -540,6 +540,8 @@ std::expected<void, up::Error> uninstall(const fs::path& dir, const ProgressFn& 
     return removed;
 }
 
+// Portal's single-instance locks (QLockFile) in the temp folder. A running Portal holds its lock open without
+// sharing delete, so only the locks of a Portal that is gone can be deleted: a live one stays.
 void clearStaleLocks()
 {
     WIN32_FIND_DATAW found{};

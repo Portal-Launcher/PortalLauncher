@@ -190,7 +190,9 @@ bool launchPortal(const fs::path& dir, std::wstring_view args)
             logLine(L"started Portal Launcher through explorer.exe, as the person");
             return true;
         }
-        logLine(L"Portal Launcher could not be started as the person: " + std::to_wstring(GetLastError()));
+        DWORD error = GetLastError();
+        logLine(L"Portal Launcher could not be started as the person: " + std::to_wstring(error));
+        SetLastError(error);
         return false;
     }
     std::wstring line = L"\"" + exe.native() + L"\"";
@@ -202,7 +204,9 @@ bool launchPortal(const fs::path& dir, std::wstring_view args)
                         dir.c_str(), &si, &pi)) {
         // Outside a job that allows breaking away, try again inside it.
         if (!CreateProcessW(exe.c_str(), line.data(), nullptr, nullptr, FALSE, CREATE_DEFAULT_ERROR_MODE, nullptr, dir.c_str(), &si, &pi)) {
-            logLine(L"Portal Launcher could not be started: " + std::to_wstring(GetLastError()));
+            DWORD error = GetLastError();
+            logLine(L"Portal Launcher could not be started: " + std::to_wstring(error));
+            SetLastError(error);  // for the caller, which reports it
             return false;
         }
     }
