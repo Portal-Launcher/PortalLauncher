@@ -8,6 +8,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QIcon>
+#include <QImage>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPixmap>
@@ -459,19 +460,24 @@ const Library::IconFacts& Library::iconFacts(const QString& key)
     if (m_iconAsked.contains(key))
         return none;
     m_iconAsked.insert(key);
+    // The icon is read here, on the thread that changes the icon list; only its colours are worked out elsewhere.
+    int native = 0;
+    QImage shrunk;
+    {
+        const QMutexLocker locked(&iconLock());
+        const QIcon icon = APPLICATION->icons()->getIcon(key);
+        for (const QSize& size : icon.availableSizes())
+            native = std::max(native, std::max(size.width(), size.height()));
+        if (native <= 0)
+            native = icon.actualSize(QSize(256, 256)).width();
+        const int side = std::clamp(native, 16, 64);
+        shrunk = icon.pixmap(QSize(side, side)).toImage();
+    }
     QPointer<Library> self(this);
-    (void)QtConcurrent::run([self, key, storeKey] {
+    (void)QtConcurrent::run([self, key, storeKey, native, shrunk] {
         IconFacts facts;
-        {
-            const QMutexLocker locked(&iconLock());
-            const QIcon icon = APPLICATION->icons()->getIcon(key);
-            for (const QSize& size : icon.availableSizes())
-                facts.native = std::max(facts.native, std::max(size.width(), size.height()));
-            if (facts.native <= 0)
-                facts.native = icon.actualSize(QSize(256, 256)).width();
-            const int side = std::clamp(facts.native, 16, 64);
-            facts.swatches = Poster::swatches(icon.pixmap(QSize(side, side)).toImage());
-        }
+        facts.native = native;
+        facts.swatches = Poster::swatches(shrunk);
         QMetaObject::invokeMethod(
             qApp,
             [self, key, storeKey, facts] {
