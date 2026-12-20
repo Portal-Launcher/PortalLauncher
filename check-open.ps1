@@ -59,7 +59,12 @@ function Answer-Box($seconds, $mustSay, $button) {
   Write-Host "  no box saying '$mustSay' in $seconds s"
   return $false
 }
-function Safe-Running { [bool](Get-CimInstance Win32_Process -Filter "Name='portallauncher.exe'" | Where-Object { $_.CommandLine -match "--safe-mode" }) }
+# safe mode: asked for on the command line, or chosen in the box a start after a crash shows (then the log says so)
+function Safe-Running {
+  if (Get-CimInstance Win32_Process -Filter "Name='portallauncher.exe'" | Where-Object { $_.CommandLine -match "--safe-mode" }) { return $true }
+  Start-Sleep 3
+  return [bool](Select-String -Path "$env:APPDATA\PortalLauncher\logs\PortalLauncher-0.log" -Pattern 'Safe mode:' -Quiet)
+}
 function State { if (Test-Path "$env:LOCALAPPDATA\PortalLauncher\startup.txt") { (Get-Content "$env:LOCALAPPDATA\PortalLauncher\startup.txt" -Raw).Trim() -replace "`r?`n", ' / ' } else { '(no note)' } }
 
 # 1. install
@@ -118,8 +123,12 @@ Write-Host "  note: $(State)"
 Write-Host "== a Portal that hangs"
 $hung = Portals | Select-Object -First 1
 if ($hung) {
-  [Nt]::NtSuspendProcess($hung.Handle) | Out-Null
-  Start-Process $exe
+  $st = [Nt]::NtSuspendProcess($hung.Handle)
+  Write-Host "  froze $($hung.Id): status $st"
+  $second = Start-Process $exe -PassThru -RedirectStandardError "$env:TEMP\second-err.txt"
+  Start-Sleep 12
+  Write-Host "  second start $($second.Id): exited $($second.HasExited) $(if ($second.HasExited) { $second.ExitCode }); said: $(Get-Content "$env:TEMP\second-err.txt" -Raw -ErrorAction SilentlyContinue)"
+  Write-Host "  windows now: $((Top-Windows | ForEach-Object { "$($_.Current.ProcessId) $($_.Current.ClassName):'$($_.Current.Name)'" }) -join ', ')"
   $asked = Answer-Box 60 'not answering' 'Yes'
   Start-Sleep 3
   $results['a hung Portal is offered to be ended, and a new one opens'] = $asked -and -not (Get-Process -Id $hung.Id -ErrorAction SilentlyContinue) -and (Wait-Window 120)
