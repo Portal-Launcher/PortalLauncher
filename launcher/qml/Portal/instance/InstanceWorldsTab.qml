@@ -11,6 +11,20 @@ Item {
     property var host: null
     readonly property var inst: host.instance
     readonly property var worlds: host.detail.worlds
+    // What Minecraft counted in each world, read off the interface thread; a line on each card.
+    readonly property var counted: {
+        Stats.revision
+        const out = {}
+        if (inst)
+            for (const p of Stats.game(inst.instanceId).places || [])
+                if (p.kind === "world" && p.state !== "none")
+                    out[p.folder] = p
+        return out
+    }
+    readonly property bool anyCounted: Object.values(counted).some(p => p.state === "ok")
+    readonly property int cardHeight: 132
+    onInstChanged: if (inst) Qt.callLater(() => { if (tab.inst) Stats.want(tab.inst.instanceId) })
+    Component.onCompleted: if (inst) Stats.want(inst.instanceId)
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
@@ -88,7 +102,7 @@ Item {
             required property var modelData
 
             width: list.width
-            height: 132 + tab.gap
+            height: tab.cardHeight + tab.gap
 
             Row {
                 x: tab.host.gutter
@@ -102,6 +116,9 @@ Item {
                         required property int index
                         width: tab.cardWidth
                         world: rowItem.modelData[index] ?? null
+                        counted: world ? tab.counted[world.folder] ?? null : null
+                        showCounted: tab.anyCounted
+                        height: tab.cardHeight
                         menuOpen: worldMenu.opened && worldMenu.target === world
                         onPlayRequested: tab.worlds.play(world)
                         onBackupRequested: tab.worlds.backUp(world)

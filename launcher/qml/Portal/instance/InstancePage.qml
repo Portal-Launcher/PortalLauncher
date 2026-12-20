@@ -52,13 +52,14 @@ Item {
     property var visited: ({})
     property var shownFor: null
 
-    readonly property var tabKeys: ["overview", "content", "worlds", "servers", "screenshots", "logs", "settings"]
+    readonly property var tabKeys: ["overview", "content", "worlds", "servers", "screenshots", "stats", "logs", "settings"]
     readonly property var tabSources: ({
         "overview": "InstanceOverviewTab.qml",
         "content": "InstanceContentTab.qml",
         "worlds": "InstanceWorldsTab.qml",
         "servers": "InstanceServersTab.qml",
         "screenshots": "InstanceScreenshotsTab.qml",
+        "stats": "InstanceStatsTab.qml",
         "logs": "InstanceLogsTab.qml",
         "settings": "InstanceSettingsTab.qml"
     })
@@ -320,6 +321,8 @@ Item {
         }
         if (currentTab && currentTab.probe)
             out.tabState = currentTab.probe()
+        // For a script that waits for the open tab to have everything it reads.
+        out.tabReady = !!(out.tabState && out.tabState.ready)
         return out
     }
 
@@ -497,7 +500,7 @@ Item {
             stepTab(1)
         } else if (event.key === Qt.Key_Backtab && (event.modifiers & Qt.ControlModifier)) {
             stepTab(-1)
-        } else if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_7) {
+        } else if ((event.modifiers & Qt.AltModifier) && event.key >= Qt.Key_1 && event.key <= Qt.Key_8) {
             openTab(tabKeys[event.key - Qt.Key_1])
         } else {
             return
@@ -701,6 +704,7 @@ Item {
                 { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
                 { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
                 { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.all.length > 0 ? info.screenshots.all.length : undefined },
+                { key: "stats", label: qsTr("Statistics") },
                 { key: "logs", label: qsTr("Logs") },
                 { key: "settings", label: qsTr("Settings") }
             ]

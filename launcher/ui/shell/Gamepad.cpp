@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "Gamepad.h"
 
+#include "StartupGuard.h"
+
 #include <QAccessible>
 #include <QAccessibleActionInterface>
 #include <QCursor>
@@ -102,8 +104,12 @@ struct Gamepad::Api {
 
     Api()
     {
+        // Safe mode, or PORTAL_NO_CONTROLLER set, leaves controllers out: a broken or virtual pad driver cannot hold up Portal.
+        if (StartupGuard::safeMode() || qEnvironmentVariableIsSet("PORTAL_NO_CONTROLLER"))
+            return;
         for (const wchar_t* name : { L"xinput1_4.dll", L"xinput1_3.dll", L"xinput9_1_0.dll" }) {
-            library = LoadLibraryW(name);
+            // Windows' own copy, never one another program left in a folder that is searched first
+            library = LoadLibraryExW(name, nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
             if (library)
                 break;
         }
@@ -132,7 +138,8 @@ Gamepad::Gamepad(QObject* parent) : QObject(parent), m_api(new Api)
     connect(m_timer, &QTimer::timeout, this, &Gamepad::poll);
     if (m_api->ok()) {
         m_timer->start(kLook);
-        QTimer::singleShot(0, this, &Gamepad::poll);
+        // The first look a moment after the window is up, so nothing about controllers stands between a click and the window
+        QTimer::singleShot(2000, this, &Gamepad::poll);
     }
     // A game started from Portal has the controller now: let go of whatever was held.
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
