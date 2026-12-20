@@ -39,6 +39,11 @@ reputation build up on it and stop warning. That decides the design:
   launcher tag never rebuilds or republishes it. The published file's sha256 is recorded in
   `installer/PUBLISHED.txt`, and the workflow refuses to overwrite a published installer unless it is told
   to on purpose. That should happen rarely: a real bug, or a change that needs the program itself.
+- **It is published unsigned, by decision.** There is no code-signing certificate, and signed installs are to
+  come from the Microsoft Store. The unsigned exe keeps one hash, and SmartScreen's reputation builds on that hash.
+  The workflow publishes the signed file whenever code signing is set up, and then never the unsigned one. Without
+  it, the unsigned file goes up only when the run ticks `unsigned`. Signing the installer later makes a new file
+  with a new hash, so its reputation starts over: a choice to make then, on purpose.
 
 One engine does all of it, inside the installer and inside the launcher. Updating is fast and dependable on
 both sides for the same reasons.

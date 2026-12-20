@@ -7,11 +7,17 @@ name: Web installer
 # programs that ship are checked to have none.
 #
 # The installer is the same file from release to release, so the trust Windows gives it keeps growing. Every
-# change here is built and checked, but published only on purpose: Actions > Web installer > Run workflow, on main,
-# and only once it is signed (sign-program). That replaces the file on the "installer" release (a pre-release, so
-# it is never anybody's "latest"). Each publish is a new fingerprint and starts its reputation over, so do it
-# rarely: the run refuses to replace a published file with a different one unless "replace" is ticked, and the
-# sha256 of what is published is kept in installer/PUBLISHED.txt. A launcher tag never runs this workflow.
+# change here is built and checked, but published only on purpose: Actions > Web installer > Run workflow, on main.
+# That replaces the file on the "installer" release (a pre-release, so it is never anybody's "latest"). Each
+# publish is a new fingerprint and starts its reputation over, so do it rarely: the run refuses to replace a
+# published file with a different one unless "replace" is ticked, and the sha256 of what is published is kept in
+# installer/PUBLISHED.txt. A launcher tag never runs this workflow.
+#
+# Signed or not, by decision. With code signing set up (vars.CI_HAS_ACCESS_TO_AZURE), only the signed file is ever
+# published. Without it, which is how it stands (no certificate; signed installs come from the Microsoft Store), the
+# unsigned file is published only when the run ticks "unsigned": SmartScreen's reputation then builds on that one
+# file's hash. Signing it later makes a new file with a new hash, whose reputation starts over: a choice made then,
+# on purpose, never by a run that happened to have signing.
 #
 # The NSIS web installers already out read lines 1-3 of each release's portal-latest.txt (release.yml), which keep
 # their shape for good.
@@ -40,6 +46,10 @@ on:
     inputs:
       replace:
         description: Replace the published installer with a different file (it starts its SmartScreen reputation over)
+        type: boolean
+        default: false
+      unsigned:
+        description: Publish it unsigned (only when code signing is not set up; never in place of a signed one)
         type: boolean
         default: false
 
@@ -213,30 +223,67 @@ jobs:
           name: PortalLauncherInstaller-program-signed
           path: PortalLauncherInstaller.exe
 
-  # Only ever a signed program: the frozen exe is published once and kept for years.
+  # The frozen exe, published once and kept for years: the signed one when signing is set up, else the unsigned one
+  # when the run asks for it by name.
   publish:
     name: Publish
     needs: [program, sign-program]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.sign-program.result == 'success'
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      needs.program.result == 'success' && needs.sign-program.result != 'failure' && needs.sign-program.result != 'cancelled'
     runs-on: windows-2022
     permissions:
       contents: write
     steps:
+      - name: Signed or unsigned
+        id: kind
+        shell: bash
+        env:
+          SIGNING: ${{ vars.CI_HAS_ACCESS_TO_AZURE != '' }}
+          SIGNED: ${{ needs.sign-program.result }}
+          UNSIGNED: ${{ inputs.unsigned }}
+        run: |
+          if [ "$SIGNING" = "true" ]; then
+            if [ "$UNSIGNED" = "true" ]; then
+              echo "::error::Code signing is set up, so the installer is published signed only. Run again without \"unsigned\"."
+              exit 1
+            fi
+            if [ "$SIGNED" != "success" ]; then echo "::error::Signing did not succeed ($SIGNED): nothing is published."; exit 1; fi
+            echo "artifact=PortalLauncherInstaller-program-signed" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Publishing the signed installer."
+          else
+            if [ "$UNSIGNED" != "true" ]; then
+              echo "::error::Code signing is not set up. To publish the installer unsigned, which is the plan until signed installs come from the Microsoft Store, run again with \"unsigned\" ticked."
+              exit 1
+            fi
+            echo "artifact=PortalLauncherInstaller-program" >> "$GITHUB_OUTPUT"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Publishing the installer unsigned, as asked: its SmartScreen reputation builds on this file's hash."
+          fi
       - uses: actions/checkout@v7.0.1
         with:
           sparse-checkout: installer/PUBLISHED.txt
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: PortalLauncherInstaller-program-signed
-      # Checked again here, on the very file that goes up: signed, and by the certificate the signing job used.
+          name: ${{ steps.kind.outputs.artifact }}
+      # Checked again here, on the very file that goes up: signed and time stamped, or, by choice, not signed at all
+      # (never a broken or half signature).
       - name: Check the signature
         shell: pwsh
+        env:
+          SIGNED: ${{ steps.kind.outputs.signed }}
         run: |
           $sig = Get-AuthenticodeSignature PortalLauncherInstaller.exe
-          if ($sig.Status -ne 'Valid') { echo "::error::signature: $($sig.Status) $($sig.StatusMessage)"; exit 1 }
-          if (-not $sig.TimeStamperCertificate) { echo "::error::the signature has no time stamp"; exit 1 }
-          "signed by $($sig.SignerCertificate.Subject), time stamped by $($sig.TimeStamperCertificate.Subject)"
+          if ($env:SIGNED -eq 'true') {
+            if ($sig.Status -ne 'Valid') { echo "::error::signature: $($sig.Status) $($sig.StatusMessage)"; exit 1 }
+            if (-not $sig.TimeStamperCertificate) { echo "::error::the signature has no time stamp"; exit 1 }
+            "signed by $($sig.SignerCertificate.Subject), time stamped by $($sig.TimeStamperCertificate.Subject)"
+          } else {
+            if ($sig.Status -ne 'NotSigned') { echo "::error::expected an unsigned file, found: $($sig.Status) $($sig.StatusMessage)"; exit 1 }
+            'unsigned, as asked'
+          }
       # The same file for years: a different one goes up only when the run says so on purpose.
       - name: Refuse to replace the published installer by accident
         shell: bash
@@ -266,7 +313,7 @@ jobs:
         run: |
           if ! gh release view installer > /dev/null 2>&1; then
             gh release create installer --prerelease --target main --title "Portal Launcher Installer" \
-              --notes "The small installer portallauncher.com offers: one signed program that installs Portal Launcher, updates it by the files that changed, changes version, repairs and removes it, with no administrator rights. It checks every file it fetches by its SHA-256, and stays the same file from release to release."
+              --notes "The small installer portallauncher.com offers: one program that installs Portal Launcher, updates it by the files that changed, changes version, repairs and removes it, with no administrator rights. It checks every file it fetches by its SHA-256, and stays the same file from release to release."
           fi
           # The website links the asset by name: up under another name first, then the old one goes and the new
           # one takes its name, so the link is never without a file for longer than a rename.
