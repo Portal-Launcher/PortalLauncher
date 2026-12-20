@@ -20,6 +20,12 @@ Panel {
     Accessible.role: Accessible.Grouping
     Accessible.name: title
 
+    // A card that is one stop for the keyboard (activeFocusOnTab set where it is used) is ringed when it has it.
+    FocusRing {
+        visible: panel.activeFocus
+        ringRadius: Theme.radiusLg
+    }
+
     Row {
         id: heading
         // What the title and the note may take: the width of the card less the icon and whatever sits on the right.
