@@ -52,8 +52,29 @@ function Same($actual, $expected, [string]$what) {
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.ComTypes;
+using System.Text;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+
+[ComImport, Guid("00021401-0000-0000-C000-000000000046")]
+class CShellLink {}
+
+[ComImport, InterfaceType(ComInterfaceType.InterfaceIsIUnknown), Guid("000214F9-0000-0000-C000-000000000046")]
+interface IShellLinkW {
+    void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder file, int cch, IntPtr data, uint flags);
+}
+
+// WScript.Shell reads a shortcut through the ANSI code page and loses what it cannot hold.
+public static class TestLink {
+    public static string Target(string lnk) {
+        var link = (IShellLinkW)new CShellLink();
+        ((IPersistFile)link).Load(lnk, 0);
+        var sb = new StringBuilder(32768);
+        link.GetPath(sb, sb.Capacity, IntPtr.Zero, 4);
+        return sb.ToString();
+    }
+}
 
 public static class TestHive {
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
@@ -145,8 +166,10 @@ function Show-Log([string]$box) {
 
 function Get-Log([string]$box) {
     $log = Join-Path $box 'Temp\PortalLauncherInstaller.log'
-    if (Test-Path $log) { return [IO.File]::ReadAllText($log) }
-    return ''
+    if (-not (Test-Path $log)) { return '' }
+    # The program has it open while it runs.
+    $s = New-Object IO.FileStream $log, 'Open', 'Read', 'ReadWrite, Delete'
+    try { return (New-Object IO.StreamReader $s).ReadToEnd() } finally { $s.Dispose() }
 }
 
 function Get-LauncherStarts { $f = Join-Path $Out 'fake-launcher.log'; if (Test-Path $f) { @(Get-Content $f).Count } else { 0 } }
@@ -280,12 +303,11 @@ function Test-Registration([string]$box, [string]$dir, [string]$version, [bool]$
         Same (Value $root 'Software\PortalLauncher\Update' 'Pinned') $pinned 'Update\Pinned'
         Check ($null -ne (Value $root 'Software\PortalLauncher\Update' 'LastCheck')) 'Update\LastCheck'
     }
-    $shell = New-Object -ComObject WScript.Shell
     $sm = Join-Path (StartMenu $box) 'Portal Launcher.lnk'
     $dt = Join-Path (Desktop $box) 'Portal Launcher.lnk'
     Same (Test-Path -LiteralPath $sm) $startMenu 'Start menu shortcut'
     Same (Test-Path -LiteralPath $dt) $desktop 'desktop shortcut'
-    if (Test-Path -LiteralPath $sm) { Same $shell.CreateShortcut($sm).TargetPath $exe 'the Start menu shortcut opens Portal' }
+    if (Test-Path -LiteralPath $sm) { Same ([TestLink]::Target($sm)) $exe 'the Start menu shortcut opens Portal' }
 }
 
 function Test-Removed([string]$box, [string]$dir) {
@@ -315,7 +337,7 @@ Same (Run $box '--uninstall', '--quiet') 9 'uninstall with nothing installed exi
 Same (Run $box '--repair', '--quiet') 9 'repair with nothing installed exits 9'
 Same (Run $box '--quiet') 5 'offline exits 5'
 Same (Run $box '--quiet', '--version', '9.9.9' -environment $withSource) 10 'a version that is not a release exits 10'
-Same (Run $box '--quiet', '--dir', 'relative\folder' -environment $withSource) 11 'a relative folder exits 11'
+Same (Run $box '--quiet', '--dir', 'relative\folder' -environment $withSource) 2 'a relative folder is a bad argument (2)'
 Same (Run $box '--quiet', '--dir', '\\server\share\Portal' -environment $withSource) 11 'a network folder exits 11'
 Same (Run $box '--quiet', '--dir', (Join-Path $env:SystemRoot 'PortalTest') -environment $withSource) 11 'the Windows folder exits 11'
 Check (-not (Test-Path (Join-Path $env:SystemRoot 'PortalTest'))) 'and nothing was made there'
