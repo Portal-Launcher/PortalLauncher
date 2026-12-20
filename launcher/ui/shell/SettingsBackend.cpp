@@ -919,11 +919,11 @@ QVariantMap Settings::has() const
 {
     SelfUpdate::Service* service = SelfUpdate::Service::get();
     const bool updates = service->offered();
-    // Only the installer fetches in the background: the old updater fetches once it is asked.
-    const bool installer = updates && service->flow()->way() == SelfUpdate::Flow::Way::Installer;
+    // Only PortalUpdate.exe's way fetches in the background: the old updater fetches once it is asked.
+    const bool helper = updates && service->flow()->way() == SelfUpdate::Flow::Way::Helper;
     return QVariantMap{ { "updates", updates },
-                        { "updateAuto", installer },
-                        { "updateInstaller", installer },
+                        { "updateAuto", helper },
+                        { "updateInstaller", service && service->hasInstaller() },
                         { "uiScale", true },
                         { "doubleClick", kLibraryReadsSettings },
                         { "libraryView", kLibraryReadsSettings },

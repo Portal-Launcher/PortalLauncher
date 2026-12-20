@@ -62,13 +62,12 @@ T.Popup {
     // asked to wait for the game), the message would offer a press that no longer fits.
     Connections {
         target: PortalUpdate
+        // Shown or still waiting in the queue: either way it would offer what no longer fits.
         function onChanged() {
-            if (host.current === null)
-                return
-            const key = host.current.actionKey
-            if ((key === "portal.update.restart" && (PortalUpdate.state !== "ready" || PortalUpdate.restartArmed))
-                    || (key === "portal.update.get" && PortalUpdate.state !== "out"))
-                host.withdraw(key)
+            if (PortalUpdate.state !== "ready" || PortalUpdate.restartArmed || PortalUpdate.handedOver)
+                host.withdraw("portal.update.restart")
+            if (PortalUpdate.state !== "out")
+                host.withdraw("portal.update.get")
         }
     }
 

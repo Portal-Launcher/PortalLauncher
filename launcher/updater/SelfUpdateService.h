@@ -19,7 +19,7 @@ class EnginePort;
 
 // The launcher's updates, one for the whole process: the shared settings, the flow, and what it
 // needs to know about games. It starts with the new window and lives until Portal closes, when a
-// staged update is handed to the installer.
+// staged update is handed to PortalUpdate.exe.
 //
 // A scripted run (the lab) gets a world of its own: a registry key under
 // HKCU\Software\PortalLauncher\Lab, a staging folder in the fixture, the fake releases of

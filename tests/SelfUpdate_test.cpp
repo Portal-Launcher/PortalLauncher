@@ -66,6 +66,7 @@ class FakePort : public Port {
     }
     void quit() override { quits++; }
     qint64 now() const override { return clock; }
+    QString startup() const override { return startState; }
 
     // Answers the check that is waiting.
     void answer(const QList<Release>& list, const QString& error = QString())
@@ -97,6 +98,8 @@ class FakePort : public Port {
     QStringList discarded;
     QSet<QString> present;
     qint64 clock = 1'800'000'000;
+    // This start as StartupGuard keeps it; empty is no note, which counts as open.
+    QString startState;
     std::function<void(const QList<Release>&, const QString&)> pendingCheck;
     std::function<void(const Progress&)> pendingProgress;
     std::function<void(const QString&, bool)> pendingStage;
@@ -112,19 +115,20 @@ Release release(const QString& version, bool prerelease = false)
                     prerelease };
 }
 
-// One install in a folder of its own: where the installer and the old updater would be, and where
-// staged versions and the cache go.
+// One install in a folder of its own: where PortalUpdate.exe, the installer and the old updater would
+// be, and where staged versions and the cache go.
 struct World {
     QTemporaryDir dir;
     MemoryUpdateSettings settings;
     FakePort port;
     Places places;
 
-    explicit World(bool installer = true, bool oldUpdater = true)
+    explicit World(bool helper = true, bool oldUpdater = true)
     {
         places.running = QStringLiteral("2.1.0");
         places.installDir = dir.filePath(QStringLiteral("install"));
         places.dataDir = dir.filePath(QStringLiteral("data"));
+        places.helper = dir.filePath(QStringLiteral("install/PortalUpdate.exe"));
         places.installer = dir.filePath(QStringLiteral("install/PortalLauncherInstaller.exe"));
         places.prismUpdater = dir.filePath(QStringLiteral("install/portallauncher_updater.exe"));
         places.stagingRoot = dir.filePath(QStringLiteral("install/.portal-update"));
@@ -134,8 +138,9 @@ struct World {
         places.startDelayMs = 0;
         QDir().mkpath(places.installDir);
         QDir().mkpath(places.dataDir);
-        if (installer)
-            port.present.insert(places.installer);
+        port.present.insert(places.installer);
+        if (helper)
+            port.present.insert(places.helper);
         if (oldUpdater)
             port.present.insert(places.prismUpdater);
     }
@@ -207,11 +212,11 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(said.at(0).at(0).toString(), QStringLiteral("ready"));
         QVERIFY(QFile::exists(QDir(w.places.stagingRoot).filePath(QStringLiteral("staged.json"))));
 
-        // Closing hands it to the installer, without opening Portal again.
+        // Closing hands it to PortalUpdate.exe, without opening Portal again.
         flow.closing();
         QCOMPARE(w.port.started.size(), 1);
         QCOMPARE(w.port.started.at(0),
-                 (QStringList{ w.places.installer, QStringLiteral("--apply"), QDir::toNativeSeparators(w.port.stagingDir),
+                 (QStringList{ w.places.helper, QStringLiteral("--apply"), QDir::toNativeSeparators(w.port.stagingDir),
                                QStringLiteral("--pid"), QStringLiteral("4242") }));
         QCOMPARE(w.port.quits, 0);
     }
@@ -300,13 +305,217 @@ class SelfUpdateTest : public QObject {
         flow.restartNow();
         QCOMPARE(w.port.started.size(), 1);
         QCOMPARE(w.port.started.at(0),
-                 (QStringList{ w.places.installer, QStringLiteral("--apply"), QDir::toNativeSeparators(w.port.stagingDir),
+                 (QStringList{ w.places.helper, QStringLiteral("--apply"), QDir::toNativeSeparators(w.port.stagingDir),
                                QStringLiteral("--pid"), QStringLiteral("4242"), QStringLiteral("--relaunch") }));
         QCOMPARE(w.port.quits, 1);
         // Once only, and not again as it closes.
         flow.restartNow();
         flow.closing();
         QCOMPARE(w.port.started.size(), 1);
+    }
+
+    // Nothing is handed over while Portal is still starting: Restart now waits until it is open, and
+    // closing before then leaves the update for the next close.
+    void nothingGoesWhileStarting()
+    {
+        World w;
+        w.port.startState = QStringLiteral("starting");
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        flow.closing();
+        QVERIFY(w.port.started.isEmpty());
+        flow.restartNow();
+        QVERIFY(w.port.started.isEmpty());
+        QVERIFY(flow.restartArmed());
+        w.port.startState = QStringLiteral("open");
+        QTRY_COMPARE_WITH_TIMEOUT(w.port.started.size(), 1, 3000);
+        QCOMPARE(w.port.started.at(0).constFirst(), w.places.helper);
+        QCOMPARE(w.port.started.at(0).constLast(), QStringLiteral("--relaunch"));
+        QCOMPARE(w.port.quits, 1);
+    }
+
+    // After a hand-over the new version says it updated, but only once its start is open.
+    void updatedIsSaidOnlyOnceOpen()
+    {
+        World w;
+        {
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            flow.restartNow();
+            QCOMPARE(w.port.started.size(), 1);
+        }
+        Places after = w.places;
+        after.running = QStringLiteral("2.2.1");
+        w.port.startState = QStringLiteral("starting");
+        Flow next(&w.settings, &w.port, after);
+        QSignalSpy said(&next, &Flow::announce);
+        next.begin();
+        QVERIFY(said.isEmpty());
+        QTest::qWait(1200);
+        QVERIFY(said.isEmpty());
+        w.port.startState = QStringLiteral("open");
+        QTRY_COMPARE_WITH_TIMEOUT(said.count(), 1, 3000);
+        QCOMPARE(said.at(0).at(0).toString(), QStringLiteral("updated"));
+        QCOMPARE(next.backTo(), QStringLiteral("2.1.0"));
+
+        // Said once: the start after says nothing more.
+        Flow third(&w.settings, &w.port, after);
+        QSignalSpy saidThird(&third, &Flow::announce);
+        third.begin();
+        QTest::qWait(50);
+        QVERIFY(saidThird.isEmpty());
+        QVERIFY(third.state() != Flow::State::Unopened);
+    }
+
+    // A start of the new version that never opened: the next one offers going back, which pins the
+    // version before, fetches it like an update asked for, and goes in with Restart now.
+    void aStartThatNeverOpenedOffersGoingBack()
+    {
+        World w;
+        {
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            flow.restartNow();
+        }
+        Places after = w.places;
+        after.running = QStringLiteral("2.2.1");
+        w.port.startState = QStringLiteral("crashed");
+        {
+            Flow crashed(&w.settings, &w.port, after);
+            crashed.begin();
+        }
+        w.port.startState = QStringLiteral("open");
+        Flow flow(&w.settings, &w.port, after);
+        QSignalSpy said(&flow, &Flow::announce);
+        flow.begin();
+        QCOMPARE(flow.state(), Flow::State::Unopened);
+        QCOMPARE(flow.backTo(), QStringLiteral("2.1.0"));
+        QVERIFY(said.isEmpty());
+
+        const int asked = w.port.asked;
+        flow.goBack();
+        QCOMPARE(w.settings.pinned(), QStringLiteral("2.1.0"));
+        QVERIFY(flow.goingBack());
+        QCOMPARE(w.port.asked, asked + 1);
+        w.port.answer({ release(QStringLiteral("2.2.1")), release(QStringLiteral("2.1.0")), release(QStringLiteral("2.0.0")) });
+        QCOMPARE(flow.state(), Flow::State::Fetching);
+        QCOMPARE(w.port.stagedVersion, QStringLiteral("2.1.0"));
+        QVERIFY(!w.port.stagedInBackground);
+        w.port.finishStage();
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        flow.restartNow();
+        QCOMPARE(w.port.started.constLast(),
+                 (QStringList{ w.places.helper, QStringLiteral("--apply"),
+                               QDir::toNativeSeparators(QDir(w.places.stagingRoot).filePath(QStringLiteral("2.1.0"))),
+                               QStringLiteral("--pid"), QStringLiteral("4242"), QStringLiteral("--relaunch") }));
+    }
+
+    void keepingTheNewVersionSaysNoMore()
+    {
+        World w;
+        {
+            Flow flow(&w.settings, &w.port, w.places);
+            flow.begin();
+            flow.check(false);
+            w.port.answer({ release(QStringLiteral("2.2.1")) });
+            w.port.finishStage();
+            flow.restartNow();
+        }
+        Places after = w.places;
+        after.running = QStringLiteral("2.2.1");
+        w.port.startState = QStringLiteral("stuck");
+        {
+            Flow stuck(&w.settings, &w.port, after);
+            stuck.begin();
+        }
+        w.port.startState.clear();
+        Flow flow(&w.settings, &w.port, after);
+        flow.begin();
+        QCOMPARE(flow.state(), Flow::State::Unopened);
+        flow.keep();
+        QVERIFY(flow.state() != Flow::State::Unopened);
+        QVERIFY(w.settings.pinned().isEmpty());
+        Flow again(&w.settings, &w.port, after);
+        again.begin();
+        QVERIFY(again.state() != Flow::State::Unopened);
+    }
+
+    // Another version, or a repair, in the installer: nothing staged goes in as Portal closes for it.
+    void theInstallerTakingOverLeavesTheUpdate()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        flow.leave();
+        flow.closing();
+        flow.restartNow();
+        QVERIFY(w.port.started.isEmpty());
+    }
+
+    // A fetch held for a game goes on after it, even when the check that waited for the game fails.
+    void aHeldFetchGoesOnAfterAFailedCheck()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        QCOMPARE(w.port.stages, 1);
+        flow.setGame(Flow::Game::Running);
+        w.port.finishStage(QString(), true);
+        QVERIFY(flow.paused());
+        flow.check(false);
+        flow.setGame(Flow::Game::None);
+        w.port.answer({}, QStringLiteral("offline"));
+        QVERIFY(!flow.paused());
+        QCOMPARE(flow.state(), Flow::State::Fetching);
+        QCOMPARE(w.port.stages, 2);
+    }
+
+    // Stop, on a fetch asked for with Auto off: it waits for Update again.
+    void anAskedFetchCanBeStopped()
+    {
+        World w;
+        w.settings.setAutoUpdate(false);
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        flow.fetch();
+        QCOMPARE(flow.state(), Flow::State::Fetching);
+        flow.stopFetch();
+        QCOMPARE(w.port.stops, 1);
+        w.port.finishStage(QString(), true);
+        QCOMPARE(flow.state(), Flow::State::Out);
+        QVERIFY(!flow.requested());
+    }
+
+    // Auto off while a background fetch waits for a game: it is no longer held, and Portal says it is out.
+    void autoOffWhileHeldSaysOut()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.setGame(Flow::Game::Running);
+        flow.check(true);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        QVERIFY(flow.paused());
+        w.settings.setAutoUpdate(false);
+        QVERIFY(!flow.paused());
+        QCOMPARE(flow.state(), Flow::State::Out);
     }
 
     void aFailedStartStaysReady()
@@ -506,8 +715,9 @@ class SelfUpdateTest : public QObject {
         QVERIFY(second.state() != Flow::State::Ready);
     }
 
-    // No installer yet: the old updater checks and installs, the whole version, with Portal closed.
-    void theOldUpdaterWhenTheInstallerIsMissing()
+    // No PortalUpdate.exe (an install older than 2.2.0): the old updater checks and installs, the whole
+    // version, with Portal closed.
+    void theOldUpdaterWhenPortalUpdateIsMissing()
     {
         World w(false, true);
         Flow flow(&w.settings, &w.port, w.places);
@@ -515,7 +725,7 @@ class SelfUpdateTest : public QObject {
         flow.begin();
         flow.check(false);
         w.port.answer({ release(QStringLiteral("2.2.1")) });
-        // Auto on cannot fetch in the background without the installer.
+        // Auto on cannot fetch in the background without PortalUpdate.exe.
         QCOMPARE(flow.state(), Flow::State::Out);
         QCOMPARE(w.port.stages, 0);
 
@@ -741,9 +951,9 @@ class SelfUpdateTest : public QObject {
         const QString install = dir.filePath(QStringLiteral("install"));
         QDir().mkpath(feed + QStringLiteral("/2.2.1/files/bin"));
         QDir().mkpath(install);
-        QFile installer(install + QStringLiteral("/PortalLauncherInstaller.exe"));
-        QVERIFY(installer.open(QIODevice::WriteOnly));
-        installer.close();
+        QFile helper(install + QStringLiteral("/PortalUpdate.exe"));
+        QVERIFY(helper.open(QIODevice::WriteOnly));
+        helper.close();
 
         // Two files: one the install already has, one it does not.
         const QByteArray same(4096, 'a');
@@ -778,7 +988,7 @@ class SelfUpdateTest : public QObject {
         // Slow enough to be stopped half way: 600 KB at 1 MB a second.
         qputenv("PORTAL_UPDATE_FEED_SPEED", "1048576");
 
-        EnginePort port(install, install + QStringLiteral("/PortalLauncherInstaller.exe"), QString(), dir.filePath(QStringLiteral("data")));
+        EnginePort port(install, install + QStringLiteral("/PortalUpdate.exe"), QString(), dir.filePath(QStringLiteral("data")));
         QList<Release> found;
         bool answered = false;
         port.releases(false, [&](const QList<Release>& list, const QString& error) {

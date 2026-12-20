@@ -16,7 +16,7 @@ class UpdateProbe;
 
 namespace SelfUpdate {
 
-// The real world for the flow. With the installer there, the update engine
+// The real world for the flow. With PortalUpdate.exe there, the update engine
 // (portal::update, libraries/portal-update) checks and fetches, on a thread of its own, at the
 // lowest priority for a fetch nobody waits on. Without it, the old updater program checks, as it
 // always did. Every answer comes back on the thread this object lives on.
@@ -24,8 +24,8 @@ class EnginePort : public QObject, public Port {
     Q_OBJECT
 
    public:
-    // `installer` decides who checks: the engine while it is there, else `oldUpdater`.
-    EnginePort(QString installDir, QString installer, QString oldUpdater, QString dataDir, QObject* parent = nullptr);
+    // `helper` (PortalUpdate.exe) decides who checks: the engine while it is there, else `oldUpdater`.
+    EnginePort(QString installDir, QString helper, QString oldUpdater, QString dataDir, QObject* parent = nullptr);
     ~EnginePort() override;
 
     void releases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done) override;
@@ -41,6 +41,7 @@ class EnginePort : public QObject, public Port {
     void discard(const QString& path) override;
     void quit() override;
     qint64 now() const override;
+    QString startup() const override;
 
    protected:
     struct Mailbox;
@@ -51,7 +52,7 @@ class EnginePort : public QObject, public Port {
     void oldUpdaterReleases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done);
 
     QString m_installDir;
-    QString m_installer;
+    QString m_helper;
     QString m_oldUpdater;
     QString m_dataDir;
     std::shared_ptr<Mailbox> m_mail;

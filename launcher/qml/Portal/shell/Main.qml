@@ -1412,6 +1412,8 @@ Item {
                                                       version: PortalUpdate.version, progress: PortalUpdate.progress, paused: PortalUpdate.paused,
                                                       autoUpdate: PortalUpdate.autoUpdate, pinned: PortalUpdate.pinned, game: PortalUpdate.game,
                                                       restartArmed: PortalUpdate.restartArmed, waiting: PortalUpdate.waiting, error: PortalUpdate.error,
+                                                      backTo: PortalUpdate.backTo, goingBack: PortalUpdate.goingBack, requested: PortalUpdate.requested,
+                                                      handedOver: PortalUpdate.handedOver, installer: PortalUpdate.installer,
                                                       lastStart: PortalUpdate.lastStart() })
         case "portalUpdateDo": {
             if (c.what === "auto")

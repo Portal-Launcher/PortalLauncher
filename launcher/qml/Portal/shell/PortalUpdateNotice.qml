@@ -4,31 +4,45 @@ import Portal.Backend
 import "../settings/SettingsText.js" as Words
 
 // Portal's own update, at the top of Notifications: a new version that is ready or out,
-// its fetch, a version kept on purpose, or a fetch that failed. The same words and the
-// same switch as Settings > General, from the same service, so the two never disagree.
+// its fetch, a version kept on purpose, a fetch that failed, or an update whose first start
+// never opened. The same words and the same switch as Settings > General, from the same
+// service, so the two never disagree.
 Item {
     id: notice
 
     readonly property string phase: PortalUpdate.state
     readonly property bool hasVersion: PortalUpdate.version.length > 0
     readonly property bool shown: PortalUpdate.offered
-                                  && (phase === "ready" || phase === "pinned"
+                                  && (phase === "ready" || phase === "pinned" || phase === "unopened"
                                       || (hasVersion && (phase === "out" || phase === "fetching" || phase === "failed")))
     readonly property bool playing: PortalUpdate.game !== "none"
-    readonly property bool installer: PortalUpdate.way === "installer"
-    // The switch is there when there is something for it to do: the installer fetches in the
-    // background. The old updater fetches the whole version once asked, whatever it says.
-    readonly property bool offersSwitch: installer && phase !== "pinned"
+    // PortalUpdate.exe puts updates in, from 2.2.0. Before it, the old updater fetches the whole version.
+    readonly property bool helper: PortalUpdate.way === "helper"
+    // The switch is there when there is something for it to do: PortalUpdate.exe's way fetches in
+    // the background. The old updater fetches the whole version once asked, whatever it says.
+    readonly property bool offersSwitch: helper && phase !== "pinned" && phase !== "unopened" && !PortalUpdate.goingBack
+    // Back to the version before an update that did not open.
+    readonly property bool back: PortalUpdate.goingBack
 
-    readonly property string heading: phase === "ready" ? qsTr("Portal %1 is ready").arg(PortalUpdate.version)
+    readonly property string heading: phase === "unopened" ? qsTr("Portal %1 did not open last time").arg(PortalUpdate.running)
+                                    : back && phase === "ready" ? qsTr("Ready to go back to %1").arg(PortalUpdate.version)
+                                    : back && phase === "fetching" ? qsTr("Getting Portal %1 to go back").arg(PortalUpdate.version)
+                                    : phase === "ready" ? qsTr("Portal %1 is ready").arg(PortalUpdate.version)
                                     : phase === "pinned" ? qsTr("On %1 by choice").arg(PortalUpdate.pinned.length > 0 ? PortalUpdate.pinned : PortalUpdate.running)
                                     : phase === "failed" ? qsTr("Portal %1 did not come through").arg(PortalUpdate.version)
+                                    : phase === "fetching" ? qsTr("Getting Portal %1").arg(PortalUpdate.version)
                                     : qsTr("Portal %1 is out").arg(PortalUpdate.version)
-    readonly property string body: phase === "pinned" ? qsTr("You chose this version in the installer, so Portal stays on it. Go back to updates to get the newest one again.")
+    readonly property string body: phase === "unopened" ? qsTr("It closed while starting, the first time after the update. If it does again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
+                                 : back ? qsTr("You stay on it until you choose to go back to updates.")
+                                 : phase === "pinned" ? qsTr("You chose this version in the installer, so Portal stays on it. Go back to updates to get the newest one again.")
                                  : phase === "failed" ? qsTr("Nothing on this PC was changed. %1").arg(PortalUpdate.error)
                                  : PortalUpdate.summary.length > 0 ? PortalUpdate.summary
-                                 : phase === "ready" ? qsTr("Fetched and checked. It goes in when you close Portal, or now with a restart.")
                                  : qsTr("A newer version of Portal.")
+    // When a ready update goes in, true to the switch and to whether Update was pressed.
+    readonly property string whenLine: phase !== "ready" || playing || PortalUpdate.restartArmed || PortalUpdate.handedOver ? ""
+                                     : PortalUpdate.error.length > 0 ? PortalUpdate.error
+                                     : PortalUpdate.autoUpdate || PortalUpdate.requested ? qsTr("It goes in when you close Portal, or now with a restart.")
+                                     : qsTr("It goes in when you restart Portal.")
     readonly property string fetchLine: {
         if (phase !== "fetching")
             return ""
@@ -63,13 +77,15 @@ Item {
                 width: 32
                 height: 32
                 radius: 8
-                color: notice.phase === "failed" ? Theme.mix(Theme.raised, Theme.danger, 0.16) : Theme.accentWash
+                readonly property bool alarm: notice.phase === "failed" || notice.phase === "unopened"
+                color: alarm ? Theme.mix(Theme.raised, Theme.danger, 0.16) : Theme.accentWash
 
                 Icon {
                     anchors.centerIn: parent
-                    name: notice.phase === "pinned" ? "pin" : notice.phase === "failed" ? "rotate-cw" : notice.phase === "fetching" ? "download" : "sparkles"
+                    name: notice.phase === "unopened" ? "triangle-alert" : notice.back ? "undo-2" : notice.phase === "pinned" ? "pin"
+                        : notice.phase === "failed" ? "rotate-cw" : notice.phase === "fetching" ? "download" : "sparkles"
                     size: 16
-                    color: notice.phase === "failed" ? Theme.danger : Theme.accentText
+                    color: parent.alarm ? Theme.danger : Theme.accentText
                 }
             }
             Column {
@@ -107,8 +123,11 @@ Item {
                 width: parent.width
                 value: Math.max(0, PortalUpdate.progress)
                 indeterminate: PortalUpdate.progress < 0 && !PortalUpdate.paused
-                tone: PortalUpdate.paused ? Theme.textDim : Theme.accent
-                Accessible.name: PortalUpdate.paused ? qsTr("Fetch paused") : PortalUpdate.progress < 0 ? qsTr("Fetching") : qsTr("Fetched %1 percent").arg(Math.round(PortalUpdate.progress * 100))
+                // Held, it keeps the accent, quieter: still on its way, not gone.
+                tone: PortalUpdate.paused ? Theme.mix(Theme.line, Theme.accent, 0.45) : Theme.accent
+                // A name that stays put, so a screen reader does not say it again at every percent.
+                Accessible.name: qsTr("Getting Portal %1").arg(PortalUpdate.version)
+                Accessible.description: notice.fetchLine
             }
             Label {
                 objectName: "portalUpdateFetchLine"
@@ -121,23 +140,44 @@ Item {
             }
         }
 
-        // What waits on the game, said before and after the button is pressed. Without the
-        // installer, Update closes Portal for the old updater, so it waits for the game the same way.
+        // When a ready update goes in, or why it did not.
         Label {
-            objectName: "portalUpdateWaitLine"
-            readonly property bool closes: notice.phase === "ready" || ((notice.phase === "out" || notice.phase === "failed") && !notice.installer)
-            visible: closes && (notice.playing || PortalUpdate.restartArmed)
+            objectName: "portalUpdateWhenLine"
+            visible: notice.whenLine.length > 0
             x: 44
             width: parent.width - 44
-            text: PortalUpdate.restartArmed ? (notice.phase === "ready" ? qsTr("Portal restarts once you close Minecraft.") : qsTr("Portal updates once you close Minecraft."))
-                                            : notice.phase === "ready" ? qsTr("Minecraft is running. A restart waits until you close it.")
-                                            : qsTr("Minecraft is running. Updating waits until you close it.")
+            text: notice.whenLine
+            role: "small"
+            color: PortalUpdate.error.length > 0 ? Theme.danger : Theme.textDim
+            wrapMode: Text.Wrap
+        }
+        // What waits on the game, said before and after the button is pressed. Without
+        // PortalUpdate.exe, Update closes Portal for the old updater, so it waits for the game the same way.
+        Label {
+            objectName: "portalUpdateWaitLine"
+            readonly property bool closes: notice.phase === "ready" || ((notice.phase === "out" || notice.phase === "failed") && !notice.helper)
+            visible: closes && (notice.playing || PortalUpdate.restartArmed) && !PortalUpdate.handedOver
+            x: 44
+            width: parent.width - 44
+            text: PortalUpdate.restartArmed && !notice.playing ? qsTr("Portal restarts as soon as it has finished opening.")
+                : PortalUpdate.restartArmed ? (notice.phase === "ready" ? qsTr("Portal restarts once you close Minecraft.") : qsTr("Portal updates once you close Minecraft."))
+                : notice.phase === "ready" ? qsTr("Minecraft is running. A restart waits until it closes.")
+                : qsTr("Minecraft is running. Updating waits until it closes.")
             role: "small"
             color: PortalUpdate.restartArmed ? Theme.accentText : Theme.textDim
             wrapMode: Text.Wrap
         }
         Label {
-            visible: (notice.phase === "out" || notice.phase === "failed") && !notice.installer && !notice.playing && !PortalUpdate.restartArmed
+            visible: PortalUpdate.handedOver && notice.phase === "ready"
+            x: 44
+            width: parent.width - 44
+            text: qsTr("The installer has Portal open now, so this waits for it.")
+            role: "small"
+            color: Theme.textDim
+            wrapMode: Text.Wrap
+        }
+        Label {
+            visible: (notice.phase === "out" || notice.phase === "failed") && !notice.helper && !notice.playing && !PortalUpdate.restartArmed
             x: 44
             width: parent.width - 44
             text: qsTr("Updating closes Portal while the new version goes in, then opens it again.")
@@ -149,31 +189,54 @@ Item {
         Row {
             // A ghost button's words sit in from its edge: alone in the row, it moves back so its
             // words line up with the text above.
-            x: primary.visible || cancel.visible ? 44 : 44 - notes.leftPadding
+            x: primary.visible || cancel.visible || stop.visible ? 44 : 44 - notes.leftPadding
             spacing: 8
 
             Button {
                 id: primary
                 objectName: "portalUpdateAction"
-                visible: notice.phase !== "fetching" && !PortalUpdate.restartArmed
+                visible: notice.phase !== "fetching" && !PortalUpdate.restartArmed && !PortalUpdate.handedOver
                 // Staying on a version is a choice: going back is offered, not pressed on you.
-                variant: notice.phase === "pinned" ? "secondary" : "primary"
+                variant: notice.phase === "pinned" || notice.phase === "unopened" ? "secondary" : "primary"
                 size: "sm"
                 text: notice.phase === "ready" ? qsTr("Restart now")
+                    : notice.phase === "unopened" ? qsTr("Go back to %1").arg(PortalUpdate.backTo)
                     : notice.phase === "pinned" ? qsTr("Go back to updates")
                     : notice.phase === "failed" ? qsTr("Try again")
                     : qsTr("Update")
-                Accessible.name: notice.phase === "ready" ? qsTr("Restart now to put in Portal %1").arg(PortalUpdate.version)
-                               : notice.phase === "pinned" ? text
-                               : qsTr("%1 to Portal %2").arg(text).arg(PortalUpdate.version)
+                Accessible.name: notice.phase === "ready" && notice.back ? qsTr("Restart now to go back to Portal %1").arg(PortalUpdate.version)
+                               : notice.phase === "ready" ? qsTr("Restart now to put in Portal %1").arg(PortalUpdate.version)
+                               : notice.phase === "unopened" || notice.phase === "pinned" ? text
+                               : notice.phase === "failed" ? qsTr("Try getting Portal %1 again").arg(PortalUpdate.version)
+                               : qsTr("Update to Portal %1").arg(PortalUpdate.version)
                 onClicked: {
                     if (notice.phase === "ready")
                         PortalUpdate.restartNow()
+                    else if (notice.phase === "unopened")
+                        PortalUpdate.goBack()
                     else if (notice.phase === "pinned")
                         PortalUpdate.unpin()
                     else
                         PortalUpdate.update()
                 }
+            }
+            Button {
+                id: keep
+                objectName: "portalUpdateKeep"
+                visible: notice.phase === "unopened"
+                size: "sm"
+                text: qsTr("Keep %1").arg(PortalUpdate.running)
+                onClicked: PortalUpdate.keep()
+            }
+            Button {
+                id: stop
+                objectName: "portalUpdateStop"
+                // A fetch you asked for with Update can be taken back; one the switch runs stops with the switch.
+                visible: notice.phase === "fetching" && PortalUpdate.requested && !PortalUpdate.autoUpdate && !notice.back
+                size: "sm"
+                text: qsTr("Stop")
+                Accessible.name: qsTr("Stop getting Portal %1").arg(PortalUpdate.version)
+                onClicked: PortalUpdate.stopFetch()
             }
             Button {
                 id: cancel
@@ -186,7 +249,7 @@ Item {
             Button {
                 id: notes
                 objectName: "portalUpdateNotes"
-                visible: notice.phase !== "pinned" && PortalUpdate.notesUrl.length > 0
+                visible: notice.phase !== "pinned" && notice.phase !== "unopened" && !notice.back && PortalUpdate.notesUrl.length > 0
                 variant: "ghost"
                 size: "sm"
                 text: qsTr("What's new")

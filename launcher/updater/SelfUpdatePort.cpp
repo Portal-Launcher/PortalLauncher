@@ -6,6 +6,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QProcessEnvironment>
@@ -134,10 +135,10 @@ void lowerPriority(bool background)
 
 }  // namespace
 
-EnginePort::EnginePort(QString installDir, QString installer, QString oldUpdater, QString dataDir, QObject* parent)
+EnginePort::EnginePort(QString installDir, QString helper, QString oldUpdater, QString dataDir, QObject* parent)
     : QObject(parent)
     , m_installDir(std::move(installDir))
-    , m_installer(std::move(installer))
+    , m_helper(std::move(helper))
     , m_oldUpdater(std::move(oldUpdater))
     , m_dataDir(std::move(dataDir))
     , m_mail(std::make_shared<Mailbox>())
@@ -154,7 +155,7 @@ EnginePort::~EnginePort()
 
 void EnginePort::releases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done)
 {
-    if (!m_installer.isEmpty() && exists(m_installer))
+    if (!m_helper.isEmpty() && exists(m_helper))
         engineReleases(beta, std::move(done));
     else
         oldUpdaterReleases(beta, std::move(done));
@@ -311,6 +312,26 @@ void EnginePort::quit()
 qint64 EnginePort::now() const
 {
     return QDateTime::currentSecsSinceEpoch();
+}
+
+QString EnginePort::startup() const
+{
+#ifdef Q_OS_WIN
+    // StartupGuard's note (tools/dev/INSTALLER.md, "Opening Portal afterwards"): state, what it was doing, pid, code.
+    const QString local = qEnvironmentVariable("LOCALAPPDATA");
+    if (local.isEmpty())
+        return {};
+    QFile file(QDir(local).filePath(QStringLiteral("PortalLauncher/startup.txt")));
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
+        return {};
+    const QStringList lines = QString::fromUtf8(file.read(4096)).split(QLatin1Char('\n'));
+    // Another start's note says nothing about this one.
+    if (lines.size() < 3 || lines.at(2).trimmed().toLongLong() != QCoreApplication::applicationPid())
+        return {};
+    return lines.at(0).trimmed();
+#else
+    return {};
+#endif
 }
 
 }  // namespace SelfUpdate

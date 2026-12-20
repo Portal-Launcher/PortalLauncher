@@ -72,6 +72,9 @@ class Port {
     // Asks the launcher to close the way a person closes it.
     virtual void quit() = 0;
     virtual qint64 now() const = 0;  // unix seconds
+    // How far this start of Portal got, as StartupGuard keeps it in startup.txt: "starting", "open", "stuck" or
+    // "crashed". Empty when there is no such note for this process (another system, or a start that handed over).
+    virtual QString startup() const { return {}; }
 };
 
 // Where things are, decided once at start.
@@ -79,8 +82,9 @@ struct Places {
     QString running;       // the version that is running, "2.1.0"
     QString installDir;    // the folder PortalLauncher.exe is in
     QString dataDir;       // the data folder, for the old updater
-    QString installer;     // <install>/PortalLauncherInstaller.exe
-    QString prismUpdater;  // <install>/portallauncher_updater.exe, the fallback
+    QString helper;        // <install>/PortalUpdate.exe, which puts a staged update in (from 2.2.0)
+    QString installer;     // <install>/PortalLauncherInstaller.exe, for another version and for repairs
+    QString prismUpdater;  // <install>/portallauncher_updater.exe, the fallback before 2.2.0
     QString stagingRoot;   // where staged versions wait, on the install's volume
     QString cacheFile;     // what the last check found, between starts
     QString notesBase;     // a release's page is notesBase + version
@@ -93,17 +97,22 @@ struct Places {
 // It checks at start and every few hours, sharing LastCheck with the installer, and never while a
 // game is launching. With Auto on it fetches the changed files in the background, paused while a
 // game runs, into a folder beside the install, and the update goes in when Portal closes, or at
-// once with Restart now: then the installer takes over with --apply. Pinned stops all of it. An
-// install without the installer uses the old updater program instead.
+// once with Restart now: then PortalUpdate.exe takes over with --apply. Pinned stops all of it. An
+// install without PortalUpdate.exe (older than 2.2.0) uses the old updater program instead.
+//
+// Nothing is handed over while Portal is still starting. After a hand-over the next start of the
+// new version is watched: it says it updated only once that start is open, and when a start of it
+// never opened, it offers to go back to the version before, which is then pinned.
 class Flow : public QObject {
     Q_OBJECT
 
    public:
     // What there is to say. Idle: nothing known yet.
-    enum class State { Idle, Checking, Current, Out, Fetching, Ready, Pinned, Failed };
+    // Unopened: the update went in, but a start of the new version never opened.
+    enum class State { Idle, Checking, Current, Out, Fetching, Ready, Pinned, Failed, Unopened };
     Q_ENUM(State)
     // How an update goes in on this install.
-    enum class Way { Installer, OldUpdater, None };
+    enum class Way { Helper, OldUpdater, None };
     // A game from Portal is being started, or is running.
     enum class Game { None, Launching, Running };
 
@@ -129,8 +138,12 @@ class Flow : public QObject {
     bool restartArmed() const { return m_restartArmed; }
     qint64 lastCheck() const;
     const Places& places() const { return m_places; }
-    // The folder handed to the installer for the release that is staged.
+    // The folder handed to PortalUpdate.exe for the release that is staged.
     QString stagingFor(const QString& version) const;
+    // After a hand-over: the version that ran before it.
+    QString backTo() const { return m_backTo; }
+    // Pinned to another version than the one that runs: Portal is on its way there.
+    bool goingBack() const;
     // What was last asked to start, for a scripted run and the tests.
     const QStringList& lastStart() const { return m_lastStart; }
 
@@ -138,18 +151,32 @@ class Flow : public QObject {
     void check(bool byHand);
     // "Update", with Auto off: fetch it now, and it goes in when Portal closes or on Restart now.
     void fetch();
-    // Restart now: hands over to the installer and closes. While a game runs it waits for it.
+    // Restart now: hands over to PortalUpdate.exe and closes. While a game runs, or while Portal is
+    // still starting, it waits.
     void restartNow();
     void cancelRestart();
+    // Stop, on a fetch that was asked for with Update: it waits to be asked again.
+    void stopFetch();
+    // The installer was started for this install (another version, a repair): nothing goes in from here.
+    void leave();
+    // Update was pressed for the release: it goes in on close even with Auto off.
+    bool requested() const { return m_requested; }
+    // A hand-over started: Portal is on its way out.
+    bool handedOver() const { return m_handedOver; }
     // "Go back to updates": forgets the pinned version and looks for the newest.
     void unpin();
     void setGame(Game game);
     // Portal is closing: a staged update that may go in goes in now, without opening Portal again.
     void closing();
+    // Unopened: pins the version before and fetches it, to go back with Restart now.
+    void goBack();
+    // Unopened: stays on the new version and says no more about it.
+    void keep();
 
    signals:
     void changed();
     // Said once per version and state: "ready" or "out". The notice in Notifications stays.
+    // "updated" once a start after a hand-over is open.
     void announce(const QString& what);
 
    private:
@@ -169,11 +196,22 @@ class Flow : public QObject {
     bool handOver(bool relaunch);
     bool handOverToOldUpdater();
     void armedGo();
+    // This start is open, or keeps no note of it.
+    bool opened() const;
+    void watchOpen();
+    void wasOpened();
+    // A hand-over in the cache: from, to, and how many starts of `to` began.
+    void readApplied();
+    void writeApplied(const QString& from, const QString& to, int starts);
+    // Whether a staged or found `version` is the one Portal wants: newer, or the pinned one it goes back to.
+    bool wanted(const QString& version) const;
 
     UpdateSettings* m_settings;
     Port* m_port;
     Places m_places;
     QTimer m_timer;
+    QTimer m_openTimer;
+    int m_openTicks = 0;
 
     State m_state = State::Idle;
     Release m_release;
@@ -196,6 +234,14 @@ class Flow : public QObject {
     QString m_lastChannel;
     qint64 m_cacheCheckedAt = 0;
     QStringList m_lastStart;
+    // After a hand-over: the version it came from, whether to say it updated once open, and the
+    // pinned version the last check looked for.
+    QString m_backTo;
+    bool m_sayUpdated = false;
+    bool m_unopened = false;
+    QString m_lookedFor;
+    // The version goBack() pinned, kept between starts until Portal is on it.
+    QString m_goBackTo;
 };
 
 }  // namespace SelfUpdate

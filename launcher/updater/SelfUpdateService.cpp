@@ -47,12 +47,16 @@ QString labKey()
     return asked.startsWith(base + QLatin1Char('\\'), Qt::CaseInsensitive) ? asked : base + QStringLiteral("\\Update");
 }
 
-// The lab's world: the installer or the old updater is there when PORTAL_UPDATE_WAY says so,
-// the releases are the feed's whichever it is, and nothing is started or closed.
+// The lab's world: PortalUpdate.exe or the old updater is there when PORTAL_UPDATE_WAY says so,
+// the installer unless PORTAL_UPDATE_INSTALLER is 0, this start is as PORTAL_UPDATE_STARTUP says
+// (open by default), the releases are the feed's whichever it is, and nothing is started or closed.
 class LabPort : public EnginePort {
    public:
-    LabPort(QString installDir, QString installer, QString oldUpdater, QString dataDir, QString way, QObject* parent)
-        : EnginePort(std::move(installDir), std::move(installer), std::move(oldUpdater), std::move(dataDir), parent), m_way(std::move(way))
+    LabPort(QString installDir, QString helper, QString installer, QString oldUpdater, QString dataDir, QString way, QObject* parent)
+        : EnginePort(std::move(installDir), helper, std::move(oldUpdater), std::move(dataDir), parent)
+        , m_helperPath(std::move(helper))
+        , m_installerPath(std::move(installer))
+        , m_way(std::move(way))
     {}
 
     void releases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done) override
@@ -61,8 +65,10 @@ class LabPort : public EnginePort {
     }
     bool exists(const QString& path) const override
     {
-        if (path == m_installer)
-            return m_way == QLatin1String("installer");
+        if (path == m_helperPath)
+            return m_way == QLatin1String("helper");
+        if (path == m_installerPath)
+            return qEnvironmentVariable("PORTAL_UPDATE_INSTALLER") != QLatin1String("0");
         if (path == m_oldUpdater)
             return m_way == QLatin1String("old");
         return EnginePort::exists(path);
@@ -73,8 +79,15 @@ class LabPort : public EnginePort {
         return true;
     }
     void quit() override { qInfo() << "Scripted run, not closing for the update"; }
+    QString startup() const override
+    {
+        const QString state = qEnvironmentVariable("PORTAL_UPDATE_STARTUP");
+        return state.isEmpty() ? QStringLiteral("open") : state;
+    }
 
    private:
+    QString m_helperPath;
+    QString m_installerPath;
     QString m_way;
 };
 
@@ -102,6 +115,7 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
     places.installDir = root;
     places.dataDir = data;
 #ifdef Q_OS_WIN
+    places.helper = FS::PathCombine(root, QStringLiteral("PortalUpdate.exe"));
     places.installer = FS::PathCombine(root, QStringLiteral("PortalLauncherInstaller.exe"));
 #endif
     if (APPLICATION->updaterEnabled() || m_scripted)
@@ -120,15 +134,13 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
             places.running = running;
         QString way = qEnvironmentVariable("PORTAL_UPDATE_WAY");
         if (way.isEmpty())
-            way = qEnvironmentVariable("PORTAL_UPDATE_FEED").isEmpty() ? QStringLiteral("none") : QStringLiteral("installer");
-        m_port = new LabPort(
-            root, places.installer.isEmpty() ? FS::PathCombine(root, QStringLiteral("PortalLauncherInstaller.exe")) : places.installer,
-            places.prismUpdater, data, way, this);
-        if (places.installer.isEmpty())
-            places.installer = FS::PathCombine(root, QStringLiteral("PortalLauncherInstaller.exe"));
+            way = qEnvironmentVariable("PORTAL_UPDATE_FEED").isEmpty() ? QStringLiteral("none") : QStringLiteral("helper");
+        places.helper = FS::PathCombine(root, QStringLiteral("PortalUpdate.exe"));
+        places.installer = FS::PathCombine(root, QStringLiteral("PortalLauncherInstaller.exe"));
+        m_port = new LabPort(root, places.helper, places.installer, places.prismUpdater, data, way, this);
     } else {
         m_settings = makeUpdateSettings();
-        m_port = new EnginePort(root, places.installer, places.prismUpdater, data, this);
+        m_port = new EnginePort(root, places.helper, places.prismUpdater, data, this);
         // "Check for updates by itself" from before, once.
         moveOldSwitch(*m_settings, places.cacheFile, APPLICATION->settings()->get(QStringLiteral("UpdaterBetaChannel")).toBool());
     }
@@ -221,7 +233,8 @@ bool Service::offered() const
 
 bool Service::hasInstaller() const
 {
-    return m_flow->way() == Flow::Way::Installer;
+    const QString& installer = m_flow->places().installer;
+    return !installer.isEmpty() && m_port->exists(installer);
 }
 
 QString Service::notesUrl(const QString& version) const
@@ -247,12 +260,14 @@ bool Service::chooseVersion(QString* why)
             *why = tr("This copy of Portal has no installer yet.");
         return false;
     }
-    // The installer's own window, which opens on the install it was started from.
+    // The installer's own window, in modify mode on the install it was started from. From here on it
+    // decides what this install becomes, so nothing staged goes in when Portal closes.
     if (!startInstaller({})) {
         if (why)
             *why = tr("The installer could not be started.");
         return false;
     }
+    m_flow->leave();
     return true;
 }
 
@@ -273,6 +288,7 @@ bool Service::repair(QString* why)
             *why = tr("The installer could not be started.");
         return false;
     }
+    m_flow->leave();
     // The installer checks every file, Portal's own too, so it closes to let them be replaced.
     m_port->quit();
     return true;

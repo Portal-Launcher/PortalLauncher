@@ -26,6 +26,8 @@ namespace {
 
 // A background try that did not get through is tried again after this long.
 constexpr qint64 kRetry = 30 * 60;
+// Seconds a waiting Restart now, or "updated", waits for this start to open. Past that, StartupGuard has said what is wrong.
+constexpr int kOpenWait = 120;
 
 QString bare(const QString& version)
 {
@@ -94,6 +96,13 @@ Flow::Flow(UpdateSettings* settings, Port* port, Places places, QObject* parent)
 {
     m_timer.setSingleShot(true);
     connect(&m_timer, &QTimer::timeout, this, [this] { check(false); });
+    m_openTimer.setInterval(1000);
+    connect(&m_openTimer, &QTimer::timeout, this, [this] {
+        if (opened())
+            wasOpened();
+        else if (++m_openTicks >= kOpenWait)
+            m_openTimer.stop();  // StartupGuard says what is wrong; nothing goes by itself from a start that never opened
+    });
 }
 
 Flow::~Flow() = default;
@@ -117,14 +126,16 @@ QString Flow::stateName() const
             return QStringLiteral("pinned");
         case State::Failed:
             return QStringLiteral("failed");
+        case State::Unopened:
+            return QStringLiteral("unopened");
     }
     return QStringLiteral("idle");
 }
 
 Flow::Way Flow::way() const
 {
-    if (!m_places.installer.isEmpty() && m_port->exists(m_places.installer))
-        return Way::Installer;
+    if (!m_places.helper.isEmpty() && m_port->exists(m_places.helper))
+        return Way::Helper;
     if (!m_places.prismUpdater.isEmpty() && m_port->exists(m_places.prismUpdater))
         return Way::OldUpdater;
     return Way::None;
@@ -138,6 +149,128 @@ qint64 Flow::lastCheck() const
 QString Flow::stagingFor(const QString& version) const
 {
     return QDir(m_places.stagingRoot).filePath(version);
+}
+
+bool Flow::goingBack() const
+{
+    // Only a way back chosen here: a version pinned in the installer is the installer's to put in.
+    const QString pinned = m_settings->pinned();
+    return !m_goBackTo.isEmpty() && bare(pinned) == bare(m_goBackTo) && bare(pinned) != bare(m_places.running);
+}
+
+bool Flow::wanted(const QString& version) const
+{
+    if (!m_settings->pinned().isEmpty())
+        return goingBack() && bare(version) == bare(m_settings->pinned());
+    return newer(version, m_places.running);
+}
+
+bool Flow::opened() const
+{
+    const QString state = m_port->startup();
+    return state.isEmpty() || state == QLatin1String("open");
+}
+
+void Flow::watchOpen()
+{
+    if (opened()) {
+        wasOpened();
+        return;
+    }
+    m_openTicks = 0;
+    m_openTimer.start();
+}
+
+void Flow::wasOpened()
+{
+    m_openTimer.stop();
+    if (m_sayUpdated) {
+        // The new version is open: only now is it true that it updated.
+        m_sayUpdated = false;
+        writeApplied({}, {}, 0);
+        emit announce(QStringLiteral("updated"));
+    }
+    if (m_restartArmed && m_game == Game::None)
+        armedGo();
+}
+
+void Flow::readApplied()
+{
+    if (m_places.cacheFile.isEmpty() || !QFileInfo::exists(m_places.cacheFile))
+        return;
+    QSettings cache(m_places.cacheFile, QSettings::IniFormat);
+    cache.beginGroup(QStringLiteral("portal"));
+    const QString from = cache.value(QStringLiteral("applied_from")).toString();
+    const QString to = cache.value(QStringLiteral("applied_to")).toString();
+    const int starts = cache.value(QStringLiteral("applied_starts")).toInt();
+    m_goBackTo = cache.value(QStringLiteral("going_back")).toString();
+    if (!m_goBackTo.isEmpty() && !goingBack()) {
+        // There now, or the pin moved on: the way back is done.
+        m_goBackTo.clear();
+        cache.remove(QStringLiteral("going_back"));
+    }
+    cache.endGroup();
+    if (to.isEmpty())
+        return;
+    if (bare(to) != bare(m_places.running)) {
+        // It did not go in, or another version came some other way since: nothing to say about it.
+        writeApplied({}, {}, 0);
+        return;
+    }
+    if (starts > 0 && !from.isEmpty()) {
+        // A start of this version began before and never opened.
+        m_unopened = true;
+        m_backTo = from;
+        writeApplied(from, to, starts + 1);
+        return;
+    }
+    writeApplied(from, to, starts + 1);
+    m_backTo = from;  // said in "updated"; going back is offered only when Unopened
+    m_sayUpdated = true;
+}
+
+void Flow::writeApplied(const QString& from, const QString& to, int starts)
+{
+    if (m_places.cacheFile.isEmpty())
+        return;
+    QSettings cache(m_places.cacheFile, QSettings::IniFormat);
+    cache.beginGroup(QStringLiteral("portal"));
+    if (to.isEmpty()) {
+        cache.remove(QStringLiteral("applied_from"));
+        cache.remove(QStringLiteral("applied_to"));
+        cache.remove(QStringLiteral("applied_starts"));
+        return;
+    }
+    cache.setValue(QStringLiteral("applied_from"), from);
+    cache.setValue(QStringLiteral("applied_to"), to);
+    cache.setValue(QStringLiteral("applied_starts"), starts);
+}
+
+void Flow::goBack()
+{
+    if (m_state != State::Unopened || m_backTo.isEmpty())
+        return;
+    m_unopened = false;
+    writeApplied({}, {}, 0);
+    m_goBackTo = m_backTo;
+    if (!m_places.cacheFile.isEmpty()) {
+        QSettings cache(m_places.cacheFile, QSettings::IniFormat);
+        cache.setValue(QStringLiteral("portal/going_back"), m_goBackTo);
+    }
+    // Pinned, so it stays there until a fixed version is chosen; settingsChanged fetches it.
+    m_settings->setPinned(m_backTo);
+}
+
+void Flow::keep()
+{
+    if (m_state != State::Unopened)
+        return;
+    m_unopened = false;
+    m_backTo.clear();
+    writeApplied({}, {}, 0);
+    m_release = {};
+    decide();
+    schedule(m_places.startDelayMs / 1000);
 }
 
 void Flow::set(State state)
@@ -155,13 +288,21 @@ void Flow::begin()
     if (way() == Way::None)
         return;
 
+    readApplied();
+    if (m_unopened) {
+        // Nothing else is fetched or said until you choose: go back, or keep it.
+        set(State::Unopened);
+        return;
+    }
+    if (m_sayUpdated)
+        watchOpen();
     readCache();
     if (readStaged()) {
         set(State::Ready);
         return;
     }
     // Chosen on purpose: said at once. The check still runs, to say whether something newer is out.
-    if (!m_settings->pinned().isEmpty())
+    if (!m_settings->pinned().isEmpty() && !goingBack())
         set(State::Pinned);
     const qint64 now = m_port->now();
     const qint64 last = m_settings->lastCheck();
@@ -227,6 +368,9 @@ void Flow::found(const QList<Release>& releases, const QString& error)
                 decide();
             else
                 set(State::Idle);
+        } else if (m_paused && m_game == Game::None) {
+            // A fetch held for a game goes on with what was known.
+            decide();
         } else {
             emit changed();
         }
@@ -237,7 +381,14 @@ void Flow::found(const QList<Release>& releases, const QString& error)
     m_cacheCheckedAt = now;
     Release best;
     const bool beta = m_settings->channel() == QLatin1String("beta");
+    m_lookedFor = m_settings->pinned();
     for (const Release& r : releases) {
+        if (goingBack()) {
+            // Back to the pinned version, whatever its channel.
+            if (wanted(r.version))
+                best = r;
+            continue;
+        }
         if (r.prerelease && !beta)
             continue;
         if (newer(r.version, m_places.running) && (!best.valid() || newer(r.version, best.version)))
@@ -256,6 +407,46 @@ void Flow::found(const QList<Release>& releases, const QString& error)
 
 void Flow::decide()
 {
+    if (m_unopened) {
+        set(State::Unopened);
+        return;
+    }
+    // A staged version Portal no longer wants (back to updates while going back, or the other way) goes.
+    if (m_stagedReady && !wanted(m_release.version)) {
+        dropStaged();
+        m_release = {};
+    }
+    if (goingBack() && way() == Way::Helper) {
+        // Pinned to the version before: it is fetched like an update asked for, and goes in with Restart now.
+        const QString pinned = m_settings->pinned();
+        if (m_stagedReady && bare(m_release.version) == bare(pinned)) {
+            set(State::Ready);
+            return;
+        }
+        if (m_staging && bare(m_release.version) != bare(pinned)) {
+            m_paused = false;
+            m_port->stop();
+        }
+        if (m_stagedReady)
+            dropStaged();
+        if (bare(m_release.version) != bare(pinned)) {
+            if (m_lookedFor == pinned && !m_checking) {
+                m_error = tr("Portal %1 is not among the releases any more.").arg(pinned);
+                set(State::Failed);
+                return;
+            }
+            m_release = {};
+            check(true);
+            return;
+        }
+        if (m_staging) {
+            set(State::Fetching);
+            return;
+        }
+        m_requested = true;
+        stageNow(false);
+        return;
+    }
     if (!m_settings->pinned().isEmpty()) {
         if (m_staging) {
             m_paused = false;
@@ -279,7 +470,7 @@ void Flow::decide()
         set(State::Fetching);
         return;
     }
-    if (way() == Way::Installer && (m_settings->autoUpdate() || m_requested)) {
+    if (way() == Way::Helper && (m_settings->autoUpdate() || m_requested)) {
         const bool background = !m_requested;
         // A fetch nobody waits on keeps out of a game's way; one asked for only out of its start.
         const bool held = background ? m_game != Game::None : m_game == Game::Launching;
@@ -352,7 +543,7 @@ void Flow::fetch()
         return;
     }
     switch (way()) {
-        case Way::Installer:
+        case Way::Helper:
             m_requested = true;
             decide();
             break;
@@ -374,12 +565,36 @@ void Flow::restartNow()
 {
     if (m_state != State::Ready)
         return;
-    if (m_game != Game::None) {
+    if (m_game != Game::None || !opened()) {
+        // Waits for the game to close, or for Portal to finish starting.
         m_restartArmed = true;
         emit changed();
+        if (!opened())
+            watchOpen();
         return;
     }
     handOver(true);
+}
+
+void Flow::stopFetch()
+{
+    if (m_state != State::Fetching || !m_requested)
+        return;
+    // Asked for, and taken back: it waits for Update again. What was checked is kept.
+    m_requested = false;
+    m_paused = false;
+    if (m_staging)
+        m_port->stop();  // staged() then says it stopped, and decide() says it is out
+    else
+        decide();
+}
+
+void Flow::leave()
+{
+    // The installer takes over the install: nothing goes in from here, now or on close.
+    m_handedOver = true;
+    m_restartArmed = false;
+    emit changed();
 }
 
 void Flow::cancelRestart()
@@ -461,10 +676,11 @@ void Flow::settingsChanged()
         }
         writeCache();
     }
-    if (autoMoved && !autoOn && m_staging && m_stagingBackground) {
+    if (autoMoved && !autoOn && !m_requested && (m_staging || m_paused)) {
         // Off: Portal tells you and waits. What was fetched so far is kept for later.
         m_paused = false;
-        m_port->stop();
+        if (m_staging)
+            m_port->stop();
     }
     // Back to updates, or another channel: what is newest is looked for again before anything is
     // fetched. A pin, or the switch, moves what is known at once.
@@ -478,19 +694,21 @@ void Flow::settingsChanged()
 
 bool Flow::handOver(bool relaunch)
 {
-    if (m_handedOver || way() != Way::Installer || !m_stagedReady)
+    // Never while Portal is still starting: a hand-over then could leave nothing open.
+    if (m_handedOver || way() != Way::Helper || !m_stagedReady || !opened())
         return false;
     QStringList args{ QStringLiteral("--apply"), QDir::toNativeSeparators(stagingFor(m_release.version)), QStringLiteral("--pid"),
                       QString::number(m_places.pid) };
     if (relaunch)
         args.append(QStringLiteral("--relaunch"));
-    m_lastStart = QStringList{ m_places.installer } + args;
-    if (!m_port->start(m_places.installer, args)) {
-        m_error = tr("The installer could not be started.");
+    m_lastStart = QStringList{ m_places.helper } + args;
+    if (!m_port->start(m_places.helper, args)) {
+        m_error = tr("The update could not be started.");
         emit changed();
         return false;
     }
     m_handedOver = true;
+    writeApplied(m_places.running, m_release.version, 0);
     emit changed();
     if (relaunch)
         m_port->quit();
@@ -499,7 +717,7 @@ bool Flow::handOver(bool relaunch)
 
 bool Flow::handOverToOldUpdater()
 {
-    if (m_handedOver || !m_release.valid())
+    if (m_handedOver || !m_release.valid() || !opened())
         return false;
     QStringList args{ QStringLiteral("--dir"), QDir::toNativeSeparators(m_places.dataDir), QStringLiteral("--install-version"),
                       m_release.version };
@@ -512,6 +730,7 @@ bool Flow::handOverToOldUpdater()
         return false;
     }
     m_handedOver = true;
+    writeApplied(m_places.running, m_release.version, 0);
     emit changed();
     m_port->quit();
     return true;
@@ -559,9 +778,9 @@ bool Flow::readStaged()
     const QString from = marker.value(QStringLiteral("from")).toString();
     // It waits for the version it was fetched for. Once it went in, or another version came
     // in some other way, the folder is old news.
-    const bool fits = release.valid() && bare(from) == bare(m_places.running) && newer(release.version, m_places.running) &&
-                      m_port->complete(stagingFor(release.version)) && m_settings->pinned().isEmpty() &&
-                      (!release.prerelease || m_settings->channel() == QLatin1String("beta"));
+    const bool fits = release.valid() && bare(from) == bare(m_places.running) && wanted(release.version) &&
+                      m_port->complete(stagingFor(release.version)) &&
+                      (goingBack() || !release.prerelease || m_settings->channel() == QLatin1String("beta"));
     if (!fits) {
         dropStaged();
         return false;

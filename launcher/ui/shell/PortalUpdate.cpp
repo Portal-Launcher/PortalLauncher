@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PortalUpdate.h"
 
+#include <QDesktopServices>
+#include <QUrl>
 #include <algorithm>
 
 #include "ShellApp.h"
@@ -21,10 +23,14 @@ PortalUpdate::PortalUpdate(QObject* parent) : QObject(parent)
     connect(updates, &SelfUpdate::Service::announce, this, &PortalUpdate::announce);
     if (App* shell = app()) {
         connect(shell, &App::toastActionTriggered, this, [this](const QString& key) {
-            if (key == QLatin1String("portal.update.restart"))
+            if (key == QLatin1String("portal.update.restart")) {
                 restartNow();
-            else if (key == QLatin1String("portal.update.get"))
+            } else if (key == QLatin1String("portal.update.get")) {
                 update();
+            } else if (key == QLatin1String("portal.update.notes")) {
+                if (const QString url = service()->notesUrl(running()); !url.isEmpty())
+                    QDesktopServices::openUrl(QUrl(url));
+            }
         });
     }
 }
@@ -57,8 +63,8 @@ bool PortalUpdate::offered() const
 QString PortalUpdate::way() const
 {
     switch (service()->flow()->way()) {
-        case Flow::Way::Installer:
-            return QStringLiteral("installer");
+        case Flow::Way::Helper:
+            return QStringLiteral("helper");
         case Flow::Way::OldUpdater:
             return QStringLiteral("old");
         case Flow::Way::None:
@@ -67,9 +73,34 @@ QString PortalUpdate::way() const
     return QStringLiteral("none");
 }
 
+bool PortalUpdate::installer() const
+{
+    return service()->hasInstaller();
+}
+
 QString PortalUpdate::state() const
 {
     return service()->flow()->stateName();
+}
+
+QString PortalUpdate::backTo() const
+{
+    return service()->flow()->backTo();
+}
+
+bool PortalUpdate::goingBack() const
+{
+    return service()->flow()->goingBack();
+}
+
+bool PortalUpdate::requested() const
+{
+    return service()->flow()->requested();
+}
+
+bool PortalUpdate::handedOver() const
+{
+    return service()->flow()->handedOver();
 }
 
 QString PortalUpdate::running() const
@@ -166,7 +197,8 @@ double PortalUpdate::lastCheck() const
 bool PortalUpdate::waiting() const
 {
     const Flow::State s = service()->flow()->state();
-    return s == Flow::State::Ready || s == Flow::State::Out;
+    return s == Flow::State::Ready || s == Flow::State::Out || s == Flow::State::Unopened ||
+           (s == Flow::State::Failed && !version().isEmpty());
 }
 
 void PortalUpdate::check()
@@ -187,6 +219,21 @@ void PortalUpdate::restartNow()
 void PortalUpdate::cancelRestart()
 {
     service()->flow()->cancelRestart();
+}
+
+void PortalUpdate::stopFetch()
+{
+    service()->flow()->stopFetch();
+}
+
+void PortalUpdate::goBack()
+{
+    service()->flow()->goBack();
+}
+
+void PortalUpdate::keep()
+{
+    service()->flow()->keep();
 }
 
 void PortalUpdate::unpin()
@@ -237,10 +284,18 @@ void PortalUpdate::sayHeld()
     m_held.clear();
     const QString v = version();
     // The toast is only said while it is still true.
-    if (what == QLatin1String("ready") && state() == QLatin1String("ready")) {
-        shell->toastAction(QStringLiteral("info"), tr("Portal %1 is ready").arg(v),
-                           tr("It goes in when you close Portal, or now with a restart."), tr("Restart now"),
-                           QStringLiteral("portal.update.restart"));
+    if (what == QLatin1String("updated")) {
+        // Said only once the new version's start is open.
+        const QString from = backTo();
+        shell->toastAction(QStringLiteral("success"), tr("You're on Portal %1").arg(running()),
+                           from.isEmpty() ? tr("The update went in, and Portal opened as it should.") : tr("Updated from %1.").arg(from),
+                           tr("What's new"), QStringLiteral("portal.update.notes"));
+    } else if (what == QLatin1String("ready") && state() == QLatin1String("ready")) {
+        const bool onClose = autoUpdate() || requested();
+        shell->toastAction(
+            QStringLiteral("info"), tr("Portal %1 is ready").arg(v),
+            onClose ? tr("It goes in when you close Portal, or now with a restart.") : tr("It goes in when you restart Portal."),
+            tr("Restart now"), QStringLiteral("portal.update.restart"));
     } else if (what == QLatin1String("out") && state() == QLatin1String("out")) {
         const QString line = summary();
         shell->toastAction(QStringLiteral("info"), tr("Portal %1 is out").arg(v),

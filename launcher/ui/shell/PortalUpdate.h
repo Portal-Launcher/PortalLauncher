@@ -18,12 +18,21 @@ class App;
 // (SelfUpdate::Service), so the bell, the notice, Settings and the installer always agree.
 class PortalUpdate : public QObject {
     Q_OBJECT
-    // There is a way to update this copy: the installer, or the old updater program.
+    // There is a way to update this copy: PortalUpdate.exe, or the old updater program.
     Q_PROPERTY(bool offered READ offered NOTIFY changed)
-    // "installer", "old" (the old updater, which fetches the whole version) or "none"
+    // "helper" (PortalUpdate.exe, from 2.2.0), "old" (the old updater, which fetches the whole version) or "none"
     Q_PROPERTY(QString way READ way NOTIFY changed)
-    // idle, checking, current, out, fetching, ready, pinned, failed
+    // The installer's copy is in the install, for another version and for repairs.
+    Q_PROPERTY(bool installer READ installer NOTIFY changed)
+    // idle, checking, current, out, fetching, ready, pinned, failed, unopened
     Q_PROPERTY(QString state READ state NOTIFY changed)
+    // Unopened: the version before the update. Going back: pinned to an older version than the one that runs.
+    Q_PROPERTY(QString backTo READ backTo NOTIFY changed)
+    Q_PROPERTY(bool goingBack READ goingBack NOTIFY changed)
+    // Update was pressed for this release: it goes in on close, even with Update automatically off.
+    Q_PROPERTY(bool requested READ requested NOTIFY changed)
+    // The installer took over this install (another version, a repair): nothing goes in from here.
+    Q_PROPERTY(bool handedOver READ handedOver NOTIFY changed)
     // The version that runs, and the newer one when there is one.
     Q_PROPERTY(QString running READ running CONSTANT)
     Q_PROPERTY(QString version READ version NOTIFY changed)
@@ -58,7 +67,12 @@ class PortalUpdate : public QObject {
 
     bool offered() const;
     QString way() const;
+    bool installer() const;
     QString state() const;
+    QString backTo() const;
+    bool goingBack() const;
+    bool requested() const;
+    bool handedOver() const;
     QString running() const;
     QString version() const;
     QString summary() const;
@@ -82,6 +96,11 @@ class PortalUpdate : public QObject {
     Q_INVOKABLE void update();
     Q_INVOKABLE void restartNow();
     Q_INVOKABLE void cancelRestart();
+    // Stop a fetch asked for with Update.
+    Q_INVOKABLE void stopFetch();
+    // After an update whose first start never opened: back to the version before (pinned), or keep this one.
+    Q_INVOKABLE void goBack();
+    Q_INVOKABLE void keep();
     // Go back to updates: forgets the pinned version.
     Q_INVOKABLE void unpin();
     // The installer's window, to choose another version.
