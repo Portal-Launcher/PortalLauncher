@@ -4,23 +4,29 @@
 #   tools\dev\make-manifest-keys.ps1 -BackupKeyPath E:\portal-manifest-backup.pem
 #
 # What it does, in this order, and nothing else:
-#   1. makes two ECDSA P-256 key pairs on this computer: the primary, which signs every release, and the backup,
+#   0. checks everything it needs first (manifest-keys.h in the shape it writes, gh signed in as an admin of the
+#      repository, a new backup file outside the repository), so nothing is made when anything is missing;
+#   1. sets up the repository's environment Manifest: only a tag x.y.z may deploy to it, and you approve each
+#      deployment (where the account's plan cannot give an environment a reviewer, it says so and keeps the tag rule);
+#   2. makes two ECDSA P-256 key pairs on this computer: the primary, which signs every release, and the backup,
 #      for the day the primary is lost or leaked;
-#   2. writes the backup's private key to -BackupKeyPath (a new file, outside the repository; a USB stick is best),
-#      readable by you alone;
-#   3. sets the primary's private key as the repository secret PORTAL_MANIFEST_KEY with `gh secret set`, through
-#      its standard input: it is never printed, never in a file, never in the command line;
-#   4. writes both public keys into libraries/portal-update/src/manifest-keys.h, with kTestManifestKeys = false,
+#   3. writes the backup's private key to -BackupKeyPath (a new file, outside the repository; a USB stick is best),
+#      readable by you alone from the moment the file exists;
+#   4. sets the primary's private key as PORTAL_MANIFEST_KEY, a secret of the Manifest environment alone, with
+#      `gh secret set --env Manifest`, through its standard input: never printed, in a file or on a command line;
+#   5. writes both public keys into libraries/portal-update/src/manifest-keys.h, with kTestManifestKeys = false,
 #      and prints them.
 # Then commit manifest-keys.h and push; release.yml then signs every release and stops refusing to publish.
 #
-# It needs `gh`, signed in with the right to set the repository's secrets, and Windows PowerShell 5.1 or
-# PowerShell 7. It refuses to run once manifest-keys.h holds real keys: every engine out there trusts those, so they
-# are changed by hand, never by making new ones (README.md says how).
+# It needs `gh`, signed in as an admin of the repository, and Windows PowerShell 5.1 or PowerShell 7. It refuses to
+# run once manifest-keys.h holds real keys: every engine out there trusts those, so they are never replaced by new
+# ones (README.md, "Signed manifests", says what a lost or leaked key means).
 param(
     # Where the backup's private key goes: a file that does not exist yet, outside the repository.
     [Parameter(Mandatory = $true)][string]$BackupKeyPath,
     [string]$Repo = 'Portal-Launcher/PortalLauncher',
+    # The environment whose secret the key is: release.yml's create_release job deploys to it, and nothing else may.
+    [string]$Environment = 'Manifest',
     # The checkout whose manifest-keys.h is written. The one this script is in, unless told otherwise.
     [string]$Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 )
@@ -32,6 +38,13 @@ Add-Type -AssemblyName System.Core
 function Stop-WithMessage([string]$message) {
     Write-Host $message -ForegroundColor Red
     exit 1
+}
+
+function Invoke-Gh {
+    # gh's own output, its exit code in $LASTEXITCODE. What it says on stderr (gh auth status says everything there)
+    # is left out: in Windows PowerShell, with errors set to stop, a line on a program's stderr would stop the script.
+    $ErrorActionPreference = 'Continue'
+    & gh @args 2> $null
 }
 
 function New-ManifestKey {
@@ -73,14 +86,20 @@ function Test-KeyPair($key, [string]$publicHex) {
     return $ok
 }
 
-# ---- before anything is made ----
+# ---- 0. everything checked before anything is made ----
 $header = Join-Path $Root 'libraries\portal-update\src\manifest-keys.h'
 if (-not (Test-Path -LiteralPath $header)) { Stop-WithMessage "No $header here: give -Root, the checkout of $Repo." }
 $text = [IO.File]::ReadAllText($header)
-if ($text -notmatch 'kTestManifestKeys\s*=\s*true') {
+$keysPattern = 'inline constexpr std::string_view kManifestKeys\[2\] = \{[^}]*\};'
+$flagPattern = 'kTestManifestKeys\s*=\s*true'
+if ($text -notmatch $flagPattern) {
     Stop-WithMessage ("manifest-keys.h already holds Portal's own keys, and every engine out there trusts them. New keys " +
-        'would make every release after this one impossible to install. To change a key, see "Signed manifests" in ' +
+        'would make every release after this one impossible to install. See "Signed manifests" in ' +
         'libraries\portal-update\README.md.')
+}
+if ([regex]::Matches($text, $keysPattern).Count -ne 1 -or [regex]::Matches($text, $flagPattern).Count -ne 1) {
+    Stop-WithMessage ('manifest-keys.h is not in the shape this script writes (one "kManifestKeys[2] = { ... };" and one ' +
+        '"kTestManifestKeys = true"), so nothing is made.')
 }
 $backup = [IO.Path]::GetFullPath($BackupKeyPath)
 if (Test-Path -LiteralPath $backup) { Stop-WithMessage "$backup is there already: give a new file, so no key is ever overwritten." }
@@ -89,13 +108,50 @@ if ($backup.StartsWith($rootFull, [StringComparison]::OrdinalIgnoreCase)) {
     Stop-WithMessage 'The backup key must not be inside the repository, where git could take it: give a path outside it.'
 }
 if (-not (Test-Path -LiteralPath (Split-Path -Parent $backup))) { Stop-WithMessage "The folder for $backup is not there." }
+$drive = New-Object System.IO.DriveInfo([IO.Path]::GetPathRoot($backup))
+$keepsAccessLists = $drive.DriveFormat -eq 'NTFS' -or $drive.DriveFormat -eq 'ReFS'
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Stop-WithMessage 'gh is not installed: https://cli.github.com' }
-& gh auth status --hostname github.com *> $null
+$null = Invoke-Gh auth status --hostname github.com
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'gh is not signed in: run gh auth login first.' }
-& gh secret list --repo $Repo *> $null
+$null = Invoke-Gh secret list --repo $Repo
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage "gh cannot read the secrets of $Repo with this sign-in: it needs admin rights there." }
+$myId = "$(Invoke-Gh api user --jq .id)".Trim()
+$myLogin = "$(Invoke-Gh api user --jq .login)".Trim()
+if (-not $myId -or -not $myLogin) { Stop-WithMessage 'gh could not say who is signed in, so nothing is made.' }
 
-# ---- 1. the keys ----
+# ---- 1. the environment the key is a secret of: tags x.y.z only, each deployment approved by you ----
+function Set-Environment([bool]$withReviewer) {
+    $reviewers = if ($withReviewer) { "[{`"type`":`"User`",`"id`":$myId}]" } else { '[]' }
+    $json = "{`"wait_timer`":0,`"prevent_self_review`":false,`"reviewers`":$reviewers," +
+        "`"deployment_branch_policy`":{`"protected_branches`":false,`"custom_branch_policies`":true}}"
+    # a file, not a pipe: a PowerShell pipe to gh would start the JSON with a byte-order mark
+    $settings = Join-Path ([IO.Path]::GetTempPath()) ('portal-environment-' + [Guid]::NewGuid().ToString('N') + '.json')
+    try {
+        [IO.File]::WriteAllText($settings, $json, (New-Object System.Text.UTF8Encoding($false)))
+        $null = Invoke-Gh api -X PUT "repos/$Repo/environments/$Environment" --input $settings
+        return $LASTEXITCODE -eq 0
+    } finally { Remove-Item -LiteralPath $settings -Force -ErrorAction SilentlyContinue }
+}
+$reviewed = Set-Environment $true
+if (-not $reviewed) {
+    Write-Host ("The $Environment environment of $Repo cannot have a required reviewer on this account's plan (a private " +
+        'repository needs GitHub Team or Enterprise for that). It is set up with the tag rule alone, so any tag x.y.z ' +
+        'deploys to it without an approval.') -ForegroundColor Yellow
+    if (-not (Set-Environment $false)) { Stop-WithMessage "gh could not set up the $Environment environment of $Repo, so nothing is made." }
+}
+$tagRule = '[0-9]*.[0-9]*.[0-9]*'
+$rules = @(Invoke-Gh api "repos/$Repo/environments/$Environment/deployment-branch-policies" --jq '.branch_policies[] | .type + " " + .name')
+if ($LASTEXITCODE -ne 0) { Stop-WithMessage "gh could not read which refs may deploy to $Environment, so nothing is made." }
+if ($rules -notcontains "tag $tagRule") {
+    $null = Invoke-Gh api -X POST "repos/$Repo/environments/$Environment/deployment-branch-policies" -f "name=$tagRule" -f type=tag
+    if ($LASTEXITCODE -ne 0) { Stop-WithMessage "gh could not limit $Environment to the tags $tagRule, so nothing is made." }
+}
+$others = @($rules | Where-Object { $_ -and $_ -ne "tag $tagRule" })
+if ($others.Count) {
+    Write-Host "($Environment also lets these deploy, from before: $($others -join ', '). Take away any that are not meant to.)" -ForegroundColor Yellow
+}
+
+# ---- 2. the keys ----
 $primary = New-ManifestKey
 $second = New-ManifestKey
 try {
@@ -103,27 +159,35 @@ try {
     $backupHex = Get-PublicHex $second
     if (-not (Test-KeyPair $primary $primaryHex) -or -not (Test-KeyPair $second $backupHex)) { throw 'A new key did not check out.' }
 
-    # ---- 2. the backup, where it was asked for, readable by its owner alone ----
-    $pem = Get-PrivatePem $second
-    $stream = [IO.File]::Open($backup, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
-    try {
-        $bytes = [Text.Encoding]::ASCII.GetBytes($pem)
-        $stream.Write($bytes, 0, $bytes.Length)
-        [Array]::Clear($bytes, 0, $bytes.Length)
-    } finally { $stream.Dispose() }
-    $pem = $null
+    # ---- 3. the backup, made with an access list that lets only its owner in: there is no moment it is open ----
     $acl = New-Object System.Security.AccessControl.FileSecurity
     $acl.SetAccessRuleProtection($true, $false)
     $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $acl.SetOwner($me)
     $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($me, 'FullControl', 'Allow')))
-    try { Set-Acl -LiteralPath $backup -AclObject $acl } catch { Write-Host "(The backup's access list could not be narrowed on that drive: keep it somewhere only you can read.)" }
+    $rights = [System.Security.AccessControl.FileSystemRights]::Write
+    if ($PSVersionTable.PSEdition -eq 'Desktop') {
+        $stream = New-Object System.IO.FileStream($backup, [IO.FileMode]::CreateNew, $rights, [IO.FileShare]::None, 4096,
+            [IO.FileOptions]::None, $acl)
+    } else {
+        $stream = [System.IO.FileSystemAclExtensions]::Create((New-Object System.IO.FileInfo($backup)), [IO.FileMode]::CreateNew,
+            $rights, [IO.FileShare]::None, 4096, [IO.FileOptions]::None, $acl)
+    }
+    try {
+        $bytes = [Text.Encoding]::ASCII.GetBytes((Get-PrivatePem $second))
+        $stream.Write($bytes, 0, $bytes.Length)
+        [Array]::Clear($bytes, 0, $bytes.Length)
+    } finally { $stream.Dispose() }
+    if (-not $keepsAccessLists) {
+        Write-Host "($($drive.Name) is $($drive.DriveFormat), which keeps no access list: keep the backup where only you can reach it.)" -ForegroundColor Yellow
+    }
 
-    # ---- 3. the primary, into the repository's secret, through standard input only ----
+    # ---- 4. the primary, into the environment's secret, through standard input only ----
     # its bytes written straight to gh's standard input, with no byte-order mark: a PowerShell pipe would add one,
     # and so would .NET's own writer of a child's input with a UTF-8 console, so it is given an encoding without
     $start = New-Object System.Diagnostics.ProcessStartInfo
     $start.FileName = (Get-Command gh).Source
-    $start.Arguments = "secret set PORTAL_MANIFEST_KEY --repo $Repo"
+    $start.Arguments = "secret set PORTAL_MANIFEST_KEY --env $Environment --repo $Repo"
     $start.UseShellExecute = $false
     $start.RedirectStandardInput = $true
     $plain = New-Object System.Text.UTF8Encoding($false)
@@ -142,7 +206,8 @@ try {
     $gh.WaitForExit()
     if ($gh.ExitCode -ne 0) {
         Remove-Item -LiteralPath $backup -Force
-        Stop-WithMessage 'gh could not set PORTAL_MANIFEST_KEY, so nothing is kept: the backup file is deleted and manifest-keys.h is as it was.'
+        Stop-WithMessage ("gh could not set PORTAL_MANIFEST_KEY in $Environment, so no key is kept: the backup file is deleted " +
+            'and manifest-keys.h is as it was (the environment stays set up).')
     }
 } finally {
     $primary.Dispose()
@@ -150,16 +215,15 @@ try {
     [GC]::Collect()
 }
 
-# ---- 4. the public halves, into the engine ----
+# ---- 5. the public halves, into the engine ----
 $keysBlock = "inline constexpr std::string_view kManifestKeys[2] = {`n    `"$primaryHex`",`n    `"$backupHex`",`n};"
-$new = [regex]::Replace($text, 'inline constexpr std::string_view kManifestKeys\[2\] = \{[^}]*\};', { param($m) $keysBlock })
-$new = [regex]::Replace($new, 'kTestManifestKeys\s*=\s*true', 'kTestManifestKeys = false')
-if ($new -eq $text -or $new -notmatch [regex]::Escape($primaryHex)) { throw 'manifest-keys.h is not in the shape this script writes' }
+$new = [regex]::Replace($text, $keysPattern, { param($m) $keysBlock })
+$new = [regex]::Replace($new, $flagPattern, 'kTestManifestKeys = false')
 [IO.File]::WriteAllText($header, $new.Replace("`r`n", "`n"), (New-Object System.Text.UTF8Encoding($false)))
 
 Write-Host ''
 Write-Host "Portal's manifest keys are made." -ForegroundColor Green
-Write-Host "  primary (signs every release; its private key is the secret PORTAL_MANIFEST_KEY of $Repo):"
+Write-Host "  primary (signs every release; its private key is PORTAL_MANIFEST_KEY, a secret of the $Environment environment of $Repo):"
 Write-Host "    $primaryHex"
 Write-Host "  backup (its private key is in $backup):"
 Write-Host "    $backupHex"
@@ -173,3 +237,6 @@ Write-Host '       git add libraries/portal-update/src/manifest-keys.h'
 Write-Host '       git commit -m "Portal''s own manifest keys"'
 Write-Host '  3. Build the release from that commit: release.yml signs portal-files.json and publishes'
 Write-Host '     portal-files.json.sig beside it, and no longer stops at "The engine holds Portal''s own manifest keys".'
+if ($reviewed) {
+    Write-Host "     Its create_release job waits for you ($myLogin) to approve the deployment to $Environment, on the run's page."
+}

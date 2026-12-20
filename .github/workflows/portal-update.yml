@@ -17,12 +17,14 @@ on:
       - .github/workflows/portal-update.yml
       - .github/scripts/portal-files.py
       - .github/scripts/manifest-keys.py
+      - .github/scripts/check-test-marks.py
   pull_request:
     paths:
       - libraries/portal-update/**
       - .github/workflows/portal-update.yml
       - .github/scripts/portal-files.py
       - .github/scripts/manifest-keys.py
+      - .github/scripts/check-test-marks.py
   workflow_dispatch:
 
 permissions:
@@ -49,7 +51,7 @@ jobs:
         uses: actions/cache@v6.1.0
         with:
           path: releases
-          key: portal-releases-2.1.0-2.1.1
+          key: portal-releases-2.1.0-2.1.1-setup
 
       - name: Fetch the real releases
         env:
@@ -69,6 +71,15 @@ jobs:
               exit 1
             fi
           done
+          # a real Setup, for the check release.yml makes of what ships (it unpacks it with 7z)
+          setup=PortalLauncher-Setup-2.1.1.exe
+          [ -s "releases/$setup" ] || curl -fsSL --retry 4 -o "releases/$setup" \
+            "https://github.com/${GITHUB_REPOSITORY}/releases/download/2.1.1/$setup"
+          want=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/2.1.1" --jq ".assets[] | select(.name == \"$setup\") | .digest")
+          got="sha256:$(sha256sum "releases/$setup" | cut -d' ' -f1)"
+          if [ -n "$want" ] && [ "$want" != "null" ] && [ "$want" != "$got" ]; then
+            echo "::error::$setup is $got, GitHub says $want"; rm -f "releases/$setup"; exit 1
+          fi
 
       - name: The CI script's path rules agree with the engine's
         run: python .github/scripts/portal-files.py selftest libraries/portal-update/tests/path-rules.json
@@ -140,15 +151,24 @@ jobs:
           cp "$m" changed.json && printf ' ' >> changed.json
           if "$tests" --verify-manifest changed.json primary.sig; then echo "::error::the engine took a signature of other bytes"; exit 1; fi
 
-      - name: Only a test build of the engine carries its mark
+      - name: Only a test build of the engine carries its mark, and release.yml's check finds it
         run: |
           # what a workflow that ships a program looks for in its bytes (README.md, "Signed manifests")
-          grep -q -a "PORTAL-UPDATE-TEST-BUILD" build/Release/portal_update_tests.exe || {
-            echo "::error::the tests' build of the engine does not carry PORTAL-UPDATE-TEST-BUILD"; exit 1; }
+          check=.github/scripts/check-test-marks.py
+          python "$check" --selftest
+          # a test build of the engine is refused, in a program and in a zip of it
+          if python "$check" build/Release/portal_update_tests.exe > found.txt; then
+            echo "::error::the tests' build of the engine passed the check"; exit 1
+          fi
+          grep -q "PORTAL-UPDATE-TEST-BUILD" found.txt || { cat found.txt; exit 1; }
+          python -c "import zipfile; zipfile.ZipFile('hooked.zip','w').write('build/Release/portal_update_bench.exe','bin/PortalUpdate.exe')"
+          if python "$check" hooked.zip > /dev/null; then echo "::error::a zip holding a test build passed"; exit 1; fi
+          # the engine programs link does not carry it
           if grep -q -a "PORTAL-UPDATE-TEST-BUILD" build/Release/portal_update.lib; then
             echo "::error::the engine programs link carries the test build's mark"; exit 1
           fi
-          echo "The mark is in the tests' build and not in the engine programs link"
+          # and what Portal shipped passes: the real 2.1.1 zip, and its Setup, unpacked with 7z
+          python "$check" releases/PortalLauncher-Windows-MSVC-2.1.1.zip releases/PortalLauncher-Setup-2.1.1.exe
 
       - name: A program to publish cannot be built with the tests' keys
         run: |

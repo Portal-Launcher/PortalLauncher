@@ -48,15 +48,27 @@ bool Plan::nothingToDo() const noexcept
 
 namespace portal::update::detail {
 
+#if defined(PORTAL_UPDATE_TEST_KEYS) || defined(PORTAL_UPDATE_TEST_HOOKS)
+// A string only a test build of the engine holds, for a check of the bytes of a program to ship (README.md, "Signed
+// manifests"). Read by testHooks(), which every engine that does anything calls (the folder guard), so every program
+// with a test build of the engine in it holds it, whatever else of the engine it links.
+extern "C" const char portalUpdateTestBuildMark[] = "PORTAL-UPDATE-TEST-BUILD: trusts the tests' manifest keys, never ship";
+#define PORTAL_UPDATE_READ_TEST_BUILD_MARK() static_cast<void>(*static_cast<const volatile char*>(portalUpdateTestBuildMark))
+#else
+#define PORTAL_UPDATE_READ_TEST_BUILD_MARK() static_cast<void>(0)
+#endif
+
 #ifdef PORTAL_UPDATE_TEST_HOOKS
 TestHooks& testHooks()
 {
+    PORTAL_UPDATE_READ_TEST_BUILD_MARK();
     static TestHooks hooks;
     return hooks;
 }
 #else
 const TestHooks& testHooks()
 {
+    PORTAL_UPDATE_READ_TEST_BUILD_MARK();
     static const TestHooks hooks;
     return hooks;
 }
@@ -791,11 +803,18 @@ std::expected<void, Error> Engine::settle()
     if (auto settled = detail::settle(*m_state); !settled)
         return settled;
     if (isDir(m_state->backupDir())) {
-        // old files set aside by an apply whose clean-up was cut off, with no journal left: no one's any more
+        // old files set aside by an apply whose clean-up was cut off, with no journal left: no one's any more. Not
+        // while a journal is kept aside (an undo that could not finish, one that could not be read): what the backup
+        // holds is what a person, or a repair, may still need
+        const auto there = [&](const wchar_t* suffix) {
+            fs::path p = m_state->journalPath();
+            p += suffix;
+            return GetFileAttributesW(win::longPath(p).c_str()) != INVALID_FILE_ATTRIBUTES;
+        };
         win::LockFile lock;
         if (auto locked = lockInstall(*m_state, lock); !locked)
             return locked;
-        if (lock.held() && GetFileAttributesW(win::longPath(m_state->journalPath()).c_str()) == INVALID_FILE_ATTRIBUTES)
+        if (lock.held() && !there(L"") && !there(L".failed") && !there(L".unreadable"))
             win::deleteTree(m_state->backupDir());
     }
     RemoveDirectoryW(win::longPath(m_state->workDir()).c_str());

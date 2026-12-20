@@ -43,6 +43,10 @@ jobs:
 
   create_release:
     needs: build_release
+    # PORTAL_MANIFEST_KEY is a secret of this environment alone, which only a tag x.y.z may use, after its
+    # reviewer approves (tools/dev/make-manifest-keys.ps1 sets it up): no other workflow, branch or pull request
+    # can read the key that every installed Portal trusts.
+    environment: Manifest
     permissions:
       contents: write
       # Both required by actions/attest-build-provenance
@@ -111,6 +115,18 @@ jobs:
 
       - name: Check the update archives are safe to ship
         run: python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/check-update-archives.py
+
+      # No program in the update zip or the Setup may hold the installer's test hooks or a test build of the update
+      # engine (which trusts the tests' own keys). PortalUpdate.exe ships from this build, not the installer's, so
+      # this is the only check of its bytes. 7z unpacks the Setup; a file that cannot be looked at fails.
+      - name: No test hooks and no test build of the engine in what ships
+        run: |
+          if ! command -v 7z > /dev/null; then
+            (sudo apt-get update -q && sudo apt-get install -y -q p7zip-full) > /dev/null 2>&1 ||
+              (apt-get update -q && apt-get install -y -q p7zip-full) > /dev/null
+          fi
+          python3 PortalLauncher-$VERSION/.github/scripts/check-test-marks.py \
+            "PortalLauncher-Windows-MSVC-$VERSION.zip" "PortalLauncher-Setup-$VERSION.exe"
 
       # What the update engine (libraries/portal-update) reads to fetch only the files that changed: each file's
       # sha256 and where it sits in the zip. Every entry is then fetched back by range from a local server, unpacked

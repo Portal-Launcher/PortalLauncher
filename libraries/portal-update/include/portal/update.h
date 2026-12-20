@@ -219,9 +219,10 @@ class Engine {
 
     /// Puts the folder right after an apply that was cut off (a power cut, a crash, a kill): finishes it when it
     /// had committed, else puts every old file back. Also takes away what a cut-off clean-up left (old files set
-    /// aside, with no apply to go with them). Local only: no network, and nothing needs to be installed, so it is
-    /// safe first thing in every mode, on any folder, even one that holds nothing but that backup. Does nothing,
-    /// quickly, when there is nothing to put right. Fails with codes::busy while another engine changes the
+    /// aside, with no apply to go with them), but never while an apply.json.failed or apply.json.unreadable says an
+    /// undo could not finish: those old files may still be needed. Local only: no network, and nothing needs to be
+    /// installed, so it is safe first thing in every mode, on any folder, even one that holds nothing but that
+    /// backup. Does nothing, quickly, when there is nothing to put right. Fails with codes::busy while another engine changes the
     /// folder, codes::interrupted when this user cannot write it (the installer can), codes::rollbackFailed when an
     /// old file could not be put back (repair fixes it), and, run as administrator, codes::unsafeFolder. plan(),
     /// stage(), apply(), discard() and uninstall() do the same first, so calling it is never required, only

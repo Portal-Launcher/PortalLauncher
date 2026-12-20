@@ -23,6 +23,42 @@ namespace portal::update::detail {
 
 namespace {
 
+constexpr char lowerHex(char c)
+{
+    return c >= 'A' && c <= 'F' ? static_cast<char>(c - 'A' + 'a') : c;
+}
+
+constexpr bool sameKey(std::string_view a, std::string_view b)
+{
+    if (a.size() != b.size())
+        return false;
+    for (size_t i = 0; i < a.size(); ++i) {
+        if (lowerHex(a[i]) != lowerHex(b[i]))
+            return false;
+    }
+    return true;
+}
+
+/// Whether any key the engine holds is one of the tests' keys, whose private halves are in the repository.
+constexpr bool holdsATestKey()
+{
+    for (const auto key : kManifestKeys) {
+        for (const auto test : kTestKeys) {
+            if (sameKey(key, test))
+                return true;
+        }
+    }
+    return false;
+}
+
+// The flag says which keys these are, and the keys must agree: a kTestManifestKeys set to false by hand, with the
+// tests' keys still there, would make a program to publish trust keys anyone can sign with.
+static_assert(kTestManifestKeys || !holdsATestKey(),
+              "kTestManifestKeys is false, but kManifestKeys holds one of the tests' own keys (kTestKeys, tests/keys/), whose "
+              "private halves are in the repository: run tools/dev/make-manifest-keys.ps1, never edit the flag by hand");
+static_assert(!kTestManifestKeys || (sameKey(kManifestKeys[0], kTestKeys[0]) && sameKey(kManifestKeys[1], kTestKeys[1])),
+              "kTestManifestKeys is true, so kManifestKeys must be the tests' own keys");
+
 BCRYPT_ALG_HANDLE ecdsa()
 {
     static const BCRYPT_ALG_HANDLE handle = [] {
@@ -102,17 +138,8 @@ constexpr std::array<Unsigned, 15> kUnsigned{ {
 
 }  // namespace
 
-#if defined(PORTAL_UPDATE_TEST_KEYS) || defined(PORTAL_UPDATE_TEST_HOOKS)
-// A string only a test build of the engine holds, for a check of the bytes of a program to ship
-// (README.md, "Signed manifests"). Read below, so no linker drops it.
-extern "C" const char portalUpdateTestBuildMark[] = "PORTAL-UPDATE-TEST-BUILD: trusts the tests' manifest keys, never ship";
-#endif
-
 std::array<std::string_view, 2> manifestKeys()
 {
-#if defined(PORTAL_UPDATE_TEST_KEYS) || defined(PORTAL_UPDATE_TEST_HOOKS)
-    static_cast<void>(*static_cast<const volatile char*>(portalUpdateTestBuildMark));
-#endif
 #ifdef PORTAL_UPDATE_TEST_KEYS
     return { kTestKeys[0], kTestKeys[1] };
 #else

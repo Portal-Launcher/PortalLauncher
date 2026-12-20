@@ -22,6 +22,7 @@ python3 and openssl.
 
 import argparse
 import base64
+import glob
 import os
 import re
 import subprocess
@@ -107,9 +108,30 @@ def verified(manifest: str, signature_hex: str, key_hex: str, scratch: str) -> b
     return result.returncode == 0
 
 
+def test_keys(header: str) -> set[str]:
+    """The tests' own public keys, whose private halves are in the repository: kTestKeys and tests/keys/*.pub."""
+    with open(header, encoding="utf-8") as f:
+        text = f.read()
+    block = re.search(r"kTestKeys\[2\]\s*=\s*\{([^}]*)\}", text)
+    keys = {k.lower() for k in re.findall(r'"([0-9a-fA-F]{128})"', block.group(1))} if block else set()
+    pubs = glob.glob(os.path.join(os.path.dirname(os.path.abspath(header)), "..", "tests", "keys", "*.pub"))
+    for pub in pubs:
+        with open(pub, encoding="ascii") as f:
+            keys.add(f.read().strip().lower())
+    if len(keys) < 2 or not pubs:
+        fail(f"{header}: the tests' keys (kTestKeys, tests/keys/*.pub) were not found, so the engine's keys cannot be told from them")
+    return keys
+
+
 def require_real(args: argparse.Namespace) -> int:
-    test, _ = read_keys(args.header)
-    if test:
+    test, keys = read_keys(args.header)
+    # the flag, and the keys themselves: a flag set to false by hand with the tests' keys still there is caught too
+    known = [k for k in keys if k in test_keys(args.header)]
+    if known and not test:
+        fail("manifest-keys.h says kTestManifestKeys = false, but kManifestKeys holds the tests' own key "
+             f"{known[0][:16]}..., whose private half is in the repository. Run tools/dev/make-manifest-keys.ps1; never "
+             "edit the flag by hand.")
+    if test or known:
         fail("The update engine still holds the tests' own manifest keys (libraries/portal-update/src/manifest-keys.h), whose "
              "private halves are in the repository. Nothing built with them may be published: run "
              "tools/dev/make-manifest-keys.ps1 (it makes Portal's keys and sets PORTAL_MANIFEST_KEY), commit "

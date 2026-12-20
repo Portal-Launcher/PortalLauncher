@@ -2438,6 +2438,15 @@ void settleFolder()
         OK(w.engine().settle());
         CHECK(!fs::exists(w.install / ".portal-update"));
         CHECK(slurp(w.install / "instances" / "level.dat") == "the user's");
+        // but not while a journal is kept aside: an undo that could not finish, or a journal that could not be read
+        for (const char* aside : { "apply.json.failed", "apply.json.unreadable" }) {
+            spit(w.install / ".portal-update" / "backup" / "portallauncher.exe", "old");
+            spit(w.install / ".portal-update" / aside, "{}");
+            OK(w.engine().settle());
+            CHECK_MSG(slurp(w.install / ".portal-update" / "backup" / "portallauncher.exe") == "old", aside);
+            CHECK(fs::exists(w.install / ".portal-update" / aside));
+            fs::remove_all(w.install / ".portal-update");
+        }
     }
     // an apply cut off part way, then a settle with the network gone: the old version is back, whole
     {
