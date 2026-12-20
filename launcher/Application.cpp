@@ -2462,6 +2462,9 @@ MainWindow* Application::showMainWindow(bool minimized)
             StartupGuard::stage("drawing its window");
             QTimer::singleShot(1200, m_instances.get(), &InstanceList::releaseLoading);
             m_shell->show(minimized);
+            // Started minimized, it draws no frame until it is brought up: it opened all the same.
+            if (minimized)
+                StartupGuard::settled();
             m_openWindows++;
             return m_mainWindow;
         }

@@ -10,12 +10,16 @@
 #ifdef PORTAL_STARTUP_GUARD
 #include <windows.h>
 
+#include <dwmapi.h>
 #include <tlhelp32.h>
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cwchar>
+#include <cwctype>
 #include <string>
 #include <thread>
 #include <vector>
@@ -68,6 +72,8 @@ std::atomic<bool> g_primary{ false };
 HANDLE g_settledEvent = nullptr;
 // Only one thread at a time writes the note; a crash on another thread gives up on it rather than wait.
 std::atomic<bool> g_writing{ false };
+// The small window that says Portal is opening, while nothing else of Portal's is on the screen
+std::atomic<HWND> g_opening{ nullptr };
 
 std::wstring widen(const char* s)
 {
@@ -177,7 +183,7 @@ bool hasVisibleWindow()
             auto* l = reinterpret_cast<Look*>(data);
             DWORD pid = 0;
             GetWindowThreadProcessId(w, &pid);
-            if (pid == l->pid && IsWindowVisible(w) && !IsIconic(w)) {
+            if (pid == l->pid && w != g_opening.load() && IsWindowVisible(w) && !IsIconic(w)) {
                 RECT r{};
                 if (GetWindowRect(w, &r) && r.right - r.left > 40 && r.bottom - r.top > 40) {
                     l->seen = true;
@@ -188,6 +194,279 @@ bool hasVisibleWindow()
         },
         reinterpret_cast<LPARAM>(&look));
     return look.seen;
+}
+
+// ---- Opening: shown a moment after a start that has nothing on the screen yet, so a click on Portal is always answered.
+// It runs on its own thread, so it keeps moving and stays where it was dragged even while Portal is busy, and it steps aside
+// for anything else of Portal's (a question, the copy of old data) and is gone once Portal's own window is up.
+
+constexpr DWORD kOpeningAfter = 700;
+constexpr int kOpeningWidth = 400;
+constexpr int kOpeningHeight = 128;
+
+struct OpeningLook {
+    UINT dpi = 96;
+    HICON icon = nullptr;
+    HFONT title = nullptr;
+    HFONT line = nullptr;
+    DWORD began = 0;
+    bool motion = true;
+};
+OpeningLook g_look;  // the opening thread's own
+
+int px(int v)
+{
+    return MulDiv(v, static_cast<int>(g_look.dpi), 96);
+}
+
+COLORREF hex(unsigned v)
+{
+    return RGB((v >> 16) & 255, (v >> 8) & 255, v & 255);
+}
+
+// What it is doing, as a line of its own: "loading your instances" reads "Loading your instances…"; the "its" that
+// reads well after "busy" becomes "the".
+std::wstring shownStage()
+{
+    std::wstring s = widen(g_stage.load());
+    for (size_t p = 0; (p = s.find(L"its ", p)) != std::wstring::npos; p += 4)
+        if (p == 0 || s[p - 1] == L' ')
+            s.replace(p, 4, L"the ");
+    if (!s.empty())
+        s[0] = static_cast<wchar_t>(towupper(s[0]));
+    return s + L"\u2026";
+}
+
+HICON exeIcon(int size)
+{
+    struct Find {
+        int size;
+        HICON icon;
+    } find{ size, nullptr };
+    EnumResourceNamesW(
+        nullptr, RT_GROUP_ICON,
+        [](HMODULE module, LPCWSTR, LPWSTR name, LONG_PTR data) -> BOOL {
+            auto* f = reinterpret_cast<Find*>(data);
+            f->icon = static_cast<HICON>(LoadImageW(module, name, IMAGE_ICON, f->size, f->size, LR_DEFAULTCOLOR));
+            return FALSE;
+        },
+        reinterpret_cast<LONG_PTR>(&find));
+    return find.icon;
+}
+
+void lookFor(HWND w)
+{
+    g_look.dpi = GetDpiForWindow(w);
+    if (!g_look.dpi)
+        g_look.dpi = 96;
+    if (g_look.title)
+        DeleteObject(g_look.title);
+    if (g_look.line)
+        DeleteObject(g_look.line);
+    if (g_look.icon)
+        DestroyIcon(g_look.icon);
+    g_look.title = CreateFontW(-px(17), 0, 0, 0, FW_SEMIBOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                               CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+    g_look.line = CreateFontW(-px(13), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                              CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
+    g_look.icon = exeIcon(px(48));
+}
+
+void fill(HDC dc, int l, int t, int r, int b, unsigned colour)
+{
+    const RECT box{ l, t, r, b };
+    HBRUSH brush = CreateSolidBrush(hex(colour));
+    FillRect(dc, &box, brush);
+    DeleteObject(brush);
+}
+
+// Portal's own colours (Theme.qml): the surface, its rim, the accent, pale ink.
+void paintOpening(HWND w, HDC dc)
+{
+    RECT all{};
+    GetClientRect(w, &all);
+    const int width = all.right, height = all.bottom;
+    HDC m = CreateCompatibleDC(dc);
+    HBITMAP bitmap = CreateCompatibleBitmap(dc, width, height);
+    HGDIOBJ oldBitmap = SelectObject(m, bitmap);
+
+    fill(m, 0, 0, width, height, 0x13101b);
+    const int pad = px(24), iconSize = px(48);
+    const int top = (height - iconSize) / 2 - px(3);
+    if (g_look.icon)
+        DrawIconEx(m, pad, top, g_look.icon, iconSize, iconSize, 0, nullptr, DI_NORMAL);
+
+    SetBkMode(m, TRANSPARENT);
+    const int textLeft = pad + iconSize + px(18), right = width - pad;
+    HGDIOBJ oldFont = SelectObject(m, g_look.title);
+    SetTextColor(m, hex(0xf4f1fa));
+    RECT title{ textLeft, top - px(2), right, top + px(24) };
+    DrawTextW(m, g_safe ? L"Portal Launcher \u00b7 safe mode" : L"Portal Launcher", -1, &title,
+              DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    SelectObject(m, g_look.line);
+    SetTextColor(m, hex(0xbdb3db));
+    RECT line{ textLeft, top + px(25), right, top + px(45) };
+    const std::wstring doing = shownStage();
+    DrawTextW(m, doing.c_str(), -1, &line, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+    SelectObject(m, oldFont);
+
+    // A thin bar under the words: a run of the accent that sweeps across, or sits still when Windows is set to show less motion.
+    const int barTop = top + iconSize - px(3), barBottom = barTop + px(3);
+    fill(m, textLeft, barTop, right, barBottom, 0x241e33);
+    const int span = right - textLeft, run = span / 3;
+    int from = textLeft, to = textLeft + run;
+    if (g_look.motion) {
+        const double t = static_cast<double>((GetTickCount() - g_look.began) % 1500) / 1500.0;
+        const double eased = t < 0.5 ? 2 * t * t : 1 - std::pow(-2 * t + 2, 2) / 2;
+        const int at = textLeft - run + static_cast<int>(eased * (span + run));
+        from = std::max(textLeft, at);
+        to = std::min(right, at + run);
+    }
+    if (to > from)
+        fill(m, from, barTop, to, barBottom, 0xb46cff);
+
+    BitBlt(dc, 0, 0, width, height, m, 0, 0, SRCCOPY);
+    SelectObject(m, oldBitmap);
+    DeleteObject(bitmap);
+    DeleteDC(m);
+}
+
+// Anything else of Portal's up on the screen: a question, the copy of old data, its own window.
+bool otherWindowUp(HWND self)
+{
+    struct Look {
+        DWORD pid;
+        HWND self;
+        bool seen;
+    } look{ GetCurrentProcessId(), self, false };
+    EnumWindows(
+        [](HWND w, LPARAM data) -> BOOL {
+            auto* l = reinterpret_cast<Look*>(data);
+            DWORD pid = 0;
+            GetWindowThreadProcessId(w, &pid);
+            if (pid == l->pid && w != l->self && IsWindowVisible(w)) {
+                RECT r{};
+                if (GetWindowRect(w, &r) && r.right - r.left > 40 && r.bottom - r.top > 40) {
+                    l->seen = true;
+                    return FALSE;
+                }
+            }
+            return TRUE;
+        },
+        reinterpret_cast<LPARAM>(&look));
+    return look.seen;
+}
+
+LRESULT CALLBACK openingProc(HWND w, UINT message, WPARAM wp, LPARAM lp)
+{
+    switch (message) {
+        case WM_NCHITTEST:
+            return HTCAPTION;  // it can be dragged out of the way
+        case WM_NCLBUTTONDBLCLK:
+            return 0;
+        case WM_ERASEBKGND:
+            return 1;
+        case WM_PAINT: {
+            PAINTSTRUCT ps;
+            HDC dc = BeginPaint(w, &ps);
+            paintOpening(w, dc);
+            EndPaint(w, &ps);
+            return 0;
+        }
+        case WM_TIMER: {
+            if (g_settled) {
+                DestroyWindow(w);
+                return 0;
+            }
+            static int ticks = 0;
+            if (ticks++ % 8 == 0) {
+                const bool step = otherWindowUp(w);
+                if (step && IsWindowVisible(w))
+                    ShowWindow(w, SW_HIDE);
+                else if (!step && !IsWindowVisible(w))
+                    ShowWindow(w, SW_SHOWNA);
+            }
+            if (IsWindowVisible(w))
+                InvalidateRect(w, nullptr, FALSE);
+            return 0;
+        }
+        case WM_DPICHANGED: {
+            lookFor(w);
+            const RECT* suggested = reinterpret_cast<const RECT*>(lp);
+            SetWindowPos(w, nullptr, suggested->left, suggested->top, suggested->right - suggested->left, suggested->bottom - suggested->top,
+                         SWP_NOZORDER | SWP_NOACTIVATE);
+            return 0;
+        }
+        case WM_CLOSE:
+            return 0;  // it goes when Portal's own window is up
+        case WM_APP:
+            DestroyWindow(w);
+            return 0;
+        case WM_DESTROY:
+            PostQuitMessage(0);
+            return 0;
+        default:
+            break;
+    }
+    return DefWindowProcW(w, message, wp, lp);
+}
+
+void opening()
+{
+    if (!g_settledEvent || WaitForSingleObject(g_settledEvent, kOpeningAfter) == WAIT_OBJECT_0 || g_settled)
+        return;
+    const HINSTANCE instance = GetModuleHandleW(nullptr);
+    WNDCLASSEXW kind{};
+    kind.cbSize = sizeof kind;
+    kind.lpfnWndProc = openingProc;
+    kind.hInstance = instance;
+    kind.hCursor = LoadCursorW(nullptr, IDC_APPSTARTING);
+    kind.hIcon = exeIcon(GetSystemMetrics(SM_CXICON));
+    kind.hIconSm = exeIcon(GetSystemMetrics(SM_CXSMICON));
+    kind.lpszClassName = L"PortalOpening";
+    if (!RegisterClassExW(&kind))
+        return;
+
+    // On the screen that was clicked on
+    POINT cursor{};
+    GetCursorPos(&cursor);
+    MONITORINFO screen{};
+    screen.cbSize = sizeof screen;
+    GetMonitorInfoW(MonitorFromPoint(cursor, MONITOR_DEFAULTTOPRIMARY), &screen);
+    HWND w = CreateWindowExW(WS_EX_APPWINDOW, kind.lpszClassName, kTitle, WS_POPUP, screen.rcWork.left, screen.rcWork.top, 1, 1, nullptr,
+                             nullptr, instance, nullptr);
+    if (!w)
+        return;
+    lookFor(w);
+    const int width = px(kOpeningWidth), height = px(kOpeningHeight);
+    const int x = screen.rcWork.left + (screen.rcWork.right - screen.rcWork.left - width) / 2;
+    const int y = screen.rcWork.top + (screen.rcWork.bottom - screen.rcWork.top - height) / 2;
+    SetWindowPos(w, nullptr, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
+    // Windows 11: round corners and a rim in Portal's colour (ignored where it is not there)
+    const DWORD corner = 2;  // DWMWCP_ROUND
+    DwmSetWindowAttribute(w, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corner, sizeof corner);
+    const COLORREF rim = hex(0x2d2640);
+    DwmSetWindowAttribute(w, 34 /* DWMWA_BORDER_COLOR */, &rim, sizeof rim);
+
+    BOOL motion = TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &motion, 0);
+    g_look.motion = motion != FALSE;
+    g_look.began = GetTickCount();
+    g_opening = w;
+    if (g_settled) {
+        g_opening = nullptr;
+        DestroyWindow(w);
+        return;
+    }
+    if (!otherWindowUp(w))
+        ShowWindow(w, SW_SHOW);
+    SetTimer(w, 1, g_look.motion ? 16 : 250, nullptr);
+    MSG msg;
+    while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    g_opening = nullptr;
 }
 
 int ask(const std::wstring& text, UINT buttons)
@@ -392,8 +671,10 @@ void primary()
         return;
     writeState("starting");
     g_settledEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (g_settledEvent)
+    if (g_settledEvent) {
         std::thread(watch).detach();
+        std::thread(opening).detach();
+    }
 }
 
 void stage(const char* what)
@@ -409,6 +690,8 @@ void settled()
         return;
     if (g_settledEvent)
         SetEvent(g_settledEvent);
+    if (HWND w = g_opening.load())
+        PostMessageW(w, WM_APP, 0, 0);
     if (g_primary)
         writeState("open");
 }
