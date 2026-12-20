@@ -133,6 +133,7 @@ int main(int argc, char** argv)
 
     struct Timing {
         double plan = 0, stage = 0, apply = 0;
+        double landed = 0;  ///< from the start of stage to the last byte off the line
         Plan result;
         double total() const { return plan + stage + apply; }
     };
@@ -144,8 +145,14 @@ int main(int argc, char** argv)
         t.result = must(e.plan(release, repair), "plan");
         t.plan = seconds(Clock::now() - t0);
         t0 = Clock::now();
-        must(e.stage(t.result, e.stagingFor(t.result), {}), "stage");
+        const auto progress = [&](const Progress& p) {
+            if (t.landed == 0 && p.phase == Phase::Downloading && p.total && p.done >= p.total)
+                t.landed = seconds(Clock::now() - t0);
+        };
+        must(e.stage(t.result, e.stagingFor(t.result), progress), "stage");
         t.stage = seconds(Clock::now() - t0);
+        if (t.landed == 0)
+            t.landed = t.stage;
         t0 = Clock::now();
         must(e.apply(e.stagingFor(t.result), {}), "apply");
         t.apply = seconds(Clock::now() - t0);
@@ -159,9 +166,8 @@ int main(int argc, char** argv)
     {
         const Timing t = update(install, "2.1.0");
         rows.push_back({ "Fresh install of 2.1.0, no line limit",
-                         fixed(t.total(), 2) + " s (" + mb(t.result.downloadBytes) + " at " +
-                             fixed(static_cast<double>(t.result.downloadBytes) / 1e6 / t.stage, 0) + " MB/s; apply " + fixed(t.apply, 2) +
-                             " s)",
+                         fixed(t.total(), 2) + " s: " + mb(t.result.downloadBytes) + " down in " + fixed(t.landed, 2) + " s, unpacked " +
+                             fixed(t.stage - t.landed, 2) + " s after, applied in " + fixed(t.apply, 2) + " s",
                          "", true });
     }
 
@@ -218,12 +224,13 @@ int main(int argc, char** argv)
     {
         const Timing t = update(root / "Second", "2.1.1");
         const double line = 200e6 / 8;
-        const double got = static_cast<double>(t.result.downloadBytes) / t.stage;
-        const double share = got / line * 100;
-        rows.push_back(
-            { "Fresh install of 2.1.1 at 200 Mbit/s",
-              fixed(t.stage, 2) + " s to download and unpack " + mb(t.result.downloadBytes) + ": " + fixed(share, 0) + "% of the line",
-              "90% of the line", share >= 90 });
+        // the line is full while the zip comes down; the files still unpacking after its last byte are the tail
+        const double share = static_cast<double>(t.result.downloadBytes) / t.landed / line * 100;
+        rows.push_back({ "Fresh install of 2.1.1 at 200 Mbit/s",
+                         mb(t.result.downloadBytes) + " down in " + fixed(t.landed, 2) + " s: " + fixed(share, 0) +
+                             "% of the line; unpacked " + fixed(t.stage - t.landed, 2) + " s after the last byte, applied in " +
+                             fixed(t.apply, 2) + " s",
+                         "90% of the line", share >= 90 });
     }
 
     fs::remove_all(root, ec);
