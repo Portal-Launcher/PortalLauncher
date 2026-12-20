@@ -70,7 +70,7 @@ if(BUILD_TESTING)
     # one test per case, each in a process of its own
     foreach(case IN ITEMS
             fresh_install nothing_to_do patch downgrade repair resume corrupt ranges_refused expired dropped hostile
-            manifest_tampered disk_full locked running crash_recovery legacy zip_variants releases_fallback adopt
+            manifest_tampered disk_full locked running crash_recovery file_to_folder legacy zip_variants releases_fallback adopt
             uninstall busy_and_discard path_rules)
         add_test(NAME portal_update.${case} COMMAND portal_update_tests ${case})
         set_tests_properties(portal_update.${case} PROPERTIES TIMEOUT 180 LABELS portal-update)

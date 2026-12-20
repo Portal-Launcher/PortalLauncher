@@ -574,6 +574,22 @@ void corrupt()
         CHECK(w.server.faults.corruptTimes == 0);
         w.expectInstalled(a);
     }
+    {
+        // damaged by a server that sends whole files only: the bytes cannot be fetched again, so the stage stops
+        // with the damage (and does not wait forever), and the next stage fetches them afresh
+        World w("corrupt_whole");
+        const auto& a = w.add(v220());
+        const auto& exe = fileOf(a, "portallauncher.exe");
+        w.server.faults.refuseRanges = true;
+        w.server.faults.corruptAt = static_cast<int64_t>(exe.dataOffset + 100);
+        w.server.faults.corruptTimes = 1;
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.0")));
+        FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::corrupt);
+        OK(engine.stage(plan, engine.stagingFor(plan), {}));
+        OK(engine.apply(engine.stagingFor(plan), {}));
+        w.expectInstalled(a);
+    }
 }
 
 void rangesRefused()
@@ -847,6 +863,35 @@ void crashRecovery()
     OK(engine.apply(staging, {}));
     w.expectInstalled(b);
     w.expectOwnFiles();
+}
+
+void fileToFolder()
+{
+    // a name that is a file in one version and a folder in the next, both ways, and a crash half way through
+    World w("file_to_folder");
+    const auto& a = w.add(make("2.2.0", "2026-11-01T00:00:00Z",
+                               { { "portallauncher.exe", "one" }, { "tools", "a file called tools" }, { "lib/x.dll", "x" } }));
+    const auto& b = w.add(make("2.2.1", "2026-12-01T00:00:00Z",
+                               { { "portallauncher.exe", "two" }, { "tools/helper.exe", "in a folder now" }, { "lib", "a file now" } }));
+    w.update("2.2.0");
+    w.update("2.2.1");
+    w.expectInstalled(b);
+    CHECK(fs::is_directory(w.install / "tools") && fs::is_regular_file(w.install / "lib"));
+
+    auto engine = w.engine();
+    const Plan back = OK(engine.plan(w.release("2.2.0")));
+    OK(engine.stage(back, engine.stagingFor(back), {}));
+    for (const int at : { 2, 4, 5 }) {
+        detail::testHooks().crashAfterMoves = at;
+        const auto crashed = engine.apply(engine.stagingFor(back), {});
+        detail::testHooks().crashAfterMoves = -1;
+        CHECK(!crashed);
+        CHECK(OK(w.engine().plan(w.release("2.2.1"))).nothingToDo());  // rolled back whole
+        w.expectInstalled(b);
+    }
+    OK(engine.apply(engine.stagingFor(back), {}));
+    w.expectInstalled(a);
+    CHECK(fs::is_regular_file(w.install / "tools") && fs::is_directory(w.install / "lib"));
 }
 
 void legacy()
@@ -1145,6 +1190,7 @@ constexpr Case kCases[] = {
     { "locked", locked },
     { "running", running },
     { "crash_recovery", crashRecovery },
+    { "file_to_folder", fileToFolder },
     { "legacy", legacy },
     { "zip_variants", zipVariants },
     { "releases_fallback", releasesFallback },

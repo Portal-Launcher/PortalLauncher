@@ -129,7 +129,7 @@ class Stager {
     std::condition_variable m_wake;
     std::deque<uint32_t> m_ready;
     size_t m_jobsLeft = 0, m_piecesLeft = 0;
-    unsigned m_downloadersLeft = 0;
+    unsigned m_downloadersLeft = 0, m_extractorsLeft = 0;
     bool m_closing = false;
     std::optional<Error> m_error;
     std::string m_file;
@@ -633,6 +633,15 @@ void Stager::extractor()
 {
     if (m_s.options.background)
         win::backgroundThread(true);
+    struct Leaving {
+        Stager& s;
+        ~Leaving()
+        {
+            std::lock_guard guard(s.m_mutex);
+            --s.m_extractorsLeft;
+            s.m_wake.notify_all();
+        }
+    } leaving{ *this };
     for (;;) {
         uint32_t j = 0;
         {
@@ -649,8 +658,12 @@ void Stager::extractor()
         if (!got && got.error().code == codes::corrupt && !m_jobs[j].retried) {
             // damaged on the way: fetch that one file's bytes once more, then check again
             m_jobs[j].retried = true;
-            if (!fetch(f.data, f.data + f.csize))
+            if (!fetch(f.data, f.data + f.csize)) {
+                // a server that sends whole files only cannot send these bytes again: the damage stands
+                if (!stopping())
+                    fail(got.error());
                 return;
+            }
             got = extract(f, nullptr);
         }
         if (!got) {
@@ -699,6 +712,10 @@ std::expected<void, Error> Stager::download()
         startDownloads();
     if (!legacy) {
         const unsigned n = std::clamp(std::thread::hardware_concurrency() / 2, 1u, 4u);
+        {
+            std::lock_guard guard(m_mutex);
+            m_extractorsLeft = n;
+        }
         for (unsigned i = 0; i < n; ++i)
             extractors.emplace_back([this] { extractor(); });
     }
@@ -726,6 +743,10 @@ std::expected<void, Error> Stager::download()
             }
             if (m_downloadersLeft == 0 && m_piecesLeft > 0 && !m_refused) {
                 // every downloader is gone with pieces left: only a failure does that, and it is recorded
+                break;
+            }
+            if (!legacy && m_extractorsLeft == 0) {
+                // every unpacker is gone with files left: the same
                 break;
             }
             file = m_file;
@@ -756,6 +777,11 @@ std::expected<void, Error> Stager::download()
     extractors.clear();
     if (m_callerStop.stop_requested())
         return failure(codes::cancelled, "Stopped. What was downloaded is kept for next time.");
+    if (m_error && m_error->code == codes::corrupt) {
+        // the damaged bytes must not count as landed next time; the files already checked still do
+        m_chunks.reset();
+        win::deleteFile(m_staging / "chunks");
+    }
     if (m_error)
         return std::unexpected(*m_error);
     if (legacy ? m_piecesLeft != 0 : m_jobsLeft != 0)
