@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <set>
+#include <unordered_map>
 
 namespace portal::update::detail {
 
@@ -36,6 +37,58 @@ struct Journal {
 bool present(const fs::path& path)
 {
     return GetFileAttributesW(win::longPath(path).c_str()) != INVALID_FILE_ATTRIBUTES;
+}
+
+bool isFile(const fs::path& path)
+{
+    const DWORD a = GetFileAttributesW(win::longPath(path).c_str());
+    return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+bool isDirectory(const fs::path& path)
+{
+    const DWORD a = GetFileAttributesW(win::longPath(path).c_str());
+    return a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_DIRECTORY);
+}
+
+/// Finds the folders inside the install that are links or junctions. Nothing is written or removed through one: an
+/// installer running as administrator would otherwise reach wherever a link someone left in the folder points.
+class Links {
+   public:
+    explicit Links(const fs::path& root) : m_root(root) {}
+
+    /// The first folder on the way to `relative` that is a link, or empty when there is none.
+    std::string_view on(std::string_view relative)
+    {
+        for (size_t slash = relative.find('/'); slash != std::string_view::npos; slash = relative.find('/', slash + 1)) {
+            const std::string_view dir = relative.substr(0, slash);
+            auto [it, fresh] = m_seen.try_emplace(std::string(dir), false);
+            if (fresh) {
+                const DWORD a = GetFileAttributesW(win::longPath(under(m_root, dir)).c_str());
+                it->second = a != INVALID_FILE_ATTRIBUTES && (a & FILE_ATTRIBUTE_REPARSE_POINT);
+            }
+            if (it->second)
+                return dir;
+        }
+        return {};
+    }
+
+   private:
+    fs::path m_root;
+    std::unordered_map<std::string, bool> m_seen;
+};
+
+/// Whether `path` is `dir` or inside it, as Windows compares names.
+bool inside(const fs::path& path, const fs::path& dir)
+{
+    std::wstring p = path.lexically_normal().native(), d = dir.lexically_normal().native();
+    if (p.empty() || d.empty())
+        return false;
+    CharLowerBuffW(p.data(), static_cast<DWORD>(p.size()));
+    CharLowerBuffW(d.data(), static_cast<DWORD>(d.size()));
+    if (d.back() != L'\\')
+        d += L'\\';
+    return p.starts_with(d);
 }
 
 std::string journalText(const Journal& j)
@@ -110,26 +163,35 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j)
         if (failed++ == 0)
             firstFailed = path;
     };
+    const auto livePath = [&](const Op& op) {
+        return op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
+    };
+    // 1. every new file that went in (it is no longer in staging) back out
     for (auto it = j.ops.rbegin(); it != j.ops.rend(); ++it) {
-        const Op& op = *it;
-        const fs::path live = op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
-        const fs::path aside = op.kind == Kind::State ? backup / std::string(kStateFile) : under(backup, op.path);
-        if (op.kind != Kind::Remove) {
-            // the new file went in when it is no longer in staging: take it back out
-            const fs::path fresh = freshPath(staging, op);
-            if (!present(fresh) && present(live)) {
-                win::makeDirs(fresh.parent_path());
-                if (win::moveFile(live, fresh, false, kUndoPatience))
-                    note(op.path);
-            }
-        }
-        if (op.old && present(aside) && !present(live)) {
-            if (win::moveFile(aside, live, false, kUndoPatience))
-                note(op.path);
+        if (it->kind == Kind::Remove)
+            continue;
+        const fs::path live = livePath(*it), fresh = freshPath(staging, *it);
+        if (!present(fresh) && isFile(live)) {
+            win::makeDirs(fresh.parent_path());
+            if (win::moveFile(live, fresh, false, kUndoPatience))
+                note(it->path);
         }
     }
+    // 2. the folders the apply made, deepest first, so a file can take a folder's name back
     for (auto it = j.dirs.rbegin(); it != j.dirs.rend(); ++it)
         RemoveDirectoryW(win::longPath(under(s.installDir, *it)).c_str());
+    // 3. every old file back where it was, in a folder made again if the apply took it away
+    for (auto it = j.ops.rbegin(); it != j.ops.rend(); ++it) {
+        if (!it->old)
+            continue;
+        const fs::path live = livePath(*it);
+        const fs::path aside = it->kind == Kind::State ? backup / std::string(kStateFile) : under(backup, it->path);
+        if (present(aside) && !present(live)) {
+            win::makeDirs(live.parent_path());
+            if (win::moveFile(aside, live, false, kUndoPatience))
+                note(it->path);
+        }
+    }
     if (failed) {
         // the journal and the backups stay, so the next engine tries again
         return failure(codes::rollbackFailed,
@@ -162,7 +224,10 @@ std::expected<void, Error> recover(EngineState& s)
     std::string text;
     if (!win::readFile(s.journalPath(), text, uint64_t(64) << 20))
         return {};
-    const auto journal = parseJournal(text);
+    auto journal = parseJournal(text);
+    // the staging folder it names must be one of this install's own: recovering deletes in it
+    if (journal && !inside(fs::path(win::widen(journal->staging)), s.workDir()))
+        journal.reset();
     if (!journal) {
         // not one this engine wrote whole: keep it for a person to look at, out of the way
         fs::path aside = s.journalPath();
@@ -234,6 +299,24 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     if (auto recovered = recover(s); !recovered)
         return recovered;
 
+    // nothing goes in or comes out through a link inside the install
+    {
+        Links links(s.installDir);
+        const auto refuse = [](std::string_view dir) {
+            return failure(codes::diskWrite,
+                           "A folder inside Portal's folder points somewhere else, so nothing was changed. Remove it and try again.", false,
+                           "a link: " + std::string(dir));
+        };
+        for (const uint32_t i : plan.fetch) {
+            if (const auto dir = links.on(target.files[i].path); !dir.empty())
+                return refuse(dir);
+        }
+        for (const auto& path : plan.remove) {
+            if (const auto dir = links.on(path); !dir.empty())
+                return refuse(dir);
+        }
+    }
+
     // the install must still be the one the plan was made from
     const auto state = readInstallState(s.installDir);
     const std::string now = state ? state->manifest.version : exeVersion(s.installDir);
@@ -289,18 +372,18 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     std::set<std::string> dirs;
     for (const uint32_t i : plan.fetch) {
         const auto& path = target.files[i].path;
-        journal.ops.push_back({ path, Kind::Put, present(under(s.installDir, path)) });
+        journal.ops.push_back({ path, Kind::Put, isFile(under(s.installDir, path)) });
         for (size_t slash = path.find('/'); slash != std::string::npos; slash = path.find('/', slash + 1)) {
             const std::string dir = path.substr(0, slash);
-            if (!dirs.contains(dir) && !present(under(s.installDir, dir)))
+            if (!dirs.contains(dir) && !isDirectory(under(s.installDir, dir)))
                 dirs.insert(dir);
         }
     }
     for (const auto& path : plan.remove) {
-        if (present(under(s.installDir, path)))
+        if (isFile(under(s.installDir, path)))
             journal.ops.push_back({ path, Kind::Remove, true });
     }
-    journal.ops.push_back({ std::string(kStateFile), Kind::State, present(s.installDir / std::string(kStateFile)) });
+    journal.ops.push_back({ std::string(kStateFile), Kind::State, isFile(s.installDir / std::string(kStateFile)) });
     journal.dirs.assign(dirs.begin(), dirs.end());
     std::sort(journal.dirs.begin(), journal.dirs.end(), [](const std::string& a, const std::string& b) {
         return std::count(a.begin(), a.end(), '/') < std::count(b.begin(), b.end(), '/');
@@ -337,6 +420,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     // 2. every new file in
     if (!broke) {
         for (const auto& dir : journal.dirs) {
+            // a file of the old version where the new one has a folder is aside by now
             if (const DWORD e = win::makeDirs(under(s.installDir, dir))) {
                 broke.emplace(e, dir);
                 break;
@@ -350,6 +434,9 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
             if (crashed())
                 return failure(codes::internal, "test: stopped dead", false, "crash hook");
             const fs::path live = op.kind == Kind::State ? s.installDir / std::string(kStateFile) : under(s.installDir, op.path);
+            // a folder of the old version where the new one has a file: empty now that its files are aside
+            if (isDirectory(live))
+                RemoveDirectoryW(win::longPath(live).c_str());
             if (const DWORD e = win::moveFile(freshPath(staging, op), live, false, kPatience)) {
                 broke.emplace(e, op.path);
                 break;
@@ -410,10 +497,18 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
     }
     size_t done = 0, locked = 0, failed = 0;
     std::string first;
+    Links links(s.installDir);
+    std::set<std::string> linked;
     for (const auto& path : files) {
         if (stop.stop_requested())
             return failure(codes::cancelled, "Stopped. Some of Portal's files are still there: remove it again to finish.", false);
         const fs::path live = under(s.installDir, path);
+        // what a link points to is not Portal's to remove: the link itself goes, below
+        if (const auto dir = links.on(path); !dir.empty()) {
+            linked.emplace(dir);
+            report(Phase::Applying, ++done, files.size(), 0, path);
+            continue;
+        }
         if (const DWORD e = win::deleteFile(live)) {
             ++(win::isLockError(e) ? locked : failed);
             if (first.empty())
@@ -422,6 +517,12 @@ std::expected<void, Error> removeInstall(EngineState& s, Reporter& report, std::
             win::pruneEmptyDirs(live.parent_path(), s.installDir);
         }
         report(Phase::Applying, ++done, files.size(), 0, path);
+    }
+    for (auto it = linked.rbegin(); it != linked.rend(); ++it) {
+        // removing a link or a junction removes only the link
+        const fs::path link = under(s.installDir, *it);
+        if (RemoveDirectoryW(win::longPath(link).c_str()) || DeleteFileW(win::longPath(link).c_str()))
+            win::pruneEmptyDirs(link.parent_path(), s.installDir);
     }
     if (locked || failed) {
         // portal-install.json stays, so removing again knows what is left

@@ -574,6 +574,23 @@ void corrupt()
         CHECK(w.server.faults.corruptTimes == 0);
         w.expectInstalled(a);
     }
+    {
+        // damaged by a server that sends whole files only: the bytes cannot be fetched again, so the stage stops
+        // with the damage (and does not wait forever), and the next stage fetches them afresh
+        World w("corrupt_whole");
+        const auto& a = w.add(v220());
+        const auto& exe = fileOf(a, "portallauncher.exe");
+        w.server.faults.refuseRanges = true;
+        w.server.faults.corruptAt = static_cast<int64_t>(exe.dataOffset + 100);
+        w.server.faults.corruptTimes = -1;
+        auto engine = w.engine();
+        const Plan plan = OK(engine.plan(w.release("2.2.0")));
+        FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::corrupt);
+        w.server.faults.corruptTimes = 0;
+        OK(engine.stage(plan, engine.stagingFor(plan), {}));
+        OK(engine.apply(engine.stagingFor(plan), {}));
+        w.expectInstalled(a);
+    }
 }
 
 void rangesRefused()
@@ -849,6 +866,35 @@ void crashRecovery()
     w.expectOwnFiles();
 }
 
+void fileToFolder()
+{
+    // a name that is a file in one version and a folder in the next, both ways, and a crash half way through
+    World w("file_to_folder");
+    const auto& a = w.add(make("2.2.0", "2026-11-01T00:00:00Z",
+                               { { "portallauncher.exe", "one" }, { "tools", "a file called tools" }, { "lib/x.dll", "x" } }));
+    const auto& b = w.add(make("2.2.1", "2026-12-01T00:00:00Z",
+                               { { "portallauncher.exe", "two" }, { "tools/helper.exe", "in a folder now" }, { "lib", "a file now" } }));
+    w.update("2.2.0");
+    w.update("2.2.1");
+    w.expectInstalled(b);
+    CHECK(fs::is_directory(w.install / "tools") && fs::is_regular_file(w.install / "lib"));
+
+    auto engine = w.engine();
+    const Plan back = OK(engine.plan(w.release("2.2.0")));
+    OK(engine.stage(back, engine.stagingFor(back), {}));
+    for (const int at : { 2, 4, 5 }) {
+        detail::testHooks().crashAfterMoves = at;
+        const auto crashed = engine.apply(engine.stagingFor(back), {});
+        detail::testHooks().crashAfterMoves = -1;
+        CHECK(!crashed);
+        CHECK(OK(w.engine().plan(w.release("2.2.1"))).nothingToDo());  // rolled back whole
+        w.expectInstalled(b);
+    }
+    OK(engine.apply(engine.stagingFor(back), {}));
+    w.expectInstalled(a);
+    CHECK(fs::is_regular_file(w.install / "tools") && fs::is_directory(w.install / "lib"));
+}
+
 void legacy()
 {
     World w("legacy");
@@ -1032,6 +1078,49 @@ void uninstall()
     FAILS(Engine(w.root / "nowhere", w.options()).uninstall({}), codes::installMissing);
 }
 
+/// A junction, made the way a person without administrator rights can.
+bool junction(const fs::path& link, const fs::path& target)
+{
+    std::wstring command = L"cmd.exe /d /c mklink /J \"" + link.native() + L"\" \"" + target.native() + L"\" >nul";
+    STARTUPINFOW si{};
+    si.cb = sizeof si;
+    PROCESS_INFORMATION pi{};
+    if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi))
+        return false;
+    WaitForSingleObject(pi.hProcess, 30000);
+    DWORD code = 1;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return code == 0 && (GetFileAttributesW(link.c_str()) & FILE_ATTRIBUTE_REPARSE_POINT);
+}
+
+void links()
+{
+    // a folder of the install that someone turned into a junction to somewhere else: nothing is written or removed there
+    World w("links");
+    w.add(make("2.2.0", "2026-11-01T00:00:00Z", { { "portallauncher.exe", "one" }, { "lib/x.dll", "x" }, { "lib/y.dll", "y" } }));
+    w.add(make("2.2.1", "2026-12-01T00:00:00Z", { { "portallauncher.exe", "two" }, { "lib/x.dll", "x, changed" } }));
+    w.update("2.2.0");
+    const fs::path elsewhere = w.root / "elsewhere";
+    fs::create_directories(elsewhere);
+    spit(elsewhere / "x.dll", "not Portal's");
+    spit(elsewhere / "y.dll", "not Portal's either");
+    fs::remove_all(w.install / "lib");
+    CHECK(junction(w.install / "lib", elsewhere));
+
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    FAILS(engine.apply(engine.stagingFor(plan), {}), codes::diskWrite);
+    CHECK(slurp(elsewhere / "x.dll") == "not Portal's" && slurp(elsewhere / "y.dll") == "not Portal's either");
+    CHECK(slurp(w.install / "portallauncher.exe") == "one");  // and nothing else changed either
+
+    OK(engine.uninstall({}));
+    CHECK(!fs::exists(w.install / "lib") && !fs::exists(w.install / "portallauncher.exe"));
+    CHECK(slurp(elsewhere / "x.dll") == "not Portal's" && slurp(elsewhere / "y.dll") == "not Portal's either");
+}
+
 void busyAndDiscard()
 {
     World w("busy");
@@ -1145,6 +1234,8 @@ constexpr Case kCases[] = {
     { "locked", locked },
     { "running", running },
     { "crash_recovery", crashRecovery },
+    { "file_to_folder", fileToFolder },
+    { "links", links },
     { "legacy", legacy },
     { "zip_variants", zipVariants },
     { "releases_fallback", releasesFallback },
