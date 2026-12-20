@@ -209,16 +209,16 @@ Dialog {
 
         Flickable {
             id: textFlick
+            objectName: "portalReportScroll"
             visible: !dialog.preparing && dialog.text.length > 0
             anchors.fill: parent
             anchors.margins: 1
-            contentWidth: Math.max(width, shownText.implicitWidth + 24)
+            contentWidth: width
             contentHeight: shownText.implicitHeight + 20
             boundsBehavior: Flickable.StopAtBounds
             clip: true
 
             ScrollBar.vertical: ScrollBar {}
-            ScrollBar.horizontal: ScrollBar {}
             SmoothWheel {
                 flickable: textFlick
             }
@@ -228,6 +228,9 @@ Dialog {
                 objectName: "portalReportText"
                 x: 12
                 y: 10
+                width: textFlick.width - 24
+                // Long paths and stack lines wrap instead of running off the edge.
+                wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
                 text: dialog.shown
                 readOnly: true
                 selectByMouse: true
