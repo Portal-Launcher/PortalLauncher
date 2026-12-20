@@ -582,10 +582,11 @@ void corrupt()
         const auto& exe = fileOf(a, "portallauncher.exe");
         w.server.faults.refuseRanges = true;
         w.server.faults.corruptAt = static_cast<int64_t>(exe.dataOffset + 100);
-        w.server.faults.corruptTimes = 1;
+        w.server.faults.corruptTimes = -1;
         auto engine = w.engine();
         const Plan plan = OK(engine.plan(w.release("2.2.0")));
         FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::corrupt);
+        w.server.faults.corruptTimes = 0;
         OK(engine.stage(plan, engine.stagingFor(plan), {}));
         OK(engine.apply(engine.stagingFor(plan), {}));
         w.expectInstalled(a);
