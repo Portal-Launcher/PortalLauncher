@@ -393,7 +393,7 @@ void main() {
         default:
           T.fill(1);
           // done: the swirl surges past full strength with the flash, and settles
-          if (this.mode === "done" && this.flashAt && !this.still_) {
+          if (this.mode === "done" && this.flashAt && !this.still_ && !Portal.snap) {
             // the same clock as flashAt (a frame's own timestamp can run apart from it)
             const e = Math.max(0, performance.now() - this.flashAt);
             power = 1 + 0.15 * (e < 120 ? e / 120 : Math.max(0, 1 - (e - 120) / 400));
@@ -441,7 +441,7 @@ void main() {
 
       // the flash runs round the frame once, from the top, block after block
       this.flash.fill(0);
-      if (this.flashAt && !this.still_) {
+      if (this.flashAt && !snap) {
         const e = Math.max(0, performance.now() - this.flashAt);
         for (let i = 0; i < 12; i++) {
           const x = (e - i * 40) / 420;
