@@ -212,6 +212,7 @@ void Flow::readApplied()
     m_wentBack = cache.value(QStringLiteral("applied_back")).toBool();
     m_goBackTo = cache.value(QStringLiteral("going_back")).toString();
     const qint64 appliedPid = cache.value(QStringLiteral("applied_pid")).toLongLong();
+    const qint64 appliedAt = cache.value(QStringLiteral("applied_at")).toLongLong();
     m_notIn = cache.value(QStringLiteral("not_in")).toString();
     m_repaired = cache.value(QStringLiteral("not_in_repaired")).toBool();
     if (!m_notIn.isEmpty() && bare(m_notIn) == bare(m_places.running)) {
@@ -233,7 +234,7 @@ void Flow::readApplied()
         writeApplied({}, {}, 0);
         // PortalUpdate.exe says why (tools/dev/INSTALLER.md): 13, undone; 14, not undone, so the installer repaired
         // it; 3, you closed its window while it waited. Without a code, another version came some other way.
-        const int code = appliedPid > 0 ? m_port->applyExit(appliedPid) : -1;
+        const int code = appliedPid > 0 ? m_port->applyExit(appliedPid, to, appliedAt) : -1;
         if (code > 0 && code != 3) {
             writeNotIn(to, code == 14);
             m_sayNotIn = true;
@@ -265,14 +266,17 @@ void Flow::writeApplied(const QString& from, const QString& to, int starts, bool
         cache.remove(QStringLiteral("applied_starts"));
         cache.remove(QStringLiteral("applied_back"));
         cache.remove(QStringLiteral("applied_pid"));
+        cache.remove(QStringLiteral("applied_at"));
         return;
     }
     cache.setValue(QStringLiteral("applied_from"), from);
     cache.setValue(QStringLiteral("applied_to"), to);
     cache.setValue(QStringLiteral("applied_starts"), starts);
     cache.setValue(QStringLiteral("applied_back"), back);
-    if (starts == 0)
+    if (starts == 0) {
         cache.setValue(QStringLiteral("applied_pid"), m_places.pid);
+        cache.setValue(QStringLiteral("applied_at"), m_port->now());
+    }
 }
 
 void Flow::goBack()
@@ -785,6 +789,10 @@ void Flow::closing()
     // A version that did not go in last time goes in again only when asked: never a try at every close.
     if (!m_notIn.isEmpty() && bare(m_notIn) == bare(m_release.version))
         return;
+    // Closing because Windows is logging off or shutting down: it would be cut off half way. It stays staged
+    // and goes in at the next close.
+    if (m_port->sessionEnding())
+        return;
     handOver(false);
 }
 
@@ -809,22 +817,25 @@ void Flow::writeWords(const QString& staging) const
 {
     // apply-words.json: PortalUpdate.exe shows these instead of its English ones. {version} is the version it
     // brings. A key it does not find stays English; so does everything, when this file cannot be written.
-    const QString language = m_port->language();
+    // The keys are installer/ui/DESIGN.md's ("Words"); PortalUpdate.exe fills in {version} and {holder}. `lang`
+    // is BCP 47, so a right-to-left language mirrors its window.
+    QString language = m_port->language();
+    language.replace(QLatin1Char('_'), QLatin1Char('-'));
     const QJsonObject words{
-        { QStringLiteral("format"), 1 },
-        { QStringLiteral("language"), language.isEmpty() ? QStringLiteral("en") : language },
-        { QStringLiteral("title"), tr("Updating Portal") },
-        { QStringLiteral("title_failed"), tr("Portal didn’t update") },
-        { QStringLiteral("waiting"), tr("Waiting for Portal to close") },
-        { QStringLiteral("waiting_game"), tr("Waiting for Minecraft to close") },
-        { QStringLiteral("waiting_game_long"), tr("Close Minecraft to finish updating Portal") },
-        { QStringLiteral("swapping"), tr("Portal {version} · putting files in place") },
-        { QStringLiteral("swapping_slow"), tr("Still putting files in place. This can take a while on a slow disk.") },
-        { QStringLiteral("opening"), tr("Opening Portal") },
-        { QStringLiteral("rolled_back"), tr("Nothing changed. Opening the version you had.") },
-        { QStringLiteral("unchanged"), tr("Nothing changed.") },
-        { QStringLiteral("broken"), tr("Opening the installer to repair it.") },
-        { QStringLiteral("close"), tr("Close") },
+        { QStringLiteral("lang"), language.isEmpty() ? QStringLiteral("en") : language },
+        { QStringLiteral("title.updating"), tr("Updating Portal") },
+        { QStringLiteral("title.failed"), tr("Portal didn’t update") },
+        { QStringLiteral("line.swapping"), tr("Portal {version} · putting files in place") },
+        { QStringLiteral("line.slow"), tr("Still putting files in place. This can take a while on a slow disk.") },
+        { QStringLiteral("line.opening"), tr("Opening Portal") },
+        { QStringLiteral("line.rolledBack"), tr("Nothing changed. Opening the version you had.") },
+        { QStringLiteral("line.waiting"), tr("Waiting for {holder} to close") },
+        { QStringLiteral("line.waitingLong"), tr("Close {holder} to finish, or cancel to update Portal later") },
+        { QStringLiteral("line.unchanged"), tr("Nothing changed.") },
+        { QStringLiteral("line.broken"), tr("Opening the installer to repair it.") },
+        { QStringLiteral("holder.minecraft"), tr("Minecraft") },
+        { QStringLiteral("holder.other"), tr("another program") },
+        { QStringLiteral("button.cancel"), tr("Cancel") },
     };
     QSaveFile file(QDir(staging).filePath(QStringLiteral("apply-words.json")));
     if (!file.open(QIODevice::WriteOnly))
