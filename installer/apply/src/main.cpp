@@ -188,7 +188,7 @@ void writeResult(DWORD launcherPid, const std::wstring& version, int code, const
     fs::path file = folder / (L"result-" + std::to_wstring(launcherPid) + L".json");
     fs::path part = file;
     part += L".part";
-    std::string text = json::write(v);
+    std::string text = v.dump();
     Handle h(CreateFileW(part.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
     DWORD written = 0;
     bool ok = h && WriteFile(h.get(), text.data(), static_cast<DWORD>(text.size()), &written, nullptr) && written == text.size() &&
@@ -327,8 +327,8 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
         if (r) {
             mutex = Handle(CreateMutexW(nullptr, FALSE, installerMutexName().c_str()));
             DWORD got = WAIT_TIMEOUT;
-            for (ULONGLONG until = GetTickCount64() + 60000;
-                 mutex && got == WAIT_TIMEOUT && !stop.stop_requested() && GetTickCount64() < until;)
+            for (ULONGLONG giveUpAt = GetTickCount64() + 60000;
+                 mutex && got == WAIT_TIMEOUT && !stop.stop_requested() && GetTickCount64() < giveUpAt;)
                 got = WaitForSingleObject(mutex.get(), 200);
             if (mutex && got != WAIT_OBJECT_0 && got != WAIT_ABANDONED) {
                 logLine(L"the installer is at work");

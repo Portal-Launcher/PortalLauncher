@@ -5,6 +5,7 @@
 
 // The shell's COM headers need COM's own first (WIN32_LEAN_AND_MEAN leaves it out of windows.h).
 #include <objbase.h>
+#include <shellapi.h>
 
 #include <dwmapi.h>
 #include <exdisp.h>
