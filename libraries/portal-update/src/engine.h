@@ -68,7 +68,8 @@ std::string exeVersion(const fs::path& installDir);
 
 /// Undoes or finishes an apply that was cut off. Needs the install's lock. With `force`, an undo that cannot finish
 /// sets its journal aside (apply.json.failed) instead of failing: for a repair, which puts every file right anyway.
-std::expected<void, Error> recover(EngineState& s, bool force = false);
+/// `held`: the name of a staging folder whose lock the caller holds, which recovery may change all the same.
+std::expected<void, Error> recover(EngineState& s, bool force = false, std::string_view held = {});
 
 /// A staging folder this engine may use: one of the install's own, <install>/.portal-update/<version>, and not
 /// one of the names the engine keeps for itself there (backup, lock, apply.json...).

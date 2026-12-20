@@ -230,6 +230,15 @@ std::expected<void, Error> undo(EngineState& s, const Journal& j, bool stagingHe
     return {};
 }
 
+/// Whether two staging folder names are the same, as Windows compares names.
+bool sameName(std::string_view a, std::string_view b)
+{
+    return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](char x, char y) {
+               const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+               return lower(x) == lower(y);
+           });
+}
+
 /// After "committed": the old files and the staging folder go; the staging folder only while no other engine is
 /// downloading into it again. `stagingHeld`: the caller holds its lock.
 void cleanUp(EngineState& s, const Journal& j, bool stagingHeld = false)
@@ -255,7 +264,7 @@ void cleanUp(EngineState& s, const Journal& j, bool stagingHeld = false)
 
 }  // namespace
 
-std::expected<void, Error> recover(EngineState& s, bool force)
+std::expected<void, Error> recover(EngineState& s, bool force, std::string_view held)
 {
     std::string text;
     if (!win::readFile(s.journalPath(), text, uint64_t(64) << 20))
@@ -272,11 +281,12 @@ std::expected<void, Error> recover(EngineState& s, bool force)
         win::moveFile(s.journalPath(), aside, true, kPatience);
         return {};
     }
+    const bool mine = !held.empty() && sameName(held, journal->staging);
     if (journal->committed) {
-        cleanUp(s, *journal);
+        cleanUp(s, *journal, mine);
         return {};
     }
-    auto undone = undo(s, *journal);
+    auto undone = undo(s, *journal, mine);
     if (!undone && force) {
         // a repair fetches every file that is not right, so it can start from wherever the undo got to
         fs::path aside = s.journalPath();
@@ -359,7 +369,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
         return locked;
     if (!lock.held())
         return diskFailure(ERROR_ACCESS_DENIED, {}, "change");
-    if (auto recovered = recover(s); !recovered)
+    if (auto recovered = recover(s, false, stagingName(staging)); !recovered)
         return recovered;
     if (!present(staging / "stage.json")) {
         // an apply of this very staging committed and was cut off before its clean-up, which recovery just did
