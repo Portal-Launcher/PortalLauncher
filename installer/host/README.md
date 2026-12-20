@@ -2,8 +2,12 @@
 
 The Windows program of the Portal Installer (`tools/dev/INSTALLER.md`). One small, statically linked Win32
 program, about 1.5 MB, that runs without administrator rights. It installs, updates, changes version,
-repairs and removes Portal Launcher, and it applies the updates the launcher downloads for itself. The page
-it shows is `installer/ui/`. The work is done by the update engine, `libraries/portal-update/`.
+repairs and removes Portal Launcher. The page it shows is `installer/ui/`. The work is done by the update engine,
+`libraries/portal-update/`. It is one file that stays the same from release to release (it never updates
+itself), so the reputation Windows gives it keeps growing.
+
+The updates the launcher fetches for itself are applied by `PortalUpdate.exe`, which ships in Portal's own files
+and is built from the same core (`installer/apply/`, below).
 
 ```
 cmake -S installer -B build/installer -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -12,18 +16,23 @@ installer\host\tools\build.ps1                 the same, from a plain PowerShell
 installer\host\tests\run.ps1 -Exe build\installer\host\PortalLauncherInstaller.exe [-Window]
 ```
 
+`core.cmake` is the part both programs share, the `installer_core` library: everything below except the window,
+the web view, the bridge and the native progress window.
+
 ## How it is put together
 
 | File | What it does |
 |---|---|
-| `main.cpp` | Starts up. Handles one instance at a time, `--quiet`, `--apply`, and the native window used when there is no WebView2. |
+| `main.cpp` | Starts up. Handles one instance at a time, `--quiet`, and the native window used when there is no WebView2. |
 | `args.*` | The command line and the exit codes. |
-| `operations.*` | Install, uninstall, apply and the folder checks, on top of the engine. The window, the native window and `--quiet` all call these. |
+| `operations.*` | Install, uninstall, applying a staged update and the folder checks, on top of the engine. The window, the native window, `--quiet` and `PortalUpdate.exe` all call these. |
+| `processes.*` | Portal's processes: closing them, waiting for them, finding Portal's window, and starting Portal as the person. |
+| `opened.*` | After Portal is started: whether it really opened (below). |
 | `registration.*` | Everything Windows is told: the uninstall entry, the URL handlers, the file types, shortcuts, the `Update` settings, and stale entries. |
 | `host.h`, `host_window.cpp` | The window: frameless, round on Windows 11 with the system's shadow, per-monitor DPI, dragging, closing. |
 | `host_webview.cpp` | WebView2. The page is served from memory, and everything a browser adds is turned off. |
 | `host_bridge.cpp` | The bridge between the page and the engine. Engine work runs on `worker.*`. |
-| `progress_window.*` | The small Direct2D window used for `--apply` and when there is no WebView2. |
+| `progress_window.*` | The small Direct2D window used when there is no WebView2. |
 | `frame.*`, `system_info.*` | The frame, the look (dark or light, accent, contrast, motion, sounds) and the page's colours. |
 | `pack.*`, `tools/pack.cpp` | The page, packed at build time into one XPRESS-compressed resource, unpacked while the window starts. |
 | `places.*` | Known folders, and the sandbox the tests use. |
@@ -31,9 +40,9 @@ installer\host\tests\run.ps1 -Exe build\installer\host\PortalLauncherInstaller.e
 
 ### Start-up
 
-1. WebView2's browser process takes longest to start and needs no window, so it starts first.
+1. The page's files start unpacking on another thread.
 2. The window is created and painted in the page's own window colour, `#0b0911` (dark) or `#f3f0f8` (light). In high contrast it uses the system's colour. CI measures this first paint at under 300 ms.
-3. The page's files are unpacked on another thread meanwhile.
+3. Only then does WebView2 start: creating its environment holds the thread for a few hundred milliseconds, which would otherwise come before the first paint.
 4. WebView2 runs over a transparent background and stays hidden until the page has loaded. The page is the same colour as the window behind it, so there is no white frame and no visible change.
 5. Each step is logged with its time since start: `backdrop painted`, `browser started`, `web view made`, `first file asked for`, `page shown`.
 
@@ -49,8 +58,9 @@ installer\host\tests\run.ps1 -Exe build\installer\host\PortalLauncherInstaller.e
 - **No WebView2 runtime → the native window, not a download.** The runtime is part of Windows 11 and comes with Edge on Windows 10, so this is rare. The native window runs the same engine with the same folder and registration, so the install is identical. The alternatives were worse: downloading the full Setup makes a different kind of install from a second file, and bootstrapping the runtime adds about 150 MB and a UAC prompt.
 - **No Mica.** The page is opaque to every edge (`installer/ui/DESIGN.md`). A translucent backdrop would only show for the moment before the page draws, and then jump to the page's colour. The window paints that colour instead, so the switch cannot be seen.
 - **A fixed size.** The window is 800 × 520 DIPs, and smaller on a small screen, down to 640 × 440. It has no maximize and does not snap to half the screen, because the page is laid out for that size. It can still be dragged (with Windows' own move, so it changes monitors and scale properly), minimized and moved with the keyboard.
-- **`--apply` uses the native window, not the page.** A swap usually finishes in under a second, and starting a browser for it would cost more than the swap. The window shows only after the swap has taken one second, in the page's colours.
-- **Engine folder.** Staged updates live in `<install>\.portal-update\<version>\`, as the engine does it. After an install, update or `--apply`, the launcher's `.portal-update\staged.json` and any update staged against the old version are discarded.
+- **Engine folder.** Staged updates live in `<install>\.portal-update\<version>\`, as the engine does it. After an install, update or applied update, the launcher's `.portal-update\staged.json` and any update staged against the old version are discarded.
+- **Portal is never started with raised rights.** Someone may run the installer as administrator; a Portal started from it would be too, and leave files its normal starts cannot open. From an elevated process, Portal is started through the desktop shell (`IShellDispatch2::ShellExecute` on the desktop's own view), which uses the shell's token. Without Explorer running, `explorer.exe <portal>` does the same, without arguments.
+- **Portal's stale locks go.** `%TEMP%\pl*-lockfile` left by a Portal that crashed are deleted on install, update and repair, so the next start does not think another Portal is running.
 
 ## Command line
 
@@ -79,13 +89,45 @@ PortalLauncherInstaller.exe                       the window: install, or Modify
 | 10 | no such version |
 | 11 | the folder cannot be used: a relative path is code 2; this covers network, system, OneDrive, read-only or a file |
 | 12 | the test sandbox could not be set up |
+| 13 | the swap failed half way and every file was put back (`PortalUpdate.exe`) |
+| 14 | the swap failed and some files could not be put back: the installer's repair puts it right |
 
-`--apply`:
-- It waits up to 30 s for the launcher's process to exit, and lets helpers left in the install folder close.
-- It swaps the staged files in, all or nothing, then brings the registration up to date.
-- With `--relaunch` it starts Portal again: the new version, or the old one if the swap was rolled back.
+`--apply` was this program's until the contract moved it to `PortalUpdate.exe`; it is now a bad argument (2).
 
 When Portal is open, a quiet run asks it to close and ends it after 10 s. The window instead shows the page's "Close Portal" screen and carries on by itself once Portal has closed.
+
+## Opening Portal, and knowing it opened
+
+The page's "Open Portal" (`launch`, with `safeMode` for `--safe-mode`) starts Portal as the person (above) and
+then watches for up to 60 s, a few times a second, without holding the window's thread:
+
+- Portal 2.1.2 and later write `%LOCALAPPDATA%\PortalLauncher\startup.txt`: the state (`starting`, `open`, `stuck`, `crashed`), what the start was doing, its pid and an error code in hex. Only a note written after Portal was started counts.
+- Older versions write nothing: Portal's own window coming up says it opened. A window is Portal's when it is a visible, unowned, uncloaked top-level window of a Portal process, at least 64 px, not a tool window, and neither the small `PortalOpening` window nor a message box.
+- No Portal process for 2 s means it closed without opening.
+
+The page gets `opened {state, doing, code}`: `open`; `stuck` or `crashed` with what it was doing and the code; or
+`starting` when a minute went by without an answer.
+
+## PortalUpdate.exe (`installer/apply/`)
+
+```
+PortalUpdate.exe --apply <install>\.portal-update\<version> --pid <launcher pid> [--relaunch]
+```
+
+The launcher stages its update with the engine, starts this from its own folder and quits.
+
+1. It moves its own running file aside (a running program can be renamed on its drive, not replaced) and puts a copy back, so the engine can swap the new `PortalUpdate.exe` in like any other file. The one moved aside is swept the next time either program runs. This keeps it one process, so its exit code is the update's.
+2. It waits up to 60 s for the launcher to exit. Until the engine starts moving files, closing its window stops everything (3).
+3. The engine swaps the staged files in, all or nothing. Then the registration is brought up to date and Portal's stale locks go.
+4. With `--relaunch` it opens Portal again, as the person: the new version, or the old one when the swap was undone (13).
+5. When the undo itself failed (14), it starts `PortalLauncherInstaller.exe --repair` from the install folder.
+
+Its window (`installer/ui/DESIGN.md`, "PortalUpdate.exe: the window for a launcher update") shows only when all this takes more than a second,
+on the monitor Portal was on. It waits for the same lock as the installer, so the two never work on one folder at
+once. Its log is `%TEMP%\PortalUpdate.log`. The exit codes are the installer's.
+
+The launcher's own build adds `installer/apply` after `libraries/portal-update` and installs `PortalUpdate.exe`
+beside `portallauncher.exe`. CI here builds and tests it and holds it to 1 MB (fail above 2 MB).
 
 ## Registration
 
@@ -118,15 +160,18 @@ Nothing on the PC is touched.
 | Tool | What it does |
 |---|---|
 | `portal-fake-releases` | Serves fake releases from a folder with the engine's own test server, on 127.0.0.1, as GitHub does: redirects, ranges, the release list, `portal-latest.txt`. |
-| `portal-stage` | Stages an update as the launcher does, for the `--apply` tests. |
-| `portal-fake-launcher` | The `portallauncher.exe` of the fake releases: a hidden window that closes when asked, or does not (`--stubborn`). |
+| `portal-stage` | Stages an update as the launcher does, for the `PortalUpdate.exe` tests. |
+| `portal-fake-launcher` | The `portallauncher.exe` of the fake releases: a window that closes when asked, or does not (`--stubborn`). A `fake-launcher.mode` file above it makes it start like Portal 2.1.2 and later (`open`, `opening`, `stuck`, `crash`), like an older one (`window`), or vanish. It finds its files from its own folder, since a Portal started through the desktop shell does not get the test's environment. |
+| `portal-open-watch` | Opens Portal the way "Open Portal" does and prints what the watch saw. |
 
 Covered:
 - the command line and its exit codes;
 - a quiet install of an older version, then the update to the newest (only changed files are fetched);
 - a repair of damaged and missing files;
 - Portal open, including one that will not close;
-- `--apply` with `--relaunch`;
+- `PortalUpdate.exe`: swapping itself, waiting for the launcher, `--relaunch`, closing it while it waits, bad arguments;
+- opening Portal in every state the watch knows, and an old `startup.txt` that must not count;
+- Portal's stale locks;
 - an uninstall from the copy in the install folder;
 - a folder name with spaces and letters outside ASCII;
 - a release from before `portal-files.json`;
