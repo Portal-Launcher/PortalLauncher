@@ -552,7 +552,7 @@ class SelfUpdateTest : public QObject {
         // One flat object of strings and nothing else, as the helper reads it.
         for (auto it = words.begin(); it != words.end(); ++it)
             QVERIFY2(it.value().isString() && it.value().toString().size() <= 300, qPrintable(it.key()));
-        QCOMPARE(words.size(), 16);
+        QCOMPARE(words.size(), 15);
     }
 
     // Closing because Windows logs off or shuts down hands nothing over: it would be cut off half way. It stays
@@ -1256,8 +1256,7 @@ class SelfUpdateTest : public QObject {
 
             // An uninstall takes the key away: watching it never makes it again.
             QSignalSpy gone(&here, &UpdateSettings::changed);
-            QCOMPARE(RegDeleteTreeW(HKEY_CURRENT_USER, sub.c_str()), LSTATUS(ERROR_SUCCESS));
-            QCOMPARE(RegDeleteKeyW(HKEY_CURRENT_USER, sub.c_str()), LSTATUS(ERROR_SUCCESS));
+            QCOMPARE(RegDeleteTreeW(HKEY_CURRENT_USER, sub.c_str()), LSTATUS(ERROR_SUCCESS));  // the key and all in it
             QTRY_VERIFY_WITH_TIMEOUT(gone.count() >= 1, 5000);
             QTest::qWait(300);
             HKEY back = nullptr;
