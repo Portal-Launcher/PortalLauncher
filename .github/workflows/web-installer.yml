@@ -96,8 +96,14 @@ jobs:
           foreach ($exe in 'build/installer/host/PortalLauncherInstaller.exe', 'build/installer/apply/PortalUpdate.exe') {
             foreach ($h in $hooks) { if (Holds $exe $h) { echo "::error::$exe reads $h"; $bad = $true } }
           }
-          foreach ($exe in 'build/installer/test/PortalLauncherInstaller.exe', 'build/installer/test/PortalUpdate.exe') {
-            foreach ($h in 'PORTAL_INSTALLER_SANDBOX', 'PORTAL-UPDATE-TEST-BUILD') {
+          # The test builds must hold what is looked for, so the check is known to look in the right place. The engine's
+          # mark is in its signature checks (trust.cpp), which PortalUpdate, applying what is already staged, never links.
+          $expected = @{
+            'build/installer/test/PortalLauncherInstaller.exe' = 'PORTAL_INSTALLER_SANDBOX', 'PORTAL-UPDATE-TEST-BUILD'
+            'build/installer/test/PortalUpdate.exe' = @('PORTAL_INSTALLER_SANDBOX')
+          }
+          foreach ($exe in $expected.Keys) {
+            foreach ($h in $expected[$exe]) {
               if (-not (Holds $exe $h)) { echo "::error::$exe has no ${h}: the check above proves nothing"; $bad = $true }
             }
           }
