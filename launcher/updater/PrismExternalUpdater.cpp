@@ -31,6 +31,7 @@
 #include <QTimer>
 #include <algorithm>
 #include <memory>
+#include <utility>
 
 #include "StringUtils.h"
 
@@ -48,13 +49,20 @@ class PrismExternalUpdater::Private {
     double updateInterval{};
     QDateTime lastCheck;
     std::unique_ptr<QSettings> settings;
+    std::function<bool()> lookElsewhere;
 
     QWidget* parent{};
 };
 
-PrismExternalUpdater::PrismExternalUpdater(QWidget* parent, const QString& appDir, const QString& dataDir)
+namespace {
+// The longest the window waits for the updater to answer before it gives up on the check.
+constexpr int kCheckTimeoutMs = 15000;
+}  // namespace
+
+PrismExternalUpdater::PrismExternalUpdater(QWidget* parent, const QString& appDir, const QString& dataDir, std::function<bool()> lookElsewhere)
     : priv(new PrismExternalUpdater::Private())
 {
+    priv->lookElsewhere = std::move(lookElsewhere);
     priv->appDir = QDir(appDir);
     priv->dataDir = QDir(dataDir);
     auto settingsFile = priv->dataDir.absoluteFilePath("portallauncher_update.cfg");
@@ -74,7 +82,7 @@ PrismExternalUpdater::PrismExternalUpdater(QWidget* parent, const QString& appDi
     connectTimer();
     resetAutoCheckTimer();
     if (priv->updateInterval == 0) {  // "On Launch"
-        checkForUpdates(false);
+        autoCheckTimerFired();
     }
 }
 
@@ -126,9 +134,12 @@ void PrismExternalUpdater::checkForUpdates(bool triggeredByUser) const
         auto err = proc.error();
         qDebug() << "Failed to start updater after 5 seconds."
                  << "reason:" << err << proc.errorString();
-        auto msgBox =
-            QMessageBox(QMessageBox::Information, tr("Update Check Failed"),
-                        tr("Failed to start after 5 seconds\nReason: %1.").arg(proc.errorString()), QMessageBox::Ok, priv->parent);
+        progress.cancel();
+        auto msgBox = QMessageBox(QMessageBox::Information, tr("Update Check Failed"),
+                                  tr("The updater could not be started to check for updates: %1\n\nNothing was changed. Try again "
+                                     "later, or reinstall Portal if this keeps happening.")
+                                      .arg(proc.errorString()),
+                                  QMessageBox::Ok, priv->parent);
         msgBox.setMinimumWidth(460);
         msgBox.adjustSize();
         msgBox.exec();
@@ -140,15 +151,18 @@ void PrismExternalUpdater::checkForUpdates(bool triggeredByUser) const
     }
     QCoreApplication::processEvents();
 
-    if (auto resultFinished = proc.waitForFinished(60000); !resultFinished) {
+    if (auto resultFinished = proc.waitForFinished(kCheckTimeoutMs); !resultFinished) {
         proc.kill();
         auto err = proc.error();
         auto output = proc.readAll();
-        qDebug() << "Updater failed to close after 60 seconds."
+        qDebug() << "Updater did not answer within" << kCheckTimeoutMs / 1000 << "seconds."
                  << "reason:" << err << proc.errorString();
-        auto msgBox =
-            QMessageBox(QMessageBox::Information, tr("Update Check Failed"),
-                        tr("Updater failed to close 60 seconds\nReason: %1.").arg(proc.errorString()), QMessageBox::Ok, priv->parent);
+        progress.cancel();
+        auto msgBox = QMessageBox(QMessageBox::Information, tr("Update Check Failed"),
+                                  tr("The check for updates got no answer within %1 seconds, so it was stopped. Nothing was changed.\n\n"
+                                     "Check your connection and try again later.")
+                                      .arg(kCheckTimeoutMs / 1000),
+                                  QMessageBox::Ok, priv->parent);
         msgBox.setDetailedText(output);
         msgBox.setMinimumWidth(460);
         msgBox.adjustSize();
@@ -302,6 +316,14 @@ void PrismExternalUpdater::disconnectTimer()
 void PrismExternalUpdater::autoCheckTimerFired() const
 {
     qDebug() << "Auto update Timer fired";
+    if (priv->lookElsewhere && priv->lookElsewhere()) {
+        // Looked for without blocking the window; the next look is a full interval away.
+        priv->lastCheck = QDateTime::currentDateTime();
+        priv->settings->setValue("last_check", priv->lastCheck.toString(Qt::ISODate));
+        priv->settings->sync();
+        resetAutoCheckTimer();
+        return;
+    }
     checkForUpdates(false);
 }
 
@@ -364,9 +386,18 @@ void PrismExternalUpdater::performUpdate(const QString& versionTag) const
 
     proc.setProgram(priv->appDir.absoluteFilePath(exeName));
     proc.setArguments(args);
-    auto result = proc.startDetached();
-    if (!result) {
-        qDebug() << "Failed to start updater:" << proc.error() << proc.errorString();
+    if (!proc.startDetached()) {
+        // Leaving now would close Portal with nothing taking its place.
+        qWarning() << "Failed to start updater:" << proc.error() << proc.errorString();
+        auto msgBox = QMessageBox(QMessageBox::Warning, tr("Update Not Started"),
+                                  tr("The updater could not be started: %1\n\nNothing was changed. Try again, or download the update from the "
+                                     "releases page.")
+                                      .arg(proc.errorString()),
+                                  QMessageBox::Ok, priv->parent);
+        msgBox.setMinimumWidth(460);
+        msgBox.adjustSize();
+        msgBox.exec();
+        return;
     }
     QCoreApplication::exit();
 }

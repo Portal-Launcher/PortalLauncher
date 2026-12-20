@@ -8,6 +8,8 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 #include "settings/SettingsObject.h"
 
 namespace Portal::Home {
@@ -54,10 +56,31 @@ void SessionRecorder::gameChanged(bool up)
         m_tracker.started(id, now);
         return;
     }
-    const auto session = m_tracker.ended(id, now);
+    auto session = m_tracker.ended(id, now);
     // Someone who turned game time off asked not to be tracked.
     if (!session || !instance->settings()->get("RecordGameTime").toBool())
         return;
+    // How it ended, the way the play statistics say it, and what it was played on.
+    const BaseInstance::Exit how = instance->lastExit();
+    if (how.known)
+        session->ended = how.stoppedByLauncher ? QStringLiteral("killed")
+                         : (how.crashExit || how.code != 0) ? QStringLiteral("crashed")
+                                                              : QStringLiteral("closed");
+    if (auto* minecraft = qobject_cast<MinecraftInstance*>(instance)) {
+        if (PackProfile* profile = minecraft->getPackProfile()) {
+            session->mc = profile->getComponentVersion(QStringLiteral("net.minecraft"));
+            static const QList<QPair<QString, QString>> loaders{ { QStringLiteral("net.neoforged"), QStringLiteral("neoforge") },
+                                                                 { QStringLiteral("net.minecraftforge"), QStringLiteral("forge") },
+                                                                 { QStringLiteral("net.fabricmc.fabric-loader"), QStringLiteral("fabric") },
+                                                                 { QStringLiteral("org.quiltmc.quilt-loader"), QStringLiteral("quilt") } };
+            for (const auto& [uid, name] : loaders) {
+                if (!profile->getComponentVersion(uid).isEmpty()) {
+                    session->loader = name;
+                    break;
+                }
+            }
+        }
+    }
     if (!m_log.append(*session, now))
         qWarning() << "The play history could not be written to" << m_log.path();
     emit recorded();

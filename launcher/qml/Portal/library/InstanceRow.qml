@@ -233,6 +233,20 @@ Item {
         }
     }
 
+    // The last four weeks of play, aligned down the list, where the name leaves room for it.
+    // The last four weeks, just before when it was last played: the two say the same thing.
+    StatsSparkline {
+        x: row.columns.played + row.columns.playedWidth - playedLabel.contentWidth - 10 - width
+        width: implicitWidth
+        height: 14
+        anchors.verticalCenter: parent.verticalCenter
+        visible: any && row.columns.played > 0 && x > (row.columns.size > 0 ? row.columns.size + row.columns.numberWidth + 12 : row.columns.played)
+        values: {
+            Stats.revision
+            return row.instance ? Stats.recentDays(row.instance.instanceId, 28) : []
+        }
+    }
+
     Label {
         x: row.columns.version
         // An unknown version has no loader beside it, so it may use that column too.
@@ -289,6 +303,7 @@ Item {
         }
     }
     Label {
+        id: playedLabel
         x: row.columns.played
         width: row.columns.playedWidth
         anchors.verticalCenter: parent.verticalCenter

@@ -35,6 +35,8 @@
 #include <QAccessible>
 #include <QCommandLineParser>
 #include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QNetworkProxy>
@@ -283,10 +285,9 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
     }
 
     {  // network
+        // The proxy Windows or the desktop is set to, the way a browser would go out.
+        QNetworkProxyFactory::setUseSystemConfiguration(true);
         m_network = std::make_unique<QNetworkAccessManager>();
-        qDebug() << "Detecting proxy settings...";
-        QNetworkProxy proxy = QNetworkProxy::applicationProxy();
-        m_network->setProxy(proxy);
     }
 
 #ifdef Q_OS_MACOS
@@ -831,9 +832,11 @@ void PrismUpdaterApp::performUpdate(const GitHubRelease& release)
 
     qDebug() << "will install" << selected_asset;
     auto file = downloadAsset(selected_asset);
-
+    if (file.filePath().isEmpty())
+        return;  // what went wrong is already on screen
     if (!file.exists()) {
-        return showFatalErrorMessage(tr("Failed to Download"), tr("Failed to download the selected asset."));
+        return showFatalErrorMessage(tr("Download Failed"), tr("The update download failed, so nothing was installed. Your launcher is "
+                                                               "unchanged. Check your connection and try again."));
     }
 
     if (!verifyAssetChecksum(release, selected_asset, file))
@@ -858,17 +861,30 @@ bool PrismUpdaterApp::verifyAssetChecksum(const GitHubRelease& release, const Gi
             }
         }
         if (!checksum_asset.isValid()) {
-            logUpdate(tr("Release publishes no checksum for %1; skipping checksum verification.").arg(asset.name));
-            return true;
+            logUpdate(tr("Release publishes no checksum for %1; not installing it.").arg(asset.name));
+            showFatalErrorMessage(tr("Update Not Installed"),
+                                  tr("This release does not say what %1 should contain, so there is no way to check the download. "
+                                     "Nothing was installed and your launcher is unchanged.\n\n"
+                                     "Download the update from the releases page instead.")
+                                      .arg(asset.name));
+            return false;
         }
 
         auto checksum_file = downloadAsset(checksum_asset);
+        if (checksum_file.filePath().isEmpty())
+            return false;  // what went wrong is already on screen
         if (!checksum_file.exists()) {
-            showFatalErrorMessage(tr("Failed to Download"), tr("Failed to download the release checksum file."));
+            showFatalErrorMessage(tr("Download Failed"), tr("The checksum of the update could not be downloaded, so nothing was installed. "
+                                                             "Check your connection and try again."));
             return false;
         }
         // Accept both bare-hash files and the "hash  filename" sha256sum format.
         expected = QString::fromUtf8(FS::read(checksum_file.absoluteFilePath()).value_or(QByteArray())).trimmed().section(' ', 0, 0).toLower();
+        if (expected.isEmpty()) {
+            showFatalErrorMessage(tr("Download Failed"), tr("The checksum of the update came down empty, so nothing was installed. "
+                                                             "Check your connection and try again."));
+            return false;
+        }
     }
 
     QFile payload(file.absoluteFilePath());
@@ -899,6 +915,15 @@ QFileInfo PrismUpdaterApp::downloadAsset(const GitHubReleaseAsset& asset)
     auto file_url = QUrl(asset.browser_download_url);
     auto out_file_path = FS::PathCombine(temp_dir, file_url.fileName());
 
+    // A file left by an earlier attempt must never pass for this download.
+    if (QFileInfo::exists(out_file_path) && !QFile::remove(out_file_path)) {
+        logUpdate(tr("Could not remove the earlier download at %1").arg(out_file_path));
+        showFatalErrorMessage(tr("Download Failed"), tr("An earlier download of the update at %1 could not be removed, so nothing was "
+                                                         "installed. Delete it, then try again.")
+                                                          .arg(QDir::toNativeSeparators(out_file_path)));
+        return {};
+    }
+
     qDebug() << "downloading" << file_url << "to" << out_file_path;
     auto download = Net::Request::makeFile(file_url, out_file_path);
     download->setNetwork(m_network.get());
@@ -907,6 +932,14 @@ QFileInfo PrismUpdaterApp::downloadAsset(const GitHubReleaseAsset& asset)
 
     progress_dialog.execWithTask(download.get());
 
+    if (!download->wasSuccessful()) {
+        const QString reason = download->failReason();
+        logUpdate(tr("Download of %1 failed: %2").arg(file_url.toString(), reason));
+        QFile::remove(out_file_path);
+        showFatalErrorMessage(tr("Download Failed"), tr("The update download failed, so nothing was installed. Your launcher is unchanged.\n\n%1")
+                                                         .arg(reason.isEmpty() ? tr("Check your connection and try again.") : reason));
+        return {};
+    }
     qDebug() << "download complete";
 
     QFileInfo out_file(out_file_path);
@@ -1050,6 +1083,9 @@ void PrismUpdaterApp::performInstall(QFileInfo file)
 
 void PrismUpdaterApp::unpackAndInstall(QFileInfo archive)
 {
+    // performInstall left the lock for this attempt. Every way out that leaves the install as it was
+    // takes it away again, or the next update would be told one is still going on.
+    const auto releaseLock = [this] { FS::deletePath(FS::PathCombine(m_dataPath, ".prism_launcher_update.lock")); };
     if (auto loc = unpackArchive(archive)) {
         QStringList missing_payload;
         for (const auto& required_file : requiredPayloadFiles()) {
@@ -1059,6 +1095,7 @@ void PrismUpdaterApp::unpackAndInstall(QFileInfo archive)
         if (!missing_payload.isEmpty()) {
             logUpdate(tr("Downloaded archive is missing required files (%1); existing install was not changed.")
                           .arg(missing_payload.join(", ")));
+            releaseLock();
             showFatalErrorMessage(tr("Invalid update archive"),
                                   tr("The downloaded update is missing required launcher files. Your existing installation was left untouched."));
             return;
@@ -1087,6 +1124,7 @@ void PrismUpdaterApp::unpackAndInstall(QFileInfo archive)
         logUpdate(tr("Starting new updater at '%1'").arg(new_updater_path));
         if (!proc.startDetached(new_updater_path, { "-d", m_dataPath }, loc.value().absolutePath())) {
             logUpdate(tr("Failed to launch '%1' %2").arg(new_updater_path).arg(proc.errorString()));
+            releaseLock();
             showFatalErrorMessage(tr("Update failed"),
                                   tr("The updater could not hand over to the downloaded copy, so nothing was installed. Your launcher is "
                                      "unchanged; try again or reinstall from the releases page."));
@@ -1094,6 +1132,7 @@ void PrismUpdaterApp::unpackAndInstall(QFileInfo archive)
         }
         return exit();  // up to the new updater now
     }
+    releaseLock();  // unpackArchive has already said what went wrong
     return exit(1);  // unpack failure
 }
 

@@ -69,6 +69,19 @@ runs:
 
         cd ${{ github.workspace }}
 
+        # The Visual C++ runtime goes with Portal, next to it. A PC with an older runtime than the one Portal was built
+        # with (or none, when the installer could not fetch it) otherwise ends Portal before its window, without a word.
+        $arch = if ($env:VSCMD_ARG_TGT_ARCH) { $env:VSCMD_ARG_TGT_ARCH } else { 'x64' }
+        $redist = $env:VCToolsRedistDir
+        if (-not $redist) {
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $redist = (Get-ChildItem "$vs\VC\Redist\MSVC" -Directory | Where-Object { $_.Name -match '^\d' } | Sort-Object { [version]$_.Name } | Select-Object -Last 1).FullName
+        }
+        $crt = Get-ChildItem (Join-Path $redist $arch) -Directory -Filter 'Microsoft.VC*.CRT' | Select-Object -First 1
+        if (-not $crt) { echo "::error::No Visual C++ runtime found under $redist\$arch"; exit 1 }
+        Copy-Item "$($crt.FullName)\*.dll" ${{ env.INSTALL_DIR }}
+        Get-ChildItem ${{ env.INSTALL_DIR }} -Filter *.dll | Where-Object { $_.Name -match '^(msvcp|vcruntime|concrt)' } | ForEach-Object { "$($_.Name) $($_.VersionInfo.FileVersion)" }
+
         pwsh -File tools/write-manifest.ps1 -Root ${{ env.INSTALL_DIR }}
 
     # The programs' symbol files, never installed: attached to the GitHub release on their own, where

@@ -52,6 +52,15 @@ std::atomic<unsigned> g_ringNext{ 0 };
 char g_facts[2048];
 char g_reason[1024];
 std::atomic<bool> g_done{ false };
+std::atomic<void (*)(unsigned long)> g_lastWord{ nullptr };
+
+#if defined(Q_OS_WIN)
+void lastWord(unsigned long code)
+{
+    if (auto* said = g_lastWord.load())
+        said(code);
+}
+#endif
 
 // A line built in place, without the heap.
 struct Line {
@@ -449,6 +458,7 @@ void report(unsigned long code, EXCEPTION_POINTERS* pointers, const CONTEXT* con
     CONTEXT context = {};
     RtlCaptureContext(&context);
     report(code, nullptr, &context);
+    lastWord(code);
     TerminateProcess(GetCurrentProcess(), 3);
     for (;;) {
     }
@@ -727,10 +737,16 @@ void reportFatal(const QByteArray& reason)
     CONTEXT context = {};
     RtlCaptureContext(&context);
     report(0xE0000009, nullptr, &context);
+    lastWord(0xE0000009);
 #else
     if (!g_done.exchange(true))
         writeReport(0xE0000009, nullptr);
 #endif
+}
+
+void setLastWord(void (*said)(unsigned long code))
+{
+    g_lastWord = said;
 }
 
 }  // namespace CrashGuard
