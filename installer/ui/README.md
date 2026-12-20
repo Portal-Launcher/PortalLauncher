@@ -44,7 +44,8 @@ real window.
   one before navigating, and keep the window hidden until `NavigationCompleted` (the first paint already has
   the portal in it).
 - **The apply window** (`--apply`): **400 × 112 DIPs**, no title bar, shown only when the swap has taken more
-  than a second. Same page, with `hello.mode = "apply"`.
+  than a second. Same page, with `hello.mode = "apply"`. The page sends no `start` here: the swap is already
+  under way, so send `progress` (phase `Applying`) and then `done` as it goes.
 - **Dragging**: the page posts `{type: "drag"}` on a press in its title bar. Answer with `ReleaseCapture()`
   and `SendMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)`. The title bar also carries CSS `app-region: drag`;
   if you turn on `IsNonClientRegionSupportEnabled`, WebView2 drags it itself and the page's message never

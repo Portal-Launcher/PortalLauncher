@@ -46,6 +46,9 @@ The site's hero, turned into a window: words on the left, the portal on the righ
   learns where the next step is, and it is always there: Install, Update, Open Portal, Try again, Keep Portal.
 - **Big moments are bottom-heavy.** Welcome, done and up to date set their heading low and large, right above
   the button, like the site. Screens with choices set it at the top and smaller, and give the body the room.
+- **Nothing jumps while it works.** The working screen keeps one note's room above the buttons. A slow line,
+  a file fetched again, or the question "Stop now?" takes that room, so the figure and bar never move.
+- **Lists that scroll fade** at the edge where more is waiting, and the chosen version is always in sight.
 - **The portal stays put.** It sits in the middle of the space to the right of the column, and it never moves
   between screens. Only the column changes. What changes on the portal is its state (below).
 - **Sparks** drift across the whole window and are pulled into the portal, and they keep out of the column,
@@ -165,8 +168,8 @@ Windows sounds are off or muted (`system.sounds: false`). No sound on removing: 
 | Errors | YOU'RE OFFLINE, NOT ENOUGH SPACE, CLOSE PORTAL, THAT DIDN'T WORK | What happened, that nothing changed, and the way on. Offline and failed checks try again on their own. Close Portal watches and carries on the moment it is closed. |
 | Apply | Updating Portal | The tiny window: the portal mark, one line, a bar. |
 
-A slow line is not an error: the working screen says so, gives the time honestly, and that stopping keeps
-what is done.
+A slow line is not an error: the working screen says so, keeps the time left honest on the line under the
+bytes, and says that stopping keeps what is done.
 
 ## Accessibility
 

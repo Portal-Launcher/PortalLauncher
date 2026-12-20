@@ -296,7 +296,7 @@
       const where = S.opts.desktopShortcut && S.opts.startMenu ? W.whereBoth : S.opts.desktopShortcut ? W.whereDesktop : "";
       const body = W.done[key].body(v, {
         where, auto: S.opts.autoUpdate, time: W.took(secs),
-        changed: p.fetch != null ? W.planChanged(p.fetch, p.keep).split(",")[0] : "",
+        changed: p.fetch != null ? W.planChanged(p.fetch, p.keep) : "",
         pinned: S.latest && cmp(v, S.latest) < 0, files: (p.fetch || 0) + (p.keep || 0), fixed: p.fetch || 0,
       });
       const gone = a === "uninstall";
@@ -571,6 +571,8 @@
     if (phase !== S.phase) {
       S.phase = phase;
       if (phase === "downloading") S.dlSince = t;
+      // a file fetched again has checked out once the run moves past the download
+      if (phase === "verifying" || phase === "applying") S.note = null;
       S.phaseChanged = true;
     }
     S.prog = p;
@@ -626,11 +628,11 @@
       const pl = S.plan;
       let txt = "";
       if (S.action === "uninstall") txt = W.planRemove;
-      else if (pl && S.action === "repair" && phase === "scanning") txt = W.planRepair(pl.fetch + pl.keep);
+      else if (pl && S.action === "repair") txt = phase === "scanning" || phase === "resolving" ? W.planRepair : W.planRepaired(pl.fetch, pl.keep);
       else if (pl && pl.from && pl.fetch === 0) txt = W.planNothing(pl.keep);
       else if (pl && pl.from) txt = W.planChanged(pl.fetch, pl.keep);
       else if (pl && pl.fetch) txt = W.planFresh(pl.fetch, bytes(pl.downloadBytes));
-      const html = txt ? icon(S.action === "uninstall" ? "trash" : pl && pl.from ? "skip" : "down") + `<span>${esc(txt)}</span>` : "";
+      const html = txt ? icon(S.action === "uninstall" ? "trash" : S.action === "repair" ? "wrench" : pl && pl.from ? "skip" : "down") + `<span>${esc(txt)}</span>` : "";
       if (planEl.dataset.t !== txt) { planEl.innerHTML = html; planEl.dataset.t = txt; }
     }
     // a word to know while it works: a slow line, or a file being fetched again

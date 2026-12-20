@@ -63,14 +63,21 @@ def shot(out, name, query, budget, look, scale):
             size = part[5:].replace("x", ",")
     path = out / f"{name}-{look}.png"
     url = (ui / "index.html").as_uri() + f"?bare=1&gl=soft&theme={look}&{query}"
-    subprocess.run(
-        [str(edge), "--headless=new", f"--user-data-dir={tempfile.gettempdir()}/portal-ui-shots-{name}-{look}",
+    for attempt in range(2):  # headless Edge now and then hangs on start: once more, then move on
+        try:
+            subprocess.run(cmd(name, look, size, scale, budget, path, url), capture_output=True, check=False, timeout=90)
+            break
+        except subprocess.TimeoutExpired:
+            pass
+    return path
+
+
+def cmd(name, look, size, scale, budget, path, url):
+    return [str(edge), "--headless=new", f"--user-data-dir={tempfile.gettempdir()}/portal-ui-shots-{name}-{look}",
          "--no-first-run", "--hide-scrollbars", "--use-angle=swiftshader", "--enable-unsafe-swiftshader",
          "--allow-file-access-from-files", "--autoplay-policy=user-gesture-required",
          f"--force-device-scale-factor={scale}", f"--window-size={size}",
-         f"--virtual-time-budget={budget}", f"--screenshot={path}", url],
-        capture_output=True, check=False, timeout=120)
-    return path
+         f"--virtual-time-budget={budget}", f"--screenshot={path}", url]
 
 
 def main():

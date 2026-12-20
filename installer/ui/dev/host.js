@@ -133,6 +133,8 @@
       version: sc.version,
     });
     if (sc.mode === "install") setTimeout(() => toPage(Object.assign({ type: "folder" }, state.folder)), 120);
+    // the apply window opens on a swap already under way: no press starts it
+    if (sc.mode === "apply") setTimeout(() => startRun({ action: "apply" }), 150);
   }
 
   function planFor(to, repair) {
@@ -229,7 +231,6 @@
         state.stageFrac = 0.55;
         clearInterval(run.timer);
         state.run = null;
-        if (P.freeze != null && sc.checksum < 50) state.checksum = 99; // hold the retry note for review
         return toPage({ type: "error", code: "checksum", message: "A file did not match its checksum.", retry: true });
       }
       // Portal open: everything staged, then wait for it to close

@@ -96,6 +96,7 @@ window.WORDS = {
   planChanged: (n, keep) => `${n} ${n === 1 ? "file" : "files"} changed, ${keep} already up to date`,
   planNothing: (keep) => `All ${keep} files already up to date`,
   planRepair: "Only damaged files are fetched again",
+  planRepaired: (n, keep) => (n ? `${n} damaged ${n === 1 ? "file" : "files"} fetched again, ${keep} fine` : `All ${keep} files fine`),
   planRemove: "Shortcuts, files and the entry in Settings",
   slow: {
     head: "Slow connection",
@@ -121,7 +122,7 @@ window.WORDS = {
   // done
   done: {
     install: { title: "Ready.", body: (v, o) => `Portal ${v} is installed${o.where}. ${o.auto ? "It keeps itself up to date." : "It tells you when there's a new version."}` },
-    update: { title: "Updated.", body: (v, o) => `Portal is on ${v}. ${o.changed} in ${o.time}.` },
+    update: { title: "Updated.", body: (v, o) => `Portal is on ${v}. ${o.changed}.` },
     version: { title: "Done.", body: (v, o) => (o.pinned ? `Portal is on ${v}, and stays there until you choose the newest again.` : `Portal is on ${v}, the newest.`) },
     repair: { title: "Repaired.", body: (v, o) => `Checked all ${o.files} files. ${o.fixed} ${o.fixed === 1 ? "was" : "were"} damaged and ${o.fixed === 1 ? "has" : "have"} been replaced.` },
     repairClean: { title: "All good.", body: (v, o) => `Checked all ${o.files} files. Nothing needed fixing.` },

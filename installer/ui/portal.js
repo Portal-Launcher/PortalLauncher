@@ -190,7 +190,7 @@ void main() {
     constructor(stage) {
       this.stage = stage;
       this.canvas = stage.querySelector("canvas");
-      this.still = stage.querySelector(".portal__still");
+      this.stills = stage.querySelectorAll(".portal__still");
       this.gl = null;
       this.mode = "idle";
       this.p = 0;
@@ -240,12 +240,13 @@ void main() {
         height: (t + b) * cell + "px",
       });
       // the still is the frame and its halo, 98 x 110 art pixels with the centre at 49, 55 (dev/stills.html)
-      Object.assign(this.still.style, {
-        left: x - 49 * cell + "px",
-        top: y - 55 * cell + "px",
-        width: 98 * cell + "px",
-        height: 110 * cell + "px",
-      });
+      for (const still of this.stills)
+        Object.assign(still.style, {
+          left: x - 49 * cell + "px",
+          top: y - 55 * cell + "px",
+          width: 98 * cell + "px",
+          height: 110 * cell + "px",
+        });
       this.gl?.viewport(0, 0, l + r, t + b);
       this.dirty = true;
       this.wake();
