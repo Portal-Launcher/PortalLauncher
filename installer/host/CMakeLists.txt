@@ -41,30 +41,22 @@ configure_file(res/installer.manifest.in "${INSTALLER_MANIFEST}" @ONLY)
 configure_file(res/installer.rc.in "${CMAKE_CURRENT_BINARY_DIR}/installer.rc" @ONLY)
 set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/installer.rc" PROPERTIES OBJECT_DEPENDS "${ui_pack};${INSTALLER_MANIFEST};${INSTALLER_ICON}")
 
+include(core.cmake)
+
 add_executable(PortalLauncherInstaller WIN32
-    src/args.cpp
-    src/frame.cpp
     src/host_bridge.cpp
     src/host_webview.cpp
     src/host_window.cpp
-    src/json.cpp
     src/main.cpp
-    src/operations.cpp
     src/pack.cpp
-    src/places.cpp
-    src/processes.cpp
     src/progress_window.cpp
-    src/registration.cpp
-    src/system_info.cpp
-    src/util.cpp
-    src/worker.cpp
     "${CMAKE_CURRENT_BINARY_DIR}/installer.rc"
 )
 target_include_directories(PortalLauncherInstaller PRIVATE src)
 target_compile_options(PortalLauncherInstaller PRIVATE ${INSTALLER_WARNINGS})
 target_link_libraries(PortalLauncherInstaller PRIVATE
-    portal_update webview2
-    advapi32 cabinet comctl32 d2d1 dwmapi dwrite gdi32 ole32 oleaut32 shell32 shlwapi user32 uuid version windowscodecs delayimp)
+    installer_core webview2
+    cabinet comctl32 d2d1 dwrite gdi32 windowscodecs delayimp)
 option(PORTAL_INSTALLER_DEVTOOLS "Allow the page's dev tools, context menu and browser keys (never for a release)" OFF)
 if(PORTAL_INSTALLER_DEVTOOLS)
     target_compile_definitions(PortalLauncherInstaller PRIVATE PORTAL_INSTALLER_DEVTOOLS)
@@ -90,6 +82,10 @@ target_link_libraries(portal-fake-releases PRIVATE installer_test_server)
 add_executable(portal-stage tests/stage.cpp)
 target_compile_options(portal-stage PRIVATE ${INSTALLER_WARNINGS})
 target_link_libraries(portal-stage PRIVATE portal_update)
+# Opens Portal and watches whether it came up, as the installer's Open Portal does.
+add_executable(portal-open-watch tests/open_watch.cpp)
+target_compile_options(portal-open-watch PRIVATE ${INSTALLER_WARNINGS})
+target_link_libraries(portal-open-watch PRIVATE installer_core)
 # portallauncher.exe in the fake releases.
 add_executable(portal-fake-launcher WIN32 tests/fake_launcher.cpp)
 target_compile_options(portal-fake-launcher PRIVATE ${INSTALLER_WARNINGS})

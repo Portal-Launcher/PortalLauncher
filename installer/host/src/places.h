@@ -26,4 +26,7 @@ struct Places {
 bool initPlaces();
 const Places& places();
 
+// The lock that keeps the installer and PortalUpdate.exe to one at a time (one per sandbox in tests).
+std::wstring installerMutexName();
+
 }  // namespace installer

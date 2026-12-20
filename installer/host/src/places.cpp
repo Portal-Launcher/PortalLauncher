@@ -60,6 +60,14 @@ bool initPlaces()
     return !g_places.localAppData.empty();
 }
 
+std::wstring installerMutexName()
+{
+    std::wstring name = L"Local\\PortalLauncherInstaller";
+    if (places().sandbox)
+        name += L"." + std::to_wstring(std::hash<std::wstring>{}(lower(places().localAppData.native())));
+    return name;
+}
+
 const Places& places()
 {
     return g_places;

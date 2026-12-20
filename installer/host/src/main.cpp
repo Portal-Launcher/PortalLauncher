@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// PortalLauncherInstaller.exe: installs, updates, changes version, repairs and removes Portal Launcher, and
-// applies the launcher's own updates. tools/dev/INSTALLER.md is the plan; installer/host/README.md says how
-// this program is put together.
+// PortalLauncherInstaller.exe: installs, updates, changes version, repairs and removes Portal Launcher.
+// (The launcher's own updates are PortalUpdate.exe's, installer/apply.) tools/dev/INSTALLER.md is the plan;
+// installer/host/README.md says how this program is put together.
 #include "args.h"
 #include "host.h"
 #include "operations.h"
@@ -186,63 +186,6 @@ int runQuiet(const Args& a)
     return exitcode::ok;
 }
 
-// --- --apply ------------------------------------------------------------------------------------
-
-int runApply(const Args& a)
-{
-    fs::path dir = installDirFor(a.dir);
-    if (dir.empty())
-        return exitcode::notInstalled;
-    ULONGLONG started = GetTickCount64();
-    // The launcher quits right after starting us.
-    if (!waitForProcess(a.pid, 30000)) {
-        logLine(L"apply: the launcher did not exit");
-        return exitcode::portalRunning;
-    }
-
-    int code = exitcode::ok;
-    DWORD mainThread = GetCurrentThreadId();
-    {
-        ProgressWindow win;
-        // Shown only when the swap takes over a second (counted from when we were started).
-        ULONGLONG spent = GetTickCount64() - started;
-        UINT delay = spent >= 1000 ? 1 : static_cast<UINT>(1000 - spent);
-        win.create(L"Updating Portal Launcher", L"Waiting for Portal Launcher to close", delay);
-        win.setProgress(-1);
-        HWND h = win.hwnd();
-        std::jthread job([&, h] {
-            CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-            // Its helpers (the web view, the file link) can outlive it by a moment.
-            closePortal(dir, 10000, false);
-            auto r = applyStaged(dir, a.staging, [h, &win](const up::Progress& p) {
-                std::wstring text = describe(p);
-                double f = fraction(p);
-                runOnWindow(h, [&win, text, f] {
-                    win.setStatus(text);
-                    win.setProgress(f);
-                });
-            });
-            if (!r)
-                logLine("apply: " + r.error().code + ": " + r.error().message + " (" + r.error().detail + ")");
-            code = r ? exitcode::ok : exitCodeFor(r.error());
-            CoUninitialize();
-            if (h)
-                runOnWindow(h, [&win] { win.finish(); });
-            else
-                PostThreadMessageW(mainThread, WM_QUIT, 0, 0);
-        });
-        MSG msg;
-        while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
-            TranslateMessage(&msg);
-            DispatchMessageW(&msg);
-        }
-    }
-    // Back to Portal either way: the new version, or the old one if the swap was rolled back.
-    if (a.relaunch)
-        launchPortal(dir);
-    return code;
-}
-
 // --- without WebView2 ---------------------------------------------------------------------------
 
 // A PC without the WebView2 runtime (rare: Windows 11 has it, and Edge brings it to Windows 10) gets the
@@ -408,7 +351,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     if (!a.error.empty()) {
         logLine(L"bad arguments: " + a.error);
         tellConsole(a.error + L"\r\n\r\n" + usage());
-        if (!a.quiet && a.action != Action::Apply)
+        if (!a.quiet)
             message(L"Portal Launcher Installer", a.error, TDCBF_OK_BUTTON, TD_WARNING_ICON);
         return exitcode::badArguments;
     }
@@ -419,12 +362,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         return exitcode::sandbox;
 
     // One installer at a time. A second start of the window brings the first forward.
-    std::wstring mutexName = L"Local\\PortalLauncherInstaller";
-    if (places().sandbox)
-        mutexName += L"." + std::to_wstring(std::hash<std::wstring>{}(lower(places().localAppData.native())));
-    Handle mutex(CreateMutexW(nullptr, FALSE, mutexName.c_str()));
+    Handle mutex(CreateMutexW(nullptr, FALSE, installerMutexName().c_str()));
     if (GetLastError() == ERROR_ALREADY_EXISTS) {
-        bool windowed = !a.quiet && a.action != Action::Apply;
+        bool windowed = !a.quiet;
         HWND other = windowed ? FindWindowW(kHostWindowClass, nullptr) : nullptr;
         if (other) {
             DWORD pid = 0;
@@ -433,7 +373,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             PostMessageW(other, WM_APP_ACTIVATE, 0, 0);
             return exitcode::ok;
         }
-        // A quiet run or the launcher's update is at work: wait for it a little, then give up.
+        // A quiet run or a launcher update (PortalUpdate.exe) is at work: wait for it a little, then give up.
         if (WaitForSingleObject(mutex.get(), windowed ? 0 : 60000) == WAIT_TIMEOUT)
             return exitcode::busy;
     } else {
@@ -443,9 +383,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     sweepLeftovers();
 
     int code = exitcode::ok;
-    if (a.action == Action::Apply) {
-        code = runApply(a);
-    } else if (a.quiet) {
+    if (a.quiet) {
         code = runQuiet(a);
     } else {
         fs::path own = selfPath().parent_path();

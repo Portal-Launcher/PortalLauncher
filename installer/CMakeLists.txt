@@ -24,11 +24,12 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 add_compile_definitions(UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/utf-8> $<$<COMPILE_LANGUAGE:C,CXX>:/guard:cf> $<$<COMPILE_LANGUAGE:C,CXX>:/Gy>
+# /Brepro: no time stamps, so the same source makes the same file, byte for byte (installer/PUBLISHED.txt).
+add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/Brepro> $<$<COMPILE_LANGUAGE:C,CXX>:/utf-8> $<$<COMPILE_LANGUAGE:C,CXX>:/guard:cf> $<$<COMPILE_LANGUAGE:C,CXX>:/Gy>
                     $<$<COMPILE_LANGUAGE:C,CXX>:/Gw> $<$<COMPILE_LANGUAGE:CXX>:/permissive-> $<$<COMPILE_LANGUAGE:CXX>:/Zc:__cplusplus>
                     $<$<COMPILE_LANGUAGE:CXX>:/Zc:inline> $<$<COMPILE_LANGUAGE:CXX>:/EHsc>
                     $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<NOT:$<CONFIG:Debug>>>:/O2> $<$<AND:$<COMPILE_LANGUAGE:C,CXX>,$<NOT:$<CONFIG:Debug>>>:/GL>)
-add_link_options(/guard:cf /CETCOMPAT /DYNAMICBASE /NXCOMPAT
+add_link_options(/Brepro /guard:cf /CETCOMPAT /DYNAMICBASE /NXCOMPAT
                  $<$<NOT:$<CONFIG:Debug>>:/LTCG> $<$<NOT:$<CONFIG:Debug>>:/OPT:REF> $<$<NOT:$<CONFIG:Debug>>:/OPT:ICF>)
 # Warnings are errors in the installer's own code; zlib is built as it comes.
 set(INSTALLER_WARNINGS /W4 /WX)
@@ -78,3 +79,6 @@ endif()
 message(STATUS "Installer: the page from ${PORTAL_INSTALLER_UI_DIR}")
 
 add_subdirectory(host)
+# PortalUpdate.exe, the launcher's update helper. Built here for its tests and size; the launcher's own build makes
+# the one that ships in Portal's files (add_subdirectory(installer/apply) after libraries/portal-update).
+add_subdirectory(apply)

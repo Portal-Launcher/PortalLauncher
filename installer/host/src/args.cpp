@@ -35,7 +35,7 @@ Args parseArgs(const wchar_t* commandLine)
         if (a.error.empty())
             a.error = std::move(why);
     };
-    bool repair = false, uninstall = false, apply = false, cleanup = false;
+    bool repair = false, uninstall = false, cleanup = false;
     for (size_t i = 0; i < words.size(); ++i) {
         std::wstring w = lower(words[i]);
         if (w.size() > 2 && w.starts_with(L"--"))
@@ -70,11 +70,6 @@ Args parseArgs(const wchar_t* commandLine)
             repair = true;
         } else if (w == L"uninstall") {
             uninstall = true;
-        } else if (w == L"apply") {
-            apply = true;
-            std::wstring s = next(L"apply");
-            if (!s.empty())
-                a.staging = fs::path(s).lexically_normal();
         } else if (w == L"cleanup") {
             cleanup = true;
             std::wstring t = next(L"cleanup");
@@ -97,34 +92,25 @@ Args parseArgs(const wchar_t* commandLine)
         }
     }
 
-    int actions = int(repair) + int(uninstall) + int(apply) + int(cleanup);
+    int actions = int(repair) + int(uninstall) + int(cleanup);
     if (actions > 1)
-        refuse(L"Use one of --repair, --uninstall and --apply at a time.");
+        refuse(L"Use one of --repair and --uninstall at a time.");
     if (repair)
         a.action = Action::Repair;
     if (uninstall)
         a.action = Action::Uninstall;
-    if (apply) {
-        a.action = Action::Apply;
-        if (a.staging.empty() || !a.staging.is_absolute())
-            refuse(L"--apply takes the full path of the folder the update was fetched to.");
-        if (!a.pid)
-            refuse(L"--apply needs --pid, the process id of the launcher to wait for.");
-        if (!a.version.empty())
-            refuse(L"--version does not go with --apply.");
-    }
     if (cleanup) {
         a.action = Action::Cleanup;
         if (a.target.empty() || !a.pid)
             refuse(L"--cleanup needs a file and --pid.");
     }
     // The launcher's Repair Portal starts a repair as it quits, and wants Portal back afterwards.
-    if (a.relaunch && !apply && !repair)
-        refuse(L"--relaunch goes with --apply or --repair.");
+    if (a.relaunch && !repair)
+        refuse(L"--relaunch goes with --repair.");
     if (a.relaunch && !a.pid)
         refuse(L"--relaunch needs --pid, the process id of the launcher to wait for.");
-    if (a.pid && !apply && !repair && !cleanup)
-        refuse(L"--pid goes with --apply or --repair.");
+    if (a.pid && !repair && !cleanup)
+        refuse(L"--pid goes with --repair.");
     if (a.action == Action::Uninstall && !a.version.empty())
         refuse(L"--version does not go with --uninstall.");
     return a;
@@ -138,11 +124,11 @@ const wchar_t* usage()
            L"  --quiet                                         no window; the exit code says how it went\r\n"
            L"  --repair [--pid <launcher pid> [--relaunch]]     waits for the launcher to close first\r\n"
            L"  --uninstall\r\n"
-           L"  --apply <staging> --pid <launcher pid> [--relaunch]\r\n"
            L"\r\n"
            L"Exit codes: 0 done, 1 failed, 2 bad arguments, 3 cancelled, 4 another installer is at work,\r\n"
            L"5 offline, 6 not enough space, 7 Portal Launcher stayed open, 8 a download did not match its\r\n"
-           L"fingerprint, 9 nothing is installed, 10 no such version, 11 the folder cannot be used.\r\n";
+           L"fingerprint, 9 nothing is installed, 10 no such version, 11 the folder cannot be used,\r\n"
+           L"13 it failed half way and was undone, 14 it failed and could not be undone (repair puts it right).\r\n";
 }
 
 }  // namespace installer

@@ -21,9 +21,14 @@ $bin = Split-Path $Exe
 $Stage = Join-Path $bin 'portal-stage.exe'
 $FakeLauncher = Join-Path $bin 'portal-fake-launcher.exe'
 $FakeReleases = Join-Path $bin 'portal-fake-releases.exe'
-foreach ($f in $Stage, $FakeLauncher, $FakeReleases) { if (-not (Test-Path $f)) { throw "$f is missing: build the installer's test tools too." } }
+$OpenWatch = Join-Path $bin 'portal-open-watch.exe'
+$Update = Join-Path (Split-Path $bin) 'apply\PortalUpdate.exe'
+foreach ($f in $Stage, $FakeLauncher, $FakeReleases, $OpenWatch, $Update) { if (-not (Test-Path $f)) { throw "$f is missing: build the installer's test tools too." } }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
+# The fake launcher's log. It finds it by walking up from its own folder, since Portal may be started through the
+# desktop shell, without this script's environment.
+[IO.File]::WriteAllText((Join-Path $Out 'fake-launcher.log'), '')
 
 $script:failures = New-Object System.Collections.Generic.List[string]
 $script:results = New-Object System.Collections.Generic.List[string]
@@ -76,6 +81,12 @@ public static class TestLink {
         link.GetPath(sb, sb.Capacity, IntPtr.Zero, 4);
         return sb.ToString();
     }
+}
+
+public static class TestWindow {
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindowW(string cls, string title);
+    [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
 }
 
 public static class TestHive {
@@ -175,6 +186,31 @@ function Get-Log([string]$box) {
     try { return (New-Object IO.StreamReader $s).ReadToEnd() } finally { $s.Dispose() }
 }
 
+function Get-UpdateLog([string]$box) {
+    $log = Join-Path $box 'Temp\PortalUpdate.log'
+    if (-not (Test-Path $log)) { return '' }
+    $s = New-Object IO.FileStream $log, 'Open', 'Read', 'ReadWrite, Delete'
+    try { return (New-Object IO.StreamReader $s).ReadToEnd() } finally { $s.Dispose() }
+}
+
+# Opens Portal from $dir the way Open Portal does, with the fake launcher behaving as $mode says, and returns what
+# the watch saw: @{ state; doing; code; ms }.
+function Watch-Open([string]$box, [string]$dir, [string]$mode) {
+    [IO.File]::WriteAllText((Join-Path $box 'fake-launcher.mode'), $mode)
+    $psi = New-Object Diagnostics.ProcessStartInfo $OpenWatch
+    $psi.Arguments = Quote $dir
+    $psi.UseShellExecute = $false
+    $psi.RedirectStandardOutput = $true
+    $psi.EnvironmentVariables['PORTAL_INSTALLER_SANDBOX'] = $box
+    $p = [Diagnostics.Process]::Start($psi)
+    $out = $p.StandardOutput.ReadToEnd()
+    $null = $p.WaitForExit(90000)
+    Remove-Item -Force (Join-Path $box 'fake-launcher.mode')
+    Stop-Fakes $dir
+    $f = $out.Trim() -split '\|'
+    return @{ state = $f[0]; doing = $f[1]; code = $f[2]; ms = [int]$f[3] }
+}
+
 function Get-LauncherStarts { $f = Join-Path $Out 'fake-launcher.log'; if (Test-Path $f) { @(Get-Content $f).Count } else { 0 } }
 
 function Stop-Fakes([string]$dir) {
@@ -241,20 +277,24 @@ $Nowhere = 'http://127.0.0.1:9'
 
 $launcher = [IO.File]::ReadAllBytes($FakeLauncher)
 function Launcher([int]$tag) { return , ([byte[]]($launcher + [byte[]](1..$tag))) }   # an overlay changes the hash, not the program
+# PortalUpdate.exe ships in Portal's files, a little different in each release: applying an update swaps it too.
+$helperBytes = [IO.File]::ReadAllBytes($Update)
+function Helper([int]$tag) { return , ([byte[]]($helperBytes + [byte[]](1..$tag))) }
 
 $qmldir = $utf8.GetBytes("module QtQuick.Window`n")
 $big = Random-Bytes (3MB) 7
 $v1 = @{ version = '2.0.0'; files = @{
         'portallauncher.exe' = (Launcher 1); 'Qt6Core.dll' = (Random-Bytes 300000 1); 'qml/QtQuick/Window/qmldir' = $qmldir
-        'données/thé.txt' = $utf8.GetBytes('v1'); 'old.txt' = $utf8.GetBytes('only in 2.0.0'); 'big.bin' = $big
+        'données/thé.txt' = $utf8.GetBytes('v1'); 'old.txt' = $utf8.GetBytes('only in 2.0.0'); 'big.bin' = $big; 'PortalUpdate.exe' = (Helper 1)
     } }
 $v2 = @{ version = '2.1.0'; files = @{
         'portallauncher.exe' = (Launcher 2); 'Qt6Core.dll' = (Random-Bytes 300000 2); 'qml/QtQuick/Window/qmldir' = $qmldir
-        'données/thé.txt' = $utf8.GetBytes('v2'); 'new/added.txt' = $utf8.GetBytes('new in 2.1.0'); 'big.bin' = $big
+        'données/thé.txt' = $utf8.GetBytes('v2'); 'new/added.txt' = $utf8.GetBytes('new in 2.1.0'); 'big.bin' = $big; 'PortalUpdate.exe' = (Helper 2)
     } }
 $v3 = @{ version = '2.2.0-beta.1'; prerelease = $true; files = @{
         'portallauncher.exe' = (Launcher 3); 'Qt6Core.dll' = (Random-Bytes 300000 2); 'qml/QtQuick/Window/qmldir' = $qmldir
         'données/thé.txt' = $utf8.GetBytes('v3'); 'new/added.txt' = $utf8.GetBytes('changed in 2.2.0-beta.1'); 'big.bin' = $big
+        'PortalUpdate.exe' = (Helper 3)
     } }
 $source = Join-Path $Out 'source'
 New-Source $source @($v1, $v2, $v3)
@@ -353,7 +393,7 @@ Section 'the command line'
 $box = New-Box 'args'
 Same (Run $box '--bogus', '--quiet') 2 'an unknown option exits 2'
 Same (Run $box '--help', '--quiet') 0 '--help exits 0'
-Same (Run $box '--apply', '--quiet') 2 '--apply without --pid exits 2'
+Same (Run $box '--apply', 'x', '--quiet') 2 '--apply is PortalUpdate.exe''s, not the installer''s (2)'
 Same (Run $box '--uninstall', '--quiet') 9 'uninstall with nothing installed exits 9'
 Same (Run $box '--repair', '--quiet') 9 'repair with nothing installed exits 9'
 Same (Run $box '--quiet') 5 'offline exits 5'
@@ -398,11 +438,14 @@ Test-Registration $box $dir '2.0.0' $true $false '2.0.0'
 Check ((Get-Log $box) -notmatch [regex]::Escape($env:USERNAME)) 'the log holds no user name'
 
 Section 'update to the newest (a patch)'
+$lock = Join-Path $box 'Temp\pl4242-lockfile'
+[IO.File]::WriteAllText($lock, '')
 $before = (Get-Item -LiteralPath (Join-Path $dir 'big.bin')).LastWriteTimeUtc
 Same (Run $box '--quiet' -environment $withSource) 0 'exit 0'
 Test-Files $dir $v2
 Same (Get-Item -LiteralPath (Join-Path $dir 'big.bin')).LastWriteTimeUtc $before 'an unchanged file is left alone'
 Test-Registration $box $dir '2.1.0' $true $false ''
+Check (-not (Test-Path -LiteralPath $lock)) 'a stale lock of Portal''s in the temp folder is cleared'
 
 Section 'repair'
 [IO.File]::WriteAllText((Join-Path $dir 'Qt6Core.dll'), 'broken')
@@ -425,25 +468,58 @@ Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'one that does 
 Check ($fake.HasExited) 'and it is gone'
 Stop-Fakes $dir
 
-Section 'the launcher applies its own update (--apply)'
-# As the launcher does: the engine stages into <install>\.portal-update\<version>, beside its staged.json.
+Section 'the launcher applies its own update (PortalUpdate.exe)'
+# As the launcher does: the engine stages into <install>\.portal-update\<version>, beside its staged.json, and
+# PortalUpdate.exe from Portal's own files swaps it in once the launcher has quit.
 $staging = Join-Path $dir '.portal-update\2.2.0-beta.1'
 Same (Run $null $dir, $address, '2.2.0-beta.1' -program $Stage) 0 'the engine stages 2.2.0-beta.1'
 Check (Test-Path -LiteralPath (Join-Path $staging 'stage.json')) 'into the engine''s staging folder'
+$helper = Join-Path $dir 'PortalUpdate.exe'
+Same (Get-FileHash -LiteralPath $helper).Hash (Expected $v2)['PortalUpdate.exe'] 'PortalUpdate.exe of 2.1.0 is in Portal''s files'
+$lock = Join-Path $box 'Temp\pl5151-lockfile'
+[IO.File]::WriteAllText($lock, '')
 $fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--exit-after', '2500' -PassThru
 $starts = Get-LauncherStarts
 $t = [Diagnostics.Stopwatch]::StartNew()
-Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)", '--relaunch' -program (Join-Path $dir 'PortalLauncherInstaller.exe') -environment $withSource) 0 'exit 0'
+Same (Run $box '--apply', $staging, '--pid', "$($fake.Id)", '--relaunch' -program $helper) 0 'exit 0'
 Check ($t.ElapsedMilliseconds -ge 2000) 'it waited for the launcher to exit'
 Test-Files $dir $v3
+Same (Get-FileHash -LiteralPath $helper).Hash (Expected $v3)['PortalUpdate.exe'] 'it swapped itself for the new one, though it was running'
 Test-Registration $box $dir '2.2.0-beta.1' $true $false ''
-Start-Sleep -Milliseconds 500
+$deadline = (Get-Date).AddSeconds(10)
+while ((Get-LauncherStarts) -le $starts -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
 Check ((Get-LauncherStarts) -gt $starts) 'Portal was started again'
+Check (-not (Test-Path -LiteralPath $lock)) 'a stale lock of Portal''s is cleared'
 Check (-not (Test-Path -LiteralPath (Join-Path $dir '.portal-update\staged.json'))) 'the launcher''s staged.json is gone'
+Check ((Get-UpdateLog $box) -match 'exit 0') 'it keeps its own log'
 Stop-Fakes $dir
-$code = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program (Join-Path $dir 'PortalLauncherInstaller.exe')
+$code = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper
 Check ($code -ne 0) "with nothing staged it fails (exit $code)"
 Test-Files $dir $v3
+Same (Run $box '--apply', 'relative\.portal-update\2.0.0', '--pid', '4' -program $helper) 2 'a relative folder exits 2'
+Same (Run $box '--apply', $staging -program $helper) 2 'no --pid exits 2'
+Same (Run $box '--apply', (Join-Path $box 'nowhere\.portal-update\2.0.0'), '--pid', '4' -program $helper) 9 'a folder with no Portal exits 9'
+
+Section 'closing PortalUpdate.exe while it waits'
+# A launcher that never quits: the window shows after a second with its close button, and closing it stops the
+# update before anything moved.
+$staging = Join-Path $dir '.portal-update\2.1.0'
+Same (Run $null $dir, $address, '2.1.0' -program $Stage) 0 'the engine stages 2.1.0'
+$fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--stubborn' -PassThru
+$p = Run $box '--apply', $staging, '--pid', "$($fake.Id)", '--relaunch' -program $helper -NoWait
+$deadline = (Get-Date).AddSeconds(10)
+$w = [IntPtr]::Zero
+while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
+    $w = [TestWindow]::FindWindowW('PortalUpdate', $null)
+    if ($w -ne [IntPtr]::Zero -and [TestWindow]::IsWindowVisible($w)) { break }
+    Start-Sleep -Milliseconds 100
+}
+Check ($w -ne [IntPtr]::Zero) 'its window came up while it waited'
+$null = [TestWindow]::PostMessageW($w, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)   # WM_CLOSE
+Check ($p.WaitForExit(15000)) 'it ended once closed'
+Same $p.ExitCode 3 'closed while waiting exits 3'
+Same (Get-FileHash -LiteralPath (Join-Path $dir 'portallauncher.exe')).Hash (Expected $v3)['portallauncher.exe'] 'nothing was changed'
+Stop-Fakes $dir
 
 Section 'uninstall, from the copy in the install folder'
 Same (Run $box '--uninstall', '--quiet' -program (Join-Path $dir 'PortalLauncherInstaller.exe')) 0 'exit 0'
@@ -495,6 +571,30 @@ Read-Hive $box {
     Check (-not (HasKey $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PrismLauncher')) 'and the old one under the PrismLauncher key'
     Check (HasKey $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PrismLauncherReal') 'other entries stay'
 }
+
+Section 'opening Portal, and knowing it opened'
+$box = New-Box 'open'
+$dir = Join-Path $box 'LocalAppData\Programs\PortalLauncher'
+Same (Run $box '--quiet' -environment $withSource) 0 'installed'
+$r = Watch-Open $box $dir 'open'
+Same $r.state 'open' 'Portal 2.1.2 and later: open once startup.txt says so'
+$r = Watch-Open $box $dir 'window'
+Same $r.state 'open' 'an older Portal, with no startup.txt: open once its window is up'
+$r = Watch-Open $box $dir 'opening'
+Same $r.state 'open' 'the small PortalOpening window first'
+Check ($r.ms -ge 1400) "is not taken for Portal's own ($($r.ms) ms)"
+$r = Watch-Open $box $dir 'stuck'
+Same "$($r.state) while $($r.doing)" 'stuck while loading your instances' 'a start that got stuck says so, and what it was doing'
+$r = Watch-Open $box $dir 'crash'
+Same "$($r.state) $($r.code)" 'crashed C0000005' 'a crash while starting, with its code'
+$r = Watch-Open $box $dir 'vanish'
+Same $r.state 'crashed' 'one that closes without a word did not open'
+$note = Join-Path $box 'LocalAppData\PortalLauncher\startup.txt'
+[IO.File]::WriteAllText($note, "open`nloading your instances`n1`n00000000`n")
+(Get-Item $note).LastWriteTimeUtc = (Get-Date).ToUniversalTime().AddHours(-1)
+$r = Watch-Open $box $dir 'vanish'
+Same $r.state 'crashed' 'a startup.txt from an earlier start is not taken for this one'
+Same (Run $box '--uninstall', '--quiet') 0 'uninstalled'
 
 Section 'one at a time'
 $box = New-Box 'mutex'

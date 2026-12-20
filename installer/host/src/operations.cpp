@@ -117,8 +117,8 @@ FILETIME fileVersion(const fs::path& exe)
     return out;
 }
 
-// Puts this program in the install folder as PortalLauncherInstaller.exe, which Windows Settings runs for
-// Modify and Uninstall and the launcher runs with --apply. A newer copy already there is kept.
+// Puts this program in the install folder as PortalLauncherInstaller.exe, unchanged, which Windows Settings runs
+// for Modify and Uninstall. A newer copy already there is kept: the installer never replaces a newer one.
 void installSelf(const fs::path& dir)
 {
     fs::path self = selfPath();
@@ -338,8 +338,6 @@ const char* modeName(Mode m)
             return "repair";
         case Mode::Uninstall:
             return "uninstall";
-        case Mode::Apply:
-            return "apply";
     }
     return "install";
 }
@@ -508,6 +506,7 @@ std::expected<std::string, up::Error> install(const InstallRequest& r, const Pro
     if (r.previous && r.previous->byNsis && pathWithin(r.previous->dir, dir) && pathWithin(dir, r.previous->dir))
         removeFile(dir / L"uninstall.exe");
     installSelf(dir);
+    clearStaleLocks();
     Registration reg{ dir, r.release.version, r.startMenu, r.desktop };
     registerInstall(reg);
     writeAutoUpdate(r.autoUpdate);
@@ -541,7 +540,23 @@ std::expected<void, up::Error> uninstall(const fs::path& dir, const ProgressFn& 
     return removed;
 }
 
-std::expected<void, up::Error> applyStaged(const fs::path& dir, const fs::path& staging, const ProgressFn& progress)
+void clearStaleLocks()
+{
+    WIN32_FIND_DATAW found{};
+    HANDLE h = FindFirstFileW((places().temp / L"pl*-lockfile").c_str(), &found);
+    if (h == INVALID_HANDLE_VALUE)
+        return;
+    int cleared = 0;
+    do {
+        if (!(found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) && DeleteFileW((places().temp / found.cFileName).c_str()))
+            ++cleared;
+    } while (FindNextFileW(h, &found));
+    FindClose(h);
+    if (cleared)
+        logLine(L"cleared " + std::to_wstring(cleared) + L" stale lock(s) of Portal's");
+}
+
+std::expected<void, up::Error> applyStaged(const fs::path& dir, const fs::path& staging, const ProgressFn& progress, std::stop_token stop)
 {
     logLine(L"apply " + staging.native() + L" to " + dir.native());
     if (!dirExists(staging))
@@ -549,12 +564,11 @@ std::expected<void, up::Error> applyStaged(const fs::path& dir, const fs::path& 
     if (pathWithin(dir, staging))
         return std::unexpected(makeError(up::codes::stagingBad, "The update folder cannot hold the install.", false));
     up::Engine engine = engineFor(dir);
-    if (auto a = engine.apply(staging, progress); !a)
+    if (auto a = engine.apply(staging, progress, stop); !a)
         return a;
     forgetStaged(engine, dir);
-    std::string version = installedVersion(dir);
-    installSelf(dir);
-    registerInstall(Registration{ dir, version, hasStartMenuShortcut(), hasDesktopShortcut() });
+    clearStaleLocks();
+    registerInstall(Registration{ dir, installedVersion(dir), hasStartMenuShortcut(), hasDesktopShortcut() });
     return {};
 }
 
@@ -588,9 +602,11 @@ void sweepLeftovers()
     fs::path self = selfPath();
     for (fs::directory_iterator it(places().temp, ec), end; it != end; it.increment(ec)) {
         std::wstring name = it->path().filename().native();
-        if (!name.starts_with(L"PortalLauncherInstaller-") || pathWithin(it->path(), self))
+        if (pathWithin(it->path(), self))
             continue;
-        if (name.ends_with(L".old") || (name.starts_with(L"PortalLauncherInstaller-cleanup-") && name.ends_with(L".exe")))
+        bool ours = name.starts_with(L"PortalLauncherInstaller-") &&
+                    (name.ends_with(L".old") || (name.starts_with(L"PortalLauncherInstaller-cleanup-") && name.ends_with(L".exe")));
+        if (ours || (name.starts_with(L"PortalUpdate-") && name.ends_with(L".exe")))
             DeleteFileW(it->path().c_str());  // fails, harmlessly, for one still running
     }
 }
@@ -616,6 +632,10 @@ int exitCodeFor(const up::Error& e)
         return exitcode::noSuchVersion;
     if (is(c::busy))
         return exitcode::busy;
+    if (is(c::rolledBack))
+        return exitcode::rolledBack;
+    if (is(c::rollbackFailed))
+        return exitcode::rollbackFailed;
     if (is(codes::folder))
         return exitcode::folder;
     return exitcode::failed;

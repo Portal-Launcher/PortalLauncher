@@ -19,7 +19,7 @@ namespace installer {
 
 namespace up = portal::update;
 
-enum class Mode { Install, Update, Modify, Repair, Uninstall, Apply };
+enum class Mode { Install, Update, Modify, Repair, Uninstall };
 const char* modeName(Mode m);
 
 using ProgressFn = up::ProgressFn;
@@ -76,8 +76,17 @@ std::expected<std::string, up::Error> install(const InstallRequest& r, const Pro
 // once it has exited.
 std::expected<void, up::Error> uninstall(const fs::path& dir, const ProgressFn& progress);
 
-// --apply: swaps in what the launcher fetched, then brings the registration up to date.
-std::expected<void, up::Error> applyStaged(const fs::path& dir, const fs::path& staging, const ProgressFn& progress);
+// PortalUpdate.exe: swaps in what the launcher fetched, then brings the registration up to date. `stop` is
+// honoured only while nothing has been touched (waiting for Portal to close).
+std::expected<void, up::Error> applyStaged(const fs::path& dir,
+                                           const fs::path& staging,
+                                           const ProgressFn& progress,
+                                           std::stop_token stop = {});
+
+// Deletes the single-instance locks Portal's starts leave in the temp folder (%TEMP%\pl*-lockfile). One this
+// person cannot open (left by a start as administrator) made every later start quit without a word until 2.1.2.
+// A running Portal keeps its own lock open, so that one stays.
+void clearStaleLocks();
 
 // The folder this copy of the installer serves: --dir, else its own folder when it is an install, else the
 // one the registry names.
@@ -85,7 +94,7 @@ fs::path installDirFor(const fs::path& requested);
 
 // --cleanup: waits for `pid`, then removes `file` and its folder if that is left empty.
 int cleanupAfter(const fs::path& file, DWORD pid);
-// Copies of the installer left in the temp folder by earlier uninstalls.
+// Copies of the installer left in the temp folder by earlier uninstalls, and of PortalUpdate.exe by updates.
 void sweepLeftovers();
 
 // The installer's own error codes, beside the engine's (up::codes).

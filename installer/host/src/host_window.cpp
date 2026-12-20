@@ -14,7 +14,7 @@ namespace {
 // The page is laid out for this size, in device-independent pixels, and down to the smaller one on a small
 // screen (installer/ui/README.md).
 constexpr int kWidth = 800, kHeight = 520, kMinWidth = 640, kMinHeight = 440;
-constexpr UINT_PTR kRunningTimer = 1, kProgressTimer = 2;
+constexpr UINT_PTR kRunningTimer = 1, kProgressTimer = 2, kOpenedTimer = 3;
 
 ULONGLONG processStartTick()
 {
@@ -253,6 +253,8 @@ LRESULT Host::handle(UINT msg, WPARAM wp, LPARAM lp)
                 pollRunning();
             else if (wp == kProgressTimer)
                 flushProgress();
+            else if (wp == kOpenedTimer)
+                pollOpened();
             return 0;
         case WM_CLOSE:
             requestClose(false);
@@ -260,6 +262,7 @@ LRESULT Host::handle(UINT msg, WPARAM wp, LPARAM lp)
         case WM_DESTROY:
             KillTimer(m_hwnd, kRunningTimer);
             KillTimer(m_hwnd, kProgressTimer);
+            KillTimer(m_hwnd, kOpenedTimer);
             SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, 0);
             m_hwnd = nullptr;
             PostQuitMessage(0);

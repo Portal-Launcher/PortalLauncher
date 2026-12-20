@@ -105,7 +105,7 @@ class RegKey {
 
 // The log: %TEMP%\PortalLauncherInstaller.log, kept short. Paths are written with the profile folder as
 // %USERPROFILE% and the account name taken out, so a log can be shared.
-void logInit();
+void logInit(const wchar_t* name = L"PortalLauncherInstaller.log");
 void logLine(std::wstring_view line);
 void logLine(std::string_view line);
 std::wstring redact(std::wstring s);

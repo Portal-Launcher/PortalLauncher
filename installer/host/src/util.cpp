@@ -259,7 +259,7 @@ std::wstring redact(std::wstring s)
     return s;
 }
 
-void logInit()
+void logInit(const wchar_t* name)
 {
     std::lock_guard lock(g_logLock);
     if (g_log)
@@ -275,13 +275,13 @@ void logInit()
         std::wstring dir = *box + L"\\Temp";
         CreateDirectoryW(box->c_str(), nullptr);
         CreateDirectoryW(dir.c_str(), nullptr);
-        path = dir + L"\\PortalLauncherInstaller.log";
+        path = dir + L"\\" + name;
     } else {
         wchar_t temp[MAX_PATH + 1];
         DWORD t = GetTempPathW(MAX_PATH + 1, temp);
         if (t == 0 || t > MAX_PATH)
             return;
-        path = std::wstring(temp) + L"PortalLauncherInstaller.log";
+        path = std::wstring(temp) + name;
     }
     // Kept to the last few runs: start over past 256 KB.
     WIN32_FILE_ATTRIBUTE_DATA data{};

@@ -16,7 +16,8 @@ namespace installer {
 
 namespace {
 
-constexpr UINT_PTR kProgressTimer = 2;
+constexpr UINT_PTR kProgressTimer = 2, kOpenedTimer = 3;
+constexpr UINT kOpenedEveryMs = 150;
 // At most 30 progress messages a second.
 constexpr UINT kProgressEveryMs = 34;
 
@@ -161,7 +162,7 @@ void Host::onMessage(const std::string& text)
     } else if (type == "cancel") {
         cancel();
     } else if (type == "launch") {
-        launchPortal(m_installed ? m_installed->dir : targetDir());
+        openPortal(m["safeMode"].boolean(false));
     } else if (type == "close") {
         runOnWindow(m_hwnd, [this] { requestClose(); });
     } else if (type == "minimize") {
@@ -613,6 +614,41 @@ void Host::pollRunning()
         v.set("running", running);
         send(v);
     }
+}
+
+void Host::openPortal(bool safeMode)
+{
+    fs::path dir = m_installed ? m_installed->dir : targetDir();
+    m_openWatch.begin(dir);
+    if (!launchPortal(dir, safeMode ? L"--safe-mode" : L"")) {
+        // Not even started: the page says Portal didn't open, and offers to try again.
+        m_openWatch.stop();
+        wchar_t code[16];
+        swprintf_s(code, L"%08lX", GetLastError());
+        json::Value v = json::Value::object();
+        v.set("type", "opened");
+        v.set("state", "crashed");
+        v.set("doing", "");
+        v.set("code", narrow(code));
+        send(v);
+        return;
+    }
+    SetTimer(m_hwnd, kOpenedTimer, kOpenedEveryMs, nullptr);
+}
+
+void Host::pollOpened()
+{
+    std::optional<Opened> o = m_openWatch.poll();
+    if (!m_openWatch.watching())
+        KillTimer(m_hwnd, kOpenedTimer);
+    if (!o)
+        return;
+    json::Value v = json::Value::object();
+    v.set("type", "opened");
+    v.set("state", o->state);
+    v.set("doing", o->doing);
+    v.set("code", o->code);
+    send(v);
 }
 
 void Host::openUrl(const std::string& url)

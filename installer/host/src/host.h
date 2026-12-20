@@ -5,6 +5,7 @@
 
 #include "args.h"
 #include "json.h"
+#include "opened.h"
 #include "operations.h"
 #include "pack.h"
 #include "system_info.h"
@@ -82,6 +83,10 @@ class Host {
     void finishJob();
     void pollRunning();
     void flushProgress();
+    // The page's Open Portal (and Open in safe mode, Try again): starts it, then tells the page with `opened`
+    // whether it came up.
+    void openPortal(bool safeMode);
+    void pollOpened();
     void sendError(const up::Error& e);
     fs::path targetDir() const;
     void forgetUnfinishedInstall();
@@ -131,6 +136,7 @@ class Host {
     bool m_busy = false;
     std::atomic<bool> m_startPending = false;  // the page asked to start before the plan was there
     std::atomic<bool> m_applying = false;
+    OpenWatch m_openWatch;
     std::stop_source m_stop;
     std::mutex m_progressLock;
     std::optional<up::Progress> m_pendingProgress;

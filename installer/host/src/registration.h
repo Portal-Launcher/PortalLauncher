@@ -13,6 +13,8 @@ namespace installer {
 inline constexpr wchar_t kDisplayName[] = L"Portal Launcher";
 inline constexpr wchar_t kLauncherExe[] = L"portallauncher.exe";
 inline constexpr wchar_t kInstallerExe[] = L"PortalLauncherInstaller.exe";
+// The launcher's update helper (installer/apply), which ships in Portal's own files.
+inline constexpr wchar_t kUpdateHelperExe[] = L"PortalUpdate.exe";
 inline constexpr wchar_t kAppKey[] = L"Software\\PortalLauncher";
 inline constexpr wchar_t kUpdateKey[] = L"Software\\PortalLauncher\\Update";
 inline constexpr wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PortalLauncher";
