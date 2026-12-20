@@ -3,6 +3,9 @@
 
 #include "registration.h"
 
+// The shell's COM headers need COM's own first (WIN32_LEAN_AND_MEAN leaves it out of windows.h).
+#include <objbase.h>
+
 #include <dwmapi.h>
 #include <exdisp.h>
 #include <shldisp.h>

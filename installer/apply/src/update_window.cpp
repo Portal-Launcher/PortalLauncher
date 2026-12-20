@@ -76,13 +76,13 @@ float textScale()
 
 }  // namespace
 
-UpdateWindow::UpdateWindow()
+UpdateNotice::UpdateNotice()
 {
     D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, m_d2d.GetAddressOf());
     DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED, __uuidof(IDWriteFactory), reinterpret_cast<IUnknown**>(m_dwrite.GetAddressOf()));
 }
 
-UpdateWindow::~UpdateWindow()
+UpdateNotice::~UpdateNotice()
 {
     if (m_hwnd) {
         SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, 0);
@@ -90,14 +90,14 @@ UpdateWindow::~UpdateWindow()
     }
 }
 
-bool UpdateWindow::create(HMONITOR monitor, std::wstring version, UINT showAfterMs)
+bool UpdateNotice::create(HMONITOR monitor, std::wstring version, UINT showAfterMs)
 {
     m_thread = GetCurrentThreadId();
     m_version = std::move(version);
     INITCOMMONCONTROLSEX icc{ sizeof(icc), ICC_PROGRESS_CLASS };
     InitCommonControlsEx(&icc);
     WNDCLASSEXW wc{ sizeof(wc) };
-    wc.lpfnWndProc = &UpdateWindow::proc;
+    wc.lpfnWndProc = &UpdateNotice::proc;
     wc.hInstance = GetModuleHandleW(nullptr);
     LoadIconWithScaleDown(wc.hInstance, MAKEINTRESOURCEW(IDI_APP), GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), &wc.hIcon);
     LoadIconWithScaleDown(wc.hInstance, MAKEINTRESOURCEW(IDI_APP), GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON),
@@ -126,7 +126,7 @@ bool UpdateWindow::create(HMONITOR monitor, std::wstring version, UINT showAfter
     return true;
 }
 
-void UpdateWindow::place(HMONITOR monitor)
+void UpdateNotice::place(HMONITOR monitor)
 {
     if (!monitor)
         monitor = MonitorFromPoint(POINT{ 0, 0 }, MONITOR_DEFAULTTOPRIMARY);
@@ -144,7 +144,7 @@ void UpdateWindow::place(HMONITOR monitor)
 }
 
 // The two lines grow with Windows' text size, and the window grows taller by what they need; the width stays.
-void UpdateWindow::relayout()
+void UpdateNotice::relayout()
 {
     m_height = 104.0f + (14.0f + 19.0f + 13.0f) * (m_text - 1.0f);
     RECT r;
@@ -159,13 +159,13 @@ void UpdateWindow::relayout()
     InvalidateRect(m_hwnd, nullptr, FALSE);
 }
 
-bool UpdateWindow::sweeping() const
+bool UpdateNotice::sweeping() const
 {
     bool known = m_stage == Stage::Opening || (m_stage == Stage::Swapping && m_total > 0);
     return m_visible && !m_look.reducedMotion && !known && (m_stage == Stage::Waiting || m_stage == Stage::Swapping);
 }
 
-void UpdateWindow::animate()
+void UpdateNotice::animate()
 {
     if (!m_hwnd || sweeping() == m_framing)
         return;
@@ -176,7 +176,7 @@ void UpdateWindow::animate()
         KillTimer(m_hwnd, kFrameTimer);
 }
 
-void UpdateWindow::reveal()
+void UpdateNotice::reveal()
 {
     if (m_visible || m_closing)
         return;
@@ -188,7 +188,7 @@ void UpdateWindow::reveal()
     SetTimer(m_hwnd, kSlowTimer, 1000, nullptr);
 }
 
-void UpdateWindow::setStage(Stage s)
+void UpdateNotice::setStage(Stage s)
 {
     if (s == m_stage)
         return;
@@ -210,7 +210,7 @@ void UpdateWindow::setStage(Stage s)
     InvalidateRect(m_hwnd, nullptr, FALSE);
 }
 
-void UpdateWindow::progress(const up::Progress& p)
+void UpdateNotice::progress(const up::Progress& p)
 {
     if (!m_hwnd || m_closing)
         return;
@@ -233,12 +233,12 @@ void UpdateWindow::progress(const up::Progress& p)
     InvalidateRect(m_hwnd, nullptr, FALSE);
 }
 
-void UpdateWindow::show(Stage stage)
+void UpdateNotice::show(Stage stage)
 {
     setStage(stage);
 }
 
-void UpdateWindow::closeWhen(std::function<bool()> ready, UINT maxMs)
+void UpdateNotice::closeWhen(std::function<bool()> ready, UINT maxMs)
 {
     m_closing = true;
     if (!m_hwnd) {
@@ -253,7 +253,7 @@ void UpdateWindow::closeWhen(std::function<bool()> ready, UINT maxMs)
     tick();
 }
 
-void UpdateWindow::tick()
+void UpdateNotice::tick()
 {
     ULONGLONG now = GetTickCount64();
     if (now < m_shownAt + kLeastOnScreenMs)
@@ -262,7 +262,7 @@ void UpdateWindow::tick()
         end();
 }
 
-void UpdateWindow::end()
+void UpdateNotice::end()
 {
     if (!m_hwnd)
         return;
@@ -272,14 +272,14 @@ void UpdateWindow::end()
     DestroyWindow(m_hwnd);  // WM_DESTROY ends the message loop
 }
 
-RECT UpdateWindow::closeButton() const
+RECT UpdateNotice::closeButton() const
 {
     RECT c;
     GetClientRect(m_hwnd, &c);
     return RECT{ c.right - static_cast<LONG>(std::lround(dip(kCloseW))), 0, c.right, static_cast<LONG>(std::lround(dip(kCloseH))) };
 }
 
-std::wstring UpdateWindow::secondLine() const
+std::wstring UpdateNotice::secondLine() const
 {
     switch (m_stage) {
         case Stage::Waiting:
@@ -300,7 +300,7 @@ std::wstring UpdateWindow::secondLine() const
     return {};
 }
 
-void UpdateWindow::makeResources()
+void UpdateNotice::makeResources()
 {
     if (m_target || !m_d2d || !m_dwrite)
         return;
@@ -352,13 +352,13 @@ void UpdateWindow::makeResources()
         DestroyIcon(icon);
 }
 
-void UpdateWindow::dropResources()
+void UpdateNotice::dropResources()
 {
     m_icon.Reset();
     m_target.Reset();
 }
 
-void UpdateWindow::paint()
+void UpdateNotice::paint()
 {
     makeResources();
     if (!m_target)
@@ -467,20 +467,20 @@ void UpdateWindow::paint()
         dropResources();
 }
 
-LRESULT CALLBACK UpdateWindow::proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
+LRESULT CALLBACK UpdateNotice::proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     if (msg == WM_NCCREATE) {
         auto* cs = reinterpret_cast<CREATESTRUCTW*>(lp);
         SetWindowLongPtrW(h, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(cs->lpCreateParams));
-        static_cast<UpdateWindow*>(cs->lpCreateParams)->m_hwnd = h;
+        static_cast<UpdateNotice*>(cs->lpCreateParams)->m_hwnd = h;
     }
-    auto* self = reinterpret_cast<UpdateWindow*>(GetWindowLongPtrW(h, GWLP_USERDATA));
+    auto* self = reinterpret_cast<UpdateNotice*>(GetWindowLongPtrW(h, GWLP_USERDATA));
     if (!self)
         return msg == WM_APP_RUN ? (runPosted(lp), 0) : DefWindowProcW(h, msg, wp, lp);
     return self->handle(msg, wp, lp);
 }
 
-LRESULT UpdateWindow::handle(UINT msg, WPARAM wp, LPARAM lp)
+LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
 {
     switch (msg) {
         case WM_NCCALCSIZE:

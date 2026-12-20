@@ -20,14 +20,16 @@
 
 namespace installer {
 
-class UpdateWindow {
+namespace up = portal::update;
+
+class UpdateNotice {
    public:
     enum class Stage { Waiting, Swapping, Opening, RolledBack, Unchanged, Broken };
 
-    UpdateWindow();
-    ~UpdateWindow();
-    UpdateWindow(const UpdateWindow&) = delete;
-    UpdateWindow& operator=(const UpdateWindow&) = delete;
+    UpdateNotice();
+    ~UpdateNotice();
+    UpdateNotice(const UpdateNotice&) = delete;
+    UpdateNotice& operator=(const UpdateNotice&) = delete;
 
     // Made hidden, centred on `monitor` (the primary one when null), shown after `showAfterMs` if still there.
     // `version` is the one being put in, for the second line.

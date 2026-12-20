@@ -136,7 +136,7 @@ void startRepair(const fs::path& dir)
 
 int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG started)
 {
-    UpdateWindow win;
+    UpdateNotice win;
     ULONGLONG spent = GetTickCount64() - started;
     // Shown only when the update takes over a second, counted from when the launcher started us.
     win.create(monitor, o.staging.filename().native(), spent >= 1000 ? 1 : static_cast<UINT>(1000 - spent));
@@ -174,20 +174,20 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
                 if (!o.relaunch)
                     return win.close();
                 launchPortal(dir);
-                win.show(UpdateWindow::Stage::Opening);
+                win.show(UpdateNotice::Stage::Opening);
                 return win.closeWhen([dir] { return portalWindowUp(dir); }, 3000);
             }
             if (code == exitcode::cancelled)
                 return win.close();
             if (code == exitcode::rollbackFailed) {
                 startRepair(dir);
-                win.show(UpdateWindow::Stage::Broken);
+                win.show(UpdateNotice::Stage::Broken);
                 return win.closeWhen(nullptr, 3000);
             }
             // Undone, or stopped before anything moved: the version that was there is whole. Back to it.
             if (o.relaunch)
                 launchPortal(dir);
-            win.show(o.relaunch ? UpdateWindow::Stage::RolledBack : UpdateWindow::Stage::Unchanged);
+            win.show(o.relaunch ? UpdateNotice::Stage::RolledBack : UpdateNotice::Stage::Unchanged);
             win.closeWhen(nullptr, 3000);
         };
         // Without a window (it could not be made), the outcome is acted on here and the loop is told to end.
