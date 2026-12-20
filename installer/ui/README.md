@@ -43,9 +43,8 @@ real window.
 - **No white flash**: set `DefaultBackgroundColor` to `#0b0911` in the dark look and `#f3f0f8` in the light
   one before navigating, and keep the window hidden until `NavigationCompleted` (the first paint already has
   the portal in it).
-- **The apply window** (`--apply`): **400 × 112 DIPs**, no title bar, shown only when the swap has taken more
-  than a second. Same page, with `hello.mode = "apply"`. The page sends no `start` here: the swap is already
-  under way, so send `progress` (phase `Applying`) and then `done` as it goes.
+- **Launcher updates** are `PortalUpdate.exe`'s own native window, not this page: its spec is at the end of
+  `DESIGN.md`.
 - **Dragging**: the page posts `{type: "drag"}` on a press in its title bar. Answer with `ReleaseCapture()`
   and `SendMessage(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)`. The title bar also carries CSS `app-region: drag`;
   if you turn on `IsNonClientRegionSupportEnabled`, WebView2 drags it itself and the page's message never
@@ -60,7 +59,11 @@ real window.
 
 The page posts plain objects (`chrome.webview.postMessage(obj)`): read them with `get_WebMessageAsJson`.
 Answer with `PostWebMessageAsJson`. Everything in the contract (`tools/dev/INSTALLER.md`, "The bridge") is
-used as written. The page also needs these, which are not in the contract yet:
+used as written, including `system` sent again on any change (the page restyles live), `running`, `closing`
+(the page asks "Stop now?", and on yes posts `cancel`, then `close` once the `cancelled` error comes back),
+`option {key: "dir"}` for a typed folder, `option {key: "mode"}` before `start` on the modify screen,
+`done.action` (`change` for a change of version) and `opened`. The page also needs these, which are not in
+the contract yet:
 
 | What | Why |
 |---|---|
@@ -68,16 +71,17 @@ used as written. The page also needs these, which are not in the contract yet:
 | `hello.system.accent`: Portal's accent when the launcher has one, else leave it out | The page falls back to violet. The installer doesn't read the data folder, so the launcher would mirror its accent to `HKCU\Software\PortalLauncher\Accent`. |
 | `hello.system.reducedMotion` from `SPI_GETCLIENTAREAANIMATION`, `highContrast` from `SPI_GETHIGHCONTRAST` | The page also honours `prefers-reduced-motion` and `forced-colors` itself. |
 | a `folder` message right after `hello`, for the default folder | So the free space shows without a press. |
-| `hello.version` in apply mode: the version being applied | The apply window says it. |
-| `running {running}` whenever Portal opens or closes while the window is up | **Close Portal** watches, and carries on by itself the moment it closes. |
 | `start {action, version}`, `action` one of `install`, `update`, `version`, `repair`, `uninstall` | One message starts every kind of work. `version` is the target. |
 | after `cancel`, an `error` with code `cancelled` | The page goes back to where it was, and says nothing changed. |
 | `error.code` from this list where it fits: `offline`, `space`, `running`, `checksum`, `server`, `folder`, `cancelled` | Each has its own screen and words. Others show the engine's `message`. `retry: true` on `checksum` makes the page start again (three times) from where the stage stopped. |
 | `progress.phase` as the engine's names (`Resolving`, `Scanning`, `Downloading`, `Verifying`, `Applying`, `Done`) | Any case. |
-| `closing` when the window is asked to close from outside (Alt+F4, the taskbar) while work is running | The page asks "Stop now?" instead of the window vanishing mid-install. Close it at once when nothing is running. |
+| `launch {safeMode: true}` from **Open in safe mode**: start `PortalLauncher.exe --safe-mode` | The main way on from **Portal didn't open**. |
+| `opened {state: "open"}` as soon as Portal's window is up, as well as the problem states | The page closes the window then (it posts `close`), so Done hands over to Portal instead of waiting. |
 
 ### Opening things
 
-`launch` starts `PortalLauncher.exe` from the install folder; the page posts `close` about 0.8 s later, while
-the portal opens. `open {url}` only ever carries `https://portallauncher.com/…` or
+`launch` starts `PortalLauncher.exe` from the install folder, as the user. The portal opens and *Opening
+Portal* pulses until `opened` comes: on `open` the page posts `close`; on `stuck`, `crashed` or `starting` it
+shows **Portal didn't open** (`doing` reads after "while", `code` sits behind Details). **Try again** posts
+`launch` again, and **Get help with this** posts `open` with the help page. `open {url}` only ever carries `https://portallauncher.com/…` or
 `https://github.com/Portal-Launcher/PortalLauncher/…`; refuse anything else.

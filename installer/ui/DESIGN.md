@@ -33,8 +33,24 @@ anybody wait for an animation.
   nothing to fill a screen with. The rest of the bar drags the window.
 - **No white flash.** The host sets WebView2's background to the window colour (`#0b0911` dark, `#f3f0f8`
   light) before the page paints, and the page's first paint already has the portal in it as a still picture.
-- **The apply window** is **400 × 112**, a separate size the host uses only for `--apply`, and only when the
-  swap takes more than a second. It has no title bar and no buttons: it is a notice, not a decision.
+- **Launcher updates are not this window.** `PortalUpdate.exe` applies them with a small native window of its
+  own, specified at the end of this file.
+
+## Made to last
+
+The page is built into an installer that stays the same file, byte for byte, for years. So it is designed
+once:
+
+- **No word or picture names a version, a size or a date.** Every version, note, size, count and date comes
+  from the data the program sends. The welcome line says what Portal is, not how long it takes.
+- **Everything holds up with much longer or much shorter data than today.** Headings that carry a version
+  shrink to fit the column instead of spilling. Version names ellipsize in the list; notes keep to one line,
+  two for the chosen one. A list of three versions and a list of three hundred look as deliberate. What's new
+  shows whole points only, as many as fit, and **All notes** has the rest; a release with no notes says so. A
+  folder of any length reads from its end, where its name is. Counts are written the reader's way (12,345).
+  `dev/host.js` has `&data=long` and `&data=short` to check every screen against both.
+- **The look follows the system live.** When the program sends `system` again (the theme, accent, motion,
+  contrast, scale or language changed), the page restyles in place, with no reload and no lost step.
 
 ## Composition
 
@@ -45,10 +61,16 @@ The site's hero, turned into a window: words on the left, the portal on the righ
 - **The actions sit in the same place on every screen**, the bottom of the column, primary first. Your hand
   learns where the next step is, and it is always there: Install, Update, Open Portal, Try again, Keep Portal.
 - **Big moments are bottom-heavy.** Welcome, done and up to date set their heading low and large, right above
-  the button, like the site. Screens with choices set it at the top and smaller, and give the body the room.
+  the button, like the site. So do the waits and the stops (offline, not enough space, close Portal, that
+  didn't work, Portal didn't open, remove): what happened and the way on sit together above the buttons,
+  with the room above them. Screens with choices set the heading at the top and smaller, and give the body
+  the room.
+- **A quiet button first in the row** (Cancel, Not now, Close) lines its words up with the column; its hover
+  plate reaches out to the left of it.
 - **Nothing jumps while it works.** The working screen keeps one note's room above the buttons. A slow line,
   a file fetched again, or the question "Stop now?" takes that room, so the figure and bar never move.
-- **Lists that scroll fade** at the edge where more is waiting, and the chosen version is always in sight.
+- **Lists that scroll fade** at the edge where more is waiting, rest on whole rows only, and keep the chosen
+  version in sight.
 - **The portal stays put.** It sits in the middle of the space to the right of the column, and it never moves
   between screens. Only the column changes. What changes on the portal is its state (below).
 - **Sparks** drift across the whole window and are pulled into the portal, and they keep out of the column,
@@ -61,16 +83,19 @@ The launcher's portal (`launcher/qml/Portal/shaders/vortex.frag`) as the website
 blocks, the way the website's year story draws it, and that is what makes it more than decoration here:
 
 - **Idle.** Every block lit, the vortex turning, sparks falling in. The same picture as the site.
-- **Working.** On **Install** the frame drains dark in a quarter second and the swirl dims. Then the blocks light
-  one by one, clockwise from the top, as the work goes: the frame *is* the progress, and the bar beside it says
+- **Working.** On **Install** the frame drains to dead stone in a quarter second, with no light on it at all,
+  and the swirl dims. Then the blocks light one by one, clockwise from the top, as the work goes: the frame *is* the progress, and the bar beside it says
   the same thing in numbers. The swirl gathers strength with it.
 - **Done.** The last block lands, the whole frame flashes once from the top round, and the vortex burns at full
   strength with a white eye.
-- **Open Portal.** The opening eats outward from the eye, as in the launcher's own setup, and the window hands
-  over to Portal as it does.
+- **Open Portal.** The eye opens into light out to the inside of the frame, which stays round it, and the
+  buttons give way to a pulsing *Opening Portal* line. The window closes the moment the program says Portal is
+  up: the installer hands over and goes. If Portal gets stuck or closes while starting, the opening closes
+  again, gently, and the portal burns down to embers for **Portal didn't open**.
 - **Removing.** The blocks go dark in reverse, and the swirl ends as embers.
 - **Light look.** The portal is obsidian in both looks, like the launcher's covers. On a light window it loses
-  its dark-only halo and its sparks turn a deeper magenta so they still read.
+  its dark-only halo, stands on a soft violet ground (a radial wash of the accent, 20% at the centre to
+  nothing), and its sparks turn a deeper magenta so they still read.
 - **Accent.** The portal is the logo, so it stays violet whatever accent is set. The accent colours the
   controls.
 
@@ -111,12 +136,13 @@ The launcher's tokens (`launcher/qml/Portal/Theme.qml`), unchanged, in both look
 | dim | `#8d81ab` | `#675b7d` |
 | line | violet at 9% | deep violet at 10% |
 | positive | `#2fe07a` | `#0d7a3c` |
-| warning | `#ffb84d` | `#8a5300` |
+| warning | `#ffb84d` | `#9a5a00` |
 | danger | `#ff5d7c` | `#c11f43` |
 
 - **Accent.** The host passes the accent; violet `#b46cff` when it has none. Filled buttons use it with ink
-  worked out from its lightness, so any accent stays readable. Accent text in the light look is the accent
-  darkened until it reads on white.
+  worked out from its lightness, so any accent stays readable. In the light look filled buttons take the
+  accent darkened by a fifth, with its own ink, so the main action is the strongest thing in the column; accent
+  text is the accent darkened until it reads on white.
 - **High contrast.** With a Windows contrast theme the page hands every colour to the system
   (`forced-colors`): buttons get a border, the bar and switches use Highlight, the portal stands still at
   full strength, beside the words and never behind them, so it never fights the theme's colours.
@@ -149,6 +175,7 @@ Windows sounds are off or muted (`system.sounds: false`). No sound on removing: 
 - Say what is happening in the words a person would use: *Downloading*, *Checking the files*, *Putting
   everything in place*. Never a phase name, never an error code on its own.
 - Every number means something: *3 files changed, 412 already up to date*.
+- A support code is never the message. It waits behind **Details**, small, for whoever asks for it.
 - Reassure with facts: *Nothing on this PC has changed*, *Your worlds and instances stay*.
 - No keyboard-shortcut hints anywhere.
 
@@ -160,13 +187,14 @@ Windows sounds are off or muted (`system.sounds: false`). No sound on removing: 
 | Options | OPTIONS | Version (with Change), folder with free space, Update automatically (on), shortcuts, open Portal when done. |
 | Choose a version | CHOOSE A VERSION | The newest marked, older ones with dates and notes, a pre-release switch, and a warning when the choice is older than what is installed or than the newest. |
 | Working | the percentage | Real progress: phase in plain words, bytes, speed, time left, and what was skipped. The portal's frame fills with it. |
-| Done | READY. / UPDATED. / REPAIRED. / ALL GOOD. / REMOVED. | What happened, in one sentence, and **Open Portal**. One soft sound. |
+| Done | READY. / UPDATED. / REPAIRED. / ALL GOOD. / REMOVED. | What happened and how fast, in one sentence, and **Open Portal**. One soft sound. A hand-off, not a dead end: with *Open Portal when done* it opens Portal by itself a moment later. |
+| Opening | (the done or up-to-date screen) | The portal opens into light, *Opening Portal* pulses where the buttons were, and the window closes once Portal is up. |
+| Portal didn't open | PORTAL DIDN'T OPEN | Calm and specific: what Portal was doing when it stopped responding, closed, or was still starting after a minute, using the program's own words ("while loading your instances"). That the install is fine. **Open in safe mode** first, **Try again**, a help link, and the code behind **Details**. |
 | Update | PORTAL 2.2.0 | One press. Only what changed, with the size, and what's new. |
 | Up to date | UP TO DATE. | Nothing to do, said so, with **Open Portal**. |
 | Modify | PORTAL 2.1.1 | Update (when there is one), change version, repair, remove. |
 | Remove | REMOVE PORTAL? | **Keep Portal** is the button in front; **Hold to remove** needs a press held for over a second. |
 | Errors | YOU'RE OFFLINE, NOT ENOUGH SPACE, CLOSE PORTAL, THAT DIDN'T WORK | What happened, that nothing changed, and the way on. Offline and failed checks try again on their own. Close Portal watches and carries on the moment it is closed. |
-| Apply | Updating Portal | The tiny window: the portal mark, one line, a bar. |
 
 A slow line is not an error: the working screen says so, keeps the time left honest on the line under the
 bytes, and says that stopping keeps what is done.
@@ -182,6 +210,72 @@ bytes, and says that stopping keeps what is done.
   is not.
 - The page lays out in DIPs, so 100% to 200% display scaling only makes it sharper. The pixel art's cell is
   picked so it lands on whole device pixels at every scale.
+
+## PortalUpdate.exe: the window for a launcher update
+
+Launcher updates are applied by `PortalUpdate.exe`, a small native helper in the launcher's own files (not
+this page). It shows a window only if the swap has taken more than a second. It is a notice, not a decision:
+no buttons, nothing to answer. Native Win32 and GDI or Direct2D, no WebView.
+
+**Window**
+
+- **400 × 104 DIPs**, per-monitor DPI aware (v2), every size below in DIPs. `WS_POPUP` with no caption,
+  `WS_EX_APPWINDOW` so it is on the taskbar with Portal's icon and the title *Updating Portal*.
+- Centred on the monitor Portal's window was on (from the launcher's last window rectangle, else the primary
+  monitor's work area).
+- Shown without taking focus (`SW_SHOWNOACTIVATE`), never topmost.
+- Windows 11: round corners (`DWMWCP_ROUND`) and the system shadow. Windows 10: square, with a 1 px border,
+  `#2a2238` dark and `#d9d0e8` light.
+- Not movable and not closable while files are being swapped: Alt+F4 is ignored until it is done. It never
+  steals the keyboard.
+- **Timing.** Shown 1 s after the swap starts, if it is still going. Once shown it stays at least 600 ms, so it
+  never flickers. On success it says *Opening Portal*, and closes when Portal's window appears, or after 3 s.
+
+**Look** (dark and light from `AppsUseLightTheme`, the accent from `HKCU\Software\PortalLauncher\Accent`)
+
+| | Dark | Light |
+|---|---|---|
+| Background | `#0b0911` | `#f3f0f8` |
+| Title | `#f4f0fb` | `#17111f` |
+| Second line | `#b1a6ca` | `#55486d` |
+| Bar track | `#1e1a29` | `#e2dcea` |
+| Bar fill | the accent, else `#b46cff` | the accent darkened by a fifth, else `#9550dc` |
+
+- **High contrast** (`SPI_GETHIGHCONTRAST`): `COLOR_WINDOW` background, `COLOR_WINDOWTEXT` for both lines, a
+  1 px `COLOR_WINDOWTEXT` border round the bar's track, `COLOR_HIGHLIGHT` fill.
+
+**Layout**
+
+```
+ 24                72                                                   376
+ ┌──────────────────────────────────────────────────────────────────────────┐
+ │  ▄▀▀▄          Updating Portal                         (Semibold 14)       │  title baseline 42
+ │  █  █          Portal 2.2.1 · putting files in place   (Regular 12)        │  second line baseline 61
+ │  ▀▄▄▀          ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  4 px, radius 2  │  bar top 74
+ └──────────────────────────────────────────────────────────────────────────┘
+```
+
+- **The mark**: Portal's icon, 40 × 40, left 24, top 32. Load the icon from the exe with
+  `LoadIconWithScaleDown` at the device size, so the pixel art stays crisp. It is the portal, still.
+- **Type**: Segoe UI Variable Text (Segoe UI on Windows 10). Title Semibold 14 px; the second line Regular
+  12 px. Both start at x 72 and end with an ellipsis before x 376.
+- **The progress bar**: x 72 to 376, 4 px tall, radius 2, top 74. Files put in place over files to put in
+  place; it never goes back. Without a total, a 26%-wide segment sweeps left to right every 1.1 s on
+  `cubic-bezier(.3, 0, .3, 1)`; with animations off (`SPI_GETCLIENTAREAANIMATION`) the whole track fills at
+  35% instead. Expose it to UI Automation as a progress bar (a `PROGRESS_CLASS` child that the window paints
+  over is enough), with the second line as its name.
+
+**Words**: this file ships with every release, so it may name the version it brings.
+
+| When | Title | Second line |
+|---|---|---|
+| Swapping | Updating Portal | Portal 2.2.1 · putting files in place |
+| Done | Updating Portal | Opening Portal |
+| Rolled back | Portal didn't update | Nothing changed. Opening the version you had. |
+| Waiting for a game to close | Updating Portal | Waiting for Minecraft to close |
+
+After *Rolled back*, it opens the old Portal and closes 3 s later; the launcher says what happened in its
+notifications. No sound.
 
 ## What the program does for the page
 

@@ -4,6 +4,9 @@
 //
 //   index.html?s=update&at=work&freeze=42&theme=light&motion=reduce&contrast=more&accent=3d8fe0&size=640x440
 //   &bare=1 drops the picker and the frame: the page fills the browser as it fills the real window.
+//   &data=long|short swaps in much longer or shorter versions, notes, folders and words, to check the page
+//   holds up with whatever the releases bring (the installer is one file for years).
+//   The picker's Look, Motion, Contrast and Accent send a live `system` message, as the program does.
 //
 // Never shipped behaviour: the program does not load this file.
 "use strict";
@@ -20,12 +23,13 @@
     accent: q.get("accent") || "",
     size: q.get("size") || "",
     bare: q.get("bare") === "1",
+    data: q.get("data") || "",
   };
   const MB = 1024 * 1024;
 
   // ---- the fake releases ----
   const RELEASES = [
-    { version: "2.2.0", published: "2026-12-20T12:00:00Z", prerelease: false, notes: "## What's new\n- Updates fetch only the files that changed, so most take a few seconds.\n- A new installer that installs, updates, changes version, repairs and removes Portal.\n- **Update automatically** in Settings, shared with the installer.\n- Pick any version from the installer, and come back to the newest in one press.\n- Faster start on machines with many instances.\n- Fixed a crash when a modpack's icon was missing." },
+    { version: "2.2.0", published: "2026-12-20T12:00:00Z", prerelease: false, notes: "## What's new\n- Updates fetch only the files that changed, so most take a few seconds.\n- A new installer that installs, updates, changes version, repairs and removes Portal.\n- One **Update automatically** switch, the same in Settings and in the installer.\n- Pick any version from the installer, and come back to the newest in one press.\n- Faster start on machines with many instances.\n- Fixed a crash when a modpack's icon was missing." },
     { version: "2.2.0-beta.2", published: "2026-12-14T16:00:00Z", prerelease: true, notes: "- Trying out updates that fetch only what changed.\n- The installer's new window, for testing." },
     { version: "2.1.1", published: "2026-12-12T10:00:00Z", prerelease: false, notes: "- A copy from an older Portal or Prism Launcher picks up where it stopped and checks for space first.\n- The installer clears an old entry whose files are gone." },
     { version: "2.1.0", published: "2026-12-02T10:00:00Z", prerelease: false, notes: "- Play stats: hours, sessions and streaks for every instance.\n- Friends can see what you're playing, if you let them." },
@@ -35,7 +39,18 @@
     { version: "1.4.0", published: "2026-09-30T10:00:00Z", prerelease: false, notes: "- The last of the first Portal." },
   ];
 
-  const DIR = "C:\\Users\\Alex\\AppData\\Local\\Programs\\PortalLauncher";
+  // much longer and much shorter than today, for &data=long|short
+  if (P.data === "long") {
+    RELEASES.unshift({ version: "12.10.0-beta.14", published: "2031-03-09T12:00:00Z", prerelease: true, notes: "- " + "An unusually long first point in the notes, going on about a feature in more words than anyone needs, with a [link](https://example.com) and **bold** in it. ".repeat(3) + "\n- A second point.\n- A third." });
+    RELEASES.unshift({ version: "12.10.0", published: "2031-03-14T12:00:00Z", prerelease: false, notes: Array.from({ length: 40 }, (_, i) => `- Point ${i + 1}: ${"something changed, and here is what and why. ".repeat(1 + (i % 3))}`).join("\n") });
+    for (let i = 0; i < 30; i++) RELEASES.push({ version: `1.${3 - Math.floor(i / 10)}.${9 - (i % 10)}`, published: `2025-0${1 + (i % 9)}-1${i % 9}T10:00:00Z`, prerelease: false, notes: "" });
+  }
+  if (P.data === "short") RELEASES.splice(1, RELEASES.length - 1), (RELEASES[0].notes = "");
+  const DIR = P.data === "long"
+    ? "D:\\Games and other things\\Launchers for Minecraft, the ones I actually use\\Portal Launcher (the new one)\\PortalLauncher"
+    : P.data === "short" ? "D:\\Portal" : "C:\\Users\\Alex\\AppData\\Local\\Programs\\PortalLauncher";
+  const LATEST = P.data === "long" ? "12.10.0" : "2.2.0";
+  const OLD = P.data === "long" ? "1.3.9" : "2.1.1";
   const SC = {
     install:            { group: "Install", label: "Fresh install", mode: "install" },
     "install-slow":     { group: "Install", label: "Slow line", mode: "install", speed: 170 * 1024 },
@@ -52,8 +67,11 @@
     "repair-clean":     { group: "Manage", label: "Repair, nothing broken", mode: "repair", installed: "2.2.0", broken: 0 },
     uninstall:          { group: "Manage", label: "Remove", mode: "uninstall", installed: "2.2.0" },
     "uninstall-running":{ group: "Manage", label: "Remove with Portal open", mode: "uninstall", installed: "2.2.0", running: true },
-    apply:              { group: "Launcher", label: "Apply an update", mode: "apply", installed: "2.2.0", version: "2.2.1" },
+    "open-stuck":       { group: "Opening", label: "Portal gets stuck starting", mode: "update", installed: "2.2.0", opened: { state: "stuck", doing: "loading your instances", code: "0x000005B4" } },
+    "open-crashed":     { group: "Opening", label: "Portal closes while starting", mode: "update", installed: "2.2.0", opened: { state: "crashed", doing: "starting Java", code: "0xC0000005" } },
+    "open-slow":        { group: "Opening", label: "Portal still starting after a minute", mode: "update", installed: "2.2.0", opened: { state: "starting", doing: "", code: "" } },
   };
+  if (P.data === "long") for (const k in SC) SC[k].installed = SC[k].installed === "2.2.0" ? LATEST : SC[k].installed === "2.1.1" ? OLD : SC[k].installed;
   // Jumps for review: a scenario plus the presses that reach a screen, and where progress holds still.
   const JUMPS = [
     ["Install", [
@@ -93,7 +111,21 @@
       ["Not enough space", { s: "install-space", at: "work" }],
       ["A check keeps failing", { s: "install-fail", at: "work" }],
     ]],
-    ["Launcher", [["Apply window", { s: "apply" }], ["Apply, holding", { s: "apply", freeze: 60 }]]],
+    ["Opening Portal", [
+      ["Opening", { s: "current", at: "launch-hold" }],
+      ["Stuck", { s: "open-stuck", at: "launch" }],
+      ["Closed while starting", { s: "open-crashed", at: "launch" }],
+      ["Still starting", { s: "open-slow", at: "launch" }],
+    ]],
+    ["Content", [
+      ["Long: update", { s: "update", data: "long" }],
+      ["Long: versions", { s: "install", at: "versions", data: "long" }],
+      ["Long: options", { s: "install", at: "options", data: "long" }],
+      ["Long: modify", { s: "modify", data: "long" }],
+      ["Long: didn't open", { s: "open-stuck", at: "launch", data: "long" }],
+      ["Short: update", { s: "update", data: "short" }],
+      ["Short: versions", { s: "install", at: "versions", data: "short" }],
+    ]],
   ];
 
   // headless review shots draw the live portal in software
@@ -122,19 +154,17 @@
     removeEventListener: () => {},
   };
 
+  const system = () => ({ theme: P.theme, accent: P.accent ? "#" + P.accent : "#b46cff", reducedMotion: P.motion === "reduce", highContrast: P.contrast === "more", scale: devicePixelRatio, lang: "en-US", sounds: true });
   function hello() {
     toPage({
       type: "hello",
       mode: sc.mode,
       installed: sc.installed ? { version: sc.installed, dir: DIR } : null,
       defaults: { dir: DIR, autoUpdate: true, desktopShortcut: true, startMenu: true, launchAfter: P.at === "done-launch" },
-      system: { theme: P.theme, accent: P.accent ? "#" + P.accent : "#b46cff", reducedMotion: P.motion === "reduce", highContrast: P.contrast === "more", scale: devicePixelRatio, lang: "en-US", sounds: true },
+      system: system(),
       running: state.running,
-      version: sc.version,
     });
     if (sc.mode === "install") setTimeout(() => toPage(Object.assign({ type: "folder" }, state.folder)), 120);
-    // the apply window opens on a swap already under way: no press starts it
-    if (sc.mode === "apply") setTimeout(() => startRun({ action: "apply" }), 150);
   }
 
   function planFor(to, repair) {
@@ -158,12 +188,20 @@
             return toPage({ type: "error", code: "offline", message: "No internet connection.", retry: true });
           }
           const list = RELEASES.filter((r) => m.prereleases || !r.prerelease);
-          toPage({ type: "releases", list, latest: "2.2.0" });
+          toPage({ type: "releases", list, latest: LATEST });
         }, 260);
       case "choose":
         state.plan = planFor(m.version, false);
         return setTimeout(() => toPage(Object.assign({ type: "plan" }, state.plan)), 140);
-      case "option": return;
+      case "option":
+        // a folder typed by hand: answer as for one chosen with browse
+        if (m.key === "dir") {
+          const ok = /^[a-z]:\\/i.test(m.value) && !/[<>"|?*]/.test(m.value.slice(2));
+          state.folder = ok ? { dir: m.value, freeBytes: (m.value[0].toUpperCase() === "C" ? 48.2 : 912) * 1024 * MB, ok: true, why: "" } : { dir: m.value, freeBytes: 0, ok: false, why: "That isn't a folder Portal can use. Start with a drive, like D:\\Games\\Portal." };
+          return setTimeout(() => toPage(Object.assign({ type: "folder" }, state.folder)), 220);
+        }
+        if (m.key === "mode") toast("mode " + m.value);
+        return;
       case "browse":
         return setTimeout(() => {
           state.folder = { dir: "D:\\Games\\Portal", freeBytes: 412 * 1024 * MB, ok: true, why: "" };
@@ -173,7 +211,18 @@
       case "cancel":
         if (state.run) { clearInterval(state.run.timer); state.run = null; }
         return toPage({ type: "error", code: "cancelled", message: "Stopped.", retry: false });
-      case "launch": case "close": case "minimize": case "drag": case "open":
+      case "launch":
+        toast(m.safeMode ? "launch --safe-mode" : "launch");
+        // the program watches Portal start; the stand-in answers sooner than the real minute
+        if (P.at === "launch-hold") return;
+        return setTimeout(() => toPage(sc.opened ? Object.assign({ type: "opened" }, sc.opened) : { type: "opened", state: "open", doing: "", code: "" }), sc.opened && !m.safeMode ? 2600 : 1400);
+      case "close": {
+        // the real window goes; the stand-in dims it so the moment is visible
+        const w = document.querySelector(".win");
+        if (w) { w.style.transition = "opacity .3s"; w.style.opacity = ".18"; w.style.pointerEvents = "none"; }
+        return toast("close: the window is gone (reload to start again)");
+      }
+      case "minimize": case "drag": case "open":
         return toast(m.type === "open" ? "open " + m.url : m.type);
     }
   }
@@ -187,16 +236,14 @@
     }
     const repair = action === "repair";
     let plan;
-    if (sc.mode === "apply") plan = { from: sc.installed, to: sc.version, downloadBytes: 0, installBytes: 0, fetch: 6, keep: 409 };
-    else if (action === "uninstall") plan = planFor("", false);
-    else plan = repair ? planFor("", true) : state.plan && state.plan.to === m.version ? state.plan : planFor(m.version || "2.2.0", false);
+    if (action === "uninstall") plan = planFor("", false);
+    else plan = repair ? planFor("", true) : state.plan && state.plan.to === m.version ? state.plan : planFor(m.version || LATEST, false);
     state.plan = plan;
-    if (sc.mode !== "apply") toPage(Object.assign({ type: "plan" }, plan));
+    toPage(Object.assign({ type: "plan" }, plan));
 
     const speed = sc.speed || 26 * MB;
     const phases = [];
-    if (sc.mode === "apply") phases.push(["Applying", 1800, 6]);
-    else if (action === "uninstall") phases.push(["Applying", 2200, 415]);
+    if (action === "uninstall") phases.push(["Applying", 2200, 415]);
     else {
       if (!state.staged) {
         // a run picked up again goes straight back to its download
@@ -222,7 +269,7 @@
       // where the review holds still
       if (P.freeze != null) {
         const hold = P.freeze;
-        const want = name === "Downloading" || name === "Applying" && (action === "uninstall" || sc.mode === "apply") || (repair && name === "Scanning");
+        const want = name === "Downloading" || name === "Applying" && action === "uninstall" || (repair && name === "Scanning");
         if (want && f >= hold) f = hold;
       }
       // a failed check, partway through the download
@@ -255,7 +302,8 @@
           state.staged = false;
           state.stageFrac = 0;
           toPage({ type: "progress", phase: "Done", done: 1, total: 1, bytesPerSecond: 0 });
-          setTimeout(() => toPage({ type: "done", version: sc.mode === "apply" ? sc.version : action === "uninstall" ? "" : plan.to, action: sc.mode === "apply" ? "apply" : action }), 120);
+          // the contract's name for a change of version is "change"
+          setTimeout(() => toPage({ type: "done", version: action === "uninstall" ? "" : plan.to, action: action === "version" ? "change" : action }), 120);
         }
       }
     }, 1000 / 30);
@@ -287,6 +335,7 @@
     }
     if (at === "version-done") { await press("[data-act=versions]"); await press('[data-ver="2.1.0"]'); return press("[data-act=use]"); }
     if (at === "offline") return;
+    if (at === "launch" || at === "launch-hold") return press("[data-act=launch]");
     if (["work", "done", "stop", "done-launch"].includes(at)) {
       if (sc.mode === "install") await press("[data-act=install]");
       else if (sc.mode === "update") await press("[data-act=update]");
@@ -331,29 +380,49 @@
     Object.assign(document.getElementById("win").style, { width: w + "px", height: h + "px" });
     const link = (over) => {
       const u = new URLSearchParams();
-      const all = Object.assign({ theme: P.theme, motion: P.motion, contrast: P.contrast, accent: P.accent, size: P.size }, over);
+      const all = Object.assign({ theme: P.theme, motion: P.motion, contrast: P.contrast, accent: P.accent, size: P.size, data: P.data }, over);
       for (const [k, v] of Object.entries(all)) if (v !== "" && v != null && !(k === "motion" && v === "full")) u.set(k, v);
       return "?" + u.toString();
     };
-    const cur = { s: P.s, at: P.at, freeze: q.get("freeze") || undefined };
-    const same = (j) => j.s === cur.s && (j.at || "") === (cur.at || "") && String(j.freeze ?? "") === String(cur.freeze ?? "");
+    const cur = { s: P.s, at: P.at, freeze: q.get("freeze") || undefined, data: P.data };
+    const same = (j) => j.s === cur.s && (j.at || "") === (cur.at || "") && String(j.freeze ?? "") === String(cur.freeze ?? "") && (j.data || "") === (cur.data || "");
     let html = "";
     for (const [g, items] of JUMPS) {
       html += `<h2>${g}</h2>`;
-      for (const [label, j] of items) html += `<a class="${same(j) ? "on" : ""}" href="${link(Object.assign({ s: undefined, at: undefined, freeze: undefined }, j))}">${label}</a>`;
+      for (const [label, j] of items) html += `<a class="${same(j) ? "on" : ""}" href="${link(Object.assign({ s: undefined, at: undefined, freeze: undefined, data: "" }, j))}">${label}</a>`;
     }
     const keep = { s: P.s, at: P.at || undefined, freeze: q.get("freeze") || undefined };
-    const seg = (name, key, opts) => `<h2>${name}</h2><div class="seg">${opts.map(([l, v]) => `<a class="${(P[key] || "") === v ? "on" : ""}" href="${link(Object.assign({}, keep, { [key]: v }))}">${l}</a>`).join("")}</div>`;
+    // live ones change the look in place, as the program's `system` message does; the rest reload
+    const LIVE = ["theme", "motion", "contrast", "accent"];
+    const seg = (name, key, opts) => `<h2>${name}</h2><div class="seg">${opts.map(([l, v]) => `<a class="${(P[key] || "") === v ? "on" : ""}" href="${link(Object.assign({}, keep, { [key]: v }))}"${LIVE.includes(key) ? ` data-sys="${key}" data-v="${v}"` : ""}>${l}</a>`).join("")}</div>`;
     html += seg("Look", "theme", [["Dark", "dark"], ["Light", "light"]]);
     html += seg("Motion", "motion", [["Full", "full"], ["Reduced", "reduce"]]);
     html += seg("Contrast", "contrast", [["Normal", ""], ["High", "more"]]);
     html += seg("Accent", "accent", [["Violet", ""], ["Blue", "3d8fe0"], ["Green", "2fe07a"], ["Orange", "ff9f43"], ["Pink", "ff4fd8"]]);
     html += seg("Window", "size", [["800 × 520", ""], ["640 × 440", "640x440"]]);
+    html += seg("Content", "data", [["Today's", ""], ["Long", "long"], ["Short", "short"]]);
+    html += `<h2>The program says</h2><div class="seg"><a href="#" data-ev="closing">Alt+F4</a><a href="#" data-ev="running">Portal opens / closes</a></div>`;
     const nav = document.createElement("nav");
     nav.className = "devpick";
     nav.setAttribute("aria-label", "Review states");
     nav.innerHTML = html;
     document.body.prepend(nav);
+    nav.addEventListener("click", (e) => {
+      const a = e.target.closest("a[data-sys], a[data-ev]");
+      if (!a) return;
+      e.preventDefault();
+      if (a.dataset.ev === "closing") return toPage({ type: "closing" });
+      if (a.dataset.ev === "running") { state.running = !state.running; toast("Portal " + (state.running ? "opened" : "closed")); return toPage({ type: "running", running: state.running }); }
+      P[a.dataset.sys] = a.dataset.v;
+      a.parentNode.querySelectorAll("a").forEach((x) => x.classList.toggle("on", x === a));
+      history.replaceState(null, "", link(Object.assign({}, keep)));
+      nav.querySelectorAll("a:not([data-sys]):not([data-ev])").forEach((x) => {
+        const u = new URLSearchParams(x.getAttribute("href").slice(1));
+        for (const k of LIVE) if (P[k] && !(k === "motion" && P[k] === "full")) u.set(k, P[k]); else u.delete(k);
+        x.setAttribute("href", "?" + u);
+      });
+      toPage(Object.assign({ type: "system" }, system()));
+    });
     const lg = document.createElement("div");
     lg.className = "devlog";
     document.body.appendChild(lg);
@@ -368,8 +437,6 @@
   }
   function log(text) { if (q.get("log") === "1") console.log(text); }
 
-  if (sc.mode === "apply" && !P.bare) P.size = P.size || "400x112";
-  if (sc.mode === "apply" && P.bare && !P.size) P.size = "";
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", chrome); else chrome();
   if (P.motion === "reduce") document.documentElement.dataset.motion = "reduce";
   setTimeout(jump, 0);
