@@ -6,7 +6,6 @@
 
 #include <algorithm>
 #include <cstdio>
-#include <iterator>
 
 namespace portal::update::win {
 
@@ -182,10 +181,11 @@ fs::path linkOnWay(const fs::path& root, const fs::path& path)
     const fs::path relative = path.lexically_normal().lexically_relative(root.lexically_normal());
     if (relative.empty() || *relative.begin() == L"..")
         return {};
+    std::vector<fs::path> parts(relative.begin(), relative.end());
+    parts.pop_back();  // the file itself: only the folders on the way are looked at
     fs::path at = root;
-    const auto last = std::prev(relative.end());
-    for (auto it = relative.begin(); it != last; ++it) {
-        at /= *it;
+    for (const auto& part : parts) {
+        at /= part;
         const DWORD attributes = GetFileAttributesW(longPath(at).c_str());
         if (attributes == INVALID_FILE_ATTRIBUTES)
             return {};  // nothing further down is there yet: what is made is made by this engine
