@@ -208,6 +208,8 @@ void WardrobeHistory::setAccount(const QString& state, const QString& profileId,
     // Leaving an account: what it had is written before anything else is read.
     flush();
     m_waiting.clear();
+    // What was taken out belongs to the account being left, so it cannot be put back into another one.
+    m_undo.clear();
     dropCandidates();
     beginResetModel();
     m_history = Wardrobe::SkinHistory();
@@ -430,7 +432,7 @@ int WardrobeHistory::clearAll()
 void WardrobeHistory::undo(int token)
 {
     const auto taken = m_undo.take(token);
-    if (taken.isEmpty())
+    if (taken.isEmpty() || m_profile.isEmpty() || m_state != QLatin1String("ready"))
         return;
     m_history.restore(taken);
     changed();

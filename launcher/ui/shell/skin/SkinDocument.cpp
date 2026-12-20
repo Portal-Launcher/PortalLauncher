@@ -380,6 +380,12 @@ bool SkinDocument::saveCopy(const QUrl& file)
     return true;
 }
 
+void SkinDocument::markSaved()
+{
+    m_saved = state();
+    touched();
+}
+
 QColor SkinDocument::pixel(int x, int y) const
 {
     if (!m_image.rect().contains(x, y))

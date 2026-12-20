@@ -9,6 +9,8 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 
+#include <algorithm>
+
 #ifdef Q_OS_WIN32
 #include <windows.h>
 #endif
@@ -363,6 +365,42 @@ int repair(Journal& journal, const FileOps& ops)
     if (fixed > 0)
         journal.save();
     return fixed;
+}
+
+Journal carryUnfinished(Journal& journal)
+{
+    // Only what it did not get to; the steps it finished stay finished and in its undo.
+    Journal next = journal;
+    next.steps.clear();
+    for (const SwapStep& step : std::as_const(journal.steps)) {
+        if (!step.finished())
+            next.steps.append(step);
+    }
+    if (next.steps.isEmpty())
+        return next;
+    next.id = journal.id + QStringLiteral("-b");
+    next.dir = journal.dir + QStringLiteral("-b");
+    next.state = QStringLiteral("running");
+    // The files it had already fetched move with it, before the old run's folder can be let go.
+    QDir().mkpath(next.newDir());
+    for (SwapStep& step : next.steps) {
+        if (!step.staged.isEmpty() && QFileInfo::exists(step.staged)) {
+            const QString moved = QDir(next.newDir()).filePath(QFileInfo(step.staged).fileName());
+            if (QFile::rename(step.staged, moved))
+                step.staged = moved;
+        }
+        if (step.state != QLatin1String("staged") || !QFileInfo::exists(step.staged))
+            step.state = QStringLiteral("pending");
+    }
+    next.save();
+    journal.steps.erase(std::remove_if(journal.steps.begin(), journal.steps.end(), [](const SwapStep& step) { return !step.finished(); }),
+                        journal.steps.end());
+    journal.state = journal.steps.isEmpty() ? QStringLiteral("empty") : QStringLiteral("done");
+    if (journal.steps.isEmpty())
+        QDir(journal.dir).removeRecursively();
+    else
+        journal.save();
+    return next;
 }
 
 bool undo(Journal& journal, const FileOps& ops, QStringList* problems)

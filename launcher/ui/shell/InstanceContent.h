@@ -295,7 +295,8 @@ class InstanceContent : public QObject {
     Q_INVOKABLE void applyLoadout(const QString& loadoutId);
     Q_INVOKABLE void saveLoadout(const QString& name);
     Q_INVOKABLE void removeLoadout(const QString& loadoutId);
-    Q_INVOKABLE void undo(const QString& changeId);
+    // False when nothing was put back: no such change, or the game is open.
+    Q_INVOKABLE bool undo(const QString& changeId);
     Q_INVOKABLE QObject* find(const QString& name) const;
     Q_INVOKABLE QObject* byId(const QString& fileId) const;
     // The mods a mod needs ("needs") or the ones that need it ("neededBy"): [{ fileId, name, enabled }].
@@ -395,6 +396,8 @@ class InstanceContent : public QObject {
         QString title;
         QString detail;
         std::function<void()> undo;
+        // Putting it back changes the game's files.
+        bool files = true;
     };
 
     MinecraftInstance* minecraft() const;
@@ -411,7 +414,7 @@ class InstanceContent : public QObject {
     void recount();
     void refreshLoadouts();
     void refreshHistory();
-    void record(const QString& title, const QString& detail, std::function<void()> undo);
+    void record(const QString& title, const QString& detail, std::function<void()> undo, bool files = true);
     QList<ContentItem*> itemsFrom(const QVariantList& list) const;
     QHash<QString, int> rowsOf(ResourceFolderModel* model) const;
     bool refuseWhileRunning();

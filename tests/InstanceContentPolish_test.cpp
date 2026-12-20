@@ -200,6 +200,10 @@ class InstanceContentPolishTest : public QObject {
         // An old game keeps its bare names.
         const QString old = Facts::withResourcePackOrder(options("[\"A.zip\",\"B.zip\"]"), { "B.zip", "A.zip" });
         QVERIFY(old.contains(QStringLiteral("resourcePacks:[\"B.zip\",\"A.zip\"]")));
+        // So does one that has nothing selected yet: 1.12.2 says so through its data version, 1.8 by having none.
+        QVERIFY(Facts::withResourcePackOrder(QStringLiteral("version:1343\nresourcePacks:[]\n"), { "A.zip" }).contains(QStringLiteral("resourcePacks:[\"A.zip\"]")));
+        QVERIFY(Facts::withResourcePackOrder(QStringLiteral("fov:0.0\nresourcePacks:[]\n"), { "A.zip" }).contains(QStringLiteral("resourcePacks:[\"A.zip\"]")));
+        QVERIFY(Facts::withResourcePackOrder(QStringLiteral("version:3465\nresourcePacks:[]\n"), { "A.zip" }).contains(QStringLiteral("resourcePacks:[\"file/A.zip\"]")));
         // Windows line ends survive.
         const QString windows = QStringLiteral("fov:0.0\r\nresourcePacks:[\"file/A.zip\"]\r\nlang:en_us\r\n");
         QCOMPARE(Facts::withResourcePackOrder(windows, { "A.zip", "B.zip" }), QStringLiteral("fov:0.0\r\nresourcePacks:[\"file/A.zip\",\"file/B.zip\"]\r\nlang:en_us\r\n"));

@@ -334,10 +334,11 @@ void SettingsMore::store(const QString& key, const QVariant& stored)
         settings->set(QStringLiteral("ModrinthShareTokenIsSession"), QString());
         settings->set(QStringLiteral("ModrinthShareRefreshAfter"), QString());
         if (!scripted()) {
-            ModrinthShared::validateToken(APPLICATION, token, [](const ModrinthShared::Response& answer) {
-                if (answer.ok && answer.json.isObject()) {
+            ModrinthShared::validateToken(APPLICATION, token, [token](const ModrinthShared::Response& answer) {
+                // An answer that comes after the token was cleared or replaced is about a token no longer in use.
+                if (answer.ok && answer.json.isObject() && ModrinthShared::token() == token) {
                     const QJsonObject user = answer.json.object();
-                    ModrinthShared::storeSession(ModrinthShared::token(), user.value("id").toString(), user.value("username").toString(), false);
+                    ModrinthShared::storeSession(token, user.value("id").toString(), user.value("username").toString(), false);
                 }
             });
         }

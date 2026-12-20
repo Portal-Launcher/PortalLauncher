@@ -183,6 +183,7 @@ class UpdatesBackend : public QObject {
     Discovery::Target targetOf(const InstanceItem* item) const;
     bool packManaged(const QString& instanceId) const;
     void loadChoices(Watch& watch, const QString& instanceId);
+    void loadSaved(Watch& watch, const QString& instanceId);
     void saveChoices(const QString& instanceId);
     ::Updates::Tally tallyFor(const QString& instanceId) const;
     QStringList countedKeys(const QString& instanceId) const;

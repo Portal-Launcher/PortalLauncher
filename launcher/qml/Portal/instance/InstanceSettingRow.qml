@@ -414,8 +414,12 @@ FocusScope {
                 Accessible.name: row.title
                 Accessible.description: qsTr("%1 to %2").arg(row.from).arg(row.to)
                 onEditingFinished: {
-                    if (acceptableInput && parseInt(text) !== row.value)
-                        row.set(parseInt(text))
+                    if (acceptableInput) {
+                        // Read the way the validator reads it, so "1,024" is 1024 and not 1.
+                        const n = Number.fromLocaleString(Qt.locale(validator.locale), text)
+                        if (n !== row.value)
+                            row.set(n)
+                    }
                     text = Qt.binding(() => row.value !== undefined ? row.value : "")
                 }
 

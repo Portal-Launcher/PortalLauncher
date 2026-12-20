@@ -1530,6 +1530,26 @@ class SkinKitTest : public QObject {
         QVERIFY(brush.cursorRect().isEmpty());
     }
 
+    void aCopyLeavesTheEditsUnsavedUntilItIsInPlace()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        SkinDocument doc;
+        doc.paint(10, 10, QColor(255, 0, 0), 1);
+        QVERIFY(doc.modified());
+
+        // The picture is written next to the skin first; until it replaces the skin the edits are not saved.
+        const QString temp = dir.filePath(QStringLiteral("skin.png.saving"));
+        QVERIFY(doc.saveCopy(QUrl::fromLocalFile(temp)));
+        QVERIFY(QFile::exists(temp));
+        QVERIFY(doc.modified());
+
+        QSignalSpy modified(&doc, &SkinDocument::modifiedChanged);
+        doc.markSaved();
+        QVERIFY(!doc.modified());
+        QCOMPARE(modified.count(), 1);
+    }
+
     // ---- what the wardrobe remembers, and what it finds elsewhere
 
     void notesSurviveARestart()

@@ -45,6 +45,23 @@ class ReliabilityTest : public QObject {
         QCOMPARE(PortalSettings::newArchiveId(folder.path(), QStringLiteral("My pack"), when), first + QStringLiteral("-3"));
     }
 
+    void anArchiveBelongsOnlyToItsOwnInstance()
+    {
+        const QString foo = PortalSettings::archiveIdFor(QStringLiteral("foo"));
+        QVERIFY(PortalSettings::isArchiveOf(QStringLiteral("ar-foo-20261219-120000"), foo));
+        QVERIFY(PortalSettings::isArchiveOf(QStringLiteral("ar-foo-20261219-120000-2"), foo));
+        // An instance whose id starts with this one's is a different instance.
+        QVERIFY(!PortalSettings::isArchiveOf(QStringLiteral("ar-foo-bar-20261219-120005"), foo));
+        QVERIFY(!PortalSettings::isArchiveOf(QStringLiteral("ar-foo-20261219-120000-20261219-120005"), foo));
+        QVERIFY(!PortalSettings::isArchiveOf(foo, foo));
+        // Whatever newArchiveId makes is found again, even for an id with dots or brackets in it.
+        QTemporaryDir folder;
+        QVERIFY(folder.isValid());
+        const QDateTime when(QDate(2026, 12, 19), QTime(12, 0, 0));
+        const QString odd = QStringLiteral("My pack (1.21)");
+        QVERIFY(PortalSettings::isArchiveOf(PortalSettings::newArchiveId(folder.path(), odd, when), PortalSettings::archiveIdFor(odd)));
+    }
+
     void linksAreRefused()
     {
         QTemporaryDir work;

@@ -159,6 +159,11 @@ bool InstanceHunt::testing(const QString& instanceRoot)
     return s_live.contains(QDir::cleanPath(instanceRoot));
 }
 
+bool InstanceHunt::switched(const QString& instanceRoot)
+{
+    return readJson(journalOf(instanceRoot)).value(QStringLiteral("applied")).toBool();
+}
+
 QString InstanceHunt::root() const
 {
     return m_item && m_item->instance() ? QDir::cleanPath(m_item->instance()->instanceRoot()) : QString();
@@ -180,8 +185,9 @@ void InstanceHunt::setInstance(InstanceItem* item)
         for (const CrashHunt::Mod& mod : m_state.mods)
             all.append(mod.file);
         QString why;
-        apply(all, &why);
-        leave(true);
+        // With the test game still open nothing moves, and the journal keeps saying so: dropping or picking
+        // up the search, or the next start, puts the files back.
+        leave(true, apply(all, &why));
     }
     if (m_item)
         disconnect(m_item, nullptr, this, nullptr);
@@ -715,20 +721,27 @@ void InstanceHunt::forget()
     if (m_live)
         return;
     const QString r = root();
-    if (!r.isEmpty())
+    if (!r.isEmpty()) {
+        const QString mods = modsDir();
+        if (!mods.isEmpty())
+            restore(r, mods);
         QFile::remove(journalOf(r));
+    }
     m_changed.clear();
     readPaused();
     emit changed();
 }
 
-void InstanceHunt::leave(bool keepJournal)
+void InstanceHunt::leave(bool keepJournal, bool putBack)
 {
     const QString r = root();
     if (keepJournal) {
-        QJsonObject journal = readJson(journalOf(r));
-        journal.insert(QStringLiteral("applied"), false);
-        writeJson(journalOf(r), journal);
+        // Files that could not be put back stay written down as switched.
+        if (putBack) {
+            QJsonObject journal = readJson(journalOf(r));
+            journal.insert(QStringLiteral("applied"), false);
+            writeJson(journalOf(r), journal);
+        }
     } else if (!r.isEmpty()) {
         QFile::remove(journalOf(r));
     }
