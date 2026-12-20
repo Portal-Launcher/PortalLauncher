@@ -306,6 +306,19 @@ void UpdatesBackend::loadChoices(Watch& watch, const QString& instanceId)
     watch.pins.load();
 }
 
+// What the last look found, read once; whatever writes it back first starts from it.
+void UpdatesBackend::loadSaved(Watch& watch, const QString& instanceId)
+{
+    if (watch.loadedSaved)
+        return;
+    watch.loadedSaved = true;
+    QFile file(savedFile(instanceId));
+    if (file.open(QIODevice::ReadOnly))
+        ::Updates::readSaved(file.readAll(), &watch.saved);
+    if (m_labAge > 0)
+        watch.saved.checkedAt -= m_labAge;
+}
+
 void UpdatesBackend::saveChoices(const QString& instanceId)
 {
     const QString root = rootOf(instanceId);
@@ -735,14 +748,7 @@ void UpdatesBackend::lookAt(const QString& instanceId, bool forced)
         return;
     }
     Watch& watch = watchFor(instanceId);
-    if (!watch.loadedSaved) {
-        watch.loadedSaved = true;
-        QFile file(savedFile(instanceId));
-        if (file.open(QIODevice::ReadOnly))
-            ::Updates::readSaved(file.readAll(), &watch.saved);
-        if (m_labAge > 0)
-            watch.saved.checkedAt -= m_labAge;
-    }
+    loadSaved(watch, instanceId);
     loadChoices(watch, instanceId);
     watch.state = QStringLiteral("checking");
     bump();
@@ -1123,6 +1129,7 @@ void UpdatesBackend::refreshLocal(const QString& instanceId)
         const ::Updates::Scanned scan = watcher->result();
         watcher->deleteLater();
         Watch& watch = watchFor(instanceId);
+        loadSaved(watch, instanceId);
         watch.haves = scan.haves;
         watch.untracked = scan.untracked;
         QHash<QString, const ::Updates::Have*> now;
