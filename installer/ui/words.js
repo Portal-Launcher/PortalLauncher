@@ -27,10 +27,10 @@ window.WORDS = {
   pre: "Pre-release",
 
   // welcome
-  welcomeEyebrow: (v) => (v ? `Portal Launcher · ${v}` : "Portal Launcher"),
+  welcomeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
   welcomeTitle: "Step\nthrough.",
   welcomeLead: "Portal is a free launcher for Minecraft: Java Edition, and it keeps itself up to date.",
-  welcomeMeta: (size) => (size ? `${size} · in your user folder, no administrator needed` : "In your user folder, no administrator needed"),
+  welcomeMeta: (size) => (size ? `${size} · your user folder · no administrator needed` : "Your user folder · no administrator needed"),
   install: "Install Portal",
 
   // options
@@ -98,7 +98,7 @@ window.WORDS = {
   speed: (s) => `${s}/s`,
   left: (t) => t,
   planFresh: (n) => `${N(n)} ${n === 1 ? "file" : "files"} to download`,
-  planChanged: (n, keep) => `${N(n)} ${n === 1 ? "file" : "files"} changed, ${N(keep)} already up to date`,
+  planChanged: (n, keep) => `${N(n)} ${n === 1 ? "file" : "files"} to fetch, ${N(keep)} already up to date`,
   planNothing: (keep) => `All ${N(keep)} files already up to date`,
   planRepair: "Only damaged files are fetched again",
   planRepaired: (n, keep) => (n ? `${N(n)} damaged ${n === 1 ? "file" : "files"} fetched again, ${N(keep)} fine` : `All ${N(keep)} files fine`),
@@ -114,7 +114,7 @@ window.WORDS = {
   cancel: "Cancel",
   stopAsk: "Stop now?",
   stopSafe: {
-    install: "Nothing has been installed yet.",
+    install: "Nothing is installed yet. What’s downloaded is kept for next time.",
     update: (v) => `Portal ${v} stays as it is.`,
     version: (v) => `Portal ${v} stays as it is.`,
     repair: () => "Nothing has been changed yet.",
@@ -138,7 +138,11 @@ window.WORDS = {
   whereDesktop: " with a shortcut on the desktop",
   whereStart: " and in the Start menu",
   doneEyebrow: (v, verb, secs) => `Portal ${v} · ${verb} in ${secs}`,
-  doneVerb: { install: "installed", update: "updated", version: "changed", repair: "checked", uninstall: "removed" },
+  doneVerb: { install: "installed", update: "updated", version: "changed", repair: "repaired", repairClean: "checked", uninstall: "removed" },
+  newerAbove: (n) => `${N(n)} newer`,
+  olderBelow: (n) => `${N(n)} older`,
+  onlyOne: "Older versions show here once there are some.",
+  lookingUp: "Looking for versions",
   opening: "Opening Portal",
   openingSay: "Opening Portal. This window closes once it’s up.",
 
@@ -201,7 +205,7 @@ window.WORDS = {
   running: {
     eyebrow: "Portal is open",
     title: "Close Portal",
-    leadUpdate: "Everything is downloaded and checked. The update goes in the moment Portal closes.",
+    leadUpdate: "Everything is downloaded and checked. The update goes in the moment Portal closes, or next time you open this.",
     leadRemove: "Removing carries on as soon as Portal closes.",
     lead: "This carries on as soon as Portal closes.",
     waiting: "Waiting for Portal to close",
