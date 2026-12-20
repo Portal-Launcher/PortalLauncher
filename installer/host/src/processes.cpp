@@ -11,6 +11,7 @@
 #include <shldisp.h>
 #include <shlobj.h>
 #include <tlhelp32.h>
+#include <userenv.h>
 #include <wrl/client.h>
 
 #include <algorithm>
@@ -76,7 +77,7 @@ BOOL CALLBACK closeWindow(HWND hwnd, LPARAM lp)
 
 }  // namespace
 
-bool closePortal(const fs::path& dir, DWORD waitMs, bool force)
+bool closePortal(const fs::path& dir, DWORD waitMs)
 {
     std::vector<DWORD> pids = portalProcesses(dir);
     if (pids.empty())
@@ -90,17 +91,12 @@ bool closePortal(const fs::path& dir, DWORD waitMs, bool force)
             return true;
         Sleep(100);
     }
-    if (!force)
-        return !portalRunning(dir);
-    for (DWORD pid : portalProcesses(dir)) {
-        Handle p(OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid));
-        if (p) {
-            logLine(L"ending a Portal Launcher process that did not close");
-            TerminateProcess(p.get(), 1);
-            WaitForSingleObject(p.get(), 5000);
-        }
+    // Never ended by force: Portal may be writing an instance, and a quiet run that finds it busy says so (7).
+    if (portalRunning(dir)) {
+        logLine(L"Portal Launcher did not close");
+        return false;
     }
-    return !portalRunning(dir);
+    return true;
 }
 
 bool waitForProcess(DWORD pid, DWORD waitMs)
@@ -122,6 +118,51 @@ bool runningElevated()
     return GetTokenInformation(token.get(), TokenElevation, &e, sizeof(e), &n) && e.TokenIsElevated;
 }
 
+namespace {
+
+// The desktop shell's token as a primary token: the person's normal rights, whatever this process has. Empty when
+// there is no shell to take it from, or the shell is elevated itself (UAC off: there is no other token).
+Handle personToken()
+{
+    DWORD shellPid = 0;
+    HWND shellWindow = GetShellWindow();
+    if (!shellWindow || !GetWindowThreadProcessId(shellWindow, &shellPid) || !shellPid)
+        return {};
+    Handle shell(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, shellPid));
+    HANDLE raw = nullptr;
+    if (!shell || !OpenProcessToken(shell.get(), TOKEN_DUPLICATE | TOKEN_QUERY, &raw))
+        return {};
+    Handle shellToken(raw);
+    TOKEN_ELEVATION e{};
+    DWORD n = 0;
+    if (!GetTokenInformation(shellToken.get(), TokenElevation, &e, sizeof(e), &n) || e.TokenIsElevated)
+        return {};
+    raw = nullptr;
+    if (!DuplicateTokenEx(shellToken.get(),
+                          TOKEN_QUERY | TOKEN_DUPLICATE | TOKEN_ASSIGN_PRIMARY | TOKEN_ADJUST_DEFAULT | TOKEN_ADJUST_SESSIONID, nullptr,
+                          SecurityImpersonation, TokenPrimary, &raw))
+        return {};
+    return Handle(raw);
+}
+
+// Starts `exe` with `token` and the environment that token's own sign-in has (its profile, its TEMP): never this
+// elevated process's, which may hold an administrator's variables.
+bool startWithToken(HANDLE token, const fs::path& exe, std::wstring line, const fs::path& dir, PROCESS_INFORMATION& pi)
+{
+    LPVOID environment = nullptr;
+    if (!CreateEnvironmentBlock(&environment, token, FALSE))
+        return false;
+    STARTUPINFOW si{ sizeof(si) };
+    BOOL started = CreateProcessWithTokenW(token, 0, exe.c_str(), line.data(), CREATE_UNICODE_ENVIRONMENT, environment,
+                                           dir.empty() ? nullptr : dir.c_str(), &si, &pi);
+    DWORD error = GetLastError();
+    DestroyEnvironmentBlock(environment);
+    SetLastError(error);
+    return started != FALSE;
+}
+
+}  // namespace
+
 std::optional<DWORD> runAsPerson()
 {
     HANDLE raw = nullptr;
@@ -132,35 +173,12 @@ std::optional<DWORD> runAsPerson()
     DWORD n = 0;
     if (!GetTokenInformation(own.get(), TokenElevationType, &type, sizeof(type), &n) || type != TokenElevationTypeFull)
         return std::nullopt;
-    DWORD shellPid = 0;
-    HWND shellWindow = GetShellWindow();
-    if (!shellWindow || !GetWindowThreadProcessId(shellWindow, &shellPid) || !shellPid)
+    Handle person = personToken();
+    if (!person)
         return std::nullopt;
-    Handle shell(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, shellPid));
-    raw = nullptr;
-    if (!shell || !OpenProcessToken(shell.get(), TOKEN_DUPLICATE | TOKEN_QUERY, &raw))
-        return std::nullopt;
-    Handle shellToken(raw);
-    TOKEN_ELEVATION e{};
-    if (!GetTokenInformation(shellToken.get(), TokenElevation, &e, sizeof(e), &n) || e.TokenIsElevated)
-        return std::nullopt;
-    raw = nullptr;
-    if (!DuplicateTokenEx(shellToken.get(),
-                          TOKEN_QUERY | TOKEN_DUPLICATE | TOKEN_ASSIGN_PRIMARY | TOKEN_ADJUST_DEFAULT | TOKEN_ADJUST_SESSIONID, nullptr,
-                          SecurityImpersonation, TokenPrimary, &raw))
-        return std::nullopt;
-    Handle person(raw);
-    fs::path self = selfPath();
-    std::wstring line = GetCommandLineW();
-    LPWCH environment = GetEnvironmentStringsW();
-    STARTUPINFOW si{ sizeof(si) };
     PROCESS_INFORMATION pi{};
-    BOOL started =
-        CreateProcessWithTokenW(person.get(), 0, self.c_str(), line.data(), CREATE_UNICODE_ENVIRONMENT, environment, nullptr, &si, &pi);
-    DWORD error = GetLastError();
-    FreeEnvironmentStringsW(environment);
-    if (!started) {
-        logLine(L"could not run again as the person: " + std::to_wstring(error));
+    if (!startWithToken(person.get(), selfPath(), GetCommandLineW(), {}, pi)) {
+        logLine(L"could not run again as the person: " + std::to_wstring(GetLastError()));
         return std::nullopt;
     }
     CloseHandle(pi.hThread);
@@ -226,19 +244,19 @@ bool launchPortal(const fs::path& dir, std::wstring_view args)
             logLine(L"started Portal Launcher through the desktop shell, as the person");
             return true;
         }
-        // No desktop shell to ask (Explorer is not running): Explorer itself starts it with its own token. It takes
-        // no arguments that way, so safe mode is lost, but Portal still opens as the person.
-        wchar_t windows[MAX_PATH];
-        UINT wn = GetWindowsDirectoryW(windows, MAX_PATH);
-        std::wstring explorer = std::wstring(windows, wn < MAX_PATH ? wn : 0) + L"\\explorer.exe";
-        std::wstring line = L"\"" + explorer + L"\" \"" + exe.native() + L"\"";
-        STARTUPINFOW si{ sizeof(si) };
-        PROCESS_INFORMATION pi{};
-        if (CreateProcessW(explorer.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi)) {
-            CloseHandle(pi.hThread);
-            CloseHandle(pi.hProcess);
-            logLine(L"started Portal Launcher through explorer.exe, as the person");
-            return true;
+        // The shell would not start it: the shell's token itself, which is the person's. Never explorer.exe, which
+        // started elevated with no shell running would become an elevated shell.
+        if (Handle person = personToken()) {
+            std::wstring line = L"\"" + exe.native() + L"\"";
+            if (!args.empty())
+                line += L" " + std::wstring(args);
+            PROCESS_INFORMATION pi{};
+            if (startWithToken(person.get(), exe, line, dir, pi)) {
+                CloseHandle(pi.hThread);
+                CloseHandle(pi.hProcess);
+                logLine(L"started Portal Launcher with the desktop shell's token, as the person");
+                return true;
+            }
         }
         DWORD error = GetLastError();
         logLine(L"Portal Launcher could not be started as the person: " + std::to_wstring(error));
@@ -323,6 +341,18 @@ HMONITOR monitorOfProcess(DWORD pid)
 {
     HWND h = mainWindowOf({ pid });
     return h ? MonitorFromWindow(h, MONITOR_DEFAULTTONULL) : nullptr;
+}
+
+bool openAsPerson(const std::wstring& target)
+{
+    if (!runningElevated())
+        return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", target.c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
+    // Elevated: the browser would be too. The desktop shell opens it as the person, or nothing does.
+    AllowSetForegroundWindow(ASFW_ANY);
+    if (shellStart(fs::path(target), L"", {}))
+        return true;
+    logLine(L"a link was not opened: this run is elevated and the desktop shell could not open it as the person");
+    return false;
 }
 
 }  // namespace installer

@@ -131,6 +131,7 @@ void Host::onMessage(const std::string& text)
     std::string type = m["type"].str();
     if (type == "ready") {
         m_pageReady = true;
+        m_everReady = true;
         reveal();
         sendHello();
         // The default folder and its free space, so the page can show them before anything is pressed.
@@ -515,8 +516,11 @@ void Host::start()
     req.startMenu = m_choices.startMenu;
     req.desktop = m_choices.desktopShortcut;
     req.autoUpdate = m_choices.autoUpdate;
-    const up::Release* latest = newest(m_releases, m_prereleases);
+    // Pinned against the newest of the channel Portal follows (Update\Channel), not of the list the page shows: with
+    // pre-releases shown, the newest stable version is no pin for someone on stable.
+    const up::Release* latest = newest(m_releases, readUpdateSettings().channel == "beta");
     req.pinned = latest && compareVersions(latest->version, m_target->version) != 0;
+    req.keepPin = m_mode == Mode::Repair;
     req.previous = m_installed;
     bool fresh = !m_installed;
     // The page opens Portal itself when it is done (launchAfter, or its Open button); --relaunch is the
@@ -687,7 +691,7 @@ void Host::openUrl(const std::string& url)
         logLine("refused to open " + url.substr(0, 120));
         return;
     }
-    ShellExecuteW(m_hwnd, L"open", widen(url).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    openAsPerson(widen(url));
 }
 
 void Host::forgetUnfinishedInstall()
@@ -699,6 +703,11 @@ void Host::forgetUnfinishedInstall()
     std::error_code ec;
     if (dir.empty() || fs::exists(dir / kLauncherExe, ec))
         return;
+    // An apply that was cut off keeps the only copy of Portal's own files in the engine's folder: never deleted here.
+    if (cutOffUpdateIn(dir)) {
+        logLine(L"an update was cut off here: its folder stays for the next run to finish");
+        return;
+    }
     fs::remove_all(dir / kEngineFolder, ec);
     RemoveDirectoryW(dir.c_str());
 }

@@ -13,9 +13,9 @@ namespace installer {
 std::vector<DWORD> portalProcesses(const fs::path& dir);
 bool portalRunning(const fs::path& dir);
 
-// Asks every window of Portal's processes to close, then waits up to `waitMs` for them to be gone. With
-// `force`, what is still running after that is ended, as the full installer does.
-bool closePortal(const fs::path& dir, DWORD waitMs, bool force);
+// Asks every window of Portal's processes to close, then waits up to `waitMs` for them to be gone. Never ends one:
+// false when Portal is still open after that.
+bool closePortal(const fs::path& dir, DWORD waitMs);
 
 // Waits for a process to end. True when it has (or never existed).
 bool waitForProcess(DWORD pid, DWORD waitMs);
@@ -27,6 +27,10 @@ bool runningElevated();
 // desktop shell's token), waits for it and gives its exit code. Nothing when that cannot be: UAC off (the person's
 // programs have these rights anyway), no shell, a shell that is elevated too, or no Secondary Logon service.
 std::optional<DWORD> runAsPerson();
+
+// Opens a web address (or a file) with the person's rights: through the desktop shell when this process is elevated,
+// so the browser never runs as administrator.
+bool openAsPerson(const std::wstring& target);
 
 // Starts Portal Launcher from `dir`, as the person, with its own folder as the working one. Never with raised
 // rights: from an elevated process it goes through the desktop shell, which starts it with the shell's own token

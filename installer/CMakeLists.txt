@@ -61,9 +61,12 @@ target_compile_definitions(installer_zlib PRIVATE _CRT_SECURE_NO_DEPRECATE _CRT_
 target_compile_options(installer_zlib PRIVATE /W0)
 add_library(ZLIB::ZLIB ALIAS installer_zlib)
 
-# The update engine (libraries/portal-update), as the launcher links it.
+# The update engine (libraries/portal-update): portal_update, as the launcher links it, for what ships; and
+# portal_update_hooked, which takes the tests' manifest keys and any unsigned release, for the test builds alone
+# (their fake releases are signed by tests/keys, or by nothing). Excluded from all: only what a target links is built.
 set(PORTAL_UPDATE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../libraries/portal-update")
-add_subdirectory("${PORTAL_UPDATE_DIR}" portal-update)
+set(BUILD_TESTING ON)
+add_subdirectory("${PORTAL_UPDATE_DIR}" portal-update EXCLUDE_FROM_ALL)
 
 # The page. Its build output when there is one, else its sources, else the host's own placeholder.
 set(PORTAL_INSTALLER_UI_DIR "" CACHE PATH "Folder with the page's index.html, embedded in the program")

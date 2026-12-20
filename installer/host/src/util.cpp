@@ -94,6 +94,31 @@ std::optional<std::string> readSmallFile(const fs::path& p, size_t max)
     return out;
 }
 
+std::wstring quoteArgument(const std::wstring& arg)
+{
+    // The rules CommandLineToArgvW reads by: backslashes are plain unless they come before a quote, where each one
+    // is doubled and the quote escaped; so are those before the closing quote.
+    std::wstring out = L"\"";
+    size_t slashes = 0;
+    for (wchar_t c : arg) {
+        if (c == L'\\') {
+            ++slashes;
+            continue;
+        }
+        if (c == L'"') {
+            out.append(slashes * 2 + 1, L'\\');
+            out += L'"';
+        } else {
+            out.append(slashes, L'\\');
+            out += c;
+        }
+        slashes = 0;
+    }
+    out.append(slashes * 2, L'\\');
+    out += L'"';
+    return out;
+}
+
 std::optional<std::wstring> env(const wchar_t* name)
 {
     DWORD n = GetEnvironmentVariableW(name, nullptr, 0);
@@ -248,7 +273,7 @@ namespace {
 
 std::mutex g_logLock;
 HANDLE g_log = nullptr;
-std::wstring g_profile;
+std::wstring g_profile, g_profileShort;  // C:\Users\name, and its 8.3 spelling (C:\Users\NAME~1) that TEMP may use
 std::wstring g_user;
 
 void replaceAll(std::wstring& s, const std::wstring& what, const std::wstring& with)
@@ -275,6 +300,7 @@ void replaceAll(std::wstring& s, const std::wstring& what, const std::wstring& w
 std::wstring redact(std::wstring s)
 {
     replaceAll(s, g_profile, L"%USERPROFILE%");
+    replaceAll(s, g_profileShort, L"%USERPROFILE%");
     replaceAll(s, g_user, L"<user>");
     return s;
 }
@@ -285,23 +311,34 @@ void logInit(const wchar_t* name)
     if (g_log)
         return;
     g_profile = env(L"USERPROFILE").value_or(L"");
+    if (!g_profile.empty()) {
+        wchar_t shortName[MAX_PATH];
+        DWORD sn = GetShortPathNameW(g_profile.c_str(), shortName, MAX_PATH);
+        if (sn && sn < MAX_PATH && lower(std::wstring(shortName, sn)) != lower(g_profile))
+            g_profileShort.assign(shortName, sn);
+    }
     wchar_t user[UNLEN + 1];
     DWORD n = UNLEN + 1;
     if (GetUserNameW(user, &n))
         g_user = user;
     std::wstring path;
+#ifdef PORTAL_INSTALLER_TEST_HOOKS
     if (auto box = env(L"PORTAL_INSTALLER_SANDBOX")) {
         // A test run keeps its log in its own folder, beside everything else it touches.
         std::wstring dir = *box + L"\\Temp";
         CreateDirectoryW(box->c_str(), nullptr);
         CreateDirectoryW(dir.c_str(), nullptr);
         path = dir + L"\\" + name;
-    } else {
-        wchar_t temp[MAX_PATH + 1];
+    } else
+#endif
+    {
+        wchar_t temp[MAX_PATH + 1], full[MAX_PATH + 1];
         DWORD t = GetTempPathW(MAX_PATH + 1, temp);
         if (t == 0 || t > MAX_PATH)
             return;
-        path = std::wstring(temp) + name;
+        // the long spelling: an 8.3 TEMP (C:\Users\NAME~1\...) holds part of the user name
+        DWORD f = GetLongPathNameW(temp, full, MAX_PATH + 1);
+        path = std::wstring(f && f <= MAX_PATH ? full : temp) + name;
     }
     // Kept to the last few runs: start over past 256 KB.
     WIN32_FILE_ATTRIBUTE_DATA data{};

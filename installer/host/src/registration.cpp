@@ -8,6 +8,7 @@
 #include <shlobj.h>
 #include <shobjidl.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <ctime>
 #include <fstream>
@@ -95,19 +96,6 @@ void versionParts(const std::string& v, unsigned out[4])
         else
             break;
     }
-}
-
-uint64_t folderBytes(const fs::path& dir)
-{
-    uint64_t total = 0;
-    std::error_code ec;
-    for (fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; it != end; it.increment(ec)) {
-        if (ec)
-            break;
-        if (it->is_regular_file(ec))
-            total += it->file_size(ec);
-    }
-    return total;
 }
 
 bool makeShortcut(const fs::path& link, const fs::path& dir)
@@ -292,18 +280,31 @@ std::string installedVersion(const fs::path& dir)
     return versionResource(dir / kLauncherExe);
 }
 
-std::optional<Installed> findInstalled(const fs::path& prefer)
+std::vector<fs::path> installPlaces(const fs::path& prefer)
 {
     std::vector<fs::path> candidates;
     if (!prefer.empty())
         candidates.push_back(prefer);
     if (auto d = RegKey::open(kAppKey).string(L"InstallDir"))
         candidates.emplace_back(*d);
-    RegKey uninstall = RegKey::open(kUninstallKey);
-    if (auto d = uninstall.string(L"InstallLocation"))
+    if (auto d = RegKey::open(kUninstallKey).string(L"InstallLocation"))
         candidates.emplace_back(*d);
     candidates.push_back(places().defaultInstallDir());
-    for (const fs::path& dir : candidates) {
+    std::vector<fs::path> out;
+    for (const fs::path& c : candidates) {
+        bool seen = c.empty() || !c.is_absolute();
+        for (const fs::path& o : out)
+            seen = seen || (pathWithin(c, o) && pathWithin(o, c));
+        if (!seen)
+            out.push_back(c);
+    }
+    return out;
+}
+
+std::optional<Installed> findInstalled(const fs::path& prefer)
+{
+    RegKey uninstall = RegKey::open(kUninstallKey);
+    for (const fs::path& dir : installPlaces(prefer)) {
         if (dir.empty() || !fileExists(dir / kLauncherExe))
             continue;
         Installed out;
@@ -347,6 +348,14 @@ void registerInstall(const Registration& r)
     const fs::path& dir = r.dir;
     fs::path exe = dir / kLauncherExe;
     fs::path setup = dir / kInstallerExe;
+    // No copy of the installer in the folder (it could not be put there): the entry keeps a program that is there,
+    // the one it had or else this one, so Windows can still remove Portal, and clearStaleEntries never drops it.
+    if (!fileExists(setup)) {
+        RegKey old = RegKey::open(kUninstallKey);
+        fs::path had = programOf(old.string(L"QuietUninstallString").value_or(old.string(L"UninstallString").value_or(L"")));
+        setup = !had.empty() && fileExists(had) && lower(had.filename().native()) == lower(std::wstring(kInstallerExe)) ? had : selfPath();
+        logLine(L"no installer in the folder: the uninstall entry runs " + setup.native());
+    }
 
     RegKey::create(kAppKey).setString(L"InstallDir", dir.native());
 
@@ -382,7 +391,10 @@ void registerInstall(const Registration& r)
         wcsftime(date, 16, L"%Y%m%d", &tm);
         u.setString(L"InstallDate", date);
     }
-    u.setDword(L"EstimatedSize", static_cast<DWORD>(folderBytes(dir) / 1024));
+    // The engine's count of Portal's own files (portal-install.json): never a walk of the folder, which in portable
+    // mode holds every instance, and runs right before Portal opens again.
+    if (r.bytes)
+        u.setDword(L"EstimatedSize", static_cast<DWORD>(std::min<uint64_t>(r.bytes / 1024, MAXDWORD)));
     // Modify opens this installer, which also repairs; Windows shows no separate Repair for it.
     u.setDword(L"NoModify", 0);
     u.setDword(L"NoRepair", 1);

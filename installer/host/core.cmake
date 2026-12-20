@@ -9,7 +9,7 @@ if(NOT DEFINED INSTALLER_WARNINGS)
     set(INSTALLER_WARNINGS /W4 /WX)
 endif()
 set(INSTALLER_CORE_SRC "${CMAKE_CURRENT_LIST_DIR}/src")
-add_library(installer_core STATIC
+set(INSTALLER_CORE_SOURCES
     "${INSTALLER_CORE_SRC}/args.cpp"
     "${INSTALLER_CORE_SRC}/frame.cpp"
     "${INSTALLER_CORE_SRC}/holders.cpp"
@@ -23,8 +23,17 @@ add_library(installer_core STATIC
     "${INSTALLER_CORE_SRC}/util.cpp"
     "${INSTALLER_CORE_SRC}/worker.cpp"
 )
-target_include_directories(installer_core PUBLIC "${INSTALLER_CORE_SRC}")
-target_compile_features(installer_core PUBLIC cxx_std_23)
-target_compile_definitions(installer_core PUBLIC UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00)
-target_compile_options(installer_core PRIVATE ${INSTALLER_WARNINGS} /permissive- /utf-8 /Zc:__cplusplus)
-target_link_libraries(installer_core PUBLIC portal_update advapi32 dwmapi ole32 oleaut32 rstrtmgr shell32 shlwapi user32 uuid version)
+# installer_core: what ships. installer_core_tests: the same with PORTAL_INSTALLER_TEST_HOOKS, the tests' sandbox
+# (PORTAL_INSTALLER_SANDBOX) and server (PORTAL_INSTALLER_RELEASES), for the test builds of both programs only. A
+# program that ships never reads either variable: the code is not in it.
+function(installer_core_library name engine)
+    add_library(${name} STATIC ${INSTALLER_CORE_SOURCES})
+    target_include_directories(${name} PUBLIC "${INSTALLER_CORE_SRC}")
+    target_compile_features(${name} PUBLIC cxx_std_23)
+    target_compile_definitions(${name} PUBLIC UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0A00 WINVER=0x0A00 ${ARGN})
+    target_compile_options(${name} PRIVATE ${INSTALLER_WARNINGS} /permissive- /utf-8 /Zc:__cplusplus)
+    target_link_libraries(${name} PUBLIC ${engine} advapi32 dwmapi ole32 oleaut32 rstrtmgr shell32 shlwapi user32 userenv uuid version)
+endfunction()
+installer_core_library(installer_core portal_update)
+installer_core_library(installer_core_tests portal_update_hooked PORTAL_INSTALLER_TEST_HOOKS)
+set_target_properties(installer_core_tests PROPERTIES EXCLUDE_FROM_ALL ON)

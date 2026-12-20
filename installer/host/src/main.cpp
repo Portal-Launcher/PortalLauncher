@@ -39,6 +39,9 @@ bool tellConsole(const std::wstring& text)
     return true;
 }
 
+// A quiet run asks Portal to close and waits this long: it may be saving an instance.
+constexpr DWORD kQuietCloseMs = 30000;
+
 int message(const std::wstring& title, const std::wstring& text, TASKDIALOG_COMMON_BUTTON_FLAGS buttons, PCWSTR icon)
 {
     TASKDIALOGCONFIG cfg{ sizeof(cfg) };
@@ -135,7 +138,7 @@ int runQuiet(const Args& a)
         clearStaleEntries();
         if (!installed)
             return exitcode::notInstalled;
-        if (!closePortal(installed->dir, 10000, true))
+        if (!closePortal(installed->dir, kQuietCloseMs))
             return exitcode::portalRunning;
         auto r = uninstall(installed->dir, nullptr);
         return r ? exitcode::ok : fail(r.error());
@@ -171,8 +174,8 @@ int runQuiet(const Args& a)
             return f.why == "space" ? exitcode::noSpace : exitcode::folder;
     }
     InstallRequest req;
-    // Asked to close once the download is done; ended after 10 s if it does not.
-    req.closePortal = [](const fs::path& d) { return closePortal(d, 10000, true); };
+    // Asked to close once the download is done, and waited for; never ended by force (7 when it stays open).
+    req.closePortal = [](const fs::path& d) { return closePortal(d, kQuietCloseMs); };
     req.dir = dir;
     req.release = *t.release;
     req.plan = *plan;
@@ -182,6 +185,7 @@ int runQuiet(const Args& a)
     req.autoUpdate = settings.autoUpdate;
     const up::Release* latest = newest(list, settings.channel == "beta");
     req.pinned = !a.version.empty() && latest && compareVersions(latest->version, t.release->version) != 0;
+    req.keepPin = a.action == Action::Repair;
     std::stop_source never;
     auto r = install(req, nullptr, never.get_token());
     if (!r)
@@ -266,7 +270,7 @@ int runNative(const Args& a, Mode mode, const std::optional<Installed>& installe
                     PostThreadMessageW(mainThread, WM_QUIT, 0, 0);
             };
             if (mode == Mode::Uninstall) {
-                if (portalRunning(dir) && !closePortal(dir, 10000, false)) {
+                if (portalRunning(dir) && !closePortal(dir, 10000)) {
                     up::Error e = makeError(up::codes::running, "Portal Launcher is open. Close it and try again.", true);
                     finish(&e);
                     CoUninitialize();
@@ -314,7 +318,8 @@ int runNative(const Args& a, Mode mode, const std::optional<Installed>& installe
             req.desktop = installed ? hasDesktopShortcut() : false;
             req.autoUpdate = settings.autoUpdate;
             req.pinned = !a.version.empty();
-            req.closePortal = [](const fs::path& d) { return closePortal(d, 10000, false); };
+            req.keepPin = a.action == Action::Repair;
+            req.closePortal = [](const fs::path& d) { return closePortal(d, 10000); };
             auto r = install(req, progress, stop.get_token());
             launch = r.has_value();
             finish(r ? nullptr : &r.error());
@@ -393,13 +398,25 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             PostMessageW(other, WM_APP_ACTIVATE, 0, 0);
             return exitcode::ok;
         }
-        // A quiet run or a launcher update (PortalUpdate.exe) is at work: wait for it a little, then give up.
-        if (WaitForSingleObject(mutex.get(), windowed ? 0 : 60000) == WAIT_TIMEOUT)
+        // A quiet run or a launcher update (PortalUpdate.exe) is at work: wait for it a little, then give up. The
+        // window never goes without a word: it says so, and opens if the work is done by then.
+        if (WaitForSingleObject(mutex.get(), windowed ? 1500 : 60000) == WAIT_TIMEOUT) {
+            if (windowed) {
+                logLine(L"busy: another run is at work on Portal");
+                message(L"Portal is finishing an update", L"Open the installer again once it is done.", TDCBF_OK_BUTTON,
+                        TD_INFORMATION_ICON);
+            }
             return exitcode::busy;
+        }
     } else {
         WaitForSingleObject(mutex.get(), 0);
     }
     logLine(L"started: " + std::wstring(GetCommandLineW()));
+    for (const std::wstring& w : a.ignored)
+        logLine(L"ignored: " + w);
+    // An update that was cut off (the power went mid-swap) is finished or undone before any mode looks at the
+    // install: until then Portal's own program may be in the engine's backup, and the install look absent.
+    settleInstalls(a.dir);
     // Leftovers of earlier runs in the temp folder: nothing waits on them, so the window does not either.
     std::jthread sweep(sweepLeftovers);
 
@@ -437,14 +454,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                            ? *last
                            : Opened{ portalRunning(installed->dir) ? "starting" : "crashed", last ? last->doing : std::string(), {} };
             logLine("--not-opened: " + o.state + " while " + o.doing);
+            bool asked = false;
             if (webViewAvailable()) {
                 Host host(a, mode, installed);
                 host.notOpened(o);
-                if (host.create())
+                bool shown = host.create();
+                if (shown)
                     code = host.run();
-            } else if (message(L"Portal didn\u2019t open",
-                               L"The install itself is fine. Safe mode starts Portal with only what it needs: open it that way?",
-                               TDCBF_YES_BUTTON | TDCBF_CLOSE_BUTTON, TD_WARNING_ICON) == IDYES) {
+                asked = shown && !host.fellBack();
+            }
+            if (!asked && message(L"Portal didn\u2019t open",
+                                  L"The install itself is fine. Safe mode starts Portal with only what it needs: open it that way?",
+                                  TDCBF_YES_BUTTON | TDCBF_CLOSE_BUTTON, TD_WARNING_ICON) == IDYES) {
                 launchPortal(installed->dir, L"--safe-mode");
             }
         } else if ((mode == Mode::Repair || mode == Mode::Uninstall) && !installed) {
@@ -452,7 +473,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             code = exitcode::notInstalled;
         } else if (webViewAvailable()) {
             Host host(a, mode, installed);
-            code = host.create() ? host.run() : runNative(a, mode, installed);
+            bool shown = host.create();
+            if (shown)
+                code = host.run();
+            if (!shown || host.fellBack())
+                code = runNative(a, mode, installed);
         } else {
             logLine(L"no WebView2 runtime: the native window does it");
             code = runNative(a, mode, installed);

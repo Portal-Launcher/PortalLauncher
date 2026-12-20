@@ -2,7 +2,11 @@
 # The installer's tests: every mode, end to end, with the real engine against fake releases that the engine's
 # own test server serves on 127.0.0.1 as GitHub would (portal-fake-releases).
 #
-#   installer\host\tests\run.ps1 -Exe build\installer\host\PortalLauncherInstaller.exe
+#   installer\host\tools\build.ps1 -Tests
+#   installer\host\tests\run.ps1 -Exe build\installer\test\PortalLauncherInstaller.exe
+#
+# The test builds (build\installer\test, beside the tools) are the only ones with the sandbox below: the programs
+# that ship have no such code. Run it as a standard user, as people run the installer; CI does.
 #
 # Each test runs in its own sandbox folder (PORTAL_INSTALLER_SANDBOX): the program loads a registry hive file
 # from there as HKCU and keeps its shortcuts, temp files and default install folder inside it, so nothing on
@@ -22,7 +26,7 @@ $Stage = Join-Path $bin 'portal-stage.exe'
 $FakeLauncher = Join-Path $bin 'portal-fake-launcher.exe'
 $FakeReleases = Join-Path $bin 'portal-fake-releases.exe'
 $OpenWatch = Join-Path $bin 'portal-open-watch.exe'
-$Update = Join-Path (Split-Path $bin) 'apply\PortalUpdate.exe'
+$Update = Join-Path $bin 'PortalUpdate.exe'
 foreach ($f in $Stage, $FakeLauncher, $FakeReleases, $OpenWatch, $Update) { if (-not (Test-Path $f)) { throw "$f is missing: build the installer's test tools too." } }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
@@ -418,14 +422,16 @@ function Test-Removed([string]$box, [string]$dir) {
 
 Section 'the command line'
 $box = New-Box 'args'
-Same (Run $box '--bogus', '--quiet') 2 'an unknown option exits 2'
+Same (Run $box '--bogus', 'value', '--uninstall', '--quiet') 9 'an unknown option is passed over (later versions may add some)'
+Check ((Get-Log $box) -match 'ignored: --bogus') 'and said in the log'
 Same (Run $box '--help', '--quiet') 0 '--help exits 0'
 Same (Run $box '--apply', 'x', '--quiet') 2 '--apply is PortalUpdate.exe''s, not the installer''s (2)'
 Same (Run $box '--not-opened', '--quiet') 2 '--not-opened goes alone (2)'
 Same (Run $box '--not-opened', '--repair', '--quiet') 2 'and is one action at a time (2)'
-Same (Run $box '--not-opened', 'sideways', '--quiet') 2 'its state is stuck, crashed or starting (2)'
 Same (Run $box '--code', 'C0000005', '--quiet') 2 '--code goes with --not-opened (2)'
 Same (Run $box '--not-opened') 9 '--not-opened with nothing installed exits 9, with no window'
+Same (Run $box '--not-opened', 'sideways', '--code', '0xC00000050000') 9 'a state and a code it does not know are read, not refused'
+Check ((Get-Log $box) -match 'ignored: --not-opened sideways \(read as crashed\)') 'the state is read as crashed'
 Same (Run $box '--uninstall', '--quiet') 9 'uninstall with nothing installed exits 9'
 Same (Run $box '--repair', '--quiet') 9 'repair with nothing installed exits 9'
 Same (Run $box '--quiet') 5 'offline exits 5'
@@ -497,9 +503,11 @@ Check ($fake.HasExited) 'Portal was asked to close and did'
 [IO.File]::WriteAllText((Join-Path $dir 'Qt6Core.dll'), 'broken')
 $fake = Start-Process -FilePath (Join-Path $dir 'portallauncher.exe') -ArgumentList '--stubborn' -PassThru
 Start-Sleep -Milliseconds 500
-Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'one that does not close is ended after 10 s'
-Check ($fake.HasExited) 'and it is gone'
+Same (Run $box '--repair', '--quiet' -environment $withSource) 7 'one that does not close is waited for, then 7: never ended by force'
+Check (-not $fake.HasExited) 'and it is still running'
+Same ([IO.File]::ReadAllText((Join-Path $dir 'Qt6Core.dll'))) 'broken' 'with nothing swapped under it'
 Stop-Fakes $dir
+Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'once it is closed, the repair goes in'
 
 Section 'the launcher applies its own update (PortalUpdate.exe)'
 # As the launcher does: the engine stages into <install>\.portal-update\<version>, beside its staged.json, and
@@ -531,12 +539,22 @@ Check (-not (Test-Path -LiteralPath (Join-Path $dir '.portal-update\staged.json'
 Check ((Get-UpdateLog $box) -match 'exit 0') 'it keeps its own log'
 Check ((Get-UpdateLog $box) -notmatch 'started the installer') 'the new version opened: nothing more to say'
 Stop-Fakes $dir
+$resultFile = Join-Path $box "LocalAppData\PortalLauncher\result-$($fake.Id).json"
+Check (Test-Path -LiteralPath $resultFile) 'its result is beside startup.txt, named by the launcher''s pid'
+if (Test-Path -LiteralPath $resultFile) {
+    $result = Get-Content -Raw -LiteralPath $resultFile | ConvertFrom-Json
+    Same "$($result.format) $($result.pid) $($result.to) $($result.exit)" "1 $($fake.Id) 2.2.0-beta.1 0" 'format, pid, to and exit'
+    Check ($result.finished -match '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$') "finished is UTC ISO 8601 ($($result.finished))"
+    Check (-not (Test-Path -LiteralPath "$resultFile.part")) 'written whole: no part file left'
+    Remove-Item -LiteralPath $resultFile
+}
 $code = Run $box '--apply', $staging, '--pid', "$($fake.Id)" -program $helper
 Check ($code -ne 0) "with nothing staged it fails (exit $code)"
 Test-Files $dir $v3
 Same (Run $box '--apply', 'relative\.portal-update\2.0.0', '--pid', '4' -program $helper) 2 'a relative folder exits 2'
 Same (Run $box '--apply', $staging -program $helper) 2 'no --pid exits 2'
 Same (Run $box '--apply', (Join-Path $box 'nowhere\.portal-update\2.0.0'), '--pid', '4' -program $helper) 9 'a folder with no Portal exits 9'
+Same ((Get-Content -Raw -LiteralPath (Join-Path $box 'LocalAppData\PortalLauncher\result-4.json') | ConvertFrom-Json).exit) 9 'and says so in its result'
 
 Section 'closing PortalUpdate.exe while it waits'
 # A launcher that never quits: the window shows after a second with its close button, and closing it stops the

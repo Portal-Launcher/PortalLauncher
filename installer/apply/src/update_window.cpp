@@ -21,7 +21,10 @@ namespace installer {
 namespace {
 
 constexpr wchar_t kClass[] = L"PortalUpdate";
-constexpr UINT_PTR kShowTimer = 1, kFrameTimer = 2, kCloseTimer = 3, kSlowTimer = 4;
+constexpr UINT_PTR kShowTimer = 1, kFrameTimer = 2, kCloseTimer = 3, kSlowTimer = 4, kFadeTimer = 5;
+// It fades in over this long, easing out, as it appears (none with animations off).
+constexpr double kFadeMs = 120;
+constexpr float kMarkSize = 36;
 constexpr float kWidth = 400, kTextLeft = 72, kTextRight = 376, kTextRightBesideCancel = 296;
 constexpr float kCancelW = 72, kCancelH = 28;
 // The second line's pitch at 100%: the window grows by this for each line it wraps onto, up to three.
@@ -82,6 +85,7 @@ float textScale()
 const std::pair<const char*, const wchar_t*> kEnglish[] = {
     { "title.updating", L"Updating Portal" },
     { "title.failed", L"Portal didn\u2019t update" },
+    { "title.done", L"Portal updated" },
     { "line.swapping", L"Portal {version} \u00b7 putting files in place" },
     { "line.slow", L"Still putting files in place. This can take a while on a slow disk." },
     { "line.opening", L"Opening Portal" },
@@ -342,7 +346,12 @@ void UpdateNotice::refit()
 std::wstring UpdateNotice::title() const
 {
     // The taskbar title is the title: Portal didn't update after a roll back.
-    return m_words.say(failed() ? "title.failed" : "title.updating");
+    return m_words.say(titleKey());
+}
+
+const char* UpdateNotice::titleKey() const
+{
+    return failed() ? "title.failed" : m_stage == Stage::Opening ? "title.done" : "title.updating";
 }
 
 void UpdateNotice::waitingFor(std::wstring holder)
@@ -406,6 +415,13 @@ void UpdateNotice::reveal()
         return;
     m_visible = true;
     m_shownAt = GetTickCount64();
+    // Fades in, layered only for that long: a layered window has no system shadow.
+    if (!m_look.reducedMotion) {
+        SetWindowLongPtrW(m_hwnd, GWL_EXSTYLE, GetWindowLongPtrW(m_hwnd, GWL_EXSTYLE) | WS_EX_LAYERED);
+        SetLayeredWindowAttributes(m_hwnd, 0, 0, LWA_ALPHA);
+        m_fadeFrom = GetTickCount64();
+        SetTimer(m_hwnd, kFadeTimer, 8, nullptr);
+    }
     // Never takes the keyboard from whatever the person is doing, and never sits on top of it.
     ShowWindow(m_hwnd, SW_SHOWNOACTIVATE);
     placeCancel();
@@ -467,6 +483,17 @@ void UpdateNotice::show(Stage stage)
     setStage(stage);
 }
 
+void UpdateNotice::swapping(bool on)
+{
+    if (!m_hwnd || on == m_blockingShutdown)
+        return;
+    m_blockingShutdown = on;
+    if (on)
+        ShutdownBlockReasonCreate(m_hwnd, m_words.say("line.swapping", m_version).c_str());
+    else
+        ShutdownBlockReasonDestroy(m_hwnd);
+}
+
 void UpdateNotice::closeWhen(std::function<bool()> ready, UINT maxMs)
 {
     m_closing = true;
@@ -496,7 +523,7 @@ void UpdateNotice::end()
 {
     if (!m_hwnd)
         return;
-    for (UINT_PTR t : { kShowTimer, kFrameTimer, kCloseTimer, kSlowTimer })
+    for (UINT_PTR t : { kShowTimer, kFrameTimer, kCloseTimer, kSlowTimer, kFadeTimer })
         KillTimer(m_hwnd, t);
     m_framing = false;
     DestroyWindow(m_hwnd);  // WM_DESTROY ends the message loop
@@ -539,7 +566,7 @@ void UpdateNotice::makeResources()
         return;
 
     // Portal's mark at the size this monitor wants, scaled down from the icon's own pixels so the art stays crisp.
-    int px = static_cast<int>(std::lround(dip(40)));
+    int px = static_cast<int>(std::lround(dip(kMarkSize)));
     HICON icon = nullptr;
     ComPtr<IWICImagingFactory> wic;
     if (SUCCEEDED(LoadIconWithScaleDown(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP), px, px, &icon)) &&
@@ -600,10 +627,10 @@ void UpdateNotice::paint()
 
     if (m_icon) {
         // Centred on the text block as laid out, the title's ascender top to the bar's foot: 30 to 78 at 100%, so top
-        // 34, and half a line lower for each line the second one wraps onto.
+        // 36, and half a line lower for each line the second one wraps onto. 36 wide at x 24: 12 to the text at 72.
         float textTop = titleBase - 12.0f * t;
-        float top = snap((textTop + barBottom) / 2.0f - 20.0f);
-        m_target->DrawBitmap(m_icon.Get(), side(D2D1::RectF(24.0f, top, 64.0f, top + 40.0f)), 1.0f,
+        float top = snap((textTop + barBottom) / 2.0f - kMarkSize / 2.0f);
+        m_target->DrawBitmap(m_icon.Get(), side(D2D1::RectF(24.0f, top, 24.0f + kMarkSize, top + kMarkSize)), 1.0f,
                              D2D1_BITMAP_INTERPOLATION_MODE_NEAREST_NEIGHBOR);
     }
 
@@ -623,14 +650,19 @@ void UpdateNotice::paint()
         m_target->DrawTextLayout(D2D1::Point2F(col.left, col.top), layout.Get(), brush.Get());
         m_target->PopAxisAlignedClip();
     };
-    const bool isFailed = failed();
-    text(m_words.say(isFailed ? "title.failed" : "title.updating"), m_titleFormat.Get(), titleBase, ink, 1);
+    text(m_words.say(titleKey()), m_titleFormat.Get(), titleBase, ink, 1);
     text(secondLine(), m_lineFormat.Get(), lineBase, line, kMaxLines);
 
     // The bar, only while swapping and once done: files put in place over files to put in place. Without a total, a
     // segment sweeps across; with animations off, the whole track in the fill colour at 30%, which reads as working
-    // and never as part done. Waiting and rolled back, there is none.
+    // and never as part done. Waiting, there is none. Rolled back, a 24 px stub in the error colour where the bar
+    // starts, with no track: it reads as "stopped" at a glance, before a word is read.
     D2D1_RECT_F bar = D2D1::RectF(kTextLeft, barTop, kTextRight, barBottom);
+    if (m_stage == Stage::RolledBack || m_stage == Stage::Unchanged) {
+        brush->SetColor(color(hc ? GetSysColor(COLOR_WINDOWTEXT) : dark ? RGB(0xff, 0x5d, 0x7c) : RGB(0xc1, 0x1f, 0x43)));
+        m_target->FillRoundedRectangle(D2D1::RoundedRect(side(D2D1::RectF(bar.left, bar.top, bar.left + 24.0f, bar.bottom)), 2.0f, 2.0f),
+                                       brush.Get());
+    }
     if (m_stage != Stage::Swapping && m_stage != Stage::Opening) {
         if (m_target->EndDraw() == D2DERR_RECREATE_TARGET)
             dropResources();
@@ -695,6 +727,10 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
             break;
         case WM_NCHITTEST:
             return HTCAPTION;  // never a sizing edge: the window moves from anywhere (Cancel is its own window)
+        case WM_QUERYENDSESSION:
+            // Half way through the swap: not yet. Should Windows go on anyway, the journal and the RunOnce entry
+            // finish it at the next sign-in.
+            return m_blockingShutdown ? FALSE : TRUE;
         case WM_COMMAND:
             if (reinterpret_cast<HWND>(lp) == m_cancel && HIWORD(wp) == BN_CLICKED)
                 PostMessageW(m_hwnd, WM_CLOSE, 0, 0);
@@ -765,6 +801,15 @@ LRESULT UpdateNotice::handle(UINT msg, WPARAM wp, LPARAM lp)
                 static ULONGLONG start = GetTickCount64();
                 m_sweep = std::fmod(static_cast<double>(GetTickCount64() - start), kSweepMs) / kSweepMs;
                 InvalidateRect(m_hwnd, nullptr, FALSE);
+            } else if (wp == kFadeTimer) {
+                double f = std::min(1.0, static_cast<double>(GetTickCount64() - m_fadeFrom) / kFadeMs);
+                double eased = 1.0 - std::pow(1.0 - f, 3.0);  // ease-out
+                SetLayeredWindowAttributes(m_hwnd, 0, static_cast<BYTE>(std::lround(255.0 * eased)), LWA_ALPHA);
+                if (f >= 1.0) {
+                    KillTimer(m_hwnd, kFadeTimer);
+                    SetWindowLongPtrW(m_hwnd, GWL_EXSTYLE, GetWindowLongPtrW(m_hwnd, GWL_EXSTYLE) & ~static_cast<LONG_PTR>(WS_EX_LAYERED));
+                    RedrawWindow(m_hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
+                }
             } else if (wp == kSlowTimer) {
                 everySecond();
             } else if (wp == kCloseTimer) {

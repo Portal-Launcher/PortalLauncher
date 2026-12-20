@@ -43,37 +43,45 @@ set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/installer.rc" PROPERTIE
 
 include(core.cmake)
 
-add_executable(PortalLauncherInstaller WIN32
-    src/host_bridge.cpp
-    src/host_webview.cpp
-    src/host_window.cpp
-    src/main.cpp
-    src/pack.cpp
-    src/progress_window.cpp
-    "${CMAKE_CURRENT_BINARY_DIR}/installer.rc"
-)
-target_include_directories(PortalLauncherInstaller PRIVATE src)
-target_compile_options(PortalLauncherInstaller PRIVATE ${INSTALLER_WARNINGS})
-target_link_libraries(PortalLauncherInstaller PRIVATE
-    installer_core webview2
-    cabinet comctl32 d2d1 dwrite gdi32 windowscodecs delayimp)
+# PortalLauncherInstaller.exe, and its test build in build/.../test/ under the same name (tests/run.ps1).
+function(installer_program target core)
+    add_executable(${target} WIN32
+        src/host_bridge.cpp
+        src/host_webview.cpp
+        src/host_window.cpp
+        src/main.cpp
+        src/pack.cpp
+        src/progress_window.cpp
+        "${CMAKE_CURRENT_BINARY_DIR}/installer.rc"
+    )
+    target_include_directories(${target} PRIVATE src)
+    target_compile_options(${target} PRIVATE ${INSTALLER_WARNINGS})
+    target_link_libraries(${target} PRIVATE
+        ${core} webview2
+        cabinet comctl32 d2d1 dwrite gdi32 windowscodecs delayimp)
+    if(PORTAL_INSTALLER_DEVTOOLS)
+        target_compile_definitions(${target} PRIVATE PORTAL_INSTALLER_DEVTOOLS)
+    endif()
+    target_link_options(${target} PRIVATE
+        /MANIFEST:NO
+        # Programs run from the Downloads folder: every DLL comes from System32, never from beside the program.
+        /DEPENDENTLOADFLAG:0x800
+        # Only what the small window needs, loaded when it is used.
+        /DELAYLOAD:d2d1.dll /DELAYLOAD:dwrite.dll /DELAYLOAD:comctl32.dll /DELAYLOAD:windowscodecs.dll)
+endfunction()
 option(PORTAL_INSTALLER_DEVTOOLS "Allow the page's dev tools, context menu and browser keys (never for a release)" OFF)
-if(PORTAL_INSTALLER_DEVTOOLS)
-    target_compile_definitions(PortalLauncherInstaller PRIVATE PORTAL_INSTALLER_DEVTOOLS)
-endif()
-target_link_options(PortalLauncherInstaller PRIVATE
-    /MANIFEST:NO
-    # Programs run from the Downloads folder: every DLL comes from System32, never from beside the program.
-    /DEPENDENTLOADFLAG:0x800
-    # Only what the small window needs, loaded when it is used.
-    /DELAYLOAD:d2d1.dll /DELAYLOAD:dwrite.dll /DELAYLOAD:comctl32.dll /DELAYLOAD:windowscodecs.dll)
+installer_program(PortalLauncherInstaller installer_core)
+installer_program(PortalLauncherInstaller_tests installer_core_tests)
+set(INSTALLER_TEST_DIR "${CMAKE_BINARY_DIR}/test")
+set_target_properties(PortalLauncherInstaller_tests PROPERTIES OUTPUT_NAME PortalLauncherInstaller EXCLUDE_FROM_ALL ON
+                      RUNTIME_OUTPUT_DIRECTORY "${INSTALLER_TEST_DIR}")
 
-# Tools for tests/run.ps1, never shipped.
+# Tools for tests/run.ps1, never shipped, beside the test builds (cmake --build ... --target installer_tests).
 # The engine's own test server and fake releases, which play GitHub on 127.0.0.1.
 add_library(installer_test_server STATIC "${PORTAL_UPDATE_DIR}/tests/server.cpp" "${PORTAL_UPDATE_DIR}/tests/fixtures.cpp")
 target_include_directories(installer_test_server PUBLIC "${PORTAL_UPDATE_DIR}/tests")
 target_compile_options(installer_test_server PRIVATE ${INSTALLER_WARNINGS})
-target_link_libraries(installer_test_server PUBLIC portal_update PRIVATE ZLIB::ZLIB ws2_32 bcrypt)
+target_link_libraries(installer_test_server PUBLIC portal_update_hooked PRIVATE ZLIB::ZLIB ws2_32 bcrypt)
 # Serves the releases in a folder (tests/run.ps1 writes them) until it is told to stop.
 add_executable(portal-fake-releases tests/fake_releases.cpp)
 target_compile_options(portal-fake-releases PRIVATE ${INSTALLER_WARNINGS})
@@ -81,12 +89,17 @@ target_link_libraries(portal-fake-releases PRIVATE installer_test_server)
 # The launcher's half of an update, for the tests of --apply.
 add_executable(portal-stage tests/stage.cpp)
 target_compile_options(portal-stage PRIVATE ${INSTALLER_WARNINGS})
-target_link_libraries(portal-stage PRIVATE portal_update)
+target_link_libraries(portal-stage PRIVATE portal_update_hooked)
 # Opens Portal and watches whether it came up, as the installer's Open Portal does.
 add_executable(portal-open-watch tests/open_watch.cpp)
 target_compile_options(portal-open-watch PRIVATE ${INSTALLER_WARNINGS})
-target_link_libraries(portal-open-watch PRIVATE installer_core)
+target_link_libraries(portal-open-watch PRIVATE installer_core_tests)
 # portallauncher.exe in the fake releases.
 add_executable(portal-fake-launcher WIN32 tests/fake_launcher.cpp)
 target_compile_options(portal-fake-launcher PRIVATE ${INSTALLER_WARNINGS})
 target_link_libraries(portal-fake-launcher PRIVATE shell32)
+foreach(t portal-fake-releases portal-stage portal-open-watch portal-fake-launcher)
+    set_target_properties(${t} PROPERTIES EXCLUDE_FROM_ALL ON RUNTIME_OUTPUT_DIRECTORY "${INSTALLER_TEST_DIR}")
+endforeach()
+add_custom_target(installer_tests DEPENDS PortalLauncherInstaller_tests portal-fake-releases portal-stage portal-open-watch
+                                          portal-fake-launcher)

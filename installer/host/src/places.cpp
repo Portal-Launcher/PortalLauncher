@@ -24,6 +24,8 @@ fs::path known(REFKNOWNFOLDERID id)
 
 bool initPlaces()
 {
+#ifdef PORTAL_INSTALLER_TEST_HOOKS
+    // The test builds only (core.cmake): a folder of the tests' own in place of this user's HKCU, shortcuts and temp.
     if (auto box = env(L"PORTAL_INSTALLER_SANDBOX")) {
         fs::path root = fs::absolute(fs::path(*box));
         std::error_code ec;
@@ -51,12 +53,14 @@ bool initPlaces()
         logLine(L"sandbox: " + root.native());
         return true;
     }
+#endif
     g_places.localAppData = known(FOLDERID_LocalAppData);
     g_places.startMenu = known(FOLDERID_Programs);
     g_places.desktop = known(FOLDERID_Desktop);
-    wchar_t temp[MAX_PATH + 1];
+    wchar_t temp[MAX_PATH + 1], full[MAX_PATH + 1];
     DWORD n = GetTempPathW(MAX_PATH + 1, temp);
-    g_places.temp = (n && n <= MAX_PATH) ? fs::path(temp) : g_places.localAppData / L"Temp";
+    DWORD f = n && n <= MAX_PATH ? GetLongPathNameW(temp, full, MAX_PATH + 1) : 0;
+    g_places.temp = (f && f <= MAX_PATH) ? fs::path(full) : (n && n <= MAX_PATH) ? fs::path(temp) : g_places.localAppData / L"Temp";
     return !g_places.localAppData.empty();
 }
 

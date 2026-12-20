@@ -30,6 +30,8 @@ std::wstring lower(std::wstring s);
 bool pathWithin(const fs::path& inner, const fs::path& outer);
 
 fs::path selfPath();
+// One argument, quoted so CommandLineToArgvW gives it back exactly.
+std::wstring quoteArgument(const std::wstring& arg);
 std::optional<std::wstring> env(const wchar_t* name);
 // A small file's bytes, shared with whoever writes it; nothing when it is missing or larger than `max`.
 std::optional<std::string> readSmallFile(const fs::path& p, size_t max = 1 << 20);

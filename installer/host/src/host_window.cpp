@@ -14,7 +14,10 @@ namespace {
 // The page is laid out for this size, in device-independent pixels, and down to the smaller one on a small
 // screen (installer/ui/README.md).
 constexpr int kWidth = 800, kHeight = 520, kMinWidth = 640, kMinHeight = 440;
-constexpr UINT_PTR kRunningTimer = 1, kProgressTimer = 2, kOpenedTimer = 3;
+constexpr UINT_PTR kRunningTimer = 1, kProgressTimer = 2, kOpenedTimer = 3, kPageTimer = 4;
+// How long the page has to say it is ready. The page is built into this program and never changes; a WebView2 years
+// from now might not run it, and the person still gets Portal installed: the native window takes over.
+constexpr UINT kPageReadyMs = 10000;
 
 ULONGLONG processStartTick()
 {
@@ -113,7 +116,20 @@ bool Host::create()
     if (m_env && !m_controllerAsked)
         createController();
     SetTimer(m_hwnd, kRunningTimer, 1500, nullptr);
+    SetTimer(m_hwnd, kPageTimer, m_webViewFailed ? 0 : kPageReadyMs, nullptr);
     return true;
+}
+
+void Host::fallBack(const wchar_t* why)
+{
+    if (m_fellBack || !m_hwnd)
+        return;
+    logLine(std::wstring(why) + L": the native window takes over");
+    m_fellBack = true;
+    m_closing = true;
+    ShowWindow(m_hwnd, SW_HIDE);
+    shutdownWebView();
+    DestroyWindow(m_hwnd);
 }
 
 int Host::run()
@@ -288,6 +304,11 @@ LRESULT Host::handle(UINT msg, WPARAM wp, LPARAM lp)
                 flushProgress();
             else if (wp == kOpenedTimer)
                 pollOpened();
+            else if (wp == kPageTimer) {
+                KillTimer(m_hwnd, kPageTimer);
+                if (!m_everReady)
+                    fallBack(m_webViewFailed ? L"WebView2 did not start" : L"the page did not say it was ready in 10 s");
+            }
             return 0;
         case WM_CLOSE:
             requestClose(false);
@@ -296,6 +317,7 @@ LRESULT Host::handle(UINT msg, WPARAM wp, LPARAM lp)
             KillTimer(m_hwnd, kRunningTimer);
             KillTimer(m_hwnd, kProgressTimer);
             KillTimer(m_hwnd, kOpenedTimer);
+            KillTimer(m_hwnd, kPageTimer);
             SetWindowLongPtrW(m_hwnd, GWLP_USERDATA, 0);
             m_hwnd = nullptr;
             PostQuitMessage(0);

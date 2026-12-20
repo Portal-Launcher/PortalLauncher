@@ -35,6 +35,9 @@ class Host {
     Host(const Args& args, Mode mode, std::optional<Installed> installed);
     // --not-opened: the page opens on "Portal didn't open", about this start.
     void notOpened(Opened o) { m_notOpened = std::move(o); }
+    // The page never said it was ready (a WebView2 that cannot run it), so the window went: the caller does the
+    // work with the native window instead.
+    bool fellBack() const { return m_fellBack; }
     ~Host();
     Host(const Host&) = delete;
     Host& operator=(const Host&) = delete;
@@ -114,6 +117,17 @@ class Host {
     Microsoft::WRL::ComPtr<ICoreWebView2Controller> m_controller;
     Microsoft::WRL::ComPtr<ICoreWebView2> m_web;
     bool m_pageReady = false;
+    bool m_everReady = false;      // the page said ready at least once
+    bool m_webViewFailed = false;  // its environment could not be made: no page will come
+    bool m_fellBack = false;
+    void fallBack(const wchar_t* why);
+    // No page will come: the native window, at once (the page timer, fired now) once the window is there.
+    void webViewFailed()
+    {
+        m_webViewFailed = true;
+        if (m_hwnd && !m_everReady)
+            SetTimer(m_hwnd, 4, 0, nullptr);  // kPageTimer (host_window.cpp)
+    }
     bool m_browserExited = false;
     int m_webViewTries = 0;
 

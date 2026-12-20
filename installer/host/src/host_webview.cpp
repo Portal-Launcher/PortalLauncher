@@ -68,14 +68,17 @@ void Host::startWebView()
         Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>([this](HRESULT result, ICoreWebView2Environment* env) {
             return onEnvironment(result, env);
         }).Get());
-    if (FAILED(hr))
+    if (FAILED(hr)) {
         logLine(L"WebView2 did not start: " + std::to_wstring(hr));
+        webViewFailed();
+    }
 }
 
 HRESULT Host::onEnvironment(HRESULT hr, ICoreWebView2Environment* env)
 {
     if (FAILED(hr) || !env) {
         logLine(L"WebView2 environment failed: " + std::to_wstring(hr));
+        webViewFailed();
         return S_OK;
     }
     m_env = env;

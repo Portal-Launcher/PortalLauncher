@@ -2,6 +2,7 @@
 // PortalUpdate.exe: applies the launcher's own update (tools/dev/INSTALLER.md, "In the launcher").
 //
 //   PortalUpdate.exe --apply <install>\.portal-update\<version> --pid <launcher pid> [--relaunch]
+//   PortalUpdate.exe --recover <install>       finishes or undoes an apply that was cut off (the RunOnce entry)
 //
 // It ships in Portal's own files and is replaced with every release, so it moves its running file aside first:
 // the engine then swaps the new PortalUpdate.exe in like any other file. It waits for the launcher to quit (up to a
@@ -9,7 +10,12 @@
 // the staged files in (all or nothing), brings the registration up to date and, with --relaunch, opens Portal again
 // and watches it come up: if it does not, the installer's "Portal didn't open" screen takes over (--not-opened).
 // After a swap that was undone it opens the version that was there. Its window shows only when all that takes more
-// than a second (update_window.h). The exit codes are the installer's (args.h).
+// than a second (update_window.h). The exit codes are the installer's (args.h); each run also leaves
+// %TEMP%\PortalUpdate-result-<launcher pid>.json for the launcher (writeResult).
+//
+// It takes the installer's lock only for the swap itself, so the installer is never shut out while a game runs. While
+// files move, Windows is asked to wait before shutting down, and a RunOnce entry finishes the swap at the next sign-in
+// should it be cut off anyway; a clean finish removes it.
 #include "args.h"
 #include "holders.h"
 #include "json.h"
@@ -25,6 +31,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <format>
 #include <functional>
 #include <thread>
 #include <vector>
@@ -35,6 +42,7 @@ namespace {
 
 struct Options {
     fs::path staging;
+    fs::path recover;  // --recover: the install to settle, and nothing else
     DWORD pid = 0;
     bool relaunch = false;
     bool help = false;
@@ -43,6 +51,7 @@ struct Options {
 
 constexpr wchar_t kUsage[] =
     L"PortalUpdate.exe --apply <install>\\.portal-update\\<version> --pid <launcher pid> [--relaunch]\r\n"
+    L"PortalUpdate.exe --recover <install>\r\n"
     L"\r\n"
     L"Exit codes: 0 done, 2 bad arguments, 3 cancelled while waiting (the update stays staged), 4 the installer is\r\n"
     L"at work, 7 Portal Launcher stayed open for a minute, 8 a staged file did not match, 9 nothing is installed\r\n"
@@ -80,12 +89,22 @@ Options parse(const wchar_t* commandLine)
             o.pid = static_cast<DWORD>(v);
         } else if (w == L"--relaunch") {
             o.relaunch = true;
+        } else if (w == L"--recover") {
+            std::wstring s = next();
+            if (!s.empty())
+                o.recover = fs::path(s).lexically_normal();
         } else if (w == L"--help" || w == L"-h" || w == L"/?") {
             o.help = true;
             return o;
         } else {
-            refuse(L"Unknown option: " + words[i]);
+            // A later launcher may pass more: said in the log, never a reason to leave an update undone.
+            logLine(L"ignored an unknown option: " + words[i]);
         }
+    }
+    if (!o.recover.empty()) {
+        if (!o.recover.is_absolute())
+            refuse(L"--recover takes the full path of the install.");
+        return o;
     }
     if (o.staging.empty() || !o.staging.is_absolute())
         refuse(L"--apply takes the full path of the folder the update was fetched to.");
@@ -110,11 +129,12 @@ void tellConsole(const std::wstring& text)
 // renamed on its own drive: it moves itself out of the way (to the temp folder, or the engine's own folder when
 // that is another drive) and puts a copy back, so the install is whole until the engine swaps the new one in.
 // sweepLeftovers removes the moved one the next time either program runs.
-void stepAside(const fs::path& dir)
+// Returns where the running program is now: a copy that no swap touches.
+fs::path stepAside(const fs::path& dir)
 {
     fs::path self = selfPath();
     if (!pathWithin(self, dir) || pathWithin(self, dir / kEngineFolder))
-        return;
+        return self;
     wchar_t name[64];
     swprintf_s(name, L"PortalUpdate-%lu.exe", GetCurrentProcessId());
     for (const fs::path& to : { places().temp / name, dir / kEngineFolder / name }) {
@@ -122,9 +142,62 @@ void stepAside(const fs::path& dir)
             continue;
         if (!CopyFileW(to.c_str(), self.c_str(), TRUE))
             logLine(L"PortalUpdate.exe could not be put back: " + std::to_wstring(GetLastError()));
-        return;
+        return to;
     }
     logLine(L"PortalUpdate.exe could not step aside: " + std::to_wstring(GetLastError()));
+    return self;
+}
+
+// The RunOnce entry that finishes a swap the power or a shutdown cut off, at the next sign-in: `program` is the copy
+// stepAside left running, which no swap replaces. Removed once the swap is done or undone.
+constexpr wchar_t kRunOnceKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce";
+constexpr wchar_t kRecoverValue[] = L"PortalLauncherUpdateRecovery";
+
+void armRecovery(const fs::path& program, const fs::path& dir)
+{
+    std::wstring line = L"\"" + program.native() + L"\" --recover \"" + dir.native() + L"\"";
+    if (!RegKey::create(kRunOnceKey).setString(kRecoverValue, line))
+        logLine(L"the recovery entry could not be written");
+}
+
+void disarmRecovery()
+{
+    RegKey::removeValue(kRunOnceKey, kRecoverValue);
+}
+
+// For the launcher, which can no longer read an exit code: %TEMP%\PortalUpdate-result-<launcher pid>.json, written
+// whole and then renamed into place, so a reader never sees half of it (tools/dev/INSTALLER.md).
+void writeResult(DWORD launcherPid, const std::wstring& version, int code, const std::string& error)
+{
+    // The launcher's contract: beside StartupGuard's startup.txt, taken only when pid and to match its hand-over and
+    // finished comes after it (a reused pid cannot pass), then deleted. Fields are only ever added.
+    if (!launcherPid)
+        return;
+    SYSTEMTIME t;
+    GetSystemTime(&t);
+    std::string finished = std::format("{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond);
+    json::Value v = json::Value::object();
+    v.set("format", 1);
+    v.set("pid", static_cast<int64_t>(launcherPid));
+    v.set("to", narrow(version));
+    v.set("exit", code);
+    v.set("finished", finished);
+    v.set("error", error);  // the engine's code, "" when it went through
+    fs::path folder = places().localAppData / L"PortalLauncher";
+    CreateDirectoryW(folder.c_str(), nullptr);
+    fs::path file = folder / (L"result-" + std::to_wstring(launcherPid) + L".json");
+    fs::path part = file;
+    part += L".part";
+    std::string text = json::write(v);
+    Handle h(CreateFileW(part.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr));
+    DWORD written = 0;
+    bool ok = h && WriteFile(h.get(), text.data(), static_cast<DWORD>(text.size()), &written, nullptr) && written == text.size() &&
+              FlushFileBuffers(h.get());
+    h.reset();
+    if (!ok || !MoveFileExW(part.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        DeleteFileW(part.c_str());
+        logLine(L"the result could not be written");
+    }
 }
 
 // What PortalUpdate starts once it has let go of the installer's lock: the installer, which takes that lock itself.
@@ -137,13 +210,12 @@ struct After {
 // --not-opened <state> [--code <code>] [--doing "<what Portal was doing>"], as the installer reads it.
 std::wstring notOpenedArgs(const Opened& o)
 {
-    std::wstring line = L"--not-opened " + widen(o.state);
+    // Each as CommandLineToArgvW reads it back, whatever Portal wrote: quotes and backslashes included.
+    std::wstring line = L"--not-opened " + quoteArgument(widen(o.state));
     if (!o.code.empty())
-        line += L" --code " + widen(o.code);
-    std::wstring doing = widen(o.doing);
-    std::erase(doing, L'"');  // Portal's own words; a quote would end the argument
-    if (!doing.empty())
-        line += L" --doing \"" + doing + L"\"";
+        line += L" --code " + quoteArgument(widen(o.code));
+    if (!o.doing.empty())
+        line += L" --doing " + quoteArgument(widen(o.doing));
     return line;
 }
 
@@ -193,7 +265,7 @@ std::vector<fs::path> filesToReplace(const fs::path& dir, const fs::path& stagin
 
 // `done` runs on this thread once the window has closed, while the job may still be watching Portal start: the
 // lock it holds is for the swap, not for that.
-int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG started, After& after, const std::function<void()>& done)
+int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG started, After& after, std::string& error)
 {
     Words words = Words::load(o.staging / L"apply-words.json");
     UpdateNotice win;
@@ -249,7 +321,26 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
         }
         if (r && stop.stop_requested())
             r = std::unexpected(makeError(up::codes::cancelled, "Stopped. Nothing was changed."));
-        if (r)
+        // The installer's lock, only now and only for the swap: while a game runs, the installer is free to open. A
+        // mutex is its thread's, so this thread takes it and lets it go.
+        Handle mutex;
+        if (r) {
+            mutex = Handle(CreateMutexW(nullptr, FALSE, installerMutexName().c_str()));
+            DWORD got = WAIT_TIMEOUT;
+            for (ULONGLONG until = GetTickCount64() + 60000;
+                 mutex && got == WAIT_TIMEOUT && !stop.stop_requested() && GetTickCount64() < until;)
+                got = WaitForSingleObject(mutex.get(), 200);
+            if (mutex && got != WAIT_OBJECT_0 && got != WAIT_ABANDONED) {
+                logLine(L"the installer is at work");
+                mutex.reset();
+                r = std::unexpected(stop.stop_requested() ? makeError(up::codes::cancelled, "Stopped. Nothing was changed.")
+                                                          : makeError(up::codes::busy, "The installer is at work on Portal.", true));
+            }
+        }
+        if (r) {
+            fs::path running = stepAside(dir);
+            armRecovery(running, dir);
+            ui([&win] { win.swapping(true); });
             r = applyStaged(
                 dir, o.staging,
                 [h, &win](const up::Progress& p) {
@@ -257,9 +348,19 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
                     runOnWindow(h, [&win, copy] { win.progress(copy); });
                 },
                 stop.get_token());
-        if (!r)
+            ui([&win] { win.swapping(false); });
+            if (!cutOffUpdateIn(dir))
+                disarmRecovery();
+        }
+        if (mutex) {
+            ReleaseMutex(mutex.get());
+            mutex.reset();
+        }
+        if (!r) {
             logLine("apply: " + r.error().code + ": " + r.error().message +
                     (r.error().detail.empty() ? "" : " (" + r.error().detail + ")"));
+            error = r.error().code;
+        }
         code = r ? exitcode::ok : exitCodeFor(r.error());
         // The launcher's words are the only file of the staging folder that is not the engine's: once the engine
         // has let go of the update, they go too, and the folders with them when nothing else is left there.
@@ -313,7 +414,6 @@ int apply(const Options& o, const fs::path& dir, HMONITOR monitor, ULONGLONG sta
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
-    done();
     job.join();
     return code;
 }
@@ -341,9 +441,22 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         return exitcode::sandbox;
     logLine(L"started: " + std::wstring(GetCommandLineW()));
 
+    // --recover, from the RunOnce entry: an apply was cut off. Finish or undo it, and that is all.
+    if (!o.recover.empty()) {
+        settleInstalls(o.recover);
+        if (!cutOffUpdateIn(o.recover))
+            disarmRecovery();
+        CoUninitialize();
+        return cutOffUpdateIn(o.recover) ? exitcode::failed : exitcode::ok;
+    }
+
     fs::path dir = o.staging.parent_path().parent_path();
+    // An earlier apply that was cut off first: until it is finished or undone, Portal's own program may be in the
+    // engine's backup, and the install look absent.
+    settleInstalls(dir);
     if (GetFileAttributesW((dir / kLauncherExe).c_str()) == INVALID_FILE_ATTRIBUTES) {
         logLine(L"no Portal Launcher in " + dir.native());
+        writeResult(o.pid, o.staging.filename().native(), exitcode::notInstalled, "install.missing");
         return exitcode::notInstalled;
     }
     // Started elevated with UAC on (a Portal run as administrator): an elevated engine changes only an
@@ -356,20 +469,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     // Where Portal's window was, before it goes: the notice comes up on that monitor.
     HMONITOR monitor = monitorOfProcess(o.pid);
 
-    // One at a time with the installer, which may be at work on the same folder.
-    Handle mutex(CreateMutexW(nullptr, FALSE, installerMutexName().c_str()));
-    if (mutex && WaitForSingleObject(mutex.get(), 60000) == WAIT_TIMEOUT) {
-        logLine(L"the installer is at work");
-        return exitcode::busy;
-    }
-    stepAside(dir);
     sweepLeftovers();
     After after;
-    int code = apply(o, dir, monitor, started, after, [&mutex] {
-        if (mutex)
-            ReleaseMutex(mutex.get());
-    });
+    std::string error;
+    int code = apply(o, dir, monitor, started, after, error);
     logLine(L"exit " + std::to_wstring(code));
+    writeResult(o.pid, o.staging.filename().native(), code, error);
     if (after.then == After::Then::Repair)
         startInstaller(dir, L"--repair");
     else if (after.then == After::Then::NotOpened)

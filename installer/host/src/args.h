@@ -5,6 +5,7 @@
 #include "util.h"
 
 #include <string>
+#include <vector>
 
 namespace installer {
 
@@ -27,6 +28,8 @@ struct Args {
     bool relaunch = false;
     // --not-opened: what the start that did not come up said. Empty state: what startup.txt says.
     std::string openedState, openedCode, openedDoing;
+    // Options this version does not know, kept for the log: the command line stays open to later ones.
+    std::vector<std::wstring> ignored;
     std::wstring error;  // why the command line was refused, empty when it was fine
 };
 

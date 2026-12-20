@@ -5,8 +5,10 @@
 #   installer\host\tools\build.ps1                       Release, into build\installer
 #   installer\host\tools\build.ps1 -Config Debug -Out D:\b
 #   installer\host\tools\build.ps1 -CMakeArgs '-DPORTAL_INSTALLER_DEVTOOLS=ON'    the page's dev tools on
+#   installer\host\tools\build.ps1 -Tests             also the test builds and tools, in <Out>\test (tests\run.ps1)
 param(
     [ValidateSet('Release', 'RelWithDebInfo', 'Debug')][string]$Config = 'Release',
+    [switch]$Tests,
     [string]$Out,
     [string[]]$CMakeArgs = @()
 )
@@ -30,5 +32,9 @@ if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 & cmake --build $Out -- -k 0
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
+if ($Tests) {
+    & cmake --build $Out --target installer_tests -- -k 0
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+}
 $exe = Join-Path $Out 'host\PortalLauncherInstaller.exe'
 "{0}: {1:N0} bytes" -f $exe, (Get-Item $exe).Length

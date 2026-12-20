@@ -7,6 +7,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace installer {
 
@@ -31,6 +32,9 @@ struct Installed {
 // The install on this PC: the one the registry names, else one in the default folder. `prefer` is looked
 // at first (the folder this copy of the installer runs from, or --dir).
 std::optional<Installed> findInstalled(const fs::path& prefer = {});
+// Every folder an install of Portal may be in, whether or not its files are there now: `prefer`, InstallDir, the
+// uninstall entry's InstallLocation and the default folder, each once.
+std::vector<fs::path> installPlaces(const fs::path& prefer = {});
 
 // The version an install folder holds: portal-install.json, else the launcher's own version resource.
 std::string installedVersion(const fs::path& dir);
@@ -40,6 +44,7 @@ struct Registration {
     std::string version;
     bool startMenu = true;
     bool desktop = false;
+    uint64_t bytes = 0;  // the install's size, from portal-install.json; 0 leaves EstimatedSize as it was
 };
 
 void registerInstall(const Registration& r);

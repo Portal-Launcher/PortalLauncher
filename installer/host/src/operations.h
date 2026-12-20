@@ -55,6 +55,14 @@ FolderCheck checkFolder(const fs::path& chosen, uint64_t needBytes);
 // where it was), the lock, and the launcher's staged.json.
 inline constexpr wchar_t kEngineFolder[] = L".portal-update";
 
+// Whether `dir` holds an apply that was cut off (power, a crash): its journal, or old files the engine moved aside.
+// Then the engine's folder holds the only copy of some of Portal's files, and nothing may delete it.
+bool cutOffUpdateIn(const fs::path& dir);
+// Finishes or undoes an apply that was cut off, in every place an install may be (installPlaces): first thing in
+// every mode, before anything asks the network, so a broken install is whole again before it is looked at.
+// Logs what it did; a failure is left for the mode itself to meet (plan() and apply() settle as well).
+void settleInstalls(const fs::path& prefer = {});
+
 struct InstallRequest {
     fs::path dir;
     up::Release release;
@@ -62,7 +70,8 @@ struct InstallRequest {
     bool startMenu = true;
     bool desktop = false;
     bool autoUpdate = true;
-    bool pinned = false;  // a version other than the newest, on purpose
+    bool pinned = false;   // a version other than the newest, on purpose
+    bool keepPin = false;  // a repair: Pinned stays as it is, whatever `pinned` says
     std::optional<Installed> previous;
     // Asked once everything is downloaded, when Portal is open: close it and say whether it did. Unset, an
     // open Portal is an error (the window shows the page's Close Portal screen instead).

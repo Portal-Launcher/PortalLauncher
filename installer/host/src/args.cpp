@@ -90,18 +90,29 @@ Args parseArgs(const wchar_t* commandLine)
             a.relaunch = true;
         } else if (w == L"not-opened") {
             notOpened = true;
-            // Its state, when PortalUpdate.exe says it: stuck, crashed or starting.
+            // Its state, when PortalUpdate.exe says it: stuck, crashed or starting. A state a later Portal may add is
+            // a start that did not come up all the same: crashed.
             if (i + 1 < words.size() && !words[i + 1].empty() && words[i + 1][0] != L'-' && words[i + 1][0] != L'/') {
                 std::string s = narrow(lower(words[++i]));
-                if (s != "stuck" && s != "crashed" && s != "starting")
-                    refuse(L"--not-opened takes stuck, crashed or starting.");
+                if (s != "stuck" && s != "crashed" && s != "starting") {
+                    a.ignored.push_back(L"--not-opened " + words[i] + L" (read as crashed)");
+                    s = "crashed";
+                }
                 a.openedState = s;
             }
         } else if (w == L"code") {
             std::wstring c = next(L"code");
-            bool hex = !c.empty() && c.size() <= 8 && std::all_of(c.begin(), c.end(), [](wchar_t ch) { return iswxdigit(ch) != 0; });
-            if (!hex)
-                refuse(L"--code takes an error code in hex, such as C0000005.");
+            if (c.starts_with(L"0x") || c.starts_with(L"0X"))
+                c = c.substr(2);
+            if (c.size() > 8) {
+                a.ignored.push_back(L"--code " + c + L" (cut to 8 digits)");
+                c.resize(8);
+            }
+            bool hex = std::all_of(c.begin(), c.end(), [](wchar_t ch) { return iswxdigit(ch) != 0; });
+            if (!hex) {
+                a.ignored.push_back(L"--code " + c);
+                c.clear();
+            }
             std::string upper = narrow(c);
             for (char& ch : upper)
                 ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
@@ -116,7 +127,8 @@ Args parseArgs(const wchar_t* commandLine)
             a.action = Action::Help;
             return a;
         } else {
-            refuse(L"Unknown option: " + words[i]);
+            // Something a later Portal or PortalUpdate.exe passes: said in the log, never a reason not to run.
+            a.ignored.push_back(words[i]);
         }
     }
 

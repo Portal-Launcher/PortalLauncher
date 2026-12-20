@@ -26,7 +26,7 @@ namespace installer {
 
 namespace up = portal::update;
 
-// The window's words, by DESIGN.md's keys: title.updating, title.failed, line.swapping, line.slow, line.opening,
+// The window's words, by DESIGN.md's keys: title.updating, title.done, title.failed, line.swapping, line.slow, line.opening,
 // line.rolledBack, line.waiting, line.waitingLong, holder.minecraft, holder.other, button.cancel; and two the design
 // has no row for, line.unchanged (undone, with no --relaunch) and line.broken (the repair is coming). {version} and
 // {holder} are filled in.
@@ -65,6 +65,8 @@ class UpdateNotice {
     // Something still has Portal's files open (`holder`, by its name for people): it waits for that, as long as it
     // takes.
     void waitingFor(std::wstring holder);
+    // While files move: Windows is asked to wait before it shuts down (ShutdownBlockReasonCreate), and says why.
+    void swapping(bool on);
     // Cancel (or Alt+F4) while it waits calls this.
     void onCancel(std::function<void()> fn) { m_onCancel = std::move(fn); }
 
@@ -99,6 +101,7 @@ class UpdateNotice {
     bool sweeping() const;
     void animate();
     bool closable() const { return m_stage == Stage::Waiting || m_stage == Stage::WaitingForGame; }
+    const char* titleKey() const;  // title.updating, title.done once swapped, title.failed
     bool failed() const { return m_stage == Stage::RolledBack || m_stage == Stage::Unchanged || m_stage == Stage::Broken; }
     float textRight() const;
     std::wstring secondLine() const;
@@ -115,8 +118,9 @@ class UpdateNotice {
     bool m_nagged = false;  // two minutes of waiting for a game: the line asks for it to be closed
     uint64_t m_done = 0, m_total = 0;
     double m_fraction = 0;  // never goes back
-    ULONGLONG m_swapStarted = 0, m_shownAt = 0, m_closeBy = 0;
+    ULONGLONG m_swapStarted = 0, m_shownAt = 0, m_closeBy = 0, m_fadeFrom = 0;
     bool m_visible = false, m_closing = false, m_framing = false, m_rtl = false;
+    bool m_blockingShutdown = false;
     double m_sweep = 0;             // 0..1 through the 1.1 s sweep
     float m_scale = 1, m_text = 1;  // device pixels per DIP; Windows' text size
     float m_height = 104;           // in DIPs, taller with larger text and a second line that wraps

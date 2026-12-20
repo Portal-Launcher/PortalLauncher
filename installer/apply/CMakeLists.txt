@@ -42,14 +42,24 @@ configure_file(res/PortalUpdate.manifest.in "${PORTAL_UPDATE_MANIFEST}" @ONLY)
 configure_file(res/PortalUpdate.rc.in "${CMAKE_CURRENT_BINARY_DIR}/PortalUpdate.rc" @ONLY)
 set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/PortalUpdate.rc" PROPERTIES OBJECT_DEPENDS "${PORTAL_UPDATE_MANIFEST};${PORTAL_UPDATE_ICON}")
 
-add_executable(PortalUpdate WIN32
-    src/main.cpp
-    src/update_window.cpp
-    "${CMAKE_CURRENT_BINARY_DIR}/PortalUpdate.rc"
-)
-target_compile_options(PortalUpdate PRIVATE ${INSTALLER_WARNINGS} /permissive- /utf-8 /Zc:__cplusplus)
-target_link_libraries(PortalUpdate PRIVATE installer_core comctl32 d2d1 dwrite gdi32 uxtheme windowscodecs)
-target_link_options(PortalUpdate PRIVATE
-    /MANIFEST:NO
-    # Every DLL from System32, never from beside the program (it runs from the install folder and from temp).
-    /DEPENDENTLOADFLAG:0x800)
+# PortalUpdate.exe, and its test build beside the installer's (installer_core_tests: the tests' sandbox).
+function(portal_update_program target core)
+    add_executable(${target} WIN32
+        src/main.cpp
+        src/update_window.cpp
+        "${CMAKE_CURRENT_BINARY_DIR}/PortalUpdate.rc"
+    )
+    target_compile_options(${target} PRIVATE ${INSTALLER_WARNINGS} /permissive- /utf-8 /Zc:__cplusplus)
+    target_link_libraries(${target} PRIVATE ${core} comctl32 d2d1 dwrite gdi32 uxtheme windowscodecs)
+    target_link_options(${target} PRIVATE
+        /MANIFEST:NO
+        # Every DLL from System32, never from beside the program (it runs from the install folder and from temp).
+        /DEPENDENTLOADFLAG:0x800)
+endfunction()
+portal_update_program(PortalUpdate installer_core)
+if(TARGET installer_tests)
+    portal_update_program(PortalUpdate_tests installer_core_tests)
+    set_target_properties(PortalUpdate_tests PROPERTIES OUTPUT_NAME PortalUpdate EXCLUDE_FROM_ALL ON
+                          RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/test")
+    add_dependencies(installer_tests PortalUpdate_tests)
+endif()

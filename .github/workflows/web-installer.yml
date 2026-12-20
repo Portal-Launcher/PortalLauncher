@@ -1,25 +1,23 @@
 name: Web installer
 
-# The small installer the website offers. Two builds live here until the integration lead switches over:
+# The small installer the website offers: PortalLauncherInstaller.exe (installer/), the one program that installs,
+# updates by changed files only, changes version, repairs and removes Portal Launcher (tools/dev/INSTALLER.md).
+# Built, held to its size budget and tested end to end on every change. The test hooks (a sandbox in place of the
+# user's HKCU, a test server in place of GitHub) are only in the test builds, which never leave this workflow; the
+# programs that ship are checked to have none.
 #
-# - "Portal Installer" (installer/): PortalLauncherInstaller.exe, the one program that installs, updates
-#   by changed files only, changes version, repairs and removes Portal Launcher (tools/dev/INSTALLER.md).
-#   Built, held to its size budget and tested end to end on every change.
-# - "NSIS web installer" (program_info/win_web_install.nsi): today's download, which fetches the newest
-#   full Setup and runs it. Still the one that is published.
-#
-# The installer is the same file from release to release, so the trust Windows gives it keeps growing.
-# Every change here is built and checked, but published only on purpose: Actions > Web installer > Run
-# workflow, on main. That replaces the file on the "installer" release (a pre-release, so it is never
-# anybody's "latest"). Each publish is a new fingerprint and starts its reputation over, so do it rarely:
-# the run refuses to replace a published file with a different one unless "replace" is ticked, and the
+# The installer is the same file from release to release, so the trust Windows gives it keeps growing. Every
+# change here is built and checked, but published only on purpose: Actions > Web installer > Run workflow, on main,
+# and only once it is signed (sign-program). That replaces the file on the "installer" release (a pre-release, so
+# it is never anybody's "latest"). Each publish is a new fingerprint and starts its reputation over, so do it
+# rarely: the run refuses to replace a published file with a different one unless "replace" is ticked, and the
 # sha256 of what is published is kept in installer/PUBLISHED.txt. A launcher tag never runs this workflow.
+#
+# The NSIS web installers already out read lines 1-3 of each release's portal-latest.txt (release.yml), which keep
+# their shape for good.
 #
 # PortalUpdate.exe (installer/apply), the launcher's update helper, is built and tested here too; the one that
 # ships is built with the launcher, in its own files.
-#
-# Switching over: in "publish", download PortalLauncherInstaller-program-signed (or -program while there is
-# no signing) instead of PortalLauncherInstaller, and drop the nsis job.
 
 on:
   push:
@@ -27,7 +25,7 @@ on:
     branches: ['**']
     paths:
       - installer/**
-      - program_info/win_web_install.nsi
+      # the full Setup, which the interop tests build and run against this program
       - program_info/win_install.nsi.in
       - program_info/portallauncher.ico
       - libraries/portal-update/**
@@ -35,7 +33,6 @@ on:
   pull_request:
     paths:
       - installer/**
-      - program_info/win_web_install.nsi
       - program_info/win_install.nsi.in
       - libraries/portal-update/**
       - .github/workflows/web-installer.yml
@@ -50,8 +47,6 @@ permissions:
   contents: read
 
 env:
-  NSCURL_VERSION: "v24.9.26.122"
-  NSCURL_SHA256: "AEE6C4BE3CB6455858E9C1EE4B3AFE0DB9960FA03FE99CCDEDC28390D57CCBB0"
   # PortalLauncherInstaller.exe: aim for 3 MB, fail above 4 MB.
   SIZE_TARGET: 3145728
   SIZE_LIMIT: 4194304
@@ -69,7 +64,30 @@ jobs:
 
       - name: Build
         shell: pwsh
-        run: installer/host/tools/build.ps1 -Out build/installer
+        run: installer/host/tools/build.ps1 -Out build/installer -Tests
+
+      # The sandbox and the test server are compiled only into build/installer/test: what ships reads neither
+      # variable. The test builds must name them, so the check is known to look in the right place.
+      - name: No test hooks in what ships
+        shell: pwsh
+        run: |
+          $hooks = 'PORTAL_INSTALLER_SANDBOX', 'PORTAL_INSTALLER_RELEASES'
+          function Holds([string]$file, [string]$text) {
+            $bytes = [IO.File]::ReadAllBytes($file)
+            # UTF-16 at either byte alignment, and 8-bit
+            $hay = [Text.Encoding]::Unicode.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes, 1, $bytes.Length - 1) +
+                   [Text.Encoding]::ASCII.GetString($bytes)
+            return $hay.Contains($text)
+          }
+          $bad = $false
+          foreach ($exe in 'build/installer/host/PortalLauncherInstaller.exe', 'build/installer/apply/PortalUpdate.exe') {
+            foreach ($h in $hooks) { if (Holds $exe $h) { echo "::error::$exe reads $h"; $bad = $true } }
+          }
+          foreach ($exe in 'build/installer/test/PortalLauncherInstaller.exe', 'build/installer/test/PortalUpdate.exe') {
+            if (-not (Holds $exe 'PORTAL_INSTALLER_SANDBOX')) { echo "::error::$exe has no sandbox: the check above proves nothing"; $bad = $true }
+          }
+          if ($bad) { exit 1 }
+          'The programs that ship have no test hooks.'
 
       - name: Size budget
         shell: pwsh
@@ -91,10 +109,9 @@ jobs:
 
       - name: Test
         shell: pwsh
-        # -Interop runs the full NSIS installer against this runner's own HKCU: never anywhere else.
-        # The sandboxes in a folder only SYSTEM and the administrators may change, on a drive whose folders above it no
-        # one else can rename: the runner is elevated, and an elevated engine changes no other folder.
-        run: installer/host/tests/run.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out C:\PortalInstallerTests -Window -Interop
+        # As a standard user, as people run it: the runner's own account is an administrator with UAC off. The test
+        # builds, each test in a sandbox of its own; -Interop runs the full NSIS Setup against that user's own HKCU.
+        run: installer/host/tests/as-standard-user.ps1 -Exe build/installer/test/PortalLauncherInstaller.exe -Out C:\PortalInstallerTests -Window -Interop
 
       # upload-artifact keeps files under one root: the results come beside the build first
       - name: Gather the test results
@@ -109,10 +126,7 @@ jobs:
           name: PortalLauncherInstaller-tests
           path: |
             ${{ runner.temp }}/installer-tests/**
-            build/installer/host/portal-stage.exe
-            build/installer/host/portal-fake-releases.exe
-            build/installer/host/portal-fake-launcher.exe
-            build/installer/host/portal-open-watch.exe
+            build/installer/test/**
           if-no-files-found: ignore
 
       - name: Keep
@@ -178,73 +192,12 @@ jobs:
           name: PortalLauncherInstaller-program-signed
           path: PortalLauncherInstaller.exe
 
-  nsis:
-    name: NSIS web installer
-    runs-on: windows-2022
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7.0.1
-
-      - name: Get NScurl
-        shell: pwsh
-        run: |
-          New-Item -Name NSISPlugins -ItemType Directory | Out-Null
-          Invoke-WebRequest "https://github.com/negrutiu/nsis-nscurl/releases/download/$env:NSCURL_VERSION/NScurl.zip" -OutFile NSISPlugins\NScurl.zip
-          if ((Get-FileHash NSISPlugins\NScurl.zip -Algorithm SHA256).Hash -ne $env:NSCURL_SHA256) {
-            echo "::error::NScurl.zip sha256 mismatch"
-            exit 1
-          }
-          Expand-Archive NSISPlugins\NScurl.zip -DestinationPath NSISPlugins\NScurl
-
-      - name: Build
-        shell: pwsh
-        run: |
-          makensis /V3 "/DNSCURL=$PWD\NSISPlugins\NScurl" program_info\win_web_install.nsi
-          makensis /V3 "/DNSCURL=$PWD\NSISPlugins\NScurl" /DTEST program_info\win_web_install.nsi
-          Get-FileHash program_info\PortalLauncherInstaller.exe -Algorithm SHA256 | Format-List
-
-      # The test copy reads its list from its own folder and only says what it
-      # decided. Against a release that is out: a right fingerprint is taken, a
-      # wrong one and a list that points outside the release are refused.
-      - name: Check
-        shell: pwsh
-        run: |
-          $release = Invoke-RestMethod "https://api.github.com/repos/${{ github.repository }}/releases/latest" -Headers @{ Authorization = "Bearer ${{ github.token }}" }
-          $tag = $release.tag_name
-          $file = "PortalLauncher-Setup-$tag.exe"
-          $asset = $release.assets | Where-Object name -eq $file
-          if (-not $asset) { echo "::error::$tag has no $file"; exit 1 }
-          $sum = $asset.digest -replace '^sha256:', ''
-          $bad = '0' * 64
-          $cases = @(
-            @{ list = "$tag`n$file`n$sum`n"; want = "verified $tag $file" },
-            @{ list = "$tag`n$file`n$bad`n"; want = "mismatch:*" },
-            @{ list = "$tag/../x`n$file`n$sum`n"; want = "bad list" },
-            @{ list = "$tag`n..\$file`n$sum`n"; want = "bad list" },
-            @{ list = "$tag`nother.exe`n$sum`n"; want = "bad list" }
-          )
-          $failed = $false
-          foreach ($case in $cases) {
-            $dir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ([guid]::NewGuid()))
-            Copy-Item program_info\PortalLauncherInstaller-test.exe $dir
-            Set-Content -Path "$dir\portal-latest.txt" -Value $case.list -NoNewline -Encoding ascii
-            Start-Process -Wait -FilePath "$dir\PortalLauncherInstaller-test.exe" -ArgumentList "/S"
-            $got = Get-Content "$dir\result.txt" -Raw
-            if ($got -like $case.want) { echo "ok: $got" } else { echo "::error::wanted '$($case.want)', got '$got'"; $failed = $true }
-          }
-          if ($failed) { exit 1 }
-
-      - name: Keep
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: PortalLauncherInstaller
-          path: program_info/PortalLauncherInstaller.exe
-
+  # Only ever a signed program: the frozen exe is published once and kept for years.
   publish:
     name: Publish
-    needs: nsis
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    needs: [program, sign-program]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.sign-program.result == 'success'
+    runs-on: windows-2022
     permissions:
       contents: write
     steps:
@@ -254,9 +207,18 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: PortalLauncherInstaller
+          name: PortalLauncherInstaller-program-signed
+      # Checked again here, on the very file that goes up: signed, and by the certificate the signing job used.
+      - name: Check the signature
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature PortalLauncherInstaller.exe
+          if ($sig.Status -ne 'Valid') { echo "::error::signature: $($sig.Status) $($sig.StatusMessage)"; exit 1 }
+          if (-not $sig.TimeStamperCertificate) { echo "::error::the signature has no time stamp"; exit 1 }
+          "signed by $($sig.SignerCertificate.Subject), time stamped by $($sig.TimeStamperCertificate.Subject)"
       # The same file for years: a different one goes up only when the run says so on purpose.
       - name: Refuse to replace the published installer by accident
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -276,13 +238,14 @@ jobs:
           fi
           printf '### Published\n\nRecord this in installer/PUBLISHED.txt: `%s`\n' "$new" >> "$GITHUB_STEP_SUMMARY"
       - name: Put it on the installer release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           if ! gh release view installer > /dev/null 2>&1; then
             gh release create installer --prerelease --target main --title "Portal Launcher Installer" \
-              --notes "The small installer portallauncher.com offers. It downloads the newest Portal Launcher release, checks its SHA-256 and runs it. It stays the same file from release to release."
+              --notes "The small installer portallauncher.com offers: one signed program that installs Portal Launcher, updates it by the files that changed, changes version, repairs and removes it, with no administrator rights. It checks every file it fetches by its SHA-256, and stays the same file from release to release."
           fi
           gh release upload installer PortalLauncherInstaller.exe --clobber
           sha256sum PortalLauncherInstaller.exe

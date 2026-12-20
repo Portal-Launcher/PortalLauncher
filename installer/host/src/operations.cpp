@@ -145,9 +145,20 @@ void installSelf(const fs::path& dir)
             DeleteFileW(fresh.c_str());
             return;
         }
+        if (!MoveFileExW(fresh.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+            // the one that was there goes back, so the uninstall entry still has a program to run
+            logLine(L"the installer could not be put in the folder: " + std::to_wstring(GetLastError()));
+            MoveFileExW(old.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING);
+            DeleteFileW(fresh.c_str());
+            return;
+        }
         removeFile(old);
+        return;
     }
-    MoveFileExW(fresh.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING);
+    if (!MoveFileExW(fresh.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        logLine(L"the installer could not be put in the folder: " + std::to_wstring(GetLastError()));
+        DeleteFileW(fresh.c_str());
+    }
 }
 
 std::vector<std::string> shippedFiles(const fs::path& dir)
@@ -185,16 +196,102 @@ std::expected<void, up::Error> removeProgramFiles(const fs::path& dir, const Pro
     for (const std::string& rel : shippedFiles(dir))
         if (safeRelative(rel))
             add(dir / pathFromUtf8(rel));
-    // Installs without a list: the files every version has shipped (as the full installer's uninstaller).
-    for (const wchar_t* name : { L"portallauncher.exe", L"portallauncher_filelink.exe", L"portallauncher_updater.exe", L"qt.conf",
-                                 L"qtlogging.ini", L"packsquash.exe", L"manifest.txt", L"portal-install.json", L"uninstall.exe" })
+    // Installs without a list (a very old full installer): only the files Portal has shipped, each by name, never a
+    // pattern. A DLL or a folder of the person's own in Portal's folder stays.
+    static constexpr const wchar_t* kKnownFiles[] = { L"portallauncher.exe",
+                                                      L"portallauncher_filelink.exe",
+                                                      L"portallauncher_updater.exe",
+                                                      L"qt.conf",
+                                                      L"qtlogging.ini",
+                                                      L"packsquash.exe",
+                                                      L"manifest.txt",
+                                                      L"portal-install.json",
+                                                      L"uninstall.exe",
+                                                      L"PortalUpdate.exe",
+                                                      L"QtWebEngineProcess.exe",
+                                                      L"concrt140.dll",
+                                                      L"msvcp140.dll",
+                                                      L"msvcp140_1.dll",
+                                                      L"msvcp140_2.dll",
+                                                      L"msvcp140_atomic_wait.dll",
+                                                      L"msvcp140_codecvt_ids.dll",
+                                                      L"vccorlib140.dll",
+                                                      L"vcruntime140.dll",
+                                                      L"vcruntime140_1.dll",
+                                                      L"vcruntime140_threads.dll",
+                                                      L"Qt6Concurrent.dll",
+                                                      L"Qt6Core.dll",
+                                                      L"Qt6Core5Compat.dll",
+                                                      L"Qt6Gui.dll",
+                                                      L"Qt6LabsFolderListModel.dll",
+                                                      L"Qt6Network.dll",
+                                                      L"Qt6NetworkAuth.dll",
+                                                      L"Qt6OpenGL.dll",
+                                                      L"Qt6Positioning.dll",
+                                                      L"Qt6Qml.dll",
+                                                      L"Qt6QmlMeta.dll",
+                                                      L"Qt6QmlModels.dll",
+                                                      L"Qt6QmlWorkerScript.dll",
+                                                      L"Qt6Quick.dll",
+                                                      L"Qt6QuickControls2.dll",
+                                                      L"Qt6QuickControls2Basic.dll",
+                                                      L"Qt6QuickControls2BasicStyleImpl.dll",
+                                                      L"Qt6QuickControls2FluentWinUI3StyleImpl.dll",
+                                                      L"Qt6QuickControls2Fusion.dll",
+                                                      L"Qt6QuickControls2FusionStyleImpl.dll",
+                                                      L"Qt6QuickControls2Imagine.dll",
+                                                      L"Qt6QuickControls2ImagineStyleImpl.dll",
+                                                      L"Qt6QuickControls2Impl.dll",
+                                                      L"Qt6QuickControls2Material.dll",
+                                                      L"Qt6QuickControls2MaterialStyleImpl.dll",
+                                                      L"Qt6QuickControls2Universal.dll",
+                                                      L"Qt6QuickControls2UniversalStyleImpl.dll",
+                                                      L"Qt6QuickControls2WindowsStyleImpl.dll",
+                                                      L"Qt6QuickDialogs2.dll",
+                                                      L"Qt6QuickDialogs2QuickImpl.dll",
+                                                      L"Qt6QuickDialogs2Utils.dll",
+                                                      L"Qt6QuickEffects.dll",
+                                                      L"Qt6QuickLayouts.dll",
+                                                      L"Qt6QuickShapes.dll",
+                                                      L"Qt6QuickTemplates2.dll",
+                                                      L"Qt6Sql.dll",
+                                                      L"Qt6Svg.dll",
+                                                      L"Qt6WebChannel.dll",
+                                                      L"Qt6WebChannelQuick.dll",
+                                                      L"Qt6WebEngineCore.dll",
+                                                      L"Qt6WebEngineQuick.dll",
+                                                      L"Qt6WebEngineQuickDelegatesQml.dll",
+                                                      L"Qt6WebSockets.dll",
+                                                      L"Qt6Widgets.dll",
+                                                      L"Qt6Xml.dll",
+                                                      L"iconengines\\qsvgicon.dll",
+                                                      L"imageformats\\qgif.dll",
+                                                      L"imageformats\\qicns.dll",
+                                                      L"imageformats\\qico.dll",
+                                                      L"imageformats\\qjpeg.dll",
+                                                      L"imageformats\\qsvg.dll",
+                                                      L"imageformats\\qtga.dll",
+                                                      L"imageformats\\qtiff.dll",
+                                                      L"imageformats\\qwbmp.dll",
+                                                      L"imageformats\\qwebp.dll",
+                                                      L"platforms\\qwindows.dll",
+                                                      L"styles\\qmodernwindowsstyle.dll",
+                                                      L"styles\\qwindowsvistastyle.dll",
+                                                      L"tls\\qcertonlybackend.dll",
+                                                      L"tls\\qschannelbackend.dll",
+                                                      L"tls\\qopensslbackend.dll",
+                                                      L"sqldrivers\\qsqlite.dll",
+                                                      L"jars\\JavaCheck.jar",
+                                                      L"jars\\NewLaunch.jar",
+                                                      L"jars\\NewLaunchLegacy.jar",
+                                                      L"jars\\portal-agent.jar",
+                                                      L"jars\\portal-stats-agent.jar",
+                                                      L"vc_redist\\vc_redist.x64.exe",
+                                                      L"PortalLauncherInstaller.exe.old",
+                                                      L"PortalLauncherInstaller.exe.new" };
+    for (const wchar_t* name : kKnownFiles)
         add(dir / name);
     std::error_code ec;
-    for (fs::directory_iterator it(dir, ec), end; it != end; it.increment(ec))
-        if (lower(it->path().extension().native()) == L".dll")
-            add(it->path());
-    for (const wchar_t* name : { L"PortalLauncherInstaller.exe.old", L"PortalLauncherInstaller.exe.new" })
-        add(dir / name);
 
     up::Progress pr{ up::Phase::Applying, 0, files.size() + 1, 0, {} };
     std::vector<fs::path> stuck;
@@ -211,8 +308,9 @@ std::expected<void, up::Error> removeProgramFiles(const fs::path& dir, const Pro
             progress(pr);
         }
     }
-    for (const wchar_t* name : { L"iconengines", L"imageformats", L"jars", L"platforms", L"styles", L"tls", L"vc_redist", kEngineFolder })
-        fs::remove_all(dir / name, ec);
+    // The engine's own folder, unless it holds an apply that was cut off: then it has the only copy of some files.
+    if (!cutOffUpdateIn(dir))
+        fs::remove_all(dir / kEngineFolder, ec);
     if (!stuck.empty()) {
         logLine(L"could not remove " + std::to_wstring(stuck.size()) + L" files, first " + stuck.front().native());
         return std::unexpected(makeError(up::codes::locked, "Some of Portal Launcher's files are in use and could not be removed.", true));
@@ -313,8 +411,9 @@ up::Options engineOptions()
     up::Options o;
     o.by = "installer";
     o.channel = readUpdateSettings().channel == "beta" ? "beta" : "stable";
-    // The tests' server in place of GitHub and the website: in a sandbox, or on this computer itself (the interop
-    // tests, which need the real HKCU). Never a server elsewhere, so the variable cannot send an install anywhere.
+#ifdef PORTAL_INSTALLER_TEST_HOOKS
+    // The test builds only (core.cmake): the tests' server on this computer in place of GitHub and the website.
+    // A program that ships has no such code, so no variable can send an install anywhere else.
     if (auto base = env(L"PORTAL_INSTALLER_RELEASES"); base && !base->empty()) {
         std::string b = narrow(*base);
         bool local = b.starts_with("http://127.0.0.1:") || b.starts_with("http://[::1]:") || b.starts_with("http://localhost:");
@@ -326,7 +425,37 @@ up::Options engineOptions()
             o.allowLoopbackHttp = true;
         }
     }
+#endif
     return o;
+}
+
+uint64_t installedBytes(const up::Engine& engine)
+{
+    auto i = engine.installed();
+    return i && *i ? (*i)->bytes : 0;
+}
+
+bool cutOffUpdateIn(const fs::path& dir)
+{
+    const fs::path work = dir / kEngineFolder;
+    if (fileExists(work / L"apply.json") || fileExists(work / L"apply.json.failed"))
+        return true;
+    std::error_code ec;
+    return fs::is_directory(work / L"backup", ec) && !fs::is_empty(work / L"backup", ec);
+}
+
+void settleInstalls(const fs::path& prefer)
+{
+    for (const fs::path& dir : installPlaces(prefer)) {
+        if (!cutOffUpdateIn(dir))
+            continue;
+        logLine(L"an update was cut off in " + dir.native() + L": settling it");
+        up::Engine engine(dir, engineOptions());
+        if (auto settled = engine.settle(); !settled)
+            logLine("settle: " + settled.error().code + ": " + settled.error().message);
+        else
+            logLine(L"settled: the install is whole again");
+    }
 }
 
 bool adminOnlyPlace(const fs::path& dir)
@@ -521,10 +650,11 @@ std::expected<std::string, up::Error> install(const InstallRequest& r, const Pro
         removeFile(dir / L"uninstall.exe");
     installSelf(dir);
     clearStaleLocks();
-    Registration reg{ dir, r.release.version, r.startMenu, r.desktop };
+    Registration reg{ dir, r.release.version, r.startMenu, r.desktop, installedBytes(engine) };
     registerInstall(reg);
     writeAutoUpdate(r.autoUpdate);
-    writePinned(r.pinned ? r.release.version : std::string());
+    if (!r.keepPin)
+        writePinned(r.pinned ? r.release.version : std::string());
 
     // Moved to another folder: the program's files in the old one go (the person's own files stay).
     if (r.previous && !(pathWithin(r.previous->dir, dir) && pathWithin(dir, r.previous->dir))) {
@@ -584,7 +714,7 @@ std::expected<void, up::Error> applyStaged(const fs::path& dir, const fs::path& 
         return a;
     forgetStaged(engine, dir);
     clearStaleLocks();
-    registerInstall(Registration{ dir, installedVersion(dir), hasStartMenuShortcut(), hasDesktopShortcut() });
+    registerInstall(Registration{ dir, installedVersion(dir), hasStartMenuShortcut(), hasDesktopShortcut(), installedBytes(engine) });
     return {};
 }
 

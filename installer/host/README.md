@@ -12,9 +12,13 @@ and is built from the same core (`installer/apply/`, below).
 ```
 cmake -S installer -B build/installer -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/installer
-installer\host\tools\build.ps1                 the same, from a plain PowerShell (finds Visual Studio)
-installer\host\tests\run.ps1 -Exe build\installer\host\PortalLauncherInstaller.exe [-Window]
+installer\host\tools\build.ps1 [-Tests]         the same, from a plain PowerShell (finds Visual Studio)
+cmake --build build/installer --target installer_tests      the test builds and tools, in build\installer\test
+installer\host\tests\run.ps1 -Exe build\installer\test\PortalLauncherInstaller.exe [-Window]
 ```
+
+The test builds (`installer_core_tests`, defined `PORTAL_INSTALLER_TEST_HOOKS`) are the only ones that read the
+test variables under Tests below; the programs that ship have no such code, and CI checks their bytes for it.
 
 `core.cmake` is the part both programs share, the `installer_core` library: everything below except the window,
 the web view, the bridge and the native progress window.
@@ -45,12 +49,13 @@ the web view, the bridge and the native progress window.
 3. Only then does WebView2 start: creating its environment holds the thread for a few hundred milliseconds, which would otherwise come before the first paint.
 4. WebView2 runs over a transparent background and stays hidden until the page has loaded. The page is the same colour as the window behind it, so there is no white frame and no visible change.
 5. Each step is logged with its time since start: `backdrop painted`, `browser started`, `web view made`, `first file asked for`, `page shown`.
+6. The page has 10 s to say `ready`. If it does not (a WebView2 that cannot run it), or WebView2 cannot start at all, the web view is torn down and the native window does the work, as with no runtime.
 
 ### WebView2 in a release build
 
 - No dev tools, context menu, zoom, browser keys, autofill, swipe or status bar. `-DPORTAL_INSTALLER_DEVTOOLS=ON` turns dev tools and the context menu back on for development.
 - Requests go to `https://installer.invalid/`, which is never resolved: every one is answered from the pack, with a strict Content-Security-Policy.
-- The page cannot navigate away. Links go through the bridge's `open`, which only accepts portallauncher.com and the project's GitHub pages, and hands them to the browser.
+- The page cannot navigate away. Links go through the bridge's `open`, which only accepts portallauncher.com and the project's GitHub pages, and hands them to the browser: as the person, never as administrator (the desktop shell's own process opens it).
 - The data folder is `%TEMP%\PortalLauncherInstaller.<pid>.webview`. It is removed when the window closes.
 
 ### Choices worth knowing
@@ -95,6 +100,16 @@ PortalLauncherInstaller.exe                       the window: install, or Modify
 
 `--apply` was this program's until the contract moved it to `PortalUpdate.exe`; it is now a bad argument (2).
 
+An option it does not know is logged (`ignored: …`) and passed over, so a newer launcher or website can add one
+without breaking an older installer; one it knows with a bad value is still 2. A `--not-opened` state it does not
+know reads as `crashed`. `--code` keeps the first 8 hex digits, and a value that is not hex is dropped.
+
+Before it does anything else, in every mode, it settles a cut-off update: for the saved folder, the uninstall
+entry's and the default one, a journal (`.portal-update\apply.json`) or a backup left by a swap that a power cut
+stopped is finished or undone by the engine (`Engine::settle()`). Nothing it does removes `.portal-update` while a
+journal or a backup is there. A repair keeps the pinned version as it is. When the lock is held and no installer
+window is up (PortalUpdate is swapping files in), the window says "Portal is finishing an update" and exits 4.
+
 `--not-opened` goes alone (else 2) and needs an install (else 9, with no window). It opens the window on the page's
 "Portal didn't open" screen: a normal `hello`, then `opened {state, code, doing}` from its arguments, as
 `PortalUpdate.exe` gives them. With no state it reads `startup.txt`: a note that says `open` while no Portal window
@@ -107,7 +122,7 @@ run's exit code: an elevated engine changes only a folder no one but an administ
 A folder under Program Files keeps the administrator's rights. With UAC off there is no other token, and it carries
 on. `PortalUpdate.exe` does the same.
 
-When Portal is open, a quiet run asks it to close and ends it after 10 s. The window instead shows the page's "Close Portal" screen and carries on by itself once Portal has closed.
+When Portal is open, a quiet run asks it to close and waits up to 30 s; one that stays open is never ended by force (it may be saving an instance), and the run exits 7 with nothing changed. The window instead shows the page's "Close Portal" screen and carries on by itself once Portal has closed.
 
 ## Opening Portal, and knowing it opened
 
@@ -134,6 +149,20 @@ The launcher stages its update with the engine, starts this from its own folder 
 3. The engine swaps the staged files in, all or nothing. Then the registration is brought up to date and Portal's stale locks go.
 4. With `--relaunch` it opens Portal again, as the person: the new version, or the old one when the swap was undone (13). It watches the new version start as the installer does. Its window goes once Portal's is up, or after 3 s, and it lets go of the installer's lock. If the start ends `stuck`, `crashed` or still `starting` after 60 s, it starts `PortalLauncherInstaller.exe --not-opened <state> [--code] [--doing]`.
 5. When the undo itself failed (14), it starts `PortalLauncherInstaller.exe --repair` from the install folder.
+
+It takes the installer's lock only for step 3, the swap, so the installer is free while a game holds files. During
+the swap it asks Windows to hold off logging off (`ShutdownBlockReasonCreate`, and no to `WM_QUERYENDSESSION`),
+and arms `HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce\PortalLauncherUpdateRecovery`, which runs
+`PortalUpdate.exe --recover <install>` at the next sign-in should the swap be cut off: that settles it as the
+installer would. A clean finish removes the entry. It settles a cut-off update at every start too.
+
+Its result is `%LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json`, beside `startup.txt`, written whole or
+not at all (a `.part` file, then a rename) as the last thing before it exits, a cancel included:
+`{"format":1,"pid":1234,"to":"2.2.0","exit":0,"finished":"2026-12-20T05:01:02Z","error":""}`: the launcher's pid,
+the version it applied, the exit code above, when (UTC), and the engine's error code. Fields are only ever added.
+The launcher takes it only when pid and to match its hand-over and finished is after it, reads it before the log,
+and deletes it. An option it does not know
+is logged and passed over.
 
 It starts the installer only after letting go of the lock, which is its main thread's (a mutex belongs to the
 thread that took it). Its words are the launcher's: `apply-words.json` in the staging folder, with
@@ -174,7 +203,9 @@ The installer never reads or writes the data folder (`%APPDATA%\PortalLauncher`)
 
 ## Tests
 
-`tests/run.ps1` runs every mode end to end with the real engine and needs no network. Each test runs in a sandbox:
+`tests/run.ps1` runs every mode end to end with the real engine and needs no network, on the test builds. CI runs
+it as a standard user (`tests/as-standard-user.ps1` makes one for the run), since the runner's own account is an
+administrator. Each test runs in a sandbox:
 - `PORTAL_INSTALLER_SANDBOX=<folder>` loads a registry hive file from that folder as HKCU, and keeps the shortcuts, the temp folder and the default install folder inside it.
 - Only in a sandbox, `PORTAL_INSTALLER_RELEASES=<address>` replaces GitHub and the website with a test server.
 
@@ -191,7 +222,7 @@ Covered:
 - the command line and its exit codes;
 - a quiet install of an older version, then the update to the newest (only changed files are fetched);
 - a repair of damaged and missing files;
-- Portal open, including one that will not close;
+- Portal open, including one that will not close: waited for, never ended, and 7;
 - `PortalUpdate.exe`: swapping itself, waiting for the launcher, `--relaunch`, closing it while it waits, bad arguments;
 - a game (`java.exe`) holding one of Portal's files: the wait, named in the launcher's words from `apply-words.json`, closing it with the update kept staged, and going on once the game ends;
 - with `-Window`: a new version that crashes as it starts, and the installer's `--not-opened` screen that follows; the window's 800 x 520 and its 640 x 440 floor;
