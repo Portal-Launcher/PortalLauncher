@@ -189,7 +189,7 @@ void disarmRecovery(const fs::path& dir)
     if (machineRecovery(dir))
         RegDeleteKeyValueW(HKEY_LOCAL_MACHINE, kRunOnceKey, kRecoverValue);
     RegKey::removeValue(kRunOnceKey, kRecoverValue);
-    DeleteFileW(recoveryCopy(dir).c_str());  // fails, harmlessly, for the copy that is running: settleInstalls goes later
+    removeRecoveryCopy(dir);  // fails, harmlessly, for the copy that is running: settleInstalls removes it later
 }
 
 // For the launcher, which can no longer read an exit code: %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json,

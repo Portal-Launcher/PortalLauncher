@@ -470,7 +470,7 @@ void settleInstalls(const fs::path& prefer)
     // PortalUpdate's recovery copy goes once nothing is cut off where it is (it fails, harmlessly, while it runs).
     for (const fs::path& dir : installPlaces(prefer))
         if (!cutOffUpdateIn(dir))
-            DeleteFileW(recoveryCopy(dir).c_str());
+            removeRecoveryCopy(dir);
 }
 
 bool adminOnlyPlace(const fs::path& dir)

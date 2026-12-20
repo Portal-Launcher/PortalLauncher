@@ -59,6 +59,13 @@ inline fs::path recoveryCopy(const fs::path& dir)
 {
     return dir / kEngineFolder / L"PortalUpdate-recover.exe";
 }
+// Removes it, and the engine's folder when nothing else is left in it (the engine went to remove it while the copy
+// was there). Fails, harmlessly, for the copy that is running.
+inline void removeRecoveryCopy(const fs::path& dir)
+{
+    if (DeleteFileW(recoveryCopy(dir).c_str()))
+        RemoveDirectoryW((dir / kEngineFolder).c_str());
+}
 
 // Whether `dir` holds an apply that was cut off (power, a crash): its journal, or old files the engine moved aside.
 // Then the engine's folder holds the only copy of some of Portal's files, and nothing may delete it.
