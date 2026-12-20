@@ -377,7 +377,9 @@ std::expected<Http::Probe, Error> Http::probe(const std::string& address, std::s
     if (*status == 404 || *status == 410)
         return failure(codes::releaseNotFound, "That version's download is not there any more.", false,
                        "status " + std::to_string(*status));
-    return failure(codes::httpStatus, "The server could not send the update. Try again in a moment.", *status == 429 || *status >= 500,
+    // storage that refuses a freshly signed address (a clock out, a key rolled over) is over in a moment, as is a busy one
+    const bool passing = *status == 401 || *status == 403 || *status == 429 || *status >= 500;
+    return failure(codes::httpStatus, "The server could not send the update. Try again in a moment.", passing,
                    "status " + std::to_string(*status));
 }
 

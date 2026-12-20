@@ -66,7 +66,14 @@ std::string escape(const std::string& s)
                 out += "\\r";
                 break;
             default:
-                out += c;
+                if (static_cast<unsigned char>(c) < 0x20) {
+                    static constexpr char kDigits[] = "0123456789abcdef";
+                    out += "\\u00";
+                    out += kDigits[(c >> 4) & 15];
+                    out += kDigits[c & 15];
+                } else {
+                    out += c;
+                }
         }
     }
     return out;
