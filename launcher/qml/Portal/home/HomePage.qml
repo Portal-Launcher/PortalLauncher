@@ -404,6 +404,12 @@ FocusScope {
         function onOpenRequested(instance) {
             page.openInstance(instance)
         }
+        function onPackVersionsRequested(instance) {
+            page.navigate("discover", {
+                projectId: InstanceWords.packProjectKey(instance.pack), type: "modpack",
+                projectTab: "versions", packInstanceId: instance.instanceId
+            })
+        }
         function onPersonalizeRequested(instance) {
             if (personalize.item) {
                 personalize.item.show(instance)
