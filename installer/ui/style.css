@@ -126,6 +126,23 @@ svg { display: block; flex: none; }
 /* the work screen keeps room for one note, so nothing moves when one comes or goes */
 /* a block of its own, so the note's top margin stays inside the reserved room */
 .slot { min-height: 78px; display: flow-root; }
+.plan { min-height: 18px; }
+/* a row of actions too long for the column stacks, each where text starts */
+.acts.is-stacked { flex-direction: column; align-items: flex-start; gap: 2px; }
+.acts.is-stacked > .btn--ghost.btn--ghost { margin-left: -22px; padding: 0 22px; }
+.acts.is-stacked > .live, .acts.is-stacked > .acts__say { margin-left: 0; }
+/* text that wraps may break a long word, never a short one */
+.lead, .news li, .ver__notes, .note p { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
+/* one version: a designed page, not a list of one */
+.view--one { justify-content: flex-end; }
+.view--one .body { flex: none; }
+.view--one .vers { overflow: visible; }
+.view--one .vers .ver__notes { --lines: 4; }
+.view--one .bodybar__label { display: none; }
+/* Options: switches for what's on or off, words for what opens somewhere else */
+.row__act { padding: 6px 2px; }
+.row__tools .toggle { font-size: 13.5px; }
+.row__tools .toggle + .toggle { margin-left: 12px; }
 /* lists that scroll fade where more is waiting */
 .fade.is-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .4)); mask-image: linear-gradient(#000 calc(100% - 30px), rgb(0 0 0 / .4)); }
 .fade.is-less { -webkit-mask-image: linear-gradient(rgb(0 0 0 / .4), #000 24px); mask-image: linear-gradient(rgb(0 0 0 / .4), #000 24px); }
@@ -134,6 +151,8 @@ svg { display: block; flex: none; }
 /* a quiet button first in the row lines its words up with the column, not its hover plate */
 .acts > .btn--ghost:first-child { margin-left: -22px; }
 .acts > .btn--ghost + .btn--ghost { padding: 0 14px; }
+/* three in a row: the ghosts sit closer, so the row keeps to the column */
+.acts > .btn + .btn--ghost:not(:last-child) { padding: 0 14px; }
 :root[data-contrast="more"] .acts > .btn--ghost:first-child { margin-left: 0; }
 .acts__say { color: var(--muted); font-size: 14px; margin-right: 6px; }
 
@@ -231,15 +250,15 @@ svg { display: block; flex: none; }
 .ver__v { font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ver__top .tag { flex: none; }
 .ver__date { font-size: 13px; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ver__notes { grid-column: 2 / 4; font-size: 13px; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
-.ver[aria-checked="true"] .ver__notes { -webkit-line-clamp: 2; }
+.ver__notes { grid-column: 2 / 4; font-size: 13px; color: var(--muted); line-height: 1.45; overflow: hidden; --lines: 2; }
+.ver__notes:empty { display: none; }
 /* where the rest of a list is: counts that scroll it */
 .vers__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin-top: 6px; flex: none; }
 .vers__more { display: flex; align-items: center; gap: 14px; font-size: 12.5px; }
 .vers--one { flex: none; }
 .vers__more .link { color: var(--dim); font-weight: 500; }
 .vers__more .link:hover { color: var(--accent-text); }
-.vers__one { margin-top: 10px; font-size: 13.5px; color: var(--dim); }
+.vers__one { font-size: 13px; color: var(--dim); }
 /* one row shape everywhere: a version's notes show when it is the chosen one */
 .ver:not([aria-checked="true"]) .ver__notes { display: none; }
 .tag { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; font: 500 10px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; background: var(--raised); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); white-space: nowrap; }
@@ -290,13 +309,13 @@ svg { display: block; flex: none; }
 .choice:hover { background: var(--hover); }
 .choice:active { transform: scale(.985); background: var(--pressed); }
 .choice:focus-visible { outline-offset: -2px; border-radius: 12px; }
-.choice__icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
+.choice__icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-text); }
 .choice__icon svg { width: 18px; height: 18px; }
 .choice b { display: block; font-weight: 600; font-size: 15px; }
 .choice span { display: block; font-size: 13px; line-height: 1.35; color: var(--dim); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .choice__go { width: 16px; height: 16px; color: var(--dim); }
 .choice--accent .choice__icon { background: var(--accent); color: var(--accent-ink); box-shadow: none; }
-.choice--danger .choice__icon { color: var(--danger); }
+.choice--danger .choice__icon { color: var(--danger); background: color-mix(in srgb, var(--danger) 13%, transparent); }
 .choice--danger { margin-top: 8px; }
 
 /* ---- live status: waiting for something outside ---- */
@@ -336,7 +355,7 @@ svg { display: block; flex: none; }
   .note { padding: 9px 12px; margin-top: 10px; }
   /* a small window shows notes only on the chosen version, so more whole versions stay in sight */
   .ver:not([aria-checked="true"]) .ver__notes { display: none; }
-  .ver[aria-checked="true"] .ver__notes { -webkit-line-clamp: 1; }
+  .ver[aria-checked="true"] .ver__notes { --lines: 1; }
   .slot { min-height: 70px; } .plan { margin-top: 8px; }
 }
 

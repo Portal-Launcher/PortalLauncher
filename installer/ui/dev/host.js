@@ -24,6 +24,7 @@
     size: q.get("size") || "",
     bare: q.get("bare") === "1",
     data: q.get("data") || "",
+    lang: q.get("lang") || "",
   };
   const MB = 1024 * 1024;
 
@@ -63,8 +64,8 @@
     current:            { group: "Update", label: "Already up to date", mode: "update", installed: "2.2.0" },
     modify:             { group: "Manage", label: "Modify", mode: "modify", installed: "2.1.1" },
     "modify-newest":    { group: "Manage", label: "Modify, on the newest", mode: "modify", installed: "2.2.0" },
-    repair:             { group: "Manage", label: "Repair", mode: "repair", installed: "2.2.0", broken: 2 },
-    "repair-clean":     { group: "Manage", label: "Repair, nothing broken", mode: "repair", installed: "2.2.0", broken: 0 },
+    repair:             { group: "Manage", label: "Repair", mode: "repair", installed: "2.1.1", broken: 2 },
+    "repair-clean":     { group: "Manage", label: "Repair, nothing broken", mode: "repair", installed: "2.1.1", broken: 0 },
     uninstall:          { group: "Manage", label: "Remove", mode: "uninstall", installed: "2.2.0" },
     "uninstall-running":{ group: "Manage", label: "Remove with Portal open", mode: "uninstall", installed: "2.2.0", running: true },
     "open-stuck":       { group: "Opening", label: "Portal gets stuck starting", mode: "update", installed: "2.2.0", opened: { state: "stuck", doing: "loading your instances", code: "0x000005B4" } },
@@ -155,7 +156,15 @@
   };
 
   const system = () => ({ theme: P.theme, accent: P.accent ? "#" + P.accent : "#b46cff", reducedMotion: P.motion === "reduce", highContrast: P.contrast === "more", scale: devicePixelRatio, lang: "en-US", sounds: true });
+  // &lang=de: German-length words on the buttons, to see rows of actions hold up in longer languages
+  function longWords() {
+    const W = window.WORDS;
+    if (P.lang !== "de" || !W) return;
+    Object.assign(W, { tryAgain: "Erneut versuchen", getHelp: "Hilfe anfordern", cancel: "Abbrechen", back: "Zurück", close: "Schließen", openPortal: "Portal öffnen", otherOptions: "Weitere Optionen", install: "Portal installieren", options: "Optionen" });
+    W.notOpened.safe = "Im abgesicherten Modus öffnen";
+  }
   function hello() {
+    longWords();
     toPage({
       type: "hello",
       mode: sc.mode,
@@ -290,7 +299,10 @@
         return;
       }
       const jitter = name === "Downloading" ? speed * (0.86 + 0.28 * Math.sin(t / 370) * Math.sin(t / 910)) : 0;
-      toPage({ type: "progress", phase: name, done: Math.round(total * f), total: Math.round(total), bytesPerSecond: f >= 1 ? 0 : jitter, file: "" });
+      // file counts, as the program sends them: files fetched while downloading, files gone while removing
+      const files = name === "Downloading" ? plan.fetch : name === "Applying" && action === "uninstall" || name === "Scanning" ? Math.round(total) : 0;
+      const counts = files ? { filesDone: Math.round(files * f), filesTotal: files } : {};
+      toPage(Object.assign({ type: "progress", phase: name, done: Math.round(total * f), total: Math.round(total), bytesPerSecond: f >= 1 ? 0 : jitter, file: "" }, counts));
       last = t;
       if (f >= 1) {
         pi++;
