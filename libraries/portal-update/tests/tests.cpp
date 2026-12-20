@@ -15,6 +15,7 @@
 
 #include <windows.h>
 
+#include <aclapi.h>
 #include <sddl.h>
 #include <shellapi.h>
 
@@ -1896,10 +1897,67 @@ void formatsLast()
     CHECK(detail::compareVersions("2.10.0", "2.9.9") > 0);
     CHECK(detail::compareVersions("2.2.0", "2.2.0-rc.1") > 0);
     CHECK(detail::compareVersions("2.2.0", "2.2.0") == 0);
+    CHECK(detail::compareVersions("2.3.0-beta.10", "2.3.0-beta.9") > 0);
+    CHECK(detail::compareVersions("2.3.0-beta.1", "2.3.0-alpha.7") > 0);
+    CHECK(detail::compareVersions("2.3.0-rc.1", "2.3.0-rc.1.1") < 0);
+    CHECK(detail::compareVersions("2.3.0-1", "2.3.0-beta") < 0);
     for (const char* good : { "2.2.0", "10.0.12", "2.3.0-beta.1" })
         CHECK_MSG(detail::releaseVersion(good), good);
     for (const char* bad : { "installer", "latest", "2.2", "2.2.0.1", "v2.2.0", "2.2.0-", "2..0", "2.2.x", "nightly-2.2.0" })
         CHECK_MSG(!detail::releaseVersion(bad), bad);
+}
+
+void deniedFolder()
+{
+    // a folder this user may only read: "the installer can fix it", never "close another program"
+    World w("denied");
+    w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    const auto setAcl = [&](const wchar_t* sddl) {
+        PSECURITY_DESCRIPTOR descriptor = nullptr;
+        CHECK(ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, SDDL_REVISION_1, &descriptor, nullptr));
+        BOOL present = FALSE, defaulted = FALSE;
+        PACL acl = nullptr;
+        GetSecurityDescriptorDacl(descriptor, &present, &acl, &defaulted);
+        std::wstring path = w.install.native();
+        const DWORD e = SetNamedSecurityInfoW(path.data(), SE_FILE_OBJECT, DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+                                              nullptr, nullptr, acl, nullptr);
+        LocalFree(descriptor);
+        CHECK_MSG(e == 0, std::to_string(e));
+    };
+    setAcl(L"D:P(A;OICI;0x1200a9;;;WD)");  // read and run, for everyone, and nothing more
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    FAILS(engine.stage(plan, engine.stagingFor(plan), {}), codes::denied);
+    setAcl(L"D:P(A;OICI;FA;;;WD)");
+    // and a staging folder spelt in other letters is the same folder, used as the engine spells it
+    std::wstring upper = engine.stagingFor(plan).native();
+    CharUpperBuffW(upper.data(), static_cast<DWORD>(upper.size()));
+    OK(engine.stage(plan, fs::path(upper), {}));
+    CHECK(OK(engine.staged(fs::path(upper) / L"..\\" / plan.to)).complete);
+    OK(engine.apply(fs::path(upper), {}));
+    w.expectInstalled(b);
+}
+
+void throwingProgress()
+{
+    // a progress callback that throws never comes out of the middle of a swap: the apply goes on without it
+    World w("throwing_progress");
+    w.add(v220());
+    const auto& b = w.add(v221());
+    w.update("2.2.0");
+    auto engine = w.engine();
+    const Plan plan = OK(engine.plan(w.release("2.2.1")));
+    OK(engine.stage(plan, engine.stagingFor(plan), {}));
+    int calls = 0;
+    OK(engine.apply(engine.stagingFor(plan), [&](const Progress& p) {
+        ++calls;
+        if (p.phase == Phase::Applying)
+            throw std::runtime_error("the caller's own bug");
+    }));
+    w.expectInstalled(b);
+    CHECK(calls > 0);
 }
 
 void killed()
@@ -2217,6 +2275,8 @@ constexpr Case kCases[] = {
     { "legacy_bad_sum", legacyBadSum },
     { "locked_staged", lockedStaged },
     { "formats_last", formatsLast },
+    { "denied", deniedFolder },
+    { "throwing_progress", throwingProgress },
     { "path_rules", pathRules },
 };
 

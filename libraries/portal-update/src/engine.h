@@ -50,7 +50,12 @@ class Reporter {
         p.total = total;
         p.bytesPerSecond = speed;
         p.file = std::move(file);
-        m_fn(p);
+        try {
+            m_fn(p);
+        } catch (...) {
+            // never through the engine, which may be half way through a swap: no more progress, the work goes on
+            m_fn = nullptr;
+        }
     }
 
    private:
@@ -78,6 +83,10 @@ std::expected<void, Error> checkStaging(const EngineState& s, const fs::path& st
 /// The last part of a staging folder's path: its version.
 std::string stagingName(const fs::path& staging);
 bool stagingNameOk(std::string_view name);
+
+/// A checked staging folder as the engine spells it, <install>/.portal-update/<version>, however the caller spelt
+/// it (letter case, "..", a trailing slash): only this spelling is used once it is checked.
+fs::path ownStaging(const EngineState& s, const fs::path& staging);
 
 /// Whether two folders are the same name, as Windows compares names.
 bool sameFolder(const fs::path& a, const fs::path& b);
