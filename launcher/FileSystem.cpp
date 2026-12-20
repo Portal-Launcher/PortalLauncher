@@ -397,6 +397,7 @@ bool copy::operator()(const QString& offset, bool dryRun)
 {
     using copy_opts = fs::copy_options;
     m_copied = 0;  // reset counter
+    m_bytes = 0;
     m_failedPaths.clear();
     m_symlinksToCopy.clear();
 
@@ -428,6 +429,29 @@ bool copy::operator()(const QString& offset, bool dryRun)
         }
 
         auto dstPath = PathCombine(dst, relativeDstPath);
+        if (dryRun) {
+            std::error_code sizeErr;
+            const auto srcStdPath = StringUtils::toStdString(srcPath);
+            if (fs::is_regular_file(srcStdPath, sizeErr)) {
+                const auto size = fs::file_size(srcStdPath, sizeErr);
+                if (!sizeErr)
+                    m_bytes += static_cast<qint64>(size);
+            }
+        }
+        if (!dryRun && m_skipSame) {
+            std::error_code sameErr;
+            const auto srcStdPath = StringUtils::toStdString(srcPath);
+            const auto dstStdPath = StringUtils::toStdString(dstPath);
+            if (fs::is_regular_file(srcStdPath, sameErr) && fs::is_regular_file(dstStdPath, sameErr)) {
+                const auto srcSize = fs::file_size(srcStdPath, sameErr);
+                const auto dstSize = sameErr ? 0 : fs::file_size(dstStdPath, sameErr);
+                if (!sameErr && srcSize == dstSize) {
+                    m_copied++;
+                    emit fileCopied(relativeDstPath);
+                    return;
+                }
+            }
+        }
         if (!dryRun) {
             auto srcStdPath = StringUtils::toStdString(srcPath);
 #ifdef Q_OS_WIN32

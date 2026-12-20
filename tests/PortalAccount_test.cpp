@@ -1285,6 +1285,37 @@ class PortalAccountTest : public QObject {
         }
     }
 
+    // The admin's switch reaches a launcher whose line stays open for days: the service sends it to every open line
+    // the moment it is flipped, as {t:"statsAgent", on}, and the next launch goes by it. The service's own shapes.
+    void killSwitchOnAnOpenLine()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QString jar = QDir(QCoreApplication::applicationDirPath()).filePath("jars/portal-stats-agent.jar");
+        PutFor pinned(jar, shippedAgent());
+        const QString added = "-javaagent:" + QDir::toNativeSeparators(jar);
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        PortalAccount::PlayStats stats(&account, &later);
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "hello" }, { "statsAgent", true } });
+        QCOMPARE(stats.agentArgument(who, false, 21), added);
+        PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "statsAgent" }, { "on", false } });
+        QString why;
+        QVERIFY(stats.agentArgument(who, false, 21, &why).isEmpty());
+        QVERIFY2(why.contains("service"), qPrintable(why));
+        // other messages on the line change nothing
+        PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "pace" }, { "on", true } });
+        QVERIFY(stats.agentArgument(who, false, 21).isEmpty());
+        PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "statsAgent" }, { "on", true } });
+        QCOMPARE(stats.agentArgument(who, false, 21), added);
+        PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "statsAgent" }, { "on", false } });
+        QVERIFY(stats.agentArgument(who, false, 21).isEmpty());
+        // a hello with no word on the agent lets it in
+        PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "hello" } });
+        QCOMPARE(stats.agentArgument(who, false, 21), added);
+    }
+
     // A signed-in account starts with statistics on; one the player switched off stays off.
     void startsWithStatisticsOn()
     {

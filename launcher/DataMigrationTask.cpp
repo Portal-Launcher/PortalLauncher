@@ -7,6 +7,8 @@
 #include "FileSystem.h"
 
 #include <QFileInfo>
+#include <QLocale>
+#include <QStorageInfo>
 #include <QMap>
 
 #include <QtConcurrent>
@@ -14,7 +16,9 @@
 DataMigrationTask::DataMigrationTask(const QString& sourcePath, const QString& targetPath, Filter pathMatcher)
     : Task(), m_sourcePath(sourcePath), m_targetPath(targetPath), m_pathMatcher(pathMatcher), m_copy(sourcePath, targetPath)
 {
-    m_copy.matcher(m_pathMatcher).whitelist(true);
+    // A copy that was stopped part way (Portal closed, or an installer ended it) picks up where it was.
+    // A file cut off when it stopped has another size, and is copied again over the piece that is there.
+    m_copy.matcher(m_pathMatcher).whitelist(true).skipSame(true).overwrite(true);
 }
 
 void DataMigrationTask::executeTask()
@@ -41,16 +45,31 @@ void DataMigrationTask::dryRunFinished()
         return;
     }
 
-    // 2. Copy
-    // Actually copy all files now.
+    // 2. Room for it: a copy that runs out of space part way leaves a half-filled folder behind.
     m_toCopy = m_copy.totalCopied();
+    const qint64 needed = m_copy.totalBytes();
+    QStorageInfo target(QFileInfo(m_targetPath).absolutePath());
+    if (target.isValid() && target.bytesAvailable() >= 0) {
+        // what is already there from an earlier, stopped copy is not needed twice, so this errs on the safe side
+        const qint64 margin = qint64(512) * 1024 * 1024;
+        if (target.bytesAvailable() < needed + margin) {
+            QLocale locale;
+            emitFailed(tr("This needs %1 free on %2, and it has %3. Free up some space, then start Portal again: it asks again.")
+                           .arg(locale.formattedDataSize(needed + margin), target.rootPath(), locale.formattedDataSize(target.bytesAvailable())));
+            return;
+        }
+    }
+
+    // 3. Copy
+    // Actually copy all files now.
     connect(&m_copy, &FS::copy::fileCopied, this, [this](const QString& relativeName) {
         QString shortenedName = relativeName;
         // shorten the filename to hopefully fit into one line
         if (shortenedName.length() > 50)
             shortenedName = relativeName.left(20) + "…" + relativeName.right(29);
         setProgress(m_copy.totalCopied(), m_toCopy);
-        setStatus(tr("Copying %1…").arg(shortenedName));
+        setStatus(tr("Copying file %1 of %2. Portal opens when this is done.").arg(QLocale().toString(m_copy.totalCopied()), QLocale().toString(m_toCopy)));
+        setDetails(shortenedName);
     });
     m_copyFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this] {
         return m_copy(false);  // actually copy now
@@ -71,7 +90,10 @@ void DataMigrationTask::copyFinished()
     disconnect(&m_copyFutureWatcher, &QFutureWatcher<bool>::canceled, this, &DataMigrationTask::copyAborted);
 
     if (!m_copyFuture.isValid() || !m_copyFuture.result()) {
-        emitFailed(tr("Some paths could not be copied!"));
+        const QStringList failed = m_copy.failed();
+        emitFailed(failed.isEmpty() ? tr("Some files could not be copied.")
+                                    : tr("%1 files could not be copied, the first being %2. Start Portal again to try once more: what was copied stays.")
+                                          .arg(QLocale().toString(failed.size()), failed.first()));
         return;
     }
 

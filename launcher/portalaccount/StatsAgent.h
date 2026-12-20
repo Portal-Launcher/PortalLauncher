@@ -31,9 +31,11 @@ QString jar();
 
 // Whether the service lets the agent in: the "statsAgent" flag of its hello, true when the hello does not say.
 bool allowedBy(const QJsonObject& hello);
-// Keeps what a hello said about the agent, for the account it was said to (Service calls it with every hello).
-// A hello that says nothing lets it in again.
-void hear(Account& account, const QJsonObject& hello);
+// Keeps what the service said about the agent, for the account it was said to. Service calls it with every hello
+// ({t:"hello", statsAgent:false|true}, saying nothing lets it in again) and with the admin's switch, which goes to
+// every open line the moment it is flipped ({t:"statsAgent", on:false|true}, no `on` lets it in). Other messages
+// change nothing.
+void hear(Account& account, const QJsonObject& message);
 // What the service last said for this account: true unless its last hello said no. Kept on this PC, so it holds
 // for the next launch even when that launch has no connection.
 bool allowed(Account& account);

@@ -190,6 +190,41 @@ class FileSystemTest : public QObject {
         f();
     }
 
+    // A copy that was stopped part way is run again: what is already there is kept and counted, the rest is copied,
+    // and nothing fails because a file exists. A dry run says how many bytes it would copy.
+    void test_copy_picks_up_where_it_stopped()
+    {
+        QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");
+        QTemporaryDir tempDir;
+        QDir target_dir(FS::PathCombine(tempDir.path(), "test_folder"));
+
+        FS::copy dry(folder, target_dir.path());
+        QVERIFY(dry(true));
+        const auto files = dry.totalCopied();
+        QVERIFY(files > 1);
+        QVERIFY(dry.totalBytes() > 0);
+        QVERIFY(!target_dir.exists());
+
+        // the first run stops after one file: copy only pack.mcmeta
+        FS::copy first(folder, target_dir.path());
+        first.matcher(Filters::equals("pack.mcmeta")).whitelist(true);
+        QVERIFY(first());
+        QCOMPARE(first.totalCopied(), 1);
+
+        FS::copy again(folder, target_dir.path());
+        again.skipSame(true);
+        QVERIFY(again());
+        QCOMPARE(again.totalFailed(), 0);
+        QCOMPARE(again.totalCopied(), files);
+        QVERIFY(target_dir.entryList().contains("pack.mcmeta"));
+        QVERIFY(target_dir.entryList().contains("assets"));
+
+        // what 2.1.0 did: run again without skipSame, every file that is there fails
+        FS::copy plain(folder, target_dir.path());
+        plain();
+        QCOMPARE(plain.totalFailed(), files);
+    }
+
     void test_copy_with_blacklist()
     {
         QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");

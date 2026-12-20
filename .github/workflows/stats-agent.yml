@@ -90,7 +90,7 @@ jobs:
           path: ${{ runner.temp }}/agent/portal-stats-agent.jar
 
   e2e:
-    name: In a real game (${{ matrix.version }} ${{ matrix.loader }}, Java ${{ matrix.java }}${{ matrix.fail == 'none' && ', no agent' || matrix.fail && format(', failing on purpose in {0}', matrix.fail) || '' }})
+    name: In a real game (${{ matrix.version }} ${{ matrix.loader }}, Java ${{ matrix.java }}${{ matrix.fail == 'none' && ', no agent' || matrix.fail && format(', failing on purpose in {0}', matrix.fail) || '' }}${{ matrix.pack && ', with a modpack' || '' }})
     needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -102,9 +102,17 @@ jobs:
           - { version: 1.19.2, loader: vanilla, java: 17 }
           - { version: 1.20.1, loader: fabric, java: 17 }
           - { version: "26.1", loader: vanilla, java: 25 }
+          # Forge with its SRG names at run time, NeoForge with Mojang's: both on modlauncher's module layers
+          - { version: 1.20.1, loader: forge, java: 17 }
+          - { version: 1.21.1, loader: neoforge, java: 21 }
+          # with the client mods a modpack has, the heavy ones that change how the game draws and loads (mixins, coremods)
+          - { version: 1.20.1, loader: forge, java: 17, pack: "embeddium,modernfix,ferrite-core,jei,jade,appleskin,xaeros-minimap" }
+          - { version: 1.21.1, loader: neoforge, java: 21, pack: "sodium,modernfix,ferrite-core,jei,jade,appleskin,xaeros-minimap" }
           # the agent fails on purpose: the game must play on
           - { version: 1.20.1, loader: fabric, java: 17, fail: game }
           - { version: 1.21.4, loader: vanilla, java: 21, fail: watch }
+          - { version: 1.20.1, loader: forge, java: 17, fail: game }
+          - { version: 1.21.1, loader: neoforge, java: 21, fail: watch }
           # 1.16.5 and 1.17.1 are not played: on these runners they stop at the first block they draw on a server, 1.16.5
           # with no agent as well (runs 50477506347, 50479516912). The agent stays out of anything older than 1.19
           # (Watch.PLAYED_FROM) until a version of that era is played here.
@@ -131,11 +139,11 @@ jobs:
           xvfb-run -a -s "-screen 0 1280x720x24" python3 libraries/portal-stats-agent/tools/e2e.py \
             --version "${{ matrix.version }}" --loader "${{ matrix.loader }}" --java "$JAVA_HOME/bin/java" \
             --agent "$RUNNER_TEMP/agent/portal-stats-agent.jar" --work "$RUNNER_TEMP/e2e" \
-            ${{ matrix.fail == 'none' && '--no-agent' || matrix.fail && format('--fail {0}', matrix.fail) || '' }}
+            --mods "${{ matrix.pack }}" ${{ matrix.fail == 'none' && '--no-agent' || matrix.fail && format('--fail {0}', matrix.fail) || '' }}
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
-          name: e2e-${{ matrix.version }}-${{ matrix.loader }}${{ matrix.fail && format('-fail-{0}', matrix.fail) || '' }}
+          name: e2e-${{ matrix.version }}-${{ matrix.loader }}${{ matrix.fail && format('-fail-{0}', matrix.fail) || '' }}${{ matrix.pack && '-pack' || '' }}
           path: |
             ${{ runner.temp }}/e2e/*.log
             ${{ runner.temp }}/e2e/screen.png

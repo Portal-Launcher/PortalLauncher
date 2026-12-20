@@ -193,10 +193,16 @@ final class Watch implements Runnable {
         }
         if (game == null)
             return stop("Minecraft " + version + " runs with names the agent does not know");
-        // Forge and NeoForge are not yet played in the real-game check: until they are, the agent stays out of them.
+        // Under Forge and NeoForge only the versions played in the real-game check: which of the two it is, from a class
+        // each has loaded by now in the game's own loader (nothing is loaded for it).
         ClassLoader own = game.minecraft.getClassLoader();
-        if (notYetChecked(own == null ? null : own.getClass().getName(), game.classNaming, game.memberNaming))
-            return stop("Forge and NeoForge are not checked yet");
+        if (modLauncher(own == null ? null : own.getClass().getName(), game.classNaming, game.memberNaming)) {
+            String brand = own == null ? null
+                : Game.loaded(own, NEOFORGE_MARK.replace('.', '/')) != null ? "neoforge"
+                : Game.loaded(own, FORGE_MARK.replace('.', '/')) != null ? "forge" : null;
+            if (!moddedPlayed(brand, version))
+                return stop((brand == null ? "a modlauncher game" : brand) + " " + version + " is not checked yet");
+        }
         for (int i = 0; mc == null && i < 60; i++) {
             mc = Game.call(game.handle("mc.instance"));
             if (mc == null)
@@ -473,14 +479,40 @@ final class Watch implements Runnable {
     }
 
     /**
-     * Whether the game runs under Forge or NeoForge, which the real-game check does not play yet: SRG names, or the
-     * game's classes loaded by modlauncher (cpw.mods), Forge's or NeoForge's own loader.
+     * The Forge and NeoForge versions played in the real-game check (.github/workflows/stats-agent.yml), as
+     * "forge 1.20.1". The agent also goes into the others from {@link #PLAYED_FROM} on whose names the table has from
+     * the published mappings (Forge's SRG from MCPConfig, Mojang's): every member is still looked up exactly, and the
+     * first that is not found stands the agent down.
      */
-    static boolean notYetChecked(String loaderClass, int classNaming, int memberNaming) {
+    static final String[] PLAYED_MODDED = { "forge 1.20.1", "neoforge 1.21.1" };
+
+    /** The classes each loader has loaded long before a player is in a world, in the game's own loader. */
+    static final String FORGE_MARK = "net.minecraftforge.common.MinecraftForge", NEOFORGE_MARK = "net.neoforged.neoforge.common.NeoForge";
+
+    /**
+     * Whether the game runs under modlauncher (Forge's and NeoForge's loader): SRG names, or the game's classes in a
+     * loader of modlauncher's (cpw.mods), Forge's or NeoForge's.
+     */
+    static boolean modLauncher(String loaderClass, int classNaming, int memberNaming) {
         if (classNaming == Names.SRG || memberNaming == Names.SRG)
             return true;
         return loaderClass != null && (loaderClass.startsWith("cpw.mods.") || loaderClass.startsWith("net.minecraftforge.")
             || loaderClass.startsWith("net.neoforged."));
+    }
+
+    /**
+     * Whether a game under modlauncher is one the agent goes into: {@code brand} "forge" or "neoforge" (null when
+     * neither mark is loaded: stood down), on a version from {@link #PLAYED_FROM} on (the table has its names, or the
+     * agent stands down before this).
+     */
+    static boolean moddedPlayed(String brand, String version) {
+        if (brand == null || version == null)
+            return false;
+        for (String p : PLAYED_MODDED) {
+            if (p.equals(brand + " " + version))
+                return true;
+        }
+        return playedFrom(version, PLAYED_FROM);
     }
 
     /** 069a79f444e94726a5befca90e38aaf5 and 069A79F4-44E9-... both become 069a79f4-44e9-4726-a5be-fca90e38aaf5. */

@@ -31,6 +31,11 @@ import zipfile
 
 MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
 FABRIC = "https://meta.fabricmc.net/v2/versions/loader/{v}"
+FORGE_PROMOS = "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json"
+FORGE_INSTALLER = "https://maven.minecraftforge.net/net/minecraftforge/forge/{v}/forge-{v}-installer.jar"
+NEOFORGE_VERSIONS = "https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge"
+NEOFORGE_INSTALLER = "https://maven.neoforged.net/releases/net/neoforged/neoforge/{v}/neoforge-{v}-installer.jar"
+MODRINTH = "https://api.modrinth.com/v2/project/{slug}/version?loaders=%5B%22{loader}%22%5D&game_versions=%5B%22{version}%22%5D"
 NAME = "PortalTest"
 
 
@@ -157,8 +162,110 @@ def prepare(args):
             for n in z.namelist():
                 if n.endswith(".so") and "/" not in n.strip("/"):
                     z.extract(n, natives)
-    cp.append(client)
-    return info, main, cp, natives, server
+    extra = {"jvm": [], "game": [], "name": args.version}
+    if args.loader in ("forge", "neoforge"):
+        main, cp = modlauncher(args, info, named, client, extra)
+    else:
+        cp.append(client)
+    return info, main, cp, natives, server, extra
+
+
+def modlauncher(args, info, named, client, extra):
+    """Forge or NeoForge as their own installer puts them in a launcher's folder, started as a launcher starts them:
+    the installer's version json on top of the game's, its module path and arguments as written there."""
+    root = os.path.join(args.work, "install")
+    os.makedirs(root, exist_ok=True)
+    with open(os.path.join(root, "launcher_profiles.json"), "w") as f:
+        f.write('{"profiles": {}}')
+    if args.loader == "forge":
+        promos = json.loads(fetch(FORGE_PROMOS))["promos"]
+        v = promos.get(args.version + "-recommended") or promos[args.version + "-latest"]
+        full = args.version + "-" + v
+        url = FORGE_INSTALLER.format(v=full)
+    else:
+        # NeoForge numbers its releases after the game's: 21.1.x is for 1.21.1
+        major = ".".join(args.version.split(".")[1:]) if args.version.count(".") == 2 else args.version.split(".", 1)[1] + ".0"
+        versions = json.loads(fetch(NEOFORGE_VERSIONS))["versions"]
+        full = [x for x in versions if x.startswith(major + ".") and "beta" not in x and "alpha" not in x][-1]
+        url = NEOFORGE_INSTALLER.format(v=full)
+    say(args.loader, full)
+    installer = os.path.join(args.work, "installer", os.path.basename(url))
+    fetch(url, installer)
+    with open(os.path.join(args.work, "installer.log"), "w") as log:
+        done = subprocess.run([args.java, "-jar", installer, "--installClient", root], cwd=os.path.dirname(installer),
+                              stdout=log, stderr=subprocess.STDOUT, timeout=900)
+    if done.returncode != 0:
+        fail("the %s installer failed (installer.log has why)" % args.loader)
+    found = []
+    for d in os.listdir(os.path.join(root, "versions")):
+        p = os.path.join(root, "versions", d, d + ".json")
+        if os.path.isfile(p):
+            j = json.load(open(p, encoding="utf-8"))
+            if j.get("inheritsFrom") == args.version:
+                found.append((d, j))
+    if len(found) != 1:
+        fail("the installer's version json: %s" % [d for d, _ in found])
+    name, own = found[0]
+    extra["name"] = name
+    lib_dir = os.path.join(root, "libraries")
+    # the game's jar under the loader's version name, as a launcher keeps it (the loader's ignoreList names it so)
+    jar = os.path.join(root, "versions", name, name + ".jar")
+    shutil.copyfile(client, jar)
+    subst = {"${library_directory}": lib_dir, "${classpath_separator}": os.pathsep, "${version_name}": name}
+
+    def expand(s):
+        for k, val in subst.items():
+            s = s.replace(k, val)
+        return s
+
+    def strings(items):
+        out = []
+        for a in items:
+            if isinstance(a, str):
+                out.append(expand(a))
+            elif allowed(a):
+                val = a.get("value")
+                out.extend(expand(x) for x in (val if isinstance(val, list) else [val]))
+        return out
+
+    extra["jvm"] = strings(own.get("arguments", {}).get("jvm", []))
+    extra["game"] = strings(own.get("arguments", {}).get("game", []))
+    own_cp, owned = [], set()
+    for lib in own.get("libraries", []):
+        if not allowed(lib):
+            continue
+        a = lib.get("downloads", {}).get("artifact")
+        p = os.path.join(lib_dir, a["path"] if a and a.get("path") else maven_path(lib["name"]))
+        if not os.path.isfile(p):
+            fail("the installer left out " + lib["name"])
+        own_cp.append(p)
+        owned.add(":".join(lib["name"].split(":")[:2]))
+    cp = own_cp + [p for ga, p in named if ga not in owned] + [jar]
+    say("%s main %s, %d jvm arguments, game arguments %s" % (name, own["mainClass"], len(extra["jvm"]), " ".join(extra["game"])))
+    return own["mainClass"], cp
+
+
+def put_mods(args, folder):
+    """The newest release of each project for this game and loader, from Modrinth, checked against its SHA-1, with
+    the projects each one requires."""
+    os.makedirs(folder, exist_ok=True)
+    wanted = [m.strip() for m in args.mods.split(",") if m.strip()]
+    seen = set()
+    while wanted:
+        slug = wanted.pop(0)
+        if slug in seen:
+            continue
+        seen.add(slug)
+        listed = json.loads(fetch(MODRINTH.format(slug=slug, loader=args.loader, version=args.version)))
+        ready = [v for v in listed if v.get("version_type") == "release"] or listed
+        if not ready:
+            fail("no %s for %s %s on Modrinth" % (slug, args.loader, args.version))
+        f = next((x for x in ready[0]["files"] if x.get("primary")), ready[0]["files"][0])
+        fetch(f["url"], os.path.join(folder, f["filename"]), f["hashes"]["sha1"])
+        say("mod", slug, ready[0]["version_number"], f["filename"])
+        seen.add(ready[0]["project_id"])
+        wanted += [d["project_id"] for d in ready[0].get("dependencies", [])
+                   if d.get("dependency_type") == "required" and d.get("project_id") and d["project_id"] not in seen]
 
 
 def vkey(v):
@@ -274,13 +381,14 @@ def main():
     ap.add_argument("--wait", type=int, default=240, help="seconds to wait for the file once the player is in")
     ap.add_argument("--fail", choices=["game", "watch"], help="make the agent fail on purpose, on the game's thread or its own, "
                     "and check the game plays on as if it were not there")
+    ap.add_argument("--mods", default="", help="Modrinth projects to put in the mods folder, separated by commas")
     ap.add_argument("--no-agent", action="store_true", help="the same game with no agent: how it plays without it")
     args = ap.parse_args()
     args.work = os.path.abspath(args.work)
     os.makedirs(args.work, exist_ok=True)
     java = args.java
 
-    info, main_class, cp, natives, server_jar = prepare(args)
+    info, main_class, cp, natives, server_jar, extra = prepare(args)
     say("Minecraft", args.version, args.loader, "main", main_class, "classpath", len(cp), "jars")
     server = start_server(args, server_jar, java)
     if not server_said(args, r"Done \(", 300):
@@ -289,6 +397,8 @@ def main():
 
     game = os.path.join(args.work, "game")
     os.makedirs(game, exist_ok=True)
+    if args.mods:
+        put_mods(args, os.path.join(game, "mods"))
     with open(os.path.join(game, "options.txt"), "w") as f:
         f.write("\n".join(["onboardAccessibility:false", "skipMultiplayerWarning:true", "joinedFirstServer:true",
                            "tutorialStep:none", "renderDistance:2", "simulationDistance:5", "maxFps:30", "soundDevice:\"\"",
@@ -302,13 +412,13 @@ def main():
     # services it cannot reach at all leave it on, as for any player whose connection to Mojang is down.
     offline = [] if newer else ["-Dminecraft.api.%s.host=https://unreachable.invalid" % k for k in ("auth", "account", "session", "services")]
     agent = [] if args.no_agent else ["-javaagent:" + os.path.abspath(args.agent) + ("=fail=" + args.fail if args.fail else "")]
-    cmd = [java, "-Xmx2G"] + agent + ["-Djava.library.path=" + natives] + offline + [
+    cmd = [java, "-Xmx2G"] + agent + ["-Djava.library.path=" + natives] + offline + extra["jvm"] + [
            "-cp", os.pathsep.join(cp), main_class,
            "--username", NAME, "--uuid", player.replace("-", ""), "--accessToken", "0",
            "--userType", "msa" if vkey(args.version) >= (1, 20) else "legacy",
-           "--version", args.version, "--versionType", "release", "--gameDir", game,
+           "--version", extra["name"], "--versionType", "release", "--gameDir", game,
            "--assetsDir", os.path.join(args.work, "assets"), "--assetIndex", info.get("assetIndex", {}).get("id", "1"),
-           "--width", "854", "--height", "480"] + join
+           "--width", "854", "--height", "480"] + extra["game"] + join
     client_log = open(os.path.join(args.work, "client.log"), "w")
     env = dict(os.environ, LIBGL_ALWAYS_SOFTWARE="1")
     started = time.time()

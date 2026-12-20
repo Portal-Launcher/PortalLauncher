@@ -286,13 +286,18 @@ public final class Checks {
         check(o.fail == null && "game".equals(StatsAgent.Options.parse("fail=game").fail)
             && "watch".equals(StatsAgent.Options.parse("fail=watch").fail) && StatsAgent.Options.parse("fail=other").fail == null,
             "a failure on purpose, only when asked for by name");
-        check(Watch.notYetChecked("cpw.mods.modlauncher.TransformingClassLoader", Names.SRG, Names.SRG)
-            && Watch.notYetChecked("cpw.mods.cl.ModuleClassLoader", Names.MOJANG, Names.MOJANG)
-            && Watch.notYetChecked("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.SRG)
-            && !Watch.notYetChecked("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.OBF, Names.OBF)
-            && !Watch.notYetChecked("net.fabricmc.loader.impl.launch.knot.KnotClassLoader", Names.INTERMEDIARY, Names.INTERMEDIARY)
-            && !Watch.notYetChecked("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.MOJANG)
-            && !Watch.notYetChecked(null, Names.OBF, Names.OBF), "Forge and NeoForge stay out until the real game is played with them");
+        check(Watch.modLauncher("cpw.mods.modlauncher.TransformingClassLoader", Names.SRG, Names.SRG)
+            && Watch.modLauncher("cpw.mods.cl.ModuleClassLoader", Names.MOJANG, Names.MOJANG)
+            && Watch.modLauncher("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.SRG)
+            && !Watch.modLauncher("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.OBF, Names.OBF)
+            && !Watch.modLauncher("net.fabricmc.loader.impl.launch.knot.KnotClassLoader", Names.INTERMEDIARY, Names.INTERMEDIARY)
+            && !Watch.modLauncher("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.MOJANG)
+            && !Watch.modLauncher(null, Names.OBF, Names.OBF), "Forge and NeoForge are told from the others");
+        check(Watch.moddedPlayed("forge", "1.20.1") && Watch.moddedPlayed("neoforge", "1.21.1")
+            && Watch.moddedPlayed("forge", "1.21.1") && Watch.moddedPlayed("neoforge", "1.21.4") && Watch.moddedPlayed("forge", "1.19.2")
+            && !Watch.moddedPlayed("forge", "1.18.2") && !Watch.moddedPlayed("forge", "1.16.5")
+            && !Watch.moddedPlayed(null, "1.20.1") && !Watch.moddedPlayed("forge", null),
+            "Forge and NeoForge from 1.19 on, the loader told by its own class; nothing when neither is told");
         check(Watch.playedFrom("1.17", "1.17") && Watch.playedFrom("1.17.1", "1.17") && Watch.playedFrom("1.21.11", "1.17")
             && Watch.playedFrom("26.1", "1.17") && !Watch.playedFrom("1.16.5", "1.17") && !Watch.playedFrom("1.14.4", "1.17")
             && !Watch.playedFrom("24w14a", "1.17") && !Watch.playedFrom("1.21-pre1", "1.17"), "the versions played with the agent");
