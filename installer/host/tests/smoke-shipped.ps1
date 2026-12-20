@@ -35,8 +35,12 @@ $dir = 'C:\PortalShipSmoke\p'
 $log = Join-Path $env:TEMP 'PortalLauncherInstaller.log'
 $repo = 'Portal-Launcher/PortalLauncher'
 
+# Each run of the installer is timed: the step's line says how long it took (with revocation servers out of reach,
+# where the time goes is the question).
 function Run([string[]]$argv) {
+    $watch = [Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process -FilePath $Exe -ArgumentList $argv -Wait -PassThru -WindowStyle Hidden
+    $script:lastTook = [math]::Round($watch.Elapsed.TotalSeconds, 1)
     return $p.ExitCode
 }
 
@@ -71,8 +75,8 @@ function Test-Manifest([string]$manifestUrl) {
 }
 
 function Expect([string]$what, [int]$got, [int]$want) {
-    if ($got -eq $want) { Write-Host "  ok   $what" -ForegroundColor Green; return }
-    Write-Host "  FAIL $what (exit $got, expected $want)" -ForegroundColor Red
+    if ($got -eq $want) { Write-Host "  ok   $what ($($script:lastTook) s)" -ForegroundColor Green; return }
+    Write-Host "  FAIL $what (exit $got, expected $want, after $($script:lastTook) s)" -ForegroundColor Red
     $script:failures++
 }
 function Check([bool]$ok, [string]$what) {
