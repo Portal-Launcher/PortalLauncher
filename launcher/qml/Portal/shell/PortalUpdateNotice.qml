@@ -25,7 +25,7 @@ Item {
                                     : phase === "failed" ? qsTr("Portal %1 did not come through").arg(PortalUpdate.version)
                                     : qsTr("Portal %1 is out").arg(PortalUpdate.version)
     readonly property string body: phase === "pinned" ? qsTr("You chose this version in the installer, so Portal stays on it. Go back to updates to get the newest one again.")
-                                 : phase === "failed" ? PortalUpdate.error
+                                 : phase === "failed" ? qsTr("Nothing on this PC was changed. %1").arg(PortalUpdate.error)
                                  : PortalUpdate.summary.length > 0 ? PortalUpdate.summary
                                  : phase === "ready" ? qsTr("Fetched and checked. It goes in when you close Portal, or now with a restart.")
                                  : qsTr("A newer version of Portal.")
@@ -87,7 +87,7 @@ Item {
                     width: parent.width
                     text: notice.body
                     role: "small"
-                    color: notice.phase === "failed" ? Theme.danger : Theme.textMuted
+                    color: Theme.textMuted
                     wrapMode: Text.Wrap
                     maximumLineCount: 4
                     lineHeight: 1.15

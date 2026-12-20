@@ -221,7 +221,7 @@ Popover {
             Label {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 50
-                text: pop.friendsOn ? qsTr("Invites, friend requests and updates show up here.") : qsTr("Mod and pack updates show up here.")
+                text: pop.friendsOn ? qsTr("Invites, friend requests and updates show up here.") : qsTr("New versions of Portal, mods and packs show up here.")
                 role: "small"
                 color: Theme.textDim
             }

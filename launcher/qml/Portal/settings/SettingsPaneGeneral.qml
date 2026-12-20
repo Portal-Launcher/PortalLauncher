@@ -96,7 +96,7 @@ SettingsSection {
             }
             Button {
                 objectName: "updateButton"
-                readonly property bool waiting: updateRow.phase === "ready" || updateRow.phase === "out"
+                readonly property bool waiting: updateRow.phase === "ready" || updateRow.phase === "out" || (updateRow.phase === "failed" && updateRow.next.length > 0)
                 visible: updateRow.phase !== "fetching" && !PortalUpdate.restartArmed
                 variant: waiting ? "primary" : "secondary"
                 busy: updateRow.phase === "checking"
@@ -277,7 +277,7 @@ SettingsSection {
             objectName: "chooseVersionRow"
             label: qsTr("Choose another version")
             answers: qsTr("downgrade portal; go back to an older version; roll back; install a different version")
-            description: qsTr("Opens the installer, where you can move Portal to an older or newer version and keep it there.")
+            description: qsTr("Opens the installer, to move to an older or newer version and stay on it.")
             keywords: "downgrade rollback older previous version pin keep installer change"
             present: Settings.has.updates === true && PortalUpdate.way === "installer"
 
