@@ -3,6 +3,7 @@
 
 #include <QFileInfo>
 #include <QSettings>
+#include <QTimer>
 
 #ifdef Q_OS_WIN
 #include <QWinEventNotifier>
@@ -82,12 +83,6 @@ std::wstring wide(const QString& text)
 RegistryUpdateSettings::RegistryUpdateSettings(const QString& subKey, QObject* parent) : UpdateSettings(parent), m_subKey(subKey)
 {
     m_values = read();
-    // The key is made if it is not there yet, so that it can be watched from the start.
-    HKEY key = nullptr;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), 0, nullptr, 0, KEY_NOTIFY | KEY_QUERY_VALUE, nullptr, &key, nullptr) !=
-        ERROR_SUCCESS)
-        return;
-    m_key = key;
     m_event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!m_event)
         return;
@@ -97,7 +92,30 @@ RegistryUpdateSettings::RegistryUpdateSettings(const QString& subKey, QObject* p
         reread();
     });
     m_watch = notifier;
+    // Watching never makes the key: one an uninstall took away stays away. Until it is there (the installer
+    // makes it, and so does the first value written here), it is looked for now and then.
+    m_lookAgain = new QTimer(this);
+    m_lookAgain->setInterval(30 * 1000);
+    connect(m_lookAgain, &QTimer::timeout, this, [this] {
+        if (open())
+            reread();
+    });
+    if (!open())
+        m_lookAgain->start();
+}
+
+// Opens the key, if it is there, and asks Windows to tell about its next change.
+bool RegistryUpdateSettings::open()
+{
+    if (m_key || !m_event)
+        return m_key != nullptr;
+    HKEY key = nullptr;
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), 0, KEY_NOTIFY | KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
+        return false;
+    m_key = key;
+    m_lookAgain->stop();
     arm();
+    return true;
 }
 
 RegistryUpdateSettings::~RegistryUpdateSettings()
@@ -111,7 +129,7 @@ RegistryUpdateSettings::~RegistryUpdateSettings()
 }
 
 // Windows tells about one change only; it is asked again after every one. A key that was deleted
-// and made again is a new key, so it is opened again when the old handle no longer listens.
+// no longer listens: it is opened again if it was made again, and looked for now and then if not.
 void RegistryUpdateSettings::arm()
 {
     if (!m_key || !m_event)
@@ -124,12 +142,8 @@ void RegistryUpdateSettings::arm()
         return;
     RegCloseKey(static_cast<HKEY>(m_key));
     m_key = nullptr;
-    HKEY key = nullptr;
-    if (RegCreateKeyExW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), 0, nullptr, 0, KEY_NOTIFY | KEY_QUERY_VALUE, nullptr, &key, nullptr) !=
-        ERROR_SUCCESS)
-        return;
-    m_key = key;
-    RegNotifyChangeKeyValue(key, FALSE, filter, static_cast<HANDLE>(m_event), TRUE);
+    if (!open())
+        m_lookAgain->start();
 }
 
 RegistryUpdateSettings::Values RegistryUpdateSettings::read() const
@@ -176,22 +190,31 @@ void RegistryUpdateSettings::reread()
     emit changed();
 }
 
+// A value written on purpose makes the key when it is not there: it is watched from then on.
+bool RegistryUpdateSettings::wrote(long status)
+{
+    if (status != ERROR_SUCCESS)
+        return false;
+    open();
+    return true;
+}
+
 bool RegistryUpdateSettings::writeDword(const wchar_t* name, quint32 value)
 {
     const DWORD data = value;
-    return RegSetKeyValueW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), name, REG_DWORD, &data, sizeof(data)) == ERROR_SUCCESS;
+    return wrote(RegSetKeyValueW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), name, REG_DWORD, &data, sizeof(data)));
 }
 
 bool RegistryUpdateSettings::writeQword(const wchar_t* name, quint64 value)
 {
-    return RegSetKeyValueW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), name, REG_QWORD, &value, sizeof(value)) == ERROR_SUCCESS;
+    return wrote(RegSetKeyValueW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), name, REG_QWORD, &value, sizeof(value)));
 }
 
 bool RegistryUpdateSettings::writeString(const wchar_t* name, const QString& value)
 {
     const std::wstring data = wide(value);
     const DWORD bytes = static_cast<DWORD>((data.size() + 1) * sizeof(wchar_t));
-    return RegSetKeyValueW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), name, REG_SZ, data.c_str(), bytes) == ERROR_SUCCESS;
+    return wrote(RegSetKeyValueW(HKEY_CURRENT_USER, wide(m_subKey).c_str(), name, REG_SZ, data.c_str(), bytes));
 }
 
 bool RegistryUpdateSettings::removeValue(const wchar_t* name)

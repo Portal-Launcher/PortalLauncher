@@ -4,7 +4,9 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QPointer>
+#include <QSessionManager>
 #include <QTimer>
 
 #include "Application.h"
@@ -12,6 +14,7 @@
 #include "BuildConfig.h"
 #include "FileSystem.h"
 #include "InstanceList.h"
+#include "SelfUpdateLab.h"
 #include "SelfUpdatePort.h"
 #include "UpdateSettings.h"
 #include "minecraft/MinecraftInstance.h"
@@ -49,20 +52,22 @@ QString labKey()
 
 // The lab's world: PortalUpdate.exe or the old updater is there when PORTAL_UPDATE_WAY says so,
 // the installer unless PORTAL_UPDATE_INSTALLER is 0, this start is as PORTAL_UPDATE_STARTUP says
-// (open by default), the releases are the feed's whichever it is, and nothing is started or closed.
-class LabPort : public EnginePort {
+// (open by default), the releases are the feed's (SelfUpdateLab.h) whichever it is, and nothing is started or
+// closed.
+class LabPort : public FeedPort {
    public:
     LabPort(QString installDir, QString helper, QString installer, QString oldUpdater, QString dataDir, QString way, QObject* parent)
-        : EnginePort(std::move(installDir), helper, std::move(oldUpdater), std::move(dataDir), parent)
+        : FeedPort(std::move(installDir),
+                   helper,
+                   std::move(oldUpdater),
+                   std::move(dataDir),
+                   qEnvironmentVariable("PORTAL_UPDATE_FEED"),
+                   parent)
         , m_helperPath(std::move(helper))
         , m_installerPath(std::move(installer))
         , m_way(std::move(way))
     {}
 
-    void releases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done) override
-    {
-        engineReleases(beta, std::move(done));
-    }
     bool exists(const QString& path) const override
     {
         if (path == m_helperPath)
@@ -84,7 +89,7 @@ class LabPort : public EnginePort {
         const QString state = qEnvironmentVariable("PORTAL_UPDATE_STARTUP");
         return state.isEmpty() ? QStringLiteral("open") : state;
     }
-    int applyExit(qint64 /*launcherPid*/) const override
+    int applyExit(qint64 /*launcherPid*/, const QString& /*to*/, qint64 /*handedAt*/) const override
     {
         bool ok = false;
         const int code = qEnvironmentVariable("PORTAL_UPDATE_EXIT").toInt(&ok);
@@ -170,6 +175,9 @@ Service::Service(QObject* parent) : QObject(parent), m_scripted(scriptedRun())
                 watchInstance(list->at(i));
         });
     }
+    // Windows asks before it logs off or shuts down: what closes then hands nothing over (Flow::closing).
+    if (auto* gui = qobject_cast<QGuiApplication*>(QCoreApplication::instance()))
+        connect(gui, &QGuiApplication::commitDataRequest, this, [this](QSessionManager&) { m_port->noteSessionEnding(); });
     // Closing: whatever is staged and may go in, goes in now.
     connect(qApp, &QCoreApplication::aboutToQuit, this, [this] { m_flow->closing(); });
 

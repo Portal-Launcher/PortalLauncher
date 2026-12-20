@@ -16,6 +16,10 @@ class UpdateProbe;
 
 namespace SelfUpdate {
 
+// Takes away the RUNASINVOKER compatibility layer this process inherited from the program that started it, so
+// that nothing Portal starts (Java, a mod's installer) runs under it. Called once, at start.
+void forgetInheritedCompatLayer();
+
 // The real world for the flow. With PortalUpdate.exe there, the update engine
 // (portal::update, libraries/portal-update) checks and fetches, on a thread of its own, at the
 // lowest priority for a fetch nobody waits on. Without it, the old updater program checks, as it
@@ -43,7 +47,10 @@ class EnginePort : public QObject, public Port {
     qint64 now() const override;
     QString startup() const override;
     QString language() const override;
-    int applyExit(qint64 launcherPid) const override;
+    int applyExit(qint64 launcherPid, const QString& to, qint64 handedAt) const override;
+    bool sessionEnding() const override;
+    // Windows asked to end the session (WM_QUERYENDSESSION): for a minute, nothing is handed over.
+    void noteSessionEnding();
 
    protected:
     struct Mailbox;
@@ -59,6 +66,8 @@ class EnginePort : public QObject, public Port {
     QString m_dataDir;
     std::shared_ptr<Mailbox> m_mail;
     std::stop_source m_stop;
+    std::stop_source m_checkStop;
+    qint64 m_endingAt = 0;
     int m_run = 0;
     std::function<void(const Progress&)> m_progress;
     std::function<void(const QString&, bool)> m_done;

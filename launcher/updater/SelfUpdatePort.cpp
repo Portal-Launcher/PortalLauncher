@@ -8,6 +8,8 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
@@ -18,7 +20,9 @@
 #include <thread>
 
 #include "Application.h"
-#include "portal/update.h"
+#ifdef PORTAL_UPDATE_ENGINE
+#include "portal/update.h"  // libraries/portal-update: Windows with MSVC
+#endif
 #include "portalsettings/UpdateProbe.h"
 #include "translations/TranslationsModel.h"
 
@@ -45,6 +49,20 @@ struct EnginePort::Mailbox {
 
 namespace {
 
+#ifdef Q_OS_WIN
+// "v2.2.1" and "2.2.1" are one version.
+bool sameVersion(QString a, QString b)
+{
+    for (QString* v : { &a, &b }) {
+        *v = v->trimmed();
+        if (v->startsWith(QLatin1Char('v')) || v->startsWith(QLatin1Char('V')))
+            v->remove(0, 1);
+    }
+    return !a.isEmpty() && a == b;
+}
+#endif
+
+#ifdef PORTAL_UPDATE_ENGINE
 std::filesystem::path pathOf(const QString& path)
 {
     return std::filesystem::path(QDir::toNativeSeparators(path).toStdU16String());
@@ -135,6 +153,7 @@ void lowerPriority(bool background)
     Q_UNUSED(background)
 #endif
 }
+#endif
 
 }  // namespace
 
@@ -152,6 +171,7 @@ EnginePort::EnginePort(QString installDir, QString helper, QString oldUpdater, Q
 EnginePort::~EnginePort()
 {
     m_stop.request_stop();
+    m_checkStop.request_stop();
     const std::lock_guard<std::mutex> guard(m_mail->lock);
     m_mail->receiver = nullptr;
 }
@@ -166,11 +186,17 @@ void EnginePort::releases(bool beta, std::function<void(const QList<Release>&, c
 
 void EnginePort::engineReleases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done)
 {
+#ifndef PORTAL_UPDATE_ENGINE
+    // No engine on this system: Portal updates through the system's own package here.
+    Q_UNUSED(beta)
+    QTimer::singleShot(0, this, [done = std::move(done)] { done({}, tr("Portal updates through this system's own packages.")); });
+#else
     auto mail = m_mail;
     const QString installDir = m_installDir;
-    std::thread([mail, installDir, beta, done = std::move(done)]() mutable {
+    const std::stop_token stop = m_checkStop.get_token();
+    std::thread([mail, installDir, beta, stop, done = std::move(done)]() mutable {
         portal::update::Engine engine = engineFor(installDir, false, beta);
-        auto answer = engine.releases(beta);
+        auto answer = engine.releases(beta, stop);
         QList<Release> list;
         QString error;
         if (answer) {
@@ -181,6 +207,7 @@ void EnginePort::engineReleases(bool beta, std::function<void(const QList<Releas
         }
         mail->post([done = std::move(done), list = std::move(list), error = std::move(error)] { done(list, error); });
     }).detach();
+#endif
 }
 
 void EnginePort::oldUpdaterReleases(bool beta, std::function<void(const QList<Release>&, const QString& error)> done)
@@ -219,6 +246,13 @@ void EnginePort::stage(const Release& release,
                        std::function<void(const Progress&)> progress,
                        std::function<void(const QString& error, bool stopped)> done)
 {
+#ifndef PORTAL_UPDATE_ENGINE
+    Q_UNUSED(release)
+    Q_UNUSED(staging)
+    Q_UNUSED(background)
+    Q_UNUSED(progress)
+    QTimer::singleShot(0, this, [done = std::move(done)] { done(tr("Portal updates through this system's own packages."), false); });
+#else
     m_stop = std::stop_source();
     const int run = ++m_run;
     m_progress = std::move(progress);
@@ -231,8 +265,10 @@ void EnginePort::stage(const Release& release,
         lowerPriority(background);
         portal::update::Engine engine = engineFor(installDir, background, to.prerelease);
         QString error;
-        if (auto plan = engine.plan(to); !plan) {
-            error = words(plan.error());
+        // A stop (Auto turned off, a game, the channel) is heard while the plan is made too.
+        if (auto plan = engine.plan(to, false, {}, stop); !plan) {
+            if (plan.error().code != portal::update::codes::cancelled)
+                error = words(plan.error());
         } else {
             QElapsedTimer since;
             since.start();
@@ -263,6 +299,7 @@ void EnginePort::stage(const Release& release,
             finished(stopped ? QString() : error, stopped);
         });
     }).detach();
+#endif
 }
 
 void EnginePort::stop()
@@ -293,16 +330,24 @@ bool EnginePort::exists(const QString& path) const
 
 bool EnginePort::complete(const QString& staging) const
 {
+#ifdef PORTAL_UPDATE_ENGINE
     const auto staged = portal::update::Engine(pathOf(m_installDir)).staged(pathOf(staging));
     return staged && staged->complete;
+#else
+    Q_UNUSED(staging)
+    return false;
+#endif
 }
 
 void EnginePort::discard(const QString& path)
 {
     const QString installDir = m_installDir;
     std::thread([installDir, path] {
-        if (auto gone = portal::update::Engine(pathOf(installDir)).discard(pathOf(path)); !gone)
-            QDir(path).removeRecursively();
+#ifdef PORTAL_UPDATE_ENGINE
+        if (auto gone = portal::update::Engine(pathOf(installDir)).discard(pathOf(path)); gone)
+            return;
+#endif
+        QDir(path).removeRecursively();
     }).detach();
 }
 
@@ -346,31 +391,55 @@ QString EnginePort::language() const
     return app->translations()->selectedLanguage();
 }
 
-int EnginePort::applyExit(qint64 launcherPid) const
+int EnginePort::applyExit(qint64 launcherPid, const QString& to, qint64 handedAt) const
 {
 #ifdef Q_OS_WIN
-    // PortalUpdate.exe's log, in %TEMP% (installer/host/src/util.cpp): every line is "<time> [<its pid>] <text>".
-    // Its "started:" line carries the command line, ours with "--pid <launcherPid>"; its "exit <code>" line ends it.
+    // A run that began before this launcher handed over is another launcher's, with the same pid long ago.
+    const qint64 since = handedAt > 0 ? handedAt - 5 : 0;
+
+    // First the result PortalUpdate.exe writes as it ends, whole or not at all:
+    // %LOCALAPPDATA%\PortalLauncher\result-<launcher pid>.json, { "format", "pid", "to", "exit", "finished" }.
+    const QString local = qEnvironmentVariable("LOCALAPPDATA");
+    if (!local.isEmpty()) {
+        QFile result(QDir(local).filePath(QStringLiteral("PortalLauncher/result-%1.json").arg(launcherPid)));
+        if (result.open(QIODevice::ReadOnly)) {
+            const QJsonObject r = QJsonDocument::fromJson(result.read(64 * 1024)).object();
+            result.close();
+            const QDateTime finished = QDateTime::fromString(r.value(QStringLiteral("finished")).toString(), Qt::ISODate);
+            const QJsonValue code = r.value(QStringLiteral("exit"));
+            if (r.value(QStringLiteral("pid")).toInteger() == launcherPid && sameVersion(r.value(QStringLiteral("to")).toString(), to) &&
+                finished.isValid() && finished.toSecsSinceEpoch() >= since && code.isDouble()) {
+                result.remove();  // said once
+                return code.toInt();
+            }
+        }
+    }
+
+    // Else its log, in %TEMP% (installer/host/src/util.cpp): every line is "<local time> [<its pid>] <text>". Its
+    // "started:" line carries the command line, ours with "--pid <launcherPid>"; its "exit <code>" line ends it. The
+    // log starts over past 256 KB, so a run can be missing from it: then nothing is known.
     QFile file(QDir(QDir::tempPath()).filePath(QStringLiteral("PortalUpdate.log")));
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
         return -1;
-    static const QRegularExpression line(QStringLiteral(R"(^\S+ \S+ \[(\d+)\] (.*)$)"));
+    static const QRegularExpression line(QStringLiteral(R"(^(\S+ \S+) \[(\d+)\] (.*)$)"));
     const QRegularExpression ours(QStringLiteral(R"(started: .*--pid\s+%1(\s|$))").arg(launcherPid),
                                   QRegularExpression::CaseInsensitiveOption);
     static const QRegularExpression exitLine(QStringLiteral(R"(^exit (-?\d+)\s*$)"));
     QString helper;
     int code = -1;
-    // Kept under 256 KB by the helper itself.
     const QStringList lines = QString::fromUtf8(file.read(512 * 1024)).split(QLatin1Char('\n'));
     for (const QString& raw : lines) {
         const QRegularExpressionMatch m = line.match(raw.trimmed());
         if (!m.hasMatch())
             continue;
-        const QString text = m.captured(2);
+        const QString text = m.captured(3);
         if (ours.match(text).hasMatch()) {
-            helper = m.captured(1);  // the last run for this launcher is the one that counts
+            const QDateTime at = QDateTime::fromString(m.captured(1), QStringLiteral("yyyy-MM-dd hh:mm:ss.zzz"));
+            if (since > 0 && (!at.isValid() || at.toSecsSinceEpoch() < since))
+                continue;
+            helper = m.captured(2);  // the last run for this launcher is the one that counts
             code = -1;
-        } else if (!helper.isEmpty() && m.captured(1) == helper) {
+        } else if (!helper.isEmpty() && m.captured(2) == helper) {
             const QRegularExpressionMatch e = exitLine.match(text);
             if (e.hasMatch())
                 code = e.captured(1).toInt();
@@ -379,8 +448,54 @@ int EnginePort::applyExit(qint64 launcherPid) const
     return code;
 #else
     Q_UNUSED(launcherPid)
+    Q_UNUSED(to)
+    Q_UNUSED(handedAt)
     return -1;
 #endif
 }
 
+bool EnginePort::sessionEnding() const
+{
+    if (m_endingAt > 0 && QDateTime::currentSecsSinceEpoch() - m_endingAt < 60)
+        return true;
+#ifdef Q_OS_WIN
+    return GetSystemMetrics(SM_SHUTTINGDOWN) != 0;
+#else
+    return false;
+#endif
+}
+
+void EnginePort::noteSessionEnding()
+{
+    // A logoff that is cancelled lets updates go in again a minute later.
+    m_endingAt = QDateTime::currentSecsSinceEpoch();
+}
+
+void forgetInheritedCompatLayer()
+{
+#ifdef Q_OS_WIN
+    // __COMPAT_LAYER=RUNASINVOKER is put on the installer and the old updater only (EnginePort::start); a Portal they
+    // open again inherits it, and would pass it on to Java and to anything a mod starts. It goes, here, at start.
+    QStringList layers = qEnvironmentVariable("__COMPAT_LAYER").split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    if (layers.removeAll(QStringLiteral("RUNASINVOKER")) == 0)
+        return;
+    if (layers.isEmpty())
+        qunsetenv("__COMPAT_LAYER");
+    else
+        qputenv("__COMPAT_LAYER", layers.join(QLatin1Char(' ')).toUtf8());
+#endif
+}
+
 }  // namespace SelfUpdate
+
+namespace {
+
+// As the application object is made, before any window, game or installer: whichever window Portal opens.
+void forgetCompatLayerAtStart()
+{
+    SelfUpdate::forgetInheritedCompatLayer();
+}
+
+}  // namespace
+
+Q_COREAPP_STARTUP_FUNCTION(forgetCompatLayerAtStart)

@@ -4,6 +4,7 @@
 // itself against a feed of fake releases. Nothing here touches the real install, the real data
 // folder or HKCU\Software\PortalLauncher\Update.
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -15,9 +16,11 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimeZone>
 #include <QUuid>
 
 #include "updater/SelfUpdate.h"
+#include "updater/SelfUpdateLab.h"
 #include "updater/SelfUpdatePort.h"
 #include "updater/UpdateSettings.h"
 
@@ -68,7 +71,12 @@ class FakePort : public Port {
     qint64 now() const override { return clock; }
     QString startup() const override { return startState; }
     QString language() const override { return lang; }
-    int applyExit(qint64 launcherPid) const override { return launcherPid == exitFor ? exitCode : -1; }
+    int applyExit(qint64 launcherPid, const QString& to, qint64 handedAt) const override
+    {
+        exitAsked = QStringLiteral("%1 %2 %3").arg(launcherPid).arg(to).arg(handedAt);
+        return launcherPid == exitFor ? exitCode : -1;
+    }
+    bool sessionEnding() const override { return ending; }
 
     // Answers the check that is waiting.
     void answer(const QList<Release>& list, const QString& error = QString())
@@ -105,6 +113,8 @@ class FakePort : public Port {
     QString lang;
     qint64 exitFor = 4242;
     int exitCode = -1;
+    mutable QString exitAsked;
+    bool ending = false;
     std::function<void(const QList<Release>&, const QString&)> pendingCheck;
     std::function<void(const Progress&)> pendingProgress;
     std::function<void(const QString&, bool)> pendingStage;
@@ -525,18 +535,54 @@ class SelfUpdateTest : public QObject {
     void theHelpersWordsGoBesideTheStagedFiles()
     {
         World w;
-        w.port.lang = QStringLiteral("de");
+        w.port.lang = QStringLiteral("ar_EG");
         handOverAtClose(w);
         QFile file(QDir(w.port.stagingDir).filePath(QStringLiteral("apply-words.json")));
         QVERIFY(file.open(QIODevice::ReadOnly));
         const QJsonObject words = QJsonDocument::fromJson(file.readAll()).object();
-        QCOMPARE(words.value(QStringLiteral("format")).toInt(), 1);
-        QCOMPARE(words.value(QStringLiteral("language")).toString(), QStringLiteral("de"));
-        QCOMPARE(words.value(QStringLiteral("title")).toString(), QStringLiteral("Updating Portal"));
-        QVERIFY(words.value(QStringLiteral("swapping")).toString().contains(QStringLiteral("{version}")));
-        for (const char* key : { "title_failed", "waiting", "waiting_game", "waiting_game_long", "swapping_slow", "opening", "rolled_back",
-                                 "unchanged", "broken", "close" })
+        // installer/ui/DESIGN.md's keys, the ones update_window.cpp reads; lang is BCP 47, so Arabic mirrors.
+        QCOMPARE(words.value(QStringLiteral("lang")).toString(), QStringLiteral("ar-EG"));
+        QCOMPARE(words.value(QStringLiteral("title.updating")).toString(), QStringLiteral("Updating Portal"));
+        QVERIFY(words.value(QStringLiteral("line.swapping")).toString().contains(QStringLiteral("{version}")));
+        QVERIFY(words.value(QStringLiteral("line.waiting")).toString().contains(QStringLiteral("{holder}")));
+        QVERIFY(words.value(QStringLiteral("line.waitingLong")).toString().contains(QStringLiteral("{holder}")));
+        for (const char* key : { "title.failed", "line.slow", "line.opening", "line.rolledBack", "line.unchanged", "line.broken",
+                                 "holder.minecraft", "holder.other", "button.cancel" })
             QVERIFY2(!words.value(QLatin1String(key)).toString().isEmpty(), key);
+        // One flat object of strings and nothing else, as the helper reads it.
+        for (auto it = words.begin(); it != words.end(); ++it)
+            QVERIFY2(it.value().isString() && it.value().toString().size() <= 300, qPrintable(it.key()));
+        QCOMPARE(words.size(), 15);
+    }
+
+    // Closing because Windows logs off or shuts down hands nothing over: it would be cut off half way. It stays
+    // staged, and goes in at the next close.
+    void nothingIsHandedOverWhileWindowsEndsTheSession()
+    {
+        World w;
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        flow.check(false);
+        w.port.answer({ release(QStringLiteral("2.2.1")) });
+        w.port.finishStage();
+        w.port.ending = true;
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 0);
+        QCOMPARE(flow.state(), Flow::State::Ready);
+        w.port.ending = false;
+        flow.closing();
+        QCOMPARE(w.port.started.size(), 1);
+    }
+
+    // The next start asks for the code of its own hand-over: its pid, the version and when.
+    void theCodeAskedForIsOurOwnHandOver()
+    {
+        World w;
+        w.port.clock = 1'900'000'000;
+        handOverAtClose(w);
+        Flow flow(&w.settings, &w.port, w.places);
+        flow.begin();
+        QCOMPARE(w.port.exitAsked, QStringLiteral("4242 2.2.1 1900000000"));
     }
 
     // 13: PortalUpdate.exe undid it. The next start says so once open, and the same version goes in again only
@@ -611,11 +657,73 @@ class SelfUpdateTest : public QObject {
             "2026-12-19 10:01:00.000 [700] started: \"C:\\Portal\\PortalUpdate.exe\" --apply y --pid 777\r\n");
         log.close();
         EnginePort port(temp.path(), temp.filePath(QStringLiteral("PortalUpdate.exe")), QString(), temp.path());
-        QCOMPARE(port.applyExit(4242), 13);
-        QCOMPARE(port.applyExit(42420), 0);
-        QCOMPARE(port.applyExit(777), -1);  // still going
-        QCOMPARE(port.applyExit(1), -1);
+
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), 0), 13);
+        QCOMPARE(port.applyExit(42420, QStringLiteral("2.2.1"), 0), 0);
+        QCOMPARE(port.applyExit(777, QStringLiteral("2.2.1"), 0), -1);  // still going
+        QCOMPARE(port.applyExit(1, QStringLiteral("2.2.1"), 0), -1);
+        // A run from before this launcher handed over is another launcher's with the same pid.
+        const qint64 later =
+            QDateTime::fromString(QStringLiteral("2026-12-19 11:00:00.000"), QStringLiteral("yyyy-MM-dd hh:mm:ss.zzz")).toSecsSinceEpoch();
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), later), -1);
         qputenv("TMP", before);
+    }
+
+    // First the result PortalUpdate.exe writes as it ends: ours only when the pid, the version and the time agree.
+    void theHelpersResultFileComesFirst()
+    {
+        QTemporaryDir local;
+        QTemporaryDir temp;
+        const QByteArray beforeLocal = qgetenv("LOCALAPPDATA");
+        const QByteArray beforeTemp = qgetenv("TMP");
+        qputenv("LOCALAPPDATA", QDir::toNativeSeparators(local.path()).toUtf8());
+        qputenv("TMP", QDir::toNativeSeparators(temp.path()).toUtf8());
+        QDir().mkpath(local.filePath(QStringLiteral("PortalLauncher")));
+        const QString file = local.filePath(QStringLiteral("PortalLauncher/result-4242.json"));
+        const auto write = [&](const QString& to, int code, const QString& finished) {
+            QFile out(file);
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(QJsonDocument(QJsonObject{ { QStringLiteral("format"), 1 },
+                                                 { QStringLiteral("pid"), 4242 },
+                                                 { QStringLiteral("to"), to },
+                                                 { QStringLiteral("exit"), code },
+                                                 { QStringLiteral("finished"), finished } })
+                          .toJson());
+        };
+        EnginePort port(temp.path(), temp.filePath(QStringLiteral("PortalUpdate.exe")), QString(), temp.path());
+        const qint64 handed = 1'900'000'000;
+        const QString after = QDateTime::fromSecsSinceEpoch(handed + 40, QTimeZone::UTC).toString(Qt::ISODate);
+        const QString before = QDateTime::fromSecsSinceEpoch(handed - 3600, QTimeZone::UTC).toString(Qt::ISODate);
+
+        write(QStringLiteral("2.2.1"), 14, before);  // an older run with the same pid
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), -1);
+        write(QStringLiteral("2.3.0"), 14, after);  // another version
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), -1);
+        write(QStringLiteral("2.2.1"), 14, after);
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), 14);
+        QVERIFY(!QFile::exists(file));  // said once
+        QCOMPARE(port.applyExit(4242, QStringLiteral("2.2.1"), handed), -1);
+        qputenv("LOCALAPPDATA", beforeLocal);
+        qputenv("TMP", beforeTemp);
+    }
+
+    // RUNASINVOKER is for the installer and the old updater only; Portal does not pass it on.
+    void theInheritedCompatLayerGoes()
+    {
+        const QByteArray before = qgetenv("__COMPAT_LAYER");
+        qputenv("__COMPAT_LAYER", "RUNASINVOKER");
+        forgetInheritedCompatLayer();
+        QVERIFY(!qEnvironmentVariableIsSet("__COMPAT_LAYER"));
+        qputenv("__COMPAT_LAYER", "HighDpiAware RUNASINVOKER");
+        forgetInheritedCompatLayer();
+        QCOMPARE(qEnvironmentVariable("__COMPAT_LAYER"), QStringLiteral("HighDpiAware"));
+        qputenv("__COMPAT_LAYER", "HighDpiAware");
+        forgetInheritedCompatLayer();
+        QCOMPARE(qEnvironmentVariable("__COMPAT_LAYER"), QStringLiteral("HighDpiAware"));
+        if (before.isEmpty())
+            qunsetenv("__COMPAT_LAYER");
+        else
+            qputenv("__COMPAT_LAYER", before);
     }
 #endif
 
@@ -1106,6 +1214,11 @@ class SelfUpdateTest : public QObject {
     void theRegistryIsOneTruth()
     {
         const QString key = QStringLiteral("Software\\PortalLauncherTest\\") + QUuid::createUuid().toString(QUuid::WithoutBraces);
+        // The installer makes the key; the launcher only ever opens it to watch.
+        HKEY made = nullptr;
+        QCOMPARE(RegCreateKeyExW(HKEY_CURRENT_USER, key.toStdWString().c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &made, nullptr),
+                 LSTATUS(ERROR_SUCCESS));
+        RegCloseKey(made);
         {
             RegistryUpdateSettings here(key);
             QVERIFY(here.watching());
@@ -1136,14 +1249,23 @@ class SelfUpdateTest : public QObject {
             const wchar_t odd[] = L"nightly";
             RegSetKeyValueW(HKEY_CURRENT_USER, sub.c_str(), L"Channel", REG_SZ, odd, sizeof(odd));
             QTRY_COMPARE_WITH_TIMEOUT(here.channel(), QStringLiteral("stable"), 5000);
+
+            // An uninstall takes the key away: watching it never makes it again.
+            QSignalSpy gone(&here, &UpdateSettings::changed);
+            QCOMPARE(RegDeleteTreeW(HKEY_CURRENT_USER, sub.c_str()), LSTATUS(ERROR_SUCCESS));
+            QCOMPARE(RegDeleteKeyW(HKEY_CURRENT_USER, sub.c_str()), LSTATUS(ERROR_SUCCESS));
+            QTRY_VERIFY_WITH_TIMEOUT(gone.count() >= 1, 5000);
+            QTest::qWait(300);
+            HKEY back = nullptr;
+            QCOMPARE(RegOpenKeyExW(HKEY_CURRENT_USER, sub.c_str(), 0, KEY_READ, &back), LSTATUS(ERROR_FILE_NOT_FOUND));
         }
         RegDeleteTreeW(HKEY_CURRENT_USER, key.toStdWString().c_str());
     }
 #endif
 
-    // ---- the stand-in engine, through the real port, against a feed of fake releases
+    // ---- the lab's feed of fake releases (SelfUpdateLab.h), through the port the lab uses
 
-    void theEngineStagesAFakeRelease()
+    void theLabFeedStagesAFakeRelease()
     {
         QTemporaryDir dir;
         const QString feed = dir.filePath(QStringLiteral("feed"));
@@ -1183,11 +1305,10 @@ class SelfUpdateTest : public QObject {
                                    QJsonObject{ { QStringLiteral("version"), QStringLiteral("2.3.0-beta1") },
                                                 { QStringLiteral("prerelease"), true } } };
         put(feed + QStringLiteral("/releases.json"), QJsonDocument(releases).toJson());
-        qputenv("PORTAL_UPDATE_FEED", feed.toUtf8());
         // Slow enough to be stopped half way: 600 KB at 1 MB a second.
         qputenv("PORTAL_UPDATE_FEED_SPEED", "1048576");
 
-        EnginePort port(install, install + QStringLiteral("/PortalUpdate.exe"), QString(), dir.filePath(QStringLiteral("data")));
+        FeedPort port(install, install + QStringLiteral("/PortalUpdate.exe"), QString(), dir.filePath(QStringLiteral("data")), feed);
         QList<Release> found;
         bool answered = false;
         port.releases(false, [&](const QList<Release>& list, const QString& error) {
@@ -1234,7 +1355,6 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(staged.readAll(), fresh);
         // What the install already had is not fetched.
         QVERIFY(!QFile::exists(staging + QStringLiteral("/files/same.txt")));
-        qunsetenv("PORTAL_UPDATE_FEED");
         qunsetenv("PORTAL_UPDATE_FEED_SPEED");
     }
 };

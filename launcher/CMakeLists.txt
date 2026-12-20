@@ -664,6 +664,8 @@ set(MODRINTH_SOURCES
     updater/SelfUpdate.h
     updater/SelfUpdatePort.cpp
     updater/SelfUpdatePort.h
+    updater/SelfUpdateLab.cpp
+    updater/SelfUpdateLab.h
     updater/SelfUpdateService.cpp
     updater/SelfUpdateService.h
     updater/UpdateSettings.cpp
@@ -1997,15 +1999,11 @@ target_link_libraries(Launcher_logic
     $<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:WindowsApp>
 )
 
-# The update engine (libraries/portal-update). Until it is part of the tree, a stand-in with the
-# same header serves the fake releases of a feed folder, for the lab and the tests.
+# The update engine (libraries/portal-update), on Windows with MSVC. Elsewhere Portal updates through the
+# system's own packages, and the port says so (updater/SelfUpdatePort.cpp).
 if(TARGET portal_update)
     target_link_libraries(Launcher_logic portal_update)
-elseif(TARGET portal-update)
-    target_link_libraries(Launcher_logic portal-update)
-else()
-    target_sources(Launcher_logic PRIVATE updater/standin/update.cpp updater/standin/portal/update.h)
-    target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/updater/standin)
+    target_compile_definitions(Launcher_logic PRIVATE PORTAL_UPDATE_ENGINE)
 endif()
 
 # Qt Sql is only used to read the Modrinth App's instance database when

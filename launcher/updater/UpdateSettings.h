@@ -6,6 +6,8 @@
 
 #include <memory>
 
+class QTimer;
+
 namespace SelfUpdate {
 
 // The update settings the installer and the launcher share (tools/dev/INSTALLER.md, "The update
@@ -101,6 +103,8 @@ class RegistryUpdateSettings : public UpdateSettings {
     Values read() const;
     void reread();
     void arm();
+    bool open();
+    bool wrote(long status);
     bool writeDword(const wchar_t* name, quint32 value);
     bool writeQword(const wchar_t* name, quint64 value);
     bool writeString(const wchar_t* name, const QString& value);
@@ -112,6 +116,7 @@ class RegistryUpdateSettings : public UpdateSettings {
     void* m_key = nullptr;
     void* m_event = nullptr;
     QObject* m_watch = nullptr;
+    QTimer* m_lookAgain = nullptr;
 };
 #endif
 
