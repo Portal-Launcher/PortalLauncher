@@ -154,8 +154,10 @@ int runQuiet(const Args& a)
     // A folder no install can use is said as such (11) before anything is asked of GitHub or the engine.
     if (!installed) {
         FolderCheck f = checkFolder(dir, 0);
-        if (!f.ok && f.why != "space")
+        if (!f.ok && f.why != "space") {
+            logLine("quiet: the folder will not do: " + f.why);
             return exitcode::folder;
+        }
     }
     UpdateSettings settings = readUpdateSettings();
     std::vector<up::Release> list;
@@ -170,8 +172,10 @@ int runQuiet(const Args& a)
         return fail(plan.error());
     if (!installed) {
         FolderCheck f = checkFolder(dir, plan->needBytes);
-        if (!f.ok)
+        if (!f.ok) {
+            logLine("quiet: the folder will not do: " + f.why);
             return f.why == "space" ? exitcode::noSpace : exitcode::folder;
+        }
     }
     InstallRequest req;
     // Asked to close once the download is done, and waited for; never ended by force (7 when it stays open).

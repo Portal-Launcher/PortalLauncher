@@ -449,6 +449,20 @@ Same (Run $box '--quiet', '--dir', 'relative\folder' -environment $withSource) 2
 Same (Run $box '--quiet', '--dir', '\\server\share\Portal' -environment $withSource) 11 'a network folder exits 11'
 Same (Run $box '--quiet', '--dir', (Join-Path $env:SystemRoot 'PortalTest') -environment $withSource) 11 'the Windows folder exits 11'
 Check (-not (Test-Path (Join-Path $env:SystemRoot 'PortalTest'))) 'and nothing was made there'
+# A folder this user may make folders in but not put files in (as a standard user's C:\): a new folder in it will
+# do. 10, for the version that is not a release, says the folder check passed; 11 would have come first.
+$foldersOnly = Join-Path $box 'folders-only'
+$nothing = Join-Path $box 'nothing'
+New-Item -ItemType Directory -Force $foldersOnly, $nothing | Out-Null
+$me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$null = icacls $foldersOnly /inheritance:r /grant:r "${me}:(AD,RX)"
+$null = icacls $nothing /inheritance:r /grant:r "${me}:(RX)"
+Same (Run $box '--quiet', '--version', '9.9.9', '--dir', (Join-Path $foldersOnly 'Games\Portal') -environment $withSource) 10 'a new folder where folders may be made but not files will do'
+Check ((Get-ChildItem -Force $foldersOnly | Measure-Object).Count -eq 0) 'and the check left nothing there'
+Same (Run $box '--quiet', '--version', '9.9.9', '--dir', (Join-Path $nothing 'Portal') -environment $withSource) 11 'one where neither may be made exits 11'
+Check ((Get-Log $box) -match 'the folder will not do: readonly') 'and the log says why'
+$null = icacls $foldersOnly /reset
+$null = icacls $nothing /reset
 $od = Join-Path $box 'OneDrive'
 Same (Run $box '--quiet', '--dir', (Join-Path $od 'Portal') -environment @{ PORTAL_INSTALLER_RELEASES = $address; OneDrive = $od }) 11 'a folder in OneDrive exits 11'
 Same (Run $box '--quiet' -environment @{ PORTAL_INSTALLER_SANDBOX = (Join-Path $box 'hive.dat\nope') }) 12 'a sandbox whose hive cannot load exits 12'

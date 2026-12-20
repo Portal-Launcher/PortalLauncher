@@ -614,15 +614,27 @@ FolderCheck checkFolder(const fs::path& chosen, uint64_t needBytes)
     ULARGE_INTEGER free{};
     if (GetDiskFreeSpaceExW(probe.c_str(), &free, nullptr, nullptr))
         out.freeBytes = free.QuadPart;
+    // Tried the way the install will go: into the folder itself when it is there, else through a new folder made in
+    // the nearest one, as the install makes its own. A person who may make folders in C:\ but not put files there
+    // can still install into a new C:\Games\Portal.
     wchar_t name[64];
     swprintf_s(name, L".portal-write-test-%lu", GetCurrentProcessId());
-    Handle test(CreateFileW((probe / name).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
-                            FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE, nullptr));
-    if (!test) {
+    fs::path made = probe == out.dir ? fs::path() : probe / name;
+    if (!made.empty() && !CreateDirectoryW(made.c_str(), nullptr)) {
         out.why = "readonly";
         return out;
     }
+    fs::path into = made.empty() ? probe : made;
+    Handle test(CreateFileW((into / name).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE,
+                            nullptr));
+    bool wrote = static_cast<bool>(test);
     test.reset();
+    if (!made.empty())
+        RemoveDirectoryW(made.c_str());
+    if (!wrote) {
+        out.why = "readonly";
+        return out;
+    }
     // What the update takes at its peak, and a little to spare for the log and the registry.
     if (needBytes && out.freeBytes < needBytes + (16ull << 20)) {
         out.why = "space";
