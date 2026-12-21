@@ -5,6 +5,10 @@ inputs:
   version:
     description: Launcher version
     required: true
+  release:
+    description: The release these files are for (its tag), if they are, which gives them the release's names
+    required: false
+    default: ''
   build-type:
     description: Type for the build
     required: true
@@ -109,7 +113,8 @@ runs:
     - name: Package AppImage
       shell: bash
       env:
-        VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+        VERSION: ${{ inputs.release || inputs.version }}
+        RELEASE: ${{ inputs.release }}
         BUILD_DIR: build
         INSTALL_APPIMAGE_DIR: install-appdir
 
@@ -154,7 +159,7 @@ runs:
         (cd "$INSTALL_APPIMAGE_DIR" && find . -path ./translations/qtwebengine_locales -prune -o -print | sort)
         echo "::endgroup::"
 
-        if [[ "${{ github.ref_type }}" == "tag" ]]; then
+        if [ -n "$RELEASE" ]; then
           APPIMAGE_DEST="PortalLauncher-Linux-$APPIMAGE_ARCH.AppImage"
         else
           APPIMAGE_DEST="PortalLauncher-Linux-$VERSION-${{ inputs.build-type }}-$APPIMAGE_ARCH.AppImage"
@@ -220,7 +225,26 @@ runs:
       run: |
         sudo apt-get -y install --no-install-recommends xvfb xauth libgl1-mesa-dri
         image=$(ls "$PWD"/PortalLauncher-Linux-*"$APPIMAGE_ARCH".AppImage | head -n 1)
+        # What its in-app update relies on: the update information AppImageUpdate reads from the file, the .zsync
+        # beside it naming the file it describes, and both update programs inside it.
+        info=$("$image" --appimage-updateinformation)
+        want="gh-releases-zsync|${{ github.repository_owner }}|${{ github.event.repository.name }}|latest|PortalLauncher-Linux-$APPIMAGE_ARCH.AppImage.zsync"
+        if [ "$info" != "$want" ]; then
+          echo "::error::The AppImage's update information is '$info', not '$want'"
+          exit 1
+        fi
+        zsync="$image.zsync"
+        if ! head -c 2048 "$zsync" | grep -qxF "Filename: $(basename "$image")"; then
+          echo "::error::$(basename "$zsync") does not describe $(basename "$image")"
+          exit 1
+        fi
         unpacked=$(mktemp -d)
         (cd "$unpacked" && "$image" --appimage-extract > /dev/null)
+        for f in bin/AppImageUpdate.AppImage bin/portallauncher_updater share/applications/io.github.portal_launcher.PortalLauncher.desktop; do
+          if [ ! -e "$unpacked/squashfs-root/$f" ]; then
+            echo "::error::The AppImage has no $f"
+            exit 1
+          fi
+        done
         xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
           bash .github/scripts/smoke-packaged-app.sh "$unpacked/squashfs-root/AppRun"

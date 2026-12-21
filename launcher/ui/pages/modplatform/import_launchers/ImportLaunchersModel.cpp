@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ImportLaunchersModel.h"
 
+#include <QDir>
 #include <QThreadPool>
 #include <QtConcurrentRun>
 

@@ -1137,8 +1137,14 @@ class SkinKitTest : public QObject {
         }
         const double lying = double(clock.nsecsElapsed()) / 1000.0 / 2400.0;
         qInfo("cape: %.1f microseconds a step running, mesh included; %.1f lying along a crouched back", running, lying);
+#ifdef QT_NO_DEBUG
         // Four steps go into a frame at 60 a second. A tenth of a millisecond a step leaves the frame its time.
-        QVERIFY(running < 100.0 && lying < 100.0);
+        QVERIFY2(running < 100.0 && lying < 100.0, qPrintable(QStringLiteral("%1 and %2 microseconds").arg(running).arg(lying)));
+#else
+        // An unoptimized build is several times slower than what people run, so the budget is not its to meet:
+        // the Release builds check it.
+        QSKIP("the cape's time budget is checked in optimized builds");
+#endif
     }
 
     // ---- poses

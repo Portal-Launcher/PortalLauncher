@@ -961,6 +961,8 @@ SET(LAUNCHER_SOURCES
     # GUI - general utilities
     DesktopServices.h
     DesktopServices.cpp
+    DesktopIntegration.h
+    DesktopIntegration.cpp
     MediaUtils.h
     MediaUtils.cpp
     VersionProxyModel.h

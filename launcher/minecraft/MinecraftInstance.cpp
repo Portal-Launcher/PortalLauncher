@@ -50,6 +50,7 @@
 #include "FileSystem.h"
 #include "JavaCommon.h"
 #include "MMCTime.h"
+#include "Version.h"
 #include "java/JavaVersion.h"
 
 #include "launch/LaunchTask.h"

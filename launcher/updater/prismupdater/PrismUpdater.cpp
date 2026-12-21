@@ -294,7 +294,14 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
     showFatalErrorMessage(tr("MacOS Not Supported"), tr("The updater does not support installations on MacOS"));
 #endif
 
-    if (binPath.startsWith("/tmp/.mount_")) {
+    // Inside an AppImage: its runtime sets APPIMAGE (the file) and APPDIR (where it is mounted, or unpacked with
+    // --appimage-extract-and-run or on a system without FUSE), and the updater runs from under APPDIR. Mounts are
+    // under /tmp/.mount_ unless TMPDIR says otherwise.
+    const QString appDir = QProcessEnvironment::systemEnvironment().value(QStringLiteral("APPDIR"));
+    const bool underAppDir =
+        !appDir.isEmpty() && QDir(binPath).canonicalPath().startsWith(QDir(appDir).canonicalPath() + QLatin1Char('/'));
+    if (binPath.startsWith("/tmp/.mount_") ||
+        (underAppDir && !QProcessEnvironment::systemEnvironment().value(QStringLiteral("APPIMAGE")).isEmpty())) {
         m_isAppimage = true;
         m_appimagePath = QProcessEnvironment::systemEnvironment().value(QStringLiteral("APPIMAGE"));
         if (m_appimagePath.isEmpty()) {
@@ -951,7 +958,12 @@ bool PrismUpdaterApp::callAppImageUpdate()
     auto appimage_path = QProcessEnvironment::systemEnvironment().value(QStringLiteral("APPIMAGE"));
     QProcess proc = QProcess();
     qDebug() << "Calling: AppImageUpdate" << appimage_path;
-    proc.setProgram(FS::PathCombine(m_rootPath, "bin", "AppImageUpdate.AppImage"));
+    // The AppImage carries its own AppImageUpdate (package/linux), beside the launcher
+    QString tool = FS::PathCombine(m_rootPath, "bin", "AppImageUpdate.AppImage");
+    if (const QString appDir = QProcessEnvironment::systemEnvironment().value(QStringLiteral("APPDIR"));
+        !QFileInfo(tool).isFile() && !appDir.isEmpty())
+        tool = FS::PathCombine(appDir, "bin", "AppImageUpdate.AppImage");
+    proc.setProgram(tool);
     proc.setArguments({ appimage_path });
     auto result = proc.startDetached();
     if (!result)

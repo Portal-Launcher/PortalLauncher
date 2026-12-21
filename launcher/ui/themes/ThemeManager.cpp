@@ -25,6 +25,7 @@
 #include <QImageReader>
 #include <QStyle>
 #include <QStyleFactory>
+#include <QWidget>
 #include "Result.h"
 #include "ui/themes/BrightTheme.h"
 #include "ui/themes/CatPack.h"
