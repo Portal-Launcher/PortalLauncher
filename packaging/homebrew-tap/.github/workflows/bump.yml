@@ -1,0 +1,64 @@
+name: Bump
+
+# Moves the cask to Portal's newest release: the version, and the sha256 GitHub publishes for the dmg and the
+# AppImage. Runs every six hours, and by hand. Commits straight to this repository; nothing else is touched.
+
+on:
+  schedule:
+    - cron: '25 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bump
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Bump the cask
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cask=Casks/portal-launcher.rb
+          rel=$(gh api repos/Portal-Launcher/PortalLauncher/releases/latest)
+          tag=$(jq -r .tag_name <<<"$rel")
+          have=$(sed -n 's/^  version "\(.*\)"$/\1/p' "$cask")
+          if [ "$tag" = "$have" ]; then
+            echo "Already at $tag"
+            exit 0
+          fi
+          if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::notice::The newest release, $tag, is not a version"
+            exit 0
+          fi
+          digest() { jq -r --arg n "$1" '.assets[] | select(.name == $n) | .digest' <<<"$rel" | sed -n 's/^sha256://p'; }
+          mac=$(digest "PortalLauncher-macOS-$tag.dmg")
+          linux=$(digest PortalLauncher-Linux-x86_64.AppImage)
+          # A release can go out with Windows first and gain the other two later: wait for both.
+          if ! [[ "$mac" =~ ^[0-9a-f]{64}$ && "$linux" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::notice::$tag has no dmg or no AppImage yet"
+            exit 0
+          fi
+          python3 - "$cask" "$tag" "$mac" "$linux" <<'PY'
+          import re, sys
+          path, tag, mac, linux = sys.argv[1:]
+          s = open(path).read()
+          s = re.sub(r'^  version "[^"]*"$', f'  version "{tag}"', s, count=1, flags=re.M)
+          # The first sha256 is in on_macos, the second in on_linux.
+          sums = iter([mac, linux])
+          s, n = re.subn(r'^    sha256 "[0-9a-f]{64}"$', lambda m: f'    sha256 "{next(sums)}"', s, flags=re.M)
+          assert n == 2, n
+          open(path, "w").write(s)
+          PY
+          git diff
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "portal-launcher $tag"
+          git push

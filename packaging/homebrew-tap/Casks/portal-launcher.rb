@@ -1,9 +1,7 @@
-# Reference copy of the Homebrew cask, for Portal's own tap:
+# Portal Launcher's cask, in Portal's own tap:
 #   brew install --cask portal-launcher/tap/portal-launcher
-# The submitted copy lives at Casks/portal-launcher.rb in the
-# Portal-Launcher/homebrew-tap repository; see ../README.md.
-#
-# version and both sha256 values change every release.
+# version and both sha256 values are rewritten by .github/workflows/bump.yml
+# when a release comes out.
 
 cask "portal-launcher" do
   version "2.2.0"
@@ -50,10 +48,8 @@ cask "portal-launcher" do
     strategy :github_latest
   end
 
-  auto_updates true
-
   caveats <<~EOS
-    If macOS says Portal Launcher can't be opened the first time, open
+    On a Mac: if macOS says Portal Launcher can't be opened the first time, open
     System Settings > Privacy & Security and choose Open Anyway, or run:
       xattr -dr com.apple.quarantine "/Applications/Portal Launcher.app"
   EOS
