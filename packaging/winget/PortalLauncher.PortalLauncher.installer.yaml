@@ -25,4 +25,4 @@ Installers:
     InstallerUrl: https://github.com/Portal-Launcher/PortalLauncher/releases/download/2.2.0/PortalLauncher-Setup-2.2.0.exe
     InstallerSha256: AC4E5D61AB7891032A20F073173D84D5706D3A27BC7F95635C9C167656E9F212
 ManifestType: installer
-ManifestVersion: 1.10.0
+ManifestVersion: 1.12.0

@@ -45,6 +45,7 @@ workflows:
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'
     '.github/workflows/publish.yml':
+        - 'actions/checkout@v7.0.1'
         - 'vedantmgoyal9/winget-releaser@7bd472be23763def6e16bd06cc8b1cdfab0e2fd5'
     '.github/workflows/release.yml':
         - 'actions/attest-build-provenance@v4.2.2'
