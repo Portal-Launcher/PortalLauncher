@@ -23,6 +23,7 @@
   <a href="https://discord.gg/rP5Zq6z3tA"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white"></a>
   <img alt="Windows" src="https://img.shields.io/badge/Windows%2010%20%C2%B7%2011-supported-7c5cff">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-7c5cff"></a>
+  <a href="https://github.com/PrismLauncher/PrismLauncher"><img alt="Fork of Prism Launcher" src="https://img.shields.io/badge/fork%20of-PrismLauncher%2FPrismLauncher-7c5cff?logo=github"></a>
 </p>
 
 **Portal Launcher** is a free, open-source Minecraft: Java Edition launcher for Windows (macOS and Linux are coming back), made for playing modpacks with friends. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
