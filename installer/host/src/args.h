@@ -26,6 +26,7 @@ struct Args {
     fs::path target;      // --cleanup
     DWORD pid = 0;        // --pid
     bool relaunch = false;
+    bool noStatistics = false;  // --no-statistics: a first install starts with play statistics off
     // --not-opened: what the start that did not come up said. Empty state: what startup.txt says.
     std::string openedState, openedCode, openedDoing;
     // Options this version does not know, kept for the log: the command line stays open to later ones.

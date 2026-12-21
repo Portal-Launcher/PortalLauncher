@@ -82,7 +82,7 @@ Portal is free, with no ads and nothing to buy.
 | macOS and Linux | Coming back in an update to 2.1. Until then the newest build for them is [1.0.8](https://github.com/Portal-Launcher/PortalLauncher/releases/tag/1.0.8). |
 
 - Portal updates itself: it checks once a day, or press Check now in Settings > General.
-- Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself.
+- Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself, and the [Code signing policy](#code-signing-policy) says how Portal's files are signed.
 - Already using Prism Launcher? The first start offers to copy your instances and accounts over.
 
 ## Questions
@@ -116,7 +116,7 @@ Portal handles your Minecraft account, so here is exactly what it does with it.
 - **Portal never sees your Microsoft password.** Signing in uses Microsoft's own sign-in page in your browser, and the token Microsoft gives back stays on your PC.
 - **Your Portal account proves itself without your token.** The launcher shows Portal's service a player certificate signed by Mojang, so the service knows the Minecraft account is yours without ever holding your Minecraft or Microsoft sign-in.
 - **What Portal's service keeps:** your Minecraft name and ID, your friends and requests, your privacy choices, the packs and settings you save to your account, and your play statistics. It runs on Cloudflare at `api.portallauncher.com`. You can delete all of it from Settings or the website, and turning the Portal account off sends nothing at all.
-- **Play statistics are on by default and yours to turn off** in Settings > Portal account, where you can also delete everything they kept. They are used for your own look back and for totals that help me make Portal better.
+- **Play statistics are on by default and yours to turn off** in Settings > Portal account, where you can also delete everything they kept, or before Portal ever starts: the installer says so on its first screen and has a Play statistics switch in Options. They are used for your own look back and for totals that help me make Portal better. The [privacy page](https://portallauncher.com/privacy) has all of it.
 - **Worlds open only to the friends you let in.** Somebody who is not on your list cannot join a world you have open, and you can stop hosting entirely.
 - **Logs hide your tokens and names**, so a log you post for help does not give anything away.
 - **No ads.** Portal talks to Microsoft and Mojang to sign you in and fetch the game, to Modrinth and CurseForge when you browse or sync a pack, to Portal's own service for friends and statistics, to GitHub for updates, and to Prism Launcher's metadata server for version data.
@@ -126,9 +126,27 @@ Portal handles your Minecraft account, so here is exactly what it does with it.
   gh attestation verify PortalLauncher-Setup-2.1.0.exe --repo Portal-Launcher/PortalLauncher
   ```
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Only Portal's own Windows programs are signed: the installers and the programs in Portal's folder that this repository builds. Each one is built by GitHub Actions from a public commit here, and goes from that build to SignPath to be signed. Nothing built on a personal PC is signed. Libraries and programs from other projects that ship beside Portal keep their makers' signatures, or none.
+
+| Role | Who |
+| --- | --- |
+| Committers (may change the source without another review) | [Tinsley Devers](https://github.com/TinsleyDevers) |
+| Reviewers (read every change from anyone else before it is merged) | [Tinsley Devers](https://github.com/TinsleyDevers) |
+| Approvers (approve each signing request) | [Tinsley Devers](https://github.com/TinsleyDevers) |
+
+Portal is made by one person, so I hold all three roles and approve every signing request myself. What the launcher sends, and to whom, is on the [privacy page](https://portallauncher.com/privacy). The whole policy is at [portallauncher.com/code-signing](https://portallauncher.com/code-signing).
+
 ## Building
 
 Portal builds the same way Prism Launcher does: follow the upstream [build instructions](https://prismlauncher.org/wiki/development/build-instructions/), cloning this repository instead. The launcher lives on the `main` branch. The new window also needs Qt 6.8 or newer with Qt Quick, Qt WebSockets and Qt WebEngine.
+
+## Sponsors
+
+Free code signing on Windows provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 ## License
 

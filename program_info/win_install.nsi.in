@@ -28,6 +28,9 @@ OutFile "../@Launcher_CommonName@-Setup.exe"
 
 !insertmacro MUI_PAGE_WELCOME
 !define MUI_COMPONENTSPAGE_NODESC
+; What a Portal account keeps, said before anything is installed, with the part that turns it off below
+; (tools/dev/INSTALLER.md, "Play statistics").
+!define MUI_COMPONENTSPAGE_TEXT_TOP "With a Portal account, Portal keeps play statistics to show you your year, never chat, seeds or world names. Clear Play statistics to keep them off. What is sent: portallauncher.com/privacy"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
@@ -118,10 +121,11 @@ FunctionEnd
 
 ;--------------------------------
 
-; Version info
+; Version info: the launcher's version from CMakeLists.txt, as every program in it carries (tools/check-exe-metadata.ps1)
 VIProductVersion "@Launcher_VERSION_NAME4@"
 VIFileVersion "@Launcher_VERSION_NAME4@"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "@Launcher_DisplayName@"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "Tinsley Devers"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "@Launcher_DisplayName@ Installer"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "@Launcher_Copyright@"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "@Launcher_VERSION_NAME4@"
@@ -500,6 +504,24 @@ Section /o "Desktop Shortcut" DESKTOP_SHORTCUTS
 SectionEnd
 
 
+; Play statistics: on is what a Portal account starts with, so only an off is stamped for the launcher to take up
+; (launcher/portalaccount/InstallChoice.h). It runs after UninstallPrevious, which clears Software\@Launcher_CommonName@.
+Section "Play statistics (with a Portal account)" STATISTICS
+
+  WriteRegDWORD HKCU "Software\@Launcher_CommonName@\Privacy" "Statistics" 1
+
+SectionEnd
+
+Section "-StatisticsOff"
+
+  ${IfNot} ${SectionIsSelected} ${STATISTICS}
+    WriteRegDWORD HKCU "Software\@Launcher_CommonName@\Privacy" "Statistics" 0
+    ${GetTime} "" "LS" $0 $1 $2 $3 $4 $5 $6
+    WriteRegStr HKCU "Software\@Launcher_CommonName@\Privacy" "StatisticsOffAt" "$2-$1-$0T$4:$5:$6Z"
+  ${EndIf}
+
+SectionEnd
+
 !define APPID "@Launcher_CommonName@.App"
 !define APPEXE "@Launcher_APP_BINARY_NAME@.exe"
 !define APPICON "$INSTDIR\${APPEXE},0"
@@ -613,5 +635,16 @@ ${GetOptions} $R0 "/NoShortcuts" $R1
 ${IfNot} ${Errors}
   !insertmacro UnselectSection ${SM_SHORTCUTS}
   !insertmacro UnselectSection ${DESKTOP_SHORTCUTS}
+${EndIf}
+; Play statistics start where this PC left them, and /NoStatistics turns them off for a silent install.
+ClearErrors
+ReadRegDWORD $R1 HKCU "Software\@Launcher_CommonName@\Privacy" "Statistics"
+${IfNot} ${Errors}
+${AndIf} $R1 == 0
+  !insertmacro UnselectSection ${STATISTICS}
+${EndIf}
+${GetOptions} $R0 "/NoStatistics" $R1
+${IfNot} ${Errors}
+  !insertmacro UnselectSection ${STATISTICS}
 ${EndIf}
 FunctionEnd

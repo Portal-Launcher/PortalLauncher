@@ -75,6 +75,7 @@ PortalLauncherInstaller.exe                       the window: install, or Modify
   --dir <folder>                                  install there (a full path)
   --quiet                                         no window; the exit code says how it went
   --repair [--pid <launcher pid> [--relaunch]]    waits for the launcher to close first
+  --no-statistics                                 a first install starts with play statistics off
   --uninstall
   --not-opened [stuck|crashed|starting] [--code <hex>] [--doing <what>]
                                                   straight to "Portal didn't open"
@@ -206,6 +207,8 @@ The same as the full NSIS installer (`program_info/win_install.nsi.in`):
 Stale entries are cleaned up as 2.1.1 does: an uninstall entry whose program has gone, and the old one under the `PrismLauncher` key.
 
 `HKCU\Software\PortalLauncher\Update` holds `Auto`, `Channel`, `Pinned` and `LastCheck`, as the contract says.
+`HKCU\Software\PortalLauncher\Privacy` holds the play statistics choice of a first install (`Statistics`, and
+`StatisticsOffAt` when it was off), which the launcher takes up (`tools/dev/INSTALLER.md`, "Play statistics").
 
 The full installer and this program can each update or remove what the other installed. CI tests both directions (`tests/interop.ps1`).
 - Installing over an NSIS install takes it over: `uninstall.exe` goes, and the registration becomes this program's.

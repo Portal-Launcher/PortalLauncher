@@ -25,6 +25,17 @@ jobs:
         uses: actions/checkout@v7.0.1
       - name: Refuse the tests' keys
         run: python3 .github/scripts/manifest-keys.py require-real libraries/portal-update/src/manifest-keys.h
+      # Every program of the release carries the version in CMakeLists.txt (tools/check-exe-metadata.ps1), so a tag
+      # that says otherwise would publish files that disagree with their own release.
+      - name: The tag is the version in CMakeLists.txt
+        run: |
+          tag="${GITHUB_REF##*/}"
+          want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd.)
+          if [ "${tag%%-*}" != "$want" ]; then
+            echo "::error::The tag $tag is not the version in CMakeLists.txt, $want. Set Launcher_VERSION_* first, or tag $want."
+            exit 1
+          fi
+          echo "Tag $tag, version $want"
 
   build_release:
     name: Build Release
@@ -193,6 +204,8 @@ jobs:
       - name: Write the download and install section of the release notes
         env:
           REPO: ${{ github.repository }}
+          # Set the repository variable PORTAL_SIGNED to 1 once SignPath signs the Windows files.
+          PORTAL_SIGNED: ${{ vars.PORTAL_SIGNED || '' }}
         run: |
           python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/write-release-body.py "$VERSION" "$REPO" checksums.txt > release-body.md
           cat release-body.md
