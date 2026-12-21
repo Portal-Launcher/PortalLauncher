@@ -16,38 +16,66 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QMultiHash>
+#include <QStringList>
+#include <QVariantList>
 #include <memory>
 #include <optional>
 
 struct Language;
 
+// The languages Portal speaks, and the one it speaks now.
+//
+// Portal's own languages (i18n/languages.json, "bundled") are built into the launcher and are complete: the one that
+// fits the PC's language is put in before the first window opens, with nothing to download. Every other language
+// Prism Launcher's translators made is listed too, with how much of Portal it covers; picking one fetches that one
+// file from Prism's translations and nothing else.
+//
+// The "Language" setting is empty while Portal follows the PC, and holds a language's code once somebody picks one.
 class TranslationsModel : public QAbstractListModel {
     Q_OBJECT
    public:
     explicit TranslationsModel(const QString& path, QObject* parent = nullptr);
     ~TranslationsModel() override;
 
-    // hide copy constructor
     TranslationsModel(const TranslationsModel&) = delete;
-    // hide assign op
     TranslationsModel& operator=(const TranslationsModel&) = delete;
+
+    // Puts in the PC's language, if Portal has it built in, before the settings are even read: the words of the
+    // first moments of a start (a folder that cannot be opened, safe mode) are then in it too. The model takes
+    // these over when it is made, and changes nothing when the settings say the same.
+    static void installEarly();
 
     QVariant data(const QModelIndex& index, int role = Qt::DisplayRole) const override;  // NOLINT(*-default-arguments)
     QVariant headerData(int section, Qt::Orientation orientation, int role) const override;
     int rowCount(const QModelIndex& parent = QModelIndex()) const override;  // NOLINT(*-default-arguments)
+
+    // An empty key follows the PC again.
     bool selectLanguage(QString key) const;
     void updateLanguage(const QString& key);
     QModelIndex selectedIndex() const;
     QString selectedLanguage() const;
+    // The language the PC asks for, as Portal would pick it: one of Portal's own, or English.
+    QString systemLanguage() const;
+    bool followsSystem() const;
+
+    // For the pickers: every language, Portal's own first. Each entry has code, name (in its own language),
+    // percent (of Portal's words) and complete.
+    QVariantList languageList() const;
 
     void downloadIndex();
     void setUseSystemLocale(bool useSystemLocale) const;
+
+    // Which of `available` fits the languages a PC asks for (best first, as Qt gives them: de-DE, en-US). `also`
+    // names more locales a language covers (pt -> pt_BR). Empty when none fits. Public for the tests.
+    static QString bestMatch(const QStringList& wanted, const QStringList& available, const QMultiHash<QString, QString>& also = {});
 
    private:
     int columnCount(const QModelIndex& parent) const override;
 
     QList<Language>::Iterator findLanguage(const QString& key) const;
     std::optional<Language> findLanguageAsOptional(const QString& key) const;
+    void loadCatalog();
     void reloadLocalFiles();
     void downloadTranslation(const QString& key);
     void downloadNext();

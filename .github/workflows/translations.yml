@@ -1,0 +1,58 @@
+name: Translations
+
+# Every language built into Portal stays sound and complete: no translation that would show a lost %1, broken
+# markup or the wrong number of plural forms, and i18n/launcher/status.json saying what the .ts files say. It also
+# finds the strings the code has now and says, per language, how many are new and still in English, so a change
+# that adds words shows what it leaves for the translators (i18n/README.md says what to do with them).
+on:
+  pull_request:
+    paths:
+      - "i18n/**"
+      - "launcher/**"
+      - "tools/i18n/**"
+      - ".github/workflows/translations.yml"
+  push:
+    branches: [main]
+    paths:
+      - "i18n/**"
+      - "launcher/**"
+      - "tools/i18n/**"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Check the translations
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Qt's translation tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q qt6-l10n-tools
+      - name: Check every translation
+        run: python3 tools/i18n/portal_i18n.py check
+      - name: Strings the code has now
+        env:
+          QT_BIN: /usr/lib/qt6/bin
+        run: |
+          python3 tools/i18n/portal_i18n.py extract > /dev/null
+          {
+            echo "### Translations"
+            echo
+            echo "| Language | Done | Strings |"
+            echo "|---|---|---|"
+            python3 - <<'PY'
+          import json
+          s = json.load(open("i18n/launcher/status.json"))["languages"]
+          for code, c in sorted(s.items(), key=lambda kv: (-kv[1]["percent"], kv[0])):
+              if "from" not in c:
+                  print(f"| {code} | {c['percent']}% | {c['translated']} of {c['total']} |")
+          PY
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! git diff --quiet -- i18n; then
+            echo "::notice::The code has strings the .ts files do not have yet. Run tools/i18n/portal_i18n.py extract and translate them (i18n/README.md)."
+          fi

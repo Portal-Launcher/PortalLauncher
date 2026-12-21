@@ -71,6 +71,8 @@ stdenv.mkDerivation {
     cmake
     ninja
     kdePackages.extra-cmake-modules
+    # lrelease, for the translations built into the launcher
+    kdePackages.qttools
     pkg-config
     jdk17
     stripJavaArchivesHook
