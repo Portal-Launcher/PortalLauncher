@@ -43,6 +43,11 @@ QString App::version() const
     return BuildConfig.printableVersionString();
 }
 
+QString App::discordUrl() const
+{
+    return BuildConfig.DISCORD_URL;
+}
+
 QStringList App::pages() const
 {
     return { QStringLiteral("home"), QStringLiteral("library"), QStringLiteral("wardrobe"), QStringLiteral("instance"), QStringLiteral("settings"), QStringLiteral("friends"), QStringLiteral("discover"), QStringLiteral("onboarding"), QStringLiteral("stats") };

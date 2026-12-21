@@ -237,11 +237,13 @@ set(Launcher_BUG_TRACKER_URL "https://github.com/Portal-Launcher/PortalLauncher/
 set(Launcher_TRANSLATIONS_URL "https://hosted.weblate.org/projects/prismlauncher/launcher/" CACHE STRING "URL for the translations platform.")
 set(Launcher_TRANSLATION_FILES_URL "https://i18n.prismlauncher.org/" CACHE STRING "URL for the translations files.")
 
-# Matrix / Discord / Subreddit are upstream Prism's communities; Portal users
+# Matrix and the subreddit are upstream Prism's communities; Portal users
 # should not be sent there for support. Empty URLs hide the menu entries.
 set(Launcher_MATRIX_URL "" CACHE STRING "URL to the Matrix Space" FORCE)
-set(Launcher_DISCORD_URL "" CACHE STRING "URL for the Discord guild." FORCE)
 set(Launcher_SUBREDDIT_URL "" CACHE STRING "URL for the subreddit." FORCE)
+# Portal's own Discord: the same invite as the README and the issue form. It shows in
+# Settings > About, the command palette, the problem report and the old Help menu; empty hides them all.
+set(Launcher_DISCORD_URL "https://discord.gg/rP5Zq6z3tA" CACHE STRING "URL for the Discord guild." FORCE)
 
 # Builds
 set(Launcher_QT_VERSION_MAJOR "6" CACHE STRING "Major Qt version to build against")
