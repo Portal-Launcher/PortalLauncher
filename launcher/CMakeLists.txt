@@ -1535,6 +1535,8 @@ SET(LAUNCHER_SOURCES
     portalsettings/CreditsParser.h
     portalsettings/DiskScan.cpp
     portalsettings/DiskScan.h
+    portalsettings/HelpPages.cpp
+    portalsettings/HelpPages.h
     portalsettings/InstanceArchive.cpp
     portalsettings/InstanceArchive.h
     portalsettings/MemoryAdvice.cpp

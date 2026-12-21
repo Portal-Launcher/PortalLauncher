@@ -12,7 +12,7 @@ SettingsSection {
 
     readonly property var linkNames: ({
         site: { name: qsTr("Website"), detail: "portallauncher.com", icon: "globe", words: "" },
-        docs: { name: qsTr("Documentation"), detail: qsTr("What Portal does and how to use it"), icon: "book-open", words: "" },
+        docs: { name: qsTr("Help"), detail: qsTr("Guides and answers on portallauncher.com"), icon: "book-open", words: "documentation docs guide guides wiki how to faq" },
         discord: { name: qsTr("Discord"), detail: qsTr("Ask a quick question or find people to play with"), icon: "message-circle", words: "discord community chat server question friends" },
         source: { name: qsTr("Source code"), detail: qsTr("Read it, build it, or send a fix"), icon: "code", words: "" },
         issues: { name: qsTr("Report a problem"), detail: qsTr("Tell us what went wrong. Logs help a lot."), icon: "bug", words: "" }
@@ -356,7 +356,7 @@ SettingsSection {
                 required property var modelData
 
                 label: pane.linkNames[modelData.key].name
-                searchName: qsTr("Website, Discord, documentation and bug reports")
+                searchName: qsTr("Website, help, Discord and bug reports")
                 description: pane.linkNames[modelData.key].detail
                 keywords: "link website help support " + pane.linkNames[modelData.key].words + " " + modelData.url
                 iconName: pane.linkNames[modelData.key].icon

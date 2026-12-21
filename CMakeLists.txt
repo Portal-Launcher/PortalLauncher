@@ -187,8 +187,10 @@ include(CTest)
 # blog, and showing upstream Prism's feed here was just confusing).
 set(Launcher_NEWS_RSS_URL "" CACHE STRING "URL to fetch the launcher's news RSS feed from." FORCE)
 set(Launcher_NEWS_OPEN_URL "https://github.com/Portal-Launcher/PortalLauncher/releases" CACHE STRING "URL that gets opened when the user clicks 'More News'" FORCE)
-set(Launcher_WIKI_URL "https://github.com/Portal-Launcher/PortalLauncher#readme" CACHE STRING "URL that gets opened when the user clicks 'Launcher Help'" FORCE)
-set(Launcher_HELP_URL "https://prismlauncher.org/wiki/help-pages/%1" CACHE STRING "URL (with arg %1 to be substituted with page-id) that gets opened when the user requests help in a dialog window")
+# Portal's own help, never Prism's wiki. Help buttons in the older windows ask by Prism's page
+# names; launcher/portalsettings/HelpPages.cpp turns those into Portal's articles.
+set(Launcher_WIKI_URL "https://portallauncher.com/help" CACHE STRING "URL that gets opened when the user clicks 'Launcher Help'" FORCE)
+set(Launcher_HELP_URL "https://portallauncher.com/help/%1" CACHE STRING "URL (with arg %1 to be substituted with a Portal help article) that gets opened when the user requests help in a dialog window" FORCE)
 # Empty: after Microsoft sign-in the browser tab shows a page of our own instead
 # of upstream Prism's. Point this at a page on portallauncher.com once it has one.
 set(Launcher_LOGIN_CALLBACK_URL "" CACHE STRING "URL that gets opened when the user successfully logins." FORCE)

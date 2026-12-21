@@ -20,6 +20,7 @@
 #include "ShellLibrary.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/WorldList.h"
+#include "portalsettings/HelpPages.h"
 #include "ui/MainWindow.h"
 
 namespace Portal {
@@ -41,6 +42,11 @@ App::~App()
 QString App::version() const
 {
     return BuildConfig.printableVersionString();
+}
+
+QString App::helpUrl(const QString& article) const
+{
+    return PortalSettings::helpUrl(BuildConfig.WIKI_URL, BuildConfig.HELP_URL, article);
 }
 
 QString App::discordUrl() const
