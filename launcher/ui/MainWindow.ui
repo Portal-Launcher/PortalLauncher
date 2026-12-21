@@ -693,10 +693,10 @@
     <iconset theme="discord"/>
    </property>
    <property name="text">
-    <string>&amp;Discord Guild</string>
+    <string>&amp;Discord</string>
    </property>
    <property name="toolTip">
-    <string>Open %1 Discord guild.</string>
+    <string>Ask a quick question or find people to play with in the %1 Discord.</string>
    </property>
   </action>
   <action name="actionMATRIX">

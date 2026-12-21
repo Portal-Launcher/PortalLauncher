@@ -23,6 +23,7 @@ class App : public QObject {
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool customChrome READ customChrome CONSTANT)
     Q_PROPERTY(QStringList pages READ pages CONSTANT)
+    Q_PROPERTY(QString discordUrl READ discordUrl CONSTANT)
 
    public:
     App(Library* library, QObject* parent = nullptr);
@@ -40,6 +41,8 @@ class App : public QObject {
     // The pages that have a working backend; the interface offers only these.
     QStringList pages() const;
     bool customChrome() const { return m_customChrome; }
+    // Portal's Discord invite, empty in a build without one (every place that offers it hides then).
+    QString discordUrl() const;
 
     Q_INVOKABLE void toast(const QString& kind, const QString& title, const QString& detail = QString());
     // A toast with one button. Pressing it emits toastActionTriggered(actionKey);
