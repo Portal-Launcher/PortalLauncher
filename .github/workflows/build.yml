@@ -146,10 +146,9 @@ jobs:
       ##
 
       # The tests are built and run by the test job below.
-      # Portal's own API keys come from repository secrets (docs/api-keys.md) and reach this one step only. Each one
-      # that is set replaces Prism Launcher's in CMakeLists.txt; each one that is not leaves Prism's in place and puts a
-      # warning on the run, so builds keep working while the keys are on their way. Pull requests from forks get no
-      # secrets and build with Prism's.
+      # API keys come from repository secrets (docs/api-keys.md) and reach this one step only. Each secret that is set
+      # is passed to CMake; each one that is not leaves the default in CMakeLists.txt and puts a warning on the run.
+      # Pull requests from forks get no secrets and build with the defaults.
       - name: Configure project
         env:
           PORTAL_MSA_CLIENT_ID: ${{ secrets.PORTAL_MSA_CLIENT_ID }}
@@ -161,7 +160,7 @@ jobs:
             if [ -n "$2" ]; then
               keys+=(-D "$1=$2")
             else
-              echo "::warning title=Prism Launcher's key in use::The $3 secret is not set, so this build uses Prism Launcher's $4. docs/api-keys.md says how to get Portal's own."
+              echo "::warning title=Default API key in use::The $3 secret is not set, so this build uses the default $4 from CMakeLists.txt. docs/api-keys.md says how to get one."
             fi
           }
           key Launcher_MSA_CLIENT_ID "$PORTAL_MSA_CLIENT_ID" PORTAL_MSA_CLIENT_ID "Microsoft client ID"
