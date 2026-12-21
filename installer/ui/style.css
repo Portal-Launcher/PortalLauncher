@@ -133,6 +133,10 @@ svg { display: block; flex: none; }
 .note span { text-wrap: pretty; }
 .hero + .lead { margin-top: 22px; }
 .meta { font-size: 13px; color: var(--dim); margin-top: 12px; }
+/* what's sent, under the size on the welcome screen: the measure of the lead, quieter than it */
+.meta--note { max-width: 404px; margin-top: 6px; line-height: 1.45; text-wrap: pretty; }
+/* a link that sits in a sentence, at the sentence's own size */
+.link--inline { display: inline; font-size: inherit; }
 .body { flex: 1; min-height: 0; margin-top: 18px; display: flex; flex-direction: column; }
 .view--hero, .view--work { justify-content: flex-end; }
 /* a big moment, a wait or a stop: everything sits together above the buttons, with the room above it */

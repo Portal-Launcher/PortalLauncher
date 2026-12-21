@@ -96,6 +96,8 @@ Args parseArgs(const wchar_t* commandLine)
             a.pid = static_cast<DWORD>(v);
         } else if (w == L"relaunch") {
             a.relaunch = true;
+        } else if (w == L"no-statistics") {
+            a.noStatistics = true;
         } else if (w == L"not-opened") {
             notOpened = true;
             // Its state, when PortalUpdate.exe says it: stuck, crashed or starting. A state a later Portal may add is
@@ -190,6 +192,7 @@ const wchar_t* usage()
            L"  --dir <folder>                                  install there\r\n"
            L"  --quiet                                         no window; the exit code says how it went\r\n"
            L"  --repair [--pid <launcher pid> [--relaunch]]     waits for the launcher to close first\r\n"
+           L"  --no-statistics                                 a first install starts with play statistics off\r\n"
            L"  --uninstall\r\n"
            L"  --not-opened [stuck|crashed|starting] [--code <hex>] [--doing <what>]\r\n"
            L"                                                  \"Portal didn't open\", else from startup.txt\r\n"

@@ -18,6 +18,8 @@ inline constexpr wchar_t kInstallerExe[] = L"PortalLauncherInstaller.exe";
 inline constexpr wchar_t kUpdateHelperExe[] = L"PortalUpdate.exe";
 inline constexpr wchar_t kAppKey[] = L"Software\\PortalLauncher";
 inline constexpr wchar_t kUpdateKey[] = L"Software\\PortalLauncher\\Update";
+// The play statistics choice made while installing, which the launcher takes up (launcher/portalaccount/InstallChoice.h).
+inline constexpr wchar_t kPrivacyKey[] = L"Software\\PortalLauncher\\Privacy";
 inline constexpr wchar_t kUninstallKey[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\PortalLauncher";
 // Portal 2.0.1 and earlier registered under upstream's name. Real Prism Launcher uses this key too, so it
 // is only ever touched when its DisplayName says Portal.
@@ -79,5 +81,12 @@ void writeAutoUpdate(bool on);
 // back to the newest.
 void writePinned(const std::string& version);
 void writeLastCheck();
+
+// Play statistics. On is what a Portal account starts with; the installer only ever turns them off. Statistics is
+// this PC's last known choice: the installer writes it, and the launcher keeps it in step with the account, so the
+// switch in Options starts where the person left it. An off chosen here is stamped (StatisticsOffAt), and the
+// launcher turns statistics off on the account once for each stamp, before anything is sent.
+bool readStatisticsChoice();
+void writeStatisticsChoice(bool on);
 
 }  // namespace installer
