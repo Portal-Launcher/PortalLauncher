@@ -466,6 +466,7 @@
             <h1 class="hero">${esc(W.welcomeTitle)}</h1>
             <p class="lead">${esc(W.welcomeLead)}</p>
             <p class="meta">${esc(W.welcomeMeta(size))}</p>
+            <p class="meta meta--note">${esc(W.welcomeStats)} <button type="button" class="link link--inline" data-act="privacy">${esc(W.whatsSent)}</button></p>
           </div>
           <div class="acts">${btn(W.install, "install", { primary: true, focus: true, icon: "arrow" })}${btn(W.options, "options", { ghost: true })}</div>`,
         say: `${W.welcomeTitle.replace("\n", " ")} ${W.welcomeLead}`,
@@ -498,6 +499,7 @@
             <div class="row row--tap" data-tap="autoUpdate"><div class="row__main"><span class="row__name" id="l-auto">${esc(W.autoUpdate)}</span><span class="row__sub row__sub--wrap" id="d-auto">${esc(pinned ? W.autoUpdatePinned(v) : W.autoUpdateOn)}</span></div>${sw("autoUpdate", W.autoUpdate, "l-auto").replace("<button", '<button aria-describedby="d-auto"')}</div>
             <div class="row row--one row--tap" data-tap="desktopShortcut"><div class="row__main"><span class="row__name" id="l-desk">${esc(W.desktopShortcut)}</span></div>${sw("desktopShortcut", W.desktopShortcut, "l-desk")}</div>
             <div class="row row--one row--tap" data-tap="startMenu"><div class="row__main"><span class="row__name" id="l-start">${esc(W.startMenuShortcut)}</span></div>${sw("startMenu", W.startMenuShortcut, "l-start")}</div>
+            <div class="row row--tap" data-tap="statistics"><div class="row__main"><span class="row__name" id="l-stats">${esc(W.statistics)}</span><span class="row__sub row__sub--wrap" id="d-stats">${esc(S.opts.statistics ? W.statisticsOn : W.statisticsOff)} <button type="button" class="link link--inline" data-act="privacy">${esc(W.whatsSent)}</button></span></div>${sw("statistics", W.statistics, "l-stats").replace("<button", '<button aria-describedby="d-stats"')}</div>
             <div class="row row--one row--tap" data-tap="launchAfter"><div class="row__main"><span class="row__name" id="l-launch">${esc(W.launchAfter)}</span></div>${sw("launchAfter", W.launchAfter, "l-launch")}</div>
           </div><div class="vers__more rows__more" hidden><button type="button" tabindex="-1" class="link" data-scroll="up" aria-hidden="true" hidden></button><button type="button" tabindex="-1" class="link" data-scroll="down" aria-hidden="true" hidden></button></div></div>
           <div class="acts">${btn(W.install, "install", { primary: true, focus: true, icon: "arrow", disabled: f && f.ok === false })}${btn(W.back, "back", { ghost: true })}</div>`,
@@ -1221,6 +1223,7 @@
         return post("open", { url: (r && r.page) || "https://portallauncher.com/help" });
       }
       case "help": return post("open", { url: "https://portallauncher.com/help" });
+      case "privacy": return post("open", { url: "https://portallauncher.com/privacy#statistics" });
       case "retry": return retry();
       case "abandon":
         post("cancel");
@@ -1282,6 +1285,11 @@
     post("option", { key, value: S.opts[key] });
     const sw = current.querySelectorAll(`[data-opt="${key}"]`);
     sw.forEach((s) => s.setAttribute("aria-checked", String(S.opts[key])));
+    // the line under the switch says what the choice means, so it changes with it (the link stays)
+    if (key === "statistics") {
+      const d = current.querySelector("#d-stats");
+      if (d && d.firstChild && d.firstChild.nodeType === 3) d.firstChild.textContent = `${S.opts.statistics ? W.statisticsOn : W.statisticsOff} `;
+    }
   }
 
   document.addEventListener("click", (e) => {
@@ -1381,6 +1389,7 @@
       desktopShortcut: S.defaults.desktopShortcut !== false,
       startMenu: S.defaults.startMenu !== false,
       launchAfter: !!S.defaults.launchAfter,
+      statistics: S.defaults.statistics !== false,
     };
     S.folder = m.folder || S.folder;
     applySystem(m.system || {});

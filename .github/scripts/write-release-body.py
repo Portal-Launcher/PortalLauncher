@@ -12,8 +12,10 @@ has to be attached to the release beside the downloads themselves.
 
 Usage: write-release-body.py <version> <owner/repo> <checksums-file>
   checksums-file: `sha256sum` output, one "<hex>  <file>" line per download
+  PORTAL_SIGNED=1 in the environment: the Windows files are signed (SignPath)
 """
 
+import os
 import sys
 
 HEAD = """<!--
@@ -31,10 +33,17 @@ Pick the one for your computer. You only ever need one file.
 WINDOWS = """
 ### Windows
 
-Download **[PortalLauncher-Setup-{version}.exe]({base}/PortalLauncher-Setup-{version}.exe)** and run it. Windows may show a blue "Windows protected your PC" box the first time because the installer is not code signed yet: click "More info", then "Run anyway". Coming from Prism Launcher? The first time Portal starts it offers to copy your instances and accounts over, and Prism keeps its own.
+Download **[PortalLauncher-Setup-{version}.exe]({base}/PortalLauncher-Setup-{version}.exe)** and run it. {smartscreen}Coming from Prism Launcher? The first time Portal starts it offers to copy your instances and accounts over, and Prism keeps its own.
 
 The [PortalLauncher-Windows-MSVC-{version}.zip]({base}/PortalLauncher-Windows-MSVC-{version}.zip) is what the launcher's built-in updater downloads. You do not need it unless you want to unpack the launcher somewhere yourself.
+
+Portal's [Code signing policy](https://portallauncher.com/code-signing) says which files are signed, how they are built and who approves each signing.{signpath}
 """
+
+# Until Windows releases are signed (the repository variable PORTAL_SIGNED, set once SignPath signs them), the
+# notes say why Windows warns. Signed, they credit SignPath, as its terms ask.
+UNSIGNED = 'Windows may show a blue "Windows protected your PC" box the first time because the installer is not code signed yet: click "More info", then "Run anyway". '
+SIGNPATH = " Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)."
 
 MACOS = """
 ### macOS
@@ -89,7 +98,8 @@ def main() -> int:
     files = " ".join(lines)
     mac = ".dmg" in files
     linux = ".AppImage" in files
-    out = HEAD + WINDOWS
+    signed = os.environ.get("PORTAL_SIGNED", "") == "1"
+    out = HEAD + WINDOWS.replace("{smartscreen}", "" if signed else UNSIGNED).replace("{signpath}", SIGNPATH if signed else "")
     if mac:
         out += MACOS
     if linux:

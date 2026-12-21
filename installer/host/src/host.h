@@ -138,6 +138,7 @@ class Host {
         bool desktopShortcut = false;
         bool startMenu = true;
         bool launchAfter = true;
+        bool statistics = true;  // asked on a first install only (the welcome screen says so, Options has the switch)
     } m_choices;
     std::vector<up::Release> m_releases;
     bool m_releasesLoaded = false;

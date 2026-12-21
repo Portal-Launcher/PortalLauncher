@@ -125,6 +125,8 @@ class PlayStats : public QObject {
     // remembered on this PC, so a session played with no connection is kept for later like any other.
     bool wanted(const QString& account) const;
     void noteChoice();
+    // Statistics were turned off while installing: the account is told so (InstallChoice.h).
+    void turnOffForInstall();
     void addSections();
     void recover(const QString& account);
     void dropWaiting(const QString& account);
@@ -168,6 +170,8 @@ class PlayStats : public QObject {
     };
 
     Account* m_service;
+    bool m_installOffAsked = false;  // the account is being told of an off from the installer
+    bool m_installOffSent = false;   // and has been, but has not answered with its new choice yet
     Later* m_later;
     PlayLedger* m_ledger;
     std::function<qint64()> m_clock;

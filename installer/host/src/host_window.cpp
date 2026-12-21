@@ -58,6 +58,7 @@ Host::Host(const Args& args, Mode mode, std::optional<Installed> installed) : m_
 
     UpdateSettings settings = readUpdateSettings();
     m_choices.autoUpdate = settings.autoUpdate;
+    m_choices.statistics = readStatisticsChoice() && !args.noStatistics;
     m_prereleases = settings.channel == "beta";
     if (!args.dir.empty())
         m_choices.dir = args.dir;

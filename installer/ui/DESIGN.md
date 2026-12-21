@@ -223,8 +223,8 @@ Windows sounds are off or muted (`system.sounds: false`). No sound on removing: 
 
 | Screen | Heading | What it does |
 |---|---|---|
-| Welcome | STEP THROUGH. | One sentence, the size, **Install Portal** and **Options**. |
-| Options | OPTIONS | Version (with Change), folder with free space, Update automatically (on), shortcuts, open Portal when done. |
+| Welcome | STEP THROUGH. | One sentence, the size, a line on what a Portal account keeps (play statistics, with **What’s sent**), **Install Portal** and **Options**. |
+| Options | OPTIONS | Version (with Change), folder with free space, Update automatically (on), shortcuts, Play statistics (on, with **What’s sent**), open Portal when done. |
 | Choose a version | CHOOSE A VERSION | The newest marked, older ones with dates and notes, a pre-release switch, and a warning when the choice is older than what is installed or than the newest. |
 | Working | the percentage | Real progress: phase in plain words, bytes, speed, time left, and what was skipped. The portal's frame fills with it. |
 | Done | READY. / UPDATED. / REPAIRED. / ALL GOOD. / REMOVED. | What happened and how fast, in one sentence, and **Open Portal**. One soft sound. A hand-off, not a dead end: with *Open Portal when done* it opens Portal by itself a moment later. |

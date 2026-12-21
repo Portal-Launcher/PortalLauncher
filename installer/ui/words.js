@@ -32,6 +32,9 @@ window.WORDS = {
   welcomeLead: "Portal is a free launcher for Minecraft: Java Edition, and it keeps itself up to date.",
   welcomeMeta: (size) => (size ? `${size} · your user folder · no administrator needed` : "Your user folder · no administrator needed"),
   install: "Install Portal",
+  // what's sent, said before anything is installed (SignPath's terms ask for it during installation)
+  welcomeStats: "With a Portal account, the launcher keeps play statistics to show you your year. You can turn them off in Options.",
+  whatsSent: "What’s sent",
 
   // options
   optionsEyebrow: (v) => `Portal ${v}`,
@@ -51,6 +54,9 @@ window.WORDS = {
   startMenuShortcut: "Start menu shortcut",
   startMenu: "Start menu",
   launchAfter: "Open Portal when done",
+  statistics: "Play statistics",
+  statisticsOn: "Kept with your Portal account: when and what you play, never chat, seeds or world names.",
+  statisticsOff: "Off from the start. You can turn them on in Settings later.",
 
   // versions
   versionsTitle: "Choose a version",
