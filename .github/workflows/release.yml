@@ -204,8 +204,10 @@ jobs:
       - name: Write the download and install section of the release notes
         env:
           REPO: ${{ github.repository }}
-          # Set the repository variable PORTAL_SIGNED to 1 once SignPath signs the Windows files.
+          # Set the repository variable PORTAL_SIGNED to 1 once the Windows files are signed.
           PORTAL_SIGNED: ${{ vars.PORTAL_SIGNED || '' }}
+          # SignPath Foundation, hidden for now: PORTAL_SIGNPATH=1 links the code signing policy and credits SignPath.
+          PORTAL_SIGNPATH: ${{ vars.PORTAL_SIGNPATH || '' }}
         run: |
           python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/write-release-body.py "$VERSION" "$REPO" checksums.txt > release-body.md
           cat release-body.md

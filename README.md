@@ -86,7 +86,7 @@ Portal is free, with no ads and nothing to buy.
 
 - Portal updates itself on Windows and Linux: it checks once a day, or press Check now in Settings > General. On a Mac, Check now says when a new version is out and downloads its disk image.
 - macOS asks the first time you open Portal, because the app is not notarized by Apple yet: press Done, then Open Anyway in System Settings > Privacy & Security (on macOS 13 and 14, Control-click the app and choose Open). You only do this once.
-- Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself, and the [Code signing policy](#code-signing-policy) says how Portal's files are signed.
+- Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself.
 - Already using Prism Launcher? The first start offers to copy your instances and accounts over.
 
 ## Questions
@@ -137,6 +137,12 @@ Portal handles your Minecraft account, so here is exactly what it does with it.
   gh attestation verify PortalLauncher-Setup-2.1.0.exe --repo Portal-Launcher/PortalLauncher
   ```
 
+<!--
+  SignPath Foundation, hidden for now. Put this section and the Sponsors one back if Portal gets its certificate,
+  together with the repository variable PORTAL_SIGNPATH=1 (release notes) and the website's own PORTAL_SIGNPATH=1
+  (portallauncher.com/code-signing). Add back ", and the [Code signing policy](#code-signing-policy) says how Portal's
+  files are signed" to the Windows line under the download table as well.
+
 ## Code signing policy
 
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
@@ -150,14 +156,17 @@ Only Portal's own Windows programs are signed: the installers and the programs i
 | Approvers (approve each signing request) | [Tinsley Devers](https://github.com/TinsleyDevers) |
 
 Portal is made by one person, so I hold all three roles and approve every signing request myself. What the launcher sends, and to whom, is on the [privacy page](https://portallauncher.com/privacy). The whole policy is at [portallauncher.com/code-signing](https://portallauncher.com/code-signing).
+-->
 
 ## Building
 
 Portal builds the same way Prism Launcher does: follow the upstream [build instructions](https://prismlauncher.org/wiki/development/build-instructions/), cloning this repository instead. The launcher lives on the `main` branch. The new window also needs Qt 6.8 or newer with Qt Quick, Qt WebSockets and Qt WebEngine.
 
+<!--
 ## Sponsors
 
 Free code signing on Windows provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+-->
 
 ## License
 
