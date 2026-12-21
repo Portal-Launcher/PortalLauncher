@@ -135,6 +135,7 @@ jobs:
         env:
           REPO: ${{ github.repository }}
           PORTAL_SIGNED: ${{ vars.PORTAL_SIGNED || '' }}
+          PORTAL_SIGNPATH: ${{ vars.PORTAL_SIGNPATH || '' }}
         run: |
           gh release view "$TAG" --repo "$REPO" --json body --jq .body > body.md
           python3 - "$TAG" body.md human.md checksums.txt << 'EOF'

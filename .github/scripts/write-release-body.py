@@ -12,7 +12,8 @@ has to be attached to the release beside the downloads themselves.
 
 Usage: write-release-body.py <version> <owner/repo> <checksums-file>
   checksums-file: `sha256sum` output, one "<hex>  <file>" line per download
-  PORTAL_SIGNED=1 in the environment: the Windows files are signed (SignPath)
+  PORTAL_SIGNED=1 in the environment: the Windows files are signed
+  PORTAL_SIGNPATH=1 in the environment: link the code signing policy, and credit SignPath once signed
 """
 
 import os
@@ -36,13 +37,14 @@ WINDOWS = """
 Download **[PortalLauncher-Setup-{version}.exe]({base}/PortalLauncher-Setup-{version}.exe)** and run it. {smartscreen}Coming from Prism Launcher? The first time Portal starts it offers to copy your instances and accounts over, and Prism keeps its own.
 
 The [PortalLauncher-Windows-MSVC-{version}.zip]({base}/PortalLauncher-Windows-MSVC-{version}.zip) is what the launcher's built-in updater downloads. You do not need it unless you want to unpack the launcher somewhere yourself.
+{signpath}"""
 
-Portal's [Code signing policy](https://portallauncher.com/code-signing) says which files are signed, how they are built and who approves each signing.{signpath}
-"""
-
-# Until Windows releases are signed (the repository variable PORTAL_SIGNED, set once SignPath signs them), the
-# notes say why Windows warns. Signed, they credit SignPath, as its terms ask.
+# Until Windows releases are signed (the repository variable PORTAL_SIGNED), the notes say why Windows warns.
 UNSIGNED = 'Windows may show a blue "Windows protected your PC" box the first time because the installer is not code signed yet: click "More info", then "Run anyway". '
+# SignPath Foundation, hidden for now: with the repository variable PORTAL_SIGNPATH=1 the notes link the code signing
+# policy (portallauncher.com/code-signing, which comes back with the website's own PORTAL_SIGNPATH), and once the files
+# are signed they credit SignPath too, as its terms ask.
+POLICY = "\nPortal's [Code signing policy](https://portallauncher.com/code-signing) says which files are signed, how they are built and who approves each signing.{credit}\n"
 SIGNPATH = " Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)."
 
 MACOS = """
@@ -99,7 +101,8 @@ def main() -> int:
     mac = ".dmg" in files
     linux = ".AppImage" in files
     signed = os.environ.get("PORTAL_SIGNED", "") == "1"
-    out = HEAD + WINDOWS.replace("{smartscreen}", "" if signed else UNSIGNED).replace("{signpath}", SIGNPATH if signed else "")
+    signpath = POLICY.replace("{credit}", SIGNPATH if signed else "") if os.environ.get("PORTAL_SIGNPATH", "") == "1" else ""
+    out = HEAD + WINDOWS.replace("{smartscreen}", "" if signed else UNSIGNED).replace("{signpath}", signpath)
     if mac:
         out += MACOS
     if linux:
