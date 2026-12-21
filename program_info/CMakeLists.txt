@@ -68,6 +68,9 @@ if(MSVC)
 !ifdef haveNScurl
 Section "Visual Studio Runtime"
     Var /GLOBAL vc_redist_exe
+    ; The runtime's DLLs ship beside the launcher, so a silent install (winget, Chocolatey, /S) skips this:
+    ; the redistributable asks for administrator rights, which a per-user silent install must not do.
+    ${IfNot} ${Silent}
     ${If} ${IsNativeARM64}
         StrCpy $vc_redist_exe "vc_redist.arm64.exe"
     ${Else}
@@ -84,6 +87,7 @@ Section "Visual Studio Runtime"
     ${EndIf}
     ; the redistributable is only needed while it installs
     RMDir /r "$INSTDIR\vc_redist"
+    ${EndIf}
 SectionEnd
 !endif
 ]=])
