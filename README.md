@@ -21,12 +21,14 @@
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Portal-Launcher/PortalLauncher?label=release&color=7c5cff"></a>
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Portal-Launcher/PortalLauncher/total?color=7c5cff"></a>
   <a href="https://discord.gg/rP5Zq6z3tA"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white"></a>
-  <img alt="Windows" src="https://img.shields.io/badge/Windows%2010%20%C2%B7%2011-supported-7c5cff">
+  <a href="#download"><img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%C2%B7%2011-7c5cff"></a>
+  <a href="#download"><img alt="macOS 13 or newer" src="https://img.shields.io/badge/macOS-13%2B%2C%20Apple%20silicon%20%26%20Intel-7c5cff"></a>
+  <a href="#download"><img alt="Linux AppImage" src="https://img.shields.io/badge/Linux-AppImage%2C%20x86__64-7c5cff"></a>
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-7c5cff"></a>
   <a href="https://github.com/PrismLauncher/PrismLauncher"><img alt="Fork of Prism Launcher" src="https://img.shields.io/badge/fork%20of-PrismLauncher%2FPrismLauncher-7c5cff?logo=github"></a>
 </p>
 
-**Portal Launcher** is a free, open-source Minecraft: Java Edition launcher for Windows (macOS and Linux are coming back), made for playing modpacks with friends. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
+**Portal Launcher** is a free, open-source Minecraft: Java Edition launcher for Windows, macOS and Linux, made for playing modpacks with friends. It installs modpacks and mods from **Modrinth** and **CurseForge**, runs **Fabric, Forge, NeoForge and Quilt** on any Minecraft version, and keeps you and your friends on exactly the same pack: same mods, same configs, same Minecraft and loader version, without sending zips around. It has a friends list, shows what your friends are playing, and lets them join the world you have open in single player.
 
 Portal is built on [Prism Launcher](https://prismlauncher.org) and is not endorsed by or affiliated with the Prism Launcher project.
 
@@ -79,9 +81,11 @@ Portal is free, with no ads and nothing to buy.
 | --- | --- |
 | **Windows 10 and 11** | **[PortalLauncherInstaller.exe](https://github.com/Portal-Launcher/PortalLauncher/releases/download/installer/PortalLauncherInstaller.exe)**: a small installer that always fetches the newest Portal, checks it and installs it. No admin prompt. |
 | Windows, full installer | `PortalLauncher-Setup-<version>.exe` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest), for installing without a connection later. |
-| macOS and Linux | Coming back in an update to 2.1. Until then the newest build for them is [1.0.8](https://github.com/Portal-Launcher/PortalLauncher/releases/tag/1.0.8). |
+| **macOS 13 or newer** | `PortalLauncher-macOS-<version>.dmg` from the [latest release](https://github.com/Portal-Launcher/PortalLauncher/releases/latest): open it and drag Portal Launcher into Applications. One app for Apple silicon and Intel Macs. |
+| **Linux** (x86_64, Steam Deck too) | **[PortalLauncher-Linux-x86_64.AppImage](https://github.com/Portal-Launcher/PortalLauncher/releases/latest/download/PortalLauncher-Linux-x86_64.AppImage)**: make it executable (`chmod +x`) and run it. It adds itself to your applications menu. |
 
-- Portal updates itself: it checks once a day, or press Check now in Settings > General.
+- Portal updates itself on Windows and Linux: it checks once a day, or press Check now in Settings > General. On a Mac, Check now says when a new version is out and downloads its disk image.
+- macOS asks the first time you open Portal, because the app is not notarized by Apple yet: press Done, then Open Anyway in System Settings > Privacy & Security (on macOS 13 and 14, Control-click the app and choose Open). You only do this once.
 - Windows may show "Windows protected your PC" the first time, because the installer is not code signed yet: click "More info", then "Run anyway". [Security and privacy](#security-and-privacy) says how to check the download yourself, and the [Code signing policy](#code-signing-policy) says how Portal's files are signed.
 - Already using Prism Launcher? The first start offers to copy your instances and accounts over.
 
