@@ -6,7 +6,7 @@ inputs:
     description: Launcher version
     required: true
   release:
-    description: The release this disk image is for (its tag), if it is: the disk's name then says that version
+    description: The release this disk image is for (its tag), if it is. The disk's name then says that version
     required: false
     default: ''
   build-type:
