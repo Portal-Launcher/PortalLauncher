@@ -1,2 +1,3 @@
-# Nix maintainers
-*.nix @getchoo @Scrumplex
+# Portal Launcher has one maintainer, who owns and reviews every file.
+# Prism Launcher's maintainers are not reviewers here.
+* @TinsleyDevers
