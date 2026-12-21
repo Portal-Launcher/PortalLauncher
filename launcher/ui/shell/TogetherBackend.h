@@ -40,6 +40,8 @@ class Together : public QObject {
     Q_PROPERTY(bool accountStale READ accountStale NOTIFY accountChanged)
     // Portal accounts need a newer launcher than this one; the way on is to update.
     Q_PROPERTY(bool outdated READ outdated NOTIFY accountChanged)
+    // While signing in fails: "portal" or "minecraft" when that is down for everyone, not only here (see Service).
+    Q_PROPERTY(QString downForAll READ downForAll NOTIFY accountChanged)
     // The Portal account has been switched on here before. Until it has, the launcher explains it instead of
     // calling it "switched off".
     Q_PROPERTY(bool introduced READ introduced NOTIFY accountChanged)
@@ -102,6 +104,7 @@ class Together : public QObject {
     QString problem() const;
     bool accountStale() const;
     bool outdated() const;
+    QString downForAll() const;
     bool introduced() const;
     bool unmentioned() const;
     bool untold() const;
