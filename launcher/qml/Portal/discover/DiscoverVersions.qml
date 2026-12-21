@@ -101,7 +101,7 @@ Item {
             visible: !versions.hasContext && versions.ready
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: Format.count(versions.rows.length, qsTr("1 version"), qsTr("%1 versions"))
+            text: qsTr("%Ln versions", "", versions.rows.length)
             role: "small"
             color: Theme.textDim
         }

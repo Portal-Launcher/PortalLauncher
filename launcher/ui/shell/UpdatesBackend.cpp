@@ -1635,7 +1635,7 @@ void UpdatesBackend::runFinished(UpdateRun* run)
         if (done > 1)
             heading = added == 0 ? tr("%1 mods updated in %2").arg(updated).arg(where)
                                  : tr("%1 updated and %2 added in %3").arg(updated).arg(added).arg(where);
-        const QString detail = failed > 0 ? (failed == 1 ? tr("1 did not; the queue says why. Undo puts the rest back.") : tr("%1 did not; the queue says why. Undo puts the rest back.").arg(failed))
+        const QString detail = failed > 0 ? (tr("%Ln did not; the queue says why. Undo puts the rest back.", "", failed))
                                           : done == 1 && picked ? tr("It stays on this version until you unpin it. Undo puts the old file back.")
                                           : done == 1 ? tr("In %1. Undo puts it back.").arg(where)
                                                       : tr("Undo puts every one of them back.");

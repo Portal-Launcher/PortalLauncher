@@ -161,9 +161,9 @@ InstancePanel {
             iconName: "blocks"
             label: qsTr("Mods last changed")
             value: last ? Words.date(last.at) : ""
-            detail: !last ? "" : [last.added > 0 ? (last.added === 1 ? qsTr("1 added") : qsTr("%1 added").arg(last.added)) : "",
-                                  last.updated > 0 ? (last.updated === 1 ? qsTr("1 updated") : qsTr("%1 updated").arg(last.updated)) : "",
-                                  last.removed > 0 ? (last.removed === 1 ? qsTr("1 removed") : qsTr("%1 removed").arg(last.removed)) : ""]
+            detail: !last ? "" : [last.added > 0 ? (qsTr("%Ln added", "", last.added)) : "",
+                                  last.updated > 0 ? (qsTr("%Ln updated", "", last.updated)) : "",
+                                  last.removed > 0 ? (qsTr("%Ln removed", "", last.removed)) : ""]
                                  .filter(t => t.length > 0).join(", ")
         }
 

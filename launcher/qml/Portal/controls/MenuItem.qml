@@ -45,7 +45,8 @@ T.MenuItem {
             id: shortcutLabel
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: item.shortcut
+            // Key names as SettingsKeys lists them, translated one by one ("Ctrl+V", "Ctrl G").
+            text: item.shortcut.split(/([ +])/).map(part => qsTranslate("KeyNames", part)).join("")
             role: "meta"
             color: Theme.textDim
         }

@@ -672,7 +672,7 @@ void FavoritesBackend::removeList(const QString& id)
     touch();
     const int n = static_cast<int>(gone.members.size());
     m_app->toastAction(QStringLiteral("info"), tr("Removed the list %1").arg(gone.list.name),
-                       n == 0 ? QString() : n == 1 ? tr("Its favorite stays in Favorites") : tr("Its %1 favorites stay in Favorites").arg(n), tr("Undo"), token);
+                       n == 0 ? QString() : tr("Its %Ln favorites stay in Favorites", "", n), tr("Undo"), token);
 }
 
 // ---- what a favorite is to an instance ----
@@ -808,7 +808,7 @@ QObject* FavoritesBackend::addToInstance(const QString& instanceId, const QStrin
     if (live.isEmpty())
         return nullptr;
     const QString name = listName(listId);
-    const QString title = name.isEmpty() ? (live.size() == 1 ? tr("1 favorite") : tr("%1 favorites").arg(live.size())) : name;
+    const QString title = name.isEmpty() ? (tr("%Ln favorites", "", live.size())) : name;
     return d->installMany(live, instanceId, title, icon);
 }
 
@@ -962,7 +962,7 @@ void FavoritesBackend::removeGone()
     for (const QString& key : std::as_const(keys))
         m_store.remove(key);
     touch();
-    m_app->toast(QStringLiteral("info"), keys.size() == 1 ? tr("Removed 1 favorite that is no longer listed") : tr("Removed %1 favorites that are no longer listed").arg(keys.size()));
+    m_app->toast(QStringLiteral("info"), tr("Removed %Ln favorites that are no longer listed", "", keys.size()));
 }
 
 // Copies of the icons, so the list draws whole with no network. Taken from the pictures Discover
@@ -1105,7 +1105,7 @@ void FavoritesBackend::retryFile()
     }
     m_store.setLoaded(Favorites::Loaded::Ok);
     touch();
-    m_app->toast(QStringLiteral("success"), added == 1 ? tr("Got 1 favorite back") : tr("Got %1 favorites back").arg(added));
+    m_app->toast(QStringLiteral("success"), tr("Got %Ln favorites back", "", added));
     refresh(false);
 }
 
@@ -1147,7 +1147,7 @@ void FavoritesBackend::exportList(const QString& listId)
         m_app->toast(QStringLiteral("error"), tr("Couldn't save %1").arg(QFileInfo(path).fileName()), file.errorString());
         return;
     }
-    m_app->toast(QStringLiteral("success"), picked.size() == 1 ? tr("Saved 1 favorite as a file") : tr("Saved %1 favorites as a file").arg(picked.size()),
+    m_app->toast(QStringLiteral("success"), tr("Saved %Ln favorites as a file", "", picked.size()),
                  QDir::toNativeSeparators(path));
 }
 
@@ -1214,7 +1214,7 @@ void FavoritesBackend::confirmImport(bool asList)
     const QString name = m_import.name;
     m_import = {};
     touch();
-    m_app->toast(QStringLiteral("success"), added == 1 ? tr("Added 1 favorite") : tr("Added %1 favorites").arg(added),
+    m_app->toast(QStringLiteral("success"), tr("Added %Ln favorites", "", added),
                  name.isEmpty() ? tr("Checking them on Modrinth and CurseForge") : tr("From %1. Checking them on Modrinth and CurseForge.").arg(name));
     refresh(false);
 }

@@ -181,7 +181,7 @@ void ResourceDownloadDialog::confirm()
                 warnings = task->warnings();
             }
             if (warnings.count()) {
-                CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n') + "\nThe mod may not work correctly without it.",
+                CustomMessageBox::selectable(this, tr("Warnings"), warnings.join('\n') + "\n" + tr("The mod may not work correctly without it."),
                                              QMessageBox::Warning)
                     ->exec();
             }

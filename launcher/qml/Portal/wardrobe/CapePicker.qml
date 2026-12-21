@@ -195,7 +195,7 @@ Item {
                     Label {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: !filter.visible
-                        text: Format.count(picker.capes.length, qsTr("1 cape"), qsTr("%1 capes"))
+                        text: qsTr("%Ln capes", "", picker.capes.length)
                         role: "strong"
                     }
                     SearchField {

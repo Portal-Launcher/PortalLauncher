@@ -130,7 +130,7 @@ T.Popup {
             width: parent.width - x - 16
             text: {
                 const n = picker.rows.filter(r => r.compatible).length
-                return n === 0 ? qsTr("None of your instances can take it") : n === 1 ? qsTr("1 instance can take it") : qsTr("%1 instances can take it").arg(n)
+                return n === 0 ? qsTr("None of your instances can take it") : qsTr("%Ln instances can take it", "", n)
             }
             role: "small"
             color: Theme.textDim

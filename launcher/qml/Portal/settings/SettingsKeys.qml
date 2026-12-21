@@ -9,6 +9,15 @@ Row {
     // ["Ctrl+K", "Ctrl+P"]
     property var combos: []
 
+    // The key names a translation may change ("Ctrl" is "Strg" on a German keyboard). Shown
+    // through qsTranslate("KeyNames", ...), here and in MenuItem.
+    readonly property var keyNames: [
+        QT_TRANSLATE_NOOP("KeyNames", "Ctrl"), QT_TRANSLATE_NOOP("KeyNames", "Alt"), QT_TRANSLATE_NOOP("KeyNames", "Shift"),
+        QT_TRANSLATE_NOOP("KeyNames", "Tab"), QT_TRANSLATE_NOOP("KeyNames", "Enter"), QT_TRANSLATE_NOOP("KeyNames", "Space"),
+        QT_TRANSLATE_NOOP("KeyNames", "Esc"), QT_TRANSLATE_NOOP("KeyNames", "Del"), QT_TRANSLATE_NOOP("KeyNames", "Menu"),
+        QT_TRANSLATE_NOOP("KeyNames", "Arrows"), QT_TRANSLATE_NOOP("KeyNames", "Left"), QT_TRANSLATE_NOOP("KeyNames", "Right")
+    ]
+
     spacing: 8
 
     Repeater {
@@ -47,7 +56,7 @@ Row {
                     Label {
                         id: cap
                         anchors.centerIn: parent
-                        text: parent.modelData
+                        text: qsTranslate("KeyNames", parent.modelData)
                         role: "meta"
                         color: Theme.textMuted
                     }

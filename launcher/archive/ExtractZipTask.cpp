@@ -30,7 +30,7 @@ void ExtractZipTask::executeTask()
     m_zipWatcher.setFuture(m_zipFuture);
 }
 
-auto ExtractZipTask::extractZip() -> Result<>
+Result<> ExtractZipTask::extractZip()
 {
     auto target = m_outputDir.absolutePath();
     auto target_top_dir = QUrl::fromLocalFile(target);
@@ -48,7 +48,7 @@ auto ExtractZipTask::extractZip() -> Result<>
     auto extPtr = ArchiveWriter::createDiskWriter();
     auto ext = extPtr.get();
 
-    setStatus("Extracting files...");
+    setStatus(tr("Extracting files..."));
     setProgress(0, m_input.getFiles().count());
     auto fileName = m_input.getZipName();
     if (const auto result = m_input.parse([this, &target, &target_top_dir, ext, &extracted](ArchiveReader::File* f) -> Result<> {
@@ -62,7 +62,7 @@ auto ExtractZipTask::extractZip() -> Result<>
 
             auto relative_file_name = QDir::fromNativeSeparators(file_name.mid(m_subdirectory.size()));
             auto original_name = relative_file_name;
-            setStatus("Unpacking: " + relative_file_name);
+            setStatus(tr("Unpacking: %1").arg(relative_file_name));
 
             // Fix subdirs/files ending with a / getting transformed into absolute paths
             if (relative_file_name.startsWith('/'))

@@ -154,10 +154,10 @@ Result<std::optional<QString>> GuiUtil::uploadPaste(const QString& name, const Q
 
     if (dialog.execWithTask(job.get()) == QDialog::Accepted) {
         if (pasteLink->isEmpty()) {
-            CustomMessageBox::selectable(parentWidget, QObject::tr("Failed to upload logs!"), "The upload link is empty",
+            CustomMessageBox::selectable(parentWidget, QObject::tr("Failed to upload logs!"), QObject::tr("The upload link is empty"),
                                          QMessageBox::Critical)
                 ->show();
-            return std::unexpected("The upload link is empty");
+            return std::unexpected(QObject::tr("The upload link is empty"));
         }
         setClipboardText(*pasteLink);
         CustomMessageBox::selectable(

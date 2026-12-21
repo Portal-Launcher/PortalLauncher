@@ -17,7 +17,7 @@ namespace Net {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("ResumableSink", text);
 }
@@ -42,10 +42,10 @@ auto ResumableSink::init(QNetworkRequest& request) -> InitResult
     m_from = 0;
     m_answer = Answer::Ignore;
     if (!FS::ensureFilePathExists(m_filename))
-        return std::unexpected(tr("Could not create the folder for %1").arg(m_filename));
+        return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "Could not create the folder for %1")).arg(m_filename));
     m_file.setFileName(partOf(m_filename));
     if (!m_file.open(QIODevice::ReadWrite))
-        return std::unexpected(tr("Could not write %1: %2").arg(m_file.fileName(), m_file.errorString()));
+        return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "Could not write %1: %2")).arg(m_file.fileName(), m_file.errorString()));
     m_had = m_file.size();
 
     // A packed answer would count its bytes differently from the file.
@@ -83,16 +83,16 @@ auto ResumableSink::begin(QNetworkReply& reply) -> Result<>
             // for the whole file.
             if (!m_file.seek(m_had)) {
                 m_answer = Answer::Discard;
-                return std::unexpected(tr("Could not write %1: %2").arg(m_file.fileName(), m_file.errorString()));
+                return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "Could not write %1: %2")).arg(m_file.fileName(), m_file.errorString()));
             }
             m_from = m_had;
             break;
         case Answer::Restart:
             if (!m_file.resize(0) || !m_file.seek(0))
-                return std::unexpected(tr("Could not write %1: %2").arg(m_file.fileName(), m_file.errorString()));
+                return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "Could not write %1: %2")).arg(m_file.fileName(), m_file.errorString()));
             break;
         case Answer::Discard:
-            return std::unexpected(tr("The server could not go on with the download"));
+            return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "The server could not go on with the download")));
         case Answer::Ignore:
             break;
     }
@@ -104,23 +104,23 @@ auto ResumableSink::write(const QByteArray& data) -> Result<>
     if (m_answer != Answer::Append && m_answer != Answer::Restart)
         return {};
     if (m_file.write(data) != data.size())
-        return std::unexpected(tr("Could not write %1: %2").arg(m_file.fileName(), m_file.errorString()));
+        return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "Could not write %1: %2")).arg(m_file.fileName(), m_file.errorString()));
     return {};
 }
 
 auto ResumableSink::finalize(QNetworkReply& /*reply*/) -> Result<>
 {
     if (m_answer != Answer::Append && m_answer != Answer::Restart)
-        return std::unexpected(tr("The server did not send the file"));
+        return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "The server did not send the file")));
     const bool written = m_file.flush();
     const QString problem = m_file.errorString();
     m_file.close();
     if (!written)
-        return std::unexpected(tr("Could not write %1: %2").arg(m_file.fileName(), problem));
+        return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "Could not write %1: %2")).arg(m_file.fileName(), problem));
     if (QFileInfo::exists(m_filename) && !QFile::remove(m_filename))
-        return std::unexpected(tr("Could not replace %1").arg(m_filename));
+        return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "Could not replace %1")).arg(m_filename));
     if (!m_file.rename(m_filename))
-        return std::unexpected(tr("Could not write %1: %2").arg(m_filename, m_file.errorString()));
+        return std::unexpected(say(QT_TRANSLATE_NOOP("ResumableSink", "Could not write %1: %2")).arg(m_filename, m_file.errorString()));
     return {};
 }
 

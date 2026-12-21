@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceCfgRules.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -35,22 +36,22 @@ struct Told {
     const char* words;
 };
 constexpr Told kTold[] = {
-    { "PreLoadCommand", "PreLoadCmd", false, "a pre-load command" },
-    { "PreLaunchCommand", "PreLaunchCmd", false, "a pre-launch command" },
-    { "WrapperCommand", nullptr, false, "a wrapper command" },
-    { "PostExitCommand", "PostExitCmd", false, "a post-exit command" },
-    { "Env", nullptr, false, "environment variables" },
-    { "JavaPath", nullptr, false, "a Java path of its own" },
-    { "JvmArgs", nullptr, false, "Java arguments" },
-    { "CustomOpenALPath", nullptr, false, "an OpenAL library of its own" },
-    { "CustomGLFWPath", nullptr, false, "a GLFW library of its own" },
-    { "CustomSDLPath", nullptr, false, "an SDL library of its own" },
-    { "GlobalDataPacksPath", nullptr, false, "a data packs folder outside the instance" },
-    { "Profiler", nullptr, false, "a profiler" },
-    { "ManagedPackURL", nullptr, false, "an address for pack updates" },
-    { "ManagedPackUpdateOnLaunch", nullptr, true, "installing pack updates on launch" },
-    { "JoinServerOnLaunch", nullptr, true, "joining a server or a world on launch" },
-    { "UseAccountForInstance", nullptr, true, "an account of its own" },
+    { "PreLoadCommand", "PreLoadCmd", false, QT_TRANSLATE_NOOP("InstanceCfgRules", "a pre-load command") },
+    { "PreLaunchCommand", "PreLaunchCmd", false, QT_TRANSLATE_NOOP("InstanceCfgRules", "a pre-launch command") },
+    { "WrapperCommand", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "a wrapper command") },
+    { "PostExitCommand", "PostExitCmd", false, QT_TRANSLATE_NOOP("InstanceCfgRules", "a post-exit command") },
+    { "Env", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "environment variables") },
+    { "JavaPath", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "a Java path of its own") },
+    { "JvmArgs", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "Java arguments") },
+    { "CustomOpenALPath", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "an OpenAL library of its own") },
+    { "CustomGLFWPath", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "a GLFW library of its own") },
+    { "CustomSDLPath", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "an SDL library of its own") },
+    { "GlobalDataPacksPath", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "a data packs folder outside the instance") },
+    { "Profiler", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "a profiler") },
+    { "ManagedPackURL", nullptr, false, QT_TRANSLATE_NOOP("InstanceCfgRules", "an address for pack updates") },
+    { "ManagedPackUpdateOnLaunch", nullptr, true, QT_TRANSLATE_NOOP("InstanceCfgRules", "installing pack updates on launch") },
+    { "JoinServerOnLaunch", nullptr, true, QT_TRANSLATE_NOOP("InstanceCfgRules", "joining a server or a world on launch") },
+    { "UseAccountForInstance", nullptr, true, QT_TRANSLATE_NOOP("InstanceCfgRules", "an account of its own") },
 };
 
 bool isOn(const QVariant& value)
@@ -234,7 +235,7 @@ QString inWords(const QStringList& names)
     QStringList words;
     for (const Told& one : kTold) {
         if (names.contains(QString::fromLatin1(one.name)))
-            words.append(QString::fromLatin1(one.words));
+            words.append(QCoreApplication::translate("InstanceCfgRules", one.words));
     }
     return words.join(QStringLiteral(", "));
 }

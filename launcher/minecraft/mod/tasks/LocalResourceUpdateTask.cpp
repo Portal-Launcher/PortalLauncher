@@ -34,7 +34,7 @@ LocalResourceUpdateTask::LocalResourceUpdateTask(const QDir& indexDir,
 {
     // Ensure a '.index' folder exists in the mods folder, and create it if it does not
     if (!FS::ensureFolderPathExists(indexDir.path())) {
-        emitFailed(QString("Unable to create index directory at %1!").arg(indexDir.absolutePath()));
+        emitFailed(tr("Unable to create index directory at %1!").arg(indexDir.absolutePath()));
         return;
     }
 

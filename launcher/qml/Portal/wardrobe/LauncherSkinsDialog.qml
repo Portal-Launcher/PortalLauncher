@@ -173,12 +173,12 @@ Dialog {
             objectName: "importConfirm"
             variant: "primary"
             enabled: dialog.pickedCount > 0
-            text: dialog.pickedCount > 0 ? Format.count(dialog.pickedCount, qsTr("Copy 1 skin"), qsTr("Copy %1 skins")) : qsTr("Copy")
+            text: dialog.pickedCount > 0 ? qsTr("Copy %Ln skins", "", dialog.pickedCount) : qsTr("Copy")
             onClicked: {
                 const added = Wardrobe.importFound(Object.keys(dialog.picked))
                 dialog.close()
                 if (added > 0)
-                    App.toast("success", Format.count(added, qsTr("Copied 1 skin into your wardrobe"), qsTr("Copied %1 skins into your wardrobe")), "")
+                    App.toast("success", qsTr("Copied %Ln skins into your wardrobe", "", added), "")
             }
         }
     ]

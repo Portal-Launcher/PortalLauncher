@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "UpdateProbe.h"
 
+#include <QCoreApplication>
 #include <QProcessEnvironment>
 #include <QTimer>
 
@@ -37,7 +38,7 @@ UpdateAnswer parseUpdateAnswer(int exitCode, const QByteArray& standardOutput, c
         default: {
             answer.kind = UpdateAnswer::Kind::Failed;
             const QString text = QString::fromUtf8(standardError).trimmed();
-            answer.error = text.isEmpty() ? QStringLiteral("The updater stopped with code %1.").arg(exitCode) : text;
+            answer.error = text.isEmpty() ? QCoreApplication::translate("PortalSettings::UpdateProbe", "The updater stopped with code %1.").arg(exitCode) : text;
             break;
         }
     }

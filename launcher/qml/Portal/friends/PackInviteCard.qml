@@ -110,7 +110,7 @@ Item {
                 color: card.invite ? Theme.loaderColor(card.invite.loader) : Theme.textDim
             }
             Label {
-                text: card.invite ? Format.count(card.invite.modCount, qsTr("1 mod"), qsTr("%1 mods")) : ""
+                text: card.invite ? qsTr("%Ln mods", "", card.invite.modCount) : ""
                 role: "meta"
                 color: Theme.textMuted
             }

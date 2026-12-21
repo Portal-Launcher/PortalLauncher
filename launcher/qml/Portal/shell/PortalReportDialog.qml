@@ -75,9 +75,9 @@ Dialog {
     function duration(seconds) {
         const minutes = Math.round(seconds / 60)
         if (minutes < 60)
-            return Format.count(minutes, qsTr("1 minute"), qsTr("%1 minutes"))
+            return qsTr("%Ln minutes", "", minutes)
         const hours = Math.round(minutes / 60)
-        return Format.count(hours, qsTr("1 hour"), qsTr("%1 hours"))
+        return qsTr("%Ln hours", "", hours)
     }
 
     width: Math.min(620, parent.width - 48)
@@ -173,8 +173,8 @@ Dialog {
         width: parent.width
         text: dialog.preparing ? qsTr("Preparing, and taking out what names you…")
             : dialog.error.length > 0 ? dialog.error
-            : dialog.lines > dialog.shownLines ? qsTr("What is shared: %1. The first %2 are shown here.").arg(Format.count(dialog.lines, qsTr("1 line"), qsTr("%1 lines"))).arg(dialog.shownLines)
-            : qsTr("What is shared: %1, all shown here.").arg(Format.count(dialog.lines, qsTr("1 line"), qsTr("%1 lines")))
+            : dialog.lines > dialog.shownLines ? qsTr("What is shared: %1. The first %2 are shown here.").arg(qsTr("%Ln lines", "", dialog.lines)).arg(dialog.shownLines)
+            : qsTr("What is shared: %1, all shown here.").arg(qsTr("%Ln lines", "", dialog.lines))
         role: "small"
         color: dialog.error.length > 0 ? Theme.danger : Theme.textDim
         wrapMode: Text.WordWrap

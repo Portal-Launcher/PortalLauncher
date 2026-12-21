@@ -95,7 +95,7 @@ Item {
             width: step.cellWidth
             visible: step.manifest !== null && !step.reading
             iconName: "upload"
-            title: !step.manifest ? "" : Format.count(step.manifest.uploadCount, qsTr("1 other file is uploaded"), qsTr("%1 other files are uploaded"))
+            title: !step.manifest ? "" : qsTr("%Ln other files are uploaded", "", step.manifest.uploadCount)
             detail: !step.manifest ? "" : step.manifest.uploadCount === 0 ? qsTr("Everything in this instance is on Modrinth.") : qsTr("%1 in total: files that are not on Modrinth.").arg(Social.bytes(step.manifest.uploadBytes))
         }
         Fact {
@@ -103,7 +103,7 @@ Item {
             visible: step.manifest !== null && step.manifest.disabledCount > 0
             iconName: "eye-off"
             tone: Theme.textMuted
-            title: !step.manifest ? "" : Format.count(step.manifest.disabledCount, qsTr("1 disabled mod is left out"), qsTr("%1 disabled mods are left out"))
+            title: !step.manifest ? "" : qsTr("%Ln disabled mods are left out", "", step.manifest.disabledCount)
             detail: qsTr("Turn a mod on in the instance if friends should get it.")
         }
         Fact {
@@ -127,7 +127,7 @@ Item {
             visible: step.manifest !== null && step.manifest.configCount > 0
             iconName: "file-cog"
             tone: step.manifest && step.manifest.includeConfigs ? Theme.accentText : Theme.textMuted
-            title: !step.manifest ? "" : step.manifest.includeConfigs ? Format.count(step.manifest.configCount, qsTr("1 config file is shared"), qsTr("%1 config files are shared")) : qsTr("Config files stay on this PC")
+            title: !step.manifest ? "" : step.manifest.includeConfigs ? qsTr("%Ln config files are shared", "", step.manifest.configCount) : qsTr("Config files stay on this PC")
             detail: !step.manifest ? "" : step.manifest.includeConfigs ? qsTr("Friends get your mod settings, and yours replace theirs on every update.") : qsTr("Friends keep their own mod settings.")
 
             Switch {
@@ -456,8 +456,8 @@ Item {
             }
             Label {
                 width: Math.min(implicitWidth, parent.width - 110)
-                text: !step.manifest ? "" : step.manifest.blockedCount > 0 ? Format.count(step.manifest.blockedCount, qsTr("1 item cannot be shared."), qsTr("%1 items cannot be shared."))
-                    : step.manifest.optionalCount > 0 ? Format.count(step.manifest.optionalCount, qsTr("1 mod is optional."), qsTr("%1 mods are optional."))
+                text: !step.manifest ? "" : step.manifest.blockedCount > 0 ? qsTr("%Ln items cannot be shared.", "", step.manifest.blockedCount)
+                    : step.manifest.optionalCount > 0 ? qsTr("%Ln mods are optional.", "", step.manifest.optionalCount)
                     : qsTr("Nothing is uploaded until you continue.")
                 role: "small"
                 color: Theme.textMuted

@@ -54,7 +54,7 @@ Item {
             return
         Sharing.invite(pack, ids)
         chosen = ({})
-        App.toast("success", Format.count(ids.length, qsTr("Invite sent"), qsTr("%1 invites sent")), qsTr("They get a notification on Modrinth."))
+        App.toast("success", qsTr("%Ln invites sent", "", ids.length), qsTr("They get a notification on Modrinth."))
     }
 
     function copy() {
@@ -143,7 +143,7 @@ Item {
             text: !pane.pack ? ""
                 : pane.pack.link.length === 0 ? qsTr("There is no link yet. Pick how long one should last and it is made.")
                 : pane.linkChanged ? qsTr("This is a new link. One you handed out before keeps working until it runs out.")
-                : pane.pack.linkExpires > 0 ? qsTr("Anyone with the link can join until it runs out. Expires %1, good for %2.").arg(Social.until(pane.pack.linkExpires)).arg(Format.count(pane.pack.linkMaxUses, qsTr("1 use"), qsTr("%1 uses")))
+                : pane.pack.linkExpires > 0 ? qsTr("Anyone with the link can join until it runs out. Expires %1, good for %2.").arg(Social.until(pane.pack.linkExpires)).arg(qsTr("%Ln uses", "", pane.pack.linkMaxUses))
                 : qsTr("Anyone with the link can join until it runs out.")
             role: "small"
             color: pane.linkChanged ? Theme.accentText : Theme.textMuted
@@ -512,7 +512,7 @@ Item {
                 variant: pane.chosenCount > 0 ? "primary" : "secondary"
                 iconName: "send"
                 enabled: pane.chosenCount > 0
-                text: pane.chosenCount === 0 ? qsTr("Pick friends to invite") : Format.count(pane.chosenCount, qsTr("Send 1 invite"), qsTr("Send %1 invites"))
+                text: pane.chosenCount === 0 ? qsTr("Pick friends to invite") : qsTr("Send %Ln invites", "", pane.chosenCount)
                 onClicked: pane.send()
             }
         }

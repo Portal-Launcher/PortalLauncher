@@ -1992,7 +1992,7 @@ void MainWindow::on_actionExportInstanceFlamePack_triggered()
         if (auto cmp = m_selectedInstance->getPackProfile()->getComponent("net.minecraft");
             cmp && cmp->getVersionFile() && cmp->getVersionFile()->type == "snapshot") {
             QMessageBox msgBox(this);
-            msgBox.setText("Snapshots are currently not supported by CurseForge modpacks.");
+            msgBox.setText(tr("Snapshots are currently not supported by CurseForge modpacks."));
             msgBox.exec();
             return;
         }

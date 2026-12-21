@@ -211,7 +211,7 @@ Item {
         }
         Label {
             visible: row.instance !== null && row.instance.updateCount > 0 && !row.active
-            text: row.instance ? Format.count(row.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
+            text: row.instance ? qsTr("%Ln updates", "", row.instance.updateCount) : ""
             role: "meta"
             color: Theme.text
             anchors.verticalCenter: parent.verticalCenter

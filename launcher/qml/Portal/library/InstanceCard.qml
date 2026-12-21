@@ -229,7 +229,7 @@ Item {
                 text: card.instance ? Number(card.instance.updateCount).toLocaleString(Qt.locale(), "f", 0) : ""
                 tone: Theme.onArt
                 iconName: "arrow-up"
-                Accessible.name: card.instance ? Format.count(card.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
+                Accessible.name: card.instance ? qsTr("%Ln updates", "", card.instance.updateCount) : ""
             }
             StatusPill {
                 visible: card.instance !== null && card.instance.shareRole !== ""

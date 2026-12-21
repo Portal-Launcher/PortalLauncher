@@ -87,5 +87,5 @@ void VerifyJavaInstall::executeTask()
                     "you're doing."),
                  MessageLevel::Error);
 
-    emitFailed(QString("Incompatible Java major version"));
+    emitFailed(tr("Incompatible Java major version"));
 }

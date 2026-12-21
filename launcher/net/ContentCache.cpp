@@ -358,7 +358,7 @@ bool deploy(const QString& cachedPath, const QString& destPath, const QString& h
 
 void CopyTask::executeTask()
 {
-    setStatus(tr("Installing from the shared storeâ€¦"));
+    setStatus(tr("Installing from the shared store…"));
 
     if (!deploy(m_cachedPath, m_destPath, m_hashType, m_hash)) {
         emitFailed(tr("The stored copy could not be installed to %1. Try the download again.").arg(m_destPath));

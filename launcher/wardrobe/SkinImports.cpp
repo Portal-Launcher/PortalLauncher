@@ -3,6 +3,7 @@
 
 #include "SkinFiles.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
@@ -125,7 +126,7 @@ QList<FoundSkin> findLauncherSkins(const QString& roaming, const QString& skip)
     for (const auto& member : family)
         finder.prismLike(roaming, QString::fromLatin1(member.folder), QString::fromLatin1(member.name), skip);
     finder.looseFiles(QDir(roaming).filePath(QStringLiteral("ATLauncher/assets/skins")), QStringLiteral("ATLauncher"));
-    finder.looseFiles(QDir(roaming).filePath(QStringLiteral(".minecraft/skins")), QStringLiteral("Minecraft folder"));
+    finder.looseFiles(QDir(roaming).filePath(QStringLiteral(".minecraft/skins")), QCoreApplication::translate("Wardrobe::SkinImports", "Minecraft folder"));
     return finder.found;
 }
 

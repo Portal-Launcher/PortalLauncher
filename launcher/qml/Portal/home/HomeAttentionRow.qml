@@ -71,8 +71,8 @@ HomeRow {
                                                        : qsTr("You are invited to %1").arg(invite.pack)
         case "invites": return qsTr("%1 pack invites waiting").arg(item.count)
         case "updates": return item.instances === 1
-                ? Format.count(item.updates, qsTr("1 mod update"), qsTr("%1 mod updates"))
-                : qsTr("%1 in %2 instances").arg(Format.count(item.updates, qsTr("1 update"), qsTr("%1 updates"))).arg(item.instances)
+                ? qsTr("%Ln mod updates", "", item.updates)
+                : qsTr("%1 in %2 instances").arg(qsTr("%Ln updates", "", item.updates)).arg(item.instances)
         case "update": return instance ? qsTr("%1 has a pack update").arg(instance.name) : ""
         case "updatePacks": return qsTr("%1 packs have an update").arg(item.count)
         case "disk": return qsTr("%1 left on %2").arg(gigabytes(item.freeBytes)).arg(item.drive)
@@ -105,7 +105,7 @@ HomeRow {
             if (game.length > 0)
                 known.push(game)
             if (invite.modCount > 0)
-                known.push(Format.count(invite.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+                known.push(qsTr("%Ln mods", "", invite.modCount))
             return known.length > 0 ? known.join(", ") : qsTr("A shared pack")
         case "invites": return item.names
         case "updates": return working ? qsTr("Updating now; the queue has each file") : (item.names || "")

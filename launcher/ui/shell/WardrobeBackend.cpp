@@ -630,7 +630,7 @@ QVariant WardrobeBackend::keep(const QString& wantedName, const std::function<bo
     SkinModel model(path);
     if (!model.isValid()) {
         QFile::remove(path);
-        *problem = say("That is not a skin Minecraft can use. Skins are 64 by 64 pixel PNG files.");
+        *problem = say(QT_TRANSLATE_NOOP("Wardrobe", "That is not a skin Minecraft can use. Skins are 64 by 64 pixel PNG files."));
         return none();
     }
     model.setModel(slim ? SkinModel::SLIM : SkinModel::CLASSIC);
@@ -691,7 +691,7 @@ void WardrobeBackend::addFromUrl(const QString& link)
     const QUrl url(link.trimmed(), QUrl::StrictMode);
     const bool web = url.scheme() == QLatin1String("http") || url.scheme() == QLatin1String("https");
     if (!url.isValid() || !web || url.host().isEmpty()) {
-        fail(link, say("That does not look like a web address. It should start with https://"));
+        fail(link, say(QT_TRANSLATE_NOOP("Wardrobe", "That does not look like a web address. It should start with https://")));
         return;
     }
     setFetching(true);
@@ -702,16 +702,16 @@ void WardrobeBackend::addFromUrl(const QString& link)
         setFetching(false);
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (reply->property("tooBig").toBool()) {
-            fail(link, say("That is far bigger than a skin ever is. Skins are PNG files under 1 MB."));
+            fail(link, say(QT_TRANSLATE_NOOP("Wardrobe", "That is far bigger than a skin ever is. Skins are PNG files under 1 MB.")));
             return;
         }
         if (reply->error() != QNetworkReply::NoError) {
             if (status == 404 || status == 410)
-                fail(link, say("Nothing is at that link. The server says it is not found."));
+                fail(link, say(QT_TRANSLATE_NOOP("Wardrobe", "Nothing is at that link. The server says it is not found.")));
             else if (status > 0)
                 fail(link, QCoreApplication::translate("Wardrobe", "The server answered with an error (%1).").arg(status));
             else
-                fail(link, say("That link could not be reached. Check the address and your connection."));
+                fail(link, say(QT_TRANSLATE_NOOP("Wardrobe", "That link could not be reached. Check the address and your connection.")));
             return;
         }
         const QByteArray data = reply->readAll();
@@ -1394,7 +1394,7 @@ bool WardrobeBackend::saveInto(const QString& skinId, SkinDocument* document, QS
 {
     SkinModel* model = m_list->skin(skinId);
     if (!model) {
-        *problem = say("That skin is not in your wardrobe any more.");
+        *problem = say(QT_TRANSLATE_NOOP("Wardrobe", "That skin is not in your wardrobe any more."));
         return false;
     }
     const QString path = model->getPath();
@@ -1409,14 +1409,14 @@ bool WardrobeBackend::saveInto(const QString& skinId, SkinDocument* document, QS
     const bool hadOld = QFile::exists(path);
     if (hadOld && !QFile::rename(path, backup)) {
         QFile::remove(temp);
-        *problem = say("The skin file could not be replaced. Another program may have it open.");
+        *problem = say(QT_TRANSLATE_NOOP("Wardrobe", "The skin file could not be replaced. Another program may have it open."));
         return false;
     }
     if (!QFile::rename(temp, path)) {
         if (hadOld)
             QFile::rename(backup, path);
         QFile::remove(temp);
-        *problem = say("The skin file could not be replaced. Another program may have it open.");
+        *problem = say(QT_TRANSLATE_NOOP("Wardrobe", "The skin file could not be replaced. Another program may have it open."));
         return false;
     }
     QFile::remove(backup);

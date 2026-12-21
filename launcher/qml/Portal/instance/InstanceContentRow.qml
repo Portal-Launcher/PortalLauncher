@@ -306,13 +306,13 @@ Item {
                     iconName: "link"
                     lifted: row.hot || row.expanded
                     text: row.item ? String(row.item.neededByCount) : ""
-                    tip: row.item ? Format.count(row.item.neededByCount, qsTr("1 other mod here needs it"), qsTr("%1 other mods here need it")) : ""
+                    tip: row.item ? qsTr("%Ln other mods here need it", "", row.item.neededByCount) : ""
                 }
                 Mark {
                     visible: row.sharedWith > 0 && row.wide && !row.compact
                     iconName: "copy-minus"
                     lifted: row.hot || row.expanded
-                    text: Format.count(row.sharedWith, qsTr("Also in 1 instance"), qsTr("Also in %1 instances"))
+                    text: qsTr("Also in %Ln instances", "", row.sharedWith)
                     tip: qsTr("Stored once on disk and shared, so it takes no extra room here")
                 }
                 Mark {

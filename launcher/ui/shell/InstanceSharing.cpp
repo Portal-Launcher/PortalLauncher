@@ -41,11 +41,11 @@ QString InstanceSharing::describeChanges(const QVariantMap& changes)
     const qsizetype removed = changes.value(QStringLiteral("removed")).toList().size();
     QStringList parts;
     if (updated > 0)
-        parts.append(updated == 1 ? tr("1 file updated") : tr("%1 files updated").arg(updated));
+        parts.append(tr("%Ln files updated", "", updated));
     if (added > 0)
-        parts.append(added == 1 ? tr("1 added") : tr("%1 added").arg(added));
+        parts.append(tr("%Ln added", "", added));
     if (removed > 0)
-        parts.append(removed == 1 ? tr("1 removed") : tr("%1 removed").arg(removed));
+        parts.append(tr("%Ln removed", "", removed));
     return parts.join(QLatin1String(", "));
 }
 
