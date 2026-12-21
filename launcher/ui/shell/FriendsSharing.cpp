@@ -107,7 +107,10 @@ QString SharedPack::link() const
 {
     if (!m_attachment.isOwner())
         return {};
-    return m_attachment.lastInviteLink;
+    // The service hands out modrinth.com/share links. Portal passes on the same invite at its own address, which opens
+    // Portal for a friend who has it and offers the download to one who has not. Anything unexpected goes out as it came.
+    const QString id = ModrinthShared::parseInviteRef(m_attachment.lastInviteLink);
+    return id.isEmpty() ? m_attachment.lastInviteLink : PortalSocial::joinLink(id);
 }
 
 QString SharedPack::lastChangelog() const

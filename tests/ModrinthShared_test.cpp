@@ -22,6 +22,12 @@ class ModrinthSharedTest : public QObject {
         QTest::newRow("schemeless link") << "modrinth.com/share/abc" << "abc";
         QTest::newRow("www subdomain") << "https://www.modrinth.com/share/abc" << "abc";
         QTest::newRow("trailing slash") << "https://modrinth.com/share/abc/" << "abc";
+        QTest::newRow("portal's own link") << "https://portallauncher.com/join/xYz09" << "xYz09";
+        QTest::newRow("portal's link, schemeless") << "portallauncher.com/join/abc" << "abc";
+        QTest::newRow("portal's link, www") << "https://www.portallauncher.com/join/abc" << "abc";
+        QTest::newRow("portal's site, another page") << "https://portallauncher.com/help/abc" << "";
+        QTest::newRow("portal's site, too deep") << "https://portallauncher.com/join/abc/def" << "";
+        QTest::newRow("portal host suffix trick") << "https://portallauncher.com.evil.example/join/abc" << "";
         QTest::newRow("other host") << "https://example.com/share/abc" << "";
         QTest::newRow("host suffix trick") << "https://notmodrinth.com/share/abc" << "";
         QTest::newRow("host prefix trick") << "https://modrinth.com.evil.example/share/abc" << "";
