@@ -131,6 +131,8 @@ SettingsSection {
                     : pane.step === "noAccount" ? qsTr("Add a Minecraft account first, under Accounts.")
                     : pane.step === "connecting" ? qsTr("Signing in.")
                     : pane.step === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Sign in again and Portal follows by itself.")
+                    : pane.step === "failed" && Together.downForAll === "portal" ? qsTr("Portal's service is down for everyone right now, not only on this PC. It signs you in again by itself when it is back.")
+                    : pane.step === "failed" && Together.downForAll === "minecraft" ? qsTr("Microsoft's sign-in is down for everyone right now, not only on this PC. Portal signs you in by itself when it is back.")
                     : pane.step === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Portal could not be reached."))
                     : pane.step === "signedIn" ? (Together.online ? qsTr("Signed in as %1.").arg(Together.name) : qsTr("Signed in as %1. The live line is reconnecting.").arg(Together.name))
                     : ""
@@ -140,7 +142,8 @@ SettingsSection {
                           : pane.step === "noAccount" ? qsTr("Add an account")
                           : pane.step !== "failed" ? ""
                           : Together.accountStale ? qsTr("Sign in again")
-                          : Together.outdated ? qsTr("Check for updates") : qsTr("Try again")
+                          : Together.outdated ? qsTr("Check for updates")
+                          : Together.downForAll.length > 0 ? qsTr("See status") : qsTr("Try again")
                 onTriggered: {
                     if (pane.step === "noAccount") {
                         SettingsUi.openSection("accounts")
@@ -149,6 +152,8 @@ SettingsSection {
                         Accounts.beginSignIn((Accounts.active && Accounts.active.accountId) || "")
                     } else if (Together.outdated) {
                         Settings.checkForUpdates()
+                    } else if (Together.downForAll.length > 0) {
+                        App.openExternal("https://portallauncher.com/status")
                     } else {
                         Together.retry()
                     }
