@@ -43,10 +43,10 @@ class HelpPagesTest : public QObject {
 
     void everyArticleIsOnTheSite()
     {
-        for (const QString& name : { "Java-settings", "Worlds", "Loader-mods", "Zip-import", "Launcher-import", "Servers-management",
-                                     "Resource-packs", "Game-Options-management", "Language-settings", "modrinth-managed-pack" }) {
+        for (const char* name : { "Java-settings", "Worlds", "Loader-mods", "Zip-import", "Launcher-import", "Servers-management",
+                                  "Resource-packs", "Game-Options-management", "Language-settings", "modrinth-managed-pack" }) {
             const QString article = helpArticle(QString::fromLatin1(name));
-            QVERIFY2(helpArticles().contains(article), qPrintable(name));
+            QVERIFY2(helpArticles().contains(article), name);
         }
     }
 
