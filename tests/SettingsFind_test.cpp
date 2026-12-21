@@ -280,14 +280,14 @@ class SettingsFindTest : public QObject {
     {
         const CatalogEntry* entry = findEntry(launcherCatalog(), "msaClientId");
         QVERIFY(entry);
-        QCOMPARE(toStored(*entry, "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb").toString(), QStringLiteral("c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"));
+        QCOMPARE(toStored(*entry, "1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d").toString(), QStringLiteral("1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d"));
         // Pasted in capitals, kept the way Microsoft writes it.
-        QCOMPARE(toStored(*entry, " C36A9FB6-4F2A-41FF-90BD-AE7CC92031EB ").toString(), QStringLiteral("c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"));
+        QCOMPARE(toStored(*entry, " 1B2C3D4E-5F60-4A7B-8C9D-0E1F2A3B4C5D ").toString(), QStringLiteral("1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d"));
         QVERIFY(!toStored(*entry, "my-app").isValid());
         // Not version 4.
-        QVERIFY(!toStored(*entry, "c36a9fb6-4f2a-31ff-90bd-ae7cc92031eb").isValid());
+        QVERIFY(!toStored(*entry, "1b2c3d4e-5f60-3a7b-8c9d-0e1f2a3b4c5d").isValid());
         QCOMPARE(toStored(*entry, "").toString(), QString());
-        QVERIFY(isClientId("c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb"));
+        QVERIFY(isClientId("1b2c3d4e-5f60-4a7b-8c9d-0e1f2a3b4c5d"));
         QVERIFY(isLink("https://x.example"));
     }
 

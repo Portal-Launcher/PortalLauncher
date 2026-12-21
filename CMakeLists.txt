@@ -226,7 +226,8 @@ endif()
 # The metadata server
 set(Launcher_META_URL "https://meta.prismlauncher.org/v1/" CACHE STRING "URL to fetch Launcher's meta files from.")
 
-# Imgur API Client ID
+# Imgur API Client ID. The value here is Prism Launcher's, kept only until Portal has its own: CI replaces it with the
+# PORTAL_IMGUR_CLIENT_ID secret when that is set (docs/api-keys.md). Empty hides "Upload to Imgur" on the Screenshots page.
 set(Launcher_IMGUR_CLIENT_ID "5b97b0713fba4a3" CACHE STRING "Client ID you can get from Imgur when you register an application")
 
 # Bug tracker URL: Portal issues go to the fork, not upstream
@@ -290,11 +291,10 @@ elseif(WIN32)
 endif()
 
 # API Keys
-# NOTE: These API keys are here for convenience. If you rebrand this software or intend to break the terms of service
-# of these platforms, please change these API keys beforehand.
-# Be aware that if you were to use these API keys for malicious purposes they might get revoked, which might cause
-# breakage to thousands of users.
-# If you don't plan to use these features of this software, you can just remove these values.
+# The values below are Prism Launcher's, which Prism asks forks to replace. They stay only until Portal has its own:
+# CI passes Portal's keys in from the repository secrets PORTAL_MSA_CLIENT_ID, PORTAL_CURSEFORGE_API_KEY and
+# PORTAL_IMGUR_CLIENT_ID, each one as soon as it is set, and warns about every one that is not. docs/api-keys.md says
+# how each one is obtained. Once all three secrets are set, these values can be emptied.
 
 # By using this key in your builds you accept the terms of use laid down in
 # https://docs.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use
@@ -306,8 +306,7 @@ set(Launcher_PORTAL_API_AUDIENCE "api.portallauncher.com" CACHE STRING "The name
 
 # By using this key in your builds you accept the terms and conditions laid down in
 # https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions
-# NOTE: CurseForge requires you to change this if you make any kind of derivative work.
-# This key was issued specifically for Prism Launcher
+# CurseForge issues each project its own key; this one was issued to Prism Launcher (PORTAL_CURSEFORGE_API_KEY replaces it in CI).
 set(Launcher_CURSEFORGE_API_KEY "$2a$10$wuAJuNZuted3NORVmpgUC.m8sI.pv1tOPKZyBgLFGjxFp/br0lZCC" CACHE STRING "API key for the CurseForge platform")
 
 # Your own application from https://discord.com/developers/applications, with the pictures "portal" and "idle"
