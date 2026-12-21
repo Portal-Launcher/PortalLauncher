@@ -1,0 +1,22 @@
+pkgbase = portal-launcher-bin
+	pkgdesc = Free, open-source Minecraft launcher made for playing modpacks with friends
+	pkgver = 2.2.0
+	pkgrel = 1
+	url = https://portallauncher.com
+	arch = x86_64
+	license = GPL-3.0-only
+	depends = hicolor-icon-theme
+	optdepends = gamemode: run Minecraft with Feral GameMode
+	provides = portal-launcher
+	provides = portallauncher
+	conflicts = portal-launcher
+	conflicts = portallauncher
+	noextract = PortalLauncher-2.2.0-x86_64.AppImage
+	options = !strip
+	options = !debug
+	source = PortalLauncher-2.2.0-x86_64.AppImage::https://github.com/Portal-Launcher/PortalLauncher/releases/download/2.2.0/PortalLauncher-Linux-x86_64.AppImage
+	source = LICENSE-2.2.0::https://raw.githubusercontent.com/Portal-Launcher/PortalLauncher/2.2.0/LICENSE
+	sha256sums = 93214158f701323875377708321b087cd30b04c55feabb2e82457e3e7c58eee4
+	sha256sums = 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
+
+pkgname = portal-launcher-bin

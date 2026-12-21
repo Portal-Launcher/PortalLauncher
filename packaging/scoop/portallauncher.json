@@ -1,18 +1,22 @@
 {
-    "version": "1.0.5",
-    "description": "A Minecraft launcher for playing modpacks with friends, built on Prism Launcher.",
-    "homepage": "https://github.com/Portal-Launcher/PortalLauncher",
+    "version": "2.2.0",
+    "description": "A free, open-source Minecraft launcher made for playing modpacks with friends.",
+    "homepage": "https://portallauncher.com",
     "license": "GPL-3.0-only",
     "notes": [
-        "Portal keeps its data in %APPDATA%\\PortalLauncher. Instances from Prism Launcher",
-        "and other launchers can be brought over with Import from another launcher."
+        "Portal keeps your instances and settings in %APPDATA%\\PortalLauncher, so they stay when Portal is updated or uninstalled.",
+        "Scoop updates Portal: run 'scoop update portallauncher'."
     ],
     "architecture": {
         "64bit": {
-            "url": "https://github.com/Portal-Launcher/PortalLauncher/releases/download/1.0.5/PortalLauncher-Windows-MSVC-1.0.5.zip",
-            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+            "url": "https://github.com/Portal-Launcher/PortalLauncher/releases/download/2.2.0/PortalLauncher-Windows-MSVC-2.2.0.zip",
+            "hash": "4a6124577eeeb645ef8957a988dbd5863c57e073e7c06aa681fc60c099283c14"
         }
     },
+    "pre_install": [
+        "# Scoop keeps Portal up to date, so the launcher's own updaters are left out",
+        "Remove-Item \"$dir\\PortalUpdate.exe\", \"$dir\\portallauncher_updater.exe\" -Force -ErrorAction SilentlyContinue"
+    ],
     "bin": "portallauncher.exe",
     "shortcuts": [
         [
@@ -28,9 +32,6 @@
             "64bit": {
                 "url": "https://github.com/Portal-Launcher/PortalLauncher/releases/download/$version/PortalLauncher-Windows-MSVC-$version.zip"
             }
-        },
-        "hash": {
-            "url": "$url.sha256"
         }
     }
 }
