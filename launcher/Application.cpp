@@ -134,6 +134,7 @@
 #include <QLibraryInfo>
 #include <QList>
 #include <QNetworkAccessManager>
+#include <QPushButton>
 #include <QStringList>
 #include <QStringLiteral>
 #include <QStyle>
