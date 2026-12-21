@@ -80,7 +80,7 @@ class TranslationsTest : public QObject {
         const QString few = QCoreApplication::translate("LibraryPage", "%Ln instances", "", 3);
         const QString many = QCoreApplication::translate("LibraryPage", "%Ln instances", "", 5);
         QVERIFY(one != few && few != many && one != many);
-        QCOMPARE(QCoreApplication::translate("LibraryPage", "%Ln instances", "", 21), one.replace(QStringLiteral("1"), QStringLiteral("21")));
+        QCOMPARE(QCoreApplication::translate("LibraryPage", "%Ln instances", "", 21), QString(one).replace(QStringLiteral("1"), QStringLiteral("21")));
         QCoreApplication::removeTranslator(&ru);
         QCoreApplication::removeTranslator(&en);
     }
