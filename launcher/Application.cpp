@@ -43,6 +43,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 
+#include "DesktopIntegration.h"
 #include "DataMigrationTask.h"
 #include "StartupGuard.h"
 
@@ -134,6 +135,7 @@
 #include <QLibraryInfo>
 #include <QList>
 #include <QNetworkAccessManager>
+#include <QPushButton>
 #include <QStringList>
 #include <QStringLiteral>
 #include <QStyle>
@@ -938,6 +940,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
         qInfo() << "<> Paths set.";
     }
+
+    // A Linux AppImage has no installer: it puts itself in the applications menu and keeps that entry pointing
+    // at this file, as the Windows installer does with the Start menu (DesktopIntegration.h).
+    DesktopIntegration::keepForThisRun(m_dataPath);
 
     {
         // What this session runs on, for whoever reads the log or a crash report later. Nothing here names the
