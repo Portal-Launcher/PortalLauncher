@@ -145,10 +145,28 @@ jobs:
       # BUILD
       ##
 
-      # The tests are built and run by the test job below
+      # The tests are built and run by the test job below.
+      # API keys come from repository secrets (docs/api-keys.md) and reach this one step only. Each secret that is set
+      # is passed to CMake; each one that is not leaves the default in CMakeLists.txt and puts a warning on the run.
+      # Pull requests from forks get no secrets and build with the defaults.
       - name: Configure project
+        env:
+          PORTAL_MSA_CLIENT_ID: ${{ secrets.PORTAL_MSA_CLIENT_ID }}
+          PORTAL_CURSEFORGE_API_KEY: ${{ secrets.PORTAL_CURSEFORGE_API_KEY }}
+          PORTAL_IMGUR_CLIENT_ID: ${{ secrets.PORTAL_IMGUR_CLIENT_ID }}
         run: |
-          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF -D Launcher_UI_DRIVER="$UI_DRIVER"
+          keys=()
+          key() {
+            if [ -n "$2" ]; then
+              keys+=(-D "$1=$2")
+            else
+              echo "::warning title=Default API key in use::The $3 secret is not set, so this build uses the default $4 from CMakeLists.txt. docs/api-keys.md says how to get one."
+            fi
+          }
+          key Launcher_MSA_CLIENT_ID "$PORTAL_MSA_CLIENT_ID" PORTAL_MSA_CLIENT_ID "Microsoft client ID"
+          key Launcher_CURSEFORGE_API_KEY "$PORTAL_CURSEFORGE_API_KEY" PORTAL_CURSEFORGE_API_KEY "CurseForge API key"
+          key Launcher_IMGUR_CLIENT_ID "$PORTAL_IMGUR_CLIENT_ID" PORTAL_IMGUR_CLIENT_ID "Imgur client ID"
+          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF -D Launcher_UI_DRIVER="$UI_DRIVER" "${keys[@]}"
 
       - name: Run build
         id: build

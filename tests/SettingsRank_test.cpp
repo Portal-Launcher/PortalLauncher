@@ -260,7 +260,7 @@ class SettingsRankTest : public QObject {
             { "duplicate mods", "Shared mods" },
             { "keyboard shortcuts", "Keyboard shortcuts" },
             { "release notes", "What is new" },
-            { "report a bug", "Website, documentation and bug reports" },
+            { "report a bug", "Website, help, Discord and bug reports" },
         };
         for (const auto& [query, first] : table)
             QTest::newRow(query) << QString::fromLatin1(query) << QString::fromLatin1(first);

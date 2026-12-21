@@ -317,6 +317,11 @@ bool Together::outdated() const
     return available() && Service::get()->outdated();
 }
 
+QString Together::downForAll() const
+{
+    return available() ? Service::get()->downForAll() : QString();
+}
+
 bool Together::introduced() const
 {
     return APPLICATION->settings()->get("PortalAccountIntroduced").toBool() || enabled();

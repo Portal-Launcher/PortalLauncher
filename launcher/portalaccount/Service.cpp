@@ -12,6 +12,7 @@
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSysInfo>
+#include <QTimer>
 #include <QWebSocket>
 
 #include <algorithm>
@@ -264,7 +265,49 @@ void Service::setState(State state, const QString& problem)
         return;
     m_state = state;
     m_problem = problem;
+    if (state != State::Failed)
+        m_downForAll.clear();
     emit stateChanged();
+}
+
+// "Check your connection" is wrong when Portal itself is down for everyone, and sends people looking at their own
+// Wi-Fi. The status page on portallauncher.com is asked, the same page a person would open, and it is asked from
+// somewhere else than the service: when the page answers and says the service is down, it is down for everyone; when
+// the page cannot be reached either, the connection here is the likelier cause, and the words stay as they are.
+void Service::askWhoElse()
+{
+    if (m_state != State::Failed || m_accountStale || m_outdated)
+        return;
+    // The page keeps its answer for two minutes, so asking it more often learns nothing new.
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (now - m_askedWhoElse < 110 * 1000)
+        return;
+    m_askedWhoElse = now;
+    QNetworkRequest request = requestTo(QUrl(QStringLiteral("https://portallauncher.com/api/status")));
+    request.setTransferTimeout(10 * 1000);
+    QNetworkReply* reply = APPLICATION->network()->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        const QString down = reply->error() == QNetworkReply::NoError ? downIn(reply->readAll()) : QString();
+        if (m_state != State::Failed || down == m_downForAll)
+            return;
+        m_downForAll = down;
+        emit stateChanged();
+    });
+}
+
+QString Service::downIn(const QByteArray& status)
+{
+    bool portal = false, minecraft = false;
+    for (const QJsonValue& part : QJsonDocument::fromJson(status).object().value(QStringLiteral("parts")).toArray()) {
+        const QJsonObject p = part.toObject();
+        if (p.value(QStringLiteral("state")).toString() != QLatin1String("down"))
+            continue;
+        const QString key = p.value(QStringLiteral("key")).toString();
+        portal = portal || key == QLatin1String("accounts") || key == QLatin1String("friends");
+        minecraft = minecraft || key == QLatin1String("signin");
+    }
+    return portal ? QStringLiteral("portal") : minecraft ? QStringLiteral("minecraft") : QString();
 }
 
 // ---------------------------------------------------------------------------
@@ -509,6 +552,9 @@ void Service::fail(const QString& problem, bool again)
 {
     m_signingIn = false;
     setState(State::Failed, problem);
+    // Asked again on every failure (at most every two minutes), since a service can go down while this PC keeps
+    // failing for the same reason; once whatever failed has said whether the account ran out.
+    QTimer::singleShot(0, this, &Service::askWhoElse);
     if (again)
         m_again.start(held(pauseBefore(m_failures++, 30 * 1000, 30 * 60 * 1000)));
 }

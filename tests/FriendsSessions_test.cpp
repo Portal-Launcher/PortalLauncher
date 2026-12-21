@@ -190,6 +190,10 @@ class FriendsSessionsTest : public QObject {
         QCOMPARE(inviteIdFromText("WWW.Modrinth.com/share/Abc123/"), QStringLiteral("Abc123"));
         QCOMPARE(inviteIdFromText("portal://pack/Abc123"), QStringLiteral("Abc123"));
         QCOMPARE(inviteIdFromText("\"portal://pack/Abc123\""), QStringLiteral("Abc123"));
+        // The address Portal itself hands out, with and without its scheme.
+        QCOMPARE(inviteIdFromText("https://portallauncher.com/join/Abc123"), QStringLiteral("Abc123"));
+        QCOMPARE(inviteIdFromText("portallauncher.com/join/Abc123"), QStringLiteral("Abc123"));
+        QVERIFY(inviteIdFromText("portallauncher.com/help/Abc123").isEmpty());
         QCOMPARE(inviteIdFromText("Abc123"), QStringLiteral("Abc123"));
 
         QVERIFY(inviteIdFromText("").isEmpty());
