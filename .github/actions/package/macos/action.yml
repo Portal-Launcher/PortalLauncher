@@ -5,6 +5,10 @@ inputs:
   version:
     description: Launcher version
     required: true
+  release:
+    description: The release this disk image is for (its tag), if it is: the disk's name then says that version
+    required: false
+    default: ''
   build-type:
     description: Type for the build
     required: true
@@ -63,6 +67,10 @@ runs:
 
         cd ${{ env.INSTALL_DIR }}
         chmod +x "PortalLauncher.app/Contents/MacOS/portallauncher"
+
+        # macdeployqt brings every Qt Sql driver along; only SQLite is used (the Modrinth App import), as on
+        # Windows (--exclude-plugins there). The others load database clients from /usr/local that no Mac has.
+        find PortalLauncher.app/Contents/PlugIns/sqldrivers -name '*.dylib' ! -name 'libqsqlite.dylib' -print -delete 2>/dev/null || true
 
         if [ -n '${{ inputs.apple-codesign-id }}' ]; then
           APPLE_CODESIGN_ID='${{ inputs.apple-codesign-id }}'
@@ -152,7 +160,7 @@ runs:
         ln -s /Applications src/
 
         hdiutil create \
-            -volname "Portal Launcher ${{ inputs.version }}" \
+            -volname "Portal Launcher ${{ inputs.release || inputs.version }}" \
             -srcfolder src \
             -ov -format ULMO \
             "../PortalLauncher.dmg"

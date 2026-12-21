@@ -36,6 +36,10 @@ on:
         description: Lab build with the scripted, invisible UI driver (tools/dev/LAB.md). Never for a release
         type: boolean
         default: false
+      for-release:
+        description: Build the files for this existing release (2.2.0), named and versioned as its own. Use with Release
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -103,6 +107,26 @@ jobs:
         with:
           submodules: true
 
+      # Files for a release that is already out, such as a platform added to it later. The launcher reads its version
+      # from the tag on the commit it was built from (git_get_exact_tag), so the checkout is tagged with the release,
+      # here only and never pushed: the program then calls itself that version, not "<version>-<branch>", and the
+      # packages get the release's names.
+      - name: Build as an existing release
+        if: ${{ inputs.for-release != '' && inputs.for-release != null }}
+        env:
+          FOR_RELEASE: ${{ inputs.for-release }}
+        run: |
+          want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd.)
+          if [ "$FOR_RELEASE" != "$want" ]; then
+            echo "::error::$FOR_RELEASE is not the version in CMakeLists.txt, $want"
+            exit 1
+          fi
+          if [ "$BUILD_TYPE" != Release ]; then
+            echo "::error::Files for a release are a Release build"
+            exit 1
+          fi
+          git tag -f "$FOR_RELEASE"
+
       - name: Setup dependencies
         id: setup-dependencies
         uses: $/.github/actions/setup-dependencies
@@ -147,14 +171,19 @@ jobs:
       - name: Get short version
         id: short-version
         shell: bash
+        env:
+          FOR_RELEASE: ${{ inputs.for-release }}
         run: |
           echo "version=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          # what the packages are called and say they are: the tag on a release, else the commit
+          echo "release=${FOR_RELEASE:-${{ github.ref_type == 'tag' && github.ref_name || '' }}}" >> "$GITHUB_OUTPUT"
 
       - name: Package (Linux)
         if: ${{ runner.os == 'Linux' }}
         uses: $/.github/actions/package/linux
         with:
           version: ${{ steps.short-version.outputs.version }}
+          release: ${{ steps.short-version.outputs.release }}
           build-type: ${{ steps.setup-dependencies.outputs.build-type }}
           artifact-name: ${{ matrix.artifact-name }}
           qt-version: ${{ steps.setup-dependencies.outputs.qt-version }}
@@ -167,6 +196,7 @@ jobs:
         uses: $/.github/actions/package/macos
         with:
           version: ${{ steps.short-version.outputs.version }}
+          release: ${{ steps.short-version.outputs.release }}
           build-type: ${{ steps.setup-dependencies.outputs.build-type }}
           artifact-name: ${{ matrix.artifact-name }}
 

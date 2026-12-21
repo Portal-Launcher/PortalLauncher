@@ -5,6 +5,10 @@ inputs:
   version:
     description: Launcher version
     required: true
+  release:
+    description: The release these files are for (its tag), if they are, which gives them the release's names
+    required: false
+    default: ''
   build-type:
     description: Type for the build
     required: true
@@ -109,7 +113,8 @@ runs:
     - name: Package AppImage
       shell: bash
       env:
-        VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+        VERSION: ${{ inputs.release || inputs.version }}
+        RELEASE: ${{ inputs.release }}
         BUILD_DIR: build
         INSTALL_APPIMAGE_DIR: install-appdir
 
@@ -154,7 +159,7 @@ runs:
         (cd "$INSTALL_APPIMAGE_DIR" && find . -path ./translations/qtwebengine_locales -prune -o -print | sort)
         echo "::endgroup::"
 
-        if [[ "${{ github.ref_type }}" == "tag" ]]; then
+        if [ -n "$RELEASE" ]; then
           APPIMAGE_DEST="PortalLauncher-Linux-$APPIMAGE_ARCH.AppImage"
         else
           APPIMAGE_DEST="PortalLauncher-Linux-$VERSION-${{ inputs.build-type }}-$APPIMAGE_ARCH.AppImage"
