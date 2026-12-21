@@ -35,6 +35,9 @@ class TranslationsTest : public QObject {
     Q_OBJECT
 
    private slots:
+    // The words are built into Launcher_logic, a static library, so the test names them as main.cpp does
+    void initTestCase() { Q_INIT_RESOURCE(portal_i18n); }
+
     void everyBundledLanguageIsBuiltIn()
     {
         const QStringList codes = bundled();
