@@ -11,25 +11,29 @@ name: Check updates from a release
 #
 #   gh workflow run check-updates.yml -f tag=2.2.0
 #
-# add-to-release.yml runs it after attaching files. It changes nothing.
+# add-to-release.yml runs it after attaching files, and a pull request that changes it runs it on the newest
+# release. It changes nothing.
 on:
+  pull_request:
+    paths:
+      - .github/workflows/check-updates.yml
   workflow_dispatch:
     inputs:
       tag:
-        description: The release to check (its tag)
+        description: The release to check (its tag; empty for the newest)
         type: string
-        required: true
+        required: false
   workflow_call:
     inputs:
       tag:
         type: string
-        required: true
+        required: false
 
 permissions: {}
 
 jobs:
   check:
-    name: Updates from ${{ inputs.tag }}
+    name: Updates from ${{ inputs.tag || 'the newest release' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -37,6 +41,14 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       TAG: ${{ inputs.tag }}
     steps:
+      - name: Which release
+        run: |
+          if [ -z "$TAG" ]; then
+            TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+            echo "TAG=$TAG" >> "$GITHUB_ENV"
+          fi
+          echo "Checking $TAG"
+
       - name: What Windows updates from matches the release
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern portal-latest.txt
