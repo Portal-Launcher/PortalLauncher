@@ -110,6 +110,35 @@ class DiscordPresenceTest : public QObject {
         QCOMPARE(card.headline, Card::Headline::Details);
     }
 
+    void getPortalRidesAlongWhereverPortalSpeaks()
+    {
+        // With a game, after the pack's page; without a pack, alone; while choosing what to play, too.
+        QCOMPARE(cardFor({}, playing({ homestead() })).getLabel, QStringLiteral("Get Portal Launcher"));
+        Game plain;
+        plain.name = QStringLiteral("Survival");
+        const Card alone = cardFor({}, playing({ plain }));
+        QVERIFY(alone.buttonUrl.isEmpty());
+        QCOMPARE(alone.getUrl, QString::fromLatin1(kGetPortalUrl));
+        const QJsonArray one = activityJson(alone).value("buttons").toArray();
+        QCOMPARE(one.size(), 1);
+        QCOMPARE(one.at(0).toObject().value("url").toString(), QString::fromLatin1(kGetPortalUrl));
+        Situation choosing;
+        choosing.launcher = Launcher::Open;
+        QCOMPARE(cardFor({}, choosing).getUrl, QString::fromLatin1(kGetPortalUrl));
+
+        // Its own switch takes it away, and so does the card that says only "Minecraft".
+        Choices off;
+        off.getPortal = false;
+        QVERIFY(cardFor(off, playing({ homestead() })).getUrl.isEmpty());
+        QCOMPARE(activityJson(cardFor(off, playing({ homestead() }))).value("buttons").toArray().size(), 1);
+        Choices bare;
+        bare.justMinecraft = true;
+        QVERIFY(cardFor(bare, playing({ homestead() })).getUrl.isEmpty());
+
+        // The plain card, sent after Discord refused the full one, has no buttons at all.
+        QVERIFY(!activityJson(cardFor({}, playing({ homestead() })), Dress::Plain).contains("buttons"));
+    }
+
     void plainMinecraftHasNoLoaderAndNoPack()
     {
         Game game;
@@ -351,9 +380,13 @@ class DiscordPresenceTest : public QObject {
         QCOMPARE(full.value("timestamps").toObject().value("start").toInteger(), kStarted);
         QCOMPARE(full.value("status_display_type").toInt(-1), 2);
         const QJsonArray buttons = full.value("buttons").toArray();
-        QCOMPARE(buttons.size(), 1);
+        QCOMPARE(buttons.size(), 2);
         QVERIFY(buttons.size() <= kMaxButtons);
-        QVERIFY(buttons.at(0).toObject().value("label").toString().size() <= kMaxButtonLabel);
+        for (const QJsonValue& button : buttons)
+            QVERIFY(button.toObject().value("label").toString().size() <= kMaxButtonLabel);
+        // The pack's page first, Portal's second.
+        QCOMPARE(buttons.at(0).toObject().value("label").toString(), QStringLiteral("View on Modrinth"));
+        QCOMPARE(buttons.at(1).toObject().value("url").toString(), QString::fromLatin1(kGetPortalUrl));
         QVERIFY(full.value("assets").toObject().value("large_image").toString().startsWith("https://"));
         // Nothing that invites, and nothing empty.
         for (const char* key : { "party", "secrets", "instance", "name" })

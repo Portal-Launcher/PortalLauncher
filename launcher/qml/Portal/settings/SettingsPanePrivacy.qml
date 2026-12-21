@@ -206,6 +206,14 @@ SettingsSection {
             dim: pane.cardClosed
         }
         SettingsToggleRow {
+            label: qsTr("Button to get Portal")
+            description: qsTr("Friends who don't have Portal yet can get it from your card. It opens portallauncher.com.")
+            keywords: "discord get portal launcher download website invite friends button"
+            store: pane.more
+            settingKey: "discordGetPortal"
+            dim: pane.cardClosed
+        }
+        SettingsToggleRow {
             label: qsTr("Also while no game runs")
             description: qsTr("Says that you are choosing what to play, and Idle once another program has been in front for five minutes.")
             keywords: "discord launcher open idle away browsing"

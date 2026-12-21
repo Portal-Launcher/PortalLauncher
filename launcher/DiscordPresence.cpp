@@ -94,11 +94,11 @@ DiscordPresence::DiscordPresence(QObject* parent) : QObject(parent)
 const QStringList& DiscordPresence::settingIds()
 {
     static const QStringList ids = {
-        QStringLiteral("DiscordPresenceEnabled"), QStringLiteral("DiscordClientId"),     QStringLiteral("DiscordDetail"),
-        QStringLiteral("DiscordShowLauncher"),    QStringLiteral("DiscordShowName"),     QStringLiteral("DiscordShowVersion"),
-        QStringLiteral("DiscordShowLoader"),      QStringLiteral("DiscordShowElapsed"),  QStringLiteral("DiscordShowPlaytime"),
-        QStringLiteral("DiscordShowIcon"),        QStringLiteral("DiscordShowButton"),   QStringLiteral("DiscordLine1"),
-        QStringLiteral("DiscordLine2"),
+        QStringLiteral("DiscordPresenceEnabled"), QStringLiteral("DiscordClientId"),    QStringLiteral("DiscordDetail"),
+        QStringLiteral("DiscordShowLauncher"),    QStringLiteral("DiscordShowName"),    QStringLiteral("DiscordShowVersion"),
+        QStringLiteral("DiscordShowLoader"),      QStringLiteral("DiscordShowElapsed"), QStringLiteral("DiscordShowPlaytime"),
+        QStringLiteral("DiscordShowIcon"),        QStringLiteral("DiscordShowButton"),  QStringLiteral("DiscordShowGetPortal"),
+        QStringLiteral("DiscordLine1"),           QStringLiteral("DiscordLine2"),
     };
     return ids;
 }
@@ -116,6 +116,7 @@ PortalDiscord::Choices DiscordPresence::choices()
     out.playtime = s->get("DiscordShowPlaytime").toBool();
     out.icon = s->get("DiscordShowIcon").toBool();
     out.button = s->get("DiscordShowButton").toBool();
+    out.getPortal = s->get("DiscordShowGetPortal").toBool();
     out.line1 = s->get("DiscordLine1").toString();
     out.line2 = s->get("DiscordLine2").toString();
     // Pictures belong to an application. Somebody's own does not have Portal's, and Discord draws a hole for one it cannot find.
