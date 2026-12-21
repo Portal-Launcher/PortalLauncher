@@ -27,6 +27,7 @@
 #include <QScreen>
 #include <QTimer>
 #include <QToolButton>
+#include <QVBoxLayout>
 #include <QWheelEvent>
 #include <QtMath>
 #include <utility>
