@@ -145,10 +145,24 @@ jobs:
       # BUILD
       ##
 
-      # The tests are built and run by the test job below
+      # The tests are built and run by the test job below.
+      # Portal's own API keys come from repository secrets (docs/api-keys.md) and reach this one step only. A Release
+      # build (every push to main, and every release) stops here if the Microsoft or CurseForge one is missing, so
+      # nothing ships unable to sign in. Other builds, like pull requests from forks, which get no secrets, go on
+      # without them.
       - name: Configure project
+        env:
+          PORTAL_MSA_CLIENT_ID: ${{ secrets.PORTAL_MSA_CLIENT_ID }}
+          PORTAL_CURSEFORGE_API_KEY: ${{ secrets.PORTAL_CURSEFORGE_API_KEY }}
+          PORTAL_IMGUR_CLIENT_ID: ${{ secrets.PORTAL_IMGUR_CLIENT_ID }}
         run: |
-          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF -D Launcher_UI_DRIVER="$UI_DRIVER"
+          require_keys=OFF
+          if [ "$BUILD_TYPE" = Release ]; then require_keys=ON; fi
+          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF -D Launcher_UI_DRIVER="$UI_DRIVER" \
+            -D Launcher_REQUIRE_API_KEYS="$require_keys" \
+            -D Launcher_MSA_CLIENT_ID="$PORTAL_MSA_CLIENT_ID" \
+            -D Launcher_CURSEFORGE_API_KEY="$PORTAL_CURSEFORGE_API_KEY" \
+            -D Launcher_IMGUR_CLIENT_ID="$PORTAL_IMGUR_CLIENT_ID"
 
       - name: Run build
         id: build

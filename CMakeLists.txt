@@ -226,8 +226,9 @@ endif()
 # The metadata server
 set(Launcher_META_URL "https://meta.prismlauncher.org/v1/" CACHE STRING "URL to fetch Launcher's meta files from.")
 
-# Imgur API Client ID
-set(Launcher_IMGUR_CLIENT_ID "5b97b0713fba4a3" CACHE STRING "Client ID you can get from Imgur when you register an application")
+# Imgur API Client ID: Portal's own, from the PORTAL_IMGUR_CLIENT_ID secret in CI (docs/api-keys.md).
+# Empty hides "Upload to Imgur" on the Screenshots page.
+set(Launcher_IMGUR_CLIENT_ID "" CACHE STRING "Client ID you can get from Imgur when you register an application")
 
 # Bug tracker URL: Portal issues go to the fork, not upstream
 set(Launcher_BUG_TRACKER_URL "https://github.com/Portal-Launcher/PortalLauncher/issues" CACHE STRING "URL for the bug tracker." FORCE)
@@ -290,15 +291,17 @@ elseif(WIN32)
 endif()
 
 # API Keys
-# NOTE: These API keys are here for convenience. If you rebrand this software or intend to break the terms of service
-# of these platforms, please change these API keys beforehand.
-# Be aware that if you were to use these API keys for malicious purposes they might get revoked, which might cause
-# breakage to thousands of users.
-# If you don't plan to use these features of this software, you can just remove these values.
+# Portal uses its own keys, never Prism Launcher's. None of them is in this repository: CI passes them in from the
+# repository secrets PORTAL_MSA_CLIENT_ID, PORTAL_CURSEFORGE_API_KEY and PORTAL_IMGUR_CLIENT_ID, and a build on your own
+# machine leaves them empty unless you pass -D Launcher_MSA_CLIENT_ID=... and so on. docs/api-keys.md says how each one
+# is obtained. Without the Microsoft one nobody can sign in (Settings > Network can set one for a single machine), and
+# without the CurseForge one CurseForge does not answer, in Discover or for installs.
+# Release builds set Launcher_REQUIRE_API_KEYS, so a release can never go out without its keys.
+option(Launcher_REQUIRE_API_KEYS "Stop the configure step when the Microsoft or CurseForge key is empty" OFF)
 
 # By using this key in your builds you accept the terms of use laid down in
 # https://docs.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use
-set(Launcher_MSA_CLIENT_ID "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb" CACHE STRING "Client ID you can get from Microsoft Identity Platform when you register an application")
+set(Launcher_MSA_CLIENT_ID "" CACHE STRING "Client ID you can get from Microsoft Identity Platform when you register an application")
 
 # Portal's own account service (friends, joining worlds, sync), live since 2026-12-19. Empty leaves all of it out of the build.
 set(Launcher_PORTAL_API_URL "https://api.portallauncher.com/v1" CACHE STRING "Address of the Portal account service, with its version, like https://api.portallauncher.com/v1")
@@ -306,9 +309,29 @@ set(Launcher_PORTAL_API_AUDIENCE "api.portallauncher.com" CACHE STRING "The name
 
 # By using this key in your builds you accept the terms and conditions laid down in
 # https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions
-# NOTE: CurseForge requires you to change this if you make any kind of derivative work.
-# This key was issued specifically for Prism Launcher
-set(Launcher_CURSEFORGE_API_KEY "$2a$10$wuAJuNZuted3NORVmpgUC.m8sI.pv1tOPKZyBgLFGjxFp/br0lZCC" CACHE STRING "API key for the CurseForge platform")
+# CurseForge issues each project its own key; this is Portal's (PORTAL_CURSEFORGE_API_KEY in CI).
+set(Launcher_CURSEFORGE_API_KEY "" CACHE STRING "API key for the CurseForge platform")
+
+if(Launcher_REQUIRE_API_KEYS)
+    set(_portal_missing_keys "")
+    if(Launcher_MSA_CLIENT_ID STREQUAL "")
+        list(APPEND _portal_missing_keys "PORTAL_MSA_CLIENT_ID (Launcher_MSA_CLIENT_ID): Microsoft sign-in")
+    endif()
+    if(Launcher_CURSEFORGE_API_KEY STREQUAL "")
+        list(APPEND _portal_missing_keys "PORTAL_CURSEFORGE_API_KEY (Launcher_CURSEFORGE_API_KEY): CurseForge")
+    endif()
+    if(_portal_missing_keys)
+        list(JOIN _portal_missing_keys "\n  " _portal_missing_text)
+        message(FATAL_ERROR "This build needs Portal's own API keys, and these are empty:\n  ${_portal_missing_text}\n"
+                            "Add them under the repository's Settings > Secrets and variables > Actions. docs/api-keys.md has the steps.")
+    endif()
+endif()
+if(Launcher_MSA_CLIENT_ID STREQUAL "")
+    message(WARNING "Launcher_MSA_CLIENT_ID is empty: this build cannot sign in to Microsoft unless Settings > Network sets a Microsoft application ID")
+endif()
+if(Launcher_CURSEFORGE_API_KEY STREQUAL "")
+    message(STATUS "Launcher_CURSEFORGE_API_KEY is empty: CurseForge will not answer this build unless Settings > Network sets a key")
+endif()
 
 # Your own application from https://discord.com/developers/applications, with the pictures "portal" and "idle"
 # uploaded under Rich Presence, Art Assets. It is public, not a secret. Its name is what friends see over the status.
