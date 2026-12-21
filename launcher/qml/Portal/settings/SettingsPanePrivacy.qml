@@ -29,10 +29,8 @@ SettingsSection {
     readonly property var more: SettingsUi.more
     // Nothing the switches below say is sent.
     readonly property bool cardClosed: !Settings.discordPresence || Settings.discordDetail === "minecraft"
-    readonly property string docsUrl: {
-        const hit = Settings.links.find(l => l.key === "docs")
-        return hit ? hit.url : ""
-    }
+    // Portal's help article on everything it sends and to whom.
+    readonly property string docsUrl: App.helpUrl("what-is-sent")
 
     SettingsGroup {
         title: qsTr("Discord")
@@ -289,7 +287,7 @@ SettingsSection {
                 size: "sm"
                 text: qsTr("Details")
                 trailingIconName: "arrow-up-right"
-                tip: qsTr("Opens the documentation in your browser")
+                tip: qsTr("What Portal sends, and to whom, in Portal's help")
                 onClicked: App.openExternal(pane.docsUrl)
             }
         }

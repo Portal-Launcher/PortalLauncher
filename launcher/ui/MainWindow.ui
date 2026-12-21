@@ -814,10 +814,10 @@
     <iconset theme="help"/>
    </property>
    <property name="text">
-    <string>%1 &amp;Wiki</string>
+    <string>%1 &amp;Help</string>
    </property>
    <property name="toolTip">
-    <string>Open the %1 wiki</string>
+    <string>Open the %1 help pages</string>
    </property>
   </action>
   <action name="actionViewWidgetThemeFolder">
