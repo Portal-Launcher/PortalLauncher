@@ -19,7 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Portal-Launcher/PortalLauncher?label=release&color=7c5cff"></a>
-  <a href="https://portallauncher.com/download"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fportallauncher.com%2Fdownloads.json"></a>
+  <a href="https://github.com/Portal-Launcher/PortalLauncher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Portal-Launcher/PortalLauncher/total?color=7c5cff"></a>
   <a href="https://discord.gg/rP5Zq6z3tA"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white"></a>
   <img alt="Windows" src="https://img.shields.io/badge/Windows%2010%20%C2%B7%2011-supported-7c5cff">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-7c5cff"></a>
