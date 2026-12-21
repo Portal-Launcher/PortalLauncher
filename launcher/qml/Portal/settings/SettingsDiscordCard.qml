@@ -18,13 +18,14 @@ Item {
     readonly property string picture: String(card.picture ?? "")
     readonly property string badge: String(card.badge ?? "")
     readonly property string buttonText: String(card.button ?? "")
+    readonly property string buttonText2: String(card.button2 ?? "")
     readonly property string listed: String(card.listed ?? "").length > 0 ? String(card.listed) : application
 
     implicitWidth: 380
     implicitHeight: plate.height + (foot.visible ? foot.height + 10 : 0)
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: empty ? emptyText.text : [qsTr("Playing %1").arg(application), line1, line2, buttonText].filter(s => s.length > 0).join(". ")
+    Accessible.name: empty ? emptyText.text : [qsTr("Playing %1").arg(application), line1, line2, buttonText, buttonText2].filter(s => s.length > 0).join(". ")
 
     Rectangle {
         id: plate
@@ -175,21 +176,25 @@ Item {
                 }
             }
 
-            // A drawing of the button: it leads friends to the pack's page, and does nothing here.
-            Rectangle {
-                visible: preview.buttonText.length > 0
-                width: parent.width
-                height: 32
-                radius: Theme.radius
-                color: Theme.raised
-                border.width: 1
-                border.color: Theme.line
+            // Drawings of the buttons, in Discord's order: the pack's page, then Portal's. They do nothing here.
+            Repeater {
+                model: [preview.buttonText, preview.buttonText2].filter(t => t.length > 0)
 
-                Label {
-                    anchors.centerIn: parent
-                    text: preview.buttonText
-                    role: "small"
-                    font.weight: Font.Medium
+                Rectangle {
+                    required property string modelData
+                    width: body.width
+                    height: 32
+                    radius: Theme.radius
+                    color: Theme.raised
+                    border.width: 1
+                    border.color: Theme.line
+
+                    Label {
+                        anchors.centerIn: parent
+                        text: parent.modelData
+                        role: "small"
+                        font.weight: Font.Medium
+                    }
                 }
             }
         }

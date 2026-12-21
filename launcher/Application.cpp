@@ -1125,6 +1125,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("DiscordShowPlaytime", false);
         m_settings->registerSetting("DiscordShowIcon", true);
         m_settings->registerSetting("DiscordShowButton", true);
+        m_settings->registerSetting("DiscordShowGetPortal", true);
         // The two lines in the person's own words. Empty: Portal's.
         m_settings->registerSetting("DiscordLine1", "");
         m_settings->registerSetting("DiscordLine2", "");

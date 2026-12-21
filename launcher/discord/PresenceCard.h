@@ -18,6 +18,9 @@ inline constexpr int kMaxUrl = 256;
 inline constexpr int kMaxButtonUrl = 512;
 inline constexpr int kMaxButtonLabel = 32;
 inline constexpr int kMaxButtons = 2;
+// The second button: where somebody who sees the card and has no Portal gets it. A short link of the website's own, so
+// the site can tell a visit that came from a Discord card from any other.
+inline constexpr const char* kGetPortalUrl = "https://portallauncher.com/dc";
 
 // The names the pictures have in Discord's developer portal, under Rich Presence, Art Assets.
 inline constexpr const char* kArtPortal = "portal";
@@ -35,6 +38,8 @@ struct Choices {
     bool playtime = false;
     bool icon = true;
     bool button = true;
+    // A second button that takes friends without Portal to its website.
+    bool getPortal = true;
     // The person's own words for the two lines; empty for Portal's.
     QString line1;
     QString line2;
@@ -80,6 +85,9 @@ struct Card {
     QString smallText;
     QString buttonLabel;
     QString buttonUrl;
+    // "Get Portal Launcher"; on the card after the pack's button.
+    QString getLabel;
+    QString getUrl;
     qint64 startedAt = 0;
     Headline headline = Headline::App;
 

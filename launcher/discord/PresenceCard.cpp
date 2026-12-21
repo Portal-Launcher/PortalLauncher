@@ -8,6 +8,7 @@
 #include <QStringList>
 #include <QTextBoundaryFinder>
 #include <QUrl>
+#include <utility>
 
 namespace PortalDiscord {
 
@@ -50,6 +51,16 @@ QString buttonLabelFor(const QString& page)
     if (host == QLatin1String("curseforge.com") || host.endsWith(QLatin1String(".curseforge.com")))
         return QCoreApplication::translate("PortalDiscord", "View on CurseForge");
     return QCoreApplication::translate("PortalDiscord", "See the modpack");
+}
+
+// Offered on every card Portal fills, with or without a game, but never on one cut down to "Minecraft" alone: that
+// choice asks the card to say as little as it can.
+void offerPortal(Card& card, const Choices& choices)
+{
+    if (!choices.getPortal)
+        return;
+    card.getUrl = QString::fromLatin1(kGetPortalUrl);
+    card.getLabel = clipText(QCoreApplication::translate("PortalDiscord", "Get Portal Launcher"), kMaxButtonLabel);
 }
 
 Card gameCard(const Choices& choices, const Game& game, int others)
@@ -113,6 +124,7 @@ Card gameCard(const Choices& choices, const Game& game, int others)
         if (!card.buttonUrl.isEmpty())
             card.buttonLabel = clipText(buttonLabelFor(card.buttonUrl), kMaxButtonLabel);
     }
+    offerPortal(card, choices);
     return card;
 }
 
@@ -127,6 +139,7 @@ Card launcherCard(const Choices& choices, bool away)
             card.smallText = line(QCoreApplication::translate("PortalDiscord", "Away from the launcher"));
         }
     }
+    offerPortal(card, choices);
     return card;
 }
 
@@ -192,10 +205,14 @@ QJsonObject activityJson(const Card& card, Dress dress)
     if (full) {
         // 2: the member list says "Playing" and the first line. 0: the application's name.
         activity.insert(QStringLiteral("status_display_type"), card.headline == Card::Headline::Details && !card.details.isEmpty() ? 2 : 0);
-        if (!card.buttonLabel.isEmpty() && !card.buttonUrl.isEmpty()) {
-            const QJsonObject button{ { QStringLiteral("label"), card.buttonLabel }, { QStringLiteral("url"), card.buttonUrl } };
-            activity.insert(QStringLiteral("buttons"), QJsonArray{ button });
+        // The pack's own page first, then Portal's: Discord draws them in this order, and takes no more than two.
+        QJsonArray buttons;
+        for (const auto& [label, url] : { std::pair{ card.buttonLabel, card.buttonUrl }, std::pair{ card.getLabel, card.getUrl } }) {
+            if (!label.isEmpty() && !url.isEmpty() && buttons.size() < kMaxButtons)
+                buttons.append(QJsonObject{ { QStringLiteral("label"), label }, { QStringLiteral("url"), url } });
         }
+        if (!buttons.isEmpty())
+            activity.insert(QStringLiteral("buttons"), buttons);
     }
     return activity;
 }
