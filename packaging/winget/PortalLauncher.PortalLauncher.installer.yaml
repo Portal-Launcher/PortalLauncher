@@ -1,9 +1,9 @@
-# Reference copy of the winget installer manifest.
+# Reference copy of the winget installer manifest, for 2.2.0.
 #
-# InstallerSha256 changes every release. Do not hand-edit it: wingetcreate (or
-# the auto-PR in .github/workflows/publish.yml) fills it in from the release.
+# InstallerSha256 changes every release. wingetcreate, or the update pull
+# request that .github/workflows/publish.yml opens, fills it in from the release.
 PackageIdentifier: PortalLauncher.PortalLauncher
-PackageVersion: 1.0.5
+PackageVersion: 2.2.0
 InstallerType: nullsoft
 Scope: user
 InstallModes:
@@ -11,17 +11,18 @@ InstallModes:
   - silent
   - silentWithProgress
 UpgradeBehavior: install
-ReleaseDate: 2026-08-18
+ReleaseDate: 2026-12-20
+InstallationMetadata:
+  DefaultInstallLocation: '%LocalAppData%\Programs\PortalLauncher'
 AppsAndFeaturesEntries:
-  # The NSIS uninstall key is still the upstream common name, because the data
-  # folder and binary keep that name for compatibility with existing installs.
+  # What the installer writes under HKCU\...\Uninstall\PortalLauncher
+  # (program_info/win_install.nsi.in), so winget upgrade finds the installed copy.
   - ProductCode: PortalLauncher
     DisplayName: Portal Launcher
     Publisher: Portal Launcher Contributors
-    UpgradeCode: PortalLauncher
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/Portal-Launcher/PortalLauncher/releases/download/1.0.5/PortalLauncher-Setup-1.0.5.exe
-    InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000
+    InstallerUrl: https://github.com/Portal-Launcher/PortalLauncher/releases/download/2.2.0/PortalLauncher-Setup-2.2.0.exe
+    InstallerSha256: AC4E5D61AB7891032A20F073173D84D5706D3A27BC7F95635C9C167656E9F212
 ManifestType: installer
-ManifestVersion: 1.12.0
+ManifestVersion: 1.10.0
