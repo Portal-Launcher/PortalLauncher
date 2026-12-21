@@ -961,6 +961,8 @@ SET(LAUNCHER_SOURCES
     # GUI - general utilities
     DesktopServices.h
     DesktopServices.cpp
+    DesktopIntegration.h
+    DesktopIntegration.cpp
     MediaUtils.h
     MediaUtils.cpp
     VersionProxyModel.h
@@ -1533,6 +1535,8 @@ SET(LAUNCHER_SOURCES
     portalsettings/CreditsParser.h
     portalsettings/DiskScan.cpp
     portalsettings/DiskScan.h
+    portalsettings/HelpPages.cpp
+    portalsettings/HelpPages.h
     portalsettings/InstanceArchive.cpp
     portalsettings/InstanceArchive.h
     portalsettings/MemoryAdvice.cpp

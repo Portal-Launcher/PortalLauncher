@@ -295,6 +295,16 @@ Dialog {
             enabled: dialog.text.length > 0
             onClicked: Diagnostics.copy(dialog.what)
         },
+        // Once there is a link to paste, the place most people ask is one press away.
+        Button {
+            objectName: "portalReportDiscord"
+            visible: dialog.link.length > 0 && App.discordUrl.length > 0
+            variant: "ghost"
+            iconName: "message-circle"
+            text: qsTr("Ask on Discord")
+            tip: qsTr("Opens Portal's Discord. Paste the link with your question.")
+            onClicked: App.openExternal(App.discordUrl)
+        },
         Button {
             objectName: "portalReportShare"
             variant: "primary"

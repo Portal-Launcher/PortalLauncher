@@ -186,8 +186,13 @@ void requireUnderFiftyMilliseconds(const Timing& timing, const char* what)
 {
     qInfo().noquote() << describeTiming(timing, what);
     QVERIFY(timing.allPlansOk);
+#ifdef QT_NO_DEBUG
     QVERIFY2(timing.cpuMs < 50.0, qPrintable(describeTiming(timing, what)));
     QVERIFY2(timing.minWallMs < 50.0 || timing.starved(), qPrintable(describeTiming(timing, what)));
+#else
+    // An unoptimized build is several times slower than what people run: the Release builds check the budget
+    qInfo("the 50 ms budget is checked in optimized builds");
+#endif
 }
 
 }  // namespace

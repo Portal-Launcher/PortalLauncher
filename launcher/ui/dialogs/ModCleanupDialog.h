@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include <QAbstractItemModel>
 #include <QDialog>
 #include <QList>
 #include <QString>

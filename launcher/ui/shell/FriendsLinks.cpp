@@ -69,7 +69,8 @@ QString inviteIdFromText(const QString& text)
         return typed;
     // Chat apps and people both drop the scheme off a link.
     if (!typed.contains(QStringLiteral("://"))) {
-        static const QRegularExpression site(QStringLiteral("^(www\\.)?modrinth\\.com/"), QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression site(QStringLiteral("^(www\\.)?(modrinth|portallauncher)\\.com/"),
+                                             QRegularExpression::CaseInsensitiveOption);
         if (!site.match(typed).hasMatch())
             return {};
         typed.prepend(QStringLiteral("https://"));

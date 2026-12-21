@@ -57,6 +57,7 @@
 
 #include "Application.h"
 #include "DesktopServices.h"
+#include "portalsettings/HelpPages.h"
 
 class PageEntryFilterModel : public QSortFilterProxyModel {
    public:
@@ -235,13 +236,9 @@ void PageContainer::showPage(int row)
 
 void PageContainer::help()
 {
-    if (m_currentPage) {
-        QString pageId = m_currentPage->helpPage();
-        if (pageId.isEmpty()) {
-            return;
-        }
-        DesktopServices::openUrl(QUrl(BuildConfig.HELP_URL.arg(pageId)));
-    }
+    // A page without a help page of its own still gets Portal's help home rather than nothing.
+    const QString pageId = m_currentPage ? m_currentPage->helpPage() : QString();
+    DesktopServices::openUrl(QUrl(PortalSettings::helpUrl(BuildConfig.WIKI_URL, BuildConfig.HELP_URL, pageId)));
 }
 
 void PageContainer::currentChanged(const QModelIndex& current)

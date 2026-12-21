@@ -131,6 +131,15 @@ class SocialLinkTest : public QObject {
         const Link share = parseLink(QUrl::fromUserInput(QStringLiteral("https://modrinth.com/share/xYz09")));
         QCOMPARE(share.kind, Link::Kind::Pack);
         QVERIFY(share.fromWeb);
+        // Portal's own address for the same invite, and what it makes of one it hands out.
+        const Link join = parseLink(QUrl::fromUserInput(QStringLiteral("https://portallauncher.com/join/xYz09")));
+        QCOMPARE(join.kind, Link::Kind::Pack);
+        QCOMPARE(join.id, QStringLiteral("xYz09"));
+        QVERIFY(join.fromWeb);
+        QCOMPARE(parseLink(joinLink(QStringLiteral("xYz09"))).id, QStringLiteral("xYz09"));
+        QVERIFY(!parseLink(QStringLiteral("https://portallauncher.com/help/xYz09")).valid());
+        QVERIFY(!parseLink(QStringLiteral("https://portallauncher.com/join/xYz09/more")).valid());
+        QVERIFY(!parseLink(QStringLiteral("https://portallauncher.com.evil.example/join/xYz09")).valid());
         // A file somebody dropped on the launcher is not a link.
         QVERIFY(!parseLink(QUrl::fromLocalFile(QStringLiteral("C:/packs/portal.mrpack"))).valid());
     }

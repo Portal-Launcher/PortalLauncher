@@ -1,0 +1,208 @@
+name: Add Linux and macOS to a release
+
+# Builds the Linux AppImage and the macOS disk image for a release that is already out (one that went out with
+# Windows alone, as 2.2.0 did) and attaches them, the way release.yml would have: the same names, the version of
+# the release, build provenance for each file, and the release notes' download sections and checksums. Then it
+# checks that nothing Windows updates from has changed, and check-updates.yml checks that what it published works as
+# an update: an older AppImage brings itself up to this one, and the Mac app's download address answers.
+#
+#   gh workflow run add-to-release.yml -f tag=2.2.0
+#
+# Run it from a commit whose CMakeLists.txt has that version. A new release needs none of this: release.yml
+# builds and publishes every platform.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to add them to (its tag, which is also the version in CMakeLists.txt)
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: add-to-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: The release is out, and this commit is its version
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd. -)
+          if [ "$TAG" != "$want" ]; then
+            echo "::error::$TAG is not the version in CMakeLists.txt here, $want"
+            exit 1
+          fi
+          draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq .draft)
+          if [ "$draft" != false ]; then
+            echo "::error::$TAG is not a published release"
+            exit 1
+          fi
+
+  build:
+    name: Build
+    needs: check
+    uses: $/.github/workflows/build.yml
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    with:
+      build-type: Release
+      for-release: ${{ inputs.tag }}
+    secrets: inherit
+
+  publish:
+    name: Attach them to ${{ inputs.tag }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # Both required by actions/attest-build-provenance
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          path: source
+
+      - name: Download the Linux packages
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: PortalLauncher-Linux-*
+          path: built
+
+      - name: Download the macOS packages
+        uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: PortalLauncher-macOS-*
+          path: built
+
+      - name: Name them as the release does
+        run: |
+          mkdir out
+          find built -type f | sort
+          # release.yml's names: the AppImage and its .zsync keep one name (AppImageUpdate looks for it in the
+          # newest release), the disk image carries the version
+          appimage=$(find built -path '*.AppImage/*' -name "PortalLauncher-Linux-x86_64.AppImage" | head -n 1)
+          zsync=$(find built -path '*.AppImage.zsync/*' -name "PortalLauncher-Linux-x86_64.AppImage.zsync" | head -n 1)
+          dmg=$(find built -path '*macOS*.dmg/*' -name PortalLauncher.dmg | head -n 1)
+          for f in "$appimage" "$zsync" "$dmg"; do
+            if [ -z "$f" ]; then
+              echo "::error::The build did not make all three of the AppImage, its .zsync and the disk image"
+              exit 1
+            fi
+          done
+          cp "$appimage" out/PortalLauncher-Linux-x86_64.AppImage
+          cp "$zsync" out/PortalLauncher-Linux-x86_64.AppImage.zsync
+          cp "$dmg" "out/PortalLauncher-macOS-$TAG.dmg"
+          ls -la out
+
+      - name: What Windows updates from, before
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | select(.name | test("Linux|macOS") | not) | "\(.name) \(.digest)"' | sort > windows-before.txt
+          cat windows-before.txt
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-path: |
+            out/PortalLauncher-Linux-x86_64.AppImage
+            out/PortalLauncher-macOS-*.dmg
+
+      - name: Attach them
+        run: |
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            out/PortalLauncher-Linux-x86_64.AppImage out/PortalLauncher-Linux-x86_64.AppImage.zsync "out/PortalLauncher-macOS-$TAG.dmg"
+
+      # The part of the notes CI writes, again, now with macOS and Linux: their sections and checksums. The notes
+      # written by hand above its marker stay as they are, and so do the Windows checksums the updater reads.
+      - name: Write the download sections of the release notes again
+        env:
+          REPO: ${{ github.repository }}
+          PORTAL_SIGNED: ${{ vars.PORTAL_SIGNED || '' }}
+          PORTAL_SIGNPATH: ${{ vars.PORTAL_SIGNPATH || '' }}
+        run: |
+          gh release view "$TAG" --repo "$REPO" --json body --jq .body > body.md
+          python3 - "$TAG" body.md human.md checksums.txt << 'EOF'
+          import re, sys
+          tag, body, human, sums = sys.argv[1:5]
+          text = open(body, encoding="utf-8").read().replace("\r\n", "\n")
+          at = text.find("<!--\n  Release notes go above this comment")
+          if at < 0:
+              sys.exit("::error::The release notes have no generated part to replace")
+          open(human, "w", encoding="utf-8").write(text[:at])
+          # the Windows files' checksums, as the release first published them
+          kept = re.findall(r"(?m)^sha256 (\S+) ([0-9a-f]{64})$", text)
+          kept = [(name, h) for name, h in kept if "Linux" not in name and "macOS" not in name]
+          if not any(name.endswith(".zip") for name, _ in kept):
+              sys.exit("::error::The release notes carry no checksum for the Windows zip")
+          with open(sums, "w", encoding="utf-8") as out:
+              for name, h in kept:
+                  out.write(f"{h}  {name}\n")
+          EOF
+          (cd out && sha256sum "PortalLauncher-macOS-$TAG.dmg" PortalLauncher-Linux-x86_64.AppImage) >> checksums.txt
+          cat checksums.txt
+          python3 source/.github/scripts/write-release-body.py "$TAG" "$REPO" checksums.txt > generated.md
+          added=$(date -u '+%B %-d, %Y')
+          python3 - generated.md "$added" "$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" << 'EOF'
+          import sys
+          path, day, run = sys.argv[1:4]
+          text = open(path, encoding="utf-8").read()
+          note = f"\nThe macOS and Linux files were added on {day}, built from the same version ([build]({run})).\n"
+          head = "Pick the one for your computer. You only ever need one file.\n"
+          open(path, "w", encoding="utf-8").write(text.replace(head, head + note, 1))
+          EOF
+          cat human.md generated.md > new-body.md
+          cat new-body.md
+          gh release edit "$TAG" --repo "$REPO" --notes-file new-body.md
+
+      - name: What Windows updates from is unchanged
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | select(.name | test("Linux|macOS") | not) | "\(.name) \(.digest)"' | sort > windows-after.txt
+          diff windows-before.txt windows-after.txt
+          # the checksum the Windows updater reads from the notes, for the zip it installs
+          zip=$(grep -oE 'PortalLauncher-Windows-MSVC-[^ ]+\.zip' windows-after.txt | head -n 1)
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -E "^sha256 $zip [0-9a-f]{64}$"
+          echo "The Windows files, their checksums and portal-latest.txt are as they were."
+
+      - name: The Mac app's download address answers
+        run: |
+          # SourceUpdate (launcher/ui/shell/SettingsSourceUpdate.cpp) opens this address on a Mac
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/PortalLauncher-macOS-$TAG.dmg"
+          curl -fsSL --range 0-0 -o /dev/null "$url"
+          echo "$url answers"
+
+      - name: Rebuild portallauncher.com
+        env:
+          HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "No VERCEL_DEPLOY_HOOK secret: the site shows them at its next build."
+            exit 0
+          fi
+          curl -fsS -X POST --retry 3 --retry-delay 10 "$HOOK" > /dev/null
+          echo "The site is rebuilding."
+
+  updates:
+    name: Updates
+    needs: publish
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check-updates.yml
+    with:
+      tag: ${{ inputs.tag }}
