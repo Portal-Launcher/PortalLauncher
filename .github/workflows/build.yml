@@ -116,7 +116,7 @@ jobs:
         env:
           FOR_RELEASE: ${{ inputs.for-release }}
         run: |
-          want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd.)
+          want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd. -)
           if [ "$FOR_RELEASE" != "$want" ]; then
             echo "::error::$FOR_RELEASE is not the version in CMakeLists.txt, $want"
             exit 1
