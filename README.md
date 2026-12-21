@@ -13,12 +13,14 @@
   <a href="https://portallauncher.com"><b>portallauncher.com</b></a> ·
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases/latest"><b>Download</b></a> ·
   <a href="https://portallauncher.com/help">Help</a> ·
+  <a href="https://discord.gg/rP5Zq6z3tA"><b>Discord</b></a> ·
   <a href="https://github.com/Portal-Launcher/PortalLauncher/issues">Report a bug</a>
 </p>
 
 <p align="center">
   <a href="https://github.com/Portal-Launcher/PortalLauncher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Portal-Launcher/PortalLauncher?label=release&color=7c5cff"></a>
-  <a href="https://github.com/Portal-Launcher/PortalLauncher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Portal-Launcher/PortalLauncher/total?color=7c5cff"></a>
+  <a href="https://portallauncher.com/download"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fportallauncher.com%2Fdownloads.json"></a>
+  <a href="https://discord.gg/rP5Zq6z3tA"><img alt="Discord" src="https://img.shields.io/badge/Discord-join%20us-5865F2?logo=discord&logoColor=white"></a>
   <img alt="Windows" src="https://img.shields.io/badge/Windows%2010%20%C2%B7%2011-supported-7c5cff">
   <a href="LICENSE"><img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-7c5cff"></a>
 </p>
@@ -104,7 +106,7 @@ No. Portal Launcher is a Minecraft launcher; the name is about stepping through 
 
 ## Help
 
-Questions and guides are on [portallauncher.com/help](https://portallauncher.com/help). Found a bug or want something? Open a [GitHub issue](https://github.com/Portal-Launcher/PortalLauncher/issues). Please do not ask the Prism Launcher community for help with Portal: if something here is broken, it is my fault, not theirs.
+Questions and guides are on [portallauncher.com/help](https://portallauncher.com/help). For a quick question, or to find people to play a pack with, join the [Portal Discord](https://discord.gg/rP5Zq6z3tA). Found a bug or want something? Open a [GitHub issue](https://github.com/Portal-Launcher/PortalLauncher/issues). Please do not ask the Prism Launcher community for help with Portal: if something here is broken, it is my fault, not theirs.
 
 ## Security and privacy
 
