@@ -47,9 +47,16 @@ Developer ID and notarize, and the warning goes away.
 
 `add-to-release.yml` (workflow_dispatch, input `tag`) builds both for that version
 (`build.yml`'s `for-release`), attaches them with build provenance, writes the release
-notes' download sections and checksums again, and checks that an older AppImage updates
-itself to the published one, that the Mac download address answers and that nothing
-Windows updates from changed.
+notes' download sections and checksums again, and checks that nothing Windows updates
+from changed. Then it runs `check-updates.yml`, which can also be run alone for any
+release: an older AppImage updates itself to the published one, the Mac download address
+answers, and `portal-latest.txt` and the zip's checksum match the release.
+
+AppImageUpdate looks up the newest release through GitHub's API without signing in, and
+the API turns away CI runners that share an address once they have asked too often. When
+that happens the check makes the same update with zsync2 (the library inside
+AppImageUpdate) from the `.zsync` address directly, and still needs the exact published
+file at the end. A person's own computer is not turned away like that.
 
 ## Not verifiable in CI
 
