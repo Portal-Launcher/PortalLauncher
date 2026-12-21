@@ -1,0 +1,282 @@
+// Spanish. The installer's words, key for key as words.js; what is left out stays English.
+"use strict";
+(window.WORDS_IN ||= {})["es"] = {
+  app: "Portal",
+  minimize: "Minimizar",
+  close: "Cerrar",
+  back: "Volver",
+  options: "Opciones",
+  otherOptions: "Otras opciones",
+  openPortal: "Abrir Portal",
+  tryAgain: "Reintentar",
+  tryNow: "Intentar ahora",
+  getHelp: "Obtener ayuda",
+  notNow: "Ahora no",
+  updateLater: "Actualizar más tarde",
+  keepPortal: "Conservar Portal",
+  change: "Cambiar",
+  newest: "Más reciente",
+  installedTag: "Instalada",
+  pre: "Prelanzamiento",
+
+  // welcome
+  welcomeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
+  welcomeTitle: "Cruza\nal otro lado.",
+  welcomeLead: "Portal es un launcher gratuito para Minecraft: Java Edition, y se mantiene actualizado solo.",
+  welcomeMeta: (size) => (size ? `${size} · tu carpeta de usuario · sin permisos de administrador` : "Tu carpeta de usuario · sin permisos de administrador"),
+  install: "Instalar Portal",
+  welcomeStats: "Con una cuenta de Portal, el launcher guarda estadísticas de juego para mostrarte tu año. Puedes desactivarlas en Opciones.",
+  whatsSent: "Qué se envía",
+
+  // options
+  optionsEyebrow: (v) => `Portal ${v}`,
+  optionsTitle: "Opciones",
+  version: "Versión",
+  versionNewest: (v) => `${v}, la más reciente`,
+  versionPinned: (v) => `${v}, fijada hasta que elijas la más reciente`,
+  folder: "Carpeta",
+  folderFree: (free, need) => (need ? `${free} libres · Portal ocupa ${need}` : `${free} libres`),
+  folderChecking: "Comprobando el espacio disponible",
+  autoUpdate: "Actualizar automáticamente",
+  autoUpdateOn: "Las versiones nuevas se instalan solas cuando cierras Portal.",
+  autoUpdatePinned: (v) => `En pausa mientras sigas en ${v}.`,
+  shortcuts: "Accesos directos",
+  desktop: "Escritorio",
+  desktopShortcut: "Acceso directo en el escritorio",
+  startMenuShortcut: "Acceso directo en el menú Inicio",
+  startMenu: "Menú Inicio",
+  launchAfter: "Abrir Portal al terminar",
+  statistics: "Estadísticas de juego",
+  statisticsOn: "Se guardan con tu cuenta de Portal: cuándo y a qué juegas, nunca el chat, las semillas ni los nombres de los mundos.",
+  statisticsOff: "Desactivadas desde el principio. Puedes activarlas más tarde en Ajustes.",
+
+  // versions
+  versionsTitle: "Elegir una versión",
+  versionsEyebrowInstalled: (v) => `Tienes ${v}`,
+  versionsEyebrowNew: (n) => (n ? `Portal · ${N(n)} ${P(n, { one: "versión", other: "versiones" })}` : "Portal"),
+  showPre: "Prelanzamientos",
+  versionsCount: (n) => `${N(n)} ${P(n, { one: "versión", other: "versiones" })}`,
+  folderEdit: "Escribe una carpeta o elige una con Cambiar",
+  use: (v) => `Usar ${v}`,
+  changeTo: (v) => `Cambiar a ${v}`,
+  onIt: (v) => `Estás en ${v}`,
+  warnOlder: (v, have) => ({
+    head: "Una versión anterior puede no leer datos más nuevos",
+    body: `Puede que los ajustes y las instancias que guardó ${have} no se abran en ${v}. Tus mundos se conservan de todos modos.`,
+  }),
+  warnPinned: (v) => ({
+    head: `Portal se queda en ${v}`,
+    body: "No se actualizará solo hasta que vuelvas a elegir la más reciente. Las versiones anteriores no reciben correcciones.",
+  }),
+  warnPre: {
+    head: "Los prelanzamientos son para probar lo que viene",
+    body: "Pueden tener detalles sin pulir. Puedes volver a la más reciente cuando quieras.",
+  },
+  versionsEmpty: "Buscando las versiones",
+  versionsOffline: "La lista necesita internet.",
+
+  // working
+  doing: {
+    install: (v) => `Instalando Portal ${v}`,
+    update: (v) => `Actualizando a ${v}`,
+    version: (v) => `Cambiando a ${v}`,
+    repair: (v) => `Reparando Portal ${v}`,
+    uninstall: () => "Quitando Portal",
+  },
+  phase: {
+    resolving: "Preparando",
+    scanning: "Revisando lo que ya hay",
+    scanningRepair: "Comprobando cada archivo",
+    downloading: "Descargando",
+    verifying: "Comprobando los archivos",
+    applying: "Poniendo todo en su sitio",
+    applyingRemove: "Quitando archivos",
+    done: "Listo",
+  },
+  ofBytes: (a, b) => `${a} de ${b}`,
+  ofFiles: (a, b) => `${N(a)} de ${N(b)} ${P(b, { one: "archivo", other: "archivos" })}`,
+  filesLeft: (n) => P(n, { one: `Queda ${N(n)} archivo`, other: `Quedan ${N(n)} archivos` }),
+  filesLeftWord: (n, total) => `de ${N(total)} ${P(total, { one: "archivo restante", other: "archivos restantes" })}`,
+  // the quiet line under the work, until there's something to say
+  untouched: {
+    install: "No se tocan tus otros archivos ni tus apps.",
+    update: "No se tocan tus mundos, instancias ni cuentas.",
+    version: "No se tocan tus mundos, instancias ni cuentas.",
+    repair: "No se tocan tus mundos, instancias ni cuentas.",
+    uninstall: "Tus mundos e instancias se quedan en tu carpeta de datos.",
+  },
+  leftPct: (n) => `Queda un ${n}\u00a0%`,
+  planFreshLive: (a, b) => `${N(a)} de ${N(b)} ${P(b, { one: "archivo descargado", other: "archivos descargados" })}`,
+  planChangedLive: (a, b, keep) => `${N(a)} de ${N(b)} ${P(b, { one: "archivo cambiado descargado", other: "archivos cambiados descargados" })}, ${N(keep)} ya\u00a0al\u00a0día`,
+  speed: (s) => `${s}/s`,
+  left: (t) => t,
+  planFresh: (n) => `${N(n)} ${P(n, { one: "archivo", other: "archivos" })} por descargar`,
+  planChanged: (n, keep) => `${N(n)} ${P(n, { one: "archivo", other: "archivos" })} por descargar, ${N(keep)} ya al día`,
+  doneChanged: (n, keep) =>
+    `${P(n, { one: `se descargó ${N(n)} archivo`, other: `se descargaron ${N(n)} archivos` })}; ${N(keep)} ya ${P(keep, { one: "estaba", other: "estaban" })} al día`,
+  planNothing: (keep) => `Los ${N(keep)} archivos ya están al día`,
+  planRepair: "Solo se vuelven a descargar los archivos dañados",
+  planRepaired: (n, keep) =>
+    n ? `${N(n)} ${P(n, { one: "archivo dañado descargado", other: "archivos dañados descargados" })} de nuevo, ${N(keep)} bien` : `Los ${N(keep)} archivos están bien`,
+  planRemove: "Accesos directos, archivos y la entrada en Configuración",
+  slow: {
+    head: "Conexión lenta",
+    body: "Déjalo en marcha. Si lo detienes, lo que ya está hecho se conserva.",
+  },
+  retrying: (n, of) => ({
+    head: "Un archivo llegó dañado",
+    body: "Descargándolo de nuevo.",
+  }),
+  cancel: "Cancelar",
+  stopAsk: "¿Detener ahora?",
+  stopSafe: {
+    install: "Aún no hay nada instalado. Lo descargado se guarda para la próxima vez.",
+    update: (v) => `Portal ${v} se queda como está.`,
+    version: (v) => `Portal ${v} se queda como está.`,
+    repair: () => "Todavía no se cambió nada.",
+  },
+  keepGoing: "Continuar",
+  stop: "Detener",
+  stopped: "Detenido. No se cambió nada.",
+  removeNoStop: "Quitar Portal no se puede detener a mitad de camino.",
+  waitingFinish: "Terminando. Esto no se puede detener a mitad de camino.",
+
+  // done
+  done: {
+    install: { title: "Listo.", body: (v, o) => `Portal está instalado${o.where}. ${o.auto ? "Se mantiene actualizado solo." : "Te avisa cuando hay una versión nueva."}` },
+    update: { title: "Actualizado.", body: (v, o) => (o.changed ? `${o.changed[0].toUpperCase()}${o.changed.slice(1)}.` : `Portal está en ${v}.`) },
+    version: { title: "Cambiado.", body: (v, o) => (o.pinned ? `Portal está en ${v} y se queda ahí hasta que vuelvas a elegir la más reciente.` : `Portal está en ${v}, la más reciente.`) },
+    repair: {
+      title: "Reparado.",
+      body: (v, o) => `Se comprobaron los ${N(o.files)} archivos y ${P(o.fixed, { one: `se reemplazó ${N(o.fixed)} archivo dañado`, other: `se reemplazaron ${N(o.fixed)} archivos dañados` })}.`,
+    },
+    repairClean: { title: "Todo bien.", body: (v, o) => `Se comprobaron los ${N(o.files)} archivos. No hubo que arreglar nada.` },
+    uninstall: { title: "Quitado.", body: () => "Portal ya no está en este PC. Tus mundos e instancias siguen en tu carpeta de datos, por si vuelves." },
+  },
+  whereBoth: " con accesos directos en el escritorio y en el menú Inicio",
+  whereDesktop: " con un acceso directo en el escritorio",
+  whereStart: " y en el menú Inicio",
+  doneEyebrow: (v, verb, secs) => `Portal ${v} · ${verb} en ${secs}`,
+  doneVerb: { install: "instalado", update: "actualizado", version: "cambiado", repair: "reparado", repairClean: "comprobado", uninstall: "quitado" },
+  newerAbove: (n) => `${N(n)} ${P(n, { one: "más reciente", other: "más recientes" })}`,
+  olderBelow: (n) => `${N(n)} ${P(n, { one: "anterior", other: "anteriores" })}`,
+  moreAbove: (n) => `${N(n)} más`,
+  moreBelow: (n) => `${N(n)} más`,
+  onlyOne: "Las versiones anteriores aparecerán aquí cuando las haya.",
+  lookingUp: "Buscando versiones",
+  opening: "Abriendo Portal",
+  openingSay: "Abriendo Portal. Esta ventana se cierra en cuanto esté listo.",
+
+  // update
+  updateEyebrow: (have) => `Actualización · tienes ${have}`,
+  updateTitle: (v) => `Portal ${v}`,
+  updateLead: (n, size, keep) => `${N(n)} ${P(n, { one: "archivo", other: "archivos" })} por descargar, ${size}. ${keep ? `Los otros ${N(keep)} ya están al día.` : ""}`.trim(),
+  noNotes: "Esta versión llegó sin notas.",
+  updateLeadWait: "Averiguando qué cambió.",
+  whatsNew: "Novedades",
+  allNotes: "Todas las notas",
+  moreNotes: (n) => `+${N(n)} más`,
+  update: "Actualizar",
+  runningNote: "Portal está abierto. La actualización se descarga ahora y se instala cuando lo cierres.",
+
+  // up to date
+  currentEyebrow: (v) => `Portal ${v}`,
+  currentTitle: "Todo\nal día.",
+  currentLead: (auto) => `Tienes el Portal más reciente. ${auto ? "Las versiones nuevas llegan solas." : "Portal te avisa cuando hay una nueva."}`,
+  checking: "Buscando actualizaciones",
+
+  // modify
+  modifyEyebrow: "Instalado",
+  modifyTitle: (v) => `Portal ${v}`,
+  modifyIn: "En",
+  choices: {
+    update: (v, size) => ({ title: `Actualizar a ${v}`, sub: size ? `Solo lo que cambió: ${size}.` : "Solo lo que cambió." }),
+    version: { title: "Cambiar de versión", sub: "Más nueva o más antigua. Solo se descarga lo que cambia." },
+    repair: { title: "Reparar", sub: "Comprueba cada archivo y reemplaza los dañados." },
+    remove: { title: "Quitar", sub: "Quita Portal de este PC. Tus mundos se quedan." },
+  },
+
+  // uninstall
+  removeEyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
+  removeTitle: "¿Quitar Portal?",
+  removeLead: (v) => `Esto quita Portal ${v} de este PC, con sus accesos directos y su entrada en Configuración.`,
+  removeKeep: { head: "Tus mundos, instancias y ajustes se quedan", body: "Están en tu carpeta de datos, listos por si vuelves." },
+  keepPortal: "Conservar Portal",
+  holdRemove: "Mantén pulsado para quitar",
+  holdHelp: "Mantén pulsado un segundo para quitar Portal.",
+  holdAgain: "Quitar ahora",
+  holdAgainSay: "Pulsa de nuevo para quitar Portal.",
+
+  // errors
+  offline: {
+    title: "Estás sin conexión",
+    lead: "Portal no puede conectarse a internet. No cambió nada en este PC.",
+  },
+  retryIn: (s) => `Reintentando en ${s} ${P(s, { one: "segundo", other: "segundos" })}`,
+  tries: (n) => `${n} ${P(n, { one: "intento", other: "intentos" })}`,
+  retryNow: "Reintentando",
+  space: {
+    eyebrow: (drive) => `Unidad ${drive}`,
+    title: "No hay espacio suficiente",
+    free: (n) => `${n} libres`,
+    need: (n) => `${n} necesarios`,
+    lead: (drive) => `Portal necesita más espacio del que tiene la unidad ${drive}. Libera algo o elige otra carpeta.`,
+    other: "Elegir otra carpeta",
+  },
+  running: {
+    eyebrow: "Portal está abierto",
+    title: "Cierra Portal",
+    leadUpdate: "Todo está descargado y comprobado. La actualización se instala en cuanto se cierre Portal, o la próxima vez que abras esto.",
+    leadRemove: "Portal se quitará en cuanto se cierre.",
+    lead: "Esto sigue en cuanto se cierre Portal.",
+    waiting: "Esperando a que se cierre Portal",
+    closed: "Portal se cerró. Continuando.",
+  },
+  failed: {
+    title: "Eso no funcionó",
+    still: (v) => (v ? `No cambió nada en este PC. Portal ${v} sigue funcionando.` : "No cambió nada en este PC."),
+    checksum: "Un archivo seguía llegando dañado, así que no se usó.",
+    server: "No se pudo acceder a la lista de versiones ni en GitHub ni en portallauncher.com.",
+    folder: "Portal no pudo escribir en esa carpeta.",
+  },
+
+  // Portal didn’t open. What it was doing comes from the launcher in English (StartupGuard::stage in
+  // Application.cpp); each one known is said here in Spanish, as "mientras …" and as "seguía …", and one not
+  // known yet is left out.
+  notOpened: (() => {
+    const stages = {
+      "reading its settings": ["leía sus ajustes", "leyendo sus ajustes"],
+      "setting up its network": ["configuraba su red", "configurando su red"],
+      "loading your instances": ["cargaba tus instancias", "cargando tus instancias"],
+      "loading your accounts": ["cargaba tus cuentas", "cargando tus cuentas"],
+      "loading its translations": ["cargaba sus traducciones", "cargando sus traducciones"],
+      "looking for Java and the game's libraries": ["buscaba Java y las bibliotecas del juego", "buscando Java y las bibliotecas del juego"],
+      "connecting to Discord": ["se conectaba a Discord", "conectándose a Discord"],
+      "starting friends and play statistics": ["iniciaba Amigos y las estadísticas de juego", "iniciando Amigos y las estadísticas de juego"],
+      "opening its window": ["abría su ventana", "abriendo su ventana"],
+      "drawing its window": ["dibujaba su ventana", "dibujando su ventana"],
+    };
+    const while_ = (d) => (stages[d] ? ` mientras ${stages[d][0]}` : "");
+    return {
+      eyebrow: (v) => (v ? `Portal ${v}` : "Portal"),
+      title: "Portal no se abrió",
+      stuck: (d) => `Dejó de responder${while_(d)}.`,
+      crashed: (d) => `Se cerró${while_(d)}.`,
+      starting: (d) => `Un minuto después seguía ${stages[d] ? stages[d][1] : "iniciándose"}.`,
+      after: "La instalación en sí está bien. El modo seguro inicia Portal solo con lo imprescindible.",
+      safe: "Abrir en modo seguro",
+      help: "Obtener ayuda",
+      details: "Detalles",
+      code: (c) => `Código ${c}`,
+    };
+  })(),
+
+  // sizes and times
+  units: ["bytes", "KB", "MB", "GB", "TB"],
+  fewSeconds: "quedan unos segundos",
+  aboutSeconds: (n) => `quedan unos ${n} ${P(n, { one: "segundo", other: "segundos" })}`,
+  aboutMinute: "queda alrededor de un minuto",
+  aboutMinutes: (n) => `quedan unos ${n} ${P(n, { one: "minuto", other: "minutos" })}`,
+  aboutHours: (n) => P(n, { one: `queda alrededor de ${n} hora`, other: `quedan unas ${n} horas` }),
+  took: (s) => (s < 1.5 ? "menos de un segundo" : s < 90 ? `${Math.round(s)} segundos` : `${Math.round(s / 60)} minutos`),
+};
