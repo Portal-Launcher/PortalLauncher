@@ -109,6 +109,13 @@ To be on your friends list and join your world, yes (it is free). A pack you sha
 **Is it related to the game Portal?**
 No. Portal Launcher is a Minecraft launcher; the name is about stepping through into your worlds.
 
+## How it compares
+
+- [The best Minecraft launcher for 2026](https://portallauncher.com/best-minecraft-launcher): Portal beside the Modrinth App, the CurseForge app, Prism Launcher, GDLauncher and the official launcher
+- [The best Minecraft launcher for playing with friends](https://portallauncher.com/best-minecraft-launcher-for-friends)
+- [Portal vs Prism Launcher](https://portallauncher.com/portal-vs-prism-launcher), [vs the Modrinth App](https://portallauncher.com/portal-vs-modrinth-app) and [vs GDLauncher](https://portallauncher.com/portal-vs-gdlauncher)
+- [Modrinth Shared Instances in a Prism-style launcher](https://portallauncher.com/modrinth-shared-instances)
+
 ## Help
 
 Questions and guides are on [portallauncher.com/help](https://portallauncher.com/help). For a quick question, or to find people to play a pack with, join the [Portal Discord](https://discord.gg/rP5Zq6z3tA). Found a bug or want something? Open a [GitHub issue](https://github.com/Portal-Launcher/PortalLauncher/issues). Please do not ask the Prism Launcher community for help with Portal: if something here is broken, it is my fault, not theirs.
