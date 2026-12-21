@@ -103,7 +103,7 @@ SettingsSection {
             id: largestRow
             label: qsTr("Taking the most room")
             description: Storage.instances.length === 0 ? qsTr("No instances yet.")
-                       : qsTr("%1 using %2 between them.").arg(Format.count(Storage.instances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.instancesBytes))
+                       : qsTr("%1 using %2 between them.").arg(qsTr("%Ln instances", "", Storage.instances.length)).arg(SettingsText.bytes(Storage.instancesBytes))
             keywords: "instances largest biggest size archive delete remove disk space pack compress"
             iconName: "boxes"
 
@@ -145,8 +145,8 @@ SettingsSection {
             label: qsTr("Not played in %1 months").arg(Storage.staleMonths)
             searchName: qsTr("Instances not played for months")
             description: Storage.staleInstances.length > 0
-                         ? qsTr("%1 using %2. Archiving packs each into one smaller file.").arg(Format.count(Storage.staleInstances.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.staleBytes))
-                         : Storage.longestIdle ? qsTr("Nothing yet. The longest untouched is %1, idle for %2.").arg(Storage.longestIdle.name).arg(Format.count(Storage.longestIdle.idleDays, qsTr("1 day"), qsTr("%1 days")))
+                         ? qsTr("%1 using %2. Archiving packs each into one smaller file.").arg(qsTr("%Ln instances", "", Storage.staleInstances.length)).arg(SettingsText.bytes(Storage.staleBytes))
+                         : Storage.longestIdle ? qsTr("Nothing yet. The longest untouched is %1, idle for %2.").arg(Storage.longestIdle.name).arg(qsTr("%Ln days", "", Storage.longestIdle.idleDays))
                          : qsTr("Nothing yet.")
             keywords: "stale old unused idle not played months archive free space"
             iconName: "moon"
@@ -162,7 +162,7 @@ SettingsSection {
         SettingRow {
             present: Storage.archives.length > 0
             label: qsTr("Archived instances")
-            description: qsTr("%1 packed into %2. Restore one and it returns to your library as it was.").arg(Format.count(Storage.archives.length, qsTr("1 instance"), qsTr("%1 instances"))).arg(SettingsText.bytes(Storage.archivesBytes))
+            description: qsTr("%1 packed into %2. Restore one and it returns to your library as it was.").arg(qsTr("%Ln instances", "", Storage.archives.length)).arg(SettingsText.bytes(Storage.archivesBytes))
             keywords: "archive archived restore packed zip"
             iconName: "archive"
 
@@ -199,7 +199,7 @@ SettingsSection {
         SettingRow {
             id: sharedRow
             label: !shareGroup.known ? (Storage.storeState === "sharing" ? qsTr("Sharing the files of your instances") : qsTr("Shared mods"))
-                 : qsTr("%1 stored once").arg(Format.count(shareGroup.sharing.sharedFiles, qsTr("1 file"), qsTr("%1 files")))
+                 : qsTr("%1 stored once").arg(qsTr("%Ln files", "", shareGroup.sharing.sharedFiles))
             description: !shareGroup.known ? qsTr("Portal looks over your library a little after it starts, and again whenever files arrive in an instance.")
                        : shareGroup.sharing.sharedFiles > 0
                          ? qsTr("Each is used by more than one instance and is on disk once. %1 of shared files in all.").arg(SettingsText.bytes(shareGroup.sharing.sharedBytes))
@@ -238,7 +238,7 @@ SettingsSection {
                 SettingsNote {
                     visible: shareGroup.known && (shareGroup.sharing.linked ?? 0) > 0
                     tone: "good"
-                    text: qsTr("The last look found %1 stored twice and shared them, freeing %2.").arg(Format.count(shareGroup.sharing.linked ?? 0, qsTr("1 file"), qsTr("%1 files"))).arg(SettingsText.bytes(shareGroup.sharing.freed ?? 0))
+                    text: qsTr("The last look found %1 stored twice and shared them, freeing %2.").arg(qsTr("%Ln files", "", shareGroup.sharing.linked ?? 0)).arg(SettingsText.bytes(shareGroup.sharing.freed ?? 0))
                 },
                 SettingsNote {
                     visible: shareGroup.known && shareGroup.sharing.paused === true
@@ -248,7 +248,7 @@ SettingsSection {
                 SettingsNote {
                     visible: shareGroup.known && shareGroup.sharing.paused !== true && shareGroup.sharing.waitingOnGames > 0
                     iconName: "gamepad-2"
-                    text: qsTr("%1 running. Its files are shared when the game closes.").arg(Format.count(shareGroup.sharing.waitingOnGames, qsTr("1 instance has its game"), qsTr("%1 instances have their games")))
+                    text: qsTr("%1 running. Its files are shared when the game closes.").arg(qsTr("%Ln instances have their games", "", shareGroup.sharing.waitingOnGames))
                 },
                 Repeater {
                     model: shareGroup.known ? shareGroup.sharing.apart : []
@@ -323,12 +323,12 @@ SettingsSection {
                 SettingsNote {
                     visible: shareGroup.check.done === true && shareGroup.check.damaged === 0
                     tone: "good"
-                    text: qsTr("Checked %1 (%2). Every one is as it was downloaded.").arg(Format.count(shareGroup.check.entries ?? 0, qsTr("1 file"), qsTr("%1 files"))).arg(SettingsText.bytes(shareGroup.check.bytes ?? 0))
+                    text: qsTr("Checked %1 (%2). Every one is as it was downloaded.").arg(qsTr("%Ln files", "", shareGroup.check.entries ?? 0)).arg(SettingsText.bytes(shareGroup.check.bytes ?? 0))
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && shareGroup.check.repaired > 0
                     tone: "good"
-                    text: qsTr("%1 had gone bad and %2 fetched again. Every instance that uses them has the good copy now.").arg(Format.count(shareGroup.check.repaired ?? 0, qsTr("1 file"), qsTr("%1 files"))).arg(shareGroup.check.repaired === 1 ? qsTr("was") : qsTr("were"))
+                    text: qsTr("%1 had gone bad and %2 fetched again. Every instance that uses them has the good copy now.").arg(qsTr("%Ln files", "", shareGroup.check.repaired ?? 0)).arg(shareGroup.check.repaired === 1 ? qsTr("was") : qsTr("were"))
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.lost ?? []).length > 0
@@ -418,7 +418,7 @@ SettingsSection {
             notes: SettingsNote {
                 iconName: "archive"
                 text: Storage.scanning || pane.unmeasured ? qsTr("Counting the backups.")
-                    : Storage.backupCount > 0 ? qsTr("%1 on disk right now, using %2.").arg(Format.count(Storage.backupCount, qsTr("1 backup"), qsTr("%1 backups"))).arg(SettingsText.bytes(Storage.backupsBytes))
+                    : Storage.backupCount > 0 ? qsTr("%1 on disk right now, using %2.").arg(qsTr("%Ln backups", "", Storage.backupCount)).arg(SettingsText.bytes(Storage.backupsBytes))
                     : qsTr("No backups on disk right now.")
             }
         }

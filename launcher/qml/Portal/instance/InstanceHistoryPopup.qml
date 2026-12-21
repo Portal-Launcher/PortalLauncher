@@ -194,7 +194,7 @@ T.Popup {
                     size: "sm"
                     iconName: "history"
                     text: saved.changes > 0 ? qsTr("Go back") : qsTr("Same as now")
-                    tip: saved.changes > 0 ? qsTr("Changes %1").arg(Format.count(saved.changes, qsTr("1 mod"), qsTr("%1 mods"))) : ""
+                    tip: saved.changes > 0 ? qsTr("Changes %1").arg(qsTr("%Ln mods", "", saved.changes)) : ""
                     enabled: saved.changes > 0
                     onClicked: {
                         popup.close()

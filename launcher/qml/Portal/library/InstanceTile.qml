@@ -243,7 +243,7 @@ Item {
             }
             Label {
                 visible: tile.instance !== null && tile.instance.updateCount > 0
-                text: tile.instance ? Format.count(tile.instance.updateCount, qsTr("1 update"), qsTr("%1 updates")) : ""
+                text: tile.instance ? qsTr("%Ln updates", "", tile.instance.updateCount) : ""
                 role: "meta"
                 color: Theme.text
                 anchors.verticalCenter: parent.verticalCenter

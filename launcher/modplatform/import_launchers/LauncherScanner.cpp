@@ -501,10 +501,10 @@ QList<FoundInstance> parseVanillaRoot(const QString& dotMinecraft)
         QString defaultName;
         if (versionId == QLatin1String("latest-release")) {
             versionId = latest.value("release").toString();
-            defaultName = QStringLiteral("Minecraft (latest release)");
+            defaultName = QCoreApplication::translate("LauncherImport::LauncherScanner", "Minecraft (latest release)");
         } else if (versionId == QLatin1String("latest-snapshot")) {
             versionId = latest.value("snapshot").toString();
-            defaultName = QStringLiteral("Minecraft (latest snapshot)");
+            defaultName = QCoreApplication::translate("LauncherImport::LauncherScanner", "Minecraft (latest snapshot)");
         }
         if (versionId.isEmpty())
             continue;

@@ -85,7 +85,7 @@ Item {
                                              : qsTr("%1 so far, loading").arg(n)
     }
     // A search answers from what has arrived, and says so.
-    readonly property string loadingText: page.filtering ? Format.count(lib.matchCount, qsTr("1 match"), qsTr("%1 matches")) + qsTr(" in the first %1").arg(arrivedText)
+    readonly property string loadingText: page.filtering ? qsTr("%1 in the first %2").arg(qsTr("%Ln matches", "", lib.matchCount)).arg(arrivedText)
                                                          : arrivedText
 
     // The words for a filter, wherever it is shown: in the panel and as an active chip.
@@ -837,7 +837,7 @@ Item {
             visible: Library.count > 0
             // The count only. Hours summed over every instance were a figure to look at, not to
             // act on; playtime is read per instance and on Home's week.
-            text: Library.loaded ? Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")) : page.loadingText
+            text: Library.loaded ? qsTr("%Ln instances", "", Library.count) : page.loadingText
             role: "meta"
             color: Theme.textDim
         }
@@ -1507,7 +1507,7 @@ Item {
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Instances")
-        Accessible.description: Format.count(lib.matchCount, qsTr("1 instance"), qsTr("%1 instances"))
+        Accessible.description: qsTr("%Ln instances", "", lib.matchCount)
 
         // Coming in from Tab with nothing chosen yet, the first card is the one the keyboard is on,
         // so the ring shows at once.

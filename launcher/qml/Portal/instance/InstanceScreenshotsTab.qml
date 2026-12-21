@@ -263,7 +263,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             // The key is said once: by the empty frame when there is one, here when there is not.
             text: tab.shots.all.length === 0 ? qsTr("No screenshots")
-                : Format.count(tab.shots.all.length, qsTr("1 screenshot"), qsTr("%1 screenshots")) + "  /  " + qsTr("F2 takes one in game")
+                : qsTr("%Ln screenshots", "", tab.shots.all.length) + "  /  " + qsTr("F2 takes one in game")
             color: Theme.textMuted
         }
         Button {

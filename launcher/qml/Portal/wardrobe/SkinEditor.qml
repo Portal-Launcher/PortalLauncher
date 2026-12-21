@@ -481,7 +481,7 @@ Item {
                 x: 12
                 y: 10
                 visible: editor.surface === "base" || editor.hiddenParts.length > 0
-                text: editor.hiddenParts.length > 0 ? Format.count(editor.hiddenParts.length, qsTr("1 part hidden"), qsTr("%1 parts hidden")) : qsTr("Overlay hidden")
+                text: editor.hiddenParts.length > 0 ? qsTr("%Ln parts hidden", "", editor.hiddenParts.length) : qsTr("Overlay hidden")
                 role: "meta"
                 color: Theme.textDim
             }

@@ -212,7 +212,7 @@ void PlayRun::runShared()
                                                  : tr("The owner's update adds %1 files that did not come from Modrinth, so nobody has checked them. Only add "
                                                       "them if you trust whoever shares this pack.")
                                                        .arg(files.size());
-        ask(QStringLiteral("unverified"), files.size() == 1 ? tr("Add 1 file that is not from Modrinth?") : tr("Add %1 files that are not from Modrinth?").arg(files.size()),
+        ask(QStringLiteral("unverified"), tr("Add %Ln files that are not from Modrinth?", "", files.size()),
             changes.size() < 2 ? detail : detail + QLatin1Char(' ') + tr("The update changes %1 things in all.").arg(changes.size()),
             files, choices, [this, was, reply](const QString& key) {
                 setPhase(was);

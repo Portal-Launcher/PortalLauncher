@@ -13,13 +13,17 @@
 
 static QByteArray responsePage()
 {
+    const QString signedIn = ModrinthSignInTask::tr("Signed in").toHtmlEscaped();
+    const QString connected =
+        ModrinthSignInTask::tr("%1 is now connected to your Modrinth account.").arg(BuildConfig.LAUNCHER_DISPLAYNAME).toHtmlEscaped();
+    const QString closeTab = ModrinthSignInTask::tr("You can close this tab.").toHtmlEscaped();
     const QString body = QStringLiteral(
-                             "<!doctype html><meta charset=\"utf-8\"><title>Signed in</title>"
+                             "<!doctype html><meta charset=\"utf-8\"><title>%1</title>"
                              "<body style=\"font-family:system-ui;background:#16181c;color:#ecf9fb;display:grid;"
                              "place-items:center;height:100vh;margin:0\">"
-                             "<div style=\"text-align:center\"><h1 style=\"color:#1bd96a\">Signed in &#10004;</h1>"
-                             "<p>%1 is now connected to your Modrinth account.<br>You can close this tab.</p></div>")
-                             .arg(BuildConfig.LAUNCHER_DISPLAYNAME);
+                             "<div style=\"text-align:center\"><h1 style=\"color:#1bd96a\">%1 &#10004;</h1>"
+                             "<p>%2<br>%3</p></div>")
+                             .arg(signedIn, connected, closeTab);
     return "HTTP/1.1 200 OK\r\n"
            "Content-Type: text/html;charset=utf-8\r\n"
            "Connection: close\r\n"
