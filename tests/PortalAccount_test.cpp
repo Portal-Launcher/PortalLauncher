@@ -29,6 +29,7 @@
 #include "portalaccount/PlayLedger.h"
 #include "portalaccount/PlaySession.h"
 #include "portalaccount/PlayStats.h"
+#include "portalaccount/Service.h"
 #include "GZip.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "portalaccount/PlayerSignature.h"
@@ -395,6 +396,29 @@ class PortalAccountTest : public QObject {
     Q_OBJECT
 
    private slots:
+    // ---- when signing in fails for everyone
+
+    void readsWhoElseItIsDownFor()
+    {
+        const auto answer = [](const char* accounts, const char* friends, const char* signin) {
+            return QStringLiteral(R"({"checked":1,"parts":[{"key":"accounts","state":"%1"},{"key":"friends","state":"%2"},)"
+                                  R"({"key":"signin","state":"%3"},{"key":"mods","state":"down"},{"key":"downloads","state":"up"}]})")
+                .arg(QLatin1String(accounts), QLatin1String(friends), QLatin1String(signin))
+                .toUtf8();
+        };
+        // Portal's own parts first: when Portal is down, that is what stops friends, whatever Microsoft does.
+        QCOMPARE(Service::downIn(answer("up", "down", "up")), QStringLiteral("portal"));
+        QCOMPARE(Service::downIn(answer("down", "up", "down")), QStringLiteral("portal"));
+        QCOMPARE(Service::downIn(answer("up", "up", "down")), QStringLiteral("minecraft"));
+        // Slow is still answering, and Modrinth being down does not stop signing in to Portal.
+        QCOMPARE(Service::downIn(answer("slow", "slow", "slow")), QString());
+        QCOMPARE(Service::downIn(answer("up", "up", "up")), QString());
+        // Anything else is read as nothing known: the words stay as they were.
+        QCOMPARE(Service::downIn("<html>502 Bad Gateway</html>"), QString());
+        QCOMPARE(Service::downIn({}), QString());
+        QCOMPARE(Service::downIn(R"({"parts":"down"})"), QString());
+    }
+
     // ---- proving who it is
 
     void signsLikeAnybodyElse()

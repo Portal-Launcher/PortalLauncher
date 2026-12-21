@@ -284,6 +284,8 @@ ScreenshotsPage::ScreenshotsPage(QString path, QWidget* parent)
 
     ui->setupUi(this);
     ui->toolBar->insertSpacer(ui->actionView_Folder);
+    // A build without Portal's Imgur client ID (docs/api-keys.md) has nothing to upload with
+    ui->actionUpload->setVisible(!BuildConfig.IMGUR_CLIENT_ID.isEmpty());
 
     ui->listView->setIconSize(QSize(128, 128));
     ui->listView->setGridSize(QSize(192, 160));
@@ -386,7 +388,7 @@ void ScreenshotsPage::onCurrentSelectionChanged(const QItemSelection& /*selected
         }
     }
 
-    ui->actionUpload->setEnabled(allReadable);
+    ui->actionUpload->setEnabled(allReadable && !BuildConfig.IMGUR_CLIENT_ID.isEmpty());
     ui->actionCopy_Image->setEnabled(allReadable && selected.size() == 1);
     ui->actionCopy_File_s->setEnabled(allReadable);
     ui->actionDelete->setEnabled(allWritable);

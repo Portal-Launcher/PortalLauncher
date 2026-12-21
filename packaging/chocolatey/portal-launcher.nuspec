@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reference copy of the Chocolatey package. See ../README.md for how to build and push it. -->
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>portal-launcher</id>
+    <version>2.2.0</version>
+    <title>Portal Launcher</title>
+    <authors>Tinsley Devers</authors>
+    <owners>Tinsley Devers</owners>
+    <projectUrl>https://portallauncher.com</projectUrl>
+    <packageSourceUrl>https://github.com/Portal-Launcher/PortalLauncher/tree/main/packaging/chocolatey</packageSourceUrl>
+    <projectSourceUrl>https://github.com/Portal-Launcher/PortalLauncher</projectSourceUrl>
+    <docsUrl>https://portallauncher.com/help</docsUrl>
+    <bugTrackerUrl>https://github.com/Portal-Launcher/PortalLauncher/issues</bugTrackerUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/Portal-Launcher/PortalLauncher@main/program_info/io.github.portal_launcher.PortalLauncher_256.png</iconUrl>
+    <licenseUrl>https://github.com/Portal-Launcher/PortalLauncher/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <copyright>Copyright (C) 2022-2026 Portal Launcher and Prism Launcher Contributors</copyright>
+    <tags>portal-launcher minecraft minecraft-launcher modpacks modrinth curseforge fabric forge neoforge quilt foss</tags>
+    <summary>A free, open-source Minecraft launcher made for playing modpacks with friends.</summary>
+    <description><![CDATA[Portal Launcher is a free, open-source launcher for Minecraft: Java Edition, built on Prism Launcher and not affiliated with it.
+
+- Installs mods and modpacks from Modrinth and CurseForge
+- Runs Fabric, Forge, NeoForge and Quilt
+- Downloads the right Java for each Minecraft version
+- Share a pack with friends, and whoever shared it updates it for everybody
+- Shows what a mod update would change before it happens, and can undo it
+- Explains crashes in one sentence, with the fix on a button
+- No ads
+
+The installer is per user and needs no administrator rights.
+]]></description>
+    <releaseNotes>https://portallauncher.com/changelog</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

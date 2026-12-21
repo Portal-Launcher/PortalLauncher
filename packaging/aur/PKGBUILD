@@ -1,75 +1,66 @@
 # Maintainer: Tinsley Devers <75707609+TinsleyDevers@users.noreply.github.com>
 #
-# Reference copy of the AUR package. The AUR holds its own git repo per
+# Reference copy of the AUR package. The AUR keeps its own git repository per
 # package; see ../README.md for how this gets published and updated.
 #
-# This packages the release AppImage rather than the portable tarball, and
-# installs everything under its own name, so it can never collide with the
-# prismlauncher package; the binary inside is portallauncher.
+# This packages the release AppImage, unpacked, so it needs no FUSE. Everything
+# it installs is named after Portal's own app id or binary, so it cannot collide
+# with the prismlauncher packages. Portal downloads the Java each Minecraft
+# version needs by itself.
 
 pkgname=portal-launcher-bin
-pkgver=1.0.5
+pkgver=2.2.0
 pkgrel=1
-pkgdesc="Minecraft launcher for playing modpacks with friends, built on Prism Launcher"
-arch=('x86_64' 'aarch64')
-url="https://github.com/Portal-Launcher/PortalLauncher"
+pkgdesc="Free, open-source Minecraft launcher made for playing modpacks with friends"
+arch=('x86_64')
+url="https://portallauncher.com"
 license=('GPL-3.0-only')
-depends=('fuse2' 'java-runtime')
-optdepends=('gamemode: gamemode support')
-provides=('portal-launcher')
-conflicts=('portal-launcher')
-options=('!strip')
+depends=('hicolor-icon-theme')
+optdepends=('gamemode: run Minecraft with Feral GameMode')
+provides=('portal-launcher' 'portallauncher')
+conflicts=('portal-launcher' 'portallauncher')
+options=('!strip' '!debug')
 
-source_x86_64=("PortalLauncher-${pkgver}-x86_64.AppImage::${url}/releases/download/${pkgver}/PortalLauncher-Linux-x86_64.AppImage")
-source_aarch64=("PortalLauncher-${pkgver}-aarch64.AppImage::${url}/releases/download/${pkgver}/PortalLauncher-Linux-aarch64.AppImage")
-# Take these from the .sha256 published next to each asset on the release.
-sha256sums_x86_64=('SKIP')
-sha256sums_aarch64=('SKIP')
+_repo="https://github.com/Portal-Launcher/PortalLauncher"
+source=("PortalLauncher-${pkgver}-x86_64.AppImage::${_repo}/releases/download/${pkgver}/PortalLauncher-Linux-x86_64.AppImage"
+        "LICENSE-${pkgver}::https://raw.githubusercontent.com/Portal-Launcher/PortalLauncher/${pkgver}/LICENSE")
+noextract=("PortalLauncher-${pkgver}-x86_64.AppImage")
+# The AppImage's sha256 is on the release page (checksums in the release notes).
+sha256sums=('93214158f701323875377708321b087cd30b04c55feabb2e82457e3e7c58eee4'
+            '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986')
 
-_appimage() {
-  if [[ $CARCH == aarch64 ]]; then
-    echo "PortalLauncher-${pkgver}-aarch64.AppImage"
-  else
-    echo "PortalLauncher-${pkgver}-x86_64.AppImage"
-  fi
-}
+_id=io.github.portal_launcher.PortalLauncher
 
 prepare() {
-  chmod +x "$(_appimage)"
-  ./"$(_appimage)" --appimage-extract >/dev/null
+  rm -rf squashfs-root
+  chmod +x "PortalLauncher-${pkgver}-x86_64.AppImage"
+  ./"PortalLauncher-${pkgver}-x86_64.AppImage" --appimage-extract >/dev/null
 }
 
 package() {
-  install -d "${pkgdir}/opt/${pkgname}"
-  cp -a squashfs-root/. "${pkgdir}/opt/${pkgname}/"
-  chmod -R go-w "${pkgdir}/opt/${pkgname}"
+  install -d "${pkgdir}/opt/portal-launcher"
+  cp -a squashfs-root/. "${pkgdir}/opt/portal-launcher/"
+  chmod -R u+rwX,go+rX,go-w "${pkgdir}/opt/portal-launcher"
 
-  # The AppImage root has symlinks pointing at the bundled desktop entry and
-  # icon; drop them and ship our own, named after this package, so nothing
-  # here conflicts with an installed prismlauncher.
-  rm -f "${pkgdir}/opt/${pkgname}"/*.desktop "${pkgdir}/opt/${pkgname}"/*.png
+  # pacman updates this copy, so the launcher's own updaters are left out.
+  rm -f "${pkgdir}/opt/portal-launcher/bin/AppImageUpdate.AppImage" \
+    "${pkgdir}/opt/portal-launcher/bin/portallauncher_updater"
 
+  # Desktop entry, icon, metainfo and mime types come from the release itself,
+  # named after the app id, with the binary on PATH as the entry expects.
   install -d "${pkgdir}/usr/bin"
-  ln -s "/opt/${pkgname}/AppRun" "${pkgdir}/usr/bin/portal-launcher"
+  ln -s /opt/portal-launcher/AppRun "${pkgdir}/usr/bin/portallauncher"
 
-  install -Dm644 \
-    "squashfs-root/share/icons/hicolor/256x256/apps/io.github.portal_launcher.PortalLauncher.png" \
-    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/portal-launcher.png"
+  install -Dm644 "squashfs-root/share/applications/${_id}.desktop" \
+    "${pkgdir}/usr/share/applications/${_id}.desktop"
+  install -Dm644 "squashfs-root/share/icons/hicolor/256x256/apps/${_id}.png" \
+    "${pkgdir}/usr/share/icons/hicolor/256x256/apps/${_id}.png"
+  install -Dm644 "squashfs-root/share/icons/hicolor/scalable/apps/${_id}.svg" \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/${_id}.svg"
+  install -Dm644 "squashfs-root/share/metainfo/${_id}.metainfo.xml" \
+    "${pkgdir}/usr/share/metainfo/${_id}.metainfo.xml"
+  install -Dm644 "squashfs-root/share/mime/packages/${_id}.xml" \
+    "${pkgdir}/usr/share/mime/packages/${_id}.xml"
 
-  install -Dm644 /dev/stdin "${pkgdir}/usr/share/applications/portal-launcher.desktop" <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=Portal Launcher
-GenericName=Minecraft Launcher
-Comment=Play modpacks with friends, and keep everyone on the same version
-Exec=portal-launcher %u
-Icon=portal-launcher
-Categories=Game;
-Keywords=game;minecraft;modpack;modrinth;launcher;
-StartupWMClass=PortalLauncher
-Terminal=false
-DESKTOP
-
-  install -Dm644 "squashfs-root/share/licenses/PrismLauncher/COPYING.md" \
-    "${pkgdir}/usr/share/licenses/${pkgname}/COPYING.md" 2>/dev/null || true
+  install -Dm644 "LICENSE-${pkgver}" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 }

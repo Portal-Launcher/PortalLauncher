@@ -102,11 +102,20 @@ Link fromModrinthApp(const QUrl& url)
 Link fromWebShare(const QUrl& url)
 {
     const QString host = url.host().toLower();
-    if (host != QLatin1String("modrinth.com") && !host.endsWith(QLatin1String(".modrinth.com")))
+    const bool portal = isPortalSite(host);
+    if (!portal && host != QLatin1String("modrinth.com") && !host.endsWith(QLatin1String(".modrinth.com")))
         return {};
     QStringList parts;
     if (!segmentsOf(url, parts))
         return {};
+    // Portal's own address has the invite right after /join, and nowhere else.
+    if (portal) {
+        if (parts.size() != 2 || parts.first() != QLatin1String("join") || !validPackId(parts.at(1)))
+            return {};
+        Link link = make(Link::Kind::Pack, parts.at(1));
+        link.fromWeb = true;
+        return link;
+    }
     const qsizetype at = parts.indexOf(QStringLiteral("share"));
     if (at < 0 || at + 1 >= parts.size() || !validPackId(parts.at(at + 1)))
         return {};
@@ -156,6 +165,17 @@ QString packLink(const QString& id)
 QString inviteWebLink(const QString& id)
 {
     return QStringLiteral("https://modrinth.com/share/") + QString::fromUtf8(QUrl::toPercentEncoding(id));
+}
+
+QString joinLink(const QString& id)
+{
+    return QStringLiteral("https://portallauncher.com/join/") + QString::fromUtf8(QUrl::toPercentEncoding(id));
+}
+
+bool isPortalSite(const QString& host)
+{
+    const QString h = host.toLower();
+    return h == QLatin1String("portallauncher.com") || h == QLatin1String("www.portallauncher.com");
 }
 
 QString friendLink(const QString& username)

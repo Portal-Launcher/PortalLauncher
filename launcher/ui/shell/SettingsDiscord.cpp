@@ -102,6 +102,7 @@ QVariantMap SettingsDiscord::card() const
              { QStringLiteral("badge"), pictureSource(card.smallImage) },
              { QStringLiteral("badgeText"), card.smallText },
              { QStringLiteral("button"), card.buttonLabel },
+             { QStringLiteral("button2"), card.getLabel },
              { QStringLiteral("listed"), byDetails ? card.details : QString() } };
 }
 
