@@ -498,6 +498,10 @@ Same (Run $box '--quiet', '--version', '2.0.0' -environment $withSource) 0 'exit
 Test-Files $dir $v1
 Test-Registration $box $dir '2.0.0' $true $false '2.0.0'
 Check ((Get-Log $box) -notmatch [regex]::Escape($env:USERNAME)) 'the log holds no user name'
+Read-Hive $box {
+    param($root)
+    Same (Value $root 'Software\PortalLauncher\Privacy' 'Statistics') $null 'a quiet install without --no-statistics leaves play statistics to the account'
+}
 
 Section 'update to the newest (a patch)'
 $lock = Join-Path $box 'Temp\pl4242-lockfile'
@@ -674,9 +678,19 @@ Same (Run $box '--uninstall', '--quiet') 9 'a second uninstall finds nothing'
 Section 'a folder with spaces and letters outside ASCII'
 $box = New-Box 'unicode'
 $dir = Join-Path $box 'Mes Programmes\Portál Lançeur ✓'
-Same (Run $box '--quiet', '--dir', $dir -environment $withSource) 0 'exit 0'
+Same (Run $box '--quiet', '--dir', $dir, '--no-statistics' -environment $withSource) 0 'exit 0'
 Test-Files $dir $v2
 Test-Registration $box $dir '2.1.0' $true $false ''
+Read-Hive $box {
+    param($root)
+    Same (Value $root 'Software\PortalLauncher\Privacy' 'Statistics') 0 '--no-statistics: Privacy\Statistics is 0'
+    Check ((Value $root 'Software\PortalLauncher\Privacy' 'StatisticsOffAt') -match '^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$') 'and the off is stamped, for the launcher to take up once'
+}
+Same (Run $box '--repair', '--quiet' -environment $withSource) 0 'a repair of that install'
+Read-Hive $box {
+    param($root)
+    Same (Value $root 'Software\PortalLauncher\Privacy' 'Statistics') 0 'leaves the statistics choice as it was'
+}
 Same (Run $box '--uninstall', '--quiet' -program (Join-Path $dir 'PortalLauncherInstaller.exe')) 0 'uninstall exits 0'
 Test-Removed $box $dir
 

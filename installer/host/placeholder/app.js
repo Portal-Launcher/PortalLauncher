@@ -21,7 +21,7 @@ const handlers = {
     setMode(m.mode);
     $("title").textContent = m.installed ? "Portal Launcher " + m.installed.version : "Portal Launcher";
     $("line").textContent = m.running ? "Portal Launcher is open." : "";
-    for (const k of ["startMenu", "desktopShortcut", "autoUpdate", "launchAfter"]) $(k).checked = !!m.defaults[k];
+    for (const k of ["startMenu", "desktopShortcut", "autoUpdate", "launchAfter", "statistics"]) $(k).checked = !!m.defaults[k];
     $("dir").value = m.defaults.dir;
     $("dir").disabled = $("browse").disabled = !!m.installed;
     document.documentElement.style.setProperty("--accent", m.system.accent);
@@ -73,7 +73,7 @@ $("browse").onclick = () => post("browse");
 $("dir").onchange = () => post("option", { key: "dir", value: $("dir").value });
 $("versions").onchange = () => post("choose", { version: $("versions").value });
 $("pre").onchange = () => post("releases", { prereleases: $("pre").checked });
-for (const k of ["startMenu", "desktopShortcut", "autoUpdate", "launchAfter"]) $(k).onchange = () => post("option", { key: k, value: $(k).checked });
+for (const k of ["startMenu", "desktopShortcut", "autoUpdate", "launchAfter", "statistics"]) $(k).onchange = () => post("option", { key: k, value: $(k).checked });
 for (const b of document.querySelectorAll("[data-mode]")) b.onclick = () => { post("option", { key: "mode", value: b.dataset.mode }); setMode(b.dataset.mode); };
 $("cancel").onclick = () => (busy ? post("cancel") : post("close"));
 $("start").onclick = () => {

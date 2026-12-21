@@ -680,6 +680,8 @@ std::expected<std::string, up::Error> install(const InstallRequest& r, const Pro
     Registration reg{ dir, r.release.version, r.startMenu, r.desktop, installedBytes(engine) };
     registerInstall(reg);
     writeAutoUpdate(r.autoUpdate);
+    if (r.statistics)
+        writeStatisticsChoice(*r.statistics);
     if (!r.keepPin)
         writePinned(r.pinned ? r.release.version : std::string());
 

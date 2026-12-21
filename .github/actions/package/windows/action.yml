@@ -84,6 +84,12 @@ runs:
 
         pwsh -File tools/write-manifest.ps1 -Root ${{ env.INSTALL_DIR }}
 
+    # Before anything is signed: every program of Portal's own says "Portal Launcher" and the version in
+    # CMakeLists.txt, as SignPath Foundation's terms ask of each signed file.
+    - name: Check the programs' version information
+      shell: pwsh
+      run: pwsh -File tools/check-exe-metadata.ps1 -Folder install
+
     # The programs' symbol files, never installed: attached to the GitHub release on their own, where
     # tools/read-crash.ps1 finds them to turn a crash report's addresses into functions and lines.
     - name: Collect symbol files (MSVC)
@@ -183,6 +189,8 @@ runs:
 
         cd ${{ env.INSTALL_DIR }}
         makensis -NOCD "${{ github.workspace }}/${{ env.BUILD_DIR }}/program_info/win_install.nsi"
+        cd ${{ github.workspace }}
+        pwsh -File tools/check-exe-metadata.ps1 -Path PortalLauncher-Setup.exe
 
     - name: Sign installer
       if: ${{ env.CI_HAS_ACCESS_TO_AZURE != '' && inputs.azure-client-id != '' }}

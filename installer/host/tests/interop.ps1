@@ -53,6 +53,7 @@ Check (Test-Path (Join-Path $real 'uninstall.exe')) 'it left its uninstall.exe'
 Read-Hive $null {
     param($root)
     Same (Value $root 'Software\Microsoft\Windows\CurrentVersion\Uninstall\PortalLauncher' 'UninstallString') "`"$real\uninstall.exe`" _?=$real" 'its uninstall entry'
+    Same (Value $root 'Software\PortalLauncher\Privacy' 'Statistics') 1 'its Play statistics part is on unless cleared'
 }
 $hadStartMenu = Test-Path (Join-Path (StartMenu $null) 'Portal Launcher.lnk')
 Same (Run $null '--quiet' -environment $withSource) 0 'this program updates it to 2.1.0'
