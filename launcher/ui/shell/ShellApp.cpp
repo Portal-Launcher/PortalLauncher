@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellApp.h"
 
+#include <QClipboard>
 #include <QDialog>
 #include <QDir>
 #include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QHash>
 #include <QQuickWindow>
 #include <QScreen>
@@ -78,7 +80,11 @@ void App::openExternal(const QString& url)
     emit externalRequested(url);
     if (m_headless)
         return;
-    DesktopServices::openUrl(QUrl(url));
+    // No browser set, or the system refused: the link is not lost, it is put where it can be pasted.
+    if (!DesktopServices::openUrl(QUrl(url))) {
+        QGuiApplication::clipboard()->setText(url);
+        toast(QStringLiteral("warning"), tr("Your browser did not open"), tr("The link is on your clipboard. Paste it into a browser: %1").arg(url));
+    }
 }
 
 // The old main window is never shown in this mode, but it still owns the
