@@ -22,6 +22,10 @@ on:
       environment:
         description: Deployment environment to run under
         type: string
+      for-release:
+        description: Build the files for this existing release, named and versioned as its own (add-to-release.yml)
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       build-type:
