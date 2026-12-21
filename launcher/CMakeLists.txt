@@ -1984,6 +1984,49 @@ endif()
 add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_RESOURCES})
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
+
+######## Translations ########
+# Every language Portal keeps its own file for (i18n/launcher/<code>.ts, see i18n/README.md) is compiled with lrelease
+# and built into the launcher, so the language that fits the PC is there from the very first window, with nothing to
+# download and nothing to choose at install. Only the one in use is ever read: a .qm is opened when its language is
+# picked. Languages that are not Portal's own yet come from Prism Launcher's translations, fetched one at a time when
+# somebody picks one (translations/TranslationsModel.cpp).
+set(PORTAL_I18N_DIR "${CMAKE_SOURCE_DIR}/i18n")
+file(GLOB PORTAL_TS_FILES CONFIGURE_DEPENDS "${PORTAL_I18N_DIR}/launcher/*.ts")
+set(PORTAL_QM_DIR "${CMAKE_CURRENT_BINARY_DIR}/i18n")
+set_source_files_properties(${PORTAL_TS_FILES} PROPERTIES OUTPUT_LOCATION "${PORTAL_QM_DIR}/launcher")
+qt_add_lrelease(Launcher_logic TS_FILES ${PORTAL_TS_FILES} QM_FILES_OUTPUT_VARIABLE PORTAL_QM_FILES OPTIONS -silent -nounfinished)
+
+# Qt's own words for each of those languages (the buttons of a message box, a file dialog's labels, the browser's menu
+# on a project page), from the Qt this build uses. Portal ships no translations folder, so they are built in too.
+file(READ "${PORTAL_I18N_DIR}/languages.json" PORTAL_LANGUAGES_JSON)
+string(JSON PORTAL_LANGUAGE_COUNT LENGTH "${PORTAL_LANGUAGES_JSON}" languages)
+math(EXPR PORTAL_LANGUAGE_LAST "${PORTAL_LANGUAGE_COUNT} - 1")
+set(PORTAL_QT_QM_FILES "")
+set(PORTAL_QT_TRANSLATIONS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}")
+foreach(index RANGE ${PORTAL_LANGUAGE_LAST})
+    string(JSON code GET "${PORTAL_LANGUAGES_JSON}" languages ${index} code)
+    string(JSON kind ERROR_VARIABLE no_kind GET "${PORTAL_LANGUAGES_JSON}" languages ${index} launcher)
+    if(NOT kind STREQUAL "bundled" OR code STREQUAL "en_US")
+        continue()
+    endif()
+    foreach(module qtbase qtdeclarative qtwebengine)
+        if(EXISTS "${PORTAL_QT_TRANSLATIONS}/${module}_${code}.qm")
+            configure_file("${PORTAL_QT_TRANSLATIONS}/${module}_${code}.qm" "${PORTAL_QM_DIR}/qt/${module}_${code}.qm" COPYONLY)
+            list(APPEND PORTAL_QT_QM_FILES "${PORTAL_QM_DIR}/qt/${module}_${code}.qm")
+        endif()
+    endforeach()
+endforeach()
+list(LENGTH PORTAL_QT_QM_FILES PORTAL_QT_QM_COUNT)
+message(STATUS "Translations: ${PORTAL_LANGUAGE_COUNT} languages known, ${PORTAL_QT_QM_COUNT} of Qt's own files built in")
+
+configure_file("${PORTAL_I18N_DIR}/languages.json" "${PORTAL_QM_DIR}/languages.json" COPYONLY)
+configure_file("${PORTAL_I18N_DIR}/launcher/status.json" "${PORTAL_QM_DIR}/status.json" COPYONLY)
+qt_add_resources(Launcher_logic "portal_i18n"
+    PREFIX "/i18n"
+    BASE "${PORTAL_QM_DIR}"
+    FILES ${PORTAL_QM_FILES} ${PORTAL_QT_QM_FILES} "${PORTAL_QM_DIR}/languages.json" "${PORTAL_QM_DIR}/status.json"
+)
 # PortalStatsAgentHash.h: the SHA-256 of the stats agent this build ships (libraries/portal-stats-agent)
 target_include_directories(Launcher_logic PRIVATE "${PORTAL_STATS_AGENT_HASH_DIR}")
 add_dependencies(Launcher_logic portal-stats-agent-hash)

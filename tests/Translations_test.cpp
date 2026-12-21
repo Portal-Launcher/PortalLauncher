@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Portal's built-in languages: that each one is in the launcher, says its plurals right, and is the one a PC gets.
+#include <QCoreApplication>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTest>
+#include <QTranslator>
+
+#include "translations/TranslationsModel.h"
+
+namespace {
+
+QJsonArray registryLanguages()
+{
+    QFile file(QStringLiteral(":/i18n/languages.json"));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(file.readAll()).object().value(QStringLiteral("languages")).toArray();
+}
+
+QStringList bundled()
+{
+    QStringList codes;
+    for (const QJsonValue& v : registryLanguages())
+        if (v.toObject().value(QStringLiteral("launcher")).toString() == QLatin1String("bundled"))
+            codes.append(v.toObject().value(QStringLiteral("code")).toString());
+    return codes;
+}
+
+}  // namespace
+
+class TranslationsTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void everyBundledLanguageIsBuiltIn()
+    {
+        const QStringList codes = bundled();
+        QVERIFY2(codes.size() >= 2, "i18n/languages.json is built in and names Portal's own languages");
+        for (const QString& code : codes) {
+            QTranslator t;
+            QVERIFY2(t.load(QStringLiteral(":/i18n/launcher/%1.qm").arg(code)), qPrintable(code));
+            QVERIFY2(!t.isEmpty(), qPrintable(code));
+        }
+        QFile status(QStringLiteral(":/i18n/status.json"));
+        QVERIFY(status.open(QIODevice::ReadOnly));
+        const QJsonObject languages = QJsonDocument::fromJson(status.readAll()).object().value(QStringLiteral("languages")).toObject();
+        for (const QString& code : codes) {
+            if (code == QLatin1String("en_US"))
+                continue;
+            const QJsonObject c = languages.value(code).toObject();
+            QVERIFY2(c.value(QStringLiteral("total")).toInt() > 0, qPrintable(code));
+            QCOMPARE(c.value(QStringLiteral("translated")).toInt(), c.value(QStringLiteral("total")).toInt());
+        }
+    }
+
+    void englishSaysItsOwnPlurals()
+    {
+        QTranslator en;
+        QVERIFY(en.load(QStringLiteral(":/i18n/launcher/en_US.qm")));
+        QCoreApplication::installTranslator(&en);
+        QCOMPARE(QCoreApplication::translate("LibraryPage", "%Ln instances", "", 1), QStringLiteral("1 instance"));
+        QCOMPARE(QCoreApplication::translate("LibraryPage", "%Ln instances", "", 2), QStringLiteral("2 instances"));
+        QCoreApplication::removeTranslator(&en);
+    }
+
+    void russianHasThreeForms()
+    {
+        QTranslator en, ru;
+        QVERIFY(en.load(QStringLiteral(":/i18n/launcher/en_US.qm")));
+        QVERIFY(ru.load(QStringLiteral(":/i18n/launcher/ru.qm")));
+        QCoreApplication::installTranslator(&en);
+        QCoreApplication::installTranslator(&ru);
+        const QString one = QCoreApplication::translate("LibraryPage", "%Ln instances", "", 1);
+        const QString few = QCoreApplication::translate("LibraryPage", "%Ln instances", "", 3);
+        const QString many = QCoreApplication::translate("LibraryPage", "%Ln instances", "", 5);
+        QVERIFY(one != few && few != many && one != many);
+        QCOMPARE(QCoreApplication::translate("LibraryPage", "%Ln instances", "", 21), one.replace(QStringLiteral("1"), QStringLiteral("21")));
+        QCoreApplication::removeTranslator(&ru);
+        QCoreApplication::removeTranslator(&en);
+    }
+
+    void pcLanguagePicksTheRightOne_data()
+    {
+        QTest::addColumn<QStringList>("wanted");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("exact") << QStringList{ "de_DE" } << "de";
+        QTest::newRow("region of a language Portal has") << QStringList{ "es_MX" } << "es";
+        QTest::newRow("Portugal reads Brazilian Portuguese") << QStringList{ "pt_PT" } << "pt_BR";
+        QTest::newRow("simplified Chinese") << QStringList{ "zh_Hans_CN", "zh_CN" } << "zh_CN";
+        QTest::newRow("Singapore") << QStringList{ "zh_SG" } << "zh_CN";
+        QTest::newRow("traditional Chinese is not simplified") << QStringList{ "zh_TW", "en_US" } << "en_US";
+        QTest::newRow("British English") << QStringList{ "en_GB" } << "en_US";
+        QTest::newRow("first wish that fits") << QStringList{ "it_IT", "fr_FR", "en_US" } << "fr";
+        QTest::newRow("English before a later wish") << QStringList{ "en_US", "de_DE" } << "en_US";
+        QTest::newRow("nothing fits") << QStringList{ "it_IT" } << "";
+        QTest::newRow("C locale") << QStringList{ "C" } << "";
+    }
+
+    void pcLanguagePicksTheRightOne()
+    {
+        QFETCH(QStringList, wanted);
+        QFETCH(QString, expected);
+        QMultiHash<QString, QString> also;
+        for (const QJsonValue& v : registryLanguages())
+            for (const QJsonValue& alias : v.toObject().value(QStringLiteral("also")).toArray())
+                also.insert(alias.toString(), v.toObject().value(QStringLiteral("code")).toString());
+        QCOMPARE(TranslationsModel::bestMatch(wanted, bundled(), also), expected);
+    }
+};
+
+QTEST_GUILESS_MAIN(TranslationsTest)
+
+#include "Translations_test.moc"
