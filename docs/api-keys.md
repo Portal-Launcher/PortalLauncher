@@ -1,134 +1,147 @@
-# Portal's own API keys
+# API keys
 
-Portal signs in with Microsoft, talks to CurseForge and uploads screenshots to Imgur with API keys. Until Portal has
-its own, it uses Prism Launcher's, which are in `CMakeLists.txt` and which Prism asks forks to replace. CI passes
-Portal's own keys in from repository secrets: each secret that is set replaces Prism's key in that build, and each one
-that is not leaves Prism's in place and puts a "Prism Launcher's key in use" warning on the run. Nothing breaks while
-the keys are on their way, and each one takes over in the next build after you add its secret.
+Portal talks to three outside services with keys that belong to whoever builds it:
 
-| Secret | What it is |
-| --- | --- |
-| `PORTAL_MSA_CLIENT_ID` | Application (client) ID of Portal's Microsoft app |
-| `PORTAL_CURSEFORGE_API_KEY` | Portal's CurseForge API key |
-| `PORTAL_IMGUR_CLIENT_ID` | Client ID of Portal's Imgur app |
+| Key | What it is for | Without it |
+| --- | --- | --- |
+| Microsoft client ID | Signing in with a Microsoft account, and so playing Minecraft at all | Nobody can sign in |
+| CurseForge API key | Searching, installing and updating anything from CurseForge | CurseForge does not answer |
+| Imgur client ID | "Upload to Imgur" on the Screenshots page | The button is hidden |
 
-Add each one at **Settings > Secrets and variables > Actions > New repository secret** on GitHub. Paste the value
-exactly, with nothing before or after it. GitHub hides secrets in build logs, and pull requests from forks never see
-them.
+**If you fork Portal and ship your own builds, get your own keys.** Each service ties a key to one application and
+can revoke it if it is misused, so builds that share a key share the risk. Mojang and CurseForge also want to know
+who is calling their services.
 
-Once all three secrets are set, empty the three values in `CMakeLists.txt` so Prism's keys are gone for good. A build
-without a Microsoft key cannot sign in, one without a CurseForge key gets no answer from CurseForge, and one without
-an Imgur client ID hides "Upload to Imgur".
+## Where a key goes
 
-To build on your own machine with a key, pass it to CMake, for example
-`cmake --preset default -D Launcher_MSA_CLIENT_ID=<your client ID>`. In the launcher, Settings > Network has
-"Microsoft application ID" and "CurseForge API key", which set a key for one machine: the easy way to try a new key
-before it goes into a release.
+A key reaches a build in one of three ways. The first one that has a value wins.
 
-## 1. Microsoft sign-in (`PORTAL_MSA_CLIENT_ID`)
+1. **GitHub Actions secrets.** The build workflow (`.github/workflows/build.yml`) passes these to CMake in the
+   configure step and nowhere else:
 
-Two parts: register the app with Microsoft, then ask Mojang to allow it. Mojang reviews every app made since 2023 by
-hand and gives no time for it, so start early. Until Mojang approves it, a sign-in with the new ID gets as far as Xbox
-and then fails at Minecraft's step. So add `PORTAL_MSA_CLIENT_ID` as a secret only after Mojang has approved the app
-and you have signed in with it yourself (see "Switching over"): the next build after that signs everyone in with it.
+   | Secret | CMake option |
+   | --- | --- |
+   | `PORTAL_MSA_CLIENT_ID` | `Launcher_MSA_CLIENT_ID` |
+   | `PORTAL_CURSEFORGE_API_KEY` | `Launcher_CURSEFORGE_API_KEY` |
+   | `PORTAL_IMGUR_CLIENT_ID` | `Launcher_IMGUR_CLIENT_ID` |
+
+   Add them at **Settings > Secrets and variables > Actions > New repository secret** in your repository. Paste the
+   value exactly, with nothing before or after it. GitHub hides secrets in the build log, and pull requests from forks
+   never see them. A secret that is not set leaves the default from `CMakeLists.txt` in place and puts a "Default API
+   key in use" warning on the run.
+
+2. **The CMake command line,** for a build on your own machine:
+
+   ```sh
+   cmake --preset default -D Launcher_MSA_CLIENT_ID=<client ID> -D Launcher_CURSEFORGE_API_KEY='<key>' -D Launcher_IMGUR_CLIENT_ID=<client ID>
+   ```
+
+   Put the CurseForge key in single quotes: it contains `$` signs.
+
+3. **The defaults in `CMakeLists.txt`**, under `# API Keys` (and `Launcher_IMGUR_CLIENT_ID` a little above it). To
+   build without any keys, set them to `""`.
+
+The launcher's own **Settings > Network** also has "Microsoft application ID" and "CurseForge API key". They change
+the key on that one computer only, which is the easy way to try a new key before you build it in. Changing the
+Microsoft one means signing in again.
+
+## Microsoft sign-in
+
+Two parts: register an app with Microsoft, then ask Mojang to let it use Minecraft's services. Mojang reviews every
+new app by hand and gives no time for it, so start early. Until Mojang approves an app, sign-in with it gets through
+Microsoft and Xbox and then fails at Minecraft's step.
 
 ### Register the app
 
-1. Go to <https://entra.microsoft.com> and sign in with the Microsoft account that should own Portal's app.
-2. Open **Applications > App registrations** (in some layouts **Entra ID > App registrations**) and press
+1. Go to <https://entra.microsoft.com> and sign in with the Microsoft account that should own the app.
+2. Open **App registrations** (under **Applications** or **Entra ID**, depending on the layout) and press
    **New registration**.
 3. Fill it in:
-   - **Name:** `Portal Launcher`
+   - **Name:** your launcher's name. Players see it on Microsoft's sign-in page.
    - **Supported account types:** **Personal Microsoft accounts only**. Minecraft accounts are personal accounts, and
-     Portal signs in through Microsoft's `consumers` endpoint.
+     the launcher signs in through Microsoft's `consumers` endpoint. The default, "Single tenant only", does not work.
    - **Redirect URI:** platform **Public client/native (mobile & desktop)**, address `http://localhost`
-4. Press **Register**. Copy the **Application (client) ID** from the page that opens: that is `PORTAL_MSA_CLIENT_ID`.
+   - **Service management reference:** leave it empty.
+4. Press **Register** and copy the **Application (client) ID** from the page that opens. That is your Microsoft
+   client ID.
 5. Open **Authentication** and:
    - under **Mobile and desktop applications**, add a second redirect URI, `http://127.0.0.1`
-   - set **Allow public client flows** to **Yes** (the launcher's "sign in with a code" and the website's Microsoft
-     sign-in need it)
+   - set **Allow public client flows** to **Yes**: signing in with a code, in the launcher or on a website, needs it
    - press **Save**
-6. Optional, under **Branding & properties**: logo, home page `https://portallauncher.com`, privacy statement
-   `https://portallauncher.com/privacy`. This is what players see on Microsoft's sign-in page.
+6. Optional, under **Branding & properties**: a logo, your home page and your privacy statement.
 
-Portal needs no client secret and no certificate: it is a desktop app, and Microsoft treats its ID as public.
+A launcher is a desktop app, so it needs no client secret, certificate or Application ID URI. Its client ID is not a
+secret either; it ends up in every copy of the program.
 
 ### Ask Mojang to allow it
 
-Open <https://aka.ms/mce-reviewappid> while signed in, and give the Application (client) ID from step 4. Text you can
-paste where the form asks what the app is and how it uses Minecraft's services:
+Open <https://aka.ms/mce-reviewappid> and submit your Application (client) ID. Example text for where the form asks
+what the app is and how it uses Minecraft's services; change the names and links to your own, and leave out what
+your fork does not do:
 
-> Portal Launcher is a free, open-source (GPL-3.0) launcher for Minecraft: Java Edition on Windows, macOS and Linux,
-> built on Prism Launcher and focused on playing modpacks with friends. Website: https://portallauncher.com. Source:
-> https://github.com/Portal-Launcher/PortalLauncher.
+> [Name] is a free, open-source (GPL-3.0) launcher for Minecraft: Java Edition on Windows, macOS and Linux, based on
+> Portal Launcher. Website: [your site]. Source: [your repository].
 >
 > Players sign in with their own Microsoft account in their browser (authorization code flow with a localhost
 > redirect, or the device code flow). The launcher then uses Xbox Live user authentication, XSTS for
 > rp://api.minecraftservices.com/, and api.minecraftservices.com to check that the player owns Minecraft: Java Edition,
-> read their profile and skin, and start the game with their own session. Portal's account service
-> (api.portallauncher.com) uses the same sign-in only to learn which Minecraft account a player is, so their friends
-> list can be tied to it. Tokens stay on the player's computer; the service never stores or passes on a Microsoft or
-> Minecraft token. Portal does not sell or offer access to accounts, does not ask for passwords, and does not change
-> anything on a player's account beyond what the official launcher does (for example, setting their skin or cape when
-> they ask).
->
-> We are moving off the Prism Launcher client ID, which Prism asks its forks not to use, to an app registration of our
-> own.
+> read their profile and skin, and start the game with their own session. [If you run an account service: Our account
+> service uses the same sign-in only to learn which Minecraft account a player is.] Tokens stay on the player's
+> computer and are never stored or passed on by any server. The launcher does not sell or offer access to accounts,
+> does not ask for passwords, and changes nothing on a player's account beyond what the official launcher does (for
+> example, setting their skin or cape when they ask).
 
-### Switching over
+### Try it, then switch
 
-- Every player who is already signed in has to sign in once more after the first release with the new ID: the
-  launcher sees that the ID changed and asks again. Before launch is the cheapest time to do it.
-- Set the same ID as `MS_CLIENT_ID` on the portal-api worker (`wrangler secret put MS_CLIENT_ID`, or the worker's
-  settings in the Cloudflare dashboard) when that release goes out. Until then the website's Microsoft sign-in keeps
-  using Prism's ID.
-- To try it first: once Mojang approves, paste the ID into Settings > Network > Microsoft application ID in your own
-  launcher, sign in again and start a game. Clear the field afterwards (you will sign in once more then too).
+1. When Mojang approves the app, paste its client ID into Settings > Network > Microsoft application ID in your own
+   launcher, sign in, and start a game.
+2. If that works, clear the field again and add the ID as the `PORTAL_MSA_CLIENT_ID` secret. Do not add the secret
+   before Mojang approves the app: the next build would sign everyone in with an app Minecraft refuses.
+3. Players who were signed in with a build that had another client ID sign in once more after updating; the launcher
+   sees that the ID changed and asks them again.
+4. If you also run Portal's account service (portal-api), set the same ID as its `MS_CLIENT_ID` (with
+   `wrangler secret put MS_CLIENT_ID`, or in the worker's settings in the Cloudflare dashboard), so its website
+   sign-in uses the same app.
 
-## 2. CurseForge (`PORTAL_CURSEFORGE_API_KEY`)
+## CurseForge
 
-CurseForge (Overwolf) hands out keys after reviewing an application, and emails the key when approved.
+CurseForge (Overwolf) gives out keys after reviewing an application, and emails the key once it is approved.
 
-1. Read the [3rd party API terms](https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions);
-   the form asks you to accept them.
-2. Fill in the application form from CurseForge's
+1. Read the [3rd party API terms](https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions).
+   The form asks you to accept them.
+2. Fill in the application form linked from CurseForge's
    [API key article](https://support.curseforge.com/support/solutions/articles/9000208346), at
    <https://forms.monday.com/forms/dce5ccb7afda9a1c21dab1a1aa1d84eb?r=use1>.
-3. When the key arrives by email, add it as `PORTAL_CURSEFORGE_API_KEY`. It starts with `$2a$10$`; paste all of it.
+3. When the key arrives, add it as `PORTAL_CURSEFORGE_API_KEY`. It starts with `$2a$10$`; paste all of it.
 
-Text you can paste where the form asks about the project and how it uses the API:
+Example text for the project and how it uses the API; again, use your own names and links:
 
-> **Project:** Portal Launcher, a free, open-source (GPL-3.0) Minecraft: Java Edition launcher for Windows, macOS and
-> Linux, built on Prism Launcher. Website: https://portallauncher.com. Source:
-> https://github.com/Portal-Launcher/PortalLauncher. It has no ads and nothing to buy.
+> **Project:** [Name], a free, open-source (GPL-3.0) Minecraft: Java Edition launcher for Windows, macOS and Linux,
+> based on Portal Launcher. Website: [your site]. Source: [your repository].
 >
 > **How it uses the API:** players search and browse CurseForge modpacks, mods, resource packs, shaders and data
-> packs inside the launcher, open full project pages, and install and update them. Downloads use the file download
-> URLs the API returns. Files whose authors
-> have turned off third-party distribution are never downloaded by the launcher: the player is sent to the file's page
-> on curseforge.com to download it there, as in Prism Launcher.
+> packs inside the launcher, open project pages, and install and update them. Downloads use the file download URLs
+> the API returns. Files whose authors have turned off third-party distribution are never downloaded by the launcher:
+> the player is sent to the file's page on curseforge.com to download it there.
 >
 > **Server load:** requests come from players' own launchers, with one key built into each release. Each file is
 > stored once on a player's disk however many of their instances use it, so it is not downloaded again for each
 > instance.
->
-> **Why a new key:** Portal currently ships with Prism Launcher's key, which was issued to Prism, and CurseForge asks
-> derivative works to use their own.
 
-The form may also ask for expected users or requests; give your own current numbers.
+The form may also ask how many users or requests to expect; give your own numbers.
 
-## 3. Imgur (`PORTAL_IMGUR_CLIENT_ID`)
+## Imgur
 
-The least urgent: it only powers "Upload to Imgur" on the Screenshots page.
+The least urgent of the three: it only powers "Upload to Imgur" on the Screenshots page.
 
 1. Sign in to Imgur and open <https://api.imgur.com/oauth2/addclient>.
 2. Fill it in:
-   - **Application name:** `Portal Launcher`
-   - **Authorization type:** **Anonymous usage without user authorization** (uploads are anonymous; Portal never
-     signs in to Imgur)
-   - **Authorization callback URL:** leave empty if the form allows it; otherwise `https://portallauncher.com`
-   - **Application website:** `https://portallauncher.com`
-   - **Email:** the address you want Imgur to write to
-   - **Description:** `Lets players of Portal Launcher, an open-source Minecraft launcher, upload their own game screenshots to Imgur anonymously.`
+   - **Application name:** your launcher's name
+   - **Authorization type:** **Anonymous usage without user authorization**. Uploads are anonymous, and the launcher
+     never signs in to Imgur.
+   - **Authorization callback URL:** leave it empty if the form allows it; otherwise your website
+   - **Application website:** your website
+   - **Email:** the address Imgur should write to
+   - **Description:** for example, `Lets players of [Name], an open-source Minecraft launcher, upload their own game screenshots to Imgur anonymously.`
 3. Copy the **Client ID** it shows (the client secret is not needed) and add it as `PORTAL_IMGUR_CLIENT_ID`. You can
    find it again at <https://imgur.com/account/settings/apps>.
