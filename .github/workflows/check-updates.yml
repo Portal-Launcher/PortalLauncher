@@ -1,0 +1,124 @@
+name: Check updates from a release
+
+# What an installed Portal does when this release is the newest, checked against the published files:
+#
+#   Linux    an older AppImage updates itself to the published one, the way Settings > Check now does it:
+#            AppImageUpdate reads the update information inside the file, finds the .zsync in the newest
+#            release and fetches only the parts that differ. It has to end with exactly the published file.
+#   macOS    the disk image the Mac app opens to update (launcher/ui/shell/SettingsSourceUpdate.cpp) is there.
+#   Windows  portal-latest.txt names this release's installer with its checksum, and the release notes carry the
+#            checksum of the zip the updater installs.
+#
+#   gh workflow run check-updates.yml -f tag=2.2.0
+#
+# add-to-release.yml runs it after attaching files. It changes nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to check (its tag)
+        type: string
+        required: true
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  check:
+    name: Updates from ${{ inputs.tag }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: What Windows updates from matches the release
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern portal-latest.txt
+          cat portal-latest.txt
+          [ "$(sed -n 1p portal-latest.txt)" = "$TAG" ] || { echo "::error::portal-latest.txt is not for $TAG"; exit 1; }
+          setup=$(sed -n 2p portal-latest.txt)
+          want=$(sed -n 3p portal-latest.txt)
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq ".assets[] | select(.name == \"$setup\") | .digest")
+          [ "sha256:$want" = "$have" ] || { echo "::error::portal-latest.txt gives $setup as $want, the release has $have"; exit 1; }
+          # lines 4 and 5, for the update engine: the file manifest and its checksum
+          [ "$(sed -n 4p portal-latest.txt)" = portal-files.json ] || { echo "::error::portal-latest.txt line 4 is not portal-files.json"; exit 1; }
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | select(.name == "portal-files.json") | .digest')
+          [ "sha256:$(sed -n 5p portal-latest.txt)" = "$have" ] || { echo "::error::portal-latest.txt gives portal-files.json another checksum than the release"; exit 1; }
+          zip=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | select(.name | test("Windows-MSVC.*\\.zip$")) | "\(.name) \(.digest)"')
+          name=${zip% *}
+          sum=${zip#* sha256:}
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -qxE "sha256 $name $sum" ||
+            { echo "::error::The release notes do not carry $name's checksum $sum"; exit 1; }
+          echo "Windows: the installer and the update zip are what the release lists."
+
+      - name: The Mac app's update download is there
+        run: |
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/PortalLauncher-macOS-$TAG.dmg"
+          curl -fsSL --range 0-0 -o /dev/null "$url"
+          echo "$url answers"
+
+      - name: An older AppImage updates itself to the published one
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [ "$latest" != "$TAG" ]; then
+            echo "::notice::$TAG is not the newest release ($latest is), so an AppImage would update to that one: not checked"
+            exit 0
+          fi
+          mkdir published old
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern PortalLauncher-Linux-x86_64.AppImage --dir published
+          image=published/PortalLauncher-Linux-x86_64.AppImage
+          chmod +x "$image"
+
+          # The file says where its updates come from, and the newest release has that file
+          info=$("$image" --appimage-updateinformation)
+          echo "Update information: $info"
+          IFS='|' read -r kind owner repo channel zsync <<< "$info"
+          [ "$kind" = gh-releases-zsync ] && [ "$owner/$repo" = "$GITHUB_REPOSITORY" ] && [ "$channel" = latest ] ||
+            { echo "::error::The AppImage does not update from this repository's newest release"; exit 1; }
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[].name' | grep -qxF "$zsync" ||
+            { echo "::error::The newest release has no $zsync"; exit 1; }
+
+          # An older copy: the same file with part of it spoilt
+          cp "$image" old/PortalLauncher-Linux-x86_64.AppImage
+          size=$(stat -c %s old/PortalLauncher-Linux-x86_64.AppImage)
+          dd if=/dev/urandom of=old/PortalLauncher-Linux-x86_64.AppImage bs=1M count=8 seek=$((size / 2 / 1048576)) conv=notrunc status=none
+          want=$(sha256sum "$image" | cut -d' ' -f1)
+          [ "$(sha256sum old/PortalLauncher-Linux-x86_64.AppImage | cut -d' ' -f1)" != "$want" ]
+
+          # AppImageUpdate asks GitHub's API for the release without signing in, and the API turns away runners
+          # that share an address once they have asked too often. A person's own computer is not turned away like
+          # that, so here the same update is made with zsync2, the library inside AppImageUpdate, from the
+          # .zsync's own address.
+          gh release download --repo AppImageCommunity/AppImageUpdate --pattern "appimageupdatetool-x86_64.AppImage" --output tool.AppImage
+          chmod +x tool.AppImage
+          status=0
+          APPIMAGE_EXTRACT_AND_RUN=1 ./tool.AppImage --overwrite old/PortalLauncher-Linux-x86_64.AppImage > tool.log 2>&1 || status=$?
+          cat tool.log
+          if [ "$status" = 0 ]; then
+            how="AppImageUpdate"
+          elif grep -q "GitHub API request failed: HTTP status 403" tool.log; then
+            echo "::notice::GitHub's API turned this runner away; making the same update with zsync2"
+            url=$(gh api repos/AppImageCommunity/zsync2/releases --jq '[.[].assets[] | select(.name | test("^zsync2-.*x86_64\\.AppImage$")) | .browser_download_url][0]')
+            [ -n "$url" ] && [ "$url" != null ] || { echo "::error::No zsync2 AppImage found"; exit 1; }
+            curl -fsSL -o zsync2.AppImage "$url"
+            chmod +x zsync2.AppImage
+            (cd old && APPIMAGE_EXTRACT_AND_RUN=1 ../zsync2.AppImage -i PortalLauncher-Linux-x86_64.AppImage -o updated.AppImage \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$zsync")
+            mv old/updated.AppImage old/PortalLauncher-Linux-x86_64.AppImage
+            how="zsync2"
+          else
+            echo "::error::AppImageUpdate could not update the AppImage"
+            exit 1
+          fi
+          got=$(sha256sum old/PortalLauncher-Linux-x86_64.AppImage | cut -d' ' -f1)
+          if [ "$got" != "$want" ]; then
+            echo "::error::The updated AppImage is $got, not the published $want"
+            exit 1
+          fi
+          echo "An older AppImage updated itself to the published one with $how ($want)."

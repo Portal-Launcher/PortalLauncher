@@ -3,8 +3,8 @@ name: Add Linux and macOS to a release
 # Builds the Linux AppImage and the macOS disk image for a release that is already out (one that went out with
 # Windows alone, as 2.2.0 did) and attaches them, the way release.yml would have: the same names, the version of
 # the release, build provenance for each file, and the release notes' download sections and checksums. Then it
-# checks that what it published works as an update: an older AppImage brings itself up to this one with
-# AppImageUpdate, the Mac app's download address answers, and nothing Windows updates from has changed.
+# checks that nothing Windows updates from has changed, and check-updates.yml checks that what it published works as
+# an update: an older AppImage brings itself up to this one, and the Mac app's download address answers.
 #
 #   gh workflow run add-to-release.yml -f tag=2.2.0
 #
@@ -186,33 +186,6 @@ jobs:
           curl -fsSL --range 0-0 -o /dev/null "$url"
           echo "$url answers"
 
-      # An AppImage of the same release with part of it spoilt stands in for an older one: AppImageUpdate reads
-      # its update information, finds the .zsync in the newest release, fetches the parts that differ and has to
-      # end with exactly the file just published. This is what Settings > Check now does on Linux.
-      - name: An older AppImage updates itself to this one
-        run: |
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
-          if [ "$latest" != "$TAG" ]; then
-            echo "::notice::$TAG is not the newest release ($latest is), so an AppImage would update to that one: not checked"
-            exit 0
-          fi
-          gh release download --repo AppImageCommunity/AppImageUpdate --pattern "appimageupdatetool-x86_64.AppImage" --output tool.AppImage
-          chmod +x tool.AppImage
-          mkdir old
-          cp out/PortalLauncher-Linux-x86_64.AppImage old/PortalLauncher-Linux-x86_64.AppImage
-          size=$(stat -c %s old/PortalLauncher-Linux-x86_64.AppImage)
-          dd if=/dev/urandom of=old/PortalLauncher-Linux-x86_64.AppImage bs=1M count=8 seek=$((size / 2 / 1048576)) conv=notrunc status=none
-          old_sum=$(sha256sum old/PortalLauncher-Linux-x86_64.AppImage | cut -d' ' -f1)
-          want=$(sha256sum out/PortalLauncher-Linux-x86_64.AppImage | cut -d' ' -f1)
-          [ "$old_sum" != "$want" ]
-          APPIMAGE_EXTRACT_AND_RUN=1 ./tool.AppImage --overwrite old/PortalLauncher-Linux-x86_64.AppImage
-          got=$(sha256sum old/PortalLauncher-Linux-x86_64.AppImage | cut -d' ' -f1)
-          if [ "$got" != "$want" ]; then
-            echo "::error::The updated AppImage is $got, not the published $want"
-            exit 1
-          fi
-          echo "An older AppImage updated itself to the published one ($want)."
-
       - name: Rebuild portallauncher.com
         env:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
@@ -223,3 +196,12 @@ jobs:
           fi
           curl -fsS -X POST --retry 3 --retry-delay 10 "$HOOK" > /dev/null
           echo "The site is rebuilding."
+
+  updates:
+    name: Updates
+    needs: publish
+    permissions:
+      contents: read
+    uses: ./.github/workflows/check-updates.yml
+    with:
+      tag: ${{ inputs.tag }}
