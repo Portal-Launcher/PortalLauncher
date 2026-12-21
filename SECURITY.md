@@ -4,7 +4,10 @@ Portal Launcher signs players in to their Minecraft accounts and talks to Portal
 
 ## How to report a problem
 
-Please **don't open a public issue** for a security problem. Email **help@tinsley.dev** instead, with "Security" in the subject.
+Please **don't open a public issue** for a security problem. Tell me privately in either of these ways:
+
+- **On GitHub:** open the repository's [Security tab](https://github.com/Portal-Launcher/PortalLauncher/security) and press **Report a vulnerability**. Only you and I can see the report, and we can talk it through there.
+- **By email:** write to **help@tinsley.dev** with "Security" in the subject.
 
 It helps to include:
 
