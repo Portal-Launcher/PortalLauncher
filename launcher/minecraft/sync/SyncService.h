@@ -8,8 +8,9 @@
  *  window; the page backend and the launch step both call it.
  *
  *  Everything that touches the engine runs under one lock. The launch hooks
- *  never wait for it: when a copy from the settings page is in progress they
- *  skip this launch and say so, because syncing must never hold up the game.
+ *  never wait for a copy from the settings page: they skip this launch and say
+ *  so, because syncing must never hold up the game. A mere look makes way for
+ *  them between two instances.
  */
 #pragma once
 
@@ -21,7 +22,9 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QThreadPool>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 
@@ -91,8 +94,11 @@ struct Review {
     QList<ReviewGroup> groups;
     QSet<QString> held;    // ids of changes the person declined before; they start unticked
     QStringList problems;  // instances that could not be looked at, one sentence each
+    QStringList unseen;    // their ids
     QString sourceId;      // the instance the first copy comes from, or empty
     bool first = false;
+    bool sourceFailed = false;  // the instance to copy from cannot be used, so there is nothing to copy
+    bool stopped = false;       // a game is starting, which goes first: this is not the whole answer
 };
 
 struct SyncOutcome {
@@ -105,9 +111,9 @@ struct SyncOutcome {
 };
 
 struct UndoOutcome {
-    int restored = 0;  // instances put back
+    int restored = 0;  // instances put back, all of it or what was not changed again
     QStringList problems;
-    bool conflict = false;  // the game saved the files since
+    bool conflict = false;  // the files were changed since, and nothing in them could be put back
 };
 
 /** One copy as the person sees it: everything one press of Sync now did, or one launch. */
@@ -152,6 +158,24 @@ class Service : public QObject {
     // ---- the two launch hooks, on the GUI thread ---------------------------
     HookReport beforeLaunch(const Facts& instance);
     HookReport afterExit(const Facts& instance);
+    /** From before the first hook until the game is gone: its files are not looked at and not written. Any thread. */
+    void setInUse(const QString& instanceId, bool on);
+    bool inUse(const QString& instanceId) const;
+
+    // ---- what happens to an instance, on the GUI thread; none of these waits --
+    /** It was deleted or archived. What the person chose about it stays, for when that is undone. */
+    void forget(const QString& instanceId);
+    /** Its folder has a new name, and with it a new id. */
+    void renamed(const QString& oldId, const QString& newId, const QString& oldRoot, const QString& newRoot);
+    /** An update of its pack was finished after an interruption. */
+    void filesReplaced(const Facts& instance);
+
+    // ---- around an update of the pack, on the worker that does it -------------
+    void beforeUpdate(const Facts& instance);
+    void afterUpdate(const Facts& instance, bool replaced);
+
+    /** Whether there still is an instance of that id. Asked on the GUI thread. Without it all of them are taken to be there. */
+    void setExists(std::function<bool(const QString&)> exists) { m_exists = std::move(exists); }
 
     // ---- for a settings page; these may run on a worker thread -------------
     /** What a copy would change now, per instance. Takes in what the game saved since, which writes the shared values only. */
@@ -181,6 +205,10 @@ class Service : public QObject {
     Config configFor(const Options& options) const;
     Config firstConfig(const Options& options) const;
     Review checkFirst(const Options& options, const QList<Facts>& instances);
+    bool enterForLaunch();
+    void catchUp();
+    void later(std::function<bool()> job);
+    bool sourceGone(const Options& options) const;
     void settle(const QString& instanceId, QList<Change>& planned, const QSet<QString>& declined, bool honourHolds);
     void loadBatches();
     void saveBatches();
@@ -199,6 +227,8 @@ class Service : public QObject {
     mutable QMutex m_optionsLock;
     Options m_options;
     mutable QMutex m_engineLock;
+    std::atomic_bool m_copying = false;  // whoever has the engine writes into the instances
+    std::atomic_int m_launches = 0;      // hooks that want the engine now
     std::unique_ptr<SettingsSync> m_sync;
     ServersDatMerger m_merger;
     mutable QMutex m_batchLock;
@@ -207,6 +237,14 @@ class Service : public QObject {
     mutable QMutex m_holdLock;
     QHash<QString, QList<Hold>> m_holds;  // by instance id
     KeptFile m_holdFile;
+    std::function<bool(const QString&)> m_exists;
+    mutable QMutex m_useLock;
+    QSet<QString> m_inUse;
+    // What is to be done with the store before anybody uses it again.
+    QMutex m_waitingLock;
+    QList<std::function<bool()>> m_waiting;
+    // Last, so that its thread is through before anything it uses goes.
+    QThreadPool m_pool;
 };
 
 }  // namespace Sync

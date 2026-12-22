@@ -46,6 +46,7 @@
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "minecraft/sync/SyncService.h"
 #include "playflow/PastedThing.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
@@ -171,6 +172,10 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
     connect(list, &InstanceList::instanceSelectRequest, this, [this](const QString& id) {
         if (m_creating)
             m_createdId = id;
+    });
+    connect(list, &InstanceList::settingsKept, this, [this, list](const QString& id, const QString& folder) {
+        if (const BaseInstance* instance = list->getInstanceById(id))
+            emit settingsKept(instance->name(), folder);
     });
     m_packArt = new PackArt(store, this);
     connect(m_packArt, &PackArt::answered, this, [this](const QString& type, const QString& project) {
@@ -792,6 +797,8 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
     }
     m_store->forget(job.id);
     m_sizes.remove(job.id);
+    if (auto* sync = Sync::Service::instance())
+        sync->forget(job.id);
     // The pin, cover and group are given back if this is undone.
     const int removal = job.forGood ? 0 : job.batch != 0 ? job.batch : ++m_lastRemoval;
     if (removal != 0)
@@ -835,6 +842,7 @@ bool Library::undoRemove(int removal)
         return false;
 
     bool regained = false;
+    int returned = 0;
     for (const Trashed& back : std::as_const(going)) {
         // Out of the bin and back where it was: on the same drive that is a rename.
         if (back.trashPath.isEmpty() || QDir(back.root).exists() || !QFile::rename(back.trashPath, back.root)) {
@@ -846,6 +854,7 @@ bool Library::undoRemove(int removal)
             if (!QFileInfo::exists(where))
                 QFile::rename(binned, where);
         }
+        returned++;
         m_restoring.insert(back.id, back.entry);
         if (!back.group.isEmpty())
             m_regroup.insert(back.id, back.group);
@@ -854,7 +863,7 @@ bool Library::undoRemove(int removal)
     }
     if (regained)
         rebuild();
-    return true;
+    return returned > 0;
 }
 
 void Library::setGroup(QObject* object, const QString& group)

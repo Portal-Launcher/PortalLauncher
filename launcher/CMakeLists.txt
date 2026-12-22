@@ -304,6 +304,8 @@ set(MINECRAFT_SOURCES
     minecraft/PackProfile.cpp
     minecraft/FolderSwap.cpp
     minecraft/FolderSwap.h
+    minecraft/PlayersFiles.cpp
+    minecraft/PlayersFiles.h
     minecraft/InstanceReady.cpp
     minecraft/InstanceReady.h
     minecraft/PackProfile.h

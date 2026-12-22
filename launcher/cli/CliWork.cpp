@@ -23,6 +23,7 @@
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
 #include "icons/IconUtils.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
@@ -176,6 +177,7 @@ void runExport(const ExportPlan& plan, QObject* context, const std::function<voi
         return;
     }
     auto* task = new MMCZip::ExportToZipTask(plan.output, plan.root, plan.files, QString(), true);
+    task->keepUntilDone(std::make_shared<FolderSwap::Reading>(plan.root));
     task->setParent(context);
     task->setExcludeFiles(plan.extra.keys());
     for (auto it = plan.extra.begin(); it != plan.extra.end(); ++it)

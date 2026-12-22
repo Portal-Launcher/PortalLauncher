@@ -21,6 +21,7 @@
 #include <QFileInfoList>
 #include <QFuture>
 #include <QFutureWatcher>
+#include <memory>
 
 #include "Result.h"
 #include "archive/ArchiveWriter.h"
@@ -52,6 +53,8 @@ class ExportToZipTask : public Task {
     }
 
     void setExcludeFiles(QStringList excludeFiles) { m_excludeFiles = excludeFiles; }
+    // Held until the packing is over, for whoever has to know that the files are being read.
+    void keepUntilDone(std::shared_ptr<void> held) { m_held = std::move(held); }
     void addExtraFile(QString fileName, QByteArray data) { m_extraFiles.insert(fileName, data); }
 
    protected:
@@ -72,6 +75,8 @@ class ExportToZipTask : public Task {
     bool m_followSymlinks;
     QStringList m_excludeFiles;
     QHash<QString, QByteArray> m_extraFiles;
+
+    std::shared_ptr<void> m_held;
 
     QFuture<Result<>> m_buildZipFuture;
     QFutureWatcher<Result<>> m_buildZipWatcher;

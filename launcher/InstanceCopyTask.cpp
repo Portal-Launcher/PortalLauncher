@@ -123,6 +123,8 @@ void InstanceCopyTask::executeTask()
         emitFailed(held);
         return;
     }
+    m_reading = std::make_unique<FolderSwap::Reading>(m_origInstance->instanceRoot());
+    connect(this, &Task::finished, this, [this] { m_reading.reset(); });
     setStatus(tr("Copying instance %1").arg(m_origInstance->name()));
 
     m_origId = m_origInstance->id();

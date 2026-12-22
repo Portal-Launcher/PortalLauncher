@@ -19,6 +19,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "InstanceList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/sync/SyncRules.h"
@@ -137,6 +138,23 @@ QString describeProblem(const Participant& instance, const QString& error)
     return QObject::tr("%1: %2").arg(instance.name.isEmpty() ? instance.id : instance.name, error);
 }
 
+// Set while the engine writes into the instances.
+class Copying {
+   public:
+    explicit Copying(std::atomic_bool& flag) : m_flag(flag) { m_flag = true; }
+    ~Copying() { m_flag = false; }
+    Q_DISABLE_COPY_MOVE(Copying)
+
+   private:
+    std::atomic_bool& m_flag;
+};
+
+#ifdef Q_OS_WIN
+constexpr Qt::CaseSensitivity PathCase = Qt::CaseInsensitive;
+#else
+constexpr Qt::CaseSensitivity PathCase = Qt::CaseSensitive;
+#endif
+
 }  // namespace
 
 Categories defaultCategories()
@@ -182,6 +200,7 @@ Service::Service(SettingsObject* settings, const QString& dataDir, QObject* pare
     m_sync = std::make_unique<SettingsSync>(m_dir, QString());
     m_sync->setMergeHook(&m_merger);
     m_sync->setBackupRootFor([](const Participant& instance) { return backupRootOf(instance); });
+    m_pool.setMaxThreadCount(1);
     loadHolds();
     loadBatches();
     refreshBatches();
@@ -192,8 +211,14 @@ Service::~Service() = default;
 Service* Service::instance()
 {
     static Service* service = nullptr;
-    if (!service && APPLICATION)
+    if (!service && APPLICATION) {
         service = new Service(APPLICATION->settings(), FS::PathCombine(APPLICATION->dataRoot(), "sync"), APPLICATION);
+        service->setExists([](const QString& id) {
+            const InstanceList* list = APPLICATION->instances();
+            // one that is still being loaded may be anywhere
+            return !list || !list->isLoaded() || list->getInstanceById(id) != nullptr;
+        });
+    }
     return service;
 }
 
@@ -311,6 +336,155 @@ void logWarnings(const HookReport& report)
 
 }  // namespace
 
+// The caller has m_engineLock afterwards when this is true. A look stops at the next instance, which is a matter of
+// milliseconds; a copy is not waited for.
+bool Service::enterForLaunch()
+{
+    ++m_launches;
+    const bool entered = m_engineLock.tryLock(m_copying ? 0 : 250);
+    --m_launches;
+    if (entered)
+        catchUp();
+    return entered;
+}
+
+// Everybody who has taken m_engineLock calls this first.
+void Service::catchUp()
+{
+    if (m_sync->storeState() == SyncStore::LoadState::Unreadable && m_sync->storeReady()) {
+        refreshBatches();
+        emit activity();
+    }
+    QList<std::function<bool()>> jobs;
+    {
+        QMutexLocker lock(&m_waitingLock);
+        jobs.swap(m_waiting);
+    }
+    // One that cannot be done yet holds back the ones after it: they may be about the same instance.
+    while (!jobs.isEmpty() && jobs.first()())
+        jobs.removeFirst();
+    if (jobs.isEmpty())
+        return;
+    QMutexLocker lock(&m_waitingLock);
+    m_waiting = jobs + m_waiting;
+}
+
+void Service::later(std::function<bool()> job)
+{
+    {
+        QMutexLocker lock(&m_waitingLock);
+        m_waiting.append(std::move(job));
+    }
+    m_pool.start([this] {
+        std::lock_guard<QMutex> lock(m_engineLock);
+        catchUp();
+    });
+}
+
+void Service::setInUse(const QString& instanceId, bool on)
+{
+    QMutexLocker lock(&m_useLock);
+    if (on)
+        m_inUse.insert(instanceId);
+    else
+        m_inUse.remove(instanceId);
+}
+
+bool Service::inUse(const QString& instanceId) const
+{
+    QMutexLocker lock(&m_useLock);
+    return m_inUse.contains(instanceId);
+}
+
+bool Service::sourceGone(const Options& options) const
+{
+    return options.rule == QLatin1String("fixed") && !options.fixedSource.isEmpty() && m_exists && !m_exists(options.fixedSource);
+}
+
+void Service::forget(const QString& instanceId)
+{
+    if (!QDir(m_dir).exists())
+        return;
+    later([this, instanceId] { return m_sync->forget(instanceId); });
+}
+
+void Service::renamed(const QString& oldId, const QString& newId, const QString& oldRoot, const QString& newRoot)
+{
+    if (oldId == newId)
+        return;
+    Options options = this->options();
+    for (QString& id : options.chosen) {
+        if (id == oldId)
+            id = newId;
+    }
+    options.optOuts.remove(newId);
+    if (options.optOuts.contains(oldId))
+        options.optOuts.insert(newId, options.optOuts.take(oldId));
+    if (options.fixedSource == oldId)
+        options.fixedSource = newId;
+    if (options.firstSource == oldId)
+        options.firstSource = newId;
+    if (QDir(m_dir).exists()) {
+        const auto moved = [from = QDir::cleanPath(oldRoot), to = QDir::cleanPath(newRoot)](const QString& path) {
+            const QString clean = QDir::cleanPath(path);
+            return clean.startsWith(from + QLatin1Char('/'), PathCase) ? to + clean.mid(from.size()) : path;
+        };
+        later([this, oldId, newId, moved] {
+            QString error;
+            if (!m_sync->renamed(oldId, newId, moved, &error)) {
+                qWarning().noquote() << "Settings sync does not know the new name of" << oldId << "yet:" << error;
+                return false;
+            }
+            QMutexLocker held(&m_holdLock);
+            if (m_holds.contains(oldId)) {
+                m_holds.insert(newId, m_holds.take(oldId));
+                saveHolds();
+            }
+            return true;
+        });
+    }
+    setOptions(options);
+}
+
+void Service::filesReplaced(const Facts& instance)
+{
+    if (!QDir(m_dir).exists())
+        return;
+    later([this, participant = instance.participant()] { return m_sync->filesReplaced(participant, false); });
+}
+
+void Service::beforeUpdate(const Facts& instance)
+{
+    setInUse(instance.id, true);
+    const Options options = this->options();
+    if (!options.enabled || !options.takesPart(instance.id) || !options.firstSource.isEmpty() || !QDir(m_dir).exists())
+        return;
+    // What the player changed since the last launch is in the files that are about to go.
+    std::lock_guard<QMutex> lock(m_engineLock);
+    catchUp();
+    m_sync->setConfig(configFor(options));
+    const HarvestResult result = m_sync->harvest(instance.participant(), playedAtOf(instance));
+    if (result.outcome == Outcome::Failed)
+        qWarning().noquote() << describeProblem(instance.participant(), result.error);
+}
+
+void Service::afterUpdate(const Facts& instance, bool replaced)
+{
+    if (replaced && QDir(m_dir).exists()) {
+        std::lock_guard<QMutex> lock(m_engineLock);
+        catchUp();
+        const Participant participant = instance.participant();
+        QString error;
+        if (!m_sync->filesReplaced(participant, true, &error)) {
+            qWarning().noquote() << describeProblem(participant, error);
+            QMutexLocker waiting(&m_waitingLock);
+            m_waiting.append([this, participant] { return m_sync->filesReplaced(participant, true); });
+        }
+    }
+    setInUse(instance.id, false);
+    emit activity();
+}
+
 HookReport Service::beforeLaunch(const Facts& instance)
 {
     HookReport report;
@@ -319,14 +493,20 @@ HookReport Service::beforeLaunch(const Facts& instance)
     // review: in none of these is anything done by itself.
     if (!options.enabled || !options.takesPart(instance.id) || !options.automatic || !options.firstSource.isEmpty())
         return report;
+    if (sourceGone(options)) {
+        // Its old values would go over whatever is changed anywhere, launch after launch.
+        report.lines.append({ QObject::tr("Settings sync did nothing: the instance it copies from is no longer there. Choose another one in Settings."), true });
+        logWarnings(report);
+        return report;
+    }
 
     // a copy from the settings page may be writing; the launch must not wait for it
-    std::unique_lock<QMutex> lock(m_engineLock, std::try_to_lock);
-    if (!lock.owns_lock()) {
+    if (!enterForLaunch()) {
         report.lines.append({ QObject::tr("Settings sync is busy copying from the settings page, so it skipped this launch."), true });
         logWarnings(report);
         return report;
     }
+    std::unique_lock<QMutex> lock(m_engineLock, std::adopt_lock);
 
     const Participant participant = instance.participant();
     m_sync->setConfig(configFor(options));
@@ -395,21 +575,21 @@ HookReport Service::afterExit(const Facts& instance)
     HookReport report;
     const Options options = this->options();
     const bool takesPart = options.enabled && options.takesPart(instance.id);
-    if (takesPart && (!options.automatic || !options.firstSource.isEmpty()))
+    if (takesPart && (!options.automatic || !options.firstSource.isEmpty() || sourceGone(options)))
         return report;
     // With sync off, or with this instance left out, the engine forgets what it knew of the instance, so that
     // what the person changes meanwhile is not taken for a change when it joins again. It writes no game file.
     if (!takesPart && !QDir(m_dir).exists())
         return report;
 
-    std::unique_lock<QMutex> lock(m_engineLock, std::try_to_lock);
-    if (!lock.owns_lock()) {
+    if (!enterForLaunch()) {
         if (takesPart) {
             report.lines.append({ QObject::tr("Settings sync is busy copying from the settings page, so it did not collect this session's changes."), true });
             logWarnings(report);
         }
         return report;
     }
+    std::unique_lock<QMutex> lock(m_engineLock, std::adopt_lock);
 
     Config config = configFor(options);
     if (!takesPart)
@@ -477,6 +657,7 @@ void collect(Review& review, const Plan& plan, const Service& service)
 {
     if (plan.outcome == Outcome::Failed) {
         review.problems.append(describeProblem(plan.instance, plan.error));
+        review.unseen.append(plan.instance.id);
         return;
     }
     // not started yet, left out, or the source itself: nothing to say about it
@@ -503,24 +684,41 @@ Review Service::check(const QList<Facts>& instances)
 
     Review review;
     std::lock_guard<QMutex> lock(m_engineLock);
+    catchUp();
     m_sync->setConfig(configFor(options));
     const bool fixed = m_sync->config().policy == ConflictPolicy::FixedSource;
+    if (fixed && std::none_of(instances.cbegin(), instances.cend(), [&](const Facts& facts) { return facts.id == options.fixedSource; })) {
+        review.problems.append(QObject::tr("The instance to copy from is no longer there."));
+        review.sourceFailed = true;
+        return review;
+    }
 
     QList<Facts> members;
     for (const Facts& facts : instances) {
         if (options.takesPart(facts.id) && !facts.busy)
             members.append(facts);
     }
+    // whether a game is starting, asked before every instance: it does not wait for all of them
+    const auto stop = [&] {
+        review.stopped = m_launches > 0;
+        return review.stopped;
+    };
     // what the game saved since the last launch, which nobody collected (a crash, a killed launcher)
     for (const Facts& facts : std::as_const(members)) {
-        if (fixed && facts.id != options.fixedSource)
+        if (stop())
+            return review;
+        if ((fixed && facts.id != options.fixedSource) || inUse(facts.id))
             continue;
         const HarvestResult result = m_sync->harvest(facts.participant(), playedAtOf(facts));
         if (result.outcome == Outcome::Failed)
             review.problems.append(describeProblem(facts.participant(), result.error));
     }
-    for (const Facts& facts : std::as_const(members))
-        collect(review, m_sync->plan(facts.participant()), *this);
+    for (const Facts& facts : std::as_const(members)) {
+        if (stop())
+            return review;
+        if (!inUse(facts.id))
+            collect(review, m_sync->plan(facts.participant()), *this);
+    }
     return review;
 }
 
@@ -529,6 +727,7 @@ Review Service::checkFirst(const Options& options, const QList<Facts>& instances
     Review review;
     review.first = true;
     review.sourceId = options.firstSource;
+    review.sourceFailed = true;  // until it has been read
 
     const auto source = std::find_if(instances.cbegin(), instances.cend(), [&](const Facts& facts) { return facts.id == options.firstSource; });
     if (source == instances.cend()) {
@@ -544,6 +743,7 @@ Review Service::checkFirst(const Options& options, const QList<Facts>& instances
         return review;
     }
     std::lock_guard<QMutex> lock(m_engineLock);
+    catchUp();
     const QString store = scratch.filePath(QStringLiteral("store"));
     if (QDir(m_dir).exists())
         copyTree(m_dir, store);
@@ -551,7 +751,7 @@ Review Service::checkFirst(const Options& options, const QList<Facts>& instances
     trial.setMergeHook(&m_merger);
     trial.setConfig(firstConfig(options));
 
-    const HarvestResult taken = trial.harvest(source->participant(), QDateTime());
+    const HarvestResult taken = trial.startFrom(source->participant());
     if (taken.outcome == Outcome::Failed) {
         review.problems.append(describeProblem(source->participant(), taken.error));
         return review;
@@ -560,8 +760,9 @@ Review Service::checkFirst(const Options& options, const QList<Facts>& instances
         review.problems.append(QObject::tr("%1 has not been played yet, so it has no settings to copy. Pick another instance to start from.").arg(source->name));
         return review;
     }
+    review.sourceFailed = false;
     for (const Facts& facts : instances) {
-        if (facts.id == options.firstSource || !options.takesPart(facts.id) || facts.busy)
+        if (facts.id == options.firstSource || !options.takesPart(facts.id) || facts.busy || inUse(facts.id))
             continue;
         collect(review, trial.plan(facts.participant()), *this);
     }
@@ -575,6 +776,8 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
     SyncOutcome outcome;
 
     std::lock_guard<QMutex> lock(m_engineLock);
+    const Copying copying(m_copying);
+    catchUp();
     m_sync->setConfig(first ? firstConfig(options) : configFor(options));
     const bool fixed = m_sync->config().policy == ConflictPolicy::FixedSource;
     const QString sourceId = first ? options.firstSource : options.fixedSource;
@@ -597,13 +800,22 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
             outcome.problems.append(QObject::tr("The instance to copy from is no longer there."));
             return outcome;
         }
-        const HarvestResult taken = m_sync->harvest(source->participant(), first ? QDateTime() : playedAtOf(*source));
+        const HarvestResult taken = first ? m_sync->startFrom(source->participant()) : m_sync->harvest(source->participant(), playedAtOf(*source));
         if (taken.outcome == Outcome::Failed) {
             outcome.problems.append(describeProblem(source->participant(), taken.error));
             return outcome;
         }
+        if (first && taken.outcome == Outcome::NotStartedYet) {
+            outcome.problems.append(QObject::tr("%1 has not been played yet, so it has no settings to copy. Pick another instance to start from.").arg(source->name));
+            return outcome;
+        }
+        // After an update of its pack it gets its own values back as well.
+        if (!first && options.takesPart(sourceId) && !source->busy && !inUse(sourceId))
+            members.append(*source);
     } else {
         for (const Facts& facts : std::as_const(members)) {
+            if (inUse(facts.id))
+                continue;
             const HarvestResult result = m_sync->harvest(facts.participant(), playedAtOf(facts));
             if (result.outcome == Outcome::Failed)
                 outcome.problems.append(describeProblem(facts.participant(), result.error));
@@ -614,7 +826,15 @@ SyncOutcome Service::syncNow(const QList<Facts>& instances, const QSet<QString>&
     QList<Change> applied;
     int done = 0;
     for (const Facts& facts : std::as_const(members)) {
-        Plan plan = m_sync->plan(facts.participant());
+        Plan plan;
+        // asked again for each: the game may have been started since this began
+        if (inUse(facts.id)) {
+            plan.outcome = Outcome::Failed;
+            plan.instance = facts.participant();
+            plan.error = QObject::tr("Close the game first, then sync again.");
+        } else {
+            plan = m_sync->plan(facts.participant());
+        }
         if (plan.outcome == Outcome::Failed) {
             outcome.problems.append(describeProblem(plan.instance, plan.error));
         } else if (plan.outcome == Outcome::Ok) {
@@ -657,6 +877,12 @@ UndoOutcome Service::undo(const QString& syncId, bool force)
 {
     UndoOutcome outcome;
     std::lock_guard<QMutex> lock(m_engineLock);
+    const Copying copying(m_copying);
+    catchUp();
+    if (QString error; !m_sync->storeReady(&error)) {
+        outcome.problems.append(error);
+        return outcome;
+    }
 
     Batch batch;
     bool found = false;
@@ -683,19 +909,34 @@ UndoOutcome Service::undo(const QString& syncId, bool force)
         const auto entry = history.constFind(*it);
         if (entry == history.constEnd() || entry->undone)
             continue;
+        if (inUse(entry->instance.id)) {
+            // The game would write its own settings over the old ones when it closes.
+            outcome.problems.append(describeProblem(entry->instance, QObject::tr("Close the game first, then undo.")));
+            continue;
+        }
         const UndoResult result = m_sync->undo(*it, force);
         if (result.outcome == Outcome::Ok) {
-            ++outcome.restored;
+            if (!result.undone.isEmpty())
+                ++outcome.restored;
+            const auto lists = std::count_if(result.kept.cbegin(), result.kept.cend(), [](const Change& change) { return change.key.isEmpty(); });
+            if (const int settings = int(result.kept.size() - lists); settings > 0) {
+                outcome.problems.append(describeProblem(
+                    entry->instance, countOf(settings, QObject::tr("1 setting was changed again since and stays as it is."),
+                                             QObject::tr("%1 settings were changed again since and stay as they are."))));
+            }
+            if (lists > 0)
+                outcome.problems.append(describeProblem(entry->instance, QObject::tr("The server list was changed since and stays as it is.")));
             // The shared values are still what they were, so the next launch would copy them again.
             // The person has just said they do not want them here, so they are held back.
             QMutexLocker held(&m_holdLock);
             QList<Hold> holds = m_holds.value(entry->instance.id);
-            for (const Change& change : entry->changes) {
+            for (const Change& change : result.undone) {
                 const Hold hold{ change.file, change.key, change.to };
                 if (!holds.contains(hold))
                     holds.append(hold);
             }
-            m_holds.insert(entry->instance.id, holds);
+            if (!holds.isEmpty())
+                m_holds.insert(entry->instance.id, holds);
         } else {
             if (result.outcome == Outcome::Conflict)
                 outcome.conflict = true;

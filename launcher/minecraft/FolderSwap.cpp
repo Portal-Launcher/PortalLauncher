@@ -9,10 +9,12 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QScopeGuard>
 #include <QSet>
 #include <QThread>
 
@@ -346,10 +348,17 @@ bool closeJournal(const QString& live)
 }
 
 QMutex s_lock;
-QSet<QString>& swaps()
+// Every folder somebody is at work on, and what is said about it.
+QHash<QString, QString>& swaps()
 {
-    static QSet<QString> set;
-    return set;
+    static QHash<QString, QString> folders;
+    return folders;
+}
+
+QHash<QString, int>& readers()
+{
+    static QHash<QString, int> folders;
+    return folders;
 }
 
 QString key(const QString& live)
@@ -374,7 +383,7 @@ QString putBackFrom(const QString& live, bool* moved)
         qWarning() << "The journal of an interrupted update in" << live << "is damaged. The old files are put back without it.";
     if (moved)
         *moved = true;
-    if (const QString why = putBack(live, journal, 3000); !why.isEmpty())
+    if (const QString why = putBack(live, journal, QThread::isMainThread() ? 250 : 3000); !why.isEmpty())
         return why;
     if (!closeJournal(live))
         return heldBack(QStringLiteral("%1/swap.json").arg(QLatin1String(Folder)), QCoreApplication::translate("FolderSwap", "Another program has it open."));
@@ -391,22 +400,55 @@ bool underWay(const QString& live)
     return swaps().contains(key(live));
 }
 
-void setUnderWay(const QString& live, bool on)
+bool claim(const QString& live, const QString& why)
 {
     QMutexLocker lock(&s_lock);
-    if (on)
-        swaps().insert(key(live));
-    else
-        swaps().remove(key(live));
+    if (swaps().contains(key(live)))
+        return false;
+    swaps().insert(key(live), why.isEmpty() ? QCoreApplication::translate("FolderSwap", "It is being updated right now. That takes a moment.") : why);
+    return true;
+}
+
+void release(const QString& live)
+{
+    QMutexLocker lock(&s_lock);
+    swaps().remove(key(live));
+}
+
+Reading::Reading(const QString& live) : m_key(key(live))
+{
+    QMutexLocker lock(&s_lock);
+    readers()[m_key]++;
+}
+
+Reading::~Reading()
+{
+    QMutexLocker lock(&s_lock);
+    if (--readers()[m_key] <= 0)
+        readers().remove(m_key);
+}
+
+bool beingRead(const QString& live)
+{
+    QMutexLocker lock(&s_lock);
+    return readers().contains(key(live));
 }
 
 QString settle(const QString& live, bool* moved)
 {
+    const auto taken = [&live]() -> QString {
+        QMutexLocker lock(&s_lock);
+        return swaps().isEmpty() ? QString() : swaps().value(key(live));
+    };
+    if (const QString why = taken(); !why.isEmpty())
+        return why;
     const QString folder = QDir(live).filePath(QLatin1String(Folder));
     if (!QFileInfo::exists(folder))
         return {};
-    if (underWay(live))
-        return QCoreApplication::translate("FolderSwap", "It is being updated right now. That takes a moment.");
+    // Two of these at once, or an update that starts meanwhile, would each move the other's files.
+    if (!claim(live))
+        return taken();
+    const auto freed = qScopeGuard([&live] { release(live); });
     if (QFileInfo::exists(own(live, "swap.json"))) {
         const QString why = putBackFrom(live, moved);
         if (why.isEmpty())

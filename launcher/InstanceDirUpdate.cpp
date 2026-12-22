@@ -41,6 +41,7 @@
 
 #include "InstanceList.h"
 #include "minecraft/FolderSwap.h"
+#include "minecraft/sync/SyncService.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
 QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldName, const QString& newName, QWidget* parent)
@@ -110,6 +111,8 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
                                  .arg(oldRoot, newRoot));
         return QString();
     }
+    if (auto* sync = Sync::Service::instance())
+        sync->renamed(instance->id(), QFileInfo(newRoot).fileName(), oldRoot, newRoot);
     return newRoot;
 }
 

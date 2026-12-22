@@ -52,6 +52,8 @@ class ModrinthCreationTask final : public InstanceTask {
    private:
     bool parseManifest(const QString&, std::vector<File>&, bool setInternalData = true, bool showOptionalDialog = true);
 
+    // A mod the player switched on or off in the old version arrives like that in the new one, whatever it is called there.
+    void carrySwitches(const std::vector<File>& oldFiles, const QDir& oldGame);
     void downloadMissing(const QList<ContentCache::Wanted>& known, const QSet<QString>& taken, const QString& preferredLoader);
     void ensureMetaLoop();
     void setManagedPack(BaseInstance* instance);
@@ -67,6 +69,8 @@ class ModrinthCreationTask final : public InstanceTask {
     QString m_managedId, m_managedVersionId, m_managedName;
 
     std::vector<File> m_files;
+    // The index of the new version has been read. With nothing in `m_files` the update brings no new file.
+    bool m_indexRead = false;
     Task::Ptr m_task;
 
     std::unique_ptr<MinecraftInstance> m_newInstance;

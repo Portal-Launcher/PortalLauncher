@@ -208,6 +208,8 @@ class Library : public ItemSource {
     void removeFailed(const QString& name);
     // The recycle bin did not give the instance back.
     void undoFailed(const QString& name);
+    // A pack update changed files the player had changed too. Theirs were copied to `folder` first.
+    void settingsKept(const QString& name, const QString& folder);
     void loadedChanged();
     void looksChanged();
     void trashWorksChanged();

@@ -615,6 +615,10 @@ Item {
         function onUndoFailed(name) {
             App.toast("error", qsTr("%1 could not be restored").arg(name), qsTr("It is still in the recycle bin. Restore it from there."))
         }
+        function onSettingsKept(name, folder) {
+            // Revealing opens the folder a path is in.
+            App.toastAction("info", qsTr("Your older settings for %1 are kept").arg(name), qsTr("The update changed the same files, so yours were copied first."), qsTr("Show in folder"), "library.reveal:" + folder + "/.")
+        }
     }
     Connections {
         target: App
