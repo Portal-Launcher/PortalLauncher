@@ -20,7 +20,6 @@
 #include "ShellLibrary.h"
 #include "ShellNotice.h"
 #include "minecraft/launch/MinecraftTarget.h"
-#include "ui/pages/instance/ServerPingTask.h"
 
 namespace Portal {
 
@@ -72,9 +71,15 @@ InstanceServers::InstanceServers(QObject* parent) : QObject(parent), m_watcher(t
         m_reload.start();
     });
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_reload.start(); });
-    m_flush.setSingleShot(true);
-    m_flush.setInterval(0);
-    connect(&m_flush, &QTimer::timeout, this, &InstanceServers::flushBatch);
+    connect(&m_pinger, &ServerPinger::busyChanged, this, &InstanceServers::pingingChanged);
+    connect(&m_pinger, &ServerPinger::online, this, [this](const QString& id, const ServerPingTask* said) {
+        if (ServerEntry* server = rowOf(id))
+            server->setOnline(said->m_outputMotd, said->m_outputVersion, said->m_outputOnlinePlayers, said->m_outputMaxPlayers, said->m_outputLatencyMs);
+    });
+    connect(&m_pinger, &ServerPinger::unreachable, this, [this](const QString& id) {
+        if (ServerEntry* server = rowOf(id))
+            server->setUnreachable();
+    });
 }
 
 QObject* InstanceServers::instance() const
@@ -104,8 +109,11 @@ void InstanceServers::setInstance(QObject* instance)
         m_watcher.removePaths(m_watcher.files());
     if (!m_watcher.directories().isEmpty())
         m_watcher.removePaths(m_watcher.directories());
-    stopPinging();
-    m_asked = false;
+    // Rows of the instance before are not this one's, even where the server is the same.
+    m_pinger.clear();
+    for (ServerEntry* gone : entries())
+        gone->deleteLater();
+    m_all.clear();
     m_item = item;
     emit instanceChanged();
     if (m_item) {
@@ -120,9 +128,11 @@ void InstanceServers::setInstance(QObject* instance)
 void InstanceServers::load()
 {
     // Rows the page holds stay while the list is read again.
-    QHash<QString, ServerEntry*> old;
-    for (ServerEntry* entry : entries())
-        old.insert(entry->address() + QLatin1Char('\n') + entry->name(), entry);
+    // The same server can be in the list twice, and each line keeps a row.
+    QMultiHash<QString, ServerEntry*> old;
+    const QList<ServerEntry*> before = entries();
+    for (auto it = before.crbegin(); it != before.crend(); ++it)
+        old.insert((*it)->address() + QLatin1Char('\n') + (*it)->name(), *it);
 
     QList<ServerEntry::Stored> stored;
     QFile file(path());
@@ -156,25 +166,20 @@ void InstanceServers::load()
     }
 
     QVariantList next;
-    QList<ServerEntry*> fresh;
     for (const ServerEntry::Stored& s : std::as_const(stored)) {
         ServerEntry* entry = old.take(s.address + QLatin1Char('\n') + s.name);
-        if (!entry) {
+        if (!entry)
             entry = new ServerEntry(QStringLiteral("s%1").arg(++m_serial), this);
-            fresh.append(entry);
-        }
         entry->setStored(s);
         next.append(QVariant::fromValue(entry));
     }
-    for (ServerEntry* gone : std::as_const(old))
+    for (ServerEntry* gone : std::as_const(old)) {
+        m_pinger.forget(gone->serverId());
         gone->deleteLater();
+    }
     m_all = next;
     emit allChanged();
-    if (m_active) {
-        m_asked = true;
-        for (ServerEntry* entry : std::as_const(fresh))
-            ping(entry);
-    }
+    pingUnknown();
 }
 
 void InstanceServers::setActive(bool on)
@@ -183,12 +188,7 @@ void InstanceServers::setActive(bool on)
         return;
     m_active = on;
     emit activeChanged();
-    // The first time the list is on screen for this instance, every server is asked.
-    if (on && !m_asked && !m_all.isEmpty()) {
-        m_asked = true;
-        for (ServerEntry* entry : entries())
-            ping(entry);
-    }
+    pingUnknown();
 }
 
 bool InstanceServers::save()
@@ -231,78 +231,35 @@ bool InstanceServers::save()
 
 void InstanceServers::ping(ServerEntry* server)
 {
-    if (!server)
-        return;
     server->setPinging();
-    const MinecraftTarget target = MinecraftTarget::parse(server->address(), false);
-    auto* task = new ServerPingTask(target.address, target.port);
-    QPointer<ServerEntry> entry(server);
-    QPointer<InstanceServers> self(this);
-    const int round = m_round;
-    connect(task, &Task::succeeded, this, [entry, task] {
-        if (entry)
-            entry->setOnline(task->m_outputMotd, task->m_outputVersion, task->m_outputOnlinePlayers, task->m_outputMaxPlayers, task->m_outputLatencyMs);
-    });
-    connect(task, &Task::failed, this, [entry](const QString&) {
-        if (entry)
-            entry->setUnreachable();
-    });
-    connect(task, &Task::finished, this, [self, round] {
-        if (self && self->m_round == round)
-            self->finishPinging();
-    });
-    m_outstanding++;
-    if (!m_pinging) {
-        m_pinging = true;
-        emit pingingChanged();
-    }
-    m_batch.append(Task::Ptr(task));
-    // Pings asked for in the same moment share one job, which keeps how many run at once in check.
-    if (!m_flush.isActive())
-        m_flush.start();
+    m_pinger.setAtOnce(APPLICATION->settings()->get("NumberOfConcurrentTasks").toInt());
+    m_pinger.ask(server->serverId(), server->address());
 }
 
-void InstanceServers::flushBatch()
+// Every row the page shows has an answer or a question on its way, whenever and however the row came.
+void InstanceServers::pingUnknown()
 {
-    if (m_batch.isEmpty())
+    if (!m_active)
         return;
-    m_query = ConcurrentTask::Ptr(new ConcurrentTask(QStringLiteral("Query servers status"), APPLICATION->settings()->get("NumberOfConcurrentTasks").toInt()));
-    for (const Task::Ptr& task : std::as_const(m_batch))
-        m_query->addTask(task);
-    m_batch.clear();
-    m_query->start();
-}
-
-void InstanceServers::finishPinging()
-{
-    if (--m_outstanding > 0)
-        return;
-    m_outstanding = 0;
-    m_pinging = false;
-    emit pingingChanged();
-}
-
-void InstanceServers::stopPinging()
-{
-    // Pings still queued are dropped without a word, and the ones on their way no longer count.
-    m_round++;
-    if (m_query)
-        m_query->abort();
-    m_query.reset();
-    m_batch.clear();
-    m_flush.stop();
-    m_outstanding = 0;
-    if (m_pinging) {
-        m_pinging = false;
-        emit pingingChanged();
+    for (ServerEntry* server : entries()) {
+        if (!server->known() && !m_pinger.asking(server->serverId()))
+            ping(server);
     }
+}
+
+ServerEntry* InstanceServers::rowOf(const QString& id) const
+{
+    for (ServerEntry* server : entries()) {
+        if (server->serverId() == id)
+            return server;
+    }
+    return nullptr;
 }
 
 void InstanceServers::refresh()
 {
-    stopPinging();
-    for (ServerEntry* entry : entries())
-        ping(entry);
+    for (ServerEntry* server : entries())
+        ping(server);
 }
 
 QObject* InstanceServers::add(const QString& name, const QString& address)
@@ -349,6 +306,7 @@ void InstanceServers::remove(QObject* object)
     m_all = next;
     save();
     emit allChanged();
+    m_pinger.forget(entry->serverId());
     entry->deleteLater();
 }
 
