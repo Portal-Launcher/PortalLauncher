@@ -1,12 +1,12 @@
 import QtQuick
 import Portal
 
-// One thing a trial found out: a mark for what kind it is, what it is, and what that means.
+// One thing a trial found out, or asks for: what it is, and what that means. What kind it is stands over the group in words.
 Item {
     id: note
 
-    // good, loss, note, unknown
-    property string tone: "note"
+    // One that asks for something has its title in the colour for it.
+    property bool urgent: false
     property string title: ""
     property string detail: ""
 
@@ -15,22 +15,16 @@ Item {
     Accessible.role: Accessible.StaticText
     Accessible.name: title + ". " + detail
 
-    Icon {
-        y: 1
-        name: note.tone === "good" ? "check" : note.tone === "loss" ? "circle-minus" : note.tone === "unknown" ? "circle-help" : "info"
-        size: 16
-        color: note.tone === "good" ? Theme.positive : note.tone === "loss" ? Theme.warning : Theme.textDim
-    }
     Column {
         id: words
-        x: 28
-        width: parent.width - 28
+        width: parent.width
         spacing: 2
 
         Label {
             width: parent.width
             text: note.title
             role: "strong"
+            color: note.urgent ? Theme.warning : Theme.text
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
         }

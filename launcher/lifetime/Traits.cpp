@@ -79,20 +79,22 @@ QString firstOf(const QString& advancement)
     return {};
 }
 
-QString lineageOf(qint64 seed, qint64 first, const QString& name)
+QString lineageOf(qint64 seed, qint64 first)
 {
     if (seed == 0 && first <= 0)
         return {};
-    // A world from before advancements were dated has its seed and its name.
-    const QString said = QString::number(seed) + QLatin1Char('|') + (first > 0 ? QString::number(first / 1000) : name);
+    // A world from before advancements were dated has its seed. Not its name: that is changed with a click.
+    const QString said = QString::number(seed) + QLatin1Char('|') + (first > 0 ? QString::number(first / 1000) : QString());
     return QString::fromLatin1(QCryptographicHash::hash(said.toUtf8(), QCryptographicHash::Sha256).toHex().left(12));
 }
 
 WorldSeen seenIn(const GameStats::Place& place, const QString& player, const QString& lineage)
 {
-    WorldSeen out{ lineage, player, 0, 0, place.lastPlayed, traitsOf(place) };
-    if (place.kind == QLatin1String("world"))
+    WorldSeen out{ lineage, player, 0, 0, place.lastPlayed, traitsOf(place), {} };
+    if (place.kind == QLatin1String("world")) {
+        out.bare = lineageOf(place.seed, 0);
         out.clock = static_cast<qint64>(std::clamp(GameStats::playedSeconds(place.custom), 0.0, 4e8));
+    }
     for (const GameStats::Advancement& one : place.advancements) {
         if (one.at > 0 && (out.first == 0 || one.at < out.first))
             out.first = one.at;

@@ -19,7 +19,6 @@ Item {
     property string presence: ""
     property bool small: false
     property bool opens: true
-    property color ground: Theme.window
 
     signal opened()
 
@@ -87,7 +86,6 @@ Item {
         uuid: card.uuid
         name: card.name
         presence: card.presence
-        ringColor: card.ground
     }
 
     Column {
@@ -130,7 +128,7 @@ Item {
             width: parent.width
             text: card.line
             role: "small"
-            color: Theme.textDim
+            color: Theme.textMuted
         }
     }
 }

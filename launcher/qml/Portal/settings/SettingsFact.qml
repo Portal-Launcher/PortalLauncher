@@ -22,40 +22,26 @@ Item {
     readonly property bool present: value.length > 0
 
     visible: present
-    implicitHeight: words.y + words.height + (meterSlot.children.length > 0 ? meterSlot.height + 12 : 0) + 16
+    // Space to the next fact on the line; the grid gives the last one the same, past the column's edge.
+    readonly property int gap: 28
+
+    implicitHeight: words.y + words.height + (meterSlot.children.length > 0 ? meterSlot.height + 12 : 0) + 4
 
     Accessible.role: Accessible.StaticText
     Accessible.name: label + ": " + value + (detail.length > 0 ? ". " + detail : "")
 
-    // The rule between this fact and the one before it, on the same line or above.
-    Rectangle {
-        visible: fact.x > 0
-        y: 14
-        width: 1
-        height: parent.height - 28
-        color: Theme.line
-    }
-    Rectangle {
-        visible: fact.y > 0 && fact.x === 0
-        x: 18
-        width: (fact.parent ? fact.parent.width : fact.width) - 36
-        height: 1
-        color: Theme.line
-    }
-
     Item {
         id: artSlot
-        x: 18
-        y: words.y + valueText.y + Math.round((valueText.height - height) / 2)
+        y: words.y + valueText.y + valueText.height - height - 5
         width: childrenRect.width
         height: childrenRect.height
     }
 
     Column {
         id: words
-        x: 18 + (artSlot.width > 0 ? artSlot.width + 12 : 0)
-        y: 15
-        width: fact.width - x - 18
+        // A second line of facts keeps clear of the first.
+        y: fact.y > 0 ? 20 : 0
+        width: fact.width - fact.gap
         spacing: 5
 
         Label {
@@ -67,10 +53,15 @@ Item {
         }
         Label {
             id: valueText
-            width: parent.width
+            x: artSlot.width > 0 ? artSlot.width + 12 : 0
+            width: parent.width - x
+            // Large or small, the values of a line stand on one line.
+            height: 40
+            verticalAlignment: Text.AlignBottom
+            bottomPadding: fact.display ? 0 : 5
             text: fact.value
             role: fact.display ? "display" : "title"
-            font.pixelSize: fact.display ? 26 : 15
+            font.pixelSize: fact.display ? 30 : 16
             color: fact.valueColor
         }
         Label {
@@ -90,9 +81,8 @@ Item {
 
     Item {
         id: meterSlot
-        x: 18
         y: words.y + words.height + 12
-        width: fact.width - 36
+        width: fact.width - fact.gap
         height: childrenRect.height
     }
 }

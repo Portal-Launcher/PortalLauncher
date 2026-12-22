@@ -67,7 +67,7 @@ QtObject {
 
     readonly property color text: dark ? "#f4f0fb" : "#17111f"
     readonly property color textMuted: dark ? "#b1a6ca" : "#55486d"
-    readonly property color textDim: dark ? "#7d7197" : "#84779b"
+    readonly property color textDim: dark ? "#8b7fa5" : "#6f6286"
     readonly property color textDisabled: dark ? "#544b68" : "#b4abc6"
 
     // The accent is the vortex violet from the logo. Text on top of it is dark,
@@ -88,11 +88,11 @@ QtObject {
     // Loader colors, used for the small tags on instances.
     function loaderColor(loader) {
         switch (String(loader).toLowerCase()) {
-        case "fabric": return dark ? "#dbc8a0" : "#8a6d2f"
+        case "fabric": return dark ? "#dbc8a0" : "#7b6029"
         case "forge": return dark ? "#8fa7d9" : "#34508f"
-        case "neoforge": return dark ? "#f0a35e" : "#b4611a"
+        case "neoforge": return dark ? "#f0a35e" : "#a05515"
         case "quilt": return dark ? "#c39bff" : "#6b3fc0"
-        default: return dark ? "#8fd98b" : "#2f8a39"
+        default: return dark ? "#8fd98b" : "#28762f"
         }
     }
 
@@ -105,8 +105,8 @@ QtObject {
     // The surface tokens of each look by name, for drawing a miniature of the
     // app in a look that is not the current one (the appearance picker).
     readonly property var looks: ({
-        dark: { sunken: "#07060b", window: "#0b0911", surface: "#13101b", raised: "#1b1726", hover: "#241e33", text: "#f4f0fb", textDim: "#7d7197" },
-        light: { sunken: "#eae5f2", window: "#f3f0f8", surface: "#ffffff", raised: "#f8f6fc", hover: "#ddd4ec", text: "#17111f", textDim: "#84779b" }
+        dark: { sunken: "#07060b", window: "#0b0911", surface: "#13101b", raised: "#1b1726", hover: "#241e33", text: "#f4f0fb", textDim: "#8b7fa5" },
+        light: { sunken: "#eae5f2", window: "#f3f0f8", surface: "#ffffff", raised: "#f8f6fc", hover: "#ddd4ec", text: "#17111f", textDim: "#6f6286" }
     })
 
     // Spacing on a 4px grid.

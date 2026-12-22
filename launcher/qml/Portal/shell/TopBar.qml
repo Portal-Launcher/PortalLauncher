@@ -180,6 +180,7 @@ Item {
                     id: activityButton
                     objectName: "activityButton"
                     iconName: Library.running.length > 0 || Activity.busy > 0 ? "activity" : "download"
+                    iconColor: Activity.failed > 0 ? Theme.danger : Activity.busy > 0 ? Theme.accentText : hovered ? Theme.text : Theme.textMuted
                     tip: qsTr("Activity")
                     showTip: !activityPopover.showing
                     Accessible.description: Activity.failed > 0 ? Format.count(Activity.failed, qsTr("1 job failed"), qsTr("%1 jobs failed"))
@@ -187,39 +188,9 @@ Item {
                                           : Library.running.length > 0 ? qsTr("A game is running") : qsTr("Nothing running")
                     onClicked: activityPopover.toggle()
 
-                    // Jobs under way: how many, on a small accent badge. Red when one failed.
-                    Rectangle {
-                        visible: Activity.busy > 0 || Activity.failed > 0
-                        x: 17
-                        y: 4
-                        width: Math.max(14, jobCount.implicitWidth + 6)
-                        height: 14
-                        radius: 7
-                        color: Activity.failed > 0 ? Theme.danger : Theme.accent
-                        border.width: 1.5
-                        border.color: Theme.sunken
-
-                        Text {
-                            id: jobCount
-                            anchors.centerIn: parent
-                            text: Activity.failed > 0 ? "!" : String(Activity.busy)
-                            textFormat: Text.PlainText
-                            color: Activity.failed > 0 ? Theme.dangerInk : Theme.accentInk
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                        }
-                    }
-                    // Green means a game is running, here as everywhere else.
-                    Rectangle {
-                        visible: Library.running.length > 0 && Activity.busy === 0 && Activity.failed === 0
-                        x: 21
-                        y: 8
-                        width: 7
-                        height: 7
-                        radius: 3.5
-                        color: Theme.positive
-                        border.width: 1.5
-                        border.color: Theme.sunken
+                    IconCount {
+                        count: Activity.failed > 0 ? Activity.failed : Activity.busy
+                        color: Activity.failed > 0 ? Theme.danger : Theme.accentText
                     }
 
                     PopoverSlot {
@@ -236,22 +207,14 @@ Item {
                     id: notificationsButton
                     objectName: "notificationsButton"
                     iconName: "bell"
+                    iconColor: bar.waiting > 0 ? Theme.accentText : hovered ? Theme.text : Theme.textMuted
                     tip: qsTr("Notifications")
                     showTip: !notificationsPopover.showing
                     Accessible.description: bar.waiting > 0 ? Format.count(bar.waiting, qsTr("1 new"), qsTr("%1 new")) : Notices.count > 0 ? Format.count(Notices.count, qsTr("1 thing waiting"), qsTr("%1 things waiting")) : qsTr("Nothing waiting")
                     onClicked: notificationsPopover.toggle()
 
-                    // Only there when something is waiting.
-                    Rectangle {
-                        visible: bar.waiting > 0
-                        x: 20
-                        y: 7
-                        width: 7
-                        height: 7
-                        radius: 3.5
-                        color: Theme.magenta
-                        border.width: 1.5
-                        border.color: Theme.sunken
+                    IconCount {
+                        count: bar.waiting
                     }
 
                     PopoverSlot {

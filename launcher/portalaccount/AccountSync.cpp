@@ -38,7 +38,7 @@ QJsonObject Kept::json() const
     return out;
 }
 
-Merged mergeKept(const Kept& here, const Kept& there)
+Merged mergeKept(const Kept& here, const Kept& there, const KeepBoth& join)
 {
     Merged merged;
     merged.result = there;
@@ -46,6 +46,14 @@ Merged mergeKept(const Kept& here, const Kept& there)
     for (auto it = here.values.begin(); it != here.values.end(); ++it) {
         const QString field = it.key();
         const double mine = here.at.value(field).toDouble();
+        if (join && there.values.contains(field)) {
+            const QJsonValue has = there.values.value(field);
+            const QJsonValue both = it.value() == has ? has : join(it.value(), has);
+            merged.result.values.insert(field, both);
+            merged.result.at.insert(field, std::max(mine, there.at.value(field).toDouble()));
+            merged.sendThere |= both != has;
+            continue;
+        }
         if (!there.values.contains(field) || mine > there.at.value(field).toDouble()) {
             merged.result.values.insert(field, it.value());
             merged.result.at.insert(field, mine);
@@ -301,8 +309,10 @@ void AccountSync::take(State& state, int rev, const Kept& there)
         if (state.source.cleared)
             state.source.cleared(there.cleared);
     }
+    if (state.source.before)
+        state.source.before(there.values);
     look(state);
-    const Merged merged = mergeKept(state.here, there);
+    const Merged merged = mergeKept(state.here, there, state.source.join);
     QJsonObject changed;
     for (const QString& field : merged.takeHere)
         changed.insert(field, merged.result.values.value(field));
@@ -322,6 +332,8 @@ void AccountSync::take(State& state, int rev, const Kept& there)
     } else if (!merged.sendThere) {
         emit sent(state.source.key, false);
     }
+    if (state.source.heard)
+        state.source.heard();
 }
 
 void AccountSync::pull(const QString& key)

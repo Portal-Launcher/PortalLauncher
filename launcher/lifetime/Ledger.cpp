@@ -6,16 +6,17 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
+#include <QTimeZone>
 #include <QUuid>
 
 #include <algorithm>
+#include <limits>
+#include <utility>
 
 namespace Portal::Lifetime {
 
 namespace {
 
-// Less than this on a counter is not worth a guess about where it came from.
-constexpr qint64 kWorthAsking = 10 * 60;
 // The history and an instance's counter measure the same session apart, and may differ by a second each time.
 constexpr qint64 kApartAtMost = 5;
 // Worlds that go to the account. The ones played longest first; nobody has more that matter.
@@ -66,9 +67,11 @@ qint64 earlier(qint64 a, qint64 b)
     return a <= 0 ? b : b <= 0 ? a : std::min(a, b);
 }
 
-// The time during which something was played, by month: two games at once are one.
-QMap<int, qint64> byMonth(QList<QPair<qint64, qint64>> spans, const QTimeZone& zone)
+// The time during which something was played, by month: two games at once are one. In UTC wherever the PC is: of two
+// tellings of a month the larger one counts, and an evening must not be in June in one and in July in the other.
+QMap<int, qint64> byMonth(QList<QPair<qint64, qint64>> spans)
 {
+    const QTimeZone zone(QTimeZone::UTC);
     QMap<int, qint64> out;
     std::sort(spans.begin(), spans.end());
     qint64 reached = 0;
@@ -135,8 +138,8 @@ QJsonObject Share::toJson() const
         originsOut.insert(it.key(), QJsonArray{ it->undated, it->counter, it->dated, it->mine, it->owned ? 1 : 0, it->pack });
     for (auto it = worlds.cbegin(); it != worlds.cend(); ++it)
         worldsOut.insert(it.key(), QJsonArray{ it->brought, it->pack, countsJson(it->counts) });
-    return { { QStringLiteral("rev"), rev },         { QStringLiteral("months"), monthsOut }, { QStringLiteral("origins"), originsOut },
-             { QStringLiteral("worlds"), worldsOut }, { QStringLiteral("since"), since },       { QStringLiteral("on"), on },
+    return { { QStringLiteral("rev"), rev },         { QStringLiteral("from"), from },         { QStringLiteral("months"), monthsOut }, { QStringLiteral("origins"), originsOut },
+             { QStringLiteral("worlds"), worldsOut }, { QStringLiteral("since"), since },       { QStringLiteral("last"), last },         { QStringLiteral("closed"), closed ? 1 : 0 }, { QStringLiteral("on"), on },
              { QStringLiteral("off"), off },         { QStringLiteral("firsts"), firstsOut } };
 }
 
@@ -144,6 +147,7 @@ Share Share::fromJson(const QJsonObject& object)
 {
     Share out;
     out.rev = object.value(QLatin1String("rev")).toInt();
+    out.from = whole(object.value(QLatin1String("from")));
     const QJsonObject monthsIn = object.value(QLatin1String("months")).toObject();
     for (auto it = monthsIn.constBegin(); it != monthsIn.constEnd(); ++it) {
         const int month = it.key().toInt();
@@ -167,15 +171,26 @@ Share Share::fromJson(const QJsonObject& object)
             out.firsts.insert(it.key(), whole(it.value()));
     }
     out.since = whole(object.value(QLatin1String("since")));
+    out.last = whole(object.value(QLatin1String("last")));
+    out.closed = object.value(QLatin1String("closed")).toInt() == 1;
     out.on = whole(object.value(QLatin1String("on")));
     out.off = whole(object.value(QLatin1String("off")));
     return out;
 }
 
-Share Share::merged(const Share& a, const Share& b)
+Share Share::merged(const Share& one, const Share& other)
 {
-    if (a.rev != b.rev)
-        return a.rev > b.rev ? a : b;
+    if (one.from != other.from)
+        return one.from > other.from ? one : other;
+    const Share& a = one.rev >= other.rev ? one : other;
+    const Share& b = one.rev >= other.rev ? other : one;
+    const bool level = a.rev == b.rev;
+    // Which pack something is may change; the later of the two knows.
+    const auto packOf = [&a, &b](const QString& mine, const QString& theirs) {
+        if (mine.isEmpty() || theirs.isEmpty())
+            return mine.isEmpty() ? theirs : mine;
+        return a.last != b.last ? (a.last > b.last ? mine : theirs) : std::max(mine, theirs);
+    };
     Share out = a;
     for (auto it = b.months.cbegin(); it != b.months.cend(); ++it)
         out.months[it.key()] = std::max(out.months.value(it.key()), it.value());
@@ -185,24 +200,28 @@ Share Share::merged(const Share& a, const Share& b)
             out.origins.insert(it.key(), *it);
             continue;
         }
-        have->undated = std::max(have->undated, it->undated);
-        have->counter = std::max(have->counter, it->counter);
+        if (level) {
+            have->undated = std::max(have->undated, it->undated);
+            have->counter = std::max(have->counter, it->counter);
+            have->owned |= it->owned;
+        }
         have->dated = std::max(have->dated, it->dated);
         have->mine = std::max(have->mine, it->mine);
-        have->owned |= it->owned;
-        if (have->pack.isEmpty())
-            have->pack = it->pack;
+        have->pack = packOf(have->pack, it->pack);
     }
     for (auto it = b.worlds.cbegin(); it != b.worlds.cend(); ++it) {
+        const bool known = out.worlds.contains(it.key());
         World& have = out.worlds[it.key()];
-        have.brought = std::max(have.brought, it->brought);
-        if (have.pack.isEmpty())
-            have.pack = it->pack;
+        if (level || !known)
+            have.brought = std::max(have.brought, it->brought);
+        have.pack = packOf(have.pack, it->pack);
         most(have.counts, it->counts);
     }
     for (auto it = b.firsts.cbegin(); it != b.firsts.cend(); ++it)
         out.firsts[it.key()] = earlier(out.firsts.value(it.key()), it.value());
     out.since = earlier(out.since, b.since);
+    out.last = std::max(out.last, b.last);
+    out.closed |= b.closed;
     out.on = std::max(out.on, b.on);
     out.off = std::max(out.off, b.off);
     return out;
@@ -213,14 +232,24 @@ Life lifeOf(const QList<Share>& shares)
     Life out;
     struct Sum {
         qint64 undated = -1, counter = 0, dated = 0, mine = 0;
+        bool closed = false;  // the undated time is what a closed share says
         bool owned = false;
         QString pack;
     };
     QHash<QString, Sum> origins;
     struct Carried {
         qint64 brought = -1;
+        bool closed = false;
         QString pack;
         QHash<QString, double> counts;
+    };
+    // The least that anybody says; but of one PC what it says now, not what it said under an earlier name.
+    const auto least = [](qint64& have, bool& closed, qint64 said, bool of) {
+        if (have < 0 || (closed && !of))
+            have = said;
+        else if (closed == of)
+            have = std::min(have, said);
+        closed = closed && of;
     };
     QHash<QString, Carried> worlds;
     for (const Share& share : shares) {
@@ -229,6 +258,7 @@ Life lifeOf(const QList<Share>& shares)
         for (auto it = share.months.cbegin(); it != share.months.cend(); ++it) {
             played += it.value();
             out.years[it.key() / 12] += it.value();
+            out.months[it.key()] += it.value();
         }
         out.dated += played;
         out.pcs += played > 0 || !share.origins.isEmpty();
@@ -239,7 +269,8 @@ Life lifeOf(const QList<Share>& shares)
         out.off += share.off;
         for (auto it = share.origins.cbegin(); it != share.origins.cend(); ++it) {
             Sum& have = origins[it.key()];
-            have.undated = have.undated < 0 ? it->undated : std::min(have.undated, it->undated);
+            have.closed |= have.undated < 0;
+            least(have.undated, have.closed, it->undated, share.closed);
             have.counter = std::max(have.counter, it->counter);
             have.dated += it->dated;
             have.mine += it->mine;
@@ -249,8 +280,9 @@ Life lifeOf(const QList<Share>& shares)
         }
         for (auto it = share.worlds.cbegin(); it != share.worlds.cend(); ++it) {
             Carried& have = worlds[it.key()];
-            // Where it was played, it brought nothing: the least anybody says.
-            have.brought = have.brought < 0 ? it->brought : std::min(have.brought, it->brought);
+            // Where it was played, it brought nothing.
+            have.closed |= have.brought < 0;
+            least(have.brought, have.closed, it->brought, share.closed);
             if (have.pack.isEmpty())
                 have.pack = it->pack;
             most(have.counts, it->counts);
@@ -285,74 +317,192 @@ QString ownerTag(const QString& player)
     return QString::fromLatin1(QCryptographicHash::hash("portal life " + player.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
 }
 
-void Ledger::onMachine(const QString& machine)
+void Ledger::closeName(qint64 until)
 {
-    if (!m_pc.isEmpty() && m_machine == machine)
+    m_before.append({ m_pc, m_before.isEmpty() ? until : std::max(until, m_before.last().second) });
+}
+
+QStringList Ledger::names() const
+{
+    QStringList out{ m_pc };
+    for (const auto& [name, until] : m_before)
+        out << name << QString::number(until);
+    return out;
+}
+
+void Ledger::onMachine(const QString& machine, const QStringList& names)
+{
+    const QString name = names.value(0);
+    const auto takeBefore = [this, &names] {
+        m_before.clear();
+        for (qsizetype i = 1; i + 1 < names.size(); i += 2)
+            m_before.append({ names.at(i), names.at(i + 1).toLongLong() });
+    };
+    if (!m_pc.isEmpty() && m_machine == machine) {
+        if (names.size() > this->names().size() && pcOf(name) == pcOf(m_pc)) {
+            takeBefore();
+            m_pc = name;
+        }
         return;
-    if (!m_pc.isEmpty()) {
-        qsizetype named = 0;
-        for (const auto& one : std::as_const(m_before))
-            named += one.second;
-        m_before.append({ m_pc, m_sessions.size() - named });
     }
-    m_pc = QUuid::createUuid().toString(QUuid::Id128).left(12);
+    if (m_pc.isEmpty()) {
+        takeBefore();
+    } else {
+        qint64 last = 0;
+        for (const Session& session : std::as_const(m_sessions))
+            last = std::max(last, session.start);
+        closeName(last);
+    }
+    // Back on a PC it was on before: what was played there then has that name already.
+    const bool taken = name.isEmpty() || std::any_of(m_before.cbegin(), m_before.cend(), [&name](const auto& one) { return one.first == name; });
+    m_pc = taken ? QUuid::createUuid().toString(QUuid::Id128).left(12) : name;
     m_machine = machine;
+}
+
+bool Ledger::catchUp(const QString& player, const Share& there)
+{
+    bool changed = there.from > m_forgotten.value(player);
+    forget(player, there.from);
+    if (there.from == m_forgotten.value(player) && !there.months.isEmpty()) {
+        const QMap<int, qint64> here = shares(player, true).value(m_pc).months;
+        for (auto it = there.months.cbegin(); it != there.months.cend(); ++it) {
+            if (it.value() <= here.value(it.key()))
+                continue;
+            // What began after the last thing the account has is news to it. Of anybody else who plays here nobody knows
+            // what their account has, so theirs all stays under the old name.
+            qint64 until = there.last;
+            for (const Session& session : std::as_const(m_sessions)) {
+                if (session.player != player || there.last <= 0)
+                    until = std::max(until, session.start);
+            }
+            closeName(until);
+            m_pc = pcOf(m_pc) + QLatin1Char('-') + QUuid::createUuid().toString(QUuid::Id128).left(6);
+            changed = true;
+            break;
+        }
+    }
+    if (there.rev <= m_revs.value(player))
+        return changed;
+    for (auto it = m_origins.begin(); it != m_origins.end(); ++it) {
+        const auto known = there.origins.constFind(it.key().left(16));
+        if (it->owner != player || known == there.origins.cend() || known->undated >= it->undated)
+            continue;
+        it->undated = known->undated;
+        it->beyond = std::min(it->beyond, known->undated);
+        it->counter = std::min(it->counter, known->undated + datedIn(it.key()));
+    }
+    QHash<QString, World>& worlds = m_worlds[player];
+    for (auto it = worlds.begin(); it != worlds.end(); ++it) {
+        if (const auto known = there.worlds.constFind(it.key()); known != there.worlds.cend())
+            it->brought = std::min(it->brought, known->brought);
+    }
+    m_revs[player] = there.rev;
+    return true;
+}
+
+qint64 Ledger::datedIn(const QString& origin) const
+{
+    qint64 out = 0;
+    for (const Session& session : m_sessions)
+        out += session.origin == origin ? session.seconds : 0;
+    return out;
 }
 
 void Ledger::setPlayers(const QStringList& players)
 {
     m_players = players;
-    if (players.size() != 1)
+    for (const QString& player : players) {
+        if (!m_everyone.contains(player))
+            m_everyone.append(player);
+    }
+    // Whoever is left is not whoever played: an account that was taken off this PC takes no hours along, and leaves none.
+    const QString player = only();
+    if (player.isEmpty())
         return;
-    // Nobody else has ever played here, as far as anything says.
     for (Origin& origin : m_origins) {
         if (origin.owner.isEmpty())
-            origin.owner = players.first();
+            origin.owner = player;
     }
     for (Session& session : m_sessions) {
         if (session.player.isEmpty())
-            session.player = players.first();
+            session.player = player;
     }
 }
 
-QString Ledger::playerOr(const QString& player) const
+QString Ledger::only() const
 {
-    return player.isEmpty() && m_players.size() == 1 ? m_players.first() : player;
+    return m_everyone.size() == 1 && m_players == m_everyone ? m_everyone.first() : QString();
 }
 
-qint64 Ledger::datedOf(const QString& origin) const
+void Ledger::tookBack()
 {
-    qint64 out = 0;
-    for (const Session& session : m_sessions) {
-        if (session.origin == origin)
-            out += session.seconds;
+    for (const QString& player : std::as_const(m_everyone))
+        m_revs[player] += 1;
+}
+
+bool Ledger::knows(const QString& instance, const QString& uuid, const QString& origin)
+{
+    const auto place = m_places.find(instance);
+    if (place == m_places.end())
+        return false;
+    // One that says what it is stays that, whatever ID the launcher gave it since.
+    if (origin == place->origin || uuid == place->uuid || place->uuid.isEmpty())
+        return true;
+    m_places.erase(place);
+    m_doubts.removeIf([&instance](const Doubt& doubt) { return doubt.instance == instance; });
+    return false;
+}
+
+QList<Mark> Ledger::look(const QList<Seen>& given, qint64 now)
+{
+    QList<Seen> instances = given;
+    for (Seen& seen : instances) {
+        if (seen.first < 0 || m_places.contains(seen.instance))
+            continue;
+        qint64 since = 0;
+        for (const Session& session : std::as_const(m_sessions)) {
+            if (session.instance == seen.instance && session.origin.isEmpty() && session.start >= seen.firstAt)
+                since += session.seconds;
+        }
+        seen.counter = std::min(seen.counter, seen.first + since);
     }
-    return out;
-}
-
-QList<Mark> Ledger::look(const QList<Seen>& instances, qint64 now)
-{
-    QHash<QString, qint64> own;  // seconds in the history, by instance
-    for (const Session& session : std::as_const(m_sessions))
-        own[session.instance] += session.seconds;
     QHash<QString, QSet<QString>> worldsOf;  // by origin
     for (const auto& ofPlayer : std::as_const(m_worlds)) {
         for (auto it = ofPlayer.cbegin(); it != ofPlayer.cend(); ++it)
             worldsOf[it->origin].insert(it.key());
     }
+    const auto datedByOrigin = [this] {
+        QHash<QString, qint64> out;
+        for (const Session& session : std::as_const(m_sessions))
+            out[session.origin] += session.seconds;
+        return out;
+    };
+    // Without what is only asked about.
+    const auto counterOf = [this](const Seen& seen) {
+        qint64 counter = seen.counter;
+        for (const Doubt& doubt : std::as_const(m_doubts)) {
+            if (doubt.instance == seen.instance)
+                counter -= doubt.seconds;
+        }
+        return std::max<qint64>(0, counter);
+    };
 
     // The one with the most on its counter first: a copy has less than what it was made from, or grew from it.
     QList<const Seen*> unknown;
-    for (const Seen& seen : instances) {
-        const QString place = m_places.value(seen.instance);
-        if (place.isEmpty() || (!seen.origin.isEmpty() && seen.origin != place) || !m_origins.contains(place))
+    QHash<QString, qint64> dated = datedByOrigin();
+    for (const Seen& seen : std::as_const(instances)) {
+        const QString place = knows(seen.instance, seen.uuid, seen.origin) ? originOf(seen.instance) : QString();
+        const auto origin = m_origins.find(place);
+        if (place.isEmpty() || (!seen.origin.isEmpty() && seen.origin != place) || origin == m_origins.end()) {
             unknown.append(&seen);
-        else
-            worldsOf[place] |= seen.worlds;
+            continue;
+        }
+        worldsOf[place] |= seen.worlds;
+        origin->counter = std::max(origin->counter, std::min(counterOf(seen), origin->beyond + dated.value(place)));
     }
     std::stable_sort(unknown.begin(), unknown.end(), [](const Seen* a, const Seen* b) { return a->counter > b->counter; });
 
-    const QString owner = playerOr({});
+    const QString owner = only();
     const auto whose = [this](const QString& tag, const QString& otherwise) {
         if (tag.isEmpty())
             return otherwise;
@@ -362,37 +512,67 @@ QList<Mark> Ledger::look(const QList<Seen>& instances, qint64 now)
         }
         return QStringLiteral("-");
     };
+    // Those whose counter says something that is not known yet.
+    QSet<QString> telling;
     for (const Seen* seen : std::as_const(unknown)) {
-        const qint64 undated = std::max<qint64>(0, seen->counter - own.value(seen->instance));
+        // Sessions that have an origin were another instance's in the same folder.
+        QList<Session> played;
+        qint64 own = 0;
+        for (const Session& session : std::as_const(m_sessions)) {
+            if (session.instance != seen->instance || !session.origin.isEmpty())
+                continue;
+            played.append(session);
+            own += session.seconds;
+        }
+        m_doubts.removeIf([seen](const Doubt& doubt) { return doubt.instance == seen->instance; });
+        const qint64 undated = std::max<qint64>(0, seen->counter - own);
+        const auto lower = [this](Origin& origin, qint64 to) {
+            if (to >= origin.undated)
+                return;
+            origin.undated = to;
+            tookBack();
+        };
+        bool tells = true;
         QString id = seen->origin;
         if (id == kUnknownOrigin) {
             id = QUuid::createUuid().toString(QUuid::Id128);
             if (undated >= kWorthAsking)
                 m_doubts.append({ seen->instance, seen->name, {}, undated });
-            m_origins.insert(id, { undated >= kWorthAsking ? 0 : undated, 0, owner, seen->name, seen->pack, now, false });
+            m_origins.insert(id, { undated >= kWorthAsking ? 0 : undated, 0, owner, seen->name, seen->pack, now, false, 0 });
         } else if (!id.isEmpty()) {
             // It says itself what it is, here or on another PC.
             const auto have = m_origins.find(id);
             const qint64 said = std::max<qint64>(0, seen->undated);
-            if (have == m_origins.end())
-                m_origins.insert(id, { said, 0, whose(seen->owner, owner), seen->name, seen->pack, now, true });
-            else
-                have->undated = std::min(have->undated, said);
+            if (have == m_origins.end()) {
+                const QString who = whose(seen->owner, owner);
+                // The same here: what is beyond that was played where this PC was not, by them or by a friend.
+                const qint64 more = seen->counter - said - own;
+                const bool ask = more >= kWorthAsking && who != QLatin1String("-");
+                if (ask)
+                    m_doubts.append({ seen->instance, seen->name, {}, more });
+                // Its counter at once: a copy of it that comes next is measured against it.
+                m_origins.insert(id, { said, seen->counter - (ask ? more : 0), who, seen->name, seen->pack, now, true, 0 });
+            } else {
+                lower(*have, said);
+                // Hours beyond those that are known here were played somewhere else, by whoever had it.
+                tells = false;
+                qint64 more = seen->counter - std::max(have->counter, have->beyond + dated.value(id)) - own;
+                // Two copies of it have the same ones: what is asked about one is not asked about the other.
+                for (const Doubt& doubt : std::as_const(m_doubts))
+                    more -= doubt.origin.isEmpty() && originOf(doubt.instance) == id ? doubt.seconds : 0;
+                if (more >= kWorthAsking && have->owner != QLatin1String("-"))
+                    m_doubts.append({ seen->instance, seen->name, {}, more });
+            }
         } else if (id = seen->uuid; m_origins.contains(id)) {
             // A copy made by hand, or a backup put back.
-            m_origins[id].undated = std::min(m_origins.value(id).undated, undated);
+            lower(m_origins[id], undated);
         } else {
             if (id.isEmpty())
                 id = QUuid::createUuid().toString(QUuid::Id128);
             QString proven, likely;
             // The one with less on its counter can still be the original: its copy was played on for longer.
-            QList<Session> played;
-            for (Session session : std::as_const(m_sessions)) {
-                if (session.instance != seen->instance)
-                    continue;
+            for (Session& session : played)
                 session.origin = id;
-                played.append(session);
-            }
             if (undated >= kWorthAsking) {
                 for (auto it = m_origins.cbegin(); it != m_origins.cend(); ++it) {
                     const bool world = worldsOf.value(it.key()).intersects(seen->worlds);
@@ -409,15 +589,17 @@ QList<Mark> Ledger::look(const QList<Seen>& instances, qint64 now)
             }
             if (!proven.isEmpty()) {
                 id = proven;
-                m_origins[id].undated = std::min(m_origins.value(id).undated, undated);
+                lower(m_origins[id], undated);
             } else {
                 // The larger one counts; this one waits for somebody to say that it is not a copy.
                 if (!likely.isEmpty())
                     m_doubts.append({ seen->instance, seen->name, likely, undated });
-                m_origins.insert(id, { likely.isEmpty() ? undated : 0, 0, owner, seen->name, seen->pack, now, false });
+                m_origins.insert(id, { likely.isEmpty() ? undated : 0, 0, owner, seen->name, seen->pack, now, false, 0 });
             }
         }
-        m_places.insert(seen->instance, id);
+        m_places.insert(seen->instance, { id, seen->uuid });
+        if (tells)
+            telling.insert(seen->instance);
         worldsOf[id] |= seen->worlds;
         for (Session& session : m_sessions) {
             if (session.origin.isEmpty() && session.instance == seen->instance)
@@ -425,30 +607,33 @@ QList<Mark> Ledger::look(const QList<Seen>& instances, qint64 now)
         }
     }
 
-    QHash<QString, qint64> dated;
-    for (const Session& session : std::as_const(m_sessions))
-        dated[session.origin] += session.seconds;
-    for (const Seen& seen : instances) {
-        Origin& origin = m_origins[m_places.value(seen.instance)];
-        qint64 counter = seen.counter;
-        for (const Doubt& doubt : std::as_const(m_doubts)) {
-            if (doubt.instance == seen.instance)
-                counter -= doubt.seconds;
-        }
-        origin.counter = std::max(origin.counter, counter);
+    if (!unknown.isEmpty())
+        dated = datedByOrigin();
+    for (const Seen& seen : std::as_const(instances)) {
+        Origin& origin = m_origins[originOf(seen.instance)];
+        if (telling.contains(seen.instance))
+            origin.counter = std::max(origin.counter, counterOf(seen));
+        m_places[seen.instance].uuid = seen.uuid;
         if (!seen.name.isEmpty())
             origin.name = seen.name;
         if (!seen.pack.isEmpty())
             origin.pack = seen.pack;
     }
-    QList<Mark> marks;
-    for (const Seen& seen : instances) {
-        const QString id = m_places.value(seen.instance);
+    for (const Seen& seen : std::as_const(instances)) {
+        if (!telling.contains(seen.instance))
+            continue;
+        const QString id = originOf(seen.instance);
         Origin& origin = m_origins[id];
+        origin.beyond = std::max(origin.beyond, origin.counter - dated.value(id));
         // What the counter has that no session of any copy explains was there before the history. Not for one that came
         // from another PC: its sessions are there.
         if (!origin.foreign)
-            origin.undated = std::max(origin.undated, origin.counter - dated.value(id));
+            origin.undated = std::max(origin.undated, origin.beyond);
+    }
+    QList<Mark> marks;
+    for (const Seen& seen : std::as_const(instances)) {
+        const QString id = originOf(seen.instance);
+        const Origin& origin = m_origins[id];
         // Whose it is stays as it was said: a pack from somebody else is not renamed by being here.
         const bool named = !origin.foreign && seen.owner != ownerTag(origin.owner);
         if (seen.origin != id || seen.undated != origin.undated || named)
@@ -459,7 +644,8 @@ QList<Mark> Ledger::look(const QList<Seen>& instances, qint64 now)
 
 bool Ledger::add(Session session)
 {
-    session.player = playerOr(session.player);
+    if (session.player.isEmpty())
+        session.player = only();
     if (session.start <= 0 || session.seconds <= 0)
         return false;
     session.on = std::clamp<qint64>(session.on, 0, session.seconds);
@@ -484,65 +670,192 @@ bool Ledger::add(Session session)
         return false;
     }
     if (session.origin.isEmpty())
-        session.origin = m_places.value(session.instance);
+        session.origin = originOf(session.instance);
     m_known.insert(key);
     m_sessions.append(session);
     return true;
 }
 
-void Ledger::look(const QString& origin, const QList<WorldSeen>& seen, qint64 now, bool alone)
+void Ledger::look(const QList<Folder>& folders, qint64 now)
 {
-    QHash<QString, QList<const WorldSeen*>> fresh;
-    for (const WorldSeen& world : seen) {
-        if (world.lineage.isEmpty() || world.player.isEmpty())
-            continue;
-        QHash<QString, World>& worlds = m_worlds[world.player];
-        const auto have = worlds.find(world.lineage);
-        if (have == worlds.end()) {
-            fresh[world.player].append(&world);
-            continue;
+    // One world that was not known, and every folder it lies in.
+    struct Arrival {
+        const WorldSeen* world = nullptr;  // the one furthest on
+        QString origin;                    // where that is
+        QStringList origins;
+        bool alone = false;
+        qint64 left = 0;
+    };
+    QHash<QString, QHash<QString, Arrival>> arrived;  // player -> lineage
+    const auto account = [](const QString& player, const QString& origin) { return QString(player + QLatin1Char('|') + origin); };
+
+    for (const Folder& folder : folders) {
+        for (const WorldSeen& world : folder.worlds) {
+            if (world.lineage.isEmpty() || world.player.isEmpty())
+                continue;
+            QHash<QString, World>& worlds = m_worlds[world.player];
+            // Known from before anything in it was dated: it goes on under its first day. The old name stays, with
+            // nothing to it, so that another PC that has only that one does not count it again.
+            if (const auto old = worlds.find(world.bare); old != worlds.end() && world.bare != world.lineage && !worlds.contains(world.lineage) &&
+                                                          !old->origin.isEmpty() && world.clock >= old->clock) {
+                const World moved = std::exchange(*old, World{ 0, old->clock, {}, {}, old->seen, 0, {} });
+                worlds.insert(world.lineage, moved);
+                worlds[world.lineage].bare = world.bare;
+                m_revs[world.player] += 1;
+            }
+            const auto have = worlds.find(world.lineage);
+            if (have != worlds.end()) {
+                // An old state of one that has a date by now.
+                if (have->origin.isEmpty())
+                    continue;
+                if (world.clock > have->clock) {
+                    // Somewhere Portal does not play, the clock is all there is, and it goes on. Anywhere else the
+                    // history has those hours, and this world is where they went.
+                    if (!folder.alone)
+                        m_explained[account(world.player, folder.origin)] += world.clock - have->clock;
+                    else if (have->origin == folder.origin)
+                        have->brought += world.clock - have->clock;
+                    have->clock = world.clock;
+                }
+                most(have->counts, world.counts);
+                continue;
+            }
+            if (world.bare == world.lineage && std::any_of(worlds.cbegin(), worlds.cend(), [&world](const World& one) { return one.bare == world.lineage && one.clock >= world.clock; }))
+                continue;
+            Arrival& one = arrived[world.player][world.lineage];
+            if (!one.world || world.clock > one.world->clock) {
+                one.world = &world;
+                one.origin = folder.origin;
+            }
+            one.alone |= folder.alone;
+            if (!folder.alone && !one.origins.contains(folder.origin))
+                one.origins.append(folder.origin);
         }
-        // Somewhere Portal does not play, the clock is all there is, and it goes on.
-        if (alone && have->origin == origin && world.clock > have->clock)
-            have->brought += world.clock - have->clock;
-        have->clock = std::max(have->clock, world.clock);
-        most(have->counts, world.counts);
     }
-    for (auto it = fresh.begin(); it != fresh.end(); ++it) {
-        const QString player = it.key();
-        QList<const WorldSeen*>& worlds = it.value();
-        std::sort(worlds.begin(), worlds.end(), [](const WorldSeen* a, const WorldSeen* b) { return a->clock > b->clock; });
-        // The time already counted here covers what these worlds say, as far as it goes.
-        const Origin at = m_origins.value(origin);
-        qint64 room = 0;
-        if (!alone) {
-            room = at.owner == player || at.owner.isEmpty() ? std::max(at.undated, at.counter - datedOf(origin)) : 0;
-            for (const Session& session : std::as_const(m_sessions)) {
-                if (session.origin == origin && (session.player == player || session.player.isEmpty()))
-                    room += session.seconds;
+
+    for (auto who = arrived.begin(); who != arrived.end(); ++who) {
+        const QString player = who.key();
+        // A world and an older state of it from before it had a date are one.
+        for (auto it = who->begin(); it != who->end();) {
+            Arrival* later = nullptr;
+            for (auto other = who->begin(); other != who->end(); ++other) {
+                if (other.key() != it.key() && other->world->bare == it.key() && other->world->clock >= it->world->clock && (!later || other->world->clock > later->world->clock))
+                    later = &other.value();
             }
-            for (const Doubt& doubt : std::as_const(m_doubts)) {
-                if (m_places.value(doubt.instance) == origin)
-                    room += doubt.seconds;
+            if (!later) {
+                ++it;
+                continue;
             }
+            for (const QString& origin : std::as_const(it->origins)) {
+                if (!later->origins.contains(origin))
+                    later->origins.append(origin);
+            }
+            it = who->erase(it);
         }
-        qint64& explained = m_explained[player + QLatin1Char('|') + origin];
-        room = std::max<qint64>(0, room - explained);
-        for (const WorldSeen* world : std::as_const(worlds)) {
-            const qint64 covered = std::min(room, world->clock);
-            room -= covered;
-            explained += covered;
-            qint64 brought = world->clock - covered;
-            // Begun here, after Portal knew this instance: every hour of it is in the history, and a clock that says
-            // more was made to run faster.
-            if (!alone && world->first > 0 && at.seen > 0 && world->first >= at.seen)
-                brought = 0;
+        QList<Arrival> order = who->values();
+        std::sort(order.begin(), order.end(), [](const Arrival& a, const Arrival& b) {
+            return a.world->clock != b.world->clock ? a.world->clock > b.world->clock : a.world->lineage < b.world->lineage;
+        });
+
+        // The time of this player that counts already, by origin; what nobody has a name for may be theirs.
+        QHash<QString, qint64> dated, before, mine;
+        for (const Session& session : std::as_const(m_sessions)) {
+            dated[session.origin] += session.seconds;
+            if (session.player == player || session.player.isEmpty())
+                mine[session.origin] += session.seconds;
+        }
+        for (auto it = m_origins.cbegin(); it != m_origins.cend(); ++it) {
+            if (it->owner == player || it->owner.isEmpty())
+                before.insert(it.key(), std::max(it->undated, it->counter - dated.value(it.key())));
+        }
+        for (const Doubt& doubt : std::as_const(m_doubts))
+            before[originOf(doubt.instance)] += doubt.seconds;
+        const auto room = [&](const QString& origin) {
+            return std::max<qint64>(0, before.value(origin) + mine.value(origin) - m_explained.value(account(player, origin)));
+        };
+        const auto asked = [&](const QString& origin) { return account(player, QLatin1Char('?') + origin); };
+
+        // First what the instances a world lies in account for, for every world, and only then what is left.
+        for (Arrival& one : order) {
+            one.left = one.world->clock;
+            for (const QString& origin : std::as_const(one.origins)) {
+                const qint64 covered = std::min(room(origin), one.left);
+                m_explained[account(player, origin)] += covered;
+                one.left -= covered;
+                // Begun here, after Portal knew this instance: every hour of it is in the history, and a clock that says
+                // more was made to run faster.
+                const qint64 seen = m_origins.value(origin).seen;
+                if (one.world->first > 0 && seen > 0 && one.world->first >= seen)
+                    one.left = 0;
+            }
             // Nobody plays longer than there was time to.
-            if (world->first > 0 && world->last > world->first)
-                brought = std::min(brought, std::max<qint64>((world->last - world->first) / 1000, 0) + 3600);
-            m_worlds[player].insert(world->lineage, { brought >= 60 ? brought : 0, world->clock, origin, world->counts, now });
+            if (one.world->first > 0 && one.world->last > one.world->first)
+                one.left = std::min(one.left, (one.world->last - one.world->first) / 1000 + 3600);
+        }
+        QStringList everywhere = before.keys() + mine.keys();
+        everywhere.sort();
+        everywhere.removeDuplicates();
+        // Where else each may have been played, and for how long at most.
+        QHash<const WorldSeen*, QList<QPair<QString, qint64>>> elsewhere;
+        for (const Arrival& one : std::as_const(order)) {
+            const WorldSeen& world = *one.world;
+            if (one.left > 0) {
+                // It may have been played in an instance it was moved out of, or in one that is gone. Only what could
+                // have been: a world somebody last played years before a session was not played in it.
+                const bool says = world.first > 0 && world.last > world.first;
+                QHash<QString, qint64> then = mine;
+                if (says) {
+                    then.clear();
+                    for (const Session& session : std::as_const(m_sessions)) {
+                        if ((session.player == player || session.player.isEmpty()) && session.start + session.seconds * 1000 >= world.first && session.start <= world.last)
+                            then[session.origin] += session.seconds;
+                    }
+                }
+                for (const QString& origin : std::as_const(everywhere)) {
+                    if (one.origins.contains(origin))
+                        continue;
+                    const qint64 seen = m_origins.value(origin).seen;
+                    const qint64 longAgo = says && seen > 0 && world.first >= seen ? 0 : before.value(origin);
+                    if (const qint64 atMost = longAgo + then.value(origin); atMost > 0)
+                        elsewhere[&world].append({ origin, atMost });
+                }
+            }
+        }
+        // The one with the fewest places it can be from first: one that can be from anywhere takes what is left.
+        std::stable_sort(order.begin(), order.end(), [&elsewhere](const Arrival& a, const Arrival& b) { return elsewhere.value(a.world).size() < elsewhere.value(b.world).size(); });
+        for (const Arrival& one : std::as_const(order)) {
+            const WorldSeen& world = *one.world;
+            qint64 left = one.left, perhaps = 0;
+            // Each hour is asked about once, and only as an hour of where it was played: two worlds that were moved out
+            // of the same instance were played there one after the other.
+            const QList<QPair<QString, qint64>> places = elsewhere.value(one.world);
+            for (const auto& [origin, atMost] : places) {
+                const qint64 free = room(origin) - m_explained.value(asked(origin));
+                const qint64 there = std::clamp<qint64>(std::min(free, atMost), 0, left);
+                if (there <= 0)
+                    continue;
+                m_explained[asked(origin)] += there;
+                perhaps += there;
+                left -= there;
+            }
+            m_worlds[player].insert(world.lineage, { left >= 60 ? left : 0, world.clock, one.origin, world.counts, now, perhaps >= 60 ? perhaps : 0, world.bare });
         }
     }
+}
+
+qint64 Ledger::perhaps(const QString& player) const
+{
+    qint64 out = 0;
+    const QHash<QString, World> worlds = m_worlds.value(player);
+    for (const World& world : worlds)
+        out += world.perhaps;
+    return out >= kWorthAsking ? out : 0;
+}
+
+void Ledger::countPerhaps(const QString& player)
+{
+    for (World& world : m_worlds[player])
+        world.brought += std::exchange(world.perhaps, 0);
 }
 
 void Ledger::dated(const QString& player, qint64 at, const QString& first)
@@ -582,16 +895,17 @@ void Ledger::nameUnnamed(const QString& player)
     }
 }
 
-std::optional<Mark> Ledger::countDoubt(const QString& instance)
+std::optional<Mark> Ledger::countDoubt(const QString& instance, qint64 seconds)
 {
     for (qsizetype i = 0; i < m_doubts.size(); ++i) {
         if (m_doubts.at(i).instance != instance)
             continue;
-        const Doubt doubt = m_doubts.takeAt(i);
-        const QString id = m_places.value(instance);
+        const qint64 counted = std::clamp<qint64>(seconds, 0, m_doubts.takeAt(i).seconds);
+        const QString id = originOf(instance);
         Origin& origin = m_origins[id];
-        origin.undated += doubt.seconds;
-        origin.counter += doubt.seconds;
+        origin.undated += counted;
+        origin.counter += counted;
+        origin.beyond += counted;
         return Mark{ instance, id, origin.undated, ownerTag(origin.owner) };
     }
     return {};
@@ -605,13 +919,15 @@ void Ledger::forget(const QString& player, qint64 at)
     m_revs[player] += 1;
 }
 
-QHash<QString, Share> Ledger::shares(const QString& player, const QTimeZone& zone, bool told) const
+QHash<QString, Share> Ledger::shares(const QString& player, bool told) const
 {
     QHash<QString, Share> out;
     const qint64 after = told ? m_forgotten.value(player) : 0;
-    const auto make = [&](qsizetype from, qsizetype to, bool here) {
+    // The sessions that began after `from`, up to and with `to`.
+    const auto make = [&](qint64 from, qint64 to, bool here) {
         Share share;
         share.rev = m_revs.value(player);
+        share.from = after;
         const QHash<QString, qint64> firsts = m_firsts.value(player);
         for (auto it = firsts.cbegin(); it != firsts.cend(); ++it) {
             if (it.value() < after)
@@ -623,8 +939,9 @@ QHash<QString, Share> Ledger::shares(const QString& player, const QTimeZone& zon
         }
         QList<QPair<qint64, qint64>> spans;
         QHash<QString, QPair<qint64, qint64>> by;  // origin: everybody's, the player's
-        for (qsizetype i = from; i < to; ++i) {
-            const Session& session = m_sessions.at(i);
+        for (const Session& session : m_sessions) {
+            if (session.start <= from || session.start > to)
+                continue;
             by[session.origin].first += session.seconds;
             if (session.player != player || session.start < after)
                 continue;
@@ -633,8 +950,9 @@ QHash<QString, Share> Ledger::shares(const QString& player, const QTimeZone& zon
             share.on += session.on;
             share.off += session.off;
             share.since = earlier(share.since, session.start);
+            share.last = std::max(share.last, session.start);
         }
-        share.months = byMonth(spans, zone);
+        share.months = byMonth(spans);
         for (auto it = m_origins.cbegin(); it != m_origins.cend(); ++it) {
             const auto [all, mine] = by.value(it.key());
             const bool owned = it->owner == player && it->seen >= after;
@@ -656,12 +974,17 @@ QHash<QString, Share> Ledger::shares(const QString& player, const QTimeZone& zon
         }
         return share;
     };
-    qsizetype at = 0;
-    for (const auto& [pc, count] : m_before) {
-        out.insert(pc, make(at, std::min(at + count, m_sessions.size()), false));
-        at += count;
+    qint64 at = 0;
+    for (qsizetype i = 0; i < m_before.size(); ++i) {
+        const auto& [pc, until] = m_before.at(i);
+        Share share = make(at, until, false);
+        share.closed = pcOf(pc) == pcOf(m_pc);
+        for (qsizetype later = i + 1; later < m_before.size(); ++later)
+            share.closed |= pcOf(pc) == pcOf(m_before.at(later).first);
+        out.insert(pc, share);
+        at = std::max(at, until);
     }
-    out.insert(m_pc, make(std::min(at, m_sessions.size()), m_sessions.size(), true));
+    out.insert(m_pc, make(at, std::numeric_limits<qint64>::max(), true));
     return out;
 }
 
@@ -671,13 +994,13 @@ QByteArray Ledger::toBytes() const
 {
     QJsonObject origins, places, worlds, explained, firsts, forgotten, revs;
     for (auto it = m_origins.cbegin(); it != m_origins.cend(); ++it)
-        origins.insert(it.key(), QJsonArray{ it->undated, it->counter, it->owner, it->name, it->pack, it->seen, it->foreign ? 1 : 0 });
+        origins.insert(it.key(), QJsonArray{ it->undated, it->counter, it->owner, it->name, it->pack, it->seen, it->foreign ? 1 : 0, it->beyond });
     for (auto it = m_places.cbegin(); it != m_places.cend(); ++it)
-        places.insert(it.key(), it.value());
+        places.insert(it.key(), QJsonArray{ it->origin, it->uuid });
     for (auto who = m_worlds.cbegin(); who != m_worlds.cend(); ++who) {
         QJsonObject own;
         for (auto it = who->cbegin(); it != who->cend(); ++it)
-            own.insert(it.key(), QJsonArray{ it->brought, it->clock, it->origin, countsJson(it->counts), it->seen });
+            own.insert(it.key(), QJsonArray{ it->brought, it->clock, it->origin, countsJson(it->counts), it->seen, it->perhaps, it->bare });
         worlds.insert(who.key(), own);
     }
     for (auto it = m_explained.cbegin(); it != m_explained.cend(); ++it)
@@ -707,13 +1030,14 @@ QByteArray Ledger::toBytes() const
         sessions.append(QJsonArray{ one.start, one.seconds, number(one.instance), number(one.origin), number(one.player), one.on, one.off });
     for (const Doubt& one : m_doubts)
         doubts.append(QJsonArray{ one.instance, one.name, one.origin, one.seconds });
-    for (const auto& [pc, count] : m_before)
-        before.append(QJsonArray{ pc, count });
-    return QJsonDocument(QJsonObject{ { QStringLiteral("format"), 1 },
+    for (const auto& [pc, until] : m_before)
+        before.append(QJsonArray{ pc, until });
+    return QJsonDocument(QJsonObject{ { QStringLiteral("format"), 2 },
                                       { QStringLiteral("pc"), m_pc },
                                       { QStringLiteral("machine"), m_machine },
                                       { QStringLiteral("before"), before },
                                       { QStringLiteral("players"), QJsonArray::fromStringList(m_players) },
+                                      { QStringLiteral("everyone"), QJsonArray::fromStringList(m_everyone) },
                                       { QStringLiteral("origins"), origins },
                                       { QStringLiteral("places"), places },
                                       { QStringLiteral("worlds"), worlds },
@@ -730,7 +1054,7 @@ QByteArray Ledger::toBytes() const
 bool Ledger::read(const QByteArray& data)
 {
     const QJsonObject object = QJsonDocument::fromJson(data).object();
-    if (object.value(QLatin1String("format")).toInt() != 1 || !object.value(QLatin1String("sessions")).isArray())
+    if (object.value(QLatin1String("format")).toInt() != 2 || !object.value(QLatin1String("sessions")).isArray())
         return false;
     Ledger out;
     const auto strings = [](const QJsonValue& value) {
@@ -746,24 +1070,29 @@ bool Ledger::read(const QByteArray& data)
     };
     out.m_pc = object.value(QLatin1String("pc")).toString();
     out.m_machine = object.value(QLatin1String("machine")).toString();
-    for (const QJsonValue& one : object.value(QLatin1String("before")).toArray())
-        out.m_before.append({ one.toArray().at(0).toString(), static_cast<qsizetype>(whole(one.toArray().at(1))) });
+    for (const QJsonValue& one : object.value(QLatin1String("before")).toArray()) {
+        // Before the first test build that wrote a time here it was a count.
+        if (whole(one.toArray().at(1)) < 1000000000000)
+            continue;
+        out.m_before.append({ one.toArray().at(0).toString(), whole(one.toArray().at(1)) });
+    }
     out.m_players = strings(object.value(QLatin1String("players")));
+    out.m_everyone = strings(object.value(QLatin1String("everyone")));
     const QJsonObject origins = object.value(QLatin1String("origins")).toObject();
     for (auto it = origins.constBegin(); it != origins.constEnd(); ++it) {
         const QJsonArray a = it.value().toArray();
-        out.m_origins.insert(it.key(), { whole(a.at(0)), whole(a.at(1)), a.at(2).toString(), a.at(3).toString(), a.at(4).toString(), whole(a.at(5)), a.at(6).toInt() == 1 });
+        out.m_origins.insert(it.key(), { whole(a.at(0)), whole(a.at(1)), a.at(2).toString(), a.at(3).toString(), a.at(4).toString(), whole(a.at(5)), a.at(6).toInt() == 1, whole(a.at(7)) });
     }
     const QJsonObject places = object.value(QLatin1String("places")).toObject();
     for (auto it = places.constBegin(); it != places.constEnd(); ++it)
-        out.m_places.insert(it.key(), it.value().toString());
+        out.m_places.insert(it.key(), { it.value().toArray().at(0).toString(), it.value().toArray().at(1).toString() });
     const QJsonObject worlds = object.value(QLatin1String("worlds")).toObject();
     for (auto who = worlds.constBegin(); who != worlds.constEnd(); ++who) {
         const QJsonObject own = who.value().toObject();
         QHash<QString, World>& into = out.m_worlds[who.key()];
         for (auto it = own.constBegin(); it != own.constEnd(); ++it) {
             const QJsonArray a = it.value().toArray();
-            into.insert(it.key(), { whole(a.at(0)), whole(a.at(1)), a.at(2).toString(), countsOf(a.at(3)), whole(a.at(4)) });
+            into.insert(it.key(), { whole(a.at(0)), whole(a.at(1)), a.at(2).toString(), countsOf(a.at(3)), whole(a.at(4)), whole(a.at(5)), a.at(6).toString() });
         }
     }
     numbers("explained", out.m_explained);

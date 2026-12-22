@@ -2,9 +2,9 @@ import QtQuick
 import Portal
 
 // The band at the head of a pane that says what is true on this PC before any
-// row asks you to change it. Facts sit side by side on a ground one step below
-// the page, and wrap two to a line when the column is narrow.
-Rectangle {
+// row asks you to change it. Facts sit side by side on the page itself, in line
+// with the title over them, and wrap when the column is narrow.
+Item {
     id: band
 
     default property alias facts: grid.data
@@ -18,16 +18,15 @@ Rectangle {
     }
 
     width: parent ? parent.width : 0
-    height: shownCount > 0 ? grid.height : 0
+    implicitHeight: shownCount > 0 ? grid.height : 0
+    height: implicitHeight
     visible: shownCount > 0
-    radius: Theme.radius
-    color: Theme.sunken
 
     Grid {
         id: grid
 
-        readonly property int perLine: Math.max(1, Math.min(band.shownCount, Math.floor(band.width / 150)))
-        readonly property real cellWidth: Math.floor(band.width / perLine)
+        readonly property int perLine: Math.max(1, Math.min(band.shownCount, Math.floor((band.width + 28) / 178)))
+        readonly property real cellWidth: Math.floor((band.width + 28) / perLine)
 
         width: parent.width
         columns: perLine

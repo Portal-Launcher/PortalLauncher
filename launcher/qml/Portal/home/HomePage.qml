@@ -74,7 +74,7 @@ FocusScope {
     readonly property real rightWidth: twoColumns ? usable - columnGap - leftWidth : usable
     readonly property real sideWidth: threeColumns ? Math.floor((rightWidth - columnGap) / 2) : rightWidth
     // Tall enough to lead the page, short enough that the lists below it start on the first screen.
-    readonly property real heroHeight: Math.round(Math.max(280, Math.min(400, height * 0.42)))
+    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.44, usable * 0.38)))
 
     // Friends in a pack you have come first, then the rest who are playing,
     // then everyone who is just online.
@@ -87,6 +87,18 @@ FocusScope {
         return list.slice(0, 5).map(e => e.friend)
     }
 
+    // The folded rows somebody opened ("crashes", "updatePacks"): each thing then has its own row, and its own way out.
+    property var unfolded: ({})
+
+    function unfold(kind) {
+        const next = Object.assign({}, unfolded)
+        next[kind] = true
+        unfolded = next
+    }
+
+    // Until the instances have been read there is nothing to lead with, and nothing to say about them.
+    readonly property bool waiting: heroInstance === null && (!Library.loaded || (!empty && Feed.scanned === false))
+
     // One row per thing. Three or more invites or crashes fold into one row.
     readonly property var attentionRows: {
         const invites = attention.filter(i => i.kind === "invite")
@@ -98,10 +110,10 @@ FocusScope {
             if (item.kind === "invite" && invites.length > 2) {
                 if (item === invites[0])
                     out.push({ itemId: "invites", kind: "invites", count: invites.length, names: qsTr("From %1").arg(listNames(invites.map(i => i.invite.from))) })
-            } else if (item.kind === "crash" && crashes.length > 2) {
+            } else if (item.kind === "crash" && crashes.length > 2 && !unfolded.crashes) {
                 if (item === crashes[0])
                     out.push({ itemId: "crashes", kind: "crashes", count: crashes.length, names: listNames(crashes.map(c => nameOf(c.instanceId))) })
-            } else if (item.kind === "update" && packs.length > 2) {
+            } else if (item.kind === "update" && packs.length > 2 && !unfolded.updatePacks) {
                 if (item === packs[0])
                     out.push({ itemId: "updatePacks", kind: "updatePacks", count: packs.length, names: listNames(packs.map(p => nameOf(p.instanceId))) })
             } else {
@@ -154,6 +166,13 @@ FocusScope {
         return null
     }
 
+    // The keyboard moved to a row: it is brought into view and said, since the focus itself stays on the list.
+    function arrive(row) {
+        page.reveal(row)
+        const more = String(row.Accessible.description || "")
+        row.Accessible.announce(row.Accessible.name + (more.length > 0 ? ". " + more : ""))
+    }
+
     function nameOf(instanceId) {
         const inst = Library.byId(instanceId)
         return inst ? inst.name : ""
@@ -201,7 +220,8 @@ FocusScope {
             break
         }
         case "crashes":
-            page.navigate("library", {})
+        case "updatePacks":
+            page.unfold(item.kind)
             break
         case "invite":
             if (item.invite.state === "installed") {
@@ -230,9 +250,6 @@ FocusScope {
             // Straight into the sign-in the Accounts section already has.
             page.navigate("settings", { section: "accounts" })
             Accounts.beginSignIn(item.block.accountId || "")
-            break
-        case "updatePacks":
-            page.navigate("library", {})
             break
         case "updates":
             // One run per instance, each in the queue and each one step in its History.
@@ -520,15 +537,25 @@ FocusScope {
             }
         }
 
+        // The same shapes the shell shows while a page is built, until the library has been read.
+        Loader {
+            active: page.waiting
+            width: flick.width
+            height: flick.height
+            source: active ? "../shell/PageSkeleton.qml" : ""
+            onLoaded: item.page = "home"
+        }
+
         Loader {
             id: sections
             y: 24
             width: flick.width
             active: !page.empty
             visible: active
+            opacity: page.waiting ? 0 : 1
             focus: !page.empty
             sourceComponent: Column {
-                spacing: 28
+                spacing: 32
 
                 HomeHero {
                     id: hero
@@ -568,12 +595,12 @@ FocusScope {
                 Item {
                     x: page.gutter
                     width: page.usable
-                    height: page.twoColumns ? Math.max(mainColumn.height, sideColumn.height) : mainColumn.height + sideColumn.height + (mainColumn.height > 0 ? 28 : 0)
+                    height: page.twoColumns ? Math.max(mainColumn.height, sideColumn.height) : mainColumn.height + sideColumn.height + (mainColumn.height > 0 ? 40 : 0)
 
                     Column {
                         id: mainColumn
                         width: page.leftWidth
-                        spacing: 28
+                        spacing: 36
 
                         Column {
                             width: parent.width
@@ -581,7 +608,7 @@ FocusScope {
                             HomeSection {
                                 width: parent.width
                                 title: qsTr("Quick play")
-                                detail: page.leftWidth >= 440 ? qsTr("Starts the game inside a world or server") : ""
+                                reason: qsTr("Starts the game inside a world or server")
                             }
                             // Before any world or server has been played (and once the
                             // backend has looked: it reads them off the main thread).
@@ -599,7 +626,7 @@ FocusScope {
                                 width: parent.width + 20
                                 height: Math.ceil(count / page.listColumns) * cellHeight
                                 cellWidth: Math.floor(width / page.listColumns)
-                                cellHeight: 56
+                                cellHeight: 64
                                 interactive: false
                                 keyNavigationEnabled: true
                                 activeFocusOnTab: true
@@ -609,7 +636,7 @@ FocusScope {
                                 Accessible.role: Accessible.List
                                 Accessible.name: qsTr("Quick play")
 
-                                onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
+                                onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
                                 // Held down is one press.
                                 function play(event) {
                                     if (!event.isAutoRepeat)
@@ -661,7 +688,7 @@ FocusScope {
                                     if (!event.isAutoRepeat && currentItem)
                                         currentItem.press()
                                 }
-                                onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
+                                onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
                                 Keys.onReturnPressed: event => enter(event)
                                 Keys.onEnterPressed: event => enter(event)
                                 Keys.onSpacePressed: event => enter(event)
@@ -680,16 +707,11 @@ FocusScope {
                         // Nothing waiting: one quiet line instead of an empty section.
                         Row {
                             objectName: "homeCaughtUp"
-                            visible: page.attentionRows.length === 0
+                            // Said only once everything has been looked at.
+                            visible: page.attentionRows.length === 0 && Library.loaded && Feed.scanned !== false
                             height: 28
                             spacing: 10
 
-                            Icon {
-                                name: "circle-check"
-                                size: 16
-                                color: Theme.positive
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
                             Label {
                                 text: page.leftWidth >= 400 ? qsTr("Nothing waiting: no updates, invites or problems.") : qsTr("Nothing waiting")
                                 role: "strong"
@@ -702,11 +724,11 @@ FocusScope {
                     Item {
                         id: sideColumn
                         x: page.twoColumns ? page.leftWidth + page.columnGap : 0
-                        y: page.twoColumns ? 0 : mainColumn.height + (mainColumn.height > 0 ? 28 : 0)
+                        y: page.twoColumns ? 0 : mainColumn.height + (mainColumn.height > 0 ? 40 : 0)
                         width: page.rightWidth
                         // Without friends the week has the column to itself.
                         height: page.threeColumns ? Math.max(friendsBlock.height, weekBlock.visible ? weekBlock.height : 0)
-                                                  : friendsBlock.height + (weekBlock.visible ? (page.friendsOn ? 28 : 0) + weekBlock.height : 0)
+                                                  : friendsBlock.height + (weekBlock.visible ? (page.friendsOn ? 40 : 0) + weekBlock.height : 0)
 
                         Loader {
                             id: friendsBlock
@@ -724,7 +746,7 @@ FocusScope {
                                         size: "sm"
                                         variant: "ghost"
                                         text: qsTr("All friends")
-                                        trailingIconName: "chevron-right"
+                                        trailingIconName: "arrow-right"
                                         onClicked: page.navigate("friends", {})
                                         Keys.onReturnPressed: clicked()
                                         Keys.onEnterPressed: clicked()
@@ -756,7 +778,7 @@ FocusScope {
                                         else
                                             page.navigate("friends", { userId: f.userId })
                                     }
-                                    onCurrentIndexChanged: if (activeFocus && currentItem) page.reveal(currentItem)
+                                    onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
                                     Keys.onReturnPressed: event => enter(event)
                                     Keys.onEnterPressed: event => enter(event)
                                     Keys.onSpacePressed: event => enter(event)
@@ -838,7 +860,7 @@ FocusScope {
                         HomeWeek {
                             id: weekBlock
                             x: page.threeColumns && page.friendsOn ? page.sideWidth + page.columnGap : 0
-                            y: page.threeColumns || !page.friendsOn ? 0 : friendsBlock.height + 28
+                            y: page.threeColumns || !page.friendsOn ? 0 : friendsBlock.height + 40
                             width: page.friendsOn ? page.sideWidth : page.rightWidth
                             // With nothing played yet the chart shows its own empty state.
                             days: Feed.week

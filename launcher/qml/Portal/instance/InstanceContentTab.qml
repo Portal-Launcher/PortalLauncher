@@ -1370,7 +1370,7 @@ FocusScope {
                     visible: !(updates.mode === "running" && updates.job !== null && !updates.job.paused && updates.job.waitingFor.length === 0) && updates.mode !== "checking"
                     size: 15
                     color: updates.tone
-                    name: updates.mode === "current" ? "circle-check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
+                    name: updates.mode === "current" ? "check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
                         : updates.mode === "failedRun" ? "circle-alert" : updates.mode === "unfinished" ? "history" : updates.mode === "pack" ? "package"
                         : updates.mode === "running" ? (updates.job && updates.job.paused ? "circle-pause" : "clock") : updates.mode === "unknown" ? "refresh-cw" : "arrow-up"
                 }
@@ -1440,7 +1440,7 @@ FocusScope {
                             bits.push(qsTr("%1/s").arg(updates.sizeText(j.speed)))
                         if (j.secondsLeft >= 0)
                             bits.push(j.secondsLeft < 60 ? qsTr("about %1 s left").arg(Math.max(1, j.secondsLeft)) : qsTr("about %1 min left").arg(Math.ceil(j.secondsLeft / 60)))
-                        return bits.join("  /  ")
+                        return bits.join(", ")
                     }
                     case "unfinished": return qsTr("Portal closed before they were in. Nothing was left halfway.")
                     case "failedRun": return j.error + "."

@@ -77,17 +77,9 @@ T.Button {
             visible: !control.launching || control.hot
             spacing: 9
 
-            Rectangle {
-                visible: control.running && !control.hot
-                width: 8
-                height: 8
-                radius: 4
-                color: Theme.positive
-                anchors.verticalCenter: parent.verticalCenter
-            }
             Icon {
                 visible: !(control.running && !control.hot)
-                name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "circle-alert") : control.launch.blocked ? "log-in" : "play"
+                name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hot ? "rotate-ccw" : "triangle-alert") : control.launch.blocked ? "log-in" : "play"
                 size: control.busy ? 15 : 18
                 color: control.failed && !control.hot ? Theme.danger : control.ink
                 anchors.verticalCenter: parent.verticalCenter

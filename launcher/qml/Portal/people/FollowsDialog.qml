@@ -16,7 +16,7 @@ Dialog {
     readonly property bool failed: (lists.state === "failed" || lists.state === "offline") && shown.length === 0
 
     width: Math.min(460, (parent ? parent.width : 460) - 32)
-    title: qsTr("Following")
+    title: followers ? qsTr("Followers") : qsTr("Following")
     subtitle: followers ? qsTr("They see what you made public, and nothing more.") : qsTr("You hear about what they make public, like their reviews.")
 
     onAboutToShow: People.loadFollows(followers)
@@ -68,7 +68,6 @@ Dialog {
                     x: 6
                     width: Math.min(implicitWidth, row.width - remove.width - 24)
                     anchors.verticalCenter: parent.verticalCenter
-                    ground: Theme.raised
                     uuid: row.modelData.id
                     name: row.modelData.name
                     badges: row.modelData.badges || []

@@ -44,7 +44,7 @@ class PeopleBackend : public QObject {
     // Friends you compare with, asked, or who ask: [{ id, name, state: "on" | "asked" | "asks" }].
     Q_PROPERTY(QVariantList compares READ compares NOTIFY comparesChanged)
     // Everything ever played on every PC, counted once, from this PC's own record (lifetime/LifeKeeper), signed in or
-    // not: { player, total, dated, undated, worlds, since, years, packs, on, off, pcs, unnamed, reading, card,
+    // not: { player, total, dated, undated, worlds, since, years, months, packs, on, off, pcs, unnamed, perhaps, reading, card,
     // hands: { instance: { on, off } }, doubts: [{ instance, name, of, seconds }], folder: { there, on }, tell }. `tell`: nothing of it has gone to the
     // profile yet, and the player is to be told who will see it first.
     Q_PROPERTY(QVariantMap life READ life NOTIFY lifeChanged)
@@ -83,7 +83,8 @@ class PeopleBackend : public QObject {
     // { state, me, them } for somebody you compare with.
     Q_INVOKABLE QVariantMap comparison(const QString& id);
 
-    Q_INVOKABLE void report(const QString& id, const QString& why);
+    // `words` as they were read: the report is about those, whatever they are by now.
+    Q_INVOKABLE void report(const QString& id, const QString& why, const QString& words);
 
     Q_INVOKABLE void loadMine();
     // Any of { who, words, pins, capeNames, forgetName }. Shown at once, and put back when the service says no.
@@ -92,9 +93,10 @@ class PeopleBackend : public QObject {
     Q_INVOKABLE QVariantMap seenAs(const QString& who);
 
     // Answers to what `life` may ask: the hours nobody noted a player for are yours; an instance that looks like a copy
-    // is to count too; Minecraft's own folder is to be read as well; you have been told who sees your profile.
+    // or came with hours is to count too; so are hours only a world's clock has; Minecraft's own folder is to be read as well; you have been told who sees your profile.
     Q_INVOKABLE void claimHours();
     Q_INVOKABLE void countToo(const QString& instance);
+    Q_INVOKABLE void countPerhaps();
     Q_INVOKABLE void readOwnFolder(bool on);
     Q_INVOKABLE void toldWhoSees();
 
@@ -157,7 +159,9 @@ class PeopleBackend : public QObject {
     Answers m_views;
     QVariantMap m_mine;
     QVariantMap m_mineKept;
-    int m_saving = 0;
+    QList<QPair<int, QVariantMap>> m_saving;  // choices on their way, in order
+    int m_choice = 0;
+    void showMine();
     QVariantMap m_follows;
     bool m_followsAsking = false;
     QHash<QString, QVariantMap> m_packs;

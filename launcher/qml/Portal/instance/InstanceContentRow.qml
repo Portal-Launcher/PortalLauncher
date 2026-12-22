@@ -209,7 +209,7 @@ Item {
         y: tile.y - 5
         width: row.compact ? 14 : 16
         height: width
-        radius: width / 2
+        radius: 5
         color: row.selected ? Theme.accent : Theme.window
         border.width: row.selected ? 0 : 1.5
         border.color: tileHover.hovered ? Theme.textMuted : Theme.lineStrong

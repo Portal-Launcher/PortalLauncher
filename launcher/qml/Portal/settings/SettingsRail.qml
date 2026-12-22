@@ -5,8 +5,8 @@ import Portal
 // The section list beside the settings. It follows the page as it scrolls:
 // the marker sits on the section at the top of the view. The section in view
 // has a solid bar on the rail and a tinted fill; the one the keyboard is on has
-// an outline instead, so the two read apart. A dot means that section has a
-// value that is not the default.
+// an outline instead, so the two read apart. A number says how many values in
+// that section are not the default.
 Item {
     id: rail
 
@@ -192,15 +192,15 @@ Item {
                         font.weight: entry.isBest ? Font.DemiBold : Font.Normal
                         color: entry.isBest ? Theme.accentText : Theme.textDim
                     }
-                    Rectangle {
+                    Label {
                         visible: !SettingsUi.filtering && entry.changedCount > 0
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: Theme.accent
+                        text: entry.changedCount
+                        role: "small"
+                        tabular: true
+                        color: Theme.textDim
                     }
                 }
 

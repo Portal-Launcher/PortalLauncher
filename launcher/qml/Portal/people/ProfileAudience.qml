@@ -59,6 +59,16 @@ Item {
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
+                    // Said where it is chosen, for as long as nobody has seen the page.
+                    Label {
+                        objectName: "personDoneShows"
+                        visible: People.life.tell === true && lead.value !== "nobody"
+                        width: parent.width
+                        text: qsTr("Nobody has seen it yet. That starts when you press Done.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
                 }
                 Segmented {
                     id: who
