@@ -45,7 +45,9 @@
 #include "QObjectPtr.h"
 #include "archive/ExportToZipTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/dialogs/ExportSiftDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/shell/InstanceExportFiles.h"
 #include "ui_ExportInstanceDialog.h"
 
 #include <FileSystem.h>
@@ -69,6 +71,8 @@ ExportInstanceDialog::ExportInstanceDialog(BaseInstance* instance, QWidget* pare
     auto root = instance->instanceRoot();
     m_proxyModel = new FileIgnoreProxy(root, this);
     m_proxyModel->setSourceModel(model);
+    // Server lists from before one kept private was taken out: they hold its address.
+    m_proxyModel->ignoreFilesWithPath().insert("backups/servers");
     auto prefix = QDir(instance->instanceRoot()).relativeFilePath(instance->gameRoot());
     for (auto path : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
         m_proxyModel->ignoreFilesWithPath().insert(FS::PathCombine(prefix, path));
@@ -145,17 +149,35 @@ void ExportInstanceDialog::doExport()
         return;
     }
 
-    SaveIcon(m_instance);
-
-    auto files = QFileInfoList();
-    if (!MMCZip::collectFileListRecursively(m_instance->instanceRoot(), nullptr, &files,
-                                            std::bind(&FileIgnoreProxy::filterFile, m_proxyModel, std::placeholders::_1))) {
-        QMessageBox::warning(this, tr("Error"), tr("Unable to export instance"));
+    // Only the settings that travel, as in the new window's export.
+    const auto made = Portal::InstanceExportFiles::statsFiles(m_instance, true);
+    if (!made) {
+        CustomMessageBox::selectable(
+            this, tr("Error"),
+            tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(m_instance->name()), QMessageBox::Critical)
+            ->exec();
         QDialog::done(QDialog::Rejected);
         return;
     }
 
-    auto task = makeShared<MMCZip::ExportToZipTask>(output, m_instance->instanceRoot(), files, "", true);
+    SaveIcon(m_instance);
+
+    ExportSift::Ask ask;
+    ask.root = m_instance->instanceRoot();
+    ask.excluded = m_proxyModel->filter();
+    ask.made = { QStringLiteral("instance.cfg") };
+    const auto answer = ExportSiftDialog::look(this, ask);
+    if (!answer) {
+        QDialog::done(QDialog::Rejected);
+        return;
+    }
+
+    auto task = makeShared<MMCZip::ExportToZipTask>(output, m_instance->instanceRoot(), answer->files, "", true);
+    task->setExcludeFiles(made->keys());
+    for (auto it = made->begin(); it != made->end(); ++it)
+        task->addExtraFile(it.key(), it.value());
+    for (auto it = answer->instead.begin(); it != answer->instead.end(); ++it)
+        task->addExtraFile(it.key(), it.value());
 
     connect(task.get(), &Task::failed, this,
             [this, output](QString reason) { CustomMessageBox::selectable(this, tr("Error"), reason, QMessageBox::Critical)->show(); });
