@@ -44,6 +44,8 @@ namespace Portal {
 
 namespace {
 
+using Discovery::idList;
+
 QUrl apiUrl(const QString& text)
 {
     return QUrl::fromEncoded(text.toUtf8());
@@ -444,6 +446,10 @@ void Discover::pump()
         // Only one modpack is built at a time; the launcher's tasks for it are not made to overlap.
         if (job->type() == QLatin1String("modpack") && m_packRun)
             continue;
+        // Nor while a pack from a file goes in: its questions would be answered here. Library::creatingChanged comes
+        // when it is done.
+        if (job->type() == QLatin1String("modpack") && Discovery::Prompts::active() && Discovery::Prompts::active() != this)
+            continue;
         startJob(job);
         return;
     }
@@ -813,9 +819,9 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
 
 // The same for something another project needs. It is not always what that one is: a resource pack can
 // need a mod, and a mod belongs with the mods, in a build for this loader.
-void Discover::resolveNeed(const std::shared_ptr<Run>& run, const QString& key, const QString& neededBy, std::function<void(const Resolved&)> done)
+void Discover::resolveNeed(const std::shared_ptr<Run>& run, const QString& key, const QString& versionId, const QString& neededBy, std::function<void(const Resolved&)> done)
 {
-    auto go = [this, run, key, done](const QString& kind) {
+    auto go = [this, run, key, versionId, done](const QString& kind) {
         run->kinds.insert(key, kind);
         if (Discovery::usesLoader(kind) && run->target.loader.isEmpty()) {
             // Nothing loads a mod here, so there is no build to look for.
@@ -826,7 +832,17 @@ void Discover::resolveNeed(const std::shared_ptr<Run>& run, const QString& key, 
             done(resolved);
             return;
         }
-        resolveOne(run, key, QString(), kind, run->target, done);
+        if (versionId.isEmpty()) {
+            resolveOne(run, key, QString(), kind, run->target, done);
+            return;
+        }
+        // The build its author named, as long as it is to be had and made for this game. Else the newest that is.
+        resolveOne(run, key, versionId, kind, run->target, [this, run, key, kind, done](const Resolved& resolved) {
+            if (resolved.unreached || (resolved.ok && Discovery::pickVersion(QVariantList{ QVariant(resolved.version.row) }, kind, run->target) == 0))
+                done(resolved);
+            else
+                resolveOne(run, key, QString(), kind, run->target, done);
+        });
     };
     const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
     const QString askerKind = run->kinds.value(neededBy);
@@ -876,17 +892,23 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
     const bool flame = Discovery::sourceOfKey(from.key) == QLatin1String("curseforge");
     const ModPlatform::ResourceProvider provider = flame ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
     const bool quilt = run->target.loader == QLatin1String("quilt");
+    QStringList unnamed;
     for (const QVariant& entry : from.version.row.value(QStringLiteral("dependencies")).toList()) {
         const QVariantMap dependency = entry.toMap();
         if (dependency.value(QStringLiteral("kind")).toString() != QLatin1String("required"))
             continue;
         QString key = dependency.value(QStringLiteral("projectId")).toString();
+        QString versionId = dependency.value(QStringLiteral("versionId")).toString();
+        if (key.isEmpty() && !versionId.isEmpty())
+            unnamed.append(versionId);
         // The launcher's own rule: on Quilt the Fabric API is its Quilt twin, and the other way round on Fabric.
         if (quilt || run->target.loader == QLatin1String("fabric")) {
             const QString raw = Discovery::rawIdOfKey(key);
             for (const ModPlatform::OverrideDep& over : ModPlatform::getOverrideDeps()) {
-                if (over.provider == provider && raw == (quilt ? over.fabric : over.quilt))
-                    key = Discovery::projectKey(Discovery::sourceOfKey(key), quilt ? over.quilt : over.fabric);
+                if (over.provider != provider || raw != (quilt ? over.fabric : over.quilt))
+                    continue;
+                versionId.clear();
+                key = Discovery::projectKey(Discovery::sourceOfKey(key), quilt ? over.quilt : over.fabric);
             }
         }
         if (key.isEmpty() || run->named.contains(key))
@@ -904,7 +926,7 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
         run->pending++;
         run->neededBy.insert(key, run->neededBy.value(from.key, from.key));
         const QString said = dependency.value(QStringLiteral("title")).toString();
-        resolveNeed(run, key, from.key, [this, run, said, asker = from.title](const Resolved& resolved) {
+        resolveNeed(run, key, versionId, from.key, [this, run, said, asker = from.title](const Resolved& resolved) {
             if (run->cancelled)
                 return;
             if (resolved.ok) {
@@ -926,6 +948,34 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
                 resolveSettled(run);
         });
     }
+    if (!unnamed.isEmpty())
+        nameNeeds(run, from, unnamed);
+}
+
+void Discover::nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, const QStringList& versionIds)
+{
+    run->pending++;
+    Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/versions?ids=") + idList(versionIds.mid(0, 100))), [this, run, from](const Discovery::Reply& reply) {
+        if (run->cancelled)
+            return;
+        if (!reply.ok && run->failure.isEmpty()) {
+            run->failure = problemText(reply.problem, sourceName(QStringLiteral("modrinth")));
+        } else {
+            // The same once more, with only what was found. What is gone from the site has no name to tell the player.
+            QVariantList named;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                const QJsonObject version = value.toObject();
+                const QString project = version.value(QStringLiteral("project_id")).toString();
+                if (!project.isEmpty())
+                    named.append(QVariantMap{ { "projectId", project }, { "versionId", version.value(QStringLiteral("id")).toString() }, { "title", QString() }, { "kind", "required" } });
+            }
+            Resolved again = from;
+            again.version.row.insert(QStringLiteral("dependencies"), named);
+            resolveNeeds(run, again);
+        }
+        if (--run->pending == 0)
+            resolveSettled(run);
+    });
 }
 
 void Discover::resolveSettled(const std::shared_ptr<Run>& run)

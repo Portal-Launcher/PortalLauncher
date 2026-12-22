@@ -42,9 +42,9 @@ bool hasFace(const MinecraftAccountPtr& account)
 QVariantMap describe(const MinecraftAccountPtr& account, bool active, bool checking)
 {
     const AccountState state = account->accountState();
-    // Anything that needs the person to sign in again, or that cannot be used, reads as expired.
-    const bool broken =
-        state == AccountState::Expired || state == AccountState::Errored || state == AccountState::Disabled || state == AccountState::Gone;
+    // Anything that needs the person to sign in again, or that cannot be used, reads as expired. A check that came to
+    // nothing (too many questions at once, an answer nobody can read) says nothing about the sign-in.
+    const bool broken = state == AccountState::Expired || state == AccountState::Disabled || state == AccountState::Gone;
     return QVariantMap{ { "accountId", account->internalId() },
                         { "name", account->profileName() },
                         { "profileId", account->profileId() },
@@ -200,6 +200,10 @@ void Accounts::refreshEnded(const QString& accountId)
         case AccountState::Offline:
             m_app->toast(QStringLiteral("warning"), tr("Microsoft could not be reached"),
                          tr("%1 can still play offline. Check your connection and try again.").arg(name));
+            break;
+        case AccountState::Errored:
+            m_app->toast(QStringLiteral("warning"), tr("%1 could not be checked just now").arg(name),
+                         tr("Microsoft gave no useful answer. The saved sign-in is kept; try again in a few minutes."));
             break;
         case AccountState::Unchecked:
         case AccountState::Working:

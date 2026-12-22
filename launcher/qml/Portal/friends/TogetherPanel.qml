@@ -17,7 +17,9 @@ Column {
     readonly property var visit: Together.visit
     readonly property string step: visit.step || ""
     readonly property string host: visit.name || ""
-    readonly property bool byHand: visit.byHand === true
+    readonly property bool byHand: visit.byHand === true || left
+    // Out to the title screen, with the way back still open.
+    readonly property bool left: step === "there" && visit.left === true
     readonly property bool showVisit: step.length > 0 && !(floating && step === "there")
     // Over another page an invite that was put aside waits under the bell; on the Friends page every one shows.
     readonly property var invites: floating ? Together.invites.filter(v => ShareFlow.setAside.indexOf(v.id) < 0) : Together.invites
@@ -133,6 +135,7 @@ Column {
              : panel.step === "connecting" ? qsTr("Connecting to %1").arg(panel.host)
              : panel.step === "matching" ? qsTr("Matching mods with %1").arg(panel.host)
              : panel.step === "starting" ? (panel.byHand ? qsTr("Ready to join %1").arg(panel.host) : qsTr("Starting %1").arg(way.instanceName))
+             : panel.left ? qsTr("You left %1's world").arg(panel.host)
              : panel.step === "there" ? qsTr("You are in %1's world").arg(panel.host)
              : panel.step === "failed" ? qsTr("Could not join %1").arg(panel.host) : ""
         detail: panel.step === "asking" ? qsTr("Looking for their world.")
@@ -141,6 +144,7 @@ Column {
               : panel.step === "matching" ? qsTr("The world only takes a game with the same mods, so Portal compares them first. The way in stays open for half an hour.")
               : panel.step === "starting" ? (panel.byHand ? qsTr("%1 is already running. In Multiplayer, choose Direct Connection and paste this address.").arg(way.instanceName)
                                                           : qsTr("The game opens and joins by itself. Nothing to type."))
+              : panel.left ? qsTr("Your game is still open, and so is the way back. In Multiplayer, choose Direct Connection and paste this address.")
               : panel.step === "there" ? (panel.byHand ? qsTr("If the game loses the world, the address below still leads there.") : "")
               : panel.step === "failed" ? (panel.visit.problem || qsTr("Something went wrong on the way.")) : ""
 

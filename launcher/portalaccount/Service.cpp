@@ -420,6 +420,11 @@ void Service::signIn()
             fail(tr("Minecraft's sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself."));
             m_onMinecraft = true;
             return;
+        case AccountState::Errored:
+            // Asked too often, or an answer nobody can read. That is no reason to sign in anew.
+            fail(tr("Minecraft's sign-in could not be checked just now, so Portal cannot tell who you are yet. It tries again by itself."));
+            m_onMinecraft = true;
+            return;
         default:
             m_accountStale = true;
             fail(tr("Sign in to your Minecraft account again. Portal uses it to know who you are."), false);
@@ -902,7 +907,7 @@ void Service::lineLost()
     else
         m_lineAgain.start(held(wasUp ? 2 * 1000 + static_cast<int>(QRandomGenerator::global()->bounded(13 * 1000)) : pause));
     // A line that never opens may mean the same; a plain call tells.
-    if (signedOut || m_lineFailures == 3 || m_me.isEmpty())
+    if (signedOut || m_lineFailures % 3 == 0 || m_me.isEmpty())
         refreshMe();
     // Without the line nobody says whether the kept documents moved: they are read to find out.
     if (!settled())

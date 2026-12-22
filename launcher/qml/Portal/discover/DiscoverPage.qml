@@ -153,7 +153,7 @@ FocusScope {
     // What a project is opened with, without what was only meant for the one before it.
     function projectArgs(id) {
         const next = Object.assign({}, args)
-        for (const once of ["project", "projectTab", "pick", "pickVersion", "update", "thenPlay", "playTarget"])
+        for (const once of ["project", "projectTab", "pick", "pickVersion", "update", "thenPlay", "playTarget", "addFavorites"])
             delete next[once]
         next.projectId = id
         return next

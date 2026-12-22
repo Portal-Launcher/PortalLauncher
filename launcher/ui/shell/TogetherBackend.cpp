@@ -1333,6 +1333,7 @@ QVariantMap Together::visit() const
              { str("instanceId"), visit.instanceId },
              { str("address"), visit.address },
              { str("byHand"), visit.byHand },
+             { str("left"), visit.left },
              { str("line"), lineMap(visit.line) },
              { str("problem"), visit.problem } };
 }
@@ -1404,6 +1405,11 @@ QVariantList Together::choices(const QVariantMap& game) const
 
 void Together::join(const QString& userId)
 {
+    // Out to the title screen with the line still open: a running game can only be told the way.
+    if (available() && Worlds::get()->visit().left && Worlds::get()->onTheWayTo(userId)) {
+        copyAddress();
+        return;
+    }
     const PortalAccount::Person* person = available() ? Service::get()->people().find(userId) : nullptr;
     if (!person || person->join == PortalAccount::Person::Join::No || Worlds::get()->onTheWayTo(userId))
         return;

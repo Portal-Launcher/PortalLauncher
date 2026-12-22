@@ -293,6 +293,7 @@ void Worlds::gameStopped(const QString& instanceId)
 {
     m_worlds.remove(instanceId);
     m_toldSharing.removeAll(instanceId);
+    m_toldSharing.removeAll(QStringLiteral("elsewhere:") + instanceId);
     worldChanged(instanceId);
     if (m_visit.instanceId == instanceId && (m_visit.step == Visit::Step::There || m_visit.step == Visit::Step::Starting))
         visitEnded();
@@ -974,6 +975,9 @@ void Worlds::enter(const QString& pass)
             if (connections > 0 && m_visit.step == Visit::Step::Starting) {
                 m_starting.stop();
                 setStep(Visit::Step::There);
+            } else if (m_visit.step == Visit::Step::There && m_visit.left != (connections == 0)) {
+                m_visit.left = connections == 0;
+                emit visitChanged();
             }
         });
         connect(link, &PeerLink::ended, this, [this, link](const QString& reason) {

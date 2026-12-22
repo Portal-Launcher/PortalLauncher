@@ -34,12 +34,14 @@ T.Button {
         instance: button.instance
     }
     readonly property bool launching: launch.starting
-    readonly property bool running: toWorld ? step === "there" : launch.running
+    // They went out to the title screen: this gives them the way back in.
+    readonly property bool left: step === "there" && Together.visit.left === true
+    readonly property bool running: toWorld ? step === "there" && !left : launch.running
     readonly property bool failed: toWorld ? step === "failed" : launch.phase === "failed"
     readonly property bool working: toWorld ? reaching : installing || launching
     readonly property real progress: installing ? invite.progress : launching ? launch.progress : 0
 
-    text: toWorld ? (step === "there" ? qsTr("Playing") : step === "asking" ? qsTr("Asking") : step === "waiting" ? qsTr("Waiting")
+    text: toWorld ? (left ? qsTr("Go back in") : step === "there" ? qsTr("Playing") : step === "asking" ? qsTr("Asking") : step === "waiting" ? qsTr("Waiting")
                      : step === "connecting" ? qsTr("Connecting") : step === "matching" ? qsTr("Matching mods") : step === "starting" ? qsTr("Starting") : step === "failed" ? qsTr("Didn't join")
                      : world === "open" ? qsTr("Join") : qsTr("Ask to join"))
         : running ? qsTr("Playing") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
@@ -150,7 +152,8 @@ T.Button {
     }
 
     Tip {
-        text: button.toWorld ? (button.step === "there" ? qsTr("You are in %1's world").arg(button.friendName)
+        text: button.toWorld ? (button.left ? qsTr("Copies the address of %1's world for Direct Connection in Multiplayer").arg(button.friendName)
+                : button.step === "there" ? qsTr("You are in %1's world").arg(button.friendName)
                 : button.step === "waiting" ? qsTr("%1 has been asked. They answer in their Portal.").arg(button.friendName)
                 : button.step === "failed" ? (Together.visit.problem || qsTr("Try again"))
                 : button.working ? qsTr("On the way into %1's world").arg(button.friendName)
