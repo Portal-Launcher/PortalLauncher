@@ -55,6 +55,8 @@ Item {
         pose: figure.act.length > 0 && !figure.wings ? figure.act : "idle"
         showElytra: figure.wings
         elytraSpread: figure.wings
+        // Half open, both wings are on the stage and look like wings.
+        wingReach: 0.45
         wingColor: Theme.mix(Theme.accent, Theme.inkPale, 0.8)
         turntable: false
         interactive: false

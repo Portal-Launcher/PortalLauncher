@@ -176,7 +176,10 @@ FocusScope {
         fragmentShader: "../shaders/grain.frag.qsb"
     }
 
+    // Both names are one size: as large as the longer one can be.
     Repeater {
+        id: names
+        readonly property real fit: count < 2 ? 1 : Math.min(itemAt(0)?.fit ?? 1, itemAt(1)?.fit ?? 1)
         model: [
             { left: true, name: People.myName || qsTr("You"), n: view.score.me, hours: view.rows.length > 0 && view.rows[0].key === "hours" ? view.rows[0].me : null },
             { left: false, name: view.them, n: view.score.them, hours: view.rows.length > 0 && view.rows[0].key === "hours" ? view.rows[0].them : null }
@@ -190,6 +193,17 @@ FocusScope {
             width: view.low ? Math.round((view.width - 2 * view.gutter - 24) / 2) : view.side - view.gutter - 6
             height: view.low ? 32 : 100
 
+            readonly property real fit: Math.min(1, (view.low ? width - 24 - whoHours.implicitWidth - whoAhead.implicitWidth : width) / Math.max(1, whole.advanceWidth + 2))
+            TextMetrics {
+                id: whole
+                font.family: whoName.font.family
+                font.weight: whoName.font.weight
+                font.letterSpacing: whoName.font.letterSpacing
+                font.capitalization: whoName.font.capitalization
+                font.pixelSize: view.low ? 24 : 42
+                text: who.modelData.name
+            }
+
             // One under the other; where there is little height, side by side from the outer edge inwards.
             function after(item, own) {
                 return modelData.left ? item.x + item.width + 12 : item.x - 12 - own.width
@@ -197,15 +211,11 @@ FocusScope {
             Label {
                 id: whoName
                 x: who.modelData.left ? 0 : who.width - width
-                width: view.low ? Math.min(implicitWidth, who.width - 24 - whoHours.implicitWidth - whoAhead.implicitWidth) : who.width
                 height: view.low ? 30 : 48
-                horizontalAlignment: who.modelData.left ? Text.AlignLeft : Text.AlignRight
                 verticalAlignment: Text.AlignBottom
                 text: who.modelData.name
                 role: "display"
-                font.pixelSize: view.low ? 24 : 42
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 13
+                font.pixelSize: Math.max(13, Math.floor((view.low ? 24 : 42) * names.fit))
                 Accessible.role: Accessible.Heading
             }
             Label {
