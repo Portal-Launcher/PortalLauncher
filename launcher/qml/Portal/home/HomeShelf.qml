@@ -128,6 +128,7 @@ FocusScope {
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Keep playing")
+        onCurrentItemChanged: if (activeFocus && currentItem) Accessible.announce(currentItem.Accessible.name + ". " + currentItem.Accessible.description)
 
         // A sideways wheel or Shift with the wheel moves the row; a plain
         // wheel is left alone so it keeps scrolling the page.
