@@ -1926,7 +1926,7 @@ class PortalAccountTest : public QObject {
         QCOMPARE(what(full, 0), QString("Steve"));
         QCOMPARE(what(full, 2), QString("2 friends, 1 waiting request, 1 blocked player"));
         QCOMPARE(what(full, 3), QString("1 PC or browser"));
-        QCOMPARE(what(full, 5), QString("instances, brand-new, 3 config files"));
+        QCOMPARE(what(full, 5), QString("Instances, brand-new, 3 config files"));
         QCOMPARE(what(full, 6), QString("12 sessions, 1 world, from 2025"));
         QCOMPARE(what(full, 7), QString("what kind of PC you have, 2 days of which features you used, 1 crash that was counted"));
 
