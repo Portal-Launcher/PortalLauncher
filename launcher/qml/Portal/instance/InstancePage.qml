@@ -312,12 +312,12 @@ Item {
 
     function duplicate() {
         if (instance)
-            whenBuilt(duplicateDialog, item => item.show(instance))
+            LibraryFlow.duplicate(instance)
     }
 
     function exportInstance() {
         if (instance)
-            whenBuilt(exportDialog, item => item.show(instance))
+            LibraryFlow.exportInstance(instance)
     }
 
     // Dialogs are built the first time they are asked for.
@@ -365,7 +365,6 @@ Item {
             game: { mcVersion: instance ? instance.mcVersion : "", loader: instance ? instance.loader : "", loaderVersion: info.loaderVersion, busy: info.game.busy },
             environment: info.settings.environment,
             jvmArgs: info.settings.jvmArgs,
-            transfer: info.transfer.busy,
             performance: { boost: info.settings.boost, startupSeconds: info.performance.startupSeconds, usualStartupSeconds: info.performance.usualStartupSeconds, launches: info.performance.launchCount }
         }
         if (currentTab && currentTab.probe)
@@ -498,7 +497,6 @@ Item {
         case "duplicate": duplicate(); break
         case "delete": deleteInstance(); break
         case "export": exportInstance(); break
-        case "exportTo": whenBuilt(exportDialog, item => { item.format = c.format || "zip"; item.start(c.file) }); break
         case "crashAction": runCrashAction(c.key); break
         case "boost": info.settings.boost = c.on !== false; break
         // Scripted runs cannot start the game, so they ask for the set a clean exit would have saved.
@@ -870,30 +868,6 @@ Item {
             game: info.game
         }
     }
-    LazyDialog {
-        id: duplicateDialog
-        sourceComponent: InstanceDuplicateDialog {
-            transfer: info.transfer
-            onCopied: made => {
-                if (!made) {
-                    App.toast("success", qsTr("Copy made"), qsTr("It is in your library."))
-                    return
-                }
-                page.madeCopy = made
-                App.toastAction("success", qsTr("Made %1").arg(made.name), "", qsTr("Open"), "instance.openCopy")
-            }
-        }
-    }
-    LazyDialog {
-        id: exportDialog
-        sourceComponent: InstanceExportDialog {
-            transfer: info.transfer
-        }
-    }
-
-    // The copy the last duplicate made, for the Open button of its message.
-    property var madeCopy: null
-
     InstanceConfirm {
         id: confirmer
         onClosed: page.refusedShots = []
@@ -909,8 +883,6 @@ Item {
                 for (const token of actionKey.slice(page.shotKey.length).split(",").reverse())
                     info.screenshots.undoRemove(Number(token))
             }
-            else if (actionKey === "instance.openCopy" && page.madeCopy)
-                page.navigate("instance", { id: page.madeCopy.instanceId })
         }
     }
 

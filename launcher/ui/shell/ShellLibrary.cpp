@@ -29,6 +29,7 @@
 #include "InstanceCopyPrefs.h"
 #include "InstanceCopyTask.h"
 #include "InstanceImportTask.h"
+#include "InstanceGoodSets.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "LaunchMode.h"
@@ -1063,6 +1064,23 @@ void Library::setCover(QObject* object, const QUrl& cover)
     item->notifyCover();
 }
 
+void Library::finishCopy(const QString& fromId, InstanceItem* made)
+{
+    if (!made || !made->instance())
+        return;
+    // The copy task takes the whole folder. The sets kept for "go back" are hard links in the
+    // original and would be full files in the copy, which has not been played yet anyway.
+    (void)QtConcurrent::run([sets = GoodSets::rootFor(made->instance()->instanceRoot())] { QDir(sets).removeRecursively(); });
+    const QString cover = m_store->cover(fromId);
+    if (cover.startsWith(QLatin1String("art:"))) {
+        m_store->setCover(made->instanceId(), cover);
+        made->notifyCover();
+    } else if (!cover.isEmpty()) {
+        // A picture of its own: the other one goes when its instance does.
+        setCover(made, QUrl::fromLocalFile(cover));
+    }
+}
+
 void Library::setCollapsed(const QString& group, bool collapsed)
 {
     APPLICATION->instances()->on_GroupStateChanged(group, collapsed);
@@ -1218,11 +1236,14 @@ void Library::create(const QVariantMap& spec)
         filePrompts().packName = name;
         Discovery::Prompts::setActive(&filePrompts());
     }
-    connect(staged, &Task::succeeded, this, [this, fetchAfter] {
+    const QString copyOf = from == QLatin1String("instance") ? spec.value("sourceId").toString() : QString();
+    connect(staged, &Task::succeeded, this, [this, fetchAfter, copyOf] {
         InstanceItem* item = m_byId.value(m_createdId);
         finishCreating();
         if (item) {
             applyAfterCreate(item);
+            if (!copyOf.isEmpty())
+                finishCopy(copyOf, item);
             // the files start first, so what is said about the new instance can say they are coming
             if (fetchAfter)
                 fetchGameFiles(item, false, true);
