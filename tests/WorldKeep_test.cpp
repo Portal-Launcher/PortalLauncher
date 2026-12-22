@@ -211,7 +211,7 @@ std::expected<Kept, QString> send(const Kept& save, const KeptWorld& to)
 
 KeepTaker::Ask askFor(const Kept& save, const KeptWorld& to)
 {
-    return { save.list.world, save.list.number, save.mark, to.all(), to.incoming(), to.saves(), 1LL << 40 };
+    return { save.list.world, save.list.number, save.mark, to.all(), to.incoming(), to.saves(), {}, false, 1LL << 40 };
 }
 
 // The two talk until neither has anything to say, or `most` messages went over. False when one of them hung up.
