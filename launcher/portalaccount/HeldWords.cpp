@@ -97,7 +97,10 @@ QVariantList heldWords(const QJsonObject& me, const QJsonObject& friends, const 
                                     several(number(used, "instances"), tr("1 instance"), tr("%1 instances")), first > 0 ? tr("from %1").arg(first) : QString() });
     add(tr("Play statistics"), !played.isEmpty() || prefs.value(QStringLiteral("stats")).toBool(true) ? played : tr("Nothing, and they are turned off"));
 
-    const QString helped = joined({ used.value(QStringLiteral("pc")).toBool() ? tr("what kind of PC you have") : QString(),
+    const QString helped = joined({ !used.value(QStringLiteral("pc")).toBool() ? QString()
+                                        : prefs.value(QStringLiteral("names")).toBool(false) ? tr("what kind of PC you have, with the names of its processor and graphics card")
+                                                                                            : tr("what kind of PC you have"),
+                                    several(number(used, "starts"), tr("1 start of the game"), tr("%1 starts of the game")),
                                     several(number(used, "uses"), tr("1 day of which features you used"), tr("%1 days of which features you used")),
                                     several(number(used, "crashes"), tr("1 crash that was counted"), tr("%1 crashes that were counted")) });
     add(tr("Help make Portal better"), !helped.isEmpty() || prefs.value(QStringLiteral("help")).toBool(false) ? helped : tr("Nothing, and it is not turned on"));

@@ -23,7 +23,10 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Application.h"
 #include "AccountStore.h"
+#include "BuildConfig.h"
+#include "InstanceList.h"
 #include "HardwareInfo.h"
 #include "Later.h"
 #include "Account.h"
@@ -56,9 +59,55 @@ QString usesTakenNote()
 {
     return QStringLiteral("stats:usesTaken");
 }
+// The day the PC was last sent to a service that does not say which one it has.
 QString setupDayNote()
 {
     return QStringLiteral("stats:setupDay");
+}
+// How far somebody got: {instance, play, up} with the first time of each, and `stopped`.
+QString stepsNote()
+{
+    return QStringLiteral("help:steps");
+}
+// The starts of the game that wait to be sent.
+QString startsNote()
+{
+    return QStringLiteral("help:starts");
+}
+// The name of the graphics card the last game ran on.
+QString cardNote()
+{
+    return QStringLiteral("help:card");
+}
+
+constexpr qsizetype kStartsAtOnce = 100;
+constexpr qsizetype kStartsWaitingAtMost = 300;
+constexpr qint64 kOfferAgainAfter = 60LL * 60 * 1000;
+
+QString systemName()
+{
+#if defined(Q_OS_WIN)
+    return QStringLiteral("windows");
+#elif defined(Q_OS_MACOS)
+    return QStringLiteral("macos");
+#elif defined(Q_OS_LINUX)
+    return QStringLiteral("linux");
+#else
+    return {};
+#endif
+}
+
+// "2.3.0" out of whatever a build calls itself.
+QString launcherVersion()
+{
+    static const QRegularExpression version(QStringLiteral("^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}"));
+    return version.match(BuildConfig.versionString()).captured(0);
+}
+
+bool hasInstances()
+{
+    const Application* launcher = APPLICATION_DYN;
+    return launcher && launcher->instances() && launcher->instances()->count() > 0;
 }
 
 // What the service takes in one round, and what a PC keeps while it cannot send.
@@ -263,10 +312,12 @@ QJsonObject setupOfThisPc()
 }
 
 PlayLedger::PlayLedger(Account* account, Later* later, std::function<bool(const QString&)> wanted, std::function<bool(const QString&)> helps,
-                       QObject* parent)
-    : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_helps(std::move(helps)), m_today(today)
+                       std::function<bool(const QString&)> names, QObject* parent)
+    : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_helps(std::move(helps)), m_names(std::move(names)), m_today(today)
 {
     s_current = this;
+    connect(m_service, &Account::meChanged, this, &PlayLedger::hearHeld);
+    hearHeld();
     addSections();
     // What the PC is takes a moment to find out (the graphics cards are asked), so a worker does it, once.
     auto* finding = new QFutureWatcher<QJsonObject>(this);
@@ -367,16 +418,194 @@ void PlayLedger::clearInstances(const QString& account)
     m_service->box().setNote(account, pendingNote(), QJsonValue());
 }
 
-void PlayLedger::clearUses(const QString& account)
+void PlayLedger::clearHelp(const QString& account)
 {
-    m_service->box().setNote(account, usesNote(), QJsonValue());
-    m_service->box().setNote(account, usesTakenNote(), QJsonValue());
+    for (const QString& note : { usesNote(), usesTakenNote(), startsNote(), stepsNote(), cardNote(), setupDayNote() })
+        m_service->box().setNote(account, note, QJsonValue());
+    m_held.clear();
+    m_refused.clear();
+}
+
+void PlayLedger::clearNames(const QString& account)
+{
+    m_service->box().setNote(account, cardNote(), QJsonValue());
+    QJsonArray starts = m_service->box().note(account, startsNote()).toArray();
+    if (starts.isEmpty())
+        return;
+    for (qsizetype i = 0; i < starts.size(); ++i) {
+        QJsonObject one = starts.at(i).toObject();
+        one.remove(QStringLiteral("cpu"));
+        one.remove(QStringLiteral("gpu"));
+        starts.replace(i, one);
+    }
+    m_service->box().setNote(account, startsNote(), starts);
+}
+
+void PlayLedger::hearHeld()
+{
+    const QString who = m_service->id();
+    const QString said = m_service->me().value(QStringLiteral("pc")).toString();
+    const bool named = m_names(who);
+    // The copy of the account here is older than what was sent since, so only something new in it counts. Another
+    // account, or none, starts over.
+    if (who != m_heardOf || said != m_heard) {
+        m_held = said;
+        m_refused.clear();
+    } else if (m_named && !named) {
+        // The service let go of the PC along with its names, and gets it again without them.
+        m_held.clear();
+    }
+    m_heardOf = who;
+    m_heard = said;
+    m_named = named;
+}
+
+void PlayLedger::setParts(const PcParts& parts)
+{
+    m_parts = parts;
+    m_partsKnown = true;
+}
+
+void PlayLedger::findParts()
+{
+    if (m_partsAsked || m_partsKnown)
+        return;
+    m_partsAsked = true;
+    auto* finding = new QFutureWatcher<PcParts>(this);
+    connect(finding, &QFutureWatcher<PcParts>::finished, this, [this, finding] {
+        finding->deleteLater();
+        if (!m_partsKnown)
+            setParts(finding->result());
+        m_later->nudge();
+    });
+    finding->setFuture(QtConcurrent::run(partsOfThisPc));
+}
+
+QJsonObject PlayLedger::setupNow(const QString& account)
+{
+    if (m_setup.isEmpty())
+        return {};
+    const bool names = m_names(account);
+    if (names && !m_partsKnown) {
+        // Asked for only now: nobody looks up what a part is called without a yes to it.
+        findParts();
+        return {};
+    }
+    QJsonObject now = m_setup;
+    // The screens are only known on the window's thread, and they change: asked as it is sent.
+    if (qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        const QList<QScreen*> screens = QGuiApplication::screens();
+        if (!now.contains(QStringLiteral("displays")))
+            now.insert(QStringLiteral("displays"), static_cast<int>(std::min<qsizetype>(screens.size(), 16)));
+        if (QScreen* primary = QGuiApplication::primaryScreen(); primary && !now.contains(QStringLiteral("scale"))) {
+            const double scale = std::round(primary->devicePixelRatio() * 100) / 100;
+            if (scale >= 0.25 && scale <= 8)
+                now.insert(QStringLiteral("scale"), scale);
+        }
+    }
+    if (const QString version = launcherVersion(); !version.isEmpty())
+        now.insert(QStringLiteral("launcher"), version);
+    if (names) {
+        if (!m_parts.cpu.isEmpty())
+            now.insert(QStringLiteral("cpu"), m_parts.cpu);
+        const QString used = m_service->box().note(account, cardNote()).toString();
+        QJsonArray cards;
+        for (const GraphicsCard& card : m_parts.cards) {
+            if (card.name.isEmpty())
+                continue;
+            QJsonObject one{ { QStringLiteral("name"), card.name } };
+            if (card.name == used)
+                one.insert(QStringLiteral("used"), true);
+            if (!cards.contains(one))
+                cards.append(one);
+        }
+        if (!cards.isEmpty())
+            now.insert(QStringLiteral("gpus"), cards);
+    }
+    if (hasInstances() && !m_service->box().note(account, stepsNote()).toObject().contains(QStringLiteral("instance")))
+        step(account, QStringLiteral("instance"));
+    if (const QJsonObject steps = m_service->box().note(account, stepsNote()).toObject(); !steps.isEmpty())
+        now.insert(QStringLiteral("steps"), steps);
+    now.insert(QStringLiteral("tag"), hashOf(now));
+    return now;
+}
+
+void PlayLedger::step(const QString& account, const QString& name)
+{
+    if (account.isEmpty() || !m_helps(account))
+        return;
+    QJsonObject steps = m_service->box().note(account, stepsNote()).toObject();
+    const bool up = name == QLatin1String("up");
+    if (steps.contains(name) && !(up && steps.contains(QStringLiteral("stopped"))))
+        return;
+    if (!steps.contains(name))
+        steps.insert(name, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+    if (up)
+        steps.remove(QStringLiteral("stopped"));
+    m_service->box().setNote(account, stepsNote(), steps);
+}
+
+void PlayLedger::stoppedAt(const QString& account, const QString& why)
+{
+    if (account.isEmpty() || why.isEmpty() || !m_helps(account))
+        return;
+    QJsonObject steps = m_service->box().note(account, stepsNote()).toObject();
+    if (steps.contains(QStringLiteral("up")))
+        return;
+    steps.insert(QStringLiteral("stopped"), why);
+    m_service->box().setNote(account, stepsNote(), steps);
+}
+
+void PlayLedger::usedCard(const QString& account, const QString& name)
+{
+    if (!name.isEmpty() && m_names(account))
+        m_service->box().setNote(account, cardNote(), name);
+}
+
+void PlayLedger::start(const QString& account, const QJsonObject& said)
+{
+    if (account.isEmpty() || !m_helps(account))
+        return;
+    QJsonObject one = said;
+    if (const int ram = m_setup.value(QStringLiteral("ramGb")).toInt(); ram > 0)
+        one.insert(QStringLiteral("ramGb"), ram);
+    if (const QString os = systemName(); !os.isEmpty())
+        one.insert(QStringLiteral("os"), os);
+    if (m_names(account)) {
+        if (!m_parts.cpu.isEmpty())
+            one.insert(QStringLiteral("cpu"), m_parts.cpu);
+        if (!one.contains(QStringLiteral("gpu")) && m_parts.cards.size() == 1 && !m_parts.cards.first().name.isEmpty())
+            one.insert(QStringLiteral("gpu"), m_parts.cards.first().name);
+    } else {
+        one.remove(QStringLiteral("gpu"));
+    }
+    QJsonArray starts = m_service->box().note(account, startsNote()).toArray();
+    starts.append(one);
+    while (starts.size() > kStartsWaitingAtMost)
+        starts.removeFirst();
+    m_service->box().setNote(account, startsNote(), starts);
+    m_later->nudge();
+}
+
+void PlayLedger::amendStart(const QString& account, const QString& id, const QJsonObject& more)
+{
+    QJsonArray starts = m_service->box().note(account, startsNote()).toArray();
+    for (qsizetype i = 0; i < starts.size(); ++i) {
+        QJsonObject one = starts.at(i).toObject();
+        if (one.value(QStringLiteral("id")).toString() != id)
+            continue;
+        for (auto it = more.constBegin(); it != more.constEnd(); ++it)
+            one.insert(it.key(), it.value());
+        starts.replace(i, one);
+        m_service->box().setNote(account, startsNote(), starts);
+        return;
+    }
 }
 
 void PlayLedger::forget(const QString& account)
 {
     clearInstances(account);
-    clearUses(account);
+    clearHelp(account);
     m_service->box().setNote(account, describedNote(), QJsonValue());
 }
 
@@ -473,31 +702,77 @@ void PlayLedger::addSections()
 
     Later::Section setup;
     setup.name = QStringLiteral("setup");
+    // Sent while the service has another one of this sign-in, or none: whether anything was played or not.
     setup.take = [this](const QString& account) -> QJsonValue {
-        if (m_setup.isEmpty() || !m_helps(account) || m_service->box().note(account, setupDayNote()).toString() == m_today())
+        if (m_service->me().isEmpty() || !m_helps(account))
             return {};
-        QJsonObject now = m_setup;
-        // The screens are only known on the window's thread, and they change: asked as it is sent.
-        if (auto* gui = qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
-            const QList<QScreen*> screens = QGuiApplication::screens();
-            if (!now.contains(QStringLiteral("displays")))
-                now.insert(QStringLiteral("displays"), static_cast<int>(std::min<qsizetype>(screens.size(), 16)));
-            if (QScreen* primary = QGuiApplication::primaryScreen(); primary && !now.contains(QStringLiteral("scale"))) {
-                const double scale = std::round(primary->devicePixelRatio() * 100) / 100;
-                if (scale >= 0.25 && scale <= 8)
-                    now.insert(QStringLiteral("scale"), scale);
+        // A service from before it said which PC it has gets it once a day.
+        const bool says = m_service->me().contains(QStringLiteral("pc"));
+        if (!says && m_service->box().note(account, setupDayNote()).toString() == m_today())
+            return {};
+        const QJsonObject now = setupNow(account);
+        const QString tag = now.value(QStringLiteral("tag")).toString();
+        if (now.isEmpty() || (says && (tag == m_held || tag == m_refused)))
+            return {};
+        return now;
+    };
+    setup.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
+        const QString error = answer.toObject().value(QStringLiteral("error")).toString();
+        // Not now: with a later round, and not at once again.
+        if (Later::notNow(error)) {
+            m_askAgainAt = QDateTime::currentMSecsSinceEpoch() + kOfferAgainAfter;
+            return;
+        }
+        // Kept; or refused for good, and then this one is not offered again until something about it changes.
+        const QString tag = sent.toObject().value(QStringLiteral("tag")).toString();
+        (error.isEmpty() ? m_held : m_refused) = tag;
+        m_service->box().setNote(account, setupDayNote(), m_today());
+    };
+    // The first one goes soon after the sign-in, or after the yes. A change goes with the next round.
+    setup.soon = [this, take = setup.take](const QString& account) {
+        return m_held.isEmpty() && m_service->me().contains(QStringLiteral("pc")) && QDateTime::currentMSecsSinceEpoch() >= m_askAgainAt && !take(account).isNull();
+    };
+    m_later->add(setup);
+
+    Later::Section starts;
+    starts.name = QStringLiteral("starts");
+    starts.take = [this](const QString& account) -> QJsonValue {
+        // A service that does not count them yet is not sent any; they wait.
+        if (!m_helps(account) || !m_service->me().contains(QStringLiteral("pc")))
+            return {};
+        const bool names = m_names(account);
+        QJsonArray now;
+        for (const auto& value : m_service->box().note(account, startsNote()).toArray()) {
+            if (now.size() >= kStartsAtOnce)
+                break;
+            QJsonObject one = value.toObject();
+            if (!names) {
+                one.remove(QStringLiteral("cpu"));
+                one.remove(QStringLiteral("gpu"));
             }
-            Q_UNUSED(gui)
+            now.append(one);
         }
         return now;
     };
-    setup.done = [this](const QString& account, const QJsonValue&, const QJsonValue& answer) {
-        // Kept, or refused for good: tomorrow it goes again. Not now: with the next round.
-        if (Later::notNow(answer.toObject().value(QStringLiteral("error")).toString()))
+    starts.done = [this](const QString& account, const QJsonValue& sent, const QJsonValue& answer) {
+        const QJsonObject said = answer.toObject();
+        if (Later::notNow(said.value(QStringLiteral("error")).toString()))
             return;
-        m_service->box().setNote(account, setupDayNote(), m_today());
+        QSet<QString> gone;
+        for (const auto& one : sent.toArray())
+            gone.insert(one.toObject().value(QStringLiteral("id")).toString());
+        for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
+            if (Later::notNow(value.toObject().value(QStringLiteral("why")).toString()))
+                gone.remove(value.toObject().value(QStringLiteral("id")).toString());
+        }
+        QJsonArray left;
+        for (const auto& one : m_service->box().note(account, startsNote()).toArray()) {
+            if (!gone.contains(one.toObject().value(QStringLiteral("id")).toString()))
+                left.append(one);
+        }
+        m_service->box().setNote(account, startsNote(), left.isEmpty() ? QJsonValue() : QJsonValue(left));
     };
-    m_later->add(setup);
+    m_later->add(starts);
 }
 
 }  // namespace PortalAccount

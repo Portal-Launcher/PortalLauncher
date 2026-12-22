@@ -18,6 +18,7 @@
 #include "archive/ArchiveReader.h"
 #include "minecraft/World.h"
 #include "minecraft/WorldFiles.h"
+#include "portalaccount/OldStats.h"
 #include "portalaccount/PlayStats.h"
 
 namespace Portal::GameStats {
@@ -147,7 +148,7 @@ std::optional<QJsonObject> readObject(const QString& path, bool* tooBig)
     return document.object();
 }
 
-QJsonObject modernOf(const QJsonObject& file, bool* ok)
+QJsonObject modernOf(const QJsonObject& file, bool* ok, const QString& levelDat)
 {
     if (ok)
         *ok = true;
@@ -168,7 +169,7 @@ QJsonObject modernOf(const QJsonObject& file, bool* ok)
             *ok = false;
         return {};
     }
-    return PortalAccount::modernStats(file);
+    return PortalAccount::modernStats(file, PortalAccount::OldStats::idsFor(file, levelDat));
 }
 
 void add(Tally& tally, const QJsonObject& modern)
@@ -303,7 +304,7 @@ Place readWorld(const QString& worldDir, const QStringList& uuids, const Place* 
             bool tooBig = false;
             const std::optional<QJsonObject> file = readObject(statsPath, &tooBig);
             bool ok = file.has_value();
-            const QJsonObject modern = ok ? modernOf(*file, &ok) : QJsonObject();
+            const QJsonObject modern = ok ? modernOf(*file, &ok, QDir(worldDir).filePath(QStringLiteral("level.dat"))) : QJsonObject();
             if (!ok) {
                 // Nothing half: a place that cannot be read whole says so, and keeps what it is.
                 place.state = tooBig ? QStringLiteral("tooBig") : QStringLiteral("unreadable");

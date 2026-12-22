@@ -44,8 +44,8 @@ SetupStep {
                 Repeater {
                     model: [
                         { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack.") },
-                        { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("System, memory and how much the game gets, processor cores, graphics brand, screens and Java, with Portal's version and your country.") },
-                        { icon: "triangle-alert", name: qsTr("How your games end"), text: qsTr("For a crash also when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked.") }
+                        { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("The names of your processor and graphics card, such as AMD Ryzen 7 5800X, with memory, screens, system, Java, Portal's version and your country.") },
+                        { icon: "triangle-alert", name: qsTr("How your games start and end"), text: qsTr("How long a start took, on which version and loader, and what stopped it. For a crash also when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked.") }
                     ]
 
                     Item {

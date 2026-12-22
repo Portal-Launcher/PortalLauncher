@@ -29,6 +29,7 @@
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/runtime/LaunchStore.h"
+#include "portalaccount/StatsAgent.h"
 #include "settings/SettingsObject.h"
 #include "stats/PlayHistory.h"
 
@@ -797,6 +798,14 @@ std::shared_ptr<const GameStats::Names> StatsBackend::namesFor(const QString& in
             return it->names;
     }
     return {};
+}
+
+bool StatsBackend::countsServers(const QString& loader, const QString& minecraft) const
+{
+    PortalAccount::Game game;
+    game.loader = loader;
+    game.minecraft = minecraft;
+    return PortalAccount::StatsAgent::played(game);
 }
 
 QVariantMap StatsBackend::probe() const

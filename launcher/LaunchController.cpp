@@ -75,6 +75,7 @@ void LaunchController::executeTask()
         return;
     }
 
+    m_stoppedAt = QStringLiteral("java");
     if (m_quiet) {
         const QString problem = JavaCommon::jvmArgsProblem(m_instance->settings()->get("JvmArgs").toString());
         if (!problem.isEmpty()) {
@@ -344,8 +345,16 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
     return usedname;
 }
 
+QString LaunchController::stoppedAt() const
+{
+    if (wasSuccessful())
+        return {};
+    return m_abortAsked || getState() == State::AbortedByUser ? QStringLiteral("cancelled") : m_stoppedAt;
+}
+
 void LaunchController::login()
 {
+    m_stoppedAt = QStringLiteral("account");
     decideAccount();
 
     LaunchDecision decision = decideLaunchMode();
@@ -450,6 +459,7 @@ void LaunchController::launchInstance()
 {
     Q_ASSERT(m_instance != nullptr);
     Q_ASSERT(m_session.get() != nullptr);
+    m_stoppedAt = QStringLiteral("other");
 
     if (!m_instance->reloadSettings()) {
         if (!m_quiet)
@@ -588,6 +598,8 @@ void LaunchController::onFailed(QString reason)
 {
     if (!isRunning())
         return;
+    if (m_launcher && !m_launcher->stoppedAt().isEmpty())
+        m_stoppedAt = m_launcher->stoppedAt();
     if (m_quiet) {
         // A stop that was asked for ends the steps as a failure; it is a stop.
         if (m_abortAsked)

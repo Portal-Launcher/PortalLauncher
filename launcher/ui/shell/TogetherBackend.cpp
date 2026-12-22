@@ -875,6 +875,34 @@ void Together::answerHelp(bool on)
         PortalAccount::PlayStats::get()->answerHelp(on);
 }
 
+QString Together::namesAnswer() const
+{
+    if (!available())
+        return {};
+    const QJsonValue answer = PortalAccount::PlayStats::get()->namesAnswer();
+    return !answer.isBool() ? QString() : answer.toBool() ? str("yes") : str("no");
+}
+
+bool Together::namesUntold() const
+{
+    return signedIn() && PortalAccount::PlayStats::get()->namesUnasked() && !Service::get()->box().note(Service::get()->id(), str("names:told")).toBool();
+}
+
+void Together::namesTold()
+{
+    if (!signedIn())
+        return;
+    Service::get()->box().setNote(Service::get()->id(), str("names:told"), true);
+    for (Together* one : std::as_const(keeping().windows))
+        emit one->accountChanged();
+}
+
+void Together::answerNames(bool on)
+{
+    if (available())
+        PortalAccount::PlayStats::get()->answerNames(on);
+}
+
 void Together::setHeld(const QString& state, const QVariantList& held)
 {
     ++m_heldTurn;
