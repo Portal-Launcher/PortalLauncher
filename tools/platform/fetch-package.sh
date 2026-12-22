@@ -52,10 +52,6 @@ else
   mkdir -p "$to/unpacked"
   (cd "$to/unpacked" && "$file" --appimage-extract > /dev/null)
   program="$to/unpacked/squashfs-root/AppRun"
-  if grep -q '^rework=true' tools/platform/try.env; then
-    sudo apt-get install -y -q patchelf > /dev/null
-    bash .github/scripts/use-system-libraries.sh "$to/unpacked/squashfs-root"
-  fi
 fi
 test -x "$program"
 {
