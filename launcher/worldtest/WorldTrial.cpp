@@ -20,6 +20,7 @@
 #include "InstanceList.h"
 #include "LaunchController.h"
 #include "TrialMods.h"
+#include "care/Housekeeper.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverPrompts.h"
 #include "launch/LaunchTask.h"
@@ -840,6 +841,8 @@ void WorldTrial::finish(const QString& problem, bool answered)
     }
     if (m_instance) {
         m_instance->disconnect(this);
+        // The version it was tried on goes again one day, unless something comes to need it.
+        Care::Housekeeper::borrowed(m_instance.get());
         // It may be what called.
         m_instance.release()->deleteLater();
     }

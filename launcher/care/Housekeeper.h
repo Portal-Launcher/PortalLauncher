@@ -34,6 +34,8 @@ class Housekeeper : public QObject {
 
     // The player deleted this instance in Portal, so it needs nothing any more. Any thread.
     static void forget(const QString& instanceRoot);
+    // What this instance is made of was fetched for a moment only and nobody keeps it: its days start now. Window's thread.
+    static void borrowed(MinecraftInstance* instance);
 
     void start(int delayMs);
 
@@ -78,6 +80,8 @@ class Housekeeper : public QObject {
     void look();
     void resolveSome();
     bool resolve(const Place& place);
+    // Needs and Java versions, or false while not all of it is known.
+    bool needsOf(MinecraftInstance* instance, Home& home) const;
     void judge();
     void tidy();
     void done(const Result& result);
