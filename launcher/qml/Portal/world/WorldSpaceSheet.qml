@@ -1,0 +1,610 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+import Portal.Backend
+import "../instance/InstanceWords.js" as InstanceWords
+
+// What takes up the space in a world: its map, and beside it where the size is, what makes it big
+// and what can be done about it.
+T.Popup {
+    id: sheet
+
+    property var instance: null
+    property string folder: ""
+    property string worldName: ""
+
+    readonly property bool narrow: width < 820
+    readonly property real sideWidth: narrow ? width : Math.min(348, width * 0.36)
+    property int dimension: 0
+    property string layer: "land"
+    readonly property var place: space.dimensions.length > dimension ? space.dimensions[dimension] : null
+    // Asked again as the reading goes on.
+    property var heavy: []
+
+    function show(inst, world) {
+        instance = inst
+        folder = world.folder
+        worldName = world.name
+        dimension = 0
+        layer = "land"
+        open()
+    }
+    function lab(c) {
+        if (c.layer !== undefined) layer = c.layer
+        if (c.dimension !== undefined) dimension = c.dimension
+        if (c.zoom !== undefined) map.goTo(c.x || 0, c.z || 0, c.zoom)
+        if (c.lit !== undefined) go(c.lit)
+        return JSON.stringify({ state: space.state, mapping: space.mapping, progress: space.progress, open: space.open, kinds: space.kinds,
+                                dimensions: space.dimensions, findings: space.findings, heavy: heavy, level: map.level, zoom: map.zoom })
+    }
+    function go(index) {
+        const at = heavy[index]
+        if (!at)
+            return
+        map.lit = index
+        map.goTo(at.x, at.z, 2.5)
+    }
+    // Hours are what people know; under one, minutes.
+    function span(seconds) {
+        if (seconds < 0)
+            return ""
+        if (seconds < 60)
+            return qsTr("less than a minute here")
+        if (seconds < 3600)
+            return qsTr("%1 min here").arg(Math.round(seconds / 60))
+        return qsTr("%1 h here").arg((seconds / 3600).toFixed(seconds < 36000 ? 1 : 0))
+    }
+
+    parent: T.Overlay.overlay
+    x: Math.round((parent.width - width) / 2)
+    y: Math.round((parent.height - height) / 2)
+    width: Math.min(1500, parent.width - 48)
+    height: Math.min(980, parent.height - 48)
+    modal: true
+    focus: true
+    padding: 0
+    closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
+    enter: PopupEnter {}
+    exit: DialogExit {}
+
+    readonly property FocusReturn keeper: FocusReturn { popup: sheet }
+    onAboutToShow: keeper.take()
+    onOpened: map.forceActiveFocus(Qt.OtherFocusReason)
+    onClosed: {
+        keeper.give()
+        // The reading stops and the pictures are let go of.
+        folder = ""
+    }
+
+    T.Overlay.modal: Rectangle {
+        color: Theme.scrim
+        Behavior on opacity {
+            NumberAnimation { duration: Theme.normal }
+        }
+    }
+    background: Item {
+        SoftShadow {
+            anchors.fill: panel
+            offset.y: 24
+            radius: panel.radius
+            blur: 60
+            color: Theme.shadowHigh
+        }
+        Rectangle {
+            id: panel
+            anchors.fill: parent
+            radius: Theme.radiusXl
+            color: Theme.surface
+        }
+    }
+
+    WorldSpaceView {
+        id: space
+        instance: sheet.instance
+        folder: sheet.folder
+        onProgressed: sheet.heavy = space.heavy(sheet.dimension).slice(0, 8)
+        onChanged: {
+            if (sheet.dimension >= space.dimensions.length)
+                sheet.dimension = 0
+        }
+    }
+    onDimensionChanged: {
+        map.lit = -1
+        heavy = space.heavy(dimension).slice(0, 8)
+    }
+
+    contentItem: Item {
+        objectName: "worldSpace"
+        Accessible.role: Accessible.Dialog
+        Accessible.name: qsTr("What takes up space in %1").arg(sheet.worldName)
+
+        Item {
+            id: stage
+            width: sheet.narrow ? parent.width : parent.width - sheet.sideWidth
+            height: sheet.narrow ? Math.round(parent.height * 0.5) : parent.height
+
+            WorldMap {
+                id: map
+                objectName: "worldMap"
+                anchors.fill: parent
+                visible: sheet.place !== null && sheet.place.regions > 0
+                view: space
+                dimension: sheet.dimension
+                shows: sheet.layer
+                marks: sheet.layer === "size" || lit >= 0 ? sheet.heavy : []
+            }
+
+            // Listing: a moment, also for a big world.
+            Column {
+                visible: space.state === "listing"
+                anchors.centerIn: parent
+                spacing: 12
+                Spinner {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                }
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: qsTr("Looking at the world")
+                    color: Theme.textMuted
+                }
+            }
+            EmptyState {
+                visible: space.state === "missing" || (space.state === "ready" && !map.visible)
+                anchors.centerIn: parent
+                width: Math.min(360, parent.width - 48)
+                iconName: "map"
+                title: space.state === "missing" ? qsTr("This world is not there any more") : qsTr("No land here yet")
+                detail: space.state === "missing" ? qsTr("Its folder was moved or deleted.") : qsTr("Minecraft makes the land when somebody goes there.")
+            }
+
+            // Name and layers
+            Item {
+                x: 16
+                y: 16
+                width: parent.width - 32
+                height: 40
+
+                Rectangle {
+                    id: nameplate
+                    height: 40
+                    width: Math.min(nameText.implicitWidth + 28, Math.max(120, parent.width - layers.width - 12))
+                    radius: Theme.radius
+                    color: Theme.artTag
+
+                    Label {
+                        id: nameText
+                        x: 14
+                        width: parent.width - 28
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: sheet.worldName
+                        role: "title"
+                        color: Theme.onArt
+                        elide: Text.ElideRight
+                    }
+                }
+                Segmented {
+                    id: layers
+                    objectName: "worldLayers"
+                    visible: map.visible
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    value: sheet.layer
+                    options: [
+                        { value: "land", icon: "map", label: sheet.narrow ? "" : qsTr("Land"), tip: qsTr("The world from above") },
+                        { value: "size", icon: "hard-drive", label: sheet.narrow ? "" : qsTr("Size"), tip: qsTr("Where the size is") },
+                        { value: "lived", icon: "footprints", label: sheet.narrow ? "" : qsTr("Time"), tip: qsTr("Where Minecraft noted that somebody was near, and for how long") }
+                    ]
+                    onPicked: value => sheet.layer = value
+                }
+            }
+
+            // What the colours mean and what is under the pointer
+            Row {
+                x: 16
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 16
+                spacing: 8
+                visible: map.visible
+
+                Rectangle {
+                    visible: sheet.layer !== "land"
+                    height: 32
+                    width: legend.width + 24
+                    radius: Theme.radius
+                    color: Theme.artTag
+
+                    Row {
+                        id: legend
+                        x: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+
+                        Label {
+                            text: sheet.layer === "size" ? qsTr("small") : qsTr("a minute")
+                            role: "small"
+                            color: Theme.onArtMuted
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Rectangle {
+                            id: ramp
+                            width: 96
+                            height: 8
+                            radius: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            readonly property var colours: space.ramp(sheet.layer === "land" ? "size" : sheet.layer)
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: ramp.colours[0] || "black" }
+                                GradientStop { position: 0.33; color: ramp.colours[1] || "black" }
+                                GradientStop { position: 0.67; color: ramp.colours[2] || "black" }
+                                GradientStop { position: 1; color: ramp.colours[3] || "black" }
+                            }
+                        }
+                        Label {
+                            text: sheet.layer === "size" ? qsTr("256 KB a chunk") : qsTr("100 hours")
+                            role: "small"
+                            color: Theme.onArtMuted
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 32
+                    visible: map.under !== null
+                    width: read.implicitWidth + 24
+                    radius: Theme.radius
+                    color: Theme.artTag
+
+                    Label {
+                        id: read
+                        x: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "small"
+                        tabular: true
+                        color: Theme.onArt
+                        text: {
+                            const u = map.under
+                            if (!u)
+                                return ""
+                            return [qsTr("%1, %2").arg(u.x).arg(u.z), u.damaged ? qsTr("cannot be read") : InstanceWords.bytes(u.bytes),
+                                    u.lived === 0 ? qsTr("no time noted") : sheet.span(u.lived)].filter(t => t.length > 0).join("  ·  ")
+                        }
+                    }
+                }
+            }
+
+            Column {
+                anchors.right: parent.right
+                anchors.rightMargin: 16
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 16
+                visible: map.visible
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { icon: "house", tip: qsTr("Where you came into this world"), act: () => map.home() },
+                        { icon: "maximize", tip: qsTr("All of it"), act: () => map.whole(false) },
+                        { icon: "plus", tip: qsTr("Closer"), act: () => map.zoomBy(2, map.midX, map.midY) },
+                        { icon: "minus", tip: qsTr("Further away"), act: () => map.zoomBy(0.5, map.midX, map.midY) }
+                    ]
+                    Rectangle {
+                        required property var modelData
+                        width: 34
+                        height: 34
+                        radius: Theme.radius
+                        color: Theme.artTag
+                        IconButton {
+                            anchors.fill: parent
+                            onImage: true
+                            iconName: parent.modelData.icon
+                            tip: parent.modelData.tip
+                            onClicked: parent.modelData.act()
+                        }
+                    }
+                }
+            }
+
+            // Why the map is not all there, when it is not
+            Rectangle {
+                readonly property string said: space.open ? qsTr("Minecraft has this world open. This is the map from last time.")
+                                               : space.waiting ? qsTr("The rest of the map is drawn when the game is closed.")
+                                               : space.mapping && space.progress < 1 ? qsTr("Drawing the map, %1 %").arg(Math.floor(space.progress * 100)) : ""
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 68
+                visible: map.visible && opacity > 0
+                opacity: said.length > 0 ? 1 : 0
+                width: Math.min(parent.width - 32, stateWords.implicitWidth + 28)
+                height: 30
+                radius: 15
+                color: Theme.artTag
+
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.slow }
+                }
+                Label {
+                    id: stateWords
+                    property string last: ""
+                    x: 14
+                    width: parent.width - 28
+                    anchors.verticalCenter: parent.verticalCenter
+                    // It keeps its words while it fades.
+                    text: parent.said.length > 0 ? parent.said : last
+                    onTextChanged: if (parent.said.length > 0) last = text
+                    role: "small"
+                    tabular: true
+                    color: Theme.onArt
+                    elide: Text.ElideRight
+                }
+            }
+        }
+
+        Flickable {
+            id: side
+            x: sheet.narrow ? 0 : stage.width
+            y: sheet.narrow ? stage.height : 0
+            width: sheet.sideWidth
+            height: parent.height - y
+            contentHeight: about.height
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+
+            SmoothWheel {
+                flickable: side
+            }
+            T.ScrollBar.vertical: ScrollBar {}
+
+            Column {
+                id: about
+                width: side.width
+                topPadding: 20
+                bottomPadding: 24
+                spacing: 22
+
+                Item {
+                    x: 20
+                    width: parent.width - 40
+                    height: 58
+
+                    Label {
+                        text: space.state === "ready" ? InstanceWords.bytes(space.bytes) : " "
+                        role: "display"
+                    }
+                    Label {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        text: space.minecraft.length > 0 ? qsTr("Last played in Minecraft %1").arg(space.minecraft) : ""
+                        role: "small"
+                        color: Theme.textMuted
+                        elide: Text.ElideRight
+                    }
+                    IconButton {
+                        anchors.right: parent.right
+                        anchors.rightMargin: -8
+                        iconName: "x"
+                        tip: qsTr("Close")
+                        onClicked: sheet.close()
+                    }
+                }
+
+                Column {
+                    x: 8
+                    width: parent.width - 16
+                    visible: space.dimensions.length > 0
+                    spacing: 2
+
+                    Label {
+                        x: 12
+                        text: qsTr("Dimensions")
+                        role: "group"
+                        color: Theme.textDim
+                        bottomPadding: 4
+                    }
+                    Repeater {
+                        model: space.dimensions
+
+                        SpaceRow {
+                            required property var modelData
+                            objectName: "worldDimension"
+                            title: modelData.left ? qsTr("%1, left over").arg(modelData.name) : modelData.name
+                            value: InstanceWords.bytes(modelData.bytes)
+                            share: space.bytes > 0 ? modelData.bytes / space.bytes : 0
+                            chosen: sheet.dimension === modelData.index
+                            onPicked: sheet.dimension = modelData.index
+                        }
+                    }
+                }
+
+                Column {
+                    x: 20
+                    width: parent.width - 40
+                    visible: space.kinds.length > 0
+                    spacing: 8
+
+                    Label {
+                        text: qsTr("What it is")
+                        role: "group"
+                        color: Theme.textDim
+                    }
+                    Row {
+                        id: bar
+                        width: parent.width
+                        height: 10
+                        spacing: 2
+
+                        Repeater {
+                            model: space.kinds
+                            Rectangle {
+                                required property var modelData
+                                required property int index
+                                readonly property real room: bar.width - (space.kinds.length - 1) * 2
+                                height: 10
+                                radius: 2
+                                width: Math.max(2, room * modelData.bytes / Math.max(1, space.bytes))
+                                color: index < Theme.series.length ? Theme.series[index] : Theme.textDim
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: space.kinds
+                        Item {
+                            required property var modelData
+                            required property int index
+                            width: parent.width
+                            height: 20
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: qsTr("%1, %2").arg(modelData.name).arg(InstanceWords.bytes(modelData.bytes))
+
+                            Rectangle {
+                                width: 8
+                                height: 8
+                                radius: 2
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: index < Theme.series.length ? Theme.series[index] : Theme.textDim
+                            }
+                            Label {
+                                x: 18
+                                width: parent.width - x - amount.width - 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData.name
+                                elide: Text.ElideRight
+                            }
+                            Label {
+                                id: amount
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: InstanceWords.bytes(modelData.bytes)
+                                tabular: true
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+                }
+
+                Column {
+                    x: 8
+                    width: parent.width - 16
+                    visible: sheet.heavy.length > 0
+                    spacing: 2
+
+                    Label {
+                        x: 12
+                        text: qsTr("Heaviest places")
+                        role: "group"
+                        color: Theme.textDim
+                        bottomPadding: 4
+                    }
+                    Repeater {
+                        model: sheet.heavy.slice(0, 5)
+
+                        SpaceRow {
+                            required property var modelData
+                            required property int index
+                            objectName: "worldHeavy"
+                            title: qsTr("%1, %2").arg(modelData.x).arg(modelData.z)
+                            detail: modelData.why
+                            value: InstanceWords.bytes(modelData.bytes)
+                            chosen: map.lit === index
+                            tip: qsTr("Show it on the map")
+                            onPicked: sheet.go(index)
+                        }
+                    }
+                }
+
+                Column {
+                    x: 20
+                    width: parent.width - 40
+                    visible: space.state === "ready"
+                    spacing: 10
+
+                    Label {
+                        text: qsTr("What you can do")
+                        role: "group"
+                        color: Theme.textDim
+                    }
+                    Label {
+                        visible: space.findings.length === 0
+                        width: parent.width
+                        text: space.progress < 1 ? qsTr("Nothing so far.") : qsTr("Nothing to clean up. All of this is your world.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                    }
+                    Repeater {
+                        model: space.findings
+
+                        Rectangle {
+                            id: finding
+                            required property var modelData
+                            width: parent.width
+                            height: words.height + 24
+                            radius: Theme.radius
+                            color: Theme.raised
+                            border.width: 1
+                            border.color: Theme.line
+
+                            Column {
+                                id: words
+                                x: 12
+                                y: 12
+                                width: parent.width - 24
+                                spacing: 4
+
+                                Item {
+                                    width: parent.width
+                                    height: headline.height
+                                    Label {
+                                        id: headline
+                                        width: parent.width - size.width - 8
+                                        text: finding.modelData.title
+                                        role: "strong"
+                                        wrapMode: Text.WordWrap
+                                    }
+                                    Label {
+                                        id: size
+                                        anchors.right: parent.right
+                                        visible: finding.modelData.bytes > 0
+                                        text: visible ? InstanceWords.bytes(finding.modelData.bytes) : ""
+                                        tabular: true
+                                        color: Theme.textMuted
+                                    }
+                                }
+                                Label {
+                                    width: parent.width
+                                    text: finding.modelData.detail
+                                    role: "small"
+                                    color: Theme.textMuted
+                                    wrapMode: Text.WordWrap
+                                    lineHeight: 1.25
+                                }
+                                Button {
+                                    objectName: "worldFinding"
+                                    visible: (finding.modelData.action || "").length > 0
+                                    size: "sm"
+                                    text: finding.modelData.button || ""
+                                    busy: space.busy.length > 0
+                                    enabled: !space.open
+                                    tip: space.open ? qsTr("Close the world first") : ""
+                                    onClicked: if (finding.modelData.action === "farView") space.farViewToBin()
+                                }
+                            }
+                        }
+                    }
+                    Button {
+                        size: "sm"
+                        variant: "ghost"
+                        iconName: "folder-open"
+                        text: qsTr("Open folder")
+                        onClicked: space.openFolder()
+                    }
+                }
+            }
+        }
+        Rectangle {
+            x: sheet.narrow ? 0 : stage.width
+            y: sheet.narrow ? stage.height : 0
+            width: sheet.narrow ? parent.width : 1
+            height: sheet.narrow ? 1 : parent.height
+            color: Theme.line
+        }
+    }
+}

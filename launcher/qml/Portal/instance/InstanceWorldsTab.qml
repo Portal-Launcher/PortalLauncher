@@ -66,6 +66,14 @@ Item {
         worldMenu.popup(anchor, 0, anchor.height + 4)
     }
 
+    // Where the size of a world is, on a map of it.
+    function showSpace(world) {
+        if (!world)
+            return
+        space.active = true
+        space.item.show(tab.inst, world)
+    }
+
     function lab(c) {
         if (c.what === "restore" && worlds.all.length > 0) {
             restore.world = worlds.all[0]
@@ -75,6 +83,11 @@ Item {
         } else if (c.what === "menu" && worlds.all.length > 0) {
             worldMenu.target = worlds.all[0]
             worldMenu.popup(list, host.gutter + 240, host.inset + barHeight + 100)
+        } else if (c.what === "space") {
+            if (c.world !== undefined || !space.item)
+                showSpace(worlds.all.find(w => w.folder === c.world) || worlds.all[0])
+            if (space.item)
+                console.info("space " + space.item.lab(c))
         }
     }
 
@@ -297,6 +310,12 @@ Item {
             }
         }
         MenuItem {
+            objectName: "worldSpaceEntry"
+            text: qsTr("What takes up space")
+            iconName: "map"
+            onTriggered: tab.showSpace(worldMenu.target)
+        }
+        MenuItem {
             text: qsTr("Open folder")
             iconName: "folder-open"
             onTriggered: tab.worlds.openFolder(worldMenu.target)
@@ -308,6 +327,13 @@ Item {
             destructive: true
             onTriggered: tab.deleteWorld(worldMenu.target)
         }
+    }
+
+    // Built when it is first asked for.
+    Loader {
+        id: space
+        active: false
+        sourceComponent: WorldSpaceSheet {}
     }
 
     Dialog {
