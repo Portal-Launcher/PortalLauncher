@@ -134,7 +134,7 @@ Popover {
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
                 readonly property string said: {
                     const parts = [String(notice.detail || ""), when].filter(t => t.length > 0)
-                    return parts.join(" · ")
+                    return parts.join(", ")
                 }
 
                 function press() {
