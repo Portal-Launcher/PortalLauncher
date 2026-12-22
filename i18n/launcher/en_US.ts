@@ -1283,13 +1283,6 @@ This may be permanent.</numerusform>
 <context>
     <name>PackUpdateDialog</name>
     <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
-            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln people in this pack</source>
         <translation>
             <numerusform>%Ln person in this pack</numerusform>
@@ -1308,16 +1301,6 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>and %Ln more</numerusform>
             <numerusform>and %Ln more</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>PlayFlow::PlayRun</name>
-    <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
-            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
         </translation>
     </message>
 </context>
