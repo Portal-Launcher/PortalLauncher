@@ -478,6 +478,33 @@ class WorldSpaceTest : public QObject {
         // The file changed: what was kept does not count any more.
         writeRegion(path, { { 0, chunk("minecraft:sand", 2400) }, { 1, chunk("minecraft:sand", 0) }, { 2, chunk("minecraft:sand", 0) }, { 3, chunk("minecraft:sand", 0) } });
         QVERIFY(!book.recall(0, regionFile(path)));
+        // Until it is read again the map shows how it was, and an outline does not go over that.
+        QVERIFY(qAlpha(book.tile(0, Layer::Land, 0, 0, 0).pixel(3, 3)) > 200);
+        QVERIFY(!book.outline(0, regionFile(path)));
+    }
+
+    // The shape and the sizes are there before any chunk is read, and give way to what is read.
+    void outlinesFirst()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        const QString path = dir.filePath("region/r.0.0.mca");
+        writeRegion(path, { { 0, chunk("minecraft:sand", 2400) }, { 33, chunk("minecraft:water", 0, 40) } });
+        MapBook book(cache.path());
+        QVERIFY(book.tile(0, Layer::Land, 0, 0, 0).isNull());
+        QVERIFY(book.outline(0, regionFile(path)));
+        const QImage first = book.tile(0, Layer::Land, 0, 0, 0);
+        QCOMPARE(qAlpha(first.pixel(8, 8)), 255);
+        QCOMPARE(qAlpha(first.pixel(200, 200)), 0);
+        QVERIFY(!book.tile(0, Layer::Size, 3, 0, 0).isNull());
+        QVERIFY(!book.outline(0, regionFile(path)));
+        Blocks blocks;
+        book.put(0, regionFile(path), lookAt(regionFile(path), blocks, nullptr));
+        QVERIFY(book.tile(0, Layer::Land, 0, 0, 0).pixel(8, 8) != first.pixel(8, 8));
+        // Nothing can be said about these.
+        QVERIFY(!book.outline(0, regionFile(dir.filePath("region/r.4.4.mca"))));
+        writeFile(dir.filePath("region/r.5.5.mca"), "not a region");
+        QVERIFY(!book.outline(0, regionFile(dir.filePath("region/r.5.5.mca"))));
     }
 
     void scansAndTouchesNothing()
@@ -496,7 +523,8 @@ class WorldSpaceTest : public QObject {
             scan.start();
             QVERIFY(ended.wait(20000));
             QCOMPARE(listed.size(), 1);
-            QTRY_COMPARE(ready.size(), 4);
+            // Once each, and once more for those whose outline came first.
+            QTRY_VERIFY(ready.size() >= 4);
             QVERIFY(scan.finished());
             QCOMPARE(scan.totals(0).chunks, 8);
             QCOMPARE(scan.totals(0).regions, 4);

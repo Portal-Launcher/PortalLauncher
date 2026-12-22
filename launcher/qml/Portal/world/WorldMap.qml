@@ -76,10 +76,15 @@ Item {
         rest()
         mover.running = false
     }
-    // All of it, unless it is so big or so scattered that home would be a dot: then where people came in.
     function whole(atOnce) {
         if (!place || width <= 0)
             return
+        // It opens on all of it, unless somebody went so far that home would be a dot: then on home and around it.
+        if (atOnce && fitting() < 0.012) {
+            goTo(place.spawnX, place.spawnZ, 0.1)
+            arrive()
+            return
+        }
         const fit = Math.min(fitting(), 2)
         goTo((place.minX + place.maxX) * 256, (place.minZ + place.maxZ) * 256, fit)
         if (atOnce) {

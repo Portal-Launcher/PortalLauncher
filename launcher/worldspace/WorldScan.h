@@ -52,6 +52,7 @@ class WorldScan : public QObject {
    signals:
     // What there is and how big it is. Comes within a moment, also for a big world.
     void listed();
+    // There is something new to draw of it: its outline, or all of it.
     void regionReady(int dimension, int x, int z);
     // As often as is worth looking at.
     void progressed();

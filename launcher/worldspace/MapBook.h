@@ -71,9 +71,14 @@ class MapBook {
     // `folder` is where the pictures of this world are kept.
     explicit MapBook(QString folder);
 
-    // Uses what is kept of a region when the file is still the same. False when it has to be read.
+    // Uses what is kept of a region when the file is still the same. False when it has to be read; until then the map
+    // shows it as it was last time.
     bool recall(int dimension, const RegionFile& file, RegionLook* look = nullptr);
     void put(int dimension, const RegionFile& file, const RegionLook& look);
+    // The first bytes of a region file say which chunks it has and how big each is. That is a thousandth of the work of
+    // reading it, so a world of any size has its shape and its sizes on the map in a moment. False when there is more
+    // known about it already, or nothing to show.
+    bool outline(int dimension, const RegionFile& file);
 
     // One picture of 512 by 512. At level 0 a dot is a block and the picture a region; each level up halves it.
     // Null when nothing in it has been read.
