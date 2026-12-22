@@ -364,6 +364,91 @@ SettingsSection {
     }
 
     SettingsGroup {
+        id: tidyGroup
+
+        readonly property var tidy: Storage.housekeeping
+        readonly property var last: (tidy.history ?? [])[0] ?? null
+        readonly property var soon: tidy.next ?? []
+
+        // "Minecraft 1.18.2, Java 16 and 3 more"
+        function named(names, most) {
+            const all = names.filter((n, i) => names.indexOf(n) === i)
+            if (all.length > most)
+                return qsTr("%1 and %2 more").arg(all.slice(0, most - 1).join(", ")).arg(all.length - most + 1)
+            return all.length > 1 ? qsTr("%1 and %2").arg(all.slice(0, -1).join(", ")).arg(all[all.length - 1]) : all.join("")
+        }
+        function what(entry) {
+            const names = entry.names ?? []
+            const parts = names.length > 0 ? [named(names, 4)] : []
+            if (entry.bytes - entry.downloads > 0 && names.length === 0)
+                parts.push(qsTr("libraries no instance used any more"))
+            if (entry.downloads > 0)
+                parts.push(qsTr("old downloads"))
+            return parts.join(qsTr(", and "))
+        }
+
+        title: qsTr("Housekeeping")
+
+        SettingsToggleRow {
+            label: qsTr("Keep Portal tidy by itself")
+            description: qsTr("Old downloads go, and so do Minecraft versions, their sounds and Java that none of your instances has needed for two weeks. They download again if something needs them. Worlds, screenshots, settings, backups and files you added are never touched.")
+            keywords: "automatic housekeeping clean cleanup tidy unused old versions java libraries assets cache free space"
+            checked: tidyGroup.tidy.on === true
+            switchName: "housekeepingSwitch"
+            onFlipped: on => Storage.setHousekeeping(on)
+        }
+        SettingRow {
+            present: tidyGroup.tidy.on === true || tidyGroup.last !== null
+            label: tidyGroup.last !== null ? qsTr("Last cleaned %1").arg(Format.ago(tidyGroup.last.at).toLowerCase()) : qsTr("Nothing to clean so far")
+            searchName: qsTr("What housekeeping cleaned")
+            description: tidyGroup.last !== null ? tidyGroup.what(tidyGroup.last)
+                       : tidyGroup.tidy.lookedAt > 0 ? qsTr("Portal looked %1 and left everything where it is.").arg(Format.ago(tidyGroup.tidy.lookedAt).toLowerCase())
+                       : qsTr("Portal looks a few minutes after it starts, never while a game runs or something downloads.")
+            keywords: "history cleaned freed log when"
+            iconName: "brush-cleaning"
+
+            Label {
+                visible: tidyGroup.last !== null
+                anchors.verticalCenter: parent.verticalCenter
+                text: tidyGroup.last !== null ? qsTr("%1 freed").arg(SettingsText.bytes(tidyGroup.last.bytes)) : ""
+                tabular: true
+                color: Theme.text
+            }
+
+            notes: [
+                SettingsNote {
+                    visible: tidyGroup.tidy.on === true && String(tidyGroup.tidy.why ?? "").length > 0
+                    iconName: "pause"
+                    text: qsTr("Game files are left alone for now. %1").arg(tidyGroup.tidy.why ?? "")
+                },
+                SettingsNote {
+                    visible: tidyGroup.tidy.on === true && String(tidyGroup.tidy.why ?? "").length === 0 && tidyGroup.soon.length > 0
+                    iconName: "clock"
+                    text: tidyGroup.soon.length > 0
+                          ? qsTr("Next: %1, after %2 without anything needing them.").arg(tidyGroup.named(tidyGroup.soon.map(n => n.name), 4)).arg(Format.count(tidyGroup.soon[0].days, qsTr("1 more day"), qsTr("%1 more days")))
+                          : ""
+                },
+                SettingsNote {
+                    visible: (tidyGroup.tidy.away ?? []).length > 0
+                    iconName: "hard-drive"
+                    text: (tidyGroup.tidy.away ?? []).length > 0
+                          ? qsTr("%1 not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.").arg(Format.count(tidyGroup.tidy.away.length, qsTr("%1 is").arg(tidyGroup.tidy.away[0]), qsTr("%1 instances are")))
+                          : ""
+                },
+                Repeater {
+                    model: (tidyGroup.tidy.history ?? []).slice(1, 5)
+
+                    SettingsNote {
+                        required property var modelData
+                        iconName: "history"
+                        text: qsTr("%1: %2, %3 freed").arg(Format.ago(modelData.at)).arg(tidyGroup.what(modelData)).arg(SettingsText.bytes(modelData.bytes))
+                    }
+                }
+            ]
+        }
+    }
+
+    SettingsGroup {
         title: qsTr("Get space back")
 
         SettingsCacheRow {
