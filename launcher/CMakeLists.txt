@@ -1873,6 +1873,19 @@ set(LAUNCHER_SOURCES
     ui/shell/FavoritesDiscover.cpp
 )
 
+# Discover's front page: what is on it, and what was picked by hand.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    discover/FrontPicks.cpp
+    discover/FrontPicks.h
+    discover/FrontPlan.cpp
+    discover/FrontPlan.h
+    ui/shell/CreatorsBackend.cpp
+    ui/shell/CreatorsBackend.h
+    ui/shell/StorefrontBackend.cpp
+    ui/shell/StorefrontBackend.h
+)
+
 # The tail of round nine: the Java a crash asks for, fetched from the crash row, and the project a file with no record is, found by its bytes.
 set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
