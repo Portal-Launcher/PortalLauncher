@@ -19,7 +19,11 @@ T.Popup {
     // Where the picture was, for when it is deleted.
     property int place: 0
 
+    // From the call that opens it until it is closed. Nothing is made for a viewer nobody looks at.
+    property bool live: false
     readonly property var all: {
+        if (!live)
+            return []
         const every = shots ? shots.all : []
         if (only === null)
             return every
@@ -85,6 +89,7 @@ T.Popup {
     function show(i) {
         only = null
         whenDone = null
+        live = true
         go(Math.max(0, Math.min(all.length - 1, i)))
         open()
     }
@@ -92,6 +97,7 @@ T.Popup {
     function showFrom(ids, id, done) {
         only = ids
         whenDone = done ?? null
+        live = true
         shotId = id
         place = Math.max(0, index)
         fit()
@@ -173,6 +179,7 @@ T.Popup {
         const done = whenDone
         const last = shotId
         whenDone = null
+        live = false
         if (done && last.length > 0)
             done(last)
     }
@@ -368,7 +375,7 @@ T.Popup {
             Label {
                 width: parent.width
                 text: !box.shot ? "" : [box.shot.world.length > 0 ? InstanceWords.day(box.shot.taken) : Format.ago(box.shot.taken),
-                                        box.fullSize.width > 0 ? box.fullSize.width + " x " + box.fullSize.height : "", box.shot.name].filter(t => t.length > 0).join("  /  ")
+                                        box.fullSize.width > 0 ? box.fullSize.width + " x " + box.fullSize.height : "", box.shot.name].filter(t => t.length > 0).join(", ")
                 role: "small"
                 color: Theme.onArtMuted
             }
@@ -571,7 +578,7 @@ T.Popup {
             orientation: ListView.Horizontal
             spacing: 6
             clip: true
-            model: box.opened || box.visible ? box.all : []
+            model: box.all
             currentIndex: box.index
             boundsBehavior: Flickable.StopAtBounds
             highlightRangeMode: ListView.ApplyRange

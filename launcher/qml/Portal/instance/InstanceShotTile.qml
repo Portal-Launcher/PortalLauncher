@@ -14,6 +14,7 @@ Item {
     // Something is picked already, so a click picks as well and every tile shows its circle.
     property bool selecting: false
     property bool current: false
+    property size decodeSize: Qt.size(480, 270)
     // A drag out of the window. The tab carries it: this tile can be gone before the pointer lets go.
     signal carryRequested()
     signal carryLeft()
@@ -83,9 +84,9 @@ Item {
     Cover {
         anchors.fill: parent
         anchors.margins: tile.selected ? 6 : 0
-        radius: Theme.radius
+        radius: Theme.radiusLg
         source: tile.shot ? tile.shot.thumbnail : ""
-        decodeSize: Qt.size(384, 216)
+        decodeSize: tile.decodeSize
         zoom: tile.told && !tile.selected ? Theme.artZoom : 1
         scrim: tile.told ? 0.7 : 0
 
@@ -101,10 +102,10 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        radius: Theme.radius
+        radius: Theme.radiusLg
         color: "transparent"
-        border.width: tile.current || tile.selected ? 2 : 0
-        border.color: Theme.accent
+        border.width: tile.current || tile.selected ? 2 : 1
+        border.color: tile.current || tile.selected ? Theme.accent : Theme.onArtRim
     }
 
     // The circle that picks it.
@@ -197,7 +198,7 @@ Item {
         anchors.bottomMargin: 8
         active: tile.told && tile.shot !== null
         sourceComponent: Label {
-            text: tile.shot ? tile.when(tile.shot.taken) + (tile.shot.world.length > 0 ? "  /  " + tile.shot.world : "") : ""
+            text: tile.shot ? tile.when(tile.shot.taken) + (tile.shot.world.length > 0 ? ", " + tile.shot.world : "") : ""
             role: "caption"
             color: Theme.onArt
         }
