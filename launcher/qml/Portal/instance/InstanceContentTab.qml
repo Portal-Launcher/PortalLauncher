@@ -14,10 +14,10 @@ FocusScope {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     // The toolbar grows by a strip while updates are waiting, and the list starts below it.
-    readonly property int barHeight: 100 + (updates.shown ? 52 : 0)
+    readonly property int barHeight: 102 + (updates.shown ? (updates.plain ? 40 : 54) : 0)
     // How tall a row is: the two densities, kept between runs like the way of grouping.
     property bool compact: Library.pref("content.compact", false) === true
-    readonly property int rowHeight: compact ? 34 : 56
+    readonly property int rowHeight: compact ? 34 : 64
     // The file whose details are open under its row; one at a time.
     property string openId: ""
     // What the sort is by decides which fact gets the spare column.
@@ -955,6 +955,7 @@ FocusScope {
 
         Tabs {
             id: kinds
+            ruled: false
             accent: tab.host.tint
             objectName: "contentKinds"
             x: tab.host.gutter - 12
@@ -1275,6 +1276,8 @@ FocusScope {
         }
         // Nothing to update in an instance with no mods, so no word about updates either.
         readonly property bool shown: view.kind === "mod" && !tab.content.loading && tab.inst !== null && (tab.content.counts.mod || 0) > 0
+        // Nothing to do about it: a line of text. Anything that wants an answer gets a plate.
+        readonly property bool plain: mode === "current" || mode === "unknown" || mode === "checking"
         readonly property bool reviewing: view.filter === "updates"
         readonly property color tone: mode === "failed" || mode === "failedRun" ? Theme.danger : mode === "current" ? Theme.positive : mode === "unfinished" ? Theme.warning : tab.host.tint
 
@@ -1296,17 +1299,16 @@ FocusScope {
         x: tab.host.gutter
         y: tab.host.inset + 100
         width: tab.host.usable
-        height: 44
+        height: plain ? 32 : 46
 
         Accessible.role: Accessible.StatusBar
         Accessible.name: headline.text + ". " + detailLine.text
 
         Rectangle {
+            visible: !updates.plain
             anchors.fill: parent
             radius: Theme.radius
-            color: updates.mode === "current" || updates.mode === "unknown" ? Theme.raised : Theme.alpha(updates.tone, Theme.dark ? 0.1 : 0.08)
-            border.width: updates.mode === "current" || updates.mode === "unknown" ? 1 : 0
-            border.color: Theme.line
+            color: Theme.alpha(updates.tone, Theme.dark ? 0.1 : 0.08)
         }
         // A run's progress along the foot of the strip.
         Rectangle {
@@ -1320,9 +1322,9 @@ FocusScope {
             color: tab.host.tint
         }
         Row {
-            x: 12
+            x: updates.plain ? 0 : 14
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 24 - buttons.width
+            width: parent.width - x * 2 - buttons.width
             spacing: 10
 
             Item {
@@ -1453,7 +1455,8 @@ FocusScope {
         Row {
             id: buttons
             anchors.right: parent.right
-            anchors.rightMargin: 6
+            // A word without a plate ends where the page does.
+            anchors.rightMargin: updates.plain ? -10 : 8
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
 
