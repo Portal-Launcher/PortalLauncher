@@ -264,7 +264,11 @@ Item {
                         // The banner says how long in all; this says in how many sittings.
                         label: qsTr("Sessions")
                         value: Words.whole(tab.play.sessions || 0)
-                        detail: (tab.play.sessions || 0) > 0 ? qsTr("About %1 each").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)) : ""
+                        // How much of it the hands were on the game, once an hour of it was measured.
+                        readonly property var hands: tab.instance && People.life !== undefined && People.life.hands ? (People.life.hands[tab.instance.instanceId] || null) : null
+                        detail: (tab.play.sessions || 0) === 0 ? ""
+                              : hands && hands.on + hands.off >= 3600 ? qsTr("About %1 each, hands on %2% of it").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions)).arg(Math.round(100 * hands.on / (hands.on + hands.off)))
+                              : qsTr("About %1 each").arg(Words.span((tab.play.seconds || 0) / tab.play.sessions))
                     }
                     StatsTile {
                         width: parent.cellWidth

@@ -18,8 +18,7 @@ function all() {
         { key: "mods", title: qsTr("Mods and packs"), icon: "puzzle", source: "SettingsPaneMods.qml", estimate: 900 },
         { key: "folders", title: qsTr("Folders"), icon: "folder-open", source: "SettingsPaneFolders.qml", estimate: 700 },
         { key: "network", title: qsTr("Network"), icon: "globe", source: "SettingsPaneNetwork.qml", estimate: 760 },
-        { key: "accounts", title: qsTr("Accounts"), icon: "user-round", source: "SettingsPaneAccounts.qml", estimate: 701 },
-        { key: "portal", title: qsTr("Portal account"), icon: "users", source: "SettingsPanePortal.qml", estimate: 1150 },
+        { key: "portal", title: qsTr("Account"), icon: "user-round", source: "SettingsPanePortal.qml", estimate: 1900 },
         { key: "sync", title: qsTr("Sync"), icon: "refresh-cw", source: "SettingsPaneSync.qml", estimate: 600 },
         { key: "storage", title: qsTr("Storage"), icon: "hard-drive", source: "SettingsPaneStorage.qml", estimate: 1024 },
         { key: "privacy", title: qsTr("Sharing and privacy"), icon: "shield", source: "SettingsPanePrivacy.qml", estimate: 700 },
@@ -27,4 +26,9 @@ function all() {
         { key: "controller", title: qsTr("Controller"), icon: "gamepad-2", source: "SettingsPaneController.qml", estimate: 900 },
         { key: "about", title: qsTr("About"), icon: "info", source: "SettingsPaneAbout.qml", estimate: 1301 }
     ]
+}
+
+// Where a link to a section that was joined with another goes now.
+function now(key) {
+    return key === "accounts" ? "portal" : key
 }
