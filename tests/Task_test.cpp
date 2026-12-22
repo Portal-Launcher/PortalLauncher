@@ -1,7 +1,11 @@
+#include <QDir>
+#include <QNetworkAccessManager>
+#include <QSignalSpy>
 #include <QTest>
 #include <QThread>
 #include <QTimer>
 
+#include <net/NetJob.h>
 #include <tasks/ConcurrentTask.h>
 #include <tasks/MultipleOptionsTask.h>
 #include <tasks/SequentialTask.h>
@@ -243,6 +247,58 @@ class TaskTest : public QObject {
 
         t.start();
         QVERIFY2(QTest::qWaitFor([&t]() { return t.isFinished(); }, 1000), "Task didn't finish as it should.");
+    }
+
+    // A task that ends inside start() has said so before anybody could wait for it. Waiting anyway never ended.
+    void test_waitingForATaskThatEndsAtOnce()
+    {
+        auto task = makeShared<BasicTask>();
+        QTimer deadline;
+        deadline.callOnTimeout([] { qFatal("still waiting for a task that has ended"); });
+        deadline.start(5000);
+        task->startAndWait();
+        QVERIFY(task->wasSuccessful());
+    }
+
+    void test_progressOfMoreThanTwoGigabytes()
+    {
+        BasicTask_MultiStep t;
+        const qint64 total = 5'000'000'000;
+        t.setProgress(3'000'000'000, total);
+        QCOMPARE(t.getProgress(), 3'000'000'000);
+        QCOMPARE(t.getTotalProgress(), total);
+    }
+
+    // Stopped before its first part, or between two: it used to go on, and even to say that it had worked.
+    void test_stoppedBetweenTwoPartsStaysStopped()
+    {
+        SequentialTask t;
+        auto part = makeShared<BasicTask>();
+        t.addTask(part);
+        QSignalSpy finished(&t, &Task::finished);
+        QSignalSpy succeeded(&t, &Task::succeeded);
+        t.start();
+        QVERIFY(t.abort());
+        QTest::qWait(50);
+        QCOMPARE(t.getState(), Task::State::AbortedByUser);
+        QCOMPARE(finished.size(), 1);
+        QCOMPARE(succeeded.size(), 0);
+        QVERIFY(!part->isFinished());
+    }
+
+    void test_stoppedDownloadsStayStopped()
+    {
+        QNetworkAccessManager network;
+        NetJob job(QStringLiteral("job"), &network, 1);
+        auto part = Net::Request::makeFile(QUrl(QStringLiteral("http://127.0.0.1:1/nothing")), QDir::temp().filePath(QStringLiteral("portal-test-never-made")));
+        job.addNetAction(part);
+        QSignalSpy finished(&job, &Task::finished);
+        job.start();
+        QVERIFY(job.abort());
+        QTest::qWait(50);
+        QCOMPARE(job.getState(), Task::State::AbortedByUser);
+        QCOMPARE(finished.size(), 1);
+        QCOMPARE(part->getState(), Task::State::Inactive);
     }
 
     void test_stackOverflowInConcurrentTask()

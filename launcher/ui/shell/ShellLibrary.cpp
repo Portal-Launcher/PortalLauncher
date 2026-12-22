@@ -951,7 +951,7 @@ void Library::wantSizes()
             qint64 total = 0;
             QDirIterator it(root, QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
             while (it.hasNext()) {
-                if (Leaving::begun())
+                if (::Leaving::begun())
                     return;
                 it.next();
                 total += it.fileInfo().size();

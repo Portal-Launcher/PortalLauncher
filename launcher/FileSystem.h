@@ -156,6 +156,14 @@ class copy : public QObject {
         return *this;
     }
     /**
+     * Asked before every file, also while counting. Once it says yes nothing more is made, and the answer is false.
+     */
+    copy& stopWhen(std::function<bool()> stop)
+    {
+        m_stop = std::move(stop);
+        return *this;
+    }
+    /**
      * With skipSame: never touches a file the destination has already, whatever is in it.
      */
     copy& keepExisting(const bool keep)
@@ -189,6 +197,7 @@ class copy : public QObject {
     bool m_overwrite = false;
     bool m_skipSame = false;
     bool m_keepExisting = false;
+    std::function<bool()> m_stop;
     qint64 m_bytes = 0;
     QDir m_src;
     QDir m_dst;
@@ -269,6 +278,14 @@ class create_link : public QObject {
         m_maxDepth = depth;
         return *this;
     }
+    /**
+     * Asked before every file, also while counting. Once it says yes nothing more is made, and the answer is false.
+     */
+    create_link& stopWhen(std::function<bool()> stop)
+    {
+        m_stop = std::move(stop);
+        return *this;
+    }
     create_link& debug(bool d)
     {
         m_debug = d;
@@ -314,6 +331,7 @@ class create_link : public QObject {
     QList<LinkPair> m_linksToMake;
 
     int m_linked{};
+    std::function<bool()> m_stop;
     bool m_debug = false;
     std::error_code m_osErr;
     bool m_gotPrivilegedResults = false;
@@ -570,6 +588,14 @@ class clone : public QObject {
         m_whitelist = whitelist;
         return *this;
     }
+    /**
+     * Asked before every file, also while counting. Once it says yes nothing more is made, and the answer is false.
+     */
+    clone& stopWhen(std::function<bool()> stop)
+    {
+        m_stop = std::move(stop);
+        return *this;
+    }
 
     bool operator()(bool dryRun = false) { return operator()(QString(), dryRun); }
 
@@ -591,6 +617,7 @@ class clone : public QObject {
     QDir m_src;
     QDir m_dst;
     qsizetype m_cloned{};
+    std::function<bool()> m_stop;
     QList<QPair<QString, QString>> m_failedClones;
 };
 

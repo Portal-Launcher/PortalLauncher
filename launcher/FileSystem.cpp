@@ -579,6 +579,9 @@ bool copy::operator()(const QString& offset, bool dryRun)
     }
 
     for (const auto& entry : QDirListing(src, filters)) {
+        if (m_stop && m_stop()) {
+            return false;
+        }
         auto srcPath = entry.absoluteFilePath();
         auto relativePath = srcDir.relativeFilePath(srcPath);
         copyFile(srcPath, relativePath);
@@ -678,6 +681,9 @@ void create_link::makeLinkList(const QString& offset)
             for (const auto& entry :
                  QDirListing(src, QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks |
                                       QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::Recursive)) {
+                if (m_stop && m_stop()) {
+                    return;
+                }
                 auto entryPath = entry.absoluteFilePath();
                 auto relativePath = srcDir.relativeFilePath(entryPath);
 
@@ -700,6 +706,9 @@ void create_link::makeLinkList(const QString& offset)
 bool create_link::makeLinks()
 {
     for (const auto& link : m_linksToMake) {
+        if (m_stop && m_stop()) {
+            return false;
+        }
         QString srcPath = link.src;
         QString dstPath = link.dst;
         auto srcPathStd = StringUtils::toStdString(link.src);
@@ -1582,6 +1591,9 @@ bool clone::operator()(const QString& offset, bool dryRun)
 
     for (const auto& entry : QDirListing(src, QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks |
                                                   QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::Recursive)) {
+        if (m_stop && m_stop()) {
+            return false;
+        }
         auto srcPath = entry.absoluteFilePath();
         auto relativePath = srcDir.relativeFilePath(srcPath);
 

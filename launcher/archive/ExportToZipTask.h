@@ -44,7 +44,12 @@ class ExportToZipTask : public Task {
     ExportToZipTask(QString outputPath, QString dir, QFileInfoList files, QString destinationPrefix = "", bool followSymlinks = false)
         : ExportToZipTask(outputPath, QDir(dir), files, destinationPrefix, followSymlinks) {};
 
-    virtual ~ExportToZipTask() = default;
+    // Let go of while it is packing (Portal closing): the worker stops at the next file, and is waited for.
+    virtual ~ExportToZipTask()
+    {
+        m_buildZipFuture.cancel();
+        m_buildZipFuture.waitForFinished();
+    }
 
     void setExcludeFiles(QStringList excludeFiles) { m_excludeFiles = excludeFiles; }
     void addExtraFile(QString fileName, QByteArray data) { m_extraFiles.insert(fileName, data); }

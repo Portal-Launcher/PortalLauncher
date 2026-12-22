@@ -119,7 +119,10 @@ auto NetJob::abort() -> bool
     m_queue.clear();
 
     if (m_doing.isEmpty()) {
-        // no downloads to abort, NetJob is not running
+        // Between two downloads. Left running, the next turn would put what was just cleared back and go on.
+        if (isRunning()) {
+            emitAborted();
+        }
         return true;
     }
 

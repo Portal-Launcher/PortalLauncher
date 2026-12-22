@@ -18,6 +18,7 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "archive/ArchiveReader.h"
+#include "Leaving.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/AgentWorld.h"
 #include "minecraft/Library.h"
@@ -171,7 +172,25 @@ bool fileMatches(const Runtime::JarSlot& slot)
 
 }  // namespace
 
-RuntimePrepare::RuntimePrepare(LaunchTask* parent) : LaunchStep(parent) {}
+RuntimePrepare::RuntimePrepare(LaunchTask* parent, bool online)
+    : LaunchStep(parent), m_online(online), m_stop(std::make_shared<std::atomic_bool>(false))
+{}
+
+RuntimePrepare::~RuntimePrepare()
+{
+    m_stop->store(true);
+}
+
+bool RuntimePrepare::abort()
+{
+    if (!canAbort())
+        return false;
+    m_stop->store(true);
+    // The lookups end by themselves within a moment, and resolved() says so.
+    if (m_job && m_job->isRunning())
+        m_job->abort();
+    return true;
+}
 
 void RuntimePrepare::say(const QString& text, MessageLevel level)
 {
@@ -344,11 +363,17 @@ void RuntimePrepare::prepareMods()
     const QString userAgent = QStringLiteral("PortalLauncher/%1 (github.com/Portal-Launcher/PortalLauncher)").arg(BuildConfig.printableVersionString());
     // the lookups block on the network, so they run on a worker; its own network manager follows the launcher's proxy settings
     // because those are set application wide
-    m_watcher.setFuture(QtConcurrent::run([request, cacheDir, userAgent] {
+    setAbortable(true);
+    m_watcher.setFuture(QtConcurrent::run([request, cacheDir, userAgent, online = m_online, stop = m_stop] {
         Outcome outcome;
         Runtime::ModrinthClient::Config config;
         config.cacheDir = cacheDir;
         config.userAgent = userAgent;
+        config.online = online;
+        config.stop = [stop] { return stop->load() || Leaving::begun(); };
+        // Somebody is waiting to play: a network that swallows requests costs seconds, not minutes.
+        config.timeoutMs = 10000;
+        config.maxRetries = 1;
         Runtime::ModrinthClient client(config);
         const Runtime::ModTable table = Runtime::ModTable::builtIn();
         Runtime::ModResolver resolver(table, client);
@@ -359,6 +384,11 @@ void RuntimePrepare::prepareMods()
 
 void RuntimePrepare::resolved()
 {
+    setAbortable(false);
+    if (m_stop->load()) {
+        emitAborted();
+        return;
+    }
     const Runtime::ResolveResult result = m_watcher.result().result;
     bool lookupFailed = false;
     for (const auto& skipped : result.skipped) {
@@ -453,13 +483,20 @@ void RuntimePrepare::injectChosen(const QList<Runtime::ChosenMod>& chosen)
             download->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, QByteArray::fromHex(slot.sha1.toLatin1())));
         m_job->addNetAction(download);
     }
+    connect(m_job.get(), &Task::aborted, this, [this] {
+        setAbortable(false);
+        emitAborted();
+    });
     connect(m_job.get(), &Task::succeeded, this, [this] {
+        setAbortable(false);
         // the files are there now, so the same check runs again and takes the short way
         injectChosen(m_chosen);
     });
     connect(m_job.get(), &Task::failed, this, [this](QString reason) {
+        setAbortable(false);
         say(QStringLiteral("Portal Runtime mods: the download failed (%1), no mods are added.").arg(reason), MessageLevel::Warning);
         finish();
     });
+    setAbortable(true);
     m_job->start();
 }

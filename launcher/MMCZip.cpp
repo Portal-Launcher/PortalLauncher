@@ -167,7 +167,9 @@ Result<> createModdedJar(QString sourceJarPath, QString targetJarPath, const QLi
 #endif
 
 // ours
-Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target, Names names)
+enum class Names { Cleaned, AsPacked };
+
+static Result<QStringList> extractSubDirNaming(ArchiveReader* zip, const QString& subdir, const QString& target, Names names)
 {
     auto target_top_dir = QUrl::fromLocalFile(target);
 
@@ -259,7 +261,7 @@ Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, con
 }
 
 // ours
-Result<QStringList> extractDir(QString fileCompressed, QString dir, Names names)
+static Result<QStringList> extractDirNaming(const QString& fileCompressed, const QString& dir, Names names)
 {
     // check if this is a minimum size empty zip file...
     QFileInfo fileInfo(fileCompressed);
@@ -267,7 +269,22 @@ Result<QStringList> extractDir(QString fileCompressed, QString dir, Names names)
         return QStringList();
     }
     ArchiveReader zip(fileCompressed);
-    return extractSubDir(&zip, "", dir, names);
+    return extractSubDirNaming(&zip, "", dir, names);
+}
+
+Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target)
+{
+    return extractSubDirNaming(zip, subdir, target, Names::Cleaned);
+}
+
+Result<QStringList> extractDir(QString fileCompressed, QString dir)
+{
+    return extractDirNaming(fileCompressed, dir, Names::Cleaned);
+}
+
+Result<QStringList> restoreDir(const QString& fileCompressed, const QString& dir)
+{
+    return extractDirNaming(fileCompressed, dir, Names::AsPacked);
 }
 
 // ours
