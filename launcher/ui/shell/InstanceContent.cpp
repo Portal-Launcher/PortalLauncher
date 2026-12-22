@@ -1759,7 +1759,8 @@ void InstanceContent::removeLoadout(const QString& loadoutId)
     ModLoadouts loadouts(inst->instanceRoot());
     loadouts.load();
     loadouts.remove(loadoutId);
-    loadouts.save();
+    if (!loadouts.save())
+        say(QStringLiteral("error"), tr("Could not remove the loadout"), tr("The instance folder is not writable."));
     refreshLoadouts();
 }
 
