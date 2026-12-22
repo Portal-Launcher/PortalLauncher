@@ -5979,8 +5979,16 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>スクリーンショット</translation>
     </message>
     <message>
-        <source>World backups and the snapshots kept before mod updates</source>
-        <translation>ワールドのバックアップと、Modのアップデート前に保存したスナップショット</translation>
+        <source>World backups</source>
+        <translation>ワールドのバックアップ</translation>
+    </message>
+    <message>
+        <source>Your game settings and server list</source>
+        <translation>ゲームの設定とサーバーリスト</translation>
+    </message>
+    <message>
+        <source>Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.</source>
+        <translation>Mod、リソースパック、シェーダー、設定ファイルも一緒に入ります。ログ、クラッシュレポート、キャッシュは入りません。</translation>
     </message>
     <message>
         <source>Play time</source>
@@ -5993,10 +6001,6 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>List switched-off mods as optional</source>
         <translation>オフのModを任意として記載</translation>
-    </message>
-    <message>
-        <source>Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.</source>
-        <translation>Mod、リソースパック、シェーダー、設定ファイル、オプションも含まれます。ログ、クラッシュレポート、キャッシュは含まれません。</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -11086,6 +11090,13 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceBulkBar</name>
+    <message>
+        <source>Clear selection</source>
+        <translation>選択を解除</translation>
+    </message>
+</context>
+<context>
     <name>InstanceCard</name>
     <message>
         <source>%1 played</source>
@@ -12553,133 +12564,6 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
-    <name>InstanceExportDialog</name>
-    <message>
-        <source>Export %1</source>
-        <translation>%1をエクスポート</translation>
-    </message>
-    <message>
-        <source>Logs, crash reports and caches are always left out.</source>
-        <translation>ログ、クラッシュレポート、キャッシュは常に除外されます。</translation>
-    </message>
-    <message>
-        <source>Portal zip</source>
-        <translation>Portal zip</translation>
-    </message>
-    <message>
-        <source>Everything, for moving to another PC or keeping a backup</source>
-        <translation>すべて。別のPCへの移行やバックアップ用</translation>
-    </message>
-    <message>
-        <source>Modrinth pack</source>
-        <translation>Modrinthのパック</translation>
-    </message>
-    <message>
-        <source>A .mrpack that Modrinth and other launchers can open</source>
-        <translation>Modrinthやほかのランチャーで開ける.mrpack</translation>
-    </message>
-    <message>
-        <source>CurseForge pack</source>
-        <translation>CurseForgeパック</translation>
-    </message>
-    <message>
-        <source>A zip in CurseForge&apos;s pack format</source>
-        <translation>CurseForgeのパック形式のzip</translation>
-    </message>
-    <message>
-        <source>A copy of the whole instance in one file. Import it on another PC and it is the same instance.</source>
-        <translation>起動構成全体をひとつのファイルにコピーします。別のPCでインポートすれば、同じ起動構成になります。</translation>
-    </message>
-    <message>
-        <source>Mods from Modrinth are listed by where they come from, everything else is packed in. Anyone can import it.</source>
-        <translation>ModrinthのModは入手元として記載し、それ以外はすべてパックに含めます。だれでもインポートできます。</translation>
-    </message>
-    <message>
-        <source>Mods from CurseForge are listed by where they come from, everything else is packed in.</source>
-        <translation>CurseForgeのModは入手元として記載し、それ以外はすべてパックに含めます。</translation>
-    </message>
-    <message>
-        <source>Pack name</source>
-        <translation>パック名</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>バージョン</translation>
-    </message>
-    <message>
-        <source>Pack version</source>
-        <translation>パックのバージョン</translation>
-    </message>
-    <message>
-        <source>Summary</source>
-        <translation>概要</translation>
-    </message>
-    <message>
-        <source>One line about the pack, optional</source>
-        <translation>パックの一行説明（任意）</translation>
-    </message>
-    <message>
-        <source>Author</source>
-        <translation>作者</translation>
-    </message>
-    <message>
-        <source>Optional</source>
-        <translation>任意</translation>
-    </message>
-    <message>
-        <source>Also include</source>
-        <translation>ほかに含めるもの</translation>
-    </message>
-    <message>
-        <source>Worlds and their backups</source>
-        <translation>ワールドとそのバックアップ</translation>
-    </message>
-    <message>
-        <source>Screenshots</source>
-        <translation>スクリーンショット</translation>
-    </message>
-    <message>
-        <source>Your game settings and server list</source>
-        <translation>ゲームの設定とサーバーリスト</translation>
-    </message>
-    <message>
-        <source>Play time</source>
-        <translation>プレイ時間</translation>
-    </message>
-    <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Portalが記録した、この起動構成のプレイ時間です。</translation>
-    </message>
-    <message>
-        <source>Packing the files</source>
-        <translation>ファイルをまとめています</translation>
-    </message>
-    <message>
-        <source>Exported</source>
-        <translation>エクスポートしました</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>キャンセル</translation>
-    </message>
-    <message>
-        <source>Choose where to save</source>
-        <translation>保存先を選択</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>エクスポート</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>フォルダーで表示</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>完了</translation>
-    </message>
-</context>
-<context>
     <name>InstanceGameDialog</name>
     <message>
         <source>Minecraft version and loader</source>
@@ -13301,12 +13185,48 @@ What would you like to do with %2?</source>
         <translation>カバーに使う</translation>
     </message>
     <message>
+        <source>Remove from favorites</source>
+        <translation>お気に入りから削除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>お気に入りに追加</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>全体を表示</translation>
+    </message>
+    <message>
+        <source>Look closer</source>
+        <translation>拡大</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>コピー</translation>
     </message>
     <message>
-        <source>Open the file</source>
-        <translation>ファイルを開く</translation>
+        <source>Save to a folder</source>
+        <translation>フォルダーに保存</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>フォルダーで表示</translation>
+    </message>
+    <message>
+        <source>Moved %1 to the recycle bin</source>
+        <translation>%1枚をごみ箱に移動しました</translation>
+    </message>
+    <message>
+        <source>Moved to the recycle bin</source>
+        <translation>ごみ箱に移動しました</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>スクリーンショット、%1</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -14338,25 +14258,37 @@ Pack update available: %1</source>
         <source>Deleted %1</source>
         <translation>%1を削除しました</translation>
     </message>
+    <message numerus="yes">
+        <source>Deleted %Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を削除しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete this screenshot for good?</source>
+        <translation>このスクリーンショットを完全に削除しますか？</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots for good?</source>
+        <translation>
+            <numerusform>%Ln枚のスクリーンショットを完全に削除しますか？</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it. This cannot be undone.</source>
+        <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>ごみ箱に移動できませんでした。完全に削除すると元に戻せません。</translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>完全に削除</translation>
+    </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
         <translation>「%1」をバックアップに移動しました</translation>
-    </message>
-    <message>
-        <source>Copy made</source>
-        <translation>コピーを作成しました</translation>
-    </message>
-    <message>
-        <source>It is in your library.</source>
-        <translation>ライブラリに追加されています。</translation>
-    </message>
-    <message>
-        <source>Made %1</source>
-        <translation>「%1」を作成しました</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>開く</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -14430,10 +14362,6 @@ Pack update available: %1</source>
         <translation>スクリーンショット</translation>
     </message>
     <message>
-        <source>Screenshot %1</source>
-        <translation>スクリーンショット%1</translation>
-    </message>
-    <message>
         <source>Use as cover</source>
         <translation>カバーに使う</translation>
     </message>
@@ -14442,26 +14370,138 @@ Pack update available: %1</source>
         <translation>ゲーム内でスクリーンショットを撮るとここに表示されます</translation>
     </message>
     <message>
+        <source>Today</source>
+        <translation>今日</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>昨日</translation>
+    </message>
+    <message>
+        <source>%1 has a new picture</source>
+        <translation>「%1」の画像を変更しました</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>選択を解除</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>すべて選択</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>プレイ</translation>
+    </message>
+    <message>
+        <source>No favorites from here</source>
+        <translation>この場所のお気に入りはありません</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>お気に入りはまだありません</translation>
+    </message>
+    <message>
+        <source>The star on a screenshot puts it here.</source>
+        <translation>スクリーンショットの星を押すと、ここに表示されます。</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>すべて表示</translation>
     </message>
     <message>
         <source>No screenshots</source>
         <translation>スクリーンショットなし</translation>
     </message>
     <message>
-        <source>F2 takes one in game</source>
-        <translation>ゲーム内でF2を押すと撮影できます</translation>
+        <source>Looking for screenshots</source>
+        <translation>スクリーンショットを探しています</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>すべて</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>すべての場所</translation>
+    </message>
+    <message>
+        <source>Taken in one world or on one server</source>
+        <translation>撮影したワールドやサーバーで絞り込み</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected</source>
+        <translation>
+            <numerusform>%Ln枚を選択中</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove favorite</source>
+        <translation>お気に入りを解除</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <source>Save to a folder</source>
+        <translation>フォルダーに保存</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation>選択を解除</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>選択</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>お気に入りから削除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>お気に入りに追加</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚をコピー</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>フォルダーで表示</translation>
+    </message>
+    <message>
+        <source>Use as a world&apos;s picture</source>
+        <translation>ワールドの画像に使う</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を削除</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open folder</source>
         <translation>フォルダーを開く</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln screenshots</source>
-        <translation>
-            <numerusform>スクリーンショット%Ln枚</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -14495,6 +14535,16 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServerRow</name>
+    <message numerus="yes">
+        <source>On now: %1 and %Ln more</source>
+        <translation>
+            <numerusform>参加中：%1、ほか%Ln人</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On now: %1</source>
+        <translation>参加中：%1</translation>
+    </message>
     <message>
         <source>%1. Kept private</source>
         <translation>%1。非公開</translation>
@@ -14512,12 +14562,28 @@ Pack update available: %1</source>
         <translation>接続できません</translation>
     </message>
     <message>
+        <source>Last screenshot here: %1</source>
+        <translation>ここでの最後のスクリーンショット：%1</translation>
+    </message>
+    <message>
+        <source>%1 in all</source>
+        <translation>合計%1枚</translation>
+    </message>
+    <message>
         <source>Kept private</source>
         <translation>非公開</translation>
     </message>
     <message>
-        <source>No answer. The server may be offline, or the address may be wrong.</source>
-        <translation>応答がありません。サーバーがオフラインか、アドレスが間違っている可能性があります。</translation>
+        <source>No answer</source>
+        <translation>応答なし</translation>
+    </message>
+    <message>
+        <source>The server may be offline, or the address may be wrong.</source>
+        <translation>サーバーがオフラインか、アドレスが間違っている可能性があります。</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>その他</translation>
     </message>
     <message>
         <source>%1 ms</source>
@@ -14526,22 +14592,6 @@ Pack update available: %1</source>
     <message>
         <source>Offline</source>
         <translation>オフライン</translation>
-    </message>
-    <message>
-        <source>Stop keeping private</source>
-        <translation>非公開を解除</translation>
-    </message>
-    <message>
-        <source>Keep private</source>
-        <translation>非公開にする</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>編集</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>削除</translation>
     </message>
     <message>
         <source>Join</source>
@@ -14558,18 +14608,6 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServersTab</name>
-    <message>
-        <source>Remove &quot;%1&quot;?</source>
-        <translation>「%1」を削除しますか？</translation>
-    </message>
-    <message>
-        <source>It is taken off the server list of this instance. The server itself is not touched.</source>
-        <translation>この起動構成のサーバーリストから外します。サーバー自体には影響しません。</translation>
-    </message>
-    <message>
-        <source>Remove server</source>
-        <translation>サーバーを削除</translation>
-    </message>
     <message>
         <source>Servers</source>
         <translation>サーバー</translation>
@@ -14611,8 +14649,24 @@ Pack update available: %1</source>
         <translation>応答を確認中</translation>
     </message>
     <message>
-        <source>%1 online</source>
-        <translation>%1人がオンライン</translation>
+        <source>%1 (%2)</source>
+        <translation>%1（%2）</translation>
+    </message>
+    <message>
+        <source>Removed %1</source>
+        <translation>%1を削除しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln servers</source>
+        <translation>
+            <numerusform>サーバー%Ln個を削除しました</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln個がオンライン</numerusform>
+        </translation>
     </message>
     <message>
         <source>Ping again</source>
@@ -14623,12 +14677,30 @@ Pack update available: %1</source>
         <translation>サーバーを追加</translation>
     </message>
     <message>
+        <source>Copy address</source>
+        <translation>アドレスをコピー</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>ここで撮ったスクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Make a desktop shortcut</source>
         <translation>デスクトップショートカットを作成</translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>編集</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>上へ移動</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>下へ移動</translation>
     </message>
     <message>
         <source>Stop keeping private</source>
@@ -15691,6 +15763,42 @@ Pack update available: %1</source>
     </message>
 </context>
 <context>
+    <name>InstanceShotTile</name>
+    <message>
+        <source>Yesterday, %1</source>
+        <translation>昨日 %1</translation>
+    </message>
+    <message>
+        <source>%1 %2, %3</source>
+        <extracomment>Day, short month and time: &quot;4 Dec, 18:30&quot;</extracomment>
+        <translation>%2 %1日 %3</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>スクリーンショット、%1</translation>
+    </message>
+    <message>
+        <source>favorite</source>
+        <translation>お気に入り</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>選択</translation>
+    </message>
+    <message>
+        <source>Use as cover</source>
+        <translation>カバーに使う</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>お気に入りから削除</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>お気に入りに追加</translation>
+    </message>
+</context>
+<context>
     <name>InstanceStaging</name>
     <message>
         <source>Could not create staging folder</source>
@@ -16127,10 +16235,6 @@ Pack update available: %1</source>
 <context>
     <name>InstanceWorldCard</name>
     <message>
-        <source>Cheats on</source>
-        <translation>チートオン</translation>
-    </message>
-    <message>
         <source>%1 in the game, %2 blocks mined, %3 advancements</source>
         <translation>ゲーム内%1、採掘したブロック%2個、進捗%3個</translation>
     </message>
@@ -16143,6 +16247,32 @@ Pack update available: %1</source>
         <translation>統計を読み込めませんでした</translation>
     </message>
     <message>
+        <source>Playing it here can lose blocks and items this version does not know. Back it up first.</source>
+        <translation>ここでプレイすると、このバージョンにないブロックやアイテムが失われることがあります。先にバックアップを作成してください。</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation>%1について</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>ここで撮ったスクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved by %1, newer than this instance</source>
+        <translation>%1で保存済み（この起動構成より新しい）</translation>
+    </message>
+    <message>
+        <source>another version</source>
+        <translation>別のバージョン</translation>
+    </message>
+    <message>
+        <source>cheats on</source>
+        <translation>チート有効</translation>
+    </message>
+    <message>
         <source>Nothing counted yet</source>
         <translation>まだ記録がありません</translation>
     </message>
@@ -16153,6 +16283,18 @@ Pack update available: %1</source>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraftが保存中だった可能性があります。ゲームの終了時にもう一度読み込みます。</translation>
+    </message>
+    <message>
+        <source>Time in this world</source>
+        <translation>このワールドでのプレイ時間</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>採掘したブロック</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>進捗</translation>
     </message>
     <message>
         <source>Play</source>
@@ -16171,6 +16313,10 @@ Pack update available: %1</source>
         <translation>今すぐバックアップ</translation>
     </message>
     <message>
+        <source>Played %1, backed up %2</source>
+        <translation>プレイ：%1、バックアップ：%2</translation>
+    </message>
+    <message>
         <source>Backing up</source>
         <translation>バックアップ中</translation>
     </message>
@@ -16183,12 +16329,16 @@ Pack update available: %1</source>
         <translation>コピー中</translation>
     </message>
     <message>
-        <source>Backed up %1</source>
-        <translation>最終バックアップ：%1</translation>
+        <source>Renaming</source>
+        <translation>名前を変更中</translation>
     </message>
     <message>
-        <source>No backups</source>
-        <translation>バックアップなし</translation>
+        <source>Saving</source>
+        <translation>保存中</translation>
+    </message>
+    <message>
+        <source>Backed up %1</source>
+        <translation>最終バックアップ：%1</translation>
     </message>
     <message>
         <source>More</source>
@@ -16199,6 +16349,137 @@ Pack update available: %1</source>
         <translation>
             <numerusform>過去7日間で%Ln個増加</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldName</name>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>「%1」を複製</translation>
+    </message>
+    <message>
+        <source>Rename this world</source>
+        <translation>このワールドの名前を変更</translation>
+    </message>
+    <message>
+        <source>A second world with everything in this one. What you do in one does not touch the other.</source>
+        <translation>このワールドと同じ内容のワールドをもう1つ作ります。片方でしたことは、もう片方に影響しません。</translation>
+    </message>
+    <message>
+        <source>The game shows the new name too. Backups and statistics stay with the world.</source>
+        <translation>ゲームでも新しい名前で表示されます。バックアップと統計はそのまま引き継がれます。</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Another world here has this name already.</source>
+        <translation>同じ名前のワールドがすでにあります。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>名前を変更</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldSheet</name>
+    <message>
+        <source>cheats on</source>
+        <translation>チート有効</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>スクリーンショット、%1</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>シード値</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>シード値をコピー</translation>
+    </message>
+    <message>
+        <source>Last saved by</source>
+        <translation>最後に保存したバージョン</translation>
+    </message>
+    <message>
+        <source>%1, newer than this instance</source>
+        <translation>%1（この起動構成より新しい）</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>最終プレイ</translation>
+    </message>
+    <message>
+        <source>Time in the world</source>
+        <translation>ワールド内の日数</translation>
+    </message>
+    <message>
+        <source>Day %1</source>
+        <translation>%1日目</translation>
+    </message>
+    <message>
+        <source>Played for</source>
+        <translation>プレイ時間</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>採掘したブロック</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>サイズ</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>バックアップ</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>まだありません</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kept, last %1</source>
+        <extracomment>How many backups there are and when the last was made: &quot;3 kept, last yesterday&quot;, &quot;1 kept, last 2 hours ago&quot;</extracomment>
+        <translation>
+            <numerusform>%Ln個、最終：%1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>フォルダー</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>フォルダーを開く</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>プレイ</translation>
     </message>
 </context>
 <context>
@@ -16232,6 +16513,22 @@ Pack update available: %1</source>
         <translation>%1使用</translation>
     </message>
     <message>
+        <source>Sort by</source>
+        <translation>並べ替え</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>最終プレイ</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>サイズ</translation>
+    </message>
+    <message>
         <source>Deleted %1</source>
         <translation>%1を削除しました</translation>
     </message>
@@ -16256,12 +16553,34 @@ Pack update available: %1</source>
         <translation>このワールドをプレイ</translation>
     </message>
     <message>
+        <source>About this world</source>
+        <translation>このワールドについて</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>ここで撮ったスクリーンショット%Ln枚</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>名前を変更</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>複製</translation>
+    </message>
+    <message>
         <source>Back up now</source>
         <translation>今すぐバックアップ</translation>
     </message>
     <message>
         <source>Restore a backup</source>
         <translation>バックアップを復元</translation>
+    </message>
+    <message>
+        <source>Save as a .zip</source>
+        <translation>.zipとして保存</translation>
     </message>
     <message>
         <source>Copy to another instance</source>
@@ -19233,6 +19552,22 @@ Reason:
     <message>
         <source>%1 was exported</source>
         <translation>%1をエクスポートしました</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>「%1」を作成しました</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <source>Copy made</source>
+        <translation>コピーを作成しました</translation>
+    </message>
+    <message>
+        <source>It is in your library.</source>
+        <translation>ライブラリに追加されています。</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -26940,6 +27275,26 @@ Are you sure?</source>
 <context>
     <name>Portal::InstanceScreenshots</name>
     <message>
+        <source>A private server</source>
+        <translation>非公開のサーバー</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>フレンドのワールド</translation>
+    </message>
+    <message>
+        <source>Realms</source>
+        <translation>Realms</translation>
+    </message>
+    <message>
+        <source>Favorites cannot be changed here</source>
+        <translation>ここではお気に入りを変更できません</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal keeps them in a way this one cannot write.</source>
+        <translation>新しいバージョンのPortalの形式で保存されているため、このバージョンでは変更できません。</translation>
+    </message>
+    <message>
         <source>Cover changed</source>
         <translation>カバーを変更しました</translation>
     </message>
@@ -26948,16 +27303,82 @@ Are you sure?</source>
         <translation>ライブラリの%1にこのスクリーンショットが表示されるようになりました。</translation>
     </message>
     <message>
+        <source>The world&apos;s picture was not changed</source>
+        <translation>ワールドの画像を変更できませんでした</translation>
+    </message>
+    <message>
+        <source>The world&apos;s picture was not changed back</source>
+        <translation>ワールドの画像を元に戻せませんでした</translation>
+    </message>
+    <message>
+        <source>The screenshot could not be read</source>
+        <translation>スクリーンショットを読み込めませんでした</translation>
+    </message>
+    <message>
         <source>Screenshot copied</source>
         <translation>スクリーンショットをコピーしました</translation>
     </message>
-    <message>
-        <source>Could not delete the screenshot</source>
-        <translation>スクリーンショットを削除できませんでした</translation>
+    <message numerus="yes">
+        <source>%Ln screenshots copied</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚をコピーしました</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Could not restore the screenshot</source>
+        <source>Choose where to save</source>
+        <translation>保存先を選択</translation>
+    </message>
+    <message>
+        <source>Screenshot saved</source>
+        <translation>スクリーンショットを保存しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots saved</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を保存しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation>保存先：%1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %Ln screenshots saved</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚のうち%1枚を保存しました</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The rest could not be written to %1.</source>
+        <translation>残りは%1に保存できませんでした。</translation>
+    </message>
+    <message>
+        <source>A screenshot could not be deleted</source>
+        <translation>スクリーンショットを削除できませんでした</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots could not be deleted</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を削除できませんでした</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
+        <source>Another program may have it open.</source>
+        <translation>別のプログラムが開いている可能性があります。</translation>
+    </message>
+    <message>
+        <source>Could not restore a screenshot</source>
         <translation>スクリーンショットを復元できませんでした</translation>
+    </message>
+    <message numerus="yes">
+        <source>Could not restore %Ln screenshots</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚を復元できませんでした</numerusform>
+        </translation>
     </message>
     <message>
         <source>It may still be in the recycle bin.</source>
@@ -26969,6 +27390,14 @@ Are you sure?</source>
     <message>
         <source>Could not save the server list</source>
         <translation>サーバーリストを保存できませんでした</translation>
+    </message>
+    <message>
+        <source>The instance is not there any more.</source>
+        <translation>起動構成がもうありません。</translation>
+    </message>
+    <message>
+        <source>Address copied</source>
+        <translation>アドレスをコピーしました</translation>
     </message>
     <message>
         <source>The server could not be kept private</source>
@@ -27078,56 +27507,12 @@ Are you sure?</source>
         <translation>「%1」をコピー中</translation>
     </message>
     <message>
-        <source>Exporting %1</source>
-        <translation>「%1」をエクスポート中</translation>
-    </message>
-    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>先にゲームを閉じてください。Minecraftがファイルを書き込んでいる間にコピーすると、壊れることがあります。</translation>
     </message>
     <message>
         <source>The copy was cancelled.</source>
         <translation>コピーをキャンセルしました。</translation>
-    </message>
-    <message>
-        <source>Looking for private files</source>
-        <translation>機密情報を含むファイルを探しています</translation>
-    </message>
-    <message>
-        <source>Modrinth pack (*.mrpack *.zip)</source>
-        <translation>Modrinthパック (*.mrpack *.zip)</translation>
-    </message>
-    <message>
-        <source>Zip file (*.zip)</source>
-        <translation>Zipファイル (*.zip)</translation>
-    </message>
-    <message>
-        <source>Export %1</source>
-        <translation>%1をエクスポート</translation>
-    </message>
-    <message>
-        <source>The export was cancelled.</source>
-        <translation>エクスポートをキャンセルしました。</translation>
-    </message>
-    <message>
-        <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation>「%1」の設定（instance.cfg）を読み込めなかったため、何もエクスポートしていません。</translation>
-    </message>
-    <message>
-        <source>The instance folder could not be read.</source>
-        <translation>起動構成のフォルダーを読み込めませんでした。</translation>
-    </message>
-    <message>
-        <source>A pack needs a name and a version.</source>
-        <translation>パックには名前とバージョンが必要です。</translation>
-    </message>
-    <message>
-        <source>CurseForge packs cannot be made from a snapshot.</source>
-        <translation>CurseForgeのパックはスナップショットからは作れません。</translation>
-    </message>
-    <message>
-        <source>Unknown export format.</source>
-        <translation>不明なエクスポート形式です。</translation>
     </message>
 </context>
 <context>
@@ -27139,6 +27524,10 @@ Are you sure?</source>
     <message>
         <source>Restoring %1</source>
         <translation>「%1」を復元中</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>「%1」を保存中</translation>
     </message>
     <message>
         <source>Copying %1</source>
@@ -27197,8 +27586,82 @@ Are you sure?</source>
         <translation>「%1」にも追加されました。</translation>
     </message>
     <message>
+        <source>A world cannot be renamed while Minecraft has it open.</source>
+        <translation>Minecraftで開いている間はワールドの名前を変更できません。</translation>
+    </message>
+    <message>
+        <source>%1 was not renamed</source>
+        <translation>「%1」の名前を変更できませんでした</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <extracomment>The name of a duplicated world: &quot;Skyblock (copy)&quot;</extracomment>
+        <translation>%1（コピー）</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <extracomment>The next one of the same world: &quot;Skyblock (copy 2)&quot;</extracomment>
+        <translation>%1（コピー%2）</translation>
+    </message>
+    <message>
+        <source>A world cannot be copied while Minecraft has it open.</source>
+        <translation>Minecraftで開いている間はワールドをコピーできません。</translation>
+    </message>
+    <message>
+        <source>%1 was not duplicated</source>
+        <translation>「%1」を複製できませんでした</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>「%1」を作成しました</translation>
+    </message>
+    <message>
+        <source>A world cannot be saved to a file while Minecraft has it open.</source>
+        <translation>Minecraftで開いている間はワールドをファイルに保存できません。</translation>
+    </message>
+    <message>
+        <source>Save the world as</source>
+        <translation>名前を付けてワールドを保存</translation>
+    </message>
+    <message>
+        <source>%1 was not saved</source>
+        <translation>「%1」を保存できませんでした</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and the file would be without that part.</source>
+        <translation>ワールドの一部が別のフォルダーへのリンクになっているため、その部分がファイルから抜けてしまいます。</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
+        <translation>保存中にMinecraftがワールドを開きました。ゲームを閉じてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>ファイルを書き込めませんでした。</translation>
+    </message>
+    <message>
+        <source>Saved %1</source>
+        <translation>「%1」を保存しました</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>シード値をコピーしました</translation>
+    </message>
+    <message>
         <source>Choose a world</source>
         <translation>ワールドを選択</translation>
+    </message>
+    <message numerus="yes">
+        <source>Imported %Ln worlds</source>
+        <translation>
+            <numerusform>ワールド%Ln個をインポートしました</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not worlds</source>
+        <translation>
+            <numerusform>%Ln個のファイルはワールドではありません</numerusform>
+        </translation>
     </message>
     <message>
         <source>Worlds (*.zip)</source>
@@ -27207,10 +27670,6 @@ Are you sure?</source>
     <message>
         <source>Imported %1</source>
         <translation>「%1」をインポートしました</translation>
-    </message>
-    <message>
-        <source>Imported %1 worlds</source>
-        <translation>%1個のワールドをインポートしました</translation>
     </message>
     <message>
         <source>%1 was not imported</source>
@@ -27223,10 +27682,6 @@ Are you sure?</source>
     <message>
         <source>%1 is not a world</source>
         <translation>「%1」はワールドではありません</translation>
-    </message>
-    <message>
-        <source>%1 files are not worlds</source>
-        <translation>%1個のファイルはワールドではありません</translation>
     </message>
     <message>
         <source>A world is a folder with a level.dat in it, or a .zip of one.</source>
@@ -34213,6 +34668,58 @@ Update now?</source>
     <message>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
         <translation>読み込めなかったため、Modのバージョンの固定が解除されています。</translation>
+    </message>
+    <message>
+        <source>Its level.dat cannot be read right now.</source>
+        <translation>level.datを今は読み込めません。</translation>
+    </message>
+    <message>
+        <source>Its level.dat is damaged.</source>
+        <translation>level.datが破損しています。</translation>
+    </message>
+    <message>
+        <source>Its level.dat could not be written.</source>
+        <translation>level.datに書き込めませんでした。</translation>
+    </message>
+    <message>
+        <source>The world is not there any more.</source>
+        <translation>ワールドがもうありません。</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and both worlds would share that part.</source>
+        <translation>ワールドの一部が別のフォルダーへのリンクになっているため、その部分を両方のワールドで共有することになってしまいます。</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the drive for a second one.</source>
+        <translation>ドライブに、ワールドをもう1つ作れるだけの空きがありません。</translation>
+    </message>
+    <message>
+        <source>The world could not be copied completely, so nothing was added.</source>
+        <translation>ワールドを完全にコピーできなかったため、何も追加していません。</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
+        <translation>コピー中にMinecraftがワールドを開きました。ゲームを閉じてから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The copy could not be put with the other worlds.</source>
+        <translation>コピーをほかのワールドと同じ場所に置けませんでした。</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read.</source>
+        <translation>画像を読み込めません。</translation>
+    </message>
+    <message>
+        <source>The picture it has now cannot be read, so it was left alone.</source>
+        <translation>今の画像を読み込めないため、そのままにしました。</translation>
+    </message>
+    <message>
+        <source>The picture could not be made.</source>
+        <translation>画像を作成できませんでした。</translation>
+    </message>
+    <message>
+        <source>The picture could not be taken away.</source>
+        <translation>画像を取り除けませんでした。</translation>
     </message>
 </context>
 <context>
