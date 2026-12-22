@@ -64,12 +64,13 @@ FocusScope {
     readonly property string why: {
         if (!instance)
             return ""
+        const week = weekSeconds >= 600 ? Format.playtime(weekSeconds) : ""
         if (instance.running)
-            return qsTr("Playing now")
+            return week.length > 0 ? qsTr("Playing now, %1 this week").arg(week) : qsTr("Playing now")
         if (!(instance.lastPlayed > 0))
             return qsTr("Ready for its first game")
         const when = qsTr("Played %1").arg(Format.ago(instance.lastPlayed).toLowerCase())
-        return weekSeconds >= 600 ? qsTr("%1, %2 this week").arg(when).arg(Format.playtime(weekSeconds)) : when
+        return week.length > 0 ? qsTr("%1, %2 this week").arg(when).arg(week) : when
     }
     readonly property string friendsText: {
         if (friends.length === 0)
@@ -142,7 +143,9 @@ FocusScope {
     HomeArt {
         id: art
         anchors.fill: parent
-        source: hero.instance ? hero.instance.cover : ""
+        readonly property bool pictured: hero.instance !== null && String(hero.instance.cover).length > 0
+        readonly property bool small: hero.instance !== null && !pictured && String(hero.instance.posterMark).startsWith("file:")
+        source: !hero.instance || small ? "" : pictured ? hero.instance.cover : Scenes.picture(Scenes.of(hero.instance))
         focusY: 0.62
         scrim: 0.6
 
@@ -161,16 +164,13 @@ FocusScope {
         }
     }
 
-    // Without a cover the instance gets its own small world, at the size of the hero.
+    // A small picture the player chose is shown whole instead.
     Loader {
         anchors.fill: parent
-        active: hero.instance !== null && String(hero.instance.cover).length === 0
+        active: art.small
         sourceComponent: InstanceArt {
             instance: hero.instance
-            layout: "hero"
-            radius: Theme.radiusLg
-            // The land slides a little under the pointer, the way the art does.
-            zoom: 1 + art.panX * 0.02
+            layout: "banner"
             scrim: 0.5
             scrimFrom: 0.55
             scrimTone: Theme.obsidian
@@ -203,6 +203,7 @@ FocusScope {
         width: parent.width - Theme.radiusLg * 2
         height: 3
         instance: hero.instance
+        stays: true
     }
 
     Row {
@@ -212,17 +213,10 @@ FocusScope {
         spacing: 6
 
         StatusPill {
-            visible: hero.instance !== null && hero.instance.running
-            text: qsTr("Playing")
-            tone: Theme.positive
-            pulsing: true
-        }
-        StatusPill {
             visible: hero.launch.phase === "starting" || hero.launch.phase === "failed"
             text: hero.launch.word
             tone: hero.launch.tone
-            iconName: hero.launch.phase === "failed" ? "circle-alert" : ""
-            pulsing: hero.launch.phase === "starting"
+            iconName: hero.launch.phase === "failed" ? "triangle-alert" : ""
         }
         StatusPill {
             visible: hero.instance !== null && hero.instance.updateCount > 0 && !hero.busy

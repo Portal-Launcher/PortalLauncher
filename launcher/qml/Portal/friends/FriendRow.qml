@@ -149,8 +149,6 @@ Item {
         minecraftUuid: row.minecraftUuid
         bust: true
         presence: row.presence
-        ringColor: row.backdrop
-        opacity: row.presence === "offline" ? 0.55 : 1
     }
 
     Label {

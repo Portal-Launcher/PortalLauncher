@@ -70,7 +70,7 @@ T.Button {
             anchors.horizontalCenterOffset: control.running || control.launching || control.failed ? 0 : 1
             name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hovered ? "rotate-ccw" : "circle-alert") : "play"
             size: control.running || control.launching || control.failed ? 14 : 17
-            color: control.running ? (control.hovered ? Theme.dangerInk : Theme.positive)
+            color: control.running ? (control.hovered ? Theme.dangerInk : control.onArt ? Theme.onArt : Theme.text)
                  : control.launching ? (control.onArt || Theme.dark ? Theme.onArt : Theme.text)
                  : control.failed && !control.hovered ? Theme.danger
                  : Theme.accentInk

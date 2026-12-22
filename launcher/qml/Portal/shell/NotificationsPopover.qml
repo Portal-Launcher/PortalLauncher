@@ -204,16 +204,6 @@ Popover {
                             anchors.margins: -1
                         }
                     }
-                    // New since the list was last open.
-                    Rectangle {
-                        visible: row.fresh
-                        x: 8
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 4
-                        height: 4
-                        radius: 2
-                        color: Theme.magenta
-                    }
                     // A person their face or their initial, an instance its picture, the rest a sign.
                     Loader {
                         x: 18
@@ -274,6 +264,9 @@ Popover {
                             width: parent.width
                             text: row.heading ? "" : row.notice.title || ""
                             role: "strong"
+                            // What came since the list was last open stands out; what was seen steps back.
+                            font.weight: row.fresh ? Font.DemiBold : Font.Medium
+                            color: row.fresh ? Theme.text : Theme.textMuted
                             elide: Text.ElideRight
                         }
                         Label {

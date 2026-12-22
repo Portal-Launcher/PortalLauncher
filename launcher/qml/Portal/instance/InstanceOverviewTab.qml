@@ -184,7 +184,7 @@ Item {
                 Icon {
                     visible: !(!tab.healthKnown && !tab.gameOpen && !tab.fetching)
                     y: 1
-                    name: nowLine.mode === "fetching" ? "download" : nowLine.mode === "ready" ? "circle-check" : nowLine.mode === "signIn" ? "log-in" : "play"
+                    name: nowLine.mode === "fetching" ? "download" : nowLine.mode === "ready" ? "check" : nowLine.mode === "signIn" ? "log-in" : "play"
                     size: 17
                     color: nowLine.mode === "fetching" ? tab.host.tint : nowLine.mode === "signIn" ? Theme.warning : Theme.positive
                 }

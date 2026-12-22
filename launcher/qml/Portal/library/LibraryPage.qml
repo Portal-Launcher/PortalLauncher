@@ -1141,7 +1141,13 @@ Item {
                         width: page.cardWidth
                         // The token is what says this row now holds other cards.
                         instance: { cardItem.token; return lib.cardAt(cardItem.index, index) }
-                        beside: { cardItem.token; return [lib.cardAt(cardItem.index, index - 1), lib.cardAt(cardItem.index - 1, index)] }
+                        beside: {
+                            cardItem.token
+                            const row = cardItem.index
+                            if ((row + index) % 2 === 0)
+                                return []
+                            return [lib.cardAt(row, index - 1), lib.cardAt(row, index + 1), lib.cardAt(row - 1, index), lib.cardAt(row + 1, index)]
+                        }
                         selected: instance !== null && page.selected === instance
                         // Sorted by hours, size or age, each card says its own on the cover.
                         fact: lib.sort === "playtime" || lib.sort === "size" || lib.sort === "created" ? lib.sort : ""

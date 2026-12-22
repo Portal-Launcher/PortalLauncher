@@ -74,7 +74,7 @@ FocusScope {
     readonly property real rightWidth: twoColumns ? usable - columnGap - leftWidth : usable
     readonly property real sideWidth: threeColumns ? Math.floor((rightWidth - columnGap) / 2) : rightWidth
     // Tall enough to lead the page, short enough that the lists below it start on the first screen.
-    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.5, usable * 0.38)))
+    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.44, usable * 0.38)))
 
     // Friends in a pack you have come first, then the rest who are playing,
     // then everyone who is just online.
@@ -528,7 +528,7 @@ FocusScope {
             visible: active
             focus: !page.empty
             sourceComponent: Column {
-                spacing: 40
+                spacing: 32
 
                 HomeHero {
                     id: hero
@@ -679,12 +679,6 @@ FocusScope {
                             height: 28
                             spacing: 10
 
-                            Icon {
-                                name: "circle-check"
-                                size: 16
-                                color: Theme.positive
-                                anchors.verticalCenter: parent.verticalCenter
-                            }
                             Label {
                                 text: page.leftWidth >= 400 ? qsTr("Nothing waiting: no updates, invites or problems.") : qsTr("Nothing waiting")
                                 role: "strong"
@@ -719,7 +713,7 @@ FocusScope {
                                         size: "sm"
                                         variant: "ghost"
                                         text: qsTr("All friends")
-                                        trailingIconName: "chevron-right"
+                                        trailingIconName: "arrow-right"
                                         onClicked: page.navigate("friends", {})
                                         Keys.onReturnPressed: clicked()
                                         Keys.onEnterPressed: clicked()

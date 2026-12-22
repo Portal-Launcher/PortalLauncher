@@ -27,7 +27,12 @@ Rectangle {
 
     Rectangle {
         id: thumb
-        readonly property Item target: repeater.count > 0 ? repeater.itemAt(seg.currentIndex) : null
+        // Asked again as each option is made: the first one is chosen before it is there.
+        property int made: 0
+        readonly property Item target: made > 0 ? repeater.itemAt(seg.currentIndex) : null
+        // It slides between options, not into place when the page opens.
+        property bool settled: false
+        Component.onCompleted: settled = true
         x: target ? row.x + target.x : 3
         y: 3
         width: target ? target.width : 0
@@ -36,9 +41,11 @@ Rectangle {
         color: Theme.pressed
 
         Behavior on x {
+            enabled: thumb.settled
             NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
         Behavior on width {
+            enabled: thumb.settled
             NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
     }
@@ -52,6 +59,8 @@ Rectangle {
         Repeater {
             id: repeater
             model: seg.options
+            onItemAdded: thumb.made++
+            onItemRemoved: thumb.made++
 
             IconButton {
                 id: segment

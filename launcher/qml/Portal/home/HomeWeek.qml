@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // Your week: the total in the display face, a bar for each of the last seven
 // days with today marked, and what you played most. Point at a day, or use the
@@ -98,7 +99,7 @@ FocusScope {
                 size: "sm"
                 variant: "ghost"
                 text: qsTr("All statistics")
-                trailingIconName: "chevron-right"
+                trailingIconName: "arrow-right"
                 onClicked: week.statsRequested()
                 Keys.onReturnPressed: clicked()
                 Keys.onEnterPressed: clicked()
@@ -410,7 +411,7 @@ FocusScope {
                 x: 86
                 y: 31
                 width: parent.width - x - 12
-                text: week.favorite ? qsTr("Most played, %1 this week").arg(week.span(week.favorite.seconds)) : ""
+                text: week.favorite ? qsTr("Most played, %1 this week").arg(Format.playtime(week.favorite.seconds)) : ""
                 role: "small"
                 color: Theme.textMuted
             }

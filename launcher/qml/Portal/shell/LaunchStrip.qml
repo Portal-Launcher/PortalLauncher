@@ -36,8 +36,8 @@ T.AbstractButton {
     visible: opacity > 0
     opacity: active ? 1 : 0
     // What the words take, measured from their own sizes so nothing here depends on the row.
-    readonly property real room: Math.min(width, 560) - 24 - 7 - word.implicitWidth - percent.implicitWidth - 40
-    readonly property real used: 7 + word.implicitWidth + name.width + (tail.visible ? tail.width : 0) + (percent.visible ? percent.implicitWidth : 0) + 40
+    readonly property real room: Math.min(width, 560) - 24 - 18 - word.implicitWidth - percent.implicitWidth - 40
+    readonly property real used: 18 + word.implicitWidth + name.width + (tail.visible ? tail.width : 0) + (percent.visible ? percent.implicitWidth : 0) + 40
 
     Accessible.role: Accessible.Button
     Accessible.name: held ? qsTr("%1, %2").arg(held.name).arg(launch.word) : ""
@@ -73,22 +73,17 @@ T.AbstractButton {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 8
 
-            Rectangle {
-                width: 7
-                height: 7
-                radius: 3.5
-                color: strip.launch.tone
+            PackIcon {
+                width: 18
+                height: 18
+                source: strip.held ? strip.held.icon : ""
                 anchors.verticalCenter: parent.verticalCenter
-
-                Behavior on color {
-                    ColorAnimation { duration: Theme.fast }
-                }
             }
             Label {
                 id: word
                 text: strip.launch.word
                 role: "meta"
-                color: strip.launch.phase === "failed" ? Theme.danger : strip.launch.phase === "running" ? Theme.positive : Theme.textMuted
+                color: strip.launch.phase === "failed" ? Theme.danger : Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {

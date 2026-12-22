@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 
-// A friend's Modrinth picture with a presence dot. People without a picture
+// A friend's Modrinth picture, faded while they are offline. People without a picture
 // get the head from their Minecraft skin. A friend linked to a Minecraft
 // profile whose skin is known can stand as a bust instead (`bust: true`).
 Item {
@@ -12,7 +12,6 @@ Item {
     property string image: ""
     property real size: 36
     property string presence: ""       // "", "online", "playing", "offline"
-    property color ringColor: Theme.window
     property string minecraftUuid: ""
     property bool bust: false
 
@@ -39,6 +38,7 @@ Item {
 
     width: size
     height: size
+    opacity: presence === "offline" ? 0.55 : 1
 
     // The letter stays under a picture until the picture is in, so a slow or
     // broken address shows who it is instead of an empty square.
@@ -69,18 +69,5 @@ Item {
         size: root.size
         file: root.skin.file ?? ""
         slim: root.skin.slim === true
-    }
-
-    Rectangle {
-        visible: root.presence === "online" || root.presence === "playing"
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: -2
-        width: Math.max(10, Math.round(root.size * 0.3))
-        height: width
-        radius: width / 2
-        color: Theme.positive
-        border.width: 2
-        border.color: root.ringColor
     }
 }

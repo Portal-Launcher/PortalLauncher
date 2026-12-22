@@ -464,8 +464,6 @@ Item {
                     name: person.modelData.name
                     image: String(person.modelData.avatar)
                     presence: person.modelData.presence
-                    ringColor: Theme.surface
-                    opacity: person.modelData.presence === "offline" ? 0.6 : 1
                 }
                 Label {
                     x: 72

@@ -433,7 +433,6 @@ Item {
                         name: person.modelData.name
                         image: person.modelData.avatar
                         presence: person.modelData.you ? "online" : person.friend ? person.friend.presence : ""
-                        ringColor: Theme.surface
                         opacity: person.modelData.kind === "pending" ? 0.6 : 1
                     }
 
@@ -755,7 +754,6 @@ Item {
                         size: 40
                         name: detail.member ? detail.member.name : ""
                         image: detail.member ? String(detail.member.avatar) : ""
-                        ringColor: Theme.surface
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Column {
