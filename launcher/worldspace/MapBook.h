@@ -8,6 +8,7 @@
 #include <QMutex>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 #include <array>
 #include <atomic>
@@ -73,6 +74,10 @@ class MapBook {
     // `folder` is where the pictures of this world are kept.
     explicit MapBook(QString folder);
 
+    // What the dimensions are called, so what is kept of one is never taken for another when their order changes. Before
+    // anything else; without it they go by their number.
+    void setNames(const QStringList& names);
+
     // Uses what is kept of a region when the file is still the same. False when it has to be read; until then the map
     // shows it as it was last time.
     bool recall(int dimension, const RegionFile& file, RegionLook* look = nullptr);
@@ -129,6 +134,8 @@ class MapBook {
     };
     using Key = QPair<int, quint64>;
     static Key keyOf(int dimension, int x, int z);
+    QString nameOf(int dimension) const;
+    int numberOf(const QString& name) const;
     QString fileOf(int dimension, RegionPlace place) const;
     std::shared_ptr<Loaded> loaded(int dimension, RegionPlace place, bool whole);
     void remember(int dimension, RegionPlace place, const RegionLook& look, const QImage& middle);
@@ -138,6 +145,7 @@ class MapBook {
     QString overview() const;
 
     QString m_folder;
+    QStringList m_names;
     QMutex m_lock;
     QHash<Key, Small> m_small;
     std::once_flag m_opened;

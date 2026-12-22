@@ -26,7 +26,7 @@ namespace {
 constexpr quint32 MAGIC = 0x504d4150;  // "PMAP"
 // Counts up when the way a map is drawn changes, and every region is read again.
 constexpr quint32 DRAWN = 1;
-constexpr quint32 OVERVIEW = 0x504f5631;  // "POV1"
+constexpr quint32 OVERVIEW = 0x504f5632;  // "POV2"
 constexpr int HEAVIEST = 32;
 // Land that is there and not drawn yet.
 constexpr QRgb UNSEEN = 0xff2c2742;
@@ -251,9 +251,30 @@ MapBook::Key MapBook::keyOf(int dimension, int x, int z)
     return { dimension, (static_cast<quint64>(static_cast<quint32>(x)) << 32) | static_cast<quint32>(z) };
 }
 
+void MapBook::setNames(const QStringList& names)
+{
+    m_names.clear();
+    for (const QString& name : names)
+        m_names.append(QLatin1Char('d') + QString::fromLatin1(QCryptographicHash::hash(name.toUtf8(), QCryptographicHash::Sha1).toHex().first(12)));
+}
+
+QString MapBook::nameOf(int dimension) const
+{
+    return m_names.value(dimension, QString::number(dimension));
+}
+
+int MapBook::numberOf(const QString& name) const
+{
+    if (!m_names.isEmpty())
+        return static_cast<int>(m_names.indexOf(name));
+    bool number = false;
+    const int out = name.toInt(&number);
+    return number ? out : -1;
+}
+
 QString MapBook::fileOf(int dimension, RegionPlace place) const
 {
-    return QStringLiteral("%1/%2/%3.%4.map").arg(m_folder).arg(dimension).arg(place.x).arg(place.z);
+    return QStringLiteral("%1/%2/%3.%4.map").arg(m_folder, nameOf(dimension)).arg(place.x).arg(place.z);
 }
 
 void MapBook::remember(int dimension, RegionPlace place, const RegionLook& look, const QImage& middle)
@@ -332,11 +353,14 @@ void MapBook::open()
         QSet<Key> files;
         const QStringList dimensions = QDir(m_folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
         for (const QString& dimension : dimensions) {
+            const int which = numberOf(dimension);
+            if (which < 0)
+                continue;
             const QStringList names = QDir(m_folder + QLatin1Char('/') + dimension).entryList({ QStringLiteral("*.map") }, QDir::Files);
             for (const QString& name : names) {
                 const QStringList parts = name.split(QLatin1Char('.'));
                 if (parts.size() == 3)
-                    files.insert(keyOf(dimension.toInt(), parts.at(0).toInt(), parts.at(1).toInt()));
+                    files.insert(keyOf(which, parts.at(0).toInt(), parts.at(1).toInt()));
             }
         }
         QHash<Key, Small> smalls;
@@ -351,11 +375,12 @@ void MapBook::open()
             const bool ours = in.status() == QDataStream::Ok && magic == OVERVIEW && drawn == DRAWN;
             for (qint32 i = 0; ours && i < count; i++) {
                 Key key;
+                QString name;
                 Brief said;
                 Small one;
                 QByteArray land;
                 qint32 heavy = 0;
-                in >> key.first >> key.second >> said.size >> said.modified >> said.used >> said.spare >> said.chunks >> said.damaged >> said.newest
+                in >> name >> key.second >> said.size >> said.modified >> said.used >> said.spare >> said.chunks >> said.damaged >> said.newest
                     >> said.oldest >> heavy;
                 for (qint32 h = 0; h < heavy && h < HEAVIEST && in.status() == QDataStream::Ok; h++) {
                     Heavy place;
@@ -370,6 +395,9 @@ void MapBook::open()
                     break;
                 if (land.size() == 32 * 32 * 4)
                     one.land = QImage(reinterpret_cast<const uchar*>(land.constData()), 32, 32, 128, QImage::Format_ARGB32_Premultiplied).copy();
+                key.first = numberOf(name);
+                if (key.first < 0)
+                    continue;
                 smalls.insert(key, one);
                 briefs.insert(key, said);
             }
@@ -400,7 +428,7 @@ void MapBook::save()
             const Brief& said = it.value();
             const Small one = m_small.value(it.key());
             const auto heavy = std::min<qsizetype>(said.heavy.size(), HEAVIEST);
-            to << it.key().first << it.key().second << said.size << said.modified << said.used << said.spare << said.chunks << said.damaged
+            to << nameOf(it.key().first) << it.key().second << said.size << said.modified << said.used << said.spare << said.chunks << said.damaged
                << said.newest << said.oldest << static_cast<qint32>(heavy);
             for (qsizetype h = 0; h < heavy; h++) {
                 const Heavy& place = said.heavy.at(h);

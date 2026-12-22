@@ -11,6 +11,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
+#include <utility>
 
 #include "BlockTextures.h"
 
@@ -28,6 +30,14 @@ QString folderFor(const QString& cache, const QString& world)
     const QString real = info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
     return QDir(cache).filePath(QString::fromLatin1(QCryptographicHash::hash(real.toUtf8(), QCryptographicHash::Sha1).toHex().first(20)));
 }
+
+// What somebody looks at right now is not done out of everybody's way: on a busy PC the lowest rank hardly gets a turn.
+class InFront {
+   public:
+    InFront() { QThread::currentThread()->setPriority(QThread::NormalPriority); }
+    ~InFront() { QThread::currentThread()->setPriority(QThread::LowestPriority); }
+    Q_DISABLE_COPY_MOVE(InFront)
+};
 
 }  // namespace
 
@@ -77,6 +87,7 @@ void WorldScan::start()
     const QPointer<WorldScan> self(this);
     const auto shared = m_shared;
     m_pool.start([self, shared, world = m_world, book = m_book, cache = m_cache] {
+        std::optional<InFront> front(std::in_place);
         const Lock state = lockOf(world);
         Content content = contentOf(world, &shared->stop);
         const LevelFacts facts = readLevel(world);
@@ -99,6 +110,7 @@ void WorldScan::start()
             },
             Qt::QueuedConnection);
         // Nobody waits for this one.
+        front.reset();
         MapBook::trim(cache, MOST_ON_DISK, book->folder());
     });
 }
@@ -119,6 +131,10 @@ void WorldScan::begin()
         for (const RegionFile& file : std::as_const(land))
             todo.append({ static_cast<int>(d), file });
     }
+    QStringList names;
+    for (const Dimension& dimension : std::as_const(m_content.dimensions))
+        names.append(dimension.folder);
+    m_book->setNames(names);
     // Taken from the end.
     std::reverse(todo.begin(), todo.end());
     {
@@ -152,6 +168,7 @@ void WorldScan::work()
 
     m_pool.start([self, shared, book = m_book, jars = m_jars, colours = QDir(m_cache).filePath(QStringLiteral("../block-colours")), world = m_world, open, end,
                   pool = &m_pool] {
+        std::optional<InFront> front(std::in_place);
         // What is kept comes first and all at once: a world looked at before is there in a moment.
         QList<Work> todo;
         {
@@ -220,6 +237,8 @@ void WorldScan::work()
         }
         if (shared->stop)
             return;
+        // From here on it is work nobody waits for.
+        front.reset();
         book->save();
         if (left.isEmpty() || open) {
             QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);

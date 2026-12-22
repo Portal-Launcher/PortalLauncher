@@ -591,6 +591,32 @@ class WorldSpaceTest : public QObject {
         }
     }
 
+    // A dimension keeps its pictures when another one outgrows it and their order changes.
+    void dimensionsKeepTheirOwn()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        const QString path = dir.filePath("region/r.0.0.mca");
+        writeRegion(path, { { 0, chunk("minecraft:sand", 200) } });
+        {
+            MapBook book(cache.path());
+            book.setNames({ "", "DIM-1" });
+            Blocks blocks;
+            book.put(1, regionFile(path), lookAt(regionFile(path), blocks, nullptr));
+            book.save();
+        }
+        for (const bool overview : { true, false }) {
+            if (!overview)
+                QVERIFY(QFile::remove(cache.filePath("overview")));
+            MapBook book(cache.path());
+            book.setNames({ "", "dimensions/a/b", "DIM-1" });
+            QVERIFY(!book.known(1, { 0, 0 }));
+            QVERIFY(!book.recall(1, regionFile(path)));
+            QCOMPARE(book.known(2, { 0, 0 }), overview);
+            QVERIFY(book.recall(2, regionFile(path)));
+        }
+    }
+
     void wordsSizesLikeThePages()
     {
         QLocale::setDefault(QLocale::c());

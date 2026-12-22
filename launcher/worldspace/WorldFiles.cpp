@@ -173,9 +173,12 @@ Content contentOf(const QString& world, const std::atomic_bool* stop)
             continue;
         }
         const QFileInfo info = files.takeLast();
-        if (info.isSymLink() || info.isJunction())
+        if (info.isSymLink())
             continue;
         if (info.isDir()) {
+            // Asked of folders only: it can mean opening the thing, and a world has thousands of files.
+            if (info.isJunction())
+                continue;
             folders.append(info.filePath());
             continue;
         }

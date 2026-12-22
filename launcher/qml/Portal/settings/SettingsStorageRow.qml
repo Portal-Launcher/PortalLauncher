@@ -93,24 +93,14 @@ FocusScope {
         }
     }
 
-    Rectangle {
+    PackIcon {
         id: plate
         x: 16
         anchors.verticalCenter: parent.verticalCenter
         width: 32
         height: 32
-        radius: 8
-        color: Theme.sunken
+        source: line.row ? line.row.icon : ""
         opacity: line.archived ? 0.7 : 1
-
-        Image {
-            anchors.fill: parent
-            anchors.margins: 4
-            source: line.row ? line.row.icon : ""
-            sourceSize: Qt.size(64, 64)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-        }
     }
 
     // Right edge first: what you can do, then the size, then the date.
