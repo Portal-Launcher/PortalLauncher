@@ -33,7 +33,7 @@ class ReviewsBackend : public QObject {
     Q_PROPERTY(bool available READ available NOTIFY accountChanged)
     // Goes up whenever something one of the functions answers may have changed.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
-    // The project whose reviews are on screen: { key, state, message, mine, reviews, more, loadingMore, answer, maker }.
+    // The project whose reviews are on screen: { key, state, message, mine, reviews, more, loadingMore, answer, makes }.
     // `state` is "off" (not signed in), "loading", "ready", "offline" or "failed".
     Q_PROPERTY(QVariantMap page READ page NOTIFY pageChanged)
     // An answer is on its way to the service.
