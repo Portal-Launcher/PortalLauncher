@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import "../Format.js" as Format
+import "InstanceWords.js" as InstanceWords
 
 // One screenshot in the gallery. What it is and what can be done with it at once shows under the
 // pointer and under the keyboard; a favorite keeps its star.
@@ -48,7 +49,7 @@ Item {
         return qsTr("%1 %2, %3").arg(d.getDate()).arg(Qt.locale().monthName(d.getMonth(), Locale.ShortFormat)).arg(time)
     }
 
-    Accessible.name: shot ? qsTr("Screenshot, %1").arg(when(shot.taken)) + (shot.world.length > 0 ? ", " + shot.world : "") + (starred ? ", " + qsTr("favorite") : "") : ""
+    Accessible.name: shot ? InstanceWords.listed([qsTr("Screenshot, %1").arg(when(shot.taken)), shot.world, starred ? qsTr("favorite") : ""]) : ""
     Accessible.selected: selected
     Accessible.onPressAction: tile.activated(0)
 
@@ -212,7 +213,7 @@ Item {
         anchors.bottomMargin: tile.selected ? 14 : 8
         active: tile.told && tile.shot !== null
         sourceComponent: Label {
-            text: tile.shot ? tile.when(tile.shot.taken) + (tile.shot.world.length > 0 ? ", " + tile.shot.world : "") : ""
+            text: tile.shot ? InstanceWords.listed([tile.when(tile.shot.taken), tile.shot.world]) : ""
             role: "caption"
             color: Theme.onArt
         }

@@ -253,8 +253,8 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, parent.width - x - barTools.width - tab.host.gutter - 16)
             text: tab.worlds.all.length === 0 ? qsTr("No worlds")
-                : qsTr("%Ln worlds", "", tab.worlds.all.length) + ", "
-                  + qsTr("%1 on disk").arg(InstanceWords.bytes(tab.worlds.all.reduce((sum, w) => sum + w.size, 0)))
+                : InstanceWords.listed([qsTr("%Ln worlds", "", tab.worlds.all.length),
+                  qsTr("%1 on disk").arg(InstanceWords.bytes(tab.worlds.all.reduce((sum, w) => sum + w.size, 0)))])
             color: Theme.textMuted
         }
         Row {
@@ -511,7 +511,7 @@ Item {
                         }
                         Label {
                             width: parent.width
-                            text: Format.ago(backup.modelData.when) + ", " + InstanceWords.backupReason(backup.modelData.reason) + ", " + InstanceWords.bytes(backup.modelData.size)
+                            text: InstanceWords.listed([Format.ago(backup.modelData.when), InstanceWords.backupReason(backup.modelData.reason), InstanceWords.bytes(backup.modelData.size)])
                             role: "small"
                             color: Theme.textMuted
                         }
