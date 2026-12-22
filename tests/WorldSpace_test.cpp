@@ -263,6 +263,41 @@ class WorldSpaceTest : public QObject {
         QCOMPARE(lockOf(world), Lock::Free);
     }
 
+    // The power went while a region was packed, on a drive that takes the old name away before it writes the new one.
+    void nothingLeftBesideIsLost()
+    {
+        QTemporaryDir dir;
+        const QString world = dir.filePath("World");
+        const QString path = world + "/region/r.0.0.mca";
+        const QString beside = path + ".portal-pack";
+        writeRegion(path, { { 0, chunk("minecraft:grass_block", 1) }, { 5, chunk("minecraft:sand", 1) } });
+        writeFile(world + "/session.lock", "x");
+        if (QTest::currentTestFailed())
+            return;
+        const QByteArray land = all(world).value(path);
+        const std::atomic_bool go{ false };
+
+        // The region is gone: what lies beside it is the region.
+        QVERIFY(QFile::rename(path, beside));
+        packWorld(world, go);
+        QCOMPARE(all(world).value(path), land);
+        QVERIFY(!QFileInfo::exists(beside));
+
+        // Cut off while it was written: the region is whole and that goes.
+        writeFile(beside, land.first(land.size() / 2));
+        packWorld(world, go);
+        QCOMPARE(all(world).value(path), land);
+        QVERIFY(!QFileInfo::exists(beside));
+
+        // The game made new land in its place. The old land is only beside it, so both stay as they are.
+        writeRegion(path, { { 0, chunk("minecraft:grass_block", 2) } });
+        const QByteArray anew = all(world).value(path);
+        writeFile(beside, land);
+        packWorld(world, go);
+        QCOMPARE(all(world).value(path), anew);
+        QCOMPARE(all(world).value(beside), land);
+    }
+
     void leavesAWorldAloneItCannotBeSureOf()
     {
         QTemporaryDir dir;
