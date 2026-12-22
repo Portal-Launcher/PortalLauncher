@@ -23,7 +23,7 @@ Item {
 
     Item {
         width: maker.aboutWidth
-        height: maker.wide ? maker.height - 78 : 184
+        height: maker.wide ? Math.max(176, maker.height - 78) : 184
 
         DiscoverIcon {
             id: face

@@ -16,7 +16,7 @@ Item {
 
     function heightFor(w) {
         const n = Math.max(2, Math.min(6, Math.floor((w + gap) / (268 + gap))))
-        return 46 + 16 + Math.round(Math.floor((w - (n - 1) * gap) / n) * 9 / 16) + 78
+        return 46 + 16 + Math.round(Math.floor((w - (n - 1) * gap) / n) * 9 / 16) + 74
     }
 
     StoreHeading {
@@ -33,7 +33,7 @@ Item {
     StoreRail {
         id: rail
         y: 62
-        width: parent.width
+        width: parent.width + 2 * bleed
         height: parent.height - y
         front: row.front
         items: row.items

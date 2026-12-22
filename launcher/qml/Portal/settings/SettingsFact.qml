@@ -20,6 +20,7 @@ Item {
     // Under the words, across the cell: a bar of real proportions.
     property alias meter: meterSlot.data
     readonly property bool present: value.length > 0
+    readonly property bool level: display || (parent && parent.parent && parent.parent.large !== undefined ? parent.parent.large : true)
 
     visible: present
     // Space to the next fact on the line; the grid gives the last one the same, past the column's edge.
@@ -55,10 +56,10 @@ Item {
             id: valueText
             x: artSlot.width > 0 ? artSlot.width + 12 : 0
             width: parent.width - x
-            // Large or small, the values of a line stand on one line.
-            height: 40
+            // Large or small, the values of a line stand on one line; where all are small they stay with their names.
+            height: fact.level ? 40 : 22
             verticalAlignment: Text.AlignBottom
-            bottomPadding: fact.display ? 0 : 5
+            bottomPadding: fact.display || !fact.level ? 0 : 5
             text: fact.value
             role: fact.display ? "display" : "title"
             font.pixelSize: fact.display ? 30 : 16

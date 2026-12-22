@@ -64,7 +64,10 @@ T.AbstractButton {
         onAboutToShow: {
             keeper.take()
             large.turn = 0
-            if (!Theme.reduceMotion)
+            large.waits = !Theme.reduceMotion && thing.about.known && !large.ready
+            if (large.waits)
+                late.restart()
+            else if (!Theme.reduceMotion)
                 arrive.restart()
         }
         onClosed: keeper.give()
@@ -100,9 +103,25 @@ T.AbstractButton {
                 width: 260
                 height: 260
                 fine: close.visible
+                soon: thing.hovered || thing.activeFocus
+                // It comes round once it can be seen well.
+                onReadyChanged: if (ready && close.visible && waits) comes()
+                property bool waits: false
+                function comes() {
+                    waits = false
+                    arrive.restart()
+                }
+                opacity: waits ? 0 : 1
+                Behavior on opacity { enabled: !large.waits; NumberAnimation { duration: Theme.fast } }
                 badge: thing.badge
                 known: thing.about.known
 
+                // Not kept waiting for a picture that does not come.
+                Timer {
+                    id: late
+                    interval: 400
+                    onTriggered: if (large.waits) large.comes()
+                }
                 NumberAnimation on turn {
                     id: arrive
                     running: false

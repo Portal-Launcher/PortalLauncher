@@ -14,6 +14,7 @@ Item {
 
     readonly property var items: section.items
     property int at: 0
+    onSectionChanged: at = 0
     readonly property var entry: items[Math.min(at, items.length - 1)] || null
     readonly property var hit: entry ? entry.hit : null
     // Beside it on a wide window, below it on a narrow one.
@@ -43,7 +44,6 @@ Item {
         StoreArt {
             id: under
             anchors.fill: parent
-            layout: "hero"
             sideScrim: true
             decodeSize: Qt.size(1920, 1080)
             full: true
@@ -52,7 +52,6 @@ Item {
             id: over
             anchors.fill: parent
             hit: stage.hit
-            layout: "hero"
             hot: stage.hovered
             sideScrim: true
             decodeSize: Qt.size(1920, 1080)
@@ -85,7 +84,7 @@ Item {
             card: stage.state_
             hot: stage.hot
             inset: 20
-            labelled: true
+            starred: false
         }
 
         Column {
@@ -128,7 +127,8 @@ Item {
                 color: Theme.onArt
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
-                lineHeight: 1.02
+                lineHeightMode: Text.FixedHeight
+                lineHeight: Math.round(font.pixelSize * 1.14)
             }
             Item { width: 1; height: 10 }
             Label {
@@ -138,7 +138,8 @@ Item {
                 font.weight: Font.Normal
                 color: Theme.onArtMuted
                 wrapMode: Text.WordWrap
-                maximumLineCount: 3
+                maximumLineCount: title.lineCount > 1 && stage.height < 440 ? 2 : 3
+                elide: Text.ElideRight
                 lineHeight: 1.25
             }
             Item { width: 1; height: 20 }
@@ -152,6 +153,28 @@ Item {
                     size: "lg"
                     onActed: stage.act()
                 }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: action.height
+                    height: action.height
+                    radius: Theme.radius
+                    color: Theme.artTag
+
+                    FavoriteStar {
+                        anchors.fill: parent
+                        glyphSize: 18
+                        onArt: true
+                        hit: stage.hit
+                    }
+                }
+                DiscoverSourceMark {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: stage.hit ? stage.hit.source : ""
+                    alsoOn: stage.hit ? stage.hit.alsoOn : ""
+                    size: 15
+                    labelled: true
+                    labelColor: Theme.onArtMuted
+                }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
                     text: {
@@ -159,10 +182,13 @@ Item {
                         if (!h)
                             return ""
                         const said = []
-                        if (h.gameVersions.length > 0)
-                            said.push(h.gameVersions[0])
-                        if (h.loaders.length > 0)
-                            said.push(Discover.loaderLabel(h.loaders[0]))
+                        // Found for the version somebody plays: that is the one to say, not its newest.
+                        const found = lead.entry || {}
+                        const version = found.version || h.gameVersions[0], loader = found.loader || h.loaders[0]
+                        if (version)
+                            said.push(version)
+                        if (loader)
+                            said.push(Discover.loaderLabel(loader))
                         said.push(qsTr("by %1").arg(h.author))
                         return said.join("   ")
                     }
@@ -193,6 +219,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool up: lead.at === index
+                readonly property string why: stage.reasonOf(modelData)
                 readonly property bool hot: near.hovered || activeFocus
                 readonly property bool storeStop: true
 
@@ -202,7 +229,7 @@ Item {
 
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.hit.title
-                Accessible.description: modelData.why
+                Accessible.description: why
                 Accessible.checked: up
                 Accessible.onPressAction: lead.at = index
                 Keys.onSpacePressed: lead.at = index
@@ -232,19 +259,22 @@ Item {
                     x: 8
                     y: 8
                     height: parent.height - 16
-                    width: lead.beside ? Math.round(height * 1.5) : Math.min(parent.width - 16, Math.round(height * 1.5))
+                    width: named.visible ? Math.round(height * 1.5) : parent.width - 16
                     hit: pick.modelData.hit
                     radius: Theme.radius
                     decodeSize: Qt.size(384, 216)
                 }
                 Column {
-                    visible: lead.beside || pick.width > 190
+                    id: named
+                    // Too narrow for a name beside it, the picture takes the whole place: its name is on the poster.
+                    visible: lead.beside || pick.width > 230
                     x: thumb.x + thumb.width + 12
                     width: parent.width - x - 12
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
 
                     Label {
+                        id: called
                         width: parent.width
                         text: pick.modelData.hit.title
                         role: "title"
@@ -254,11 +284,11 @@ Item {
                     }
                     Label {
                         width: parent.width
-                        text: pick.modelData.why
+                        text: pick.why
                         role: "small"
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
-                        maximumLineCount: lead.beside ? 2 : 1
+                        maximumLineCount: lead.beside && called.lineCount < 2 ? 2 : 1
                     }
                 }
                 FocusRing {

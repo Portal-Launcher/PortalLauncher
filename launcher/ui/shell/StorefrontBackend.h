@@ -61,10 +61,16 @@ class StorefrontBackend : public QObject {
     Q_INVOKABLE void retry();
     // { type, made, sections: [{ key, form, title, reason, more, items, … }] }
     Q_INVOKABLE QVariantMap page(const QString& type) const;
+    // Moves when what page() gives for this kind does, and only then, so a page is not taken again for nothing.
+    Q_INVOKABLE int stampOf(const QString& type) const { return m_stamps.value(type); }
     // Everything a section was chosen from, for the page behind its "See all".
     Q_INVOKABLE QVariantMap whole(const QString& type, const QString& key) const;
-    // A picture's own size, { w, h, ink }: zeros until it is here (it is fetched when asked about),
-    // -1 when it could not be had.
+    // What to look at after this project: { state, title, reason, items }. For a pack, packs that share the mods that
+    // make it what it is; for a mod, what packs that carry it carry as well; for the rest, the best of the same kind.
+    // Asked for the first time it is read; `state` is "loading" until it is here and "none" when there is nothing to say.
+    Q_INVOKABLE QVariantMap related(const QVariantMap& hit);
+    // A picture's own size, { w, h }: zeros until it is here (it is fetched when asked about), -1 when it could not
+    // be had. One that could not is asked for again by itself, and takes its place when it comes.
     Q_INVOKABLE QVariantMap look(const QString& picture);
 
     // What the service said today: ratings, curated lists. Empty until it has answered once.
@@ -77,17 +83,21 @@ class StorefrontBackend : public QObject {
     // Something a live section is made from has changed; the page takes it in the next time it is opened.
     void liveChanged() { m_liveMoved = true; }
 
-    // Projects by key from both sites, as entries' hits. For lists that only hold IDs.
-    void resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done);
+    // Projects by key from both sites, as entries' hits. For lists that only hold IDs. `missed` is set when a site
+    // could not answer, which is another thing than a project that is no longer there.
+    void resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed = {});
 
    signals:
     void changed();
+    // related() has an answer for this project.
+    void relatedChanged(const QString& id);
     void looksChanged();
     void documentChanged();
 
    private:
     struct Page {
         qint64 made = 0;
+        // The day it is the whole page of; empty when something could not be had, and it is to be tried again.
         QString day;
         QString about;  // the instance "Because you play" is about, and what it had then
         QVariantList sections;
@@ -103,10 +113,16 @@ class StorefrontBackend : public QObject {
     void show(const QString& type, const Page& page);
     void rememberAll(const QVariantList& sections) const;
 
+    bool due(const QString& type) const;
     void build(const QString& type);
+    void fetchLook(const QString& picture);
+    void lookAgain(bool now);
     void ask(const RunPtr& run, const QString& list, const QUrl& url, bool flame);
     void askDocument(const RunPtr& run);
     void askBecause(const RunPtr& run);
+    void becauseOf(const RunPtr& run, QStringList keys);
+    void relatedKinds(const RunPtr& run);
+    void finishRelated(const RunPtr& run);
     void becauseCounts(const RunPtr& run, const QList<QVariantMap>& mods);
     void becausePacks(const RunPtr& run, const QStringList& marks);
     void becauseMods(const RunPtr& run, const QStringList& marks);
@@ -114,6 +130,8 @@ class StorefrontBackend : public QObject {
     void step(const RunPtr& run);
     void finish(const RunPtr& run);
     void finishPictures(const RunPtr& run, Page page, QVariantList wanted);
+    // The largest place goes to the first of them whose picture fills it, once the pictures are known.
+    void firstInFrame(const RunPtr& run, const Page& page);
     void publish(const RunPtr& run, const Page& page);
     QList<InstanceItem*> aboutInstances() const;
 
@@ -125,16 +143,28 @@ class StorefrontBackend : public QObject {
     QString m_problem;
     QHash<QString, Page> m_pages;
     QHash<QString, QVariantList> m_shown;
+    QHash<QString, int> m_stamps;
+    int m_lastStamp = 0;
     QHash<QString, Page> m_next;
     QHash<QString, RunPtr> m_runs;
     QHash<QString, bool> m_stale;
+    // The last projects somebody looked at, newest last.
+    QHash<QString, QVariantMap> m_related;
+    QStringList m_relatedOrder;
+    // What goes with these could not be asked, and when that was.
+    QHash<QString, qint64> m_relatedMissed;
     QList<Live> m_live;
     bool m_liveMoved = false;
     QJsonObject m_document;
     QString m_documentDay;
     QHash<QString, QVariantMap> m_seen;
+    QHash<QString, QVariantMap> m_facts;
     QSet<QString> m_looking;
+    // Pictures that could not be had though they are there.
+    QSet<QString> m_unseen;
+    int m_looksTried = 0;
     QTimer m_looksLater;
+    QTimer m_looksAgain;
     // In how many packs a mod is. Changes slowly, so it is asked once a month.
     QJsonObject m_packsWith;
 };

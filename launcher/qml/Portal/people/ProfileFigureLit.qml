@@ -19,6 +19,8 @@ Item {
     property bool free: false          // a low strip of a page, not its whole height
     property url capeFile
     property bool capePicked: false
+    // Their first flight is being looked at: they show it.
+    property bool wings: false
     // Where they stand. The floor and the light go on past that, under the words, and run out on their own.
     property real stand: width
 
@@ -31,6 +33,7 @@ Item {
 
     // A cape is on the back, so the figure turns round to show it, and back again after.
     onCapePickedChanged: capePicked ? view.turnTo(204, 10) : view.resetView()
+    onWingsChanged: if (!capePicked) wings ? view.turnTo(208, 12) : view.resetView()
 
     function padScroll(x, y) {
         view.turnBy(x * 3, -y * 1.5)
@@ -73,6 +76,8 @@ Item {
         source: lit.file
         capeSource: lit.cape
         slim: lit.slim
+        showElytra: lit.wings
+        elytraSpread: lit.wings
         pose: "idle"
         turntable: false
         paused: Theme.reduceMotion || !Window.active
@@ -83,8 +88,11 @@ Item {
         // The head is where the name is. The floor may run out of the window on the left: the player is what counts.
         insetTop: lit.free ? 70 : 78
         insetBottom: lit.free ? 30 : 14
-        insetLeft: lit.free ? 0 : -110
-        insetRight: lit.width - lit.stand - (lit.free ? 0 : 110)
+        insetLeft: -spill
+        insetRight: lit.width - lit.stand - spill
+        // Wings are the player too: open, they stay off the words.
+        property real spill: lit.free ? 0 : lit.wings ? -4 : 110
+        Behavior on spill { enabled: !Theme.reduceMotion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
         // The words are on their right, and so is the light: it is on the face.
         keyRight: true
         yaw: 26

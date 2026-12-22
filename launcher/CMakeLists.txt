@@ -1947,8 +1947,12 @@ set(LAUNCHER_SOURCES
     discover/FrontPicks.h
     discover/FrontPlan.cpp
     discover/FrontPlan.h
+    discover/ReviewWords.cpp
+    discover/ReviewWords.h
     ui/shell/CreatorsBackend.cpp
     ui/shell/CreatorsBackend.h
+    ui/shell/ReviewsBackend.cpp
+    ui/shell/ReviewsBackend.h
     ui/shell/StorefrontBackend.cpp
     ui/shell/StorefrontBackend.h
 )
