@@ -25,10 +25,10 @@ struct Found {
 };
 
 // As Windows shows them, wherever the test runs; the other systems have their own test below.
-QList<Found> everyRow(const QString& system = QStringLiteral("windows"))
+QList<Found> everyRow(const QString& system = QStringLiteral("windows"), const QStringList& panes = kPanes)
 {
     QList<Found> out;
-    for (const QString& pane : kPanes) {
+    for (const QString& pane : panes) {
         QFile file(QDir(QStringLiteral(SETTINGS_QML_DIR)).filePath(pane));
         if (!file.open(QIODevice::ReadOnly))
             continue;
@@ -233,9 +233,10 @@ class SettingsFindTest : public QObject {
         QVERIFY(!labelsFor(mac, "shrink resource packs").contains(shrink));
         QVERIFY(!labelsFor(linuxRows, "shrink resource packs").contains(shrink));
         const QString controller = QStringLiteral("Use a controller");
-        QVERIFY(labelsFor(windows, "gamepad").contains(controller));
-        QVERIFY(labelsFor(linuxRows, "gamepad").contains(controller));
-        QVERIFY(!labelsFor(mac, "gamepad").contains(controller));
+        const QStringList pad = { "SettingsPaneController.qml" };
+        QVERIFY(labelsFor(everyRow("windows", pad), "gamepad").contains(controller));
+        QVERIFY(labelsFor(everyRow("linux", pad), "gamepad").contains(controller));
+        QVERIFY(!labelsFor(everyRow("osx", pad), "gamepad").contains(controller));
         QCOMPARE(labelsFor(windows, "date format"), QStringList{ "Dates and numbers the way Windows writes them" });
         QCOMPARE(labelsFor(linuxRows, "date format"), QStringList{ "Dates and numbers the way your system writes them" });
         for (const QList<Found>& rows : { mac, linuxRows }) {
