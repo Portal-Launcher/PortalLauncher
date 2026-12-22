@@ -40,6 +40,8 @@ const QString kHere = QStringLiteral("here");
 constexpr qint64 kGentle = 512 * 1024;
 // How long the game may take from Play to the world. Then the world goes back, if nobody was in it.
 constexpr qint64 kStartWait = 15 * 60 * 1000;
+// So long somebody who pressed Play still waits for the game while the line is coming back.
+constexpr qint64 kWishHolds = 10 * 1000;
 constexpr int kMostGiving = 4;
 // Whoever played along is asked to open it again for this long after the host had to go.
 constexpr qint64 kHandOnFor = 20 * 60 * 1000;
@@ -809,7 +811,8 @@ bool Keeper::settleTaken(const RoomPtr& room)
         // Never opened: there is no evening in it, so it goes back beside the others.
         if (drive.untouched)
             putAway(room);
-        else if (drive.where == KeptWorld::Where::WithGame)
+        else
+            // Also when the game never had it: then nobody played in it, and only the note about it goes.
             ownEvening(room, {});
         return true;
     }
@@ -987,18 +990,20 @@ void Keeper::ownEvening(const RoomPtr& room, const QString& why)
         room, WorldHere::Doing::Saving,
         [open = opener(room), name] {
             const auto kept = open();
-            return kept ? kept->giveUp(name) : tr("The instance isn't there any more.");
+            return kept ? kept->giveUp(name) : KeptWorld::GivenUp{ tr("The instance isn't there any more.") };
         },
-        [this, room, name, why, own = !room->drive || room->drive->where == KeptWorld::Where::WithGame || (room->drive->lost && !room->drive->waiting.isEmpty())](const QString& problem) {
+        [this, room, name, why](const KeptWorld::GivenUp& done) {
             room->looking = true;
-            if (!problem.isEmpty())
-                return later(room, problem);
+            if (!done.problem.isEmpty())
+                return later(room, done.problem);
             room->question.clear();
             room->damage.clear();
-            room->problem = why;
+            room->problem = done.unreadable ? tr("This evening could not be kept. Its folder is gone, and Portal's copy of it can't be read any more.") : why;
             room->failures = 0;
             write(room);
-            if (own)
+            if (done.unreadable)
+                emit news(QStringLiteral("problem"), room->id, room->problem);
+            else if (done.own)
                 emit news(QStringLiteral("own"), room->id, name);
         });
 }
@@ -1097,6 +1102,11 @@ void Keeper::settleFree(const RoomPtr& room)
             touched();
         }
     } else if (room->wish != Wish::None) {
+        // The line is new, and what the service says is on its way. After a while nobody expects a game to open any more.
+        if (const qint64 left = room->wishedAt + kWishHolds - nowMs(); m_host->online() && m_available && left > 0)
+            return settleIn(left);
+        if (m_host->online() && m_available)
+            room->problem = tr("Portal didn't answer in time. Try again in a moment.");
         room->wish = Wish::None;
         touched();
     }
@@ -2403,6 +2413,7 @@ void Keeper::play(const QString& world, bool other)
     if (!one || one->starting || one->open)
         return;
     one->wish = Wish::Play;
+    one->wishedAt = nowMs();
     one->other = other && one->seen && one->seen->mine();
     one->notBefore = 0;
     one->problem.clear();
@@ -2415,6 +2426,7 @@ void Keeper::playUnseen(const QString& world)
     if (!one || one->starting || one->open || !one->seen || !one->seen->mine())
         return;
     one->wish = m_host->online() ? Wish::Play : Wish::Unseen;
+    one->wishedAt = nowMs();
     one->notBefore = 0;
     one->problem.clear();
     settleSoon();
@@ -2478,6 +2490,7 @@ void Keeper::goBack(const QString& world, const QByteArray& mark)
     if (!one || !one->seen || !one->seen->mine())
         return;
     one->wish = Wish::Back;
+    one->wishedAt = nowMs();
     one->back = mark;
     one->notBefore = 0;
     settleSoon();
@@ -2540,8 +2553,16 @@ void Keeper::keepAsOwn(const QString& world)
 
 void Keeper::forget(const QString& world)
 {
-    if (const RoomPtr one = room(world); one && one->over && !one->busy && !one->looking && !one->open && !(one->drive && one->drive->taken))
-        remove(one);
+    const RoomPtr one = room(world);
+    if (!one || !one->over)
+        return;
+    if (one->busy || one->looking || one->open || (one->drive && one->drive->taken)) {
+        // What is under way is finished first; then this is asked again.
+        QTimer::singleShot(one->open ? 5000 : 400, this, [this, world] { forget(world); });
+        settleSoon();
+        return;
+    }
+    remove(one);
 }
 
 void Keeper::letGo(const QString& world)

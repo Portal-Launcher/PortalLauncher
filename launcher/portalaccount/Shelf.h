@@ -180,10 +180,11 @@ class Shelf : public QObject {
     };
     struct Run {
         explicit Run(QObject* parent) : ctx(new QObject(parent)) {}
-        ~Run() { delete ctx; }
+        // Portal can close before this one was let go of, and then what it hangs on is gone already.
+        ~Run() { delete ctx.data(); }
         Run(const Run&) = delete;
         Run& operator=(const Run&) = delete;
-        QObject* ctx;
+        QPointer<QObject> ctx;
         QString world;
         Job job;
         bool moveOnly = false;
@@ -196,10 +197,14 @@ class Shelf : public QObject {
     struct Get {
         explicit Get(QObject* parent) : ctx(new QObject(parent)) {}
         // It can go while something in there is still running.
-        ~Get() { ctx->deleteLater(); }
+        ~Get()
+        {
+            if (ctx)
+                ctx->deleteLater();
+        }
         Get(const Get&) = delete;
         Get& operator=(const Get&) = delete;
-        QObject* ctx;
+        QPointer<QObject> ctx;
         // Another one whenever it begins with another place, so an answer from the one before is known as that.
         int round = 0;
         Fetch fetch;
