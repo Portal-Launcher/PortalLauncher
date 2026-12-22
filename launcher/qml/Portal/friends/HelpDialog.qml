@@ -158,7 +158,6 @@ Dialog {
                             name: choice.modelData.name
                             minecraftUuid: choice.modelData.uuid
                             bust: choice.modelData.uuid.length > 0
-                            ringColor: Theme.raised
                         }
                         Label {
                             id: nameLabel

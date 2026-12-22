@@ -235,7 +235,6 @@ Item {
         people: card.pack ? card.pack.members : []
         limit: 4
         size: 22
-        ringColor: plate.color
     }
 
     Row {

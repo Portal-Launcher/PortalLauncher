@@ -338,7 +338,7 @@ Item {
 
                     Icon {
                         visible: view.board && view.health !== null && view.health.total > 0
-                        name: view.healthTone === "good" ? "circle-check" : "triangle-alert"
+                        name: view.healthTone === "good" ? "check" : "triangle-alert"
                         size: 16
                         color: view.healthInk
                         anchors.verticalCenter: parent.verticalCenter
@@ -456,7 +456,6 @@ Item {
                         name: person.modelData.name
                         image: person.modelData.avatar
                         presence: person.modelData.you ? "online" : person.friend ? person.friend.presence : ""
-                        ringColor: Theme.surface
                         opacity: person.modelData.kind === "pending" ? 0.6 : 1
                     }
 
@@ -789,7 +788,6 @@ Item {
                         size: 40
                         name: detail.member ? detail.member.name : ""
                         image: detail.member ? String(detail.member.avatar) : ""
-                        ringColor: Theme.surface
                         anchors.verticalCenter: parent.verticalCenter
                     }
                     Column {

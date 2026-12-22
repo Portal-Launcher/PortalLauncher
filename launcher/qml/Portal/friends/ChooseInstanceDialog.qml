@@ -25,7 +25,7 @@ Dialog {
             parts.push(qsTr("Minecraft %1").arg(game.minecraft))
         if (game.loaderName)
             parts.push(game.loaderName)
-        return parts.join(" · ")
+        return parts.join(", ")
     }
     readonly property bool hasPack: String(game.pack || "").length > 0
     // The friend's world is open and waits for the answer: turning this down is turning back.
