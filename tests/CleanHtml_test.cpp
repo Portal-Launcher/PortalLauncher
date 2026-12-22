@@ -16,6 +16,7 @@
 #include "CleanHtml.h"
 #include "DesktopServices.h"
 #include "discover/DiscoverParse.h"
+#include "ui/widgets/PageView.h"
 
 namespace {
 
@@ -112,6 +113,27 @@ class CleanHtmlTest : public QObject {
         QTest::newRow("a picture in a tag that goes") << QStringLiteral("<sc<script></script>ript><im<script></script>g src=\"%1\">").arg(there) << false;
         QTest::newRow("a file as a link") << QStringLiteral("<a href=\"%1\">x</a>").arg(there) << true;
         QTest::newRow("a program as a link") << QStringLiteral("<a href=\"ms-msdt:/id\">x</a>") << true;
+    }
+
+    // The views of the older pages and dialogs, whatever sets their text.
+    void theViewsDoNotEither_data() { nothingIsFetchedFromAnywhereElse_data(); }
+    void theViewsDoNotEither()
+    {
+        QFETCH(QString, page);
+        PageView view;
+        view.setHtml(page);
+        QCOMPARE(foreign(Asking(view.toHtml())), QStringList());
+        view.setText(page + "<br>");
+        QCOMPARE(foreign(Asking(view.toHtml())), QStringList());
+    }
+
+    void aViewKeepsAPicturesSize()
+    {
+        const auto same = [](const QString& at) { return at; };
+        QCOMPARE(CleanHtml::rebuilt("<img src='https://example.org/b.jpg' width=300 height='20px'>", same, CleanHtml::Sizes::Kept),
+                 QString("<img src=\"https://example.org/b.jpg\" width=\"300\" height=\"20\" />"));
+        QCOMPARE(CleanHtml::rebuilt("<img src='https://example.org/b.jpg' width='100%' height='x\" y'>", same, CleanHtml::Sizes::Kept),
+                 QString("<img src=\"https://example.org/b.jpg\" width=\"100%\" />"));
     }
 
     void nothingIsFetchedFromAnywhereElse()

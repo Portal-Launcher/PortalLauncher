@@ -30,7 +30,7 @@
 #include <QLabel>
 #include <QSet>
 #include <QShortcut>
-#include <QTextBrowser>
+#include "ui/widgets/PageView.h"
 #include <QTreeWidgetItem>
 
 #include <optional>
@@ -738,7 +738,7 @@ void ResourceUpdateDialog::appendResource(const CheckUpdateTask::Update& info, Q
     changelogItem->setText(0, tr("Changelog of the latest version"));
 
     auto* changelog = new QTreeWidgetItem(changelogItem);
-    auto* changelogArea = new QTextBrowser();
+    auto* changelogArea = new PageView();
 
     QString text = info.changelog;
     changelog->setData(0, Qt::UserRole, text);
