@@ -100,11 +100,16 @@ QList<QFileInfo> filesIn(const QString& root)
     return files;
 }
 
+std::filesystem::path native(const QFileInfo& file)
+{
+    return std::filesystem::path(file.absoluteFilePath().toStdU16String());
+}
+
 // Of the file itself and as it is now, never of what a shortcut opens.
 qint64 sizeOf(const QFileInfo& file)
 {
     std::error_code error;
-    const auto size = std::filesystem::file_size(std::filesystem::path(file.absoluteFilePath().toStdU16String()), error);
+    const auto size = std::filesystem::file_size(native(file), error);
     return error ? 0 : static_cast<qint64>(size);
 }
 
@@ -159,6 +164,10 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
                     *error = QObject::tr("Stopped");
                 break;
             }
+            // Settings are saved whenever they are changed, through a file beside theirs that is gone again a moment later.
+            std::error_code unknown;
+            if (std::filesystem::symlink_status(native(info), unknown).type() == std::filesystem::file_type::not_found)
+                continue;
             const QString inside = folderName + QLatin1Char('/') + root.relativeFilePath(info.absoluteFilePath());
             if (!writer.addFile(info.absoluteFilePath(), inside)) {
                 ok = false;
@@ -308,14 +317,9 @@ bool restoreArchive(const ArchiveInfo& info, QString* error)
         TRY(MMCZip::unpackInto(job, work.fresh()))
         if (work.folderFor(info.folderName) != info.folderName)
             return std::unexpected{ QObject::tr("The instance is not in this archive. The archive was left as it is.") };
-        // The archive is the only copy there is: every byte that went in has to be out again before anything counts.
-        qint64 bytes = 0;
-        for (const QFileInfo& file : filesIn(QDir(work.fresh()).filePath(info.folderName)))
-            bytes += sizeOf(file);
-        if (bytes < info.originalBytes) {
-            qWarning() << "Unpacking" << info.zipPath << "gave" << bytes << "of" << info.originalBytes << "bytes";
-            return std::unexpected{ QObject::tr("The archive could not be unpacked whole, so it was left as it is") };
-        }
+        // The archive is the only copy there is, and unpackInto() held every file of it against what the zip says it is.
+        // info.originalBytes is what was counted before the packing: for the page to show, and no reason to keep an
+        // instance from coming back.
         return work.swapFolder(info.folderName, info.folderName);
     };
     if (const auto done = unpackArchive(); !done) {

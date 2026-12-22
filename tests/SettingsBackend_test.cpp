@@ -515,6 +515,13 @@ class SettingsBackendTest : public QObject {
         // The archive is there until the one who asked lets go of it.
         QVERIFY(QFileInfo::exists(info.zipPath));
 
+        // A file that got smaller after it was counted, or a wrong count, is no reason to keep it.
+        QVERIFY(QDir(root).removeRecursively());
+        ArchiveInfo counted = listed[0];
+        counted.originalBytes += 5000;
+        QVERIFY2(restoreArchive(counted, &error), qPrintable(error));
+        QCOMPARE(QFileInfo(root + "/minecraft/mods/a.jar").size(), qint64(3000));
+
         // One that lost its end is not a restored instance, and stays as it is.
         QVERIFY(QDir(root).removeRecursively());
         QVERIFY(QFile::resize(info.zipPath, QFileInfo(info.zipPath).size() - 1));
@@ -578,6 +585,7 @@ class SettingsBackendTest : public QObject {
         QVERIFY(QDir(root).removeRecursively());
         QVERIFY(QFile::resize(outside, 5));
         QVERIFY2(restoreArchive(info, &error), qPrintable(error));
+        QVERIFY(QDir(instances).entryList(QDir::Files).isEmpty());
         for (const QString& name : names) {
             QFile file(root + '/' + name);
             QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(name));
