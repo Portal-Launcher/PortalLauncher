@@ -88,6 +88,7 @@ final class Watch implements Runnable {
         boolean statsOpen, ended, done;
         volatile Object counter, advancements; // what was copied from last, for the copy after leaving
         volatile boolean copied; // a copy came back whole from the game's thread: only then is the server asked
+        volatile boolean unread; // there were counts, and what reads one was not looked up yet: copied again soon
         /** The names of a game's statistics before 1.13, read on the game's thread while in the world. */
         final Map<Object, String> oldNames = new java.util.IdentityHashMap<>();
         String lastText;
@@ -347,7 +348,7 @@ final class Watch implements Runnable {
         if (options.requests && now >= s.nextAsk && s.copied)
             ask(s, now);
 
-        boolean copy = now >= s.nextCopy;
+        boolean copy = now >= s.nextCopy || s.unread;
         if (s.copyAt > 0 && now >= s.copyAt) {
             copy = true;
             s.copyAt = 0;
@@ -356,8 +357,9 @@ final class Watch implements Runnable {
             copy = true;
             s.copyAgain = 0;
         }
-        if (copy && copyReady()) {
+        if (copy && copyReady(s)) {
             s.nextCopy = now + copyEvery;
+            s.unread = false;
             post(s, false);
         }
     }
@@ -403,9 +405,14 @@ final class Watch implements Runnable {
         post(s, true);
     }
 
-    private boolean copyReady() throws Throwable {
+    /**
+     * Whether everything a copy uses is loaded. Before 1.13 the class of a count is not, for a new player: the game
+     * loads it with the first count, which comes when the server is asked. Until then the counts are empty, and an
+     * empty copy needs nothing to read one with.
+     */
+    private boolean copyReady(Session s) throws Throwable {
         for (String key : COPY_USES) {
-            if (game.has(key) && game.handle(key) == null)
+            if (game.has(key) && game.handle(key) == null && (s.unread || !key.equals(OLD_COUNT)))
                 return false;
         }
         return true;
@@ -522,7 +529,7 @@ final class Watch implements Runnable {
         try {
             for (String line; (line = r.readLine()) != null;) {
                 String[] w = line.trim().split("\\s+");
-                if (w.length >= 2 && w[0].equals(loader) && w[1].equals(version))
+                if (w.length >= 2 && !line.startsWith("#") && w[0].equals(loader) && w[1].equals(version))
                     return true;
             }
             return false;
@@ -580,8 +587,9 @@ final class Watch implements Runnable {
         gameThread.execute(new OnGame(this, s, ask));
     }
 
+    static final String OLD_COUNT = "statValue.get";
     static final String[] COPY_USES = { "mc.player", "mc.connection", "player.stats", "listener.advancements", "counter.stats",
-        "counter.oldStats", "stat.id", "statValue.get", "item.registry", "registry.byId", "registry.name", "advancements.progress" };
+        "counter.oldStats", "stat.id", OLD_COUNT, "item.registry", "registry.byId", "registry.name", "advancements.progress" };
     static final String[] ASK_USES = { "mc.player", "mc.connection", "action.requestStats", "command.new" };
 
     // On the game's thread
@@ -609,8 +617,13 @@ final class Watch implements Runnable {
                 if (ask)
                     watch.request(session);
                 else {
-                    watch.copies.add(watch.copy(session, true));
-                    session.copied = true;
+                    Copy copy = watch.copy(session, true);
+                    if (copy == null) {
+                        session.unread = true;
+                    } else {
+                        watch.copies.add(copy);
+                        session.copied = true;
+                    }
                 }
             } catch (Throwable t) {
                 failLater(ask ? "sending the request" : "copying", t);
@@ -631,7 +644,8 @@ final class Watch implements Runnable {
 
     /**
      * Copies the statistics and the advancement progress the game holds: references and numbers only. On the game's
-     * thread when {@code live} (where the game changes them, so the copy is whole), else from the exit hook.
+     * thread when {@code live} (where the game changes them, so the copy is whole), else from the exit hook. Null when there
+     * are counts and what reads one was not looked up yet.
      */
     Copy copy(Session s, boolean live) throws Throwable {
         Copy c = new Copy(s, System.currentTimeMillis());
@@ -656,7 +670,9 @@ final class Watch implements Runnable {
             Object[] keys = new Object[n];
             int[] values = new int[n];
             String[] called = old ? new String[n] : null;
-            MethodHandle number = old ? game.handle("statValue.get") : null;
+            MethodHandle number = old ? game.handle(OLD_COUNT) : null;
+            if (old && number == null && n > 0)
+                return null;
             for (Map.Entry<?, ?> e : m.entrySet()) {
                 if (i == n)
                     break;
@@ -797,8 +813,9 @@ final class Watch implements Runnable {
                     return;
                 drain();
                 Session s = last;
-                if (s != null && !s.done && s.counter != null)
-                    write(copy(s, false));
+                Copy left = s != null && !s.done && s.counter != null ? copy(s, false) : null;
+                if (left != null)
+                    write(left);
                 disk.again();
                 if (options.time) {
                     StringBuilder all = new StringBuilder();
