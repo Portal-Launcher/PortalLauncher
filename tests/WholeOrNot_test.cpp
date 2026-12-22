@@ -133,6 +133,21 @@ class WholeOrNotTest : public QObject {
         QVERIFY(zips[0].fileName().endsWith("-restore.zip") || zips[1].fileName().endsWith("-restore.zip"));
     }
 
+    // The game saved while the backup was being written: it may or may not have it, so it does not count as kept.
+    void aChangeDuringTheBackupIsKeptToo()
+    {
+        QString error;
+        const QString world = m_saves + "/Home!";
+        QTest::qSleep(100);
+        QVERIFY(WorldBackup::backupOneWorld(m_root, world, WorldBackup::KeepAll, &error));
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 5).skipped, 1);
+        QFile level(world + "/level.dat");
+        QVERIFY(level.open(QIODevice::ReadWrite));
+        QVERIFY(level.setFileTime(QFileInfo(onlyBackup()).lastModified(), QFileDevice::FileModificationTime));
+        level.close();
+        QCOMPARE(WorldBackup::backupChangedWorlds(m_root, m_saves, 5).backedUp, 1);
+    }
+
     // Only a data pack changed: level.dat does not say so, and the promised copy was not made.
     void aChangeOutsideLevelDatIsKeptToo()
     {
