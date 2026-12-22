@@ -119,6 +119,12 @@ class BaseInstance : public QObject {
     int64_t totalTimePlayed() const;
     int64_t lastTimePlayed() const;
     bool countTimePlayed() const;
+    // Both for Portal::Home::SessionRecorder, which counts the time. What is played right now, for the times above:
+    // since when, and the seconds of this sitting that are in the total already. Nothing with an invalid date.
+    void playingSince(const QDateTime& since, qint64 before = 0);
+    // Adds a stretch of play that began at `stretch` (ms since 1970). `sitting` is how long the game has been played
+    // since it came up. The same stretch is added once, however often it is told.
+    void addTimePlayed(qint64 stretch, qint64 seconds, qint64 sitting);
     void resetTimePlayed();
 
     /// get the type of this instance
@@ -338,6 +344,7 @@ class BaseInstance : public QObject {
     bool m_isRunning = false;
     std::unique_ptr<LaunchTask> m_launchProcess;
     QDateTime m_timeStarted;
+    qint64 m_playedBefore = 0;
     RuntimeContext m_runtimeContext;
 
    private: /* data */

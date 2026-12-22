@@ -343,6 +343,7 @@ void RuntimeLaunch::sendToGate(const char* line)
         m_released = true;
         qInfo() << "[portal] go-written" << QDateTime::currentMSecsSinceEpoch();
         emit log(QStringLiteral("Portal Runtime: the window was released."), MessageLevel::Launcher);
+        emit windowReleased();
     }
 }
 

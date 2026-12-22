@@ -24,6 +24,9 @@ namespace Portal::GameStats {
 namespace {
 
 const QString kCustom = QStringLiteral("minecraft:custom");
+const QString kPlayTime = QStringLiteral("minecraft:play_time");
+// Its name before 1.17.
+const QString kPlayTimeBefore = QStringLiteral("minecraft:play_one_minute");
 
 QString modeName(const GameType& type)
 {
@@ -416,8 +419,12 @@ Place sum(const QList<const Place*>& places, int kept)
         out.entries += place->entries;
         for (auto it = place->totals.constBegin(); it != place->totals.constEnd(); ++it)
             out.totals[it.key()] += it.value();
-        for (auto it = place->custom.constBegin(); it != place->custom.constEnd(); ++it)
-            out.custom[it.key()] += it.value();
+        for (auto it = place->custom.constBegin(); it != place->custom.constEnd(); ++it) {
+            if (it.key() != kPlayTimeBefore)
+                out.custom[it.key()] += it.value();
+            else if (!place->custom.contains(kPlayTime))
+                out.custom[kPlayTime] += it.value();
+        }
         for (auto kind = place->top.constBegin(); kind != place->top.constEnd(); ++kind) {
             QHash<QString, double>& into = lists[kind.key()];
             for (const Count& count : kind.value())
@@ -435,7 +442,7 @@ Place sum(const QList<const Place*>& places, int kept)
 
 double playedSeconds(const QHash<QString, double>& custom)
 {
-    const double ticks = custom.value(QStringLiteral("minecraft:play_time"), custom.value(QStringLiteral("minecraft:play_one_minute")));
+    const double ticks = custom.value(kPlayTime, custom.value(kPlayTimeBefore));
     return ticks / 20.0;
 }
 
