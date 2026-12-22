@@ -20,7 +20,47 @@
 #include <launch/LaunchTask.h>
 #include "Application.h"
 
+#include <QElapsedTimer>
+#include <QTimer>
+
+#include <memory>
+
+#include "portalaccount/Keeper.h"
+#include "portalaccount/Service.h"
+
 void QuitAfterGameStop::executeTask()
 {
-    APPLICATION->quit();
+    if (!PortalAccount::Service::available() || PortalAccount::Keeper::get()->worlds().isEmpty()) {
+        APPLICATION->quit();
+        return;
+    }
+    // A world friends keep going together is put away after the game, and the friends who are there get it. Quitting in
+    // between would leave them without this evening until Portal is opened here again.
+    auto* wait = new QTimer(APPLICATION);
+    auto quiet = std::make_shared<QElapsedTimer>();
+    auto whole = std::make_shared<QElapsedTimer>();
+    whole->start();
+    QObject::connect(wait, &QTimer::timeout, APPLICATION, [wait, quiet, whole] {
+        constexpr qint64 LongestMs = 15 * 60 * 1000;
+        // Somebody started a game meanwhile: whoever plays wants Portal to stay.
+        if (!APPLICATION->updatesAreAllowed() && whole->elapsed() > 3000) {
+            wait->deleteLater();
+            return;
+        }
+        if (!PortalAccount::Keeper::get()->settled() && whole->elapsed() < LongestMs) {
+            quiet->invalidate();
+            return;
+        }
+        // The others need a moment to hear of it and to ask.
+        if (!quiet->isValid())
+            quiet->start();
+        if (quiet->elapsed() < 4000 && whole->elapsed() < LongestMs)
+            return;
+        wait->stop();
+        wait->deleteLater();
+        APPLICATION->quit();
+    });
+    wait->start(500);
+    // The launch is over with this; only then is the game called stopped.
+    emitSucceeded();
 }

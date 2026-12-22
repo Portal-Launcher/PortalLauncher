@@ -1761,6 +1761,8 @@ set(LAUNCHER_SOURCES
     ui/shell/FriendsBackend.h
     ui/shell/TogetherBackend.cpp
     ui/shell/TogetherBackend.h
+    ui/shell/SharedWorlds.cpp
+    ui/shell/SharedWorlds.h
     ui/shell/FriendsJoin.cpp
     ui/shell/FriendsJoin.h
     ui/shell/FriendsLinks.cpp

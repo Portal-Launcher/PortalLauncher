@@ -191,6 +191,11 @@ class Together : public QObject {
     Q_INVOKABLE QVariantList choices(const QVariantMap& game) const;
     Q_INVOKABLE void leave();
     Q_INVOKABLE void copyAddress();
+    // The launcher's Minecraft account this Portal account goes by, for starting a game as nobody else. Empty when it is
+    // not in the launcher any more.
+    static QString minecraftAccount();
+    // A message from the tray while Portal is not in front; during a game only when somebody waits.
+    void tray(const QString& title, const QString& detail, bool alsoWhilePlaying) { notice(title, detail, alsoWhilePlaying); }
     // The page of the pack somebody plays, when it is one from Modrinth or CurseForge.
     Q_INVOKABLE bool openPack(const QVariantMap& game);
 

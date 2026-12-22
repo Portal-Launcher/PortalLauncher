@@ -1307,6 +1307,41 @@ Item {
                 primaryId: page.requestPrimary
             }
 
+            // Worlds that go on whoever is there.
+            Item {
+                visible: SharedWorlds.ids.length > 0
+                width: parent.width
+                height: 34
+
+                Row {
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: 5
+                    spacing: 8
+
+                    Label {
+                        text: qsTr("Worlds you keep going")
+                        role: "title"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Label {
+                        text: SharedWorlds.ids.length
+                        role: "small"
+                        tabular: true
+                        color: Theme.textDim
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+            Repeater {
+                model: SharedWorlds.ids
+
+                SharedWorldCard {
+                    required property string modelData
+                    width: railColumn.width
+                    worldId: modelData
+                }
+            }
+
             // Modrinth friends brought over who are not on Portal yet: here, so they are not simply gone. They
             // move into the list by themselves once they sign in to Portal with their Modrinth connected.
             Column {

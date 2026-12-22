@@ -55,6 +55,7 @@
 #include "PortalUpdate.h"
 #include "SettingsSourceUpdate.h"
 #include "JoinMods.h"
+#include "SharedWorlds.h"
 #include "TogetherBackend.h"
 #include "SyncedFolders.h"
 #include "ThemeShare.h"
@@ -168,6 +169,7 @@ void registerBackend()
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
     qmlRegisterSingletonType<JoinMods>(uri, 1, 0, "JoinMods", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JoinMods::of(Window::active())); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
+    qmlRegisterSingletonType<SharedWorlds>(uri, 1, 0, "SharedWorlds", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SharedWorlds::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
     qmlRegisterSingletonType<CreatorsBackend>(uri, 1, 0, "Creators", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(CreatorsBackend::of(Window::active())); });
     qmlRegisterSingletonType<StorefrontBackend>(uri, 1, 0, "Storefront", [](QQmlEngine*, QJSEngine*) -> QObject* {

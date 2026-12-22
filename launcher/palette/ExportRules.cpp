@@ -20,7 +20,9 @@ bool staysHere(const QString& path)
 {
     // This install's link to a shared pack: a copy that carried it would claim the same share. Then a search for a
     // broken mod and an update that are not finished: both are about the files here.
-    return path == QLatin1String("shared-instance.json") || path == QLatin1String(".portal-hunt.json") || under(path, QStringLiteral(".portal-swap"));
+    return path == QLatin1String("shared-instance.json") || path == QLatin1String(".portal-hunt.json") || under(path, QStringLiteral(".portal-swap"))
+           // Worlds kept going with friends: who may have a copy is up to their owner, not to whoever makes a zip.
+           || under(path, QStringLiteral("shared-worlds"));
 }
 
 bool excluded(const QString& path, const QString& game, const Rules& rules)

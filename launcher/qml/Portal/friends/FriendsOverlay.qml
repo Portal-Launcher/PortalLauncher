@@ -176,6 +176,8 @@ Item {
         ]
     }
 
+    SharedWorldSheets {}
+
     PackUpdateDialog {
         id: updateDialog
         onNavigate: (page, args) => overlay.navigate(page, args)
@@ -323,6 +325,16 @@ Item {
             break
         case "sharing": Sharing.lab(c); break
         case "joinMods": JoinMods.lab(c); break
+        case "worlds":
+            if (c.worlds)
+                SharedWorlds.lab(c)
+            if (c.show)
+                ShareFlow.showWorld(c.show)
+            if (c.act)
+                ShareFlow.actOnWorld(c.id, c.act)
+            if (c.make)
+                ShareFlow.keepGoing(c.make, c.world)
+            break
         case "share": {
             const inst = c.id ? Library.byId(c.id) : c.index !== undefined ? Library.all[c.index] : null
             if (c.close)

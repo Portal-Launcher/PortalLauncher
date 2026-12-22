@@ -629,6 +629,11 @@ void Keeper::look(const RoomPtr& room)
                 if (!out.waiting.contains(one.mark) && !sharing && (one.mark == wanted || (one.list.number <= number && !out.newest)))
                     out.newest = std::make_shared<WorldKeep::Kept>(one);
             }
+            if (const auto& has = out.newest ? out.newest : out.evening) {
+                const QString picture = has->world() + QStringLiteral("/icon.png");
+                if (QFileInfo::exists(picture))
+                    out.picture = picture;
+            }
             return out;
         },
         [this, room](const Drive& drive) {
@@ -1366,7 +1371,7 @@ void Keeper::answer(const RoomPtr& room, const QString& who, const QString& line
         return;
     }
     // Somebody wants it. The service passes this on only between friends who both have copies; it is looked at here too.
-    if (!room->seen || !room->seen->save || !room->drive || !room->drive->newest || room->drive->newest->mark != room->seen->save->mark || room->giving.size() >= kMostGiving
+    if (!room->seen || !room->seen->save || !room->drive || !room->drive->newest || room->drive->newest->mark != room->seen->save->mark || room->giving.size() >= kMostGiving || nowMs() < room->givesFrom
         || !note.contains(QLatin1String("\"offer\"")))
         return;
     const bool may = who == m_account || who == room->seen->ownerId
@@ -1374,10 +1379,17 @@ void Keeper::answer(const RoomPtr& room, const QString& who, const QString& line
     if (!may)
         return;
     KeepLink* made = KeepLink::make(KeepLink::Side::Called, m_points, std::make_unique<WorldKeep::KeepGiver>(QList<WorldKeep::Kept>{ *room->drive->newest }));
-    room->giving.insert(link, { made, who, 0, 0, 0 });
+    Giving giving;
+    giving.link = made;
+    giving.who = who;
+    room->giving.insert(link, giving);
     connect(made, &KeepLink::say, this, [this, room, who, line, link](const QString& text) { signalTo(room, who, line, link, text); });
     connect(made, &KeepLink::moved, this, [this, room, link](qint64 done, qint64 total) {
         if (const auto it = room->giving.find(link); it != room->giving.end()) {
+            if (!it->since.isValid()) {
+                it->since.start();
+                it->before = done;
+            }
             it->done = done;
             it->total = total;
             touched();
@@ -1596,12 +1608,14 @@ bool Keeper::lets(const QString& world, const QString& account) const
 // ---------------------------------------------------------------------------
 // What the player does
 
-void Keeper::share(const QString& instanceId, const QString& folder, const QString& name, const Told& then)
+QString Keeper::share(const QString& instanceId, const QString& folder, const QString& name, const Told& then)
 {
     const auto all = m_host->instances();
     const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == instanceId; });
-    if (at == all.cend() || !m_available || !m_host->online())
-        return then(tr("Portal can't be reached right now. Sharing a world needs it once, at the beginning."));
+    if (at == all.cend() || !m_available || !m_host->online()) {
+        then(tr("Portal can't be reached right now. Sharing a world needs it once, at the beginning."));
+        return {};
+    }
     const auto one = std::make_shared<Room>();
     one->id = word(freshRandom());
     one->instanceId = instanceId;
@@ -1641,6 +1655,7 @@ void Keeper::share(const QString& instanceId, const QString& folder, const QStri
             if (told)
                 told(problem);
         });
+    return one->id;
 }
 
 namespace {
@@ -1964,8 +1979,20 @@ Keeper::Shown Keeper::shown(const Room& room) const
     if (room.progress > 0.01 && room.since.isValid() && room.since.elapsed() > 2000)
         out.secondsLeft = static_cast<qint64>(static_cast<double>(room.since.elapsed()) * (1.0 - room.progress) / room.progress / 1000.0);
     for (const Giving& one : std::as_const(room.giving)) {
-        if (one.total > 0 && room.seen)
-            out.givingTo.append(one.who == m_account ? tr("your other PC") : room.seen->nameOf(one.who));
+        if (one.total <= 0 || !room.seen)
+            continue;
+        out.givingTo.append(one.who == m_account ? tr("your other PC") : room.seen->nameOf(one.who));
+        const double part = static_cast<double>(one.done) / static_cast<double>(one.total);
+        out.givingProgress = out.givingProgress < 0 ? part : std::min(out.givingProgress, part);
+        // A moment has to pass before the speed says anything.
+        const qint64 took = one.since.isValid() ? one.since.elapsed() : 0;
+        if (took > 2000 && one.done > one.before)
+            out.givingLeft = std::max(out.givingLeft, static_cast<qint64>(static_cast<double>(one.total - one.done) * static_cast<double>(took) / static_cast<double>(one.done - one.before) / 1000.0));
+    }
+    if (room.drive) {
+        if (room.drive->where == KeptWorld::Where::WithGame && !room.drive->folder.isEmpty())
+            out.folder = QFileInfo(room.drive->folder).fileName();
+        out.picture = room.drive->picture;
     }
     return out;
 }
@@ -2005,6 +2032,38 @@ bool Keeper::working() const
     return std::any_of(m_rooms.cbegin(), m_rooms.cend(), [](const RoomPtr& one) {
         return one->doing == WorldHere::Doing::Saving || std::any_of(one->giving.cbegin(), one->giving.cend(), [](const Giving& giving) { return giving.total > 0; });
     });
+}
+
+bool Keeper::settled() const
+{
+    if (working())
+        return false;
+    return std::none_of(m_rooms.cbegin(), m_rooms.cend(), [this](const RoomPtr& one) {
+        if (one->busy || one->open || one->starting || one->stopped || one->looking || !one->drive)
+            return true;
+        // What waits for the player or for the line is kept, and that is all that can be done now.
+        const bool stuck = !one->question.isEmpty() || !one->problem.isEmpty() || !m_host->online();
+        return !stuck && (one->drive->taken || !one->drive->waiting.isEmpty());
+    });
+}
+
+void Keeper::stopGiving(const QString& world)
+{
+    const RoomPtr one = room(world);
+    if (!one || one->giving.isEmpty())
+        return;
+    // Their Portal asks again by itself; not in the same moment.
+    one->givesFrom = nowMs() + 10 * 60 * 1000;
+    for (const Giving& giving : std::as_const(one->giving)) {
+        if (!giving.link)
+            continue;
+        giving.link->disconnect(this);
+        QMetaObject::invokeMethod(giving.link.data(), &KeepLink::hangUp, Qt::QueuedConnection);
+        giving.link->deleteLater();
+    }
+    one->giving.clear();
+    setPaces();
+    touched();
 }
 
 }  // namespace PortalAccount
