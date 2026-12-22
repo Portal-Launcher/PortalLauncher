@@ -14,7 +14,8 @@ var roles = {
     // The name over a group of rows or choices ("Pinned", "Loader"). Sentence case on
     // purpose: a small capitalised line over things reads as decoration, not a name.
     "group": { face: 0, size: 12, weight: 500, caps: false, spacing: 0 },
-    "meta": { face: 2, size: 10, weight: 500, caps: true, spacing: 0.7 },
+    // A fact about something: its version, its loader, a day of the week. Plain type, like every other word.
+    "meta": { face: 0, size: 12, weight: 500, caps: false, spacing: 0 },
     "body": { face: 0, size: 13, weight: 400, caps: false, spacing: 0 }
 }
 

@@ -10,9 +10,9 @@ Rectangle {
     property string iconName: ""
     property bool pulsing: false
 
-    implicitHeight: 22
+    implicitHeight: 24
     implicitWidth: text.length > 0 ? row.implicitWidth + 16 : 24
-    radius: 6
+    radius: Theme.radiusSm
     color: Theme.artTag
 
     Row {
@@ -46,14 +46,14 @@ Rectangle {
         Icon {
             visible: pill.iconName.length > 0
             name: pill.iconName
-            size: 11
+            size: 12
             color: pill.tone
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
             visible: pill.text.length > 0
             text: pill.text
-            role: "meta"
+            role: "caption"
             color: pill.tone
             anchors.verticalCenter: parent.verticalCenter
         }
