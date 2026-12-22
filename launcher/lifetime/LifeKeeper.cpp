@@ -6,12 +6,16 @@
 #include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QPointer>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QSysInfo>
+#include <QTimeZone>
 #include <QtConcurrentRun>
+
+#include <utility>
 
 #include "Application.h"
 #include "BaseInstance.h"

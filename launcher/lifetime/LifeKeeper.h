@@ -9,6 +9,7 @@
 #include <QTimer>
 
 #include <memory>
+#include <optional>
 
 #include "Hands.h"
 #include "Ledger.h"
