@@ -1,0 +1,63 @@
+import QtQuick
+import Portal
+import Portal.Backend
+
+// What the older parts of Portal have waiting, handed to the bell each time it changes: a new
+// Portal, invites, friend requests and instances with updates. Newer parts tell the bell
+// themselves (see NoticesBackend.h).
+QtObject {
+    id: sources
+
+    readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
+
+    // Invites to play together, from Portal: their card comes up by itself, and the Friends page has them.
+    readonly property var together: !Together.signedIn ? [] : Together.invites.map(invite => {
+        const pack = invite.kind === "pack"
+        const sent = (invite.expires || 0) - (pack ? 7 * 24 * 3600 * 1000 : 30 * 60 * 1000)
+        return { key: "together." + invite.id, act: "answer", weight: "now", ownCard: true,
+                 title: pack ? qsTr("%1 invites you to a pack").arg(invite.name) : qsTr("%1 invites you to their world").arg(invite.name),
+                 person: invite.name, icon: pack ? "package" : "door-open", at: sent > 0 ? sent : 0, until: invite.expires || 0,
+                 button: qsTr("Answer"), page: "friends" }
+    })
+    readonly property var invites: !friendsOn ? [] : Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").map(invite => {
+        // Modrinth does not always say who sent it.
+        const from = String(invite.from || "")
+        return { key: "invite." + invite.inviteId, act: "answer", weight: "now", ownCard: true,
+                 title: invite.pack, detail: from.length > 0 ? qsTr("%1 invited you").arg(from) : qsTr("Pack invite"),
+                 person: from, image: invite.fromAvatar || "", icon: "package", at: invite.sentAt || 0,
+                 button: qsTr("Answer"), page: "friends" }
+    })
+    readonly property var requests: !friendsOn ? [] : Friends.requests.map(request => ({
+        key: "request." + request.userId, act: "answer", weight: "soon",
+        title: request.name, detail: qsTr("Wants to be friends"), person: request.name, image: request.avatar || "",
+        at: request.sentAt || 0, button: qsTr("Answer"), page: "friends",
+        fold: "requests", folded: qsTr("%1 people want to be friends"), foldedPage: "friends"
+    }))
+    // The same counts as the library and the instance's own pages, from the updates backend.
+    readonly property var updates: {
+        const r = Updates.revision
+        return Library.updates.map(instance => {
+            const s = Updates.stateFor(instance.instanceId)
+            const mods = s.count || 0
+            const pack = (s.packUpdate || "").length > 0
+            const more = mods === 1 ? qsTr("1 mod update") : qsTr("%1 mod updates").arg(mods)
+            return { key: "updates." + instance.instanceId,
+                     // One more mod in a pack of two hundred is not news again; a new version of the pack is.
+                     stamp: pack ? String(s.packUpdate) : "mods",
+                     act: "update", weight: pack ? "soon" : "quiet", title: instance.name, image: instance.icon,
+                     detail: pack && mods > 0 ? qsTr("%1 %2 is out, and %3").arg(s.packName).arg(s.packUpdate).arg(more)
+                           : pack ? qsTr("%1 %2 is out").arg(s.packName).arg(s.packUpdate) : more,
+                     button: qsTr("Open"), page: "instance", args: { id: instance.instanceId },
+                     fold: "updates", folded: qsTr("%1 instances have updates"), foldedPage: "library", foldedArgs: { onlyUpdates: true } }
+        })
+    }
+    // Its row with the progress and the restart is PortalUpdateNotice, so here it only counts.
+    readonly property var portal: !PortalUpdate.waiting ? [] : [{ key: "portal", stamp: PortalUpdate.version + "/" + PortalUpdate.state,
+        act: "update", weight: "soon", ownRow: true, title: qsTr("Portal %1").arg(PortalUpdate.version) }]
+
+    onTogetherChanged: Notices.publish("together", together)
+    onInvitesChanged: Notices.publish("invites", invites)
+    onRequestsChanged: Notices.publish("requests", requests)
+    onUpdatesChanged: Notices.publish("updates", updates)
+    onPortalChanged: Notices.publish("portal", portal)
+}
