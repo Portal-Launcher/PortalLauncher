@@ -67,8 +67,8 @@ Item {
     }
 
     readonly property bool tight: height < 660
-    readonly property int gutter: tight ? 18 : 24
-    readonly property int gap: 20
+    readonly property int gutter: tight ? 18 : 28
+    readonly property int gap: tight ? 20 : 32
     readonly property real sideFull: Math.round(Math.max(316, Math.min(640, (width - gutter * 2 - gap) * 0.43)))
     // 0 with the shelf beside the stage, 1 with the stage alone.
     property real spread: wide ? 1 : 0
@@ -782,7 +782,7 @@ Item {
             // The shelf's own bar: which list, finding and ordering, adding
             Item {
                 id: shelfBar
-                y: details.visible ? details.height + 16 : 0
+                y: details.visible ? details.height + (page.tight ? 16 : 32) : 0
                 width: parent.width
                 height: page.oneRow || page.tab !== "skins" ? Theme.controlHeight : Theme.controlHeight * 2 + 8
 
