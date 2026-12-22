@@ -206,6 +206,9 @@ ecm_add_test(PackState_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 ecm_add_test(Discover_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Discover)
 
+ecm_add_test(DiscoverInstall_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME DiscoverInstall)
+
 ecm_add_test(Onboarding_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Onboarding)
 
@@ -351,6 +354,8 @@ ecm_add_test(PortalAccount_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION
     TEST_NAME PortalAccount)
 # The statistics agent's hook adds only the jar this build made.
 target_compile_definitions(PortalAccount PRIVATE PORTAL_STATS_AGENT_JAR="${PORTAL_STATS_AGENT_JAR}")
+ecm_add_test(PeerStranger_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME PeerStranger)
 # Looking after the game and its Java: whole files, resumed downloads, Java builds to avoid, synced folders.
 ecm_add_test(GameFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME GameFiles)
