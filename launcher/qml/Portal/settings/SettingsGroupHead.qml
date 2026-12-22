@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 
 // The head of a group of rows, the same in Settings and on an instance's
-// Settings tab: its name in sentence case, like every group name in the shell,
+// Settings tab: its name in sentence case, set as the name of a part is on every page,
 // and an optional line under it.
 Column {
     id: head
@@ -18,16 +18,14 @@ Column {
         id: name
         width: parent.width
         text: head.title
-        role: "group"
-        color: Theme.textMuted
+        role: "heading"
         Accessible.role: Accessible.Heading
     }
     Label {
         visible: head.caption.length > 0
         width: Math.min(parent.width, 600)
         text: head.caption
-        role: "small"
-        color: Theme.textDim
+        color: Theme.textMuted
         wrapMode: Text.WordWrap
         elide: Text.ElideNone
         lineHeight: 1.3

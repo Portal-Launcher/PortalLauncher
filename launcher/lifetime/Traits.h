@@ -19,8 +19,8 @@ QHash<QString, double> traitsOf(const GameStats::Place& place);
 QString firstOf(const QString& advancement);
 
 // The world by what makes it that world wherever its folder lies: its seed and the first thing dated in it. Two worlds
-// of one seed are two worlds. Empty for a world that nothing tells apart from its neighbour.
-QString lineageOf(qint64 seed, qint64 first, const QString& name);
+// of one seed are two worlds, unless nothing in them is dated. Empty for a world that nothing tells apart from its neighbour.
+QString lineageOf(qint64 seed, qint64 first);
 
 // The time a world counts by itself, in seconds, for one player.
 WorldSeen seenIn(const GameStats::Place& place, const QString& player, const QString& lineage);

@@ -2,7 +2,7 @@ import QtQuick
 import Portal
 
 // One section of the settings page. Its head is the name set large, a small
-// mono count of what is in it, a sentence on what lives here, and then the
+// count of what is in it, a sentence on what lives here, and then the
 // facts of this PC the rows below act on (`facts`, a SettingsFacts). Then the
 // groups of rows.
 Column {
@@ -112,7 +112,7 @@ Column {
     }
 
     width: parent ? parent.width : 0
-    spacing: 26
+    spacing: 32
 
     Column {
         width: parent.width
@@ -169,7 +169,9 @@ Column {
 
     Item {
         id: factSlot
-        visible: !SettingsUi.filtering && childrenRect.height > 0
+        // Not by its height: hidden, a grid of facts has none, and would wait for this for good. A column leaves out
+        // what has no height by itself.
+        visible: !SettingsUi.filtering
         width: parent.width
         height: childrenRect.height
     }
@@ -179,6 +181,6 @@ Column {
         // The order the groups were written in, while a search has them in another.
         property var natural: null
         width: parent.width
-        spacing: 30
+        spacing: 40
     }
 }

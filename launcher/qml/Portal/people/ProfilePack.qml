@@ -66,7 +66,7 @@ Item {
             visible: !row.known || String(row.about.icon || "").length === 0
             name: "package"
             size: 18
-            color: Theme.textDim
+            color: Theme.textMuted
         }
     }
     Column {
@@ -91,7 +91,7 @@ Item {
             text: row.pack.seconds > 0 ? PeopleWords.hoursLong(row.pack.seconds) : ""
             role: "small"
             tabular: true
-            color: Theme.textDim
+            color: Theme.textMuted
         }
     }
     IconButton {

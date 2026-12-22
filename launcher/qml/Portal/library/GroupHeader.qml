@@ -62,13 +62,14 @@ Item {
         }
         Icon {
             name: header.group ? header.group.icon : "folder"
-            size: 15
+            size: 16
             color: header.group && header.group.color !== "" ? header.group.color : Theme.textMuted
             anchors.verticalCenter: parent.verticalCenter
         }
         Label {
             text: header.group ? header.group.title : ""
-            role: "title"
+            role: "heading"
+            font.pixelSize: 17
             color: header.dropTarget ? Theme.accentText : Theme.text
             anchors.verticalCenter: parent.verticalCenter
         }

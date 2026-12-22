@@ -82,5 +82,7 @@ function story(me, them, pack) {
         if (said)
             together.push({ number: said.number, label: said.like ? said.label + ". " + said.like : said.label })
     }
-    return { together: together, me: strengths(a, b), them: strengths(b, a) }
+    // Whether a side sent what strengths are made of: one that did and has none is not hiding anything.
+    const sent = side => (pack ? (side.packs || []).find(p => p.key === pack) || {} : side).stats !== undefined
+    return { together: together, me: strengths(a, b), them: strengths(b, a), meSent: sent(me), themSent: sent(them) }
 }

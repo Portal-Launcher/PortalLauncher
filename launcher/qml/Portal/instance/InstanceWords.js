@@ -126,3 +126,23 @@ function tint(cover, dark, window, fallback) {
     const lifted = Qt.hsla(cover.hslHue, saturation, lightness, 1)
     return contrast(lifted, window) >= 3 ? lifted : fallback
 }
+
+// An instance as a screen reader says it after its name, the same in every view of the Library and on Home.
+function spoken(inst) {
+    if (!inst)
+        return ""
+    const said = [inst.versionKnown ? qsTr("Minecraft %1, %2").arg(inst.mcVersion).arg(inst.loader) : qsTr("Version unknown")]
+    if (inst.running)
+        said.push(qsTr("Playing now"))
+    if (inst.needsAttention)
+        said.push(qsTr("Needs attention"))
+    if (inst.updateCount > 0)
+        said.push(inst.updateCount === 1 ? qsTr("1 update") : qsTr("%1 updates").arg(inst.updateCount))
+    if (inst.pinned)
+        said.push(qsTr("Pinned"))
+    if (inst.shareRole === "owner")
+        said.push(qsTr("Shared by you"))
+    else if (inst.shareRole !== "")
+        said.push(qsTr("Shared with you"))
+    return said.join(". ")
+}

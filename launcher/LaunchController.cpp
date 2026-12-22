@@ -301,7 +301,8 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
         const QString last = APPLICATION->settings()->get("LastOfflinePlayerName").toString();
         if (ok != nullptr)
             *ok = true;
-        return !m_offlineName.isEmpty() ? m_offlineName : !playerName.isEmpty() ? playerName : last;
+        // Who meant to play online plays under their own name.
+        return !m_offlineName.isEmpty() ? m_offlineName : !last.isEmpty() && m_wantedLaunchMode != LaunchMode::Normal ? last : !playerName.isEmpty() ? playerName : last;
     }
 
     QString title, message;

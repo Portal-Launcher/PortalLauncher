@@ -552,16 +552,10 @@ T.Popup {
                         visible: space.lately.length > 0
                         width: parent.width
                         height: lately.height
-                        Icon {
-                            name: "check"
-                            size: 16
-                            color: Theme.positive
-                        }
                         Label {
                             id: lately
                             objectName: "worldLately"
-                            x: 26
-                            width: parent.width - 26
+                            width: parent.width
                             text: space.lately
                             wrapMode: Text.WordWrap
                             elide: Text.ElideNone
