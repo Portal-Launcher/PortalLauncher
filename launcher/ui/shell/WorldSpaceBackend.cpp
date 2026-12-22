@@ -208,6 +208,7 @@ void WorldSpaceView::setFolder(const QString& folder)
     if (folder == m_folder)
         return;
     m_folder = folder;
+    m_lately.clear();
     emit targetChanged();
     m_begin.start();
 }
@@ -537,6 +538,8 @@ void WorldSpaceView::tighten()
                 if (!self)
                     return;
                 self->m_busy.clear();
+                if (done.saved > 0 && self->worldPath() == world)
+                    self->m_lately = tr("%1 freed. Every chunk is where it was in the world.").arg(size);
                 self->refresh();
             },
             Qt::QueuedConnection);
