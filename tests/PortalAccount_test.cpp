@@ -19,6 +19,7 @@
 #include <algorithm>
 
 #include "minecraft/AgentWorld.h"
+#include "portalaccount/WorldDoor.h"
 #include "portalaccount/Account.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
@@ -659,6 +660,96 @@ class PortalAccountTest : public QObject {
 
         QCOMPARE(matchInstance(vanilla, { here("a", "Old", "1.21", "", "") }).fit, Match::Fit::None);
         QVERIFY(matchInstance(Game(), { here("a", "Old", "", "", "") }).id.isEmpty());
+    }
+
+    // ---- who comes into the world here
+
+    static People listOf(const QStringList& ids, const QJsonArray& outgoing = {})
+    {
+        QJsonArray friends;
+        for (const QString& id : ids)
+            friends.append(QJsonObject{ { "id", id }, { "name", id }, { "state", "offline" } });
+        People out;
+        out.reset({ { "friends", friends }, { "outgoing", outgoing } });
+        return out;
+    }
+
+    // Everybody who was on the list when this began to be kept is known; who comes onto it later is not, until the
+    // person at this PC adds them, accepts them or lets them in.
+    void aFriendNobodyAddedHereAsksFirst()
+    {
+        WorldDoor door = WorldDoor::read(QJsonValue(), listOf({ "ann", "bob" }));
+        QVERIFY(door.straightIn("ann", "friends"));
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob" })), QString("friends"));
+        // kept, and read again: the list has grown by somebody this PC knows nothing of
+        door = WorldDoor::read(door.json(), listOf({ "ann", "bob", "cat" }));
+        QVERIFY(door.straightIn("bob", "friends"));
+        QVERIFY(!door.straightIn("cat", "friends"));
+        // so the service lets everybody ask, or she could not
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob", "cat" })), QString("ask"));
+        door.meet("cat");
+        QVERIFY(door.straightIn("cat", "friends"));
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob", "cat" })), QString("friends"));
+        // taken off the list here, and on it again
+        door.forget("cat");
+        QVERIFY(!door.straightIn("cat", "friends"));
+        // a first sign-in on this PC knows nobody
+        QVERIFY(!WorldDoor::read(QJsonObject(), listOf({ "ann" })).straightIn("ann", "friends"));
+        // and the other two audiences are what they were
+        QVERIFY(!door.straightIn("ann", "ask"));
+        QVERIFY(!door.straightIn("ann", "off"));
+        QCOMPARE(door.told("off", listOf({ "dan" })), QString("off"));
+        QCOMPARE(door.told("ask", listOf({ "ann" })), QString("ask"));
+    }
+
+    // With nothing kept, the list speaks: a friend the service says nobody confirmed in a launcher still asks, and one
+    // it says nothing about (as before it kept this) is known.
+    void aLostNoteDoesNotMakeEverybodyKnown()
+    {
+        People list;
+        list.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "confirmed", true } },
+                                              QJsonObject{ { "id", "bob" }, { "name", "bob" }, { "confirmed", false } },
+                                              QJsonObject{ { "id", "cat" }, { "name", "cat" } } } } });
+        const WorldDoor door = WorldDoor::read(QJsonValue(), list);
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(!door.straightIn("bob", "friends"));
+        QVERIFY(door.straightIn("cat", "friends"));
+        QCOMPARE(door.told("friends", list), QString("ask"));
+    }
+
+    void somebodyAddedByNameIsKnownOnceTheListSaysWho()
+    {
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.asked(" Dan ");
+        door = WorldDoor::read(door.json(), People());
+        const People waiting = listOf({ "eve" }, { QJsonObject{ { "id", "d1" }, { "name", "dan" }, { "created", 1 } } });
+        QVERIFY(door.recognise(waiting));
+        QVERIFY(!door.recognise(waiting));
+        QVERIFY(door.straightIn("d1", "friends"));
+        QVERIFY(!door.straightIn("eve", "friends"));
+    }
+
+    void sentAwayLastsUntilTheWorldIsLeft()
+    {
+        const People list = listOf({ "ann", "bob" });
+        WorldDoor door = WorldDoor::read(QJsonValue(), list);
+        door.sendAway("ann");
+        QVERIFY(!door.straightIn("ann", "friends"));
+        QVERIFY(door.straightIn("bob", "friends"));
+        QCOMPARE(door.told("friends", list), QString("ask"));
+        // asked in again, or let in when they ask
+        door.welcome("ann");
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(door.straightIn("ann", "ask"));
+        door.sendAway("ann");
+        QVERIFY(!door.straightIn("ann", "ask"));
+        door.newWorld();
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(!door.straightIn("ann", "ask"));
+        // the service may want a yes to them in particular too
+        People strict;
+        strict.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "state", "offline" }, { "confirmed", false } } } } });
+        QCOMPARE(door.told("friends", strict), QString("ask"));
     }
 
     // ---- the world in the game

@@ -1092,6 +1092,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/AccountStore.h
     portalaccount/Later.cpp
     portalaccount/Later.h
+    portalaccount/WorldDoor.cpp
+    portalaccount/WorldDoor.h
     portalaccount/Worlds.cpp
     portalaccount/Account.h
     portalaccount/Account.cpp
