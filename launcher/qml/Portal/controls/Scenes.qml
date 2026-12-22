@@ -61,14 +61,14 @@ QtObject {
     }
 
     // A new instance that is still being put together ("preview") gets the scene it will have.
-    // Something that is not in the library (a friend's pack) goes by its own id.
+    // Something that is not in the library (a friend's pack, a world) goes by its name, the same one everywhere.
     function of(instance) {
         if (!instance)
             return -1
         if (instance.instanceId === "preview")
             return names.indexOf(pick(instance.name, used))
         const own = names.indexOf(given[instance.instanceId])
-        return own < 0 ? hashed(instance.instanceId) : own
+        return own < 0 ? names.indexOf(pick(instance.name || instance.instanceId, {})) : own
     }
 
     function picture(number) {
