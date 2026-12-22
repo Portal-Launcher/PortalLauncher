@@ -236,6 +236,7 @@ Life lifeOf(const QList<Share>& shares)
         for (auto it = share.months.cbegin(); it != share.months.cend(); ++it) {
             played += it.value();
             out.years[it.key() / 12] += it.value();
+            out.months[it.key()] += it.value();
         }
         out.dated += played;
         out.pcs += played > 0 || !share.origins.isEmpty();

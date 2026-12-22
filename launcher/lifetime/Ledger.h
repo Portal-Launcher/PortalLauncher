@@ -192,6 +192,7 @@ struct Life {
     qint64 worlds = 0;    // from worlds' own clocks
     qint64 since = 0;     // ms since 1970; 0 when nothing says
     QMap<int, qint64> years;
+    QMap<int, qint64> months;  // year * 12 + month, from 0
     QHash<QString, qint64> packs;
     qint64 on = 0;
     qint64 off = 0;
