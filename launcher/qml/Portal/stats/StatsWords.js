@@ -495,8 +495,8 @@ function serverReach(inst, agentOff, account, counts) {
     if (inst)
         return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1. Realms are not counted yet.").arg(who)
                                       : qsTr("Servers are counted by Portal's helper. Realms are not counted yet."), action: "" }
-    return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1, in most versions of Minecraft. An instance says so where they are not. Realms are not counted yet.").arg(who)
-                                  : qsTr("Servers are counted by Portal's helper in most versions of Minecraft. An instance says so where they are not. Realms are not counted yet."), action: "" }
+    return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1, in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet.").arg(who)
+                                  : qsTr("Servers are counted by Portal's helper in the versions of Minecraft it was tested with. An instance says so where they are not. Realms are not counted yet."), action: "" }
 }
 
 // What a row of figures says to a screen reader from its one focus stop: each figure's own words, from the
