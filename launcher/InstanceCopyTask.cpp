@@ -11,6 +11,7 @@
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
 #include "tasks/WorkerTask.h"
+#include "portalsocial/RunNotes.h"
 
 // The lock belongs to the game that has the world open, and cannot be read meanwhile.
 static const QString OpenWorldLock = QStringLiteral("[\\\\/]session\\.lock$");
@@ -168,6 +169,8 @@ void InstanceCopyTask::copyFinished()
         QDir(FS::PathCombine(m_stagingPath, game, ".portal-swap")).removeRecursively();
     // Nor does it go on with the original's half-done search for a broken mod.
     QFile::remove(ModHold::journalOf(m_stagingPath));
+    // How the original ran says nothing about the copy.
+    PortalSocial::RunNotes::forget(m_stagingPath);
 
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(m_stagingPath, "instance.cfg"));
     if (!instanceSettings->isRead()) {

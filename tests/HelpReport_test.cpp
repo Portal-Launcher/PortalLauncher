@@ -78,6 +78,67 @@ class HelpReportTest : public QObject {
         QVERIFY(causes.constFirst().title.contains(QLatin1String("Sodium")));
     }
 
+    static HelpReport played(int fps, int pauses, int collecting, int longest)
+    {
+        HelpReport one = laptop();
+        one.used.clear();
+        one.ended = QStringLiteral("fine");
+        one.played = 60;
+        one.fps = fps;
+        one.low = fps / 2;
+        one.pauses = pauses;
+        one.collecting = collecting;
+        one.longest = longest;
+        return one;
+    }
+
+    void longPausesHaveTheirReason()
+    {
+        QVERIFY(keys(played(90, 2, 0, 400)).isEmpty());
+        const HelpReport tidying = played(90, 40, 33, 1800);
+        QList<HelpCause> causes = helpCauses(tidying, {}, nameOf);
+        QCOMPARE(causes.constFirst().key, QStringLiteral("tidying"));
+        QCOMPARE(causes.constFirst().sure, HelpCause::Sure::Likely);
+        QCOMPARE(causes.constFirst().fixes.constFirst(), (HelpFix{ QStringLiteral("memory"), 6144 }));
+        QVERIFY(causes.constFirst().why.contains(QLatin1String("40")) && causes.constFirst().why.contains(QLatin1String("33")));
+        QCOMPARE(HelpReport::read(tidying.json()), tidying);
+        // Something else held it up: no more memory for that.
+        causes = helpCauses(played(90, 40, 3, 1800), {}, nameOf);
+        QCOMPARE(causes.constFirst().key, QStringLiteral("still"));
+        QVERIFY(std::none_of(causes.constFirst().fixes.cbegin(), causes.constFirst().fixes.cend(), [](const HelpFix& fix) { return fix.what == QLatin1String("memory"); }));
+        // Three minutes say nothing.
+        HelpReport brief = tidying;
+        brief.played = 3;
+        QVERIFY(keys(brief).isEmpty());
+    }
+
+    void thoseItRunsWellForAreTheMeasure()
+    {
+        HelpReport far = played(80, 30, 1, 900);
+        far.render = 32;
+        HelpReport fine = played(100, 1, 0, 300);
+        fine.render = 12;
+        HelpReport bad = played(100, 60, 0, 4000);
+        bad.render = 30;
+        QVERIFY(runsWell(fine) && !runsWell(bad) && !runsWell(far));
+        const auto still = [&](const QList<HelpReport>& others) { return helpCauses(far, {}, nameOf, others).constFirst(); };
+        QVERIFY(still({ fine, fine, bad }).fixes.contains(HelpFix{ QStringLiteral("render"), 12 }));
+        // Somebody it runs badly for, too, is no measure.
+        QVERIFY(!still({ bad }).fixes.contains(HelpFix{ QStringLiteral("render"), 30 }));
+        // Slow next to the others, with nothing else to blame.
+        const HelpReport slow = played(25, 1, 0, 300);
+        QVERIFY(keys(slow).isEmpty());
+        const QList<HelpCause> causes = helpCauses(slow, {}, nameOf, { fine });
+        QCOMPARE(causes.size(), 1);
+        QCOMPARE(causes.constFirst().key, QStringLiteral("slow"));
+        // Another Java than all of them.
+        HelpReport old = played(90, 0, 0, 0);
+        old.java = 17;
+        HelpReport right = fine;
+        right.java = 21;
+        QCOMPARE(helpCauses(old, {}, nameOf, { right, right }).constFirst().key, QStringLiteral("java"));
+    }
+
     void nothingFoundIsNothingSaid()
     {
         HelpReport fine = laptop();

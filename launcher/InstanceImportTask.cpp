@@ -277,7 +277,7 @@ void InstanceImportTask::extractFinished()
 
     // The launcher's own notes of something half done in an instance name files to move and to delete. They mean nothing
     // in a new one, and nobody's zip gets to say it.
-    for (const char* note : { ".portal-swap", ".portal-hunt.json" }) {
+    for (const char* note : { ".portal-swap", ".portal-hunt.json", "portal-runs.json", "portal-frames.txt" }) {
         const QString path = FS::PathCombine(m_stagingPath, QLatin1String(note));
         if (const QFileInfo info(path); (info.exists() || info.isSymLink()) && !FS::deletePath(path)) {
             emitFailed(tr("This pack carries notes of another launcher that could not be taken out, so nothing was imported."));

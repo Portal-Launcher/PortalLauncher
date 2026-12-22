@@ -48,6 +48,25 @@ int number(const QJsonObject& from, const char* key, int least, int most, int ot
     return value < least || value > most ? otherwise : value;
 }
 
+QString seconds(int ms)
+{
+    return ms < 950 ? Words::tr("%1 seconds").arg(QString::number(ms / 1000.0, 'f', 2)) : ms < 9500 ? Words::tr("%1 seconds").arg(QString::number(ms / 1000.0, 'f', 1)) : Words::tr("%1 seconds").arg(qRound(ms / 1000.0));
+}
+// "It stood still 37 times in 90 minutes, and the longest took 1.8 seconds"
+QString stoodStill(const HelpReport& one)
+{
+    const QString time = one.played == 1 ? Words::tr("a minute") : Words::tr("%1 minutes").arg(one.played);
+    return one.pauses == 1 ? Words::tr("It stood still once in %1, for %2").arg(time, seconds(one.longest))
+                           : Words::tr("It stood still %1 times in %2, and the longest took %3").arg(QString::number(one.pauses), time, seconds(one.longest));
+}
+
+// Too short a time says nothing.
+constexpr int kEnough = 10;
+bool standsStill(const HelpReport& one)
+{
+    return one.played >= kEnough && (one.pauses * 60 >= one.played * 6 || (one.longest >= 2000 && one.pauses > 1));
+}
+
 QString names(const QStringList& all, const NameOf& nameOf)
 {
     QStringList out;
@@ -75,6 +94,7 @@ const QHash<QString, QStringList>& groups()
         { str("chips"), { str("chips"), str("used") } },
         { str("settings"), { str("render"), str("simulation"), str("frames"), str("vsync"), str("shader") } },
         { str("start"), { str("start") } },
+        { str("pauses"), { str("played"), str("fps"), str("low"), str("pauses"), str("collecting"), str("longest") } },
         { str("ended"), { str("ended"), str("suspects"), str("otherSuspects") } },
     };
     return all;
@@ -123,6 +143,12 @@ QJsonObject HelpReport::json() const
     say("vsync", vsync, settings);
     say("shader", shader, settings);
     say("start", start, start > 0);
+    say("played", played, played > 0);
+    say("fps", fps, played > 0);
+    say("low", low, played > 0);
+    say("pauses", pauses, played > 0);
+    say("collecting", collecting, played > 0);
+    say("longest", longest, played > 0);
     say("ended", ended, !ended.isEmpty());
     say("suspects", list(suspects, 10), !suspects.isEmpty());
     say("otherSuspects", otherSuspects, otherSuspects > 0);
@@ -166,6 +192,14 @@ HelpReport HelpReport::read(const QJsonObject& from)
     out.vsync = from.value(str("vsync")).toBool();
     out.shader = from.value(str("shader")).toBool();
     out.start = number(from, "start", 0, 7200, 0);
+    out.played = number(from, "played", 0, 6000, 0);
+    if (out.played > 0) {
+        out.fps = number(from, "fps", 0, 2000, 0);
+        out.low = number(from, "low", 0, 2000, 0);
+        out.pauses = number(from, "pauses", 0, 100000, 0);
+        out.collecting = std::min(out.pauses, number(from, "collecting", 0, 100000, 0));
+        out.longest = number(from, "longest", 0, 600000, 0);
+    }
     out.ended = word("ended", "fine|crash|memory|system|graphics|mods|java");
     out.suspects = projects(from.value(str("suspects")), 10);
     out.otherSuspects = number(from, "otherSuspects", 0, 100, 0);
@@ -235,6 +269,11 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
     }
     if (one.start > 0)
         say("start", { one.start < 100 ? Words::tr("It takes %1 seconds to the title screen").arg(one.start) : Words::tr("It takes %1 minutes to the title screen").arg(qRound(one.start / 60.0)) });
+    if (one.played > 0) {
+        say("pauses", { Words::tr("In the last games it ran at %1 frames a second, and at %2 in the slow moments").arg(one.fps).arg(one.low),
+                        one.pauses == 0 ? Words::tr("It never stood still") : stoodStill(one),
+                        one.collecting == 0 ? QString() : one.collecting == one.pauses ? Words::tr("Each time Java was tidying its memory") : Words::tr("%1 of those were Java tidying its memory").arg(one.collecting) });
+    }
     return out;
 }
 
@@ -280,12 +319,43 @@ Chip chipKind(const QString& name)
     return Chip::Unknown;
 }
 
-QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, const NameOf& nameOf)
+bool saysHow(const HelpReport& report)
+{
+    return !report.ended.isEmpty() || report.played >= kEnough;
+}
+
+bool runsWell(const HelpReport& report)
+{
+    return (report.ended.isEmpty() || report.ended == QLatin1String("fine")) && !standsStill(report) && (report.played < kEnough || report.fps >= 45);
+}
+
+QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, const NameOf& nameOf, const QList<HelpReport>& others)
 {
     using Sure = HelpCause::Sure;
+    // Everybody it runs well for. Only a report that says how it ends or runs can tell that.
+    QList<HelpReport> well;
+    for (const HelpReport& one : QList<HelpReport>{ mine } + others) {
+        if (saysHow(one) && runsWell(one))
+            well.append(one);
+    }
+    // What the ones it runs well for have there, the middle one: a single odd PC says little.
+    const auto usual = [&well](int HelpReport::*field) {
+        QList<int> all;
+        for (const HelpReport& one : std::as_const(well)) {
+            if (one.*field > 0)
+                all.append(one.*field);
+        }
+        std::sort(all.begin(), all.end());
+        return all.isEmpty() ? 0 : all.at((all.size() - 1) / 2);
+    };
+    const auto forOthers = [&well](const QString& one, const QString& many) { return well.size() == 1 ? one : many.arg(well.size()); };
     QList<HelpCause> out;
     const bool crashed = !theirs.ended.isEmpty() && theirs.ended != QLatin1String("fine");
     const auto fix = [](const char* what, const QVariant& to = {}) { return HelpFix{ str(what), to }; };
+    // Two causes never ask for the same thing twice.
+    const auto asked = [&out](const char* what) {
+        return std::any_of(out.cbegin(), out.cend(), [what = str(what)](const HelpCause& cause) { return std::any_of(cause.fixes.cbegin(), cause.fixes.cend(), [&](const HelpFix& one) { return one.what == what; }); });
+    };
 
     // Another pack than everybody else's explains a crash better than any PC does, and is put right in one press.
     if (theirs.version >= 0 && theirs.newest > theirs.version) {
@@ -328,6 +398,48 @@ QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, co
             out.append({ str("more"), Sure::Maybe, Words::tr("They have mods the pack doesn't have"), Words::tr("Added: %1.").arg(names(theirs.more, nameOf)), theirs.more.size() == 1 ? QList<HelpFix>{ fix("off", theirs.more.constFirst()) } : QList<HelpFix>{} });
     }
 
+    // A mod nobody else has is worth more of a look when it runs well for them.
+    if (crashed && !well.isEmpty()) {
+        for (HelpCause& cause : out) {
+            if (cause.key == QLatin1String("more"))
+                cause.why += QLatin1Char(' ') + forOthers(Words::tr("It runs well for somebody who has only the pack."), Words::tr("It runs well for %1 friends who have only the pack."));
+        }
+    }
+    // The picture stands still. Whether that is Java tidying up was measured, so it isn't guessed at.
+    if (standsStill(theirs)) {
+        const int often = usual(&HelpReport::given);
+        if (theirs.collecting * 2 >= theirs.pauses) {
+            const int room = theirs.memory > 0 ? std::min(theirs.memory / 2, 12288) / 512 * 512 : 0;
+            const int to = std::min(room, std::max(often, theirs.given + 2048) / 512 * 512);
+            QString why = Words::tr("%1. %2 of those were for memory.").arg(stoodStill(theirs)).arg(theirs.collecting);
+            if (theirs.given > 0)
+                why += QLatin1Char(' ') + Words::tr("The game may take %1.").arg(gigabytes(theirs.given));
+            if (often > theirs.given && theirs.given > 0)
+                why += QLatin1Char(' ') + Words::tr("Where it runs well it may take %1.").arg(gigabytes(often));
+            out.append({ str("tidying"), Sure::Likely, Words::tr("The game stands still while Java tidies its memory"), why,
+                         theirs.given > 0 && to > theirs.given && !asked("memory") ? QList<HelpFix>{ fix("memory", to) } : QList<HelpFix>{} });
+        } else {
+            const int far = usual(&HelpReport::render);
+            QList<HelpFix> fixes;
+            QString why = Words::tr("%1. Java had little to do with it.").arg(stoodStill(theirs));
+            if (far > 0 && theirs.render > far) {
+                why += QLatin1Char(' ') + Words::tr("They see %1 chunks far, and where it runs well it is %2.").arg(theirs.render).arg(far);
+                fixes.append(fix("render", std::max(8, far)));
+            }
+            if (theirs.more.size() == 1 && !asked("off")) {
+                why += QLatin1Char(' ') + Words::tr("%1 is not in the pack.").arg(nameOf(theirs.more.constFirst()));
+                fixes.append(fix("off", theirs.more.constFirst()));
+            } else if (!theirs.more.isEmpty()) {
+                why += QLatin1Char(' ') + Words::tr("Not in the pack: %1.").arg(names(theirs.more, nameOf));
+            }
+            out.append({ str("still"), Sure::Maybe, Words::tr("The game stands still now and then"), why, fixes });
+        }
+    }
+    // Another Java than everybody it runs well for.
+    if (const int java = usual(&HelpReport::java); theirs.java > 0 && java > 0 && java != theirs.java && theirs.ended != QLatin1String("java") &&
+                                                   std::all_of(well.cbegin(), well.cend(), [java](const HelpReport& one) { return one.java == 0 || one.java == java; }))
+        out.append({ str("java"), Sure::Maybe, Words::tr("The game runs on another Java"), Words::tr("It ran on Java %1, and on Java %2 where it runs well.").arg(theirs.java).arg(java), { fix("java") } });
+
     // Slow, or it would be: the chip comes first, because next to it nothing else matters.
     const Chip used = chipKind(theirs.used);
     const bool better = std::any_of(theirs.chips.cbegin(), theirs.chips.cend(), [](const QString& chip) { return chipKind(chip) == Chip::Discrete; });
@@ -336,16 +448,22 @@ QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, co
     const bool weak = used == Chip::Integrated || (used == Chip::Unknown && !theirs.chips.isEmpty() && !better && std::all_of(theirs.chips.cbegin(), theirs.chips.cend(), [](const QString& chip) { return chipKind(chip) == Chip::Integrated; }));
     if (weak && !better && theirs.shader)
         out.append({ str("shader"), Sure::Likely, Words::tr("A shader is on, and their graphics chip is a small one"), Words::tr("Without it the game runs several times faster on such a chip."), { fix("shader") } });
-    if (theirs.render > 12 && (weak || (mine.render > 0 && theirs.render >= mine.render + 8))) {
+    if (theirs.render > 12 && !asked("render") && (weak || (mine.render > 0 && theirs.render >= mine.render + 8))) {
         out.append({ str("far"), weak ? Sure::Likely : Sure::Maybe, Words::tr("They see very far"), mine.render > 0 ? Words::tr("%1 chunks, and you see %2.").arg(theirs.render).arg(mine.render) : Words::tr("%1 chunks.").arg(theirs.render),
                      { fix("render", weak ? 8 : std::max(8, std::min(mine.render, 12))) } });
     }
     if (theirs.ended != QLatin1String("memory") && theirs.ended != QLatin1String("system") && theirs.given > 0) {
-        if (mine.given > 0 && theirs.given * 3 < mine.given * 2 && theirs.memory >= theirs.given * 2 + 4096)
+        if (!asked("memory") && mine.given > 0 && theirs.given * 3 < mine.given * 2 && theirs.memory >= theirs.given * 2 + 4096)
             out.append({ str("less"), Sure::Maybe, Words::tr("The game has less memory than yours"), Words::tr("%1, and yours has %2.").arg(gigabytes(theirs.given), gigabytes(mine.given)), { fix("memory", std::min(mine.given, theirs.memory / 2) / 512 * 512) } });
         else if (theirs.memory > 0 && theirs.given * 4 > theirs.memory * 3)
             out.append({ str("much"), Sure::Likely, Words::tr("The game may take almost all of their memory"), Words::tr("%1 of %2. Windows then moves memory to the drive, which makes everything stutter.").arg(gigabytes(theirs.given), gigabytes(theirs.memory)),
                          { fix("memory", std::max(2048, theirs.memory / 2 / 512 * 512)) } });
+    }
+    // Slow, with nothing above to blame: at least it says how slow, next to the others.
+    if (const int fps = usual(&HelpReport::fps); out.isEmpty() && theirs.played >= kEnough && theirs.fps > 0 && theirs.fps < 45 && fps >= theirs.fps * 2) {
+        const int far = usual(&HelpReport::render);
+        out.append({ str("slow"), Sure::Maybe, Words::tr("The game is slow on their PC"), Words::tr("It ran at %1 frames a second, and at %2 where it runs well.").arg(theirs.fps).arg(fps),
+                     theirs.render > 8 ? QList<HelpFix>{ fix("render", far > 0 && far < theirs.render ? std::max(8, far) : 8) } : QList<HelpFix>{} });
     }
     std::stable_sort(out.begin(), out.end(), [](const HelpCause& a, const HelpCause& b) { return a.sure < b.sure; });
     return out;

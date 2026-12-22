@@ -18,11 +18,19 @@ Dialog {
     property var leftOut: []
     // Fixes the helper leaves out, as "cause/fix".
     property var skipped: []
+    // Friends to ask how it runs for them, and the ones among those who answered whose answer is open.
+    property var asking: []
+    property bool choosing: false
+    property string reading: ""
+    // Something is taken back without the window going with it.
+    property bool staying: false
     property string problem: ""
     property bool working: false
 
     readonly property var letter: letterId.length > 0 && HelpDesk.revision >= 0 ? HelpDesk.letter(letterId) : ({})
     readonly property var friends: opened && view === "send" && HelpDesk.revision >= 0 ? HelpDesk.friendsFor(instanceId) : []
+    readonly property var seen: opened && view === "send" && letterId.length === 0 && HelpDesk.revision >= 0 ? HelpDesk.seenBy(instanceId) : []
+    readonly property var comparable: opened && view === "read" && HelpDesk.revision >= 0 ? HelpDesk.comparable(letterId) : []
     readonly property var friend: letter.id !== undefined ? letter.who : (friends.find(f => f.id === who) || ({ id: "", name: "", uuid: "" }))
     readonly property string packName: letter.name && letter.name.length > 0 ? letter.name : qsTr("their game")
     // What would be proposed: every fix of every cause that is not left out, each once.
@@ -42,6 +50,10 @@ Dialog {
         ready = null
         leftOut = []
         skipped = []
+        asking = []
+        choosing = false
+        reading = ""
+        staying = false
         problem = ""
         working = false
     }
@@ -55,8 +67,14 @@ Dialog {
         open()
         HelpDesk.prepare(id)
     }
-    function show(id) {
-        const now = HelpDesk.letter(id)
+    function show(which) {
+        let id = which
+        let now = HelpDesk.letter(id)
+        // Something to compare with is read beside what it is compared to.
+        if (now.about && now.about.length > 0) {
+            id = now.about
+            now = HelpDesk.letter(id)
+        }
         if (now.id === undefined)
             return
         reset()
@@ -73,9 +91,9 @@ Dialog {
 
     objectName: "helpDialog"
     width: Math.min(560, roomWide - 48)
-    title: view === "send" ? qsTr("Ask a friend for help") : view === "read" ? qsTr("Help %1 with %2").arg(friend.name).arg(packName) : qsTr("What %1 found").arg(friend.name)
+    title: view === "send" ? (letter.compare === true ? qsTr("Show %1 how %2 runs").arg(friend.name).arg(packName) : letter.ask === true ? qsTr("Let %1 help").arg(friend.name) : qsTr("Ask a friend for help")) : view === "read" ? qsTr("Help %1 with %2").arg(friend.name).arg(packName) : qsTr("What %1 found").arg(friend.name)
     subtitle: view === "send" ? qsTr("This is all they get to see. No files, no log, and nobody else's name.")
-            : view === "read" ? qsTr("Portal compared it with how it runs for you.")
+            : view === "read" ? (letter.ask === true ? "" : qsTr("Portal compared it with how it runs for you."))
             : letter.answered > 0 && letter.fixes.length > 0 ? qsTr("Nothing changes until you press it, and each can be undone.") : ""
 
     // Closed by the other one while it is up.
@@ -93,8 +111,17 @@ Dialog {
             dialog.problem = problem
             if (problem.length > 0)
                 return
+            if (what === "compare") {
+                dialog.asking = []
+                dialog.choosing = false
+                return
+            }
+            if (dialog.staying) {
+                dialog.staying = false
+                return
+            }
             if (what === "send")
-                App.toast("success", qsTr("%1 has it now").arg(dialog.friend.name), qsTr("You hear about it here when they answer."))
+                App.toast("success", qsTr("%1 has it now").arg(dialog.friend.name), dialog.letter.compare === true ? "" : qsTr("You hear about it here when they answer."))
             else if (what === "answer")
                 App.toast("success", qsTr("Sent to %1").arg(dialog.friend.name), dialog.chosen.length > 0 ? qsTr("They decide what to change.") : "")
             dialog.close()
@@ -111,6 +138,38 @@ Dialog {
             width: parent.width
             spacing: 14
 
+            // What is out there already, with the way to end it.
+            Repeater {
+                model: dialog.seen
+                Item {
+                    id: seenRow
+                    required property var modelData
+                    width: parent.width
+                    height: Math.max(34, seenWords.height)
+
+                    Label {
+                        id: seenWords
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - seenBack.width - 12
+                        text: qsTr("%1 sees how it ran here, from %2").arg(seenRow.modelData.name).arg(Format.ago(seenRow.modelData.at))
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                    }
+                    Button {
+                        id: seenBack
+                        objectName: "helpBack-" + seenRow.modelData.id
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        variant: "ghost"
+                        text: qsTr("Take it back")
+                        onClicked: {
+                            dialog.staying = true
+                            HelpDesk.close(seenRow.modelData.id)
+                        }
+                    }
+                }
+            }
             Label {
                 visible: dialog.instanceId.length === 0
                 width: parent.width
@@ -119,7 +178,7 @@ Dialog {
                 wrapMode: Text.WordWrap
             }
             Label {
-                visible: dialog.friends.length === 0
+                visible: dialog.friends.length === 0 && dialog.letterId.length === 0
                 width: parent.width
                 text: qsTr("Add a friend on the Friends page first.")
                 color: Theme.textMuted
@@ -296,11 +355,130 @@ Dialog {
                 }
             }
             Label {
-                visible: dialog.letter.ask === false && dialog.letter.causes.length === 0
+                visible: dialog.letter.ask === false && dialog.letter.compare !== true && dialog.letter.causes.length === 0
                 width: parent.width
                 text: qsTr("Portal sees nothing that explains it. What they sent is below, for the two of you to talk about.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
+            }
+            // Those for whom the same pack runs, asked one by one and shown only what they agree to.
+            Column {
+                visible: dialog.letter.ask === false && ((dialog.letter.others || []).length > 0 || dialog.comparable.length > 0)
+                width: parent.width
+                spacing: 6
+
+                Label {
+                    text: qsTr("How it runs for others")
+                    role: "title"
+                }
+                Repeater {
+                    model: dialog.view === "read" ? (dialog.letter.others || []) : []
+                    Column {
+                        id: other
+                        required property var modelData
+                        readonly property bool open: dialog.reading === modelData.id
+                        width: parent.width
+                        spacing: 4
+
+                        Item {
+                            width: parent.width
+                            height: 38
+
+                            FriendAvatar {
+                                id: otherFace
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 26
+                                name: other.modelData.name
+                                minecraftUuid: other.modelData.uuid
+                                bust: other.modelData.uuid.length > 0
+                                ringColor: Theme.surface
+                            }
+                            Label {
+                                id: otherName
+                                anchors.left: otherFace.right
+                                anchors.leftMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, 160)
+                                text: other.modelData.name
+                                role: "strong"
+                            }
+                            Label {
+                                anchors.left: otherName.right
+                                anchors.leftMargin: 10
+                                anchors.right: otherMore.visible ? otherMore.left : parent.right
+                                anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: other.modelData.waiting ? qsTr("asked, no answer yet") : other.modelData.how === "well" ? qsTr("runs well") : other.modelData.how === "trouble" ? qsTr("has trouble too") : ""
+                                color: other.modelData.waiting ? Theme.textDim : other.modelData.how === "well" ? Theme.positive : Theme.warning
+                            }
+                            Button {
+                                id: otherMore
+                                visible: !other.modelData.waiting
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: "sm"
+                                variant: "ghost"
+                                text: other.open ? qsTr("Hide") : qsTr("Show")
+                                onClicked: dialog.reading = other.open ? "" : other.modelData.id
+                            }
+                        }
+                        Repeater {
+                            model: other.open ? other.modelData.lines : []
+                            Label {
+                                required property string modelData
+                                x: 36
+                                width: other.width - 36
+                                text: modelData
+                                role: "small"
+                                color: Theme.textMuted
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                            }
+                        }
+                    }
+                }
+                Label {
+                    visible: !dialog.choosing && (dialog.letter.others || []).length === 0
+                    width: parent.width
+                    text: qsTr("Ask friends who play the same pack. The more it runs well for, the clearer the difference.")
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                }
+                Column {
+                    visible: dialog.choosing
+                    width: parent.width
+                    Repeater {
+                        model: dialog.choosing ? dialog.comparable.slice(0, 12) : []
+                        CheckBox {
+                            required property var modelData
+                            objectName: "helpCompare-" + modelData.id
+                            width: parent.width
+                            text: modelData.name
+                            checked: dialog.asking.indexOf(modelData.id) >= 0
+                            onToggled: {
+                                const id = modelData.id
+                                dialog.asking = checked ? dialog.asking.concat([id]) : dialog.asking.filter(a => a !== id)
+                                checked = Qt.binding(() => dialog.asking.indexOf(id) >= 0)
+                            }
+                        }
+                    }
+                }
+                Button {
+                    objectName: "helpCompare"
+                    visible: dialog.comparable.length > 0
+                    size: "sm"
+                    busy: dialog.choosing && dialog.working
+                    enabled: !dialog.choosing || dialog.asking.length > 0
+                    text: !dialog.choosing ? qsTr("Ask others") : dialog.asking.length > 0 ? Format.count(dialog.asking.length, qsTr("Ask 1 friend"), qsTr("Ask %1 friends")) : qsTr("Choose who to ask")
+                    onClicked: {
+                        if (!dialog.choosing) {
+                            dialog.choosing = true
+                            return
+                        }
+                        dialog.working = true
+                        HelpDesk.compare(dialog.letterId, dialog.asking)
+                    }
+                }
             }
             Column {
                 visible: dialog.letter.ask === false
@@ -428,14 +606,14 @@ Dialog {
             text: dialog.friend.id.length > 0 ? qsTr("Send to %1").arg(dialog.friend.name) : qsTr("Choose a friend")
             onClicked: {
                 dialog.working = true
-                HelpDesk.send(dialog.instanceId, dialog.friend.id, dialog.leftOut)
+                HelpDesk.send(dialog.instanceId, dialog.friend.id, dialog.leftOut, dialog.letterId)
             }
         },
         Button {
             objectName: "helpAnswer"
-            visible: dialog.view === "read" && dialog.letter.ask === false
+            visible: dialog.view === "read" && dialog.letter.ask === false && dialog.letter.compare !== true
             variant: "primary"
-            busy: dialog.working
+            busy: dialog.working && !dialog.choosing
             text: dialog.chosen.length > 0 ? Format.count(dialog.chosen.length, qsTr("Propose it"), qsTr("Propose these %1")) : qsTr("Say you found nothing")
             onClicked: {
                 dialog.working = true

@@ -46,6 +46,14 @@ struct HelpReport {
     bool settings = false;  // whether the game's settings were there to read
     bool shader = false;
     int start = 0;  // seconds
+    // How the last games ran, from a minute after the title screen on: minutes that were measured, frames a second, how
+    // few it was in the slow moments, and how often the picture stood still (RunNotes).
+    int played = 0;
+    int fps = 0;
+    int low = 0;
+    int pauses = 0;
+    int collecting = 0;  // of those, the ones in which Java tidied its memory
+    int longest = 0;     // ms
     QString ended;  // fine, crash, memory (its own ran out), system (the PC's did), graphics, mods, java
     QStringList suspects;
     int otherSuspects = 0;
@@ -86,8 +94,12 @@ struct HelpCause {
     QList<HelpFix> fixes;
 };
 // The likely reasons, the likeliest first, or none: then it says so. `mine` is how the pack runs for the one who helps;
-// a default one when it isn't on this PC.
-QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, const NameOf& nameOf);
+// a default one when it isn't on this PC. `others` is how it runs for more friends with the same pack, who showed it for
+// this; those for whom it runs badly too say nothing about what is different here.
+QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, const NameOf& nameOf, const QList<HelpReport>& others = {});
+// Whether it says anything about how it runs, and whether that is well.
+bool saysHow(const HelpReport& report);
+bool runsWell(const HelpReport& report);
 
 // From the game's own settings file, and the chip it named in its log or crash report.
 void readGameOptions(const QString& options, HelpReport* into);
