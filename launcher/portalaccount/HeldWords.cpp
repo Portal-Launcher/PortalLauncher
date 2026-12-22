@@ -85,8 +85,10 @@ QVariantList heldWords(const QJsonObject& me, const QJsonObject& friends, const 
     QStringList lists;
     for (const auto& doc : sync.value(QStringLiteral("documents")).toArray())
         lists.append(listName(doc.toObject().value(QStringLiteral("key")).toString()));
-    add(tr("Kept for your other PCs"),
-        joined({ joined(lists), several(number(sync.value(QStringLiteral("files")).toObject(), "files"), tr("1 config file"), tr("%1 config files")) }));
+    QString kept = joined({ joined(lists), several(number(sync.value(QStringLiteral("files")).toObject(), "files"), tr("1 config file"), tr("%1 config files")) });
+    if (!kept.isEmpty())
+        kept[0] = kept.at(0).toUpper();
+    add(tr("Kept for your other PCs"), kept);
 
     int first = 0;
     for (const auto& year : stats.value(QStringLiteral("years")).toArray())
