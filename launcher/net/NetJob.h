@@ -62,6 +62,8 @@ class NetJob : public ConcurrentTask {
     auto getFailedActions() -> QList<Net::Request*>;
     auto getFailedFiles() -> QList<QString>;
     void setAskRetry(bool askRetry);
+    /// How often a failed file is asked for again, instead of the number from Settings.
+    void setRetries(int retries) { m_maxTries = retries; }
 
    public slots:
     // Qt can't handle auto at the start for some reason?

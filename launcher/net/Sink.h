@@ -58,6 +58,8 @@ class Sink {
     virtual auto hasLocalData() -> bool = 0;
     /// How many bytes of the file were here before this answer, for showing progress.
     virtual qint64 resumedFrom() const { return 0; }
+    /// The answer is a file for the disk, which the speed limit covers, and not something asked of a server.
+    virtual bool keepsFile() const { return false; }
 
     void addValidator(Validator* validator)
     {
