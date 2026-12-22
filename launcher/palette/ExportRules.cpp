@@ -46,6 +46,9 @@ bool excluded(const QString& path, const QString& game, const Rules& rules)
     if (rules.format == QLatin1String("zip")) {
         if (staysHere(path))
             return true;
+        // Server lists as they were before one kept private was taken out: they hold its address.
+        if (under(path, QStringLiteral("backups/servers")))
+            return true;
         if (!rules.backups && under(path, QStringLiteral("backups")))
             return true;
         return false;

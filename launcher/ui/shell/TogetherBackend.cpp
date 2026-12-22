@@ -1258,6 +1258,11 @@ bool Together::hosting() const
     return available() && Worlds::get()->hosting();
 }
 
+bool Together::worldsShut() const
+{
+    return available() && !Worlds::get()->canOpen();
+}
+
 QString Together::hostingInstance() const
 {
     return available() ? Worlds::get()->hostingInstance() : QString();

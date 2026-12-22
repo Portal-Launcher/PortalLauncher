@@ -13,6 +13,9 @@ name: Web installer
 # published file with a different one unless "replace" is ticked, and the sha256 of what is published is kept in
 # installer/PUBLISHED.txt. A launcher tag never runs this workflow.
 #
+# Replacing it takes one more step, straight after: the website's production build stops unless the published file has
+# the sha256 in portal-web's site.config.mjs (installer.sha256), so put the new one there and push.
+#
 # Signed or not, by decision. With code signing set up (vars.CI_HAS_ACCESS_TO_AZURE), only the signed file is ever
 # published. Without it, which is how it stands (no certificate; signed installs come from the Microsoft Store), the
 # unsigned file is published only when the run ticks "unsigned": SmartScreen's reputation then builds on that one
@@ -46,7 +49,7 @@ on:
   workflow_dispatch:
     inputs:
       replace:
-        description: Replace the published installer with a different file (it starts its SmartScreen reputation over)
+        description: Replace the published installer (its SmartScreen reputation starts over; then update installer.sha256 in portal-web)
         type: boolean
         default: false
       unsigned:
@@ -359,7 +362,7 @@ jobs:
             echo "::error::A different installer is published (${live:-$recorded}). Run again with \"replace\" ticked to replace it on purpose."
             exit 1
           fi
-          printf '### Published\n\nRecord this in installer/PUBLISHED.txt: `%s`\n' "$new" >> "$GITHUB_STEP_SUMMARY"
+          printf '### Published\n\nRecord this in installer/PUBLISHED.txt, and in portal-web as installer.sha256 in site.config.mjs (the website does not build until it matches): `%s`\n' "$new" >> "$GITHUB_STEP_SUMMARY"
       - name: Put it on the installer release
         shell: bash
         env:

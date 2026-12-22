@@ -332,7 +332,7 @@ SettingsSection {
             objectName: "chooseVersionRow"
             label: qsTr("Choose another version")
             answers: qsTr("downgrade portal; go back to an older version; roll back; install a different version")
-            description: qsTr("Opens the installer, to move to an older or newer version and stay on it.")
+            description: qsTr("Opens the installer, to move to an older or newer version and stay on it. Older versions miss the security fixes made since.")
             keywords: "downgrade rollback older previous version pin keep installer change"
             present: Settings.has.updates === true && PortalUpdate.installer
 
@@ -340,6 +340,12 @@ SettingsSection {
                 objectName: "chooseVersionButton"
                 text: qsTr("Choose another version\u2026")
                 onClicked: PortalUpdate.chooseVersion()
+            }
+
+            // An older Portal does not know the sealed file, and finds the accounts without their sign-ins.
+            notes: SettingsNote {
+                visible: Accounts.count > 0 && (Accounts.signInKeeping === "sealed" || Accounts.signInKeeping === "unopened")
+                text: qsTr("An older Portal asks you to sign in again. The sign-ins you have now stay here for when you come back to this version.")
             }
         }
 

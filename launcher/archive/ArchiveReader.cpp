@@ -24,13 +24,10 @@
 #include <archive_entry.h>
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
-#include <QUrl>
 #include <QtEndian>
 #include <algorithm>
 #include <functional>
 #include <memory>
-#include <optional>
 
 #include "Handle.h"
 
@@ -172,7 +169,7 @@ Result<QByteArray> ArchiveReader::readFile(const QString& fileName)
     return goToFile(fileName).and_then([](const auto& v) -> Result<QByteArray> { return v->readAll(); });
 }
 
-static int copy_data(struct archive* ar, struct archive* aw, bool notBlock = false)
+static int copy_data(struct archive* ar, struct archive* aw)
 {
     int r = 0;
     const void* buff = nullptr;
@@ -188,11 +185,7 @@ static int copy_data(struct archive* ar, struct archive* aw, bool notBlock = fal
             qCritical() << "Failed reading data block:" << archive_error_string(ar);
             return (r);
         }
-        if (notBlock) {
-            r = archive_write_data(aw, buff, size);
-        } else {
-            r = archive_write_data_block(aw, buff, size, offset);
-        }
+        r = archive_write_data(aw, buff, size);
         if (r < ARCHIVE_OK) {
             qCritical() << "Failed writing data block:" << archive_error_string(aw);
             return (r);
@@ -200,67 +193,14 @@ static int copy_data(struct archive* ar, struct archive* aw, bool notBlock = fal
     }
 }
 
-static bool willEscapeRoot(const QDir& root, archive_entry* entry)
+Result<> ArchiveReader::File::writeFile(archive* out)
 {
-    auto entryPath = decodeLibArchivePath(entry, archive_entry_pathname_utf8, archive_entry_pathname);
-    auto linkTarget = decodeLibArchivePath(entry, archive_entry_symlink_utf8, archive_entry_symlink);
-    auto hardLink = decodeLibArchivePath(entry, archive_entry_hardlink_utf8, archive_entry_hardlink);
-
-    if (entryPath.isEmpty() || (linkTarget.isEmpty() && hardLink.isEmpty())) {
-        return false;
-    }
-
-    bool isHardLink = false;
-    if (isHardLink = linkTarget.isEmpty(); isHardLink) {
-        linkTarget = hardLink;
-    }
-
-    QString linkFullPath = root.filePath(entryPath);
-    auto rootDir = QUrl::fromLocalFile(root.absolutePath());
-
-    if (!rootDir.isParentOf(QUrl::fromLocalFile(linkFullPath))) {
-        return true;
-    }
-
-    QDir linkDir = QFileInfo(linkFullPath).dir();
-    if (!QDir::isAbsolutePath(linkTarget)) {
-        linkTarget = (!isHardLink ? linkDir : root).filePath(linkTarget);
-    }
-    return !rootDir.isParentOf(QUrl::fromLocalFile(QDir::cleanPath(linkTarget)));
-}
-
-Result<> ArchiveReader::File::writeFile(archive* out, const QString& targetFileName, bool notBlock)
-{
-    return writeFile(out, targetFileName, {}, notBlock);
-};
-
-Result<> ArchiveReader::File::writeFile(archive* out, const QString& targetFileName, std::optional<QDir> root, bool notBlock)
-{
-    auto* entry = m_entry;
-    Handle<archive_entry, archive_entry_free> entryClone;
-    if (!targetFileName.isEmpty()) {
-        entryClone.reset(archive_entry_clone(m_entry));
-        entry = entryClone;
-        auto nameUtf8 = targetFileName.toUtf8();
-        archive_entry_set_pathname_utf8(entry, nameUtf8.constData());
-
-        if (root.has_value()) {
-            auto hardLink = decodeLibArchivePath(entry, archive_entry_hardlink_utf8, archive_entry_hardlink);
-            if (!hardLink.isEmpty() && !QDir::isAbsolutePath(hardLink)) {
-                auto targetUtf8 = QDir::cleanPath(root->filePath(hardLink)).toUtf8();
-                archive_entry_set_hardlink_utf8(entry, targetUtf8.constData());
-            }
-        }
-    }
-    if (root.has_value() && willEscapeRoot(root.value(), entry)) {
-        return std::unexpected{ "File is outside root" };
-    }
-    if (archive_write_header(out, entry) < ARCHIVE_OK) {
+    if (archive_write_header(out, m_entry) < ARCHIVE_OK) {
         return std::unexpected{ QString("Failed to write header: %1").arg(archive_error_string(out)) };
     }
     // Some archives do not say how big an entry is before it has been read.
     if (!archive_entry_size_is_set(m_entry) || archive_entry_size(m_entry) > 0) {
-        auto r = copy_data(m_archive.get(), out, notBlock);
+        auto r = copy_data(m_archive.get(), out);
         if (r < ARCHIVE_OK) {
             qCritical() << "Failed reading data block:" << archive_error_string(out);
         }
@@ -276,6 +216,111 @@ Result<> ArchiveReader::File::writeFile(archive* out, const QString& targetFileN
         return std::unexpected{ QString("Failed to finish writing entry: %1").arg(archive_error_string(out)) };
     }
     return {};
+}
+
+ArchiveRules::Entry ArchiveReader::File::entry()
+{
+    ArchiveRules::Entry said;
+    said.name = filename();
+    if (archive_entry_size_is_set(m_entry)) {
+        said.size = archive_entry_size(m_entry);
+    }
+    // A hard link carries the type of the file it is another name of, so it is asked about first.
+    said.target = decodeLibArchivePath(m_entry, archive_entry_hardlink_utf8, archive_entry_hardlink);
+    if (!said.target.isEmpty()) {
+        said.kind = ArchiveRules::Kind::HardLink;
+        return said;
+    }
+    switch (archive_entry_filetype(m_entry) & AE_IFMT) {
+        case AE_IFREG:
+        case 0:  // some programs leave the type out; a name with a slash at the end is a folder all the same
+            said.kind = ArchiveRules::Kind::File;
+            break;
+        case AE_IFDIR:
+            said.kind = ArchiveRules::Kind::Folder;
+            break;
+        case AE_IFLNK:
+            said.kind = ArchiveRules::Kind::Link;
+            said.target = decodeLibArchivePath(m_entry, archive_entry_symlink_utf8, archive_entry_symlink);
+            break;
+        default:
+            said.kind = ArchiveRules::Kind::Other;
+            break;
+    }
+    return said;
+}
+
+bool ArchiveReader::File::isExecutable()
+{
+    return (archive_entry_perm(m_entry) & 0100) != 0;
+}
+
+bool ArchiveReader::File::isSparse()
+{
+    return archive_entry_sparse_count(m_entry) > 0;
+}
+
+bool ArchiveReader::File::hasDateTime()
+{
+    return archive_entry_mtime_is_set(m_entry) != 0;
+}
+
+Result<> ArchiveReader::File::read(const std::function<Result<>(const char* data, qint64 size, qint64 offset)>& take)
+{
+    const void* buff = nullptr;
+    size_t size = 0;
+    la_int64_t offset = 0;
+
+    for (;;) {
+        const int status = archive_read_data_block(m_archive.get(), &buff, &size, &offset);
+        if (status == ARCHIVE_EOF) {
+            return {};
+        }
+        if (status != ARCHIVE_OK) {
+            qWarning() << "Could not read" << filename() << "from its archive:" << error();
+            return std::unexpected{ ArchiveRules::damaged(filename()) };
+        }
+        TRY(take(static_cast<const char*>(buff), static_cast<qint64>(size), offset))
+    }
+}
+
+Result<> ArchiveReader::readThrough(const std::function<Result<>(File*)>& doStuff)
+{
+    if (zipIsCutOff(m_archivePath)) {
+        qWarning() << m_archivePath << "is damaged: its end is missing";
+        return std::unexpected{ ArchiveRules::damaged({}) };
+    }
+    auto f = std::make_unique<File>();
+    auto* a = f->m_archive.get();
+    // Not every kind libarchive knows: one of them is a text file naming files elsewhere on the disk, and a few packings
+    // are undone by starting another program.
+    archive_read_support_format_zip(a);
+    archive_read_support_format_tar(a);
+    archive_read_support_format_7zip(a);
+    archive_read_support_format_rar(a);
+    archive_read_support_format_rar5(a);
+    archive_read_support_filter_gzip(a);
+    archive_read_support_filter_bzip2(a);
+    archive_read_support_filter_xz(a);
+    archive_read_support_filter_lzma(a);
+    archive_read_support_filter_zstd(a);
+    const auto fileName = m_archivePath.toStdWString();
+    if (archive_read_open_filename_w(a, fileName.data(), m_blockSize) != ARCHIVE_OK) {
+        qWarning() << "Could not open" << m_archivePath << "to unpack it:" << f->error();
+        return std::unexpected{ ArchiveRules::damaged({}) };
+    }
+    for (;;) {
+        const int status = f->readNextHeader();
+        if (status == ARCHIVE_EOF) {
+            return {};
+        }
+        // a warning is about a name or a date in an odd form, and the entry is there
+        if (status != ARCHIVE_OK && status != ARCHIVE_WARN) {
+            qWarning() << "Could not read" << m_archivePath << "to its end:" << f->error();
+            return std::unexpected{ ArchiveRules::damaged({}) };
+        }
+        TRY(doStuff(f.get()))
+    }
 }
 
 Result<> ArchiveReader::parse(const std::function<Result<bool>(File*)>& doStuff)

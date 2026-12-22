@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <QHash>
 #include "MMCZip.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
@@ -34,6 +35,8 @@ struct FlamePackExportOptions {
     QString output;
     MMCZip::FilterFileFunction filter;
     int recommendedRAM;
+    // Files of the game folder that go in with other bytes than their own. The filter leaves the files themselves out.
+    QHash<QString, QByteArray> instead = {};
 };
 
 class FlamePackExportTask : public Task {

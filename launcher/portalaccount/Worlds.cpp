@@ -16,6 +16,7 @@
 #include "BaseInstance.h"
 #include "InstanceList.h"
 #include "Keeper.h"
+#include "PrivateServers.h"
 #include "Service.h"
 #include "minecraft/AgentWorld.h"
 #include "minecraft/MinecraftInstance.h"
@@ -61,7 +62,9 @@ Game gameOf(BaseInstance* instance)
     if (!minecraft)
         return {};
     Game game;
-    game.name = instance->name();
+    game.name = PrivateServers::nameWithout(instance->name());
+    if (game.name.isEmpty())
+        game.name = QStringLiteral("Minecraft");
     switch (RuntimeLaunch::loaderOf(minecraft, &game.loaderVersion, &game.minecraft)) {
         case Runtime::Loader::Fabric:
             game.loader = QStringLiteral("fabric");
@@ -109,6 +112,12 @@ Worlds* Worlds::get()
 bool Worlds::wanted()
 {
     return PeerLink::supported() && Service::available() && APPLICATION->settings()->get("PortalAccountEnabled").toBool();
+}
+
+void Worlds::setCanOpen(bool can)
+{
+    if (std::exchange(m_canOpen, can) != can)
+        emit hostingChanged();
 }
 
 Worlds::Worlds(QObject* parent) : QObject(parent)

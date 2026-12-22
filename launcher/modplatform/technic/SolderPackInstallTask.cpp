@@ -138,7 +138,7 @@ void Technic::SolderPackInstallTask::downloadSucceeded()
 
         while (m_modCount > i) {
             auto path = FS::PathCombine(m_outputDir.path(), QString("%1").arg(i));
-            TRY(MMCZip::extractDir(path, extractDir))
+            TRY(MMCZip::extractDir(path, extractDir, ArchiveRules::Source::Stranger))
             i++;
         }
         return {};

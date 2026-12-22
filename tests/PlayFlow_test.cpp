@@ -212,7 +212,9 @@ class PlayFlowTest : public QObject {
     void failuresPointAtTheirFix()
     {
         QCOMPARE(fixForReason(QStringLiteral("Java path is not valid.")), QStringLiteral("java"));
-        QCOMPARE(fixForReason(QStringLiteral("'Steve' has expired and needs to be reauthenticated")), QStringLiteral("signInAgain"));
+        // What LaunchController says when the sign-in is what is missing.
+        QCOMPARE(fixForReason(QStringLiteral("The sign-in for Steve has run out. Sign in again to play.")), QStringLiteral("signInAgain"));
+        QCOMPARE(fixForReason(QStringLiteral("The sign-in for Steve was made for another launcher. Sign in again to play.")), QStringLiteral("signInAgain"));
         QCOMPARE(fixForReason(QStringLiteral("Not enough RAM available to launch this instance")), QStringLiteral("memory"));
         // A file's own name can hold any of the other words.
         QCOMPARE(fixForReason(QStringLiteral("Some game files are damaged: java-objc-bridge-1.1.jar.")), QStringLiteral("files"));
