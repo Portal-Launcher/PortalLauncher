@@ -29,9 +29,6 @@ on:
         default: ''
   release:
     types: [published]
-  push:
-    branches: [linux-macos]
-    paths: [tools/platform/try.env]
 
 permissions: {}
 
@@ -59,11 +56,7 @@ jobs:
           WINDOWS: ${{ github.event_name == 'release' || inputs.windows }}
           LANGUAGES: ${{ inputs.languages }}
         run: |
-          if [ -n "$FROM" ]; then
-            printf 'from=%s\nlinux=%s\nmac=%s\nwindows=%s\nlanguages=%s\n' "$FROM" "$LINUX" "$MAC" "$WINDOWS" "$LANGUAGES" | tee -a "$GITHUB_OUTPUT"
-          else
-            grep -E '^(from|linux|mac|windows|languages)=' tools/platform/try.env | tee -a "$GITHUB_OUTPUT"
-          fi
+          printf 'from=%s\nlinux=%s\nmac=%s\nwindows=%s\nlanguages=%s\n' "$FROM" "$LINUX" "$MAC" "$WINDOWS" "$LANGUAGES" | tee -a "$GITHUB_OUTPUT"
       - id: macs
         env:
           MAC: ${{ steps.read.outputs.mac }}
