@@ -236,7 +236,7 @@ bool KeepTaker::gotList()
     // Counted from what this save needs, so after a break it goes on where it was.
     m_total = travels;
 
-    m_roomMissing = roomMissing(*list, m_ask.have, missing, m_ask.incoming, m_ask.room);
+    m_roomMissing = WorldKeep::roomMissing(*list, m_ask.have, missing, m_ask.incoming, m_ask.room);
     if (m_roomMissing > 0) {
         m_state = State::NoRoom;
         return true;

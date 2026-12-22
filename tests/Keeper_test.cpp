@@ -103,7 +103,7 @@ class FakeService {
             out["print"] = w.print;
             out["placed"] = std::any_of(w.places.begin(), w.places.end(), [&](const auto& one) { return std::get<1>(one) == last.mark; });
             if (owner && !w.aside.isEmpty())
-                out["aside"] = QJsonObject{ { "batch", 1 }, { "saves", w.aside.size() } };
+                out["aside"] = QJsonArray{ QJsonObject{ { "batch", 1 }, { "saves", w.aside.size() }, { "at", w.aside.constLast().at } } };
         }
         return out;
     }
@@ -879,12 +879,13 @@ class KeeperTest : public QObject {
         ann.keeper->goOnWithout(id, [&](const QString& problem) { said = problem; });
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
         QCOMPARE(service.worlds[id].saves.size(), 1);
-        QCOMPARE(ann.card(id).world.asideSaves, 1);
+        QCOMPARE(ann.card(id).world.aside.size(), 1);
+        QCOMPARE(ann.card(id).world.aside.constFirst().saves, 1);
         // Mia's evening is a world of her own by the time she looks, and Ann can still have it back.
         mia.start();
         QTRY_COMPARE_WITH_TIMEOUT(worldsWith(mia, "a mill"), 1, kWait);
         QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
-        ann.keeper->bringBack(id, [&](const QString& problem) { said = problem; });
+        ann.keeper->bringBack(id, ann.card(id).world.aside.constFirst().batch, [&](const QString& problem) { said = problem; });
         QTRY_COMPARE_WITH_TIMEOUT(said, QString(), kWait);
         QCOMPARE(service.worlds[id].saves.constLast().mark, mark);
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);

@@ -73,7 +73,7 @@ LauncherHost::LauncherHost(QObject* parent) : KeeperHost(parent)
         }
         emit accountChanged();
     });
-    connect(service, &Service::accountGone, this, [this](const QString& id) {
+    connect(service, &Service::accountDropped, this, [this](const QString& id) {
         if (id == m_driveOf)
             m_drive->reload();
     });

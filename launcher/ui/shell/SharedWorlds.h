@@ -72,7 +72,7 @@ class SharedWorlds : public QObject {
     Q_INVOKABLE void makePlace(const QString& id);
     Q_INVOKABLE void goOnWithout(const QString& id);
     // The owner puts back what somebody went on without.
-    Q_INVOKABLE void bringBack(const QString& id);
+    Q_INVOKABLE void bringBack(const QString& id, int batch);
     // Opens the browser.
     Q_INVOKABLE void connectDrive();
     Q_INVOKABLE void stopConnectingDrive();

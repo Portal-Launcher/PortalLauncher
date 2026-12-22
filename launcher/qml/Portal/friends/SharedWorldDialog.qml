@@ -295,38 +295,56 @@ Dialog {
         }
 
         // Somebody went on without them. The owner can still decide otherwise.
-        Item {
-            visible: dialog.there && dialog.world.mine && dialog.world.aside > 0 && dialog.world.state !== "over"
+        Column {
+            visible: dialog.there && dialog.world.mine && dialog.world.aside.length > 0 && dialog.world.state !== "over"
             width: parent.width
-            height: Math.max(36, asideText.height)
+            spacing: 2
 
-            Icon {
-                x: 11
-                anchors.verticalCenter: parent.verticalCenter
-                name: "undo-2"
-                size: 20
-                color: Theme.textDim
-            }
             Label {
-                id: asideText
-                x: 56
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 56 - putBack.width - 12
-                text: !dialog.there ? "" : dialog.world.aside === 1 ? qsTr("Somebody went on without 1 evening") : qsTr("Somebody went on without %1 evenings").arg(dialog.world.aside)
-                color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
+                text: qsTr("Left out when somebody went on")
+                role: "strong"
+                bottomPadding: 4
             }
-            Button {
-                id: putBack
-                objectName: "sharedWorldUndo"
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                size: "sm"
-                variant: "ghost"
-                text: qsTr("Put back")
-                enabled: dialog.there && (dialog.world.state === "free" || dialog.world.state === "missing" || dialog.world.state === "getting")
-                onClicked: dialog.askRequested(dialog.worldId, "undo", null)
+            Repeater {
+                model: dialog.there ? dialog.world.aside.slice(0, 5) : []
+
+                Item {
+                    id: left
+                    required property var modelData
+                    required property int index
+                    width: parent.width
+                    height: Math.max(44, leftText.height + 12)
+
+                    Icon {
+                        x: 11
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "undo-2"
+                        size: 20
+                        color: Theme.textDim
+                    }
+                    Label {
+                        id: leftText
+                        x: 56
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 56 - putBack.width - 12
+                        text: left.modelData.saves === 1 ? qsTr("1 evening, %1").arg(Format.ago(left.modelData.at).toLowerCase())
+                                                         : qsTr("%1 evenings, the last %2").arg(left.modelData.saves).arg(Format.ago(left.modelData.at).toLowerCase())
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                    Button {
+                        id: putBack
+                        objectName: left.index === 0 ? "sharedWorldUndo" : "sharedWorldUndo" + left.index
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: "sm"
+                        variant: "ghost"
+                        text: qsTr("Put back")
+                        enabled: dialog.there && (dialog.world.state === "free" || dialog.world.state === "missing" || dialog.world.state === "getting")
+                        onClicked: dialog.askRequested(dialog.worldId, "undo", left.modelData)
+                    }
+                }
             }
         }
 
