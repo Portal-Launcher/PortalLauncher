@@ -118,7 +118,7 @@ Dialog {
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(120, stage.width - 2 * stage.stand + 40)
+            width: Math.max(120, stage.width - 2 * stage.stand + 100)
             spacing: 2
 
             Spinner {
@@ -138,7 +138,8 @@ Dialog {
                 elide: Text.ElideNone
             }
             Repeater {
-                model: sheet.story ? sheet.story.together : []
+                // A low stage holds two sums; a third would run out of it at both ends.
+                model: sheet.story ? sheet.story.together.slice(0, stage.height < 260 ? 2 : 3) : []
 
                 Column {
                     id: sum
