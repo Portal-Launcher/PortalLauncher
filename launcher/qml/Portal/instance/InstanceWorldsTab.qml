@@ -561,22 +561,6 @@ Item {
         }
     }
 
-    // Built when it is first asked for.
-    Loader {
-        id: space
-        active: false
-        sourceComponent: WorldSpaceSheet {}
-    }
-    Loader {
-        id: trial
-        active: false
-        sourceComponent: WorldTrialSheet {
-            game: tab.host.detail.game
-            worlds: tab.worlds
-            onPackWanted: tab.host.openPackVersions()
-        }
-    }
-
     Dialog {
         id: restore
 
