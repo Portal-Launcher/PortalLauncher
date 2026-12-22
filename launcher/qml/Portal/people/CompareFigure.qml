@@ -64,13 +64,17 @@ Item {
         floor: true
         insetTop: figure.headroom
         insetBottom: 8
-        // Open wings go out behind them; they stay where they stand, over their name.
-        readonly property real spill: figure.wings ? 10 : 0
+        // They keep their size and their place, whatever they do. Around somebody who stands there is air: it is let go of.
+        steady: true
+        readonly property real spill: figure.stand * 0.16
         insetLeft: (figure.first ? 0 : figure.width - figure.stand) - spill
         insetRight: (figure.first ? figure.width - figure.stand : 0) - spill
         // The light is between them.
         keyRight: figure.first
-        yaw: figure.first ? 30 : -30
+        // With wings they turn further to each other, or the near one would reach over the numbers.
+        property real turn: figure.wings ? 44 : 30
+        Behavior on turn { enabled: !Theme.reduceMotion; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+        yaw: figure.first ? turn : -turn
         homeYaw: yaw
         pitch: 6
         homePitch: 6
