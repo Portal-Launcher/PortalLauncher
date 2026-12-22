@@ -221,7 +221,7 @@ FocusScope {
         anchors.right: sizeColumn.left
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
-        width: 118
+        width: Math.max(118, Math.min(170, Math.ceil(implicitWidth)))
         horizontalAlignment: Text.AlignRight
         text: line.when
         role: "small"

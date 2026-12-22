@@ -404,7 +404,7 @@ Item {
                             Column {
                                 id: rankTime
                                 // One width for all, so every bar is measured against the same length.
-                                width: 96
+                                width: 116
                                 anchors.right: parent.right
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter

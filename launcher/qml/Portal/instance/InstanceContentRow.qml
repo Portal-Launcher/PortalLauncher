@@ -386,7 +386,8 @@ Item {
             active: row.wide && row.item !== null && row.item.kind === "mod"
             visible: active
             sourceComponent: Label {
-                width: 78
+                width: 96
+                elide: Text.ElideRight
                 text: !row.item ? "" : row.item.source === "modrinth" ? "Modrinth" : row.item.source === "curseforge" ? "CurseForge" : qsTr("Local file")
                 role: "caption"
                 color: row.off ? Theme.textDisabled : row.item && row.item.source.length > 0 ? Theme.textMuted : Theme.textDim
