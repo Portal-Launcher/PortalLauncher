@@ -71,6 +71,8 @@ class FakeService {
     QList<Line> lines;
     // Answers that never arrive, by what was asked.
     QStringList lost;
+    // Questions that never arrive.
+    QStringList unheard;
     QStringList asked;
     int nextLine = 1;
 
@@ -330,6 +332,8 @@ class Host : public KeeperHost {
         };
         if (!m_online)
             return answer({ false, 0, "offline", "", {}, 0 });
+        if (m_service->unheard.contains(message["t"].toString()))
+            return answer({ false, 0, "timeout", "", {}, 0 });
         const Reply reply = m_service->say(this, m_account, message);
         // It was heard, and the answer got lost.
         answer(m_service->lost.removeOne(message["t"].toString()) ? Reply{ false, 0, "timeout", "", {}, 0 } : reply);
@@ -840,6 +844,29 @@ class KeeperTest : public QObject {
         QVERIFY(!QFileInfo::exists(mia.dir.path() + "/pack/shared-worlds"));
         QCOMPARE(worldsWith(mia, "a tower"), 1);
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+    }
+
+    // It ended while an earlier state was on its way to become the newest: nobody played in that one.
+    void takenOffWhileGoingBack()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        plays(service, ann, id, "a mistake\n");
+        QVERIFY(!QTest::currentTestFailed());
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        service.unheard = { "keep.back" };
+        ann.keeper->goBack(id, QByteArray::fromHex(service.worlds[id].saves.first().mark.toLatin1()));
+        QTRY_VERIFY_WITH_TIMEOUT(ann.card(id).here.waiting, kWait);
+        const int before = worldsWith(ann, "a hut");
+        service.worlds.clear();
+        ann.host->setOnline(false);
+        ann.host->setOnline(true);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Over, kWait);
+        ann.keeper->forget(id);
+        QTRY_VERIFY_WITH_TIMEOUT(!ann.keeper->world(id), kWait);
+        QVERIFY(!ann.told("own"));
+        QCOMPARE(worldsWith(ann, "a hut"), before);
     }
 
     void anotherWorldIsOpenWhileOneIsTaken()

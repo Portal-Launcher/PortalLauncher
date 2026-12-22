@@ -525,6 +525,33 @@ class WorldKeepTest : public QObject {
         QCOMPARE(pc.kept().tidy({ one->save.mark }).removed, 0);
     }
 
+    void whatIsGivenUpAtHome()
+    {
+        Pc pc;
+        makeWorld(pc.worlds + "/Skyhold");
+        KeptWorld kept = pc.kept();
+        const auto one = kept.first(pc.worlds + "/Skyhold", about());
+        QVERIFY(one);
+        QVERIFY(kept.begin(pc.worlds + "/Skyhold", one->save.mark).problem.isEmpty());
+        QVERIFY(kept.open(taking(one->save.mark, 1), kAnn, "Skyhold").ok());
+        put(kept.playing() + "/region/r.1.0.mca", region(5, 'v'));
+        QVERIFY(kept.close(about(), false));
+        // The folder is home, and the power went before the note said so: this evening is somebody's.
+        QVERIFY(QDir().rename(kept.playing(), pc.home + "/played"));
+        KeptWorld after = pc.kept();
+        QCOMPARE(after.where(), KeptWorld::Where::Home);
+        QCOMPARE(after.giveUp("Mine"), QString());
+        QCOMPARE(get(pc.worlds + "/Mine/region/r.1.0.mca"), region(5, 'v'));
+        QVERIFY(!after.taken());
+        QVERIFY(after.waiting().isEmpty());
+        // Nobody played in an earlier state on its way to become the newest. The save it was made from stays.
+        QVERIFY(after.goBack(taking(one->save.mark, 1, 2), one->save, about()));
+        QCOMPARE(after.giveUp("Another"), QString());
+        QVERIFY(!QFileInfo::exists(pc.worlds + "/Another"));
+        QVERIFY(!after.taken());
+        QVERIFY(after.save(one->save.mark));
+    }
+
     void openedAndNeverPlayedLeavesNothing()
     {
         Pc pc;
