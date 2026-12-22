@@ -29,7 +29,9 @@ class Window;
 // helpful, marked, audience, hidden, reply }. `answer` is 3 for loved it, 2 for liked it, 1 for not for me.
 class ReviewsBackend : public QObject {
     Q_OBJECT
-    // Signed in to Portal: only then can reviews be read or written. The rating itself needs no account.
+    // Portal's service keeps reviews. Until it has said so nothing of them is shown, and it is asked nothing about them.
+    Q_PROPERTY(bool offered READ offered NOTIFY accountChanged)
+    // Signed in to Portal as well: only then can reviews be read or written. The rating itself needs no account.
     Q_PROPERTY(bool available READ available NOTIFY accountChanged)
     // Goes up whenever something one of the functions answers may have changed.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
@@ -48,7 +50,8 @@ class ReviewsBackend : public QObject {
     // Somebody who has written a review hears of the maker's answer without opening Discover.
     static void startFor(Window* window);
 
-    bool available() const;
+    bool offered() const { return m_offered; }
+    bool available() const { return m_signedIn && m_offered; }
     int revision() const { return m_revision; }
     QVariantMap page() const { return m_page; }
     bool sending() const { return m_sending; }
@@ -128,6 +131,7 @@ class ReviewsBackend : public QObject {
     StorefrontBackend* m_store;
     QString m_account;
     bool m_signedIn = false;
+    bool m_offered = false;
     int m_revision = 0;
     bool m_sending = false;
     int m_round = 0;

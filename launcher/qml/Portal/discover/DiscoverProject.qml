@@ -86,7 +86,8 @@ FocusScope {
             out.push({ key: "gallery", label: qsTr("Gallery"), icon: "images", count: galleryCount > 0 ? galleryCount : undefined })
         out.push({ key: "versions", label: qsTr("Versions"), icon: "tag", count: versionCount >= 0 ? versionCount : undefined })
         out.push({ key: "changelog", label: qsTr("Changelog"), icon: "scroll-text" })
-        out.push({ key: "reviews", label: qsTr("Reviews"), icon: "message-square" })
+        if (Reviews.offered)
+            out.push({ key: "reviews", label: qsTr("Reviews"), icon: "message-square" })
         // In a narrow window the facts beside the description get a tab of their own.
         if (narrow)
             out.push({ key: "details", label: qsTr("Details"), icon: "info" })
