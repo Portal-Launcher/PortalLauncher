@@ -43,6 +43,7 @@
 #include "PlayStats.h"
 
 #include "QObjectPtr.h"
+#include "SafeNames.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ExtractZipTask.h"
 #include "icons/IconList.h"
@@ -329,7 +330,7 @@ void InstanceImportTask::processFlame()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        auto iconKey = QString("Flame_%1_Icon").arg(name());
+        auto iconKey = SafeNames::plain(QString("Flame_%1_Icon").arg(name()));
 
         if (installIcon(m_stagingPath, iconKey)) {
             m_instIcon = iconKey;
@@ -446,7 +447,7 @@ void InstanceImportTask::processModrinth()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        auto iconKey = QString("Modrinth_%1_Icon").arg(name());
+        auto iconKey = SafeNames::plain(QString("Modrinth_%1_Icon").arg(name()));
 
         if (installIcon(m_stagingPath, iconKey)) {
             m_instIcon = iconKey;

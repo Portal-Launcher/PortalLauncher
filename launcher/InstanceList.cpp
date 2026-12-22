@@ -70,6 +70,7 @@
 #include "BaseInstance.h"
 #include "ExponentialSeries.h"
 #include "FileSystem.h"
+#include "SafeNames.h"
 
 #include "InstanceTask.h"
 #include "InstanceCopyTask.h"
@@ -1503,6 +1504,19 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
 {
     if (groupName.isEmpty() && !groupName.isNull()) {
         groupName = QString();
+    }
+
+    // Work the launcher was in the middle of is about the files of one instance on one PC. What came out of a zip or a
+    // pack has none of its own, whichever way it got in there. A copy, and an instance brought from another launcher
+    // here, are somebody's own files.
+    if (!dynamic_cast<const InstanceCopyTask*>(&instanceTask) && !dynamic_cast<const LauncherImportTask*>(&instanceTask)) {
+        QStringList work;
+        if (!SafeNames::removeOwnWorkFiles(path, &work)) {
+            qWarning() << "The new instance carries work of another launcher that could not be taken out:" << work;
+            return false;
+        }
+        if (!work.isEmpty())
+            qInfo() << "Left out of the new instance:" << work;
     }
 
     QString instID;

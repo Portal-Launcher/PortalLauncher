@@ -72,6 +72,10 @@ set(CORE_SOURCES
     FileSystem.h
     FileSystem.cpp
 
+    # File names and folders that somebody else wrote down
+    SafeNames.h
+    SafeNames.cpp
+
     # Damaged settings files are copied aside before anything writes over them
     SetAside.h
     SetAside.cpp
