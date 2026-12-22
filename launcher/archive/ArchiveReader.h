@@ -23,6 +23,7 @@
 #include <QStringList>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include "Handle.h"
