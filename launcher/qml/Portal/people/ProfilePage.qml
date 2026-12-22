@@ -134,11 +134,34 @@ FocusScope {
             return
         page.navigate("discover", { projectId: key.startsWith("curseforge:") ? "cf:" + key.slice(11) : key.slice(9), type: "modpack" })
     }
-    // `agreed`: Done was pressed. Leaving any other way says nothing about who may see it, so that stays to be asked.
-    function edit(on, agreed) {
-        if (editing && !on && agreed && People.life.tell === true)
+    // Your own choices are here, as the account has them, and none is on its way.
+    readonly property bool chosen: mine.state === "ready" && mine.saving !== true
+    property double editedAt: 0
+    property bool finishing: false     // Done was pressed while a choice was still being saved
+    property bool toEdit: false        // came here to choose, and the choices are not in yet
+    onChosenChanged: {
+        if (!chosen)
+            return
+        if (toEdit)
+            edit(true)
+        else if (finishing)
+            done()
+    }
+    // The one way of closing that is a yes: the choices are on the screen, the words beside them say what Done does, and
+    // the account has every one of them. Leaving any other way says nothing about who may see it, so that stays asked.
+    function done() {
+        finishing = mine.state === "ready" && !chosen
+        if (finishing)
+            return
+        if (chosen && People.life.tell === true)
             People.toldWhoSees()
+        edit(false)
+    }
+    function edit(on) {
+        toEdit = false
+        finishing = false
         editing = on
+        editedAt = Date.now()
         if (on) {
             seenAs = "self"
             Qt.callLater(() => { if (words.item) words.item.take() })
@@ -152,8 +175,16 @@ FocusScope {
                  light: String(keyLight), narrow: narrow, height: Math.round(side.contentHeight) }
     }
 
+    Connections {
+        target: People
+        // The choice did not get there: it is as it was, and the player sees that before anything is shown to anybody.
+        function onRefused() { page.finishing = false }
+    }
+
     onPersonIdChanged: {
         editing = false
+        finishing = false
+        toEdit = false
         seenAs = "self"
         capeOn = ""
         skinOn = null
@@ -168,9 +199,13 @@ FocusScope {
     }
     // Opened: `byKey` shows where the keyboard is, `toCompare` came from somebody's question, `toEdit` from a page that
     // needs you to choose who sees what.
-    function arrive(byKey, toCompare, toEdit) {
-        if (toEdit && own && People.available)
-            Qt.callLater(() => page.edit(true))
+    function arrive(byKey, toCompare, choosing) {
+        if (choosing && own && People.available) {
+            if (chosen)
+                Qt.callLater(() => page.edit(true))
+            else
+                toEdit = true
+        }
         if (byKey)
             back.forceActiveFocus(Qt.TabFocusReason)
         if (toCompare && comparing.length > 0)
@@ -308,11 +343,17 @@ FocusScope {
             Button {
                 objectName: "personEdit"
                 visible: page.own && People.available
-                enabled: page.editing || page.shown
+                enabled: page.editing ? !page.finishing : page.mine.state === "ready"
                 variant: page.editing ? "primary" : "secondary"
                 iconName: page.editing ? "check" : "pencil"
-                text: page.editing ? qsTr("Done") : qsTr("Edit")
-                onClicked: page.edit(!page.editing, true)
+                text: page.finishing ? qsTr("Saving") : page.editing ? qsTr("Done") : qsTr("Edit")
+                onClicked: {
+                    if (!page.editing)
+                        page.edit(true)
+                    // The second half of a double click on Edit is not an answer.
+                    else if (Date.now() - page.editedAt > 700)
+                        page.done()
+                }
             }
         }
     }
@@ -612,7 +653,7 @@ FocusScope {
                     Label { text: qsTr("Your friends get to see this page"); role: "title"; width: parent.width }
                     Label {
                         width: Math.min(parent.width, 620)
-                        text: qsTr("Your hours, firsts, statistics and the packs you play. Nobody else does unless you say so, and nothing has been sent yet. You can change every part now or any time.")
+                        text: qsTr("Your hours, firsts, statistics and the packs you play. Nobody else does unless you say so, and nobody has seen any of it yet. You can change every part now or any time.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -629,6 +670,7 @@ FocusScope {
                         }
                         Button {
                             objectName: "personChoose"
+                            enabled: page.mine.state === "ready"
                             text: qsTr("Choose who sees what")
                             onClicked: page.edit(true)
                         }
@@ -711,7 +753,7 @@ FocusScope {
                     }
                     Label {
                         anchors.baseline: bigHours.baseline
-                        text: page.life && page.life.since > 0 && !page.split ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
+                        text: page.life && page.life.since > 0 ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
                         role: "heading"
                         color: Theme.textMuted
                     }
@@ -720,7 +762,7 @@ FocusScope {
                     objectName: "lifeSplit"
                     visible: page.split !== null
                     width: parent.width
-                    text: page.split ? qsTr("%1 since %2, %3 from before").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.month(page.life.since)).arg(PeopleWords.hours(page.split.before)) : ""
+                    text: page.split ? qsTr("%1 timed by Portal, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before)) : ""
                     color: Theme.textMuted
                 }
                 Label {

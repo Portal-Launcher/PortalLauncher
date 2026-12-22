@@ -488,8 +488,10 @@ void PeopleBackend::change(const QVariantMap& change)
         }
         if (m_saving == 0)
             m_mine = m_mineKept;
-        emit mineChanged();
+        // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take that
+        // for the answer.
         emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
+        emit mineChanged();
     });
 }
 
@@ -742,6 +744,7 @@ QVariantMap PeopleBackend::life() const
                { str("on"), n(life.on) },
                { str("off"), n(life.off) },
                { str("pcs"), life.pcs },
+               { str("shared"), keeper->shared() },
                { str("unnamed"), n(keeper->unnamed()) },
                { str("perhaps"), n(keeper->perhaps()) },
                { str("reading"), keeper->reading() },

@@ -12,7 +12,6 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QSysInfo>
-#include <QTimeZone>
 #include <QtConcurrentRun>
 
 #include <utility>
@@ -93,6 +92,11 @@ QJsonValue joined(const QJsonValue& a, const QJsonValue& b)
     return Share::merged(Share::fromJson(a.toObject()), Share::fromJson(b.toObject())).toJson();
 }
 
+// What this PC is called: beside the record, and in the account's notes, which are kept somewhere else.
+const QString kNamesFile = QStringLiteral(".pc");
+const QString kNamesNote = QStringLiteral("life:names");
+const QString kThisPc = QStringLiteral("this-pc");
+
 QString machine()
 {
     // Not the PC's own number: what is written down is of no use to anybody who reads the file.
@@ -135,6 +139,23 @@ LifeKeeper::LifeKeeper(QObject* parent) : QObject(parent), m_path(FS::PathCombin
 
 // ---- the file
 
+void LifeKeeper::noteNames()
+{
+    const QString current = (QStringList{ machine() } + m_ledger.names()).join(QLatin1Char(' '));
+    if (!m_readable)
+        return;
+    if (m_named != current) {
+        QSaveFile kept(m_path + kNamesFile);
+        if (kept.open(QIODevice::WriteOnly)) {
+            kept.write(current.toLatin1());
+            if (kept.commit())
+                m_named = current;
+        }
+    }
+    if (PortalAccount::Service::available() && PortalAccount::Service::get()->box().note(kThisPc, kNamesNote).toString() != current)
+        PortalAccount::Service::get()->box().setNote(kThisPc, kNamesNote, current);
+}
+
 void LifeKeeper::load()
 {
     QFile file(m_path);
@@ -154,19 +175,14 @@ void LifeKeeper::load()
         }
     }
     m_firstRead = m_ledger.origins().isEmpty();
-    // What this PC is called, beside the record: when that is lost, its hours are still this PC's to the account.
-    const QString namePath = m_path + QStringLiteral(".pc");
-    QFile name(namePath);
-    const QStringList named = name.open(QIODevice::ReadOnly) ? QString::fromLatin1(name.read(200)).split(QLatin1Char(' ')) : QStringList();
+    QFile name(m_path + kNamesFile);
+    m_named = name.open(QIODevice::ReadOnly) ? QString::fromLatin1(name.read(64 * 1024)) : QString();
     name.close();
-    m_ledger.onMachine(machine(), named.size() == 2 && named.first() == machine() ? named.last() : QString());
-    if (const QStringList current{ machine(), m_ledger.pc() }; m_readable && named != current) {
-        QSaveFile kept(namePath);
-        if (kept.open(QIODevice::WriteOnly)) {
-            kept.write(current.join(QLatin1Char(' ')).toLatin1());
-            kept.commit();
-        }
-    }
+    QStringList names = m_named.split(QLatin1Char(' '));
+    if (names.size() < 2 && PortalAccount::Service::available())
+        names = PortalAccount::Service::get()->box().note(kThisPc, kNamesNote).toString().split(QLatin1Char(' '));
+    m_ledger.onMachine(machine(), names.takeFirst() == machine() ? names : QStringList());
+    noteNames();
     QFile seen(m_path + QStringLiteral(".seen"));
     if (!m_firstRead && seen.open(QIODevice::ReadOnly)) {
         const QJsonObject kept = QJsonDocument::fromJson(seen.readAll()).object();
@@ -604,7 +620,13 @@ void LifeKeeper::nameUnnamed()
 
 void LifeKeeper::countDoubt(const QString& instance)
 {
-    if (const std::optional<Mark> mark = m_ledger.countDoubt(instance)) {
+    // As much as was asked: where the rest was played another PC has said.
+    qint64 seconds = 0;
+    for (const Doubt& doubt : doubts()) {
+        if (doubt.instance == instance)
+            seconds = doubt.seconds;
+    }
+    if (const std::optional<Mark> mark = seconds > 0 ? m_ledger.countDoubt(instance, seconds) : std::nullopt) {
         tell(*mark);
         dirty();
     }
@@ -619,20 +641,18 @@ void LifeKeeper::countPerhaps()
 QList<Doubt> LifeKeeper::doubts() const
 {
     QList<Doubt> out = m_ledger.doubts();
-    if (!PortalAccount::Service::available())
+    if (out.isEmpty())
         return out;
-    // Played on another PC of the same account, which says so itself: nothing to ask.
-    PortalAccount::Service* account = PortalAccount::Service::get();
-    const QJsonObject others = account->box().note(account->id(), QStringLiteral("life:pcs")).toObject();
+    // Played on another PC of the same account, which says so itself: nothing to ask. Of this PC the account may have
+    // more than is here, once its record was lost.
+    const QHash<QString, Share> there = fromAccount();
+    const QHash<QString, Share> here = there.isEmpty() ? there : m_ledger.shares(player(), false);
     for (Doubt& doubt : out) {
         if (!doubt.origin.isEmpty())
             continue;
-        const QString origin = m_ledger.originOf(doubt.instance);
-        for (auto it = others.constBegin(); it != others.constEnd(); ++it) {
-            const qint64 there = Share::fromJson(it.value().toObject()).origins.value(origin.left(16)).dated;
-            // Of this PC the account may have more than is here, once its record was lost.
-            doubt.seconds -= it.key() == m_ledger.pc() ? std::max<qint64>(0, there - m_ledger.datedIn(origin)) : there;
-        }
+        const QString origin = m_ledger.originOf(doubt.instance).left(16);
+        for (auto it = there.cbegin(); it != there.cend(); ++it)
+            doubt.seconds -= std::max<qint64>(0, it->origins.value(origin).dated - here.value(it.key()).origins.value(origin).dated);
     }
     out.removeIf([](const Doubt& doubt) { return doubt.origin.isEmpty() && doubt.seconds < kWorthAsking; });
     return out;
@@ -661,25 +681,52 @@ void LifeKeeper::setOwnFolder(bool on)
 
 // ---- as one life, and with the account
 
+QHash<QString, Share> LifeKeeper::fromAccount() const
+{
+    QHash<QString, Share> out;
+    if (!PortalAccount::Service::available())
+        return out;
+    PortalAccount::Service* account = PortalAccount::Service::get();
+    const QJsonObject kept = account->box().note(account->id(), QStringLiteral("life:pcs")).toObject();
+    const QJsonObject told = account->box().note(account->id(), QStringLiteral("life:told")).toObject().value(QStringLiteral("pcs")).toObject();
+    for (const QJsonObject& from : { kept, told }) {
+        for (auto it = from.constBegin(); it != from.constEnd(); ++it) {
+            const Share share = Share::fromJson(it.value().toObject());
+            const auto have = out.constFind(it.key());
+            out.insert(it.key(), have == out.cend() ? share : Share::merged(*have, share));
+        }
+    }
+    return out;
+}
+
 const Life& LifeKeeper::life() const
 {
     const QString who = player();
     if (m_life && m_lifeOf == who)
         return *m_life;
-    QHash<QString, Share> shares = m_ledger.shares(who, QTimeZone::systemTimeZone(), false);
-    if (PortalAccount::Service::available()) {
-        PortalAccount::Service* account = PortalAccount::Service::get();
-        if (plain(account->id()) == who) {
-            const QJsonObject others = account->box().note(account->id(), QStringLiteral("life:pcs")).toObject();
-            for (auto it = others.constBegin(); it != others.constEnd(); ++it) {
-                const Share there = Share::fromJson(it.value().toObject());
-                const auto here = shares.constFind(it.key());
-                // This PC's own, as the account remembers it: more than is here when the data folder was put back.
-                shares.insert(it.key(), here == shares.cend() ? there : Share::merged(*here, there));
+    QHash<QString, Share> shares = m_ledger.shares(who, false);
+    if (PortalAccount::Service::available() && plain(PortalAccount::Service::get()->id()) == who) {
+        const QHash<QString, Share> known = fromAccount();
+        for (auto it = known.cbegin(); it != known.cend(); ++it) {
+            const auto here = shares.constFind(it.key());
+            if (here == shares.cend()) {
+                shares.insert(it.key(), *it);
+                continue;
             }
+            // This PC's own, as the account remembers it: more than is here when the data folder was put back. What was
+            // to be forgotten is only not told; here the player still has it.
+            Share there = *it;
+            there.from = here->from;
+            shares.insert(it.key(), Share::merged(*here, there));
         }
     }
+    QSet<QString> pcs;
+    for (auto it = shares.cbegin(); it != shares.cend(); ++it) {
+        if (!it->months.isEmpty() || !it->origins.isEmpty())
+            pcs.insert(Ledger::pcOf(it.key()));
+    }
     m_life = lifeOf(shares.values());
+    m_life->pcs = static_cast<int>(pcs.size());
     m_lifeOf = who;
     return *m_life;
 }
@@ -716,10 +763,11 @@ QJsonObject LifeKeeper::toldShares()
     }
     if (m_ledger.catchUp(plain(id), Share::fromJson(grown(m_ledger.pc(), {})))) {
         m_life.reset();
+        noteNames();
         if (!m_save.isActive())
             m_save.start();
     }
-    const QHash<QString, Share> shares = m_ledger.shares(plain(id), QTimeZone::systemTimeZone(), true);
+    const QHash<QString, Share> shares = m_ledger.shares(plain(id), true);
     QJsonObject pcs;
     for (auto it = shares.cbegin(); it != shares.cend(); ++it) {
         // A PC on which nothing was played has nothing to say.

@@ -37,6 +37,8 @@ class LifeKeeper : public QObject {
     QString player() const;
     // Every PC's share as one.
     const Life& life() const;
+    // Somebody else has played here too: what the instances add up to is not one life.
+    bool shared() const { return m_ledger.shared(); }
     qint64 unnamed() const { return m_ledger.unnamed(); }
     QList<Doubt> doubts() const;
     // Hours on worlds' clocks that may be counted already, in seconds.
@@ -93,6 +95,11 @@ class LifeKeeper : public QObject {
     };
 
     void load();
+    // Notes what this PC is called, beside the record and with the account: when the record is lost, its hours are still
+    // this PC's to the account.
+    void noteNames();
+    // Every PC's share as the account has it, and as it was told last.
+    QHash<QString, Share> fromAccount() const;
     void save();
     void dirty();
     // Sessions the ledger does not have yet.
@@ -120,6 +127,7 @@ class LifeKeeper : public QObject {
 
     Ledger m_ledger;
     QString m_path;
+    QString m_named;  // as the names file says it
     bool m_begun = false;
     bool m_readable = true;
     bool m_shared = false;

@@ -6,9 +6,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QRegularExpression>
+#include <QTimeZone>
 #include <QUuid>
 
 #include <algorithm>
+#include <limits>
 #include <utility>
 
 namespace Portal::Lifetime {
@@ -65,9 +67,11 @@ qint64 earlier(qint64 a, qint64 b)
     return a <= 0 ? b : b <= 0 ? a : std::min(a, b);
 }
 
-// The time during which something was played, by month: two games at once are one.
-QMap<int, qint64> byMonth(QList<QPair<qint64, qint64>> spans, const QTimeZone& zone)
+// The time during which something was played, by month: two games at once are one. In UTC wherever the PC is: of two
+// tellings of a month the larger one counts, and an evening must not be in June in one and in July in the other.
+QMap<int, qint64> byMonth(QList<QPair<qint64, qint64>> spans)
 {
+    const QTimeZone zone(QTimeZone::UTC);
     QMap<int, qint64> out;
     std::sort(spans.begin(), spans.end());
     qint64 reached = 0;
@@ -135,7 +139,7 @@ QJsonObject Share::toJson() const
     for (auto it = worlds.cbegin(); it != worlds.cend(); ++it)
         worldsOut.insert(it.key(), QJsonArray{ it->brought, it->pack, countsJson(it->counts) });
     return { { QStringLiteral("rev"), rev },         { QStringLiteral("from"), from },         { QStringLiteral("months"), monthsOut }, { QStringLiteral("origins"), originsOut },
-             { QStringLiteral("worlds"), worldsOut }, { QStringLiteral("since"), since },       { QStringLiteral("on"), on },
+             { QStringLiteral("worlds"), worldsOut }, { QStringLiteral("since"), since },       { QStringLiteral("last"), last },         { QStringLiteral("on"), on },
              { QStringLiteral("off"), off },         { QStringLiteral("firsts"), firstsOut } };
 }
 
@@ -167,6 +171,7 @@ Share Share::fromJson(const QJsonObject& object)
             out.firsts.insert(it.key(), whole(it.value()));
     }
     out.since = whole(object.value(QLatin1String("since")));
+    out.last = whole(object.value(QLatin1String("last")));
     out.on = whole(object.value(QLatin1String("on")));
     out.off = whole(object.value(QLatin1String("off")));
     return out;
@@ -179,6 +184,12 @@ Share Share::merged(const Share& one, const Share& other)
     const Share& a = one.rev >= other.rev ? one : other;
     const Share& b = one.rev >= other.rev ? other : one;
     const bool level = a.rev == b.rev;
+    // Which pack something is may change; the later of the two knows.
+    const auto packOf = [&a, &b](const QString& mine, const QString& theirs) {
+        if (mine.isEmpty() || theirs.isEmpty())
+            return mine.isEmpty() ? theirs : mine;
+        return a.last != b.last ? (a.last > b.last ? mine : theirs) : std::max(mine, theirs);
+    };
     Share out = a;
     for (auto it = b.months.cbegin(); it != b.months.cend(); ++it)
         out.months[it.key()] = std::max(out.months.value(it.key()), it.value());
@@ -195,21 +206,20 @@ Share Share::merged(const Share& one, const Share& other)
         }
         have->dated = std::max(have->dated, it->dated);
         have->mine = std::max(have->mine, it->mine);
-        if (have->pack.isEmpty())
-            have->pack = it->pack;
+        have->pack = packOf(have->pack, it->pack);
     }
     for (auto it = b.worlds.cbegin(); it != b.worlds.cend(); ++it) {
         const bool known = out.worlds.contains(it.key());
         World& have = out.worlds[it.key()];
         if (level || !known)
             have.brought = std::max(have.brought, it->brought);
-        if (have.pack.isEmpty())
-            have.pack = it->pack;
+        have.pack = packOf(have.pack, it->pack);
         most(have.counts, it->counts);
     }
     for (auto it = b.firsts.cbegin(); it != b.firsts.cend(); ++it)
         out.firsts[it.key()] = earlier(out.firsts.value(it.key()), it.value());
     out.since = earlier(out.since, b.since);
+    out.last = std::max(out.last, b.last);
     out.on = std::max(out.on, b.on);
     out.off = std::max(out.off, b.off);
     return out;
@@ -293,15 +303,32 @@ QString ownerTag(const QString& player)
     return QString::fromLatin1(QCryptographicHash::hash("portal life " + player.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
 }
 
-void Ledger::onMachine(const QString& machine, const QString& name)
+void Ledger::closeName(qint64 until)
+{
+    m_before.append({ m_pc, m_before.isEmpty() ? until : std::max(until, m_before.last().second) });
+}
+
+QStringList Ledger::names() const
+{
+    QStringList out{ m_pc };
+    for (const auto& [name, until] : m_before)
+        out << name << QString::number(until);
+    return out;
+}
+
+void Ledger::onMachine(const QString& machine, const QStringList& names)
 {
     if (!m_pc.isEmpty() && m_machine == machine)
         return;
-    if (!m_pc.isEmpty()) {
-        qsizetype named = 0;
-        for (const auto& one : std::as_const(m_before))
-            named += one.second;
-        m_before.append({ m_pc, m_sessions.size() - named });
+    const QString name = names.value(0);
+    if (m_pc.isEmpty()) {
+        for (qsizetype i = 1; i + 1 < names.size(); i += 2)
+            m_before.append({ names.at(i), names.at(i + 1).toLongLong() });
+    } else {
+        qint64 last = 0;
+        for (const Session& session : std::as_const(m_sessions))
+            last = std::max(last, session.start);
+        closeName(last);
     }
     // Back on a PC it was on before: what was played there then has that name already.
     const bool taken = name.isEmpty() || std::any_of(m_before.cbegin(), m_before.cend(), [&name](const auto& one) { return one.first == name; });
@@ -311,10 +338,28 @@ void Ledger::onMachine(const QString& machine, const QString& name)
 
 bool Ledger::catchUp(const QString& player, const Share& there)
 {
-    const bool forgot = there.from > m_forgotten.value(player);
+    bool changed = there.from > m_forgotten.value(player);
     forget(player, there.from);
+    if (there.from == m_forgotten.value(player) && !there.months.isEmpty()) {
+        const QMap<int, qint64> here = shares(player, true).value(m_pc).months;
+        for (auto it = there.months.cbegin(); it != there.months.cend(); ++it) {
+            if (it.value() <= here.value(it.key()))
+                continue;
+            // What began after the last thing the account has is news to it. Of anybody else who plays here nobody knows
+            // what their account has, so theirs all stays under the old name.
+            qint64 until = there.last;
+            for (const Session& session : std::as_const(m_sessions)) {
+                if (session.player != player || there.last <= 0)
+                    until = std::max(until, session.start);
+            }
+            closeName(until);
+            m_pc = pcOf(m_pc) + QLatin1Char('-') + QUuid::createUuid().toString(QUuid::Id128).left(6);
+            changed = true;
+            break;
+        }
+    }
     if (there.rev <= m_revs.value(player))
-        return forgot;
+        return changed;
     for (auto it = m_origins.begin(); it != m_origins.end(); ++it) {
         const auto known = there.origins.constFind(it.key().left(16));
         if (it->owner != player || known == there.origins.cend() || known->undated >= it->undated)
@@ -488,7 +533,10 @@ QList<Mark> Ledger::look(const QList<Seen>& given, qint64 now)
                 lower(*have, said);
                 // Hours beyond those that are known here were played somewhere else, by whoever had it.
                 tells = false;
-                const qint64 more = seen->counter - std::max(have->counter, have->beyond + dated.value(id)) - own;
+                qint64 more = seen->counter - std::max(have->counter, have->beyond + dated.value(id)) - own;
+                // Two copies of it have the same ones: what is asked about one is not asked about the other.
+                for (const Doubt& doubt : std::as_const(m_doubts))
+                    more -= doubt.origin.isEmpty() && originOf(doubt.instance) == id ? doubt.seconds : 0;
                 if (more >= kWorthAsking && have->owner != QLatin1String("-"))
                     m_doubts.append({ seen->instance, seen->name, {}, more });
             }
@@ -824,17 +872,17 @@ void Ledger::nameUnnamed(const QString& player)
     }
 }
 
-std::optional<Mark> Ledger::countDoubt(const QString& instance)
+std::optional<Mark> Ledger::countDoubt(const QString& instance, qint64 seconds)
 {
     for (qsizetype i = 0; i < m_doubts.size(); ++i) {
         if (m_doubts.at(i).instance != instance)
             continue;
-        const Doubt doubt = m_doubts.takeAt(i);
+        const qint64 counted = std::clamp<qint64>(seconds, 0, m_doubts.takeAt(i).seconds);
         const QString id = originOf(instance);
         Origin& origin = m_origins[id];
-        origin.undated += doubt.seconds;
-        origin.counter += doubt.seconds;
-        origin.beyond += doubt.seconds;
+        origin.undated += counted;
+        origin.counter += counted;
+        origin.beyond += counted;
         return Mark{ instance, id, origin.undated, ownerTag(origin.owner) };
     }
     return {};
@@ -848,11 +896,12 @@ void Ledger::forget(const QString& player, qint64 at)
     m_revs[player] += 1;
 }
 
-QHash<QString, Share> Ledger::shares(const QString& player, const QTimeZone& zone, bool told) const
+QHash<QString, Share> Ledger::shares(const QString& player, bool told) const
 {
     QHash<QString, Share> out;
     const qint64 after = told ? m_forgotten.value(player) : 0;
-    const auto make = [&](qsizetype from, qsizetype to, bool here) {
+    // The sessions that began after `from`, up to and with `to`.
+    const auto make = [&](qint64 from, qint64 to, bool here) {
         Share share;
         share.rev = m_revs.value(player);
         share.from = after;
@@ -867,8 +916,9 @@ QHash<QString, Share> Ledger::shares(const QString& player, const QTimeZone& zon
         }
         QList<QPair<qint64, qint64>> spans;
         QHash<QString, QPair<qint64, qint64>> by;  // origin: everybody's, the player's
-        for (qsizetype i = from; i < to; ++i) {
-            const Session& session = m_sessions.at(i);
+        for (const Session& session : m_sessions) {
+            if (session.start <= from || session.start > to)
+                continue;
             by[session.origin].first += session.seconds;
             if (session.player != player || session.start < after)
                 continue;
@@ -877,8 +927,9 @@ QHash<QString, Share> Ledger::shares(const QString& player, const QTimeZone& zon
             share.on += session.on;
             share.off += session.off;
             share.since = earlier(share.since, session.start);
+            share.last = std::max(share.last, session.start);
         }
-        share.months = byMonth(spans, zone);
+        share.months = byMonth(spans);
         for (auto it = m_origins.cbegin(); it != m_origins.cend(); ++it) {
             const auto [all, mine] = by.value(it.key());
             const bool owned = it->owner == player && it->seen >= after;
@@ -900,12 +951,12 @@ QHash<QString, Share> Ledger::shares(const QString& player, const QTimeZone& zon
         }
         return share;
     };
-    qsizetype at = 0;
-    for (const auto& [pc, count] : m_before) {
-        out.insert(pc, make(at, std::min(at + count, m_sessions.size()), false));
-        at += count;
+    qint64 at = 0;
+    for (const auto& [pc, until] : m_before) {
+        out.insert(pc, make(at, until, false));
+        at = std::max(at, until);
     }
-    out.insert(m_pc, make(std::min(at, m_sessions.size()), m_sessions.size(), true));
+    out.insert(m_pc, make(at, std::numeric_limits<qint64>::max(), true));
     return out;
 }
 
@@ -951,8 +1002,8 @@ QByteArray Ledger::toBytes() const
         sessions.append(QJsonArray{ one.start, one.seconds, number(one.instance), number(one.origin), number(one.player), one.on, one.off });
     for (const Doubt& one : m_doubts)
         doubts.append(QJsonArray{ one.instance, one.name, one.origin, one.seconds });
-    for (const auto& [pc, count] : m_before)
-        before.append(QJsonArray{ pc, count });
+    for (const auto& [pc, until] : m_before)
+        before.append(QJsonArray{ pc, until });
     return QJsonDocument(QJsonObject{ { QStringLiteral("format"), 2 },
                                       { QStringLiteral("pc"), m_pc },
                                       { QStringLiteral("machine"), m_machine },
@@ -992,7 +1043,7 @@ bool Ledger::read(const QByteArray& data)
     out.m_pc = object.value(QLatin1String("pc")).toString();
     out.m_machine = object.value(QLatin1String("machine")).toString();
     for (const QJsonValue& one : object.value(QLatin1String("before")).toArray())
-        out.m_before.append({ one.toArray().at(0).toString(), static_cast<qsizetype>(whole(one.toArray().at(1))) });
+        out.m_before.append({ one.toArray().at(0).toString(), whole(one.toArray().at(1)) });
     out.m_players = strings(object.value(QLatin1String("players")));
     out.m_everyone = strings(object.value(QLatin1String("everyone")));
     const QJsonObject origins = object.value(QLatin1String("origins")).toObject();

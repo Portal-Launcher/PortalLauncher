@@ -17,6 +17,8 @@ Dialog {
 
     function show() {
         pack = ""
+        if (!People.mine.state)
+            People.loadMine()
         open()
     }
 
@@ -27,7 +29,8 @@ Dialog {
     readonly property var story: me && other ? Compare.story(me, other, pack) : null
     readonly property bool untold: People.life.tell === true
     // Nothing of yours is there to stand beside theirs: that is yours to change, so the way there is here.
-    readonly property bool mineMissing: story !== null && story.me.length === 0
+    readonly property bool mineHidden: People.mine.state === "ready" && (People.mine.who || {}).stats === "nobody"
+    readonly property bool mineMissing: story !== null && story.me.length === 0 && (untold || mineHidden)
 
     title: qsTr("You and %1").arg(them)
     width: Math.min(900, parent ? parent.width - 48 : 900)
@@ -145,8 +148,8 @@ Dialog {
 
         Repeater {
             model: [
-                { left: true, name: qsTr("You"), says: sheet.story ? sheet.story.me : [] },
-                { left: false, name: sheet.them, says: sheet.story ? sheet.story.them : [] }
+                { left: true, name: qsTr("You"), says: sheet.story ? sheet.story.me : [], sent: sheet.story !== null && sheet.story.meSent },
+                { left: false, name: sheet.them, says: sheet.story ? sheet.story.them : [], sent: sheet.story !== null && sheet.story.themSent }
             ]
 
             Column {
@@ -187,9 +190,9 @@ Dialog {
                     visible: sheet.story !== null && side.modelData.says.length === 0
                     width: parent.width
                     horizontalAlignment: side.edge
-                    text: !side.modelData.left ? qsTr("They hide their statistics, or have not played enough yet.")
-                        : sheet.untold ? qsTr("Your side is empty because you have not said yet who may see your profile.")
-                                       : qsTr("Your statistics are hidden from friends, or there is not enough played yet.")
+                    text: side.modelData.left && sheet.untold ? qsTr("Your side is empty because you have not said yet who may see your profile.")
+                        : side.modelData.sent ? (side.modelData.left ? qsTr("You play a bit of everything.") : qsTr("Plays a bit of everything."))
+                        : side.modelData.left && sheet.mineHidden ? qsTr("You keep your statistics to yourself.") : qsTr("No statistics to see here yet.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
