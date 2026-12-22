@@ -27,6 +27,7 @@
 #include "LaunchController.h"
 #include "LaunchMode.h"
 #include "ShellApp.h"
+#include "WorldMove.h"
 #include "minecraft/InstanceReady.h"
 #include "discover/DiscoverMatch.h"
 #include "minecraft/RuntimeLaunch.h"
@@ -233,6 +234,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
             return facts;
         }
         facts.offline = offline;
+        facts.modsMissing = !test && WorldMove::active() && WorldMove::active()->owes(inst->id());
         if (!askedAccount.isEmpty() && !accountById(askedAccount)) {
             facts.account = QStringLiteral("none");
         } else {
@@ -438,6 +440,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
         const QString key = guard ? Discovery::projectKey(guard->packType() == QLatin1String("flame") ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), guard->packProject())
                                   : QString();
         emit packUpdateForPlay(instanceId, guard && !guard->packProject().isEmpty() ? key : QString(), playAgainAfterUpdate(target, run->chosenAccount()));
+    });
+    connect(run, &PlayRun::worldModsWanted, this, [instanceId] {
+        // The start is over by now, and the game is not in the way of its mods.
+        if (WorldMove::active())
+            QMetaObject::invokeMethod(WorldMove::active(), [instanceId] { WorldMove::active()->bring(instanceId); }, Qt::QueuedConnection);
     });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);

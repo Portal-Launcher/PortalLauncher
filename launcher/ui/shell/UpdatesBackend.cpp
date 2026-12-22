@@ -27,6 +27,7 @@
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
 #include "UpdatesRun.h"
+#include "WorldMove.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
@@ -1883,7 +1884,9 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
         }
         watch.runs.append(*journal);
     }
-    if (!watch.unfinished.isEmpty() && !m_toldUnfinished.contains(instanceId)) {
+    // Mods on their way after a change of version have a notice of their own, which brings all of them.
+    const bool told = WorldMove::active() && WorldMove::active()->owes(instanceId);
+    if (!watch.unfinished.isEmpty() && !told && !m_toldUnfinished.contains(instanceId)) {
         m_toldUnfinished.insert(instanceId);
         const InstanceItem* item = m_library->itemFor(instanceId);
         Notices::Notice n;

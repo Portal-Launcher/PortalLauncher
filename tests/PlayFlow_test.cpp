@@ -534,6 +534,35 @@ class PlayFlowTest : public QObject {
         QCOMPARE(rig.starts, 1);
     }
 
+    void modsThatDidNotComeAlongAreAskedAbout()
+    {
+        Rig rig;
+        rig.facts.modsMissing = true;
+        rig.facts.maxMemory = 16384;
+        rig.facts.availableMemory = 1024;
+        rig.startWhy = QStringLiteral("stop here");
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            QSignalSpy wanted(&run, &PlayRun::worldModsWanted);
+            run.begin();
+            const QVariantMap question = asked.at(0).at(0).toMap();
+            QCOMPARE(question.value("what").toString(), QStringLiteral("worldMods"));
+            QCOMPARE(choiceKeys(question), QStringLiteral("go,worldMods"));
+            run.answer(question.value("id").toString(), QStringLiteral("worldMods"));
+            QCOMPARE(wanted.count(), 1);
+            QCOMPARE(rig.starts, 0);
+        }
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            run.begin();
+            run.answer(asked.at(0).at(0).toMap().value("id").toString(), QStringLiteral("go"));
+            // Said once, and then the next one's turn.
+            QCOMPARE(asked.at(1).at(0).toMap().value("what").toString(), QStringLiteral("memory"));
+        }
+    }
+
     void aWaitingPackUpdateOffersBothWays()
     {
         Rig rig;

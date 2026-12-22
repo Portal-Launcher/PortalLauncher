@@ -1987,6 +1987,8 @@ set(LAUNCHER_SOURCES
     worldtest/TrialVerdict.h
     worldtest/WorldTrial.cpp
     worldtest/WorldTrial.h
+    ui/shell/WorldMove.cpp
+    ui/shell/WorldMove.h
     ui/shell/WorldMapImages.cpp
     ui/shell/WorldMapImages.h
     ui/shell/WorldSpaceBackend.cpp
