@@ -10,6 +10,8 @@ FocusScope {
     property var host: null
     readonly property var inst: host.instance
     readonly property var servers: host.detail.servers
+    // Set by the page: rows come once the tab is finished, and leave before it does (see InstancePage).
+    property bool built: false
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
@@ -64,7 +66,7 @@ FocusScope {
         anchors.fill: parent
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
-        model: tab.servers.all
+        model: tab.built ? tab.servers.all : null
         boundsBehavior: Flickable.StopAtBounds
         activeFocusOnTab: true
         keyNavigationEnabled: false
