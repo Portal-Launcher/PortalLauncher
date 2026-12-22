@@ -204,6 +204,8 @@
 
 #ifdef Q_OS_LINUX
 #include <dlfcn.h>
+#endif
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
 #include "LibraryUtils.h"
 #endif
 

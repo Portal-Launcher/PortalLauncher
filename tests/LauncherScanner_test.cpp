@@ -270,7 +270,7 @@ class LauncherScannerTest : public QObject {
         qunsetenv("XDG_CONFIG_HOME");
         qunsetenv("XDG_DATA_HOME");
         const auto curse = [&](const QString& at, const QByteArray& name) {
-            return writeFile(home.filePath(at) + "/minecraftinstance.json", R"({"gameVersion":"1.20.1","name":")" + name + "\"}");
+            return writeFile(home.filePath(at) + "/minecraftinstance.json", "{\"gameVersion\":\"1.20.1\",\"name\":\"" + name + "\"}");
         };
         QStringList want{ "Curse" };
         QVERIFY(curse("Documents/curseforge/minecraft/Instances/One", "Curse"));
