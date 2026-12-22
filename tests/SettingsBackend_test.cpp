@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
@@ -520,6 +521,69 @@ class SettingsBackendTest : public QObject {
         QVERIFY(!restoreArchive(listed[0], &error));
         QVERIFY(!QFileInfo::exists(root));
         QVERIFY(QFileInfo::exists(info.zipPath));
+    }
+
+    // Qt gives the size of what a shortcut opens, and that is somewhere else or gone by the time the archive is unpacked.
+    void anInstanceWithShortcutsComesBack()
+    {
+#ifndef Q_OS_WIN
+        QSKIP("Shortcuts (.lnk) are of Windows.");
+#else
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString instances = dir.path() + "/instances";
+        const QString root = instances + "/pack";
+        const QString inside = root + "/minecraft/mods/big.jar";
+        const QString gone = dir.path() + "/gone.txt";
+        const QString outside = dir.path() + "/outside.bin";
+        writeFile(root + "/instance.cfg", 120);
+        writeFile(inside, 300000);
+        writeFile(gone, 200000);
+        writeFile(outside, 100000);
+        QVERIFY(QDir().mkpath(dir.path() + "/folder"));
+        const QStringList names{ "inside.lnk", "gone.lnk", "outside.lnk", "folder.lnk" };
+        QVERIFY(QFile::link(inside, root + "/inside.lnk"));
+        QVERIFY(QFile::link(gone, root + "/gone.lnk"));
+        QVERIFY(QFile::link(outside, root + "/outside.lnk"));
+        QVERIFY(QFile::link(dir.path() + "/folder", root + "/folder.lnk"));
+        QVERIFY(QFile::remove(gone));
+
+        QHash<QString, QByteArray> before;
+        qint64 expected = 120 + 300000;
+        for (const QString& name : names) {
+            QFile file(root + '/' + name);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            before[name] = file.readAll();
+            QVERIFY(!before[name].isEmpty());
+            expected += before[name].size();
+        }
+
+        ArchiveInfo info;
+        info.folderName = "pack";
+        info.instancesDir = instances;
+        info.zipPath = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+        QString error;
+        qint64 lastDone = 0;
+        QVERIFY2(writeArchive(
+                     root, info.zipPath,
+                     [&](qint64 done, qint64 all) {
+                         lastDone = done;
+                         info.originalBytes = all;
+                     },
+                     nullptr, &error),
+                 qPrintable(error));
+        QCOMPARE(info.originalBytes, expected);
+        QCOMPARE(lastDone, expected);
+
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY(QFile::resize(outside, 5));
+        QVERIFY2(restoreArchive(info, &error), qPrintable(error));
+        for (const QString& name : names) {
+            QFile file(root + '/' + name);
+            QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(name));
+            QCOMPARE(file.readAll(), before[name]);
+        }
+#endif
     }
 
     // The instance is in the recycle bin by then: an archive the page does not show is one the player believes lost.

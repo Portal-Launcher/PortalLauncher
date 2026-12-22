@@ -2,7 +2,6 @@
 #include "InstanceArchive.h"
 
 #include <QDir>
-#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -11,6 +10,8 @@
 #include <QSet>
 
 #include <algorithm>
+#include <filesystem>
+#include <system_error>
 
 #include "FileSystem.h"
 #include "KeptFile.h"
@@ -75,6 +76,40 @@ QStringList linksIn(const QString& instanceRoot)
     return links;
 }
 
+namespace {
+
+// Everything there is: shortcuts and system files are the person's as well, and the folder goes once it is archived.
+QList<QFileInfo> filesIn(const QString& root)
+{
+    QList<QFileInfo> files;
+    QStringList pending{ root };
+    while (!pending.isEmpty()) {
+        for (const QFileInfo& entry :
+             QDir(pending.takeLast()).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)) {
+            // Asked first: Qt answers for what a shortcut (.lnk) opens, and one that opens a folder is a file all the same.
+            if (entry.isShortcut()) {
+                files.append(entry);
+            } else if (entry.isDir()) {
+                if (!entry.isSymbolicLink() && !entry.isJunction())
+                    pending.append(entry.absoluteFilePath());
+            } else if (entry.isFile()) {
+                files.append(entry);
+            }
+        }
+    }
+    return files;
+}
+
+// Of the file itself and as it is now, never of what a shortcut opens.
+qint64 sizeOf(const QFileInfo& file)
+{
+    std::error_code error;
+    const auto size = std::filesystem::file_size(std::filesystem::path(file.absoluteFilePath().toStdU16String()), error);
+    return error ? 0 : static_cast<qint64>(size);
+}
+
+}  // namespace
+
 bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std::function<void(qint64, qint64)>& progress,
                   const std::atomic_bool* cancel, QString* error)
 {
@@ -91,15 +126,12 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
 
     qint64 total = 0;
     QList<QFileInfo> files;
-    // Everything there is: shortcuts and system files are the person's as well, and the folder goes once this is done.
-    QDirIterator it(instanceRoot, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        it.next();
+    for (const QFileInfo& file : filesIn(instanceRoot)) {
         // The lock file of an open world cannot be read, and the instance is not running anyway.
-        if (it.fileName() == QLatin1String("session.lock") || (!it.fileInfo().isFile() && !it.fileInfo().isShortcut()))
+        if (file.fileName() == QLatin1String("session.lock"))
             continue;
-        files.append(it.fileInfo());
-        total += it.fileInfo().size();
+        files.append(file);
+        total += sizeOf(file);
     }
 
     if (!FS::ensureFolderPathExists(QFileInfo(zipPath).absolutePath())) {
@@ -134,7 +166,7 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
                     *error = QObject::tr("Could not add %1").arg(root.relativeFilePath(info.absoluteFilePath()));
                 break;
             }
-            done += info.size();
+            done += sizeOf(info);
             if (progress)
                 progress(done, total);
         }
@@ -278,9 +310,8 @@ bool restoreArchive(const ArchiveInfo& info, QString* error)
             return std::unexpected{ QObject::tr("The instance is not in this archive. The archive was left as it is.") };
         // The archive is the only copy there is: every byte that went in has to be out again before anything counts.
         qint64 bytes = 0;
-        QDirIterator it(QDir(work.fresh()).filePath(info.folderName), QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
-        while (it.hasNext())
-            bytes += it.nextFileInfo().size();
+        for (const QFileInfo& file : filesIn(QDir(work.fresh()).filePath(info.folderName)))
+            bytes += sizeOf(file);
         if (bytes < info.originalBytes) {
             qWarning() << "Unpacking" << info.zipPath << "gave" << bytes << "of" << info.originalBytes << "bytes";
             return std::unexpected{ QObject::tr("The archive could not be unpacked whole, so it was left as it is") };
