@@ -30,7 +30,9 @@
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
 #include "discover/DiscoverQuery.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -1757,11 +1759,12 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
     int kept = 0;
     for (const QString& name : names) {
         const QString path = QDir(dir).filePath(name);
-        bool foreign = false;
-        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path, homeOf(instanceId), &foreign);
-        if (foreign) {
-            // Not a run of this instance: nothing it says is done, and its files stay for whoever wants to look.
-            qWarning() << "The update run" << name << "in" << instanceId << "names files outside the instance, so it is left alone";
+        bool leave = false;
+        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path, homeOf(instanceId), &leave);
+        if (leave) {
+            // Held by another program, damaged, from a newer Portal, or no run of this instance. Nothing it says is done,
+            // and the old files in it stay: they may be the only ones.
+            qWarning() << "The update run" << name << "in" << instanceId << "cannot be used, so it is left alone";
             continue;
         }
         if (!journal) {
@@ -1859,12 +1862,20 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         m_app->toast(QStringLiteral("info"), tr("An update of %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
         return false;
     }
+    // The shared pack, an update of the whole instance and a copy being made use the same files.
+    const QString root = item->instance()->instanceRoot();
+    if (ModrinthShared::PackTurn::get()->busy(root) || FolderSwap::underWay(root) || FolderSwap::beingRead(root)) {
+        m_app->toast(QStringLiteral("info"), tr("Another change to %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
+        return false;
+    }
     const QString dir = QDir(runsDir(instanceId)).filePath(runId);
     std::optional<::Updates::Journal> journal = ::Updates::Journal::load(dir, homeOf(instanceId));
     if (!journal || journal->doneCount() == 0)
         return false;
     const ::Updates::Journal copy = *journal;
     auto* watcher = new QFutureWatcher<QPair<bool, QStringList>>(this);
+    // Nobody else changes them until this is over; the turn ends with the watcher.
+    ModrinthShared::PackTurn::get()->take(root, watcher, [] {});
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, runId, copy] {
         const auto result = watcher->result();
         watcher->deleteLater();

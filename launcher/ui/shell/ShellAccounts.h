@@ -114,6 +114,8 @@ class Accounts : public QObject {
     struct SignedOut {
         MinecraftAccountPtr account;
         bool wasDefault = false;
+        // What Portal had noted about them, without the sign-in: that is over, and is made again by itself.
+        QJsonObject portal;
     };
 
     void codeArrived(const QString& url, const QString& code);

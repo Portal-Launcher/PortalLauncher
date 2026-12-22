@@ -80,6 +80,7 @@ class Settings : public QObject {
     Q_PROPERTY(QString discordDetail READ discordDetail WRITE setDiscordDetail NOTIFY changed)
     Q_PROPERTY(bool showOnline READ showOnline WRITE setShowOnline NOTIFY changed)
     Q_PROPERTY(bool showPlaying READ showPlaying WRITE setShowPlaying NOTIFY changed)
+    Q_PROPERTY(bool tellWorldMods READ tellWorldMods WRITE setTellWorldMods NOTIFY changed)
     Q_PROPERTY(bool showLibrary READ showLibrary WRITE setShowLibrary NOTIFY changed)
     Q_PROPERTY(bool optimizeResourcePacks READ optimizeResourcePacks WRITE setOptimizeResourcePacks NOTIFY changed)
 
@@ -208,6 +209,8 @@ class Settings : public QObject {
     void setShowOnline(bool) {}
     bool showPlaying() const;
     void setShowPlaying(bool on);
+    bool tellWorldMods() const;
+    void setTellWorldMods(bool on);
     bool showLibrary() const { return false; }
     void setShowLibrary(bool) {}
     bool optimizeResourcePacks() const;
