@@ -575,6 +575,7 @@ class UpdatesTest : public QObject {
         QVERIFY(QDir(bench.mods).exists("lithium-0.14.jar.disabled"));
     }
 
+   private:
     // A run that was cut off with the old file set aside, as 2.2.0 writes it, in an instance folder called `name`.
     // `edit` changes what the file on disk says.
     struct CutOff {
@@ -609,6 +610,7 @@ class UpdatesTest : public QObject {
         Home home() const { return { QFileInfo(root).fileName(), root, { mods } }; }
     };
 
+   private slots:
     void aRunFollowsItsInstanceToAnotherFolder()
     {
         CutOff cut;
