@@ -4,6 +4,9 @@
 // what does it ask for? Not whether the page looks clean, which only covers what somebody thought of.
 #include <QAbstractTextDocumentLayout>
 #include <QDesktopServices>
+#include <QDirIterator>
+#include <QFile>
+#include <QLabel>
 #include <QElapsedTimer>
 #include <QApplication>
 #include <QRandomGenerator>
@@ -16,6 +19,7 @@
 #include "CleanHtml.h"
 #include "DesktopServices.h"
 #include "discover/DiscoverParse.h"
+#include "ui/widgets/InfoFrame.h"
 #include "ui/widgets/PageTextView.h"
 
 namespace {
@@ -245,6 +249,71 @@ class CleanHtmlTest : public QObject {
             QDesktopServices::unsetUrlHandler(scheme);
         QCOMPARE(did, opens);
         QCOMPARE(m_opened.size(), opens ? 1 : 0);
+    }
+
+    // The panel under the lists of the classic window shows what a mod says about itself.
+    void aModsOwnWords_data() { nothingIsFetchedFromAnywhereElse_data(); }
+    void aModsOwnWords()
+    {
+        QFETCH(QString, page);
+        QCOMPARE(foreign(Asking(InfoFrame::renderColorCodes(page))), QStringList());
+        QCOMPARE(foreign(Asking(InfoFrame::renderColorCodes(QStringLiteral("§") + page))), QStringList());
+        InfoFrame frame;
+        // once as it is, and once with more than fits
+        for (const QString& text : { page, page + QString(400, QLatin1Char('x')) }) {
+            frame.setName(InfoFrame::renderColorCodes(text));
+            frame.setDescription(InfoFrame::renderColorCodes(text));
+            const auto* name = frame.findChild<QLabel*>("nameLabel");
+            const auto* description = frame.findChild<QLabel*>("descriptionLabel");
+            QVERIFY(name && description);
+            QVERIFY(!name->openExternalLinks() && !description->openExternalLinks());
+            QCOMPARE(foreign(Asking(name->text())), QStringList());
+            QStringList rest = foreign(Asking(description->text()));
+            rest.removeAll("#mod_desc");
+            QCOMPARE(rest, QStringList());
+        }
+    }
+
+    void aModsLinks()
+    {
+        QCOMPARE(InfoFrame::linkTo("https://example.org/a?b=1&c=2", "Mod"), QString("<a href=\"https://example.org/a?b=1&amp;c=2\">Mod</a>"));
+        for (const char* other : { "", "file://192.0.2.1/share/a.exe", "ms-msdt:/id", "javascript:x", "example.org", "\\\\192.0.2.1\\a" })
+            QCOMPARE(InfoFrame::linkTo(other, "Mod"), QString("Mod"));
+        const Asking quoted(InfoFrame::linkTo("https://example.org/\"><img src=\"file://192.0.2.1/a.png\">", "Mod"));
+        QCOMPARE(foreign(quoted), QStringList());
+        QCOMPARE(quoted.toPlainText(), QString("Mod"));
+        QCOMPARE(Asking(InfoFrame::renderColorCodes("a < b & §lbold§r\nnext")).toPlainText(), QString("a < b & bold\nnext"));
+    }
+
+    // Qt takes a text for HTML when it looks like it, unless the page says what it is. So every page has to say.
+    void everyTextInAPageSaysWhatItIs()
+    {
+        static const QRegularExpression start(QStringLiteral("(?<![A-Za-z0-9_.])Text\\s*\\{"));
+        static const QRegularExpression format(QStringLiteral("(?<![A-Za-z0-9_.])textFormat\\s*:"));
+        int seen = 0;
+        QDirIterator it(QStringLiteral(QML_SOURCE_DIR), { "*.qml" }, QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile file(it.next());
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            const QString text = QString::fromUtf8(file.readAll());
+            for (auto at = start.globalMatch(text); at.hasNext();) {
+                const QRegularExpressionMatch match = at.next();
+                // What belongs to this one and not to something inside it
+                QString own;
+                int depth = 1;
+                for (qsizetype i = match.capturedEnd(); i < text.size() && depth > 0; ++i) {
+                    if (text.at(i) == QLatin1Char('{'))
+                        ++depth;
+                    else if (text.at(i) == QLatin1Char('}'))
+                        --depth;
+                    else if (depth == 1)
+                        own.append(text.at(i));
+                }
+                ++seen;
+                QVERIFY2(own.contains(format), qPrintable(QStringLiteral("%1: line %2").arg(file.fileName()).arg(text.left(match.capturedStart()).count('\n') + 1)));
+            }
+        }
+        QVERIFY(seen > 5);
     }
 };
 

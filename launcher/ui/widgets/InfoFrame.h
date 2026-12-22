@@ -66,7 +66,11 @@ class InfoFrame : public QFrame {
     void updateWithDataPack(DataPack& rp);
     void updateWithTexturePack(TexturePack& tp);
 
+    // Everything shown here was written by strangers, and the labels show HTML: so these two are the only ways in.
+    /// `input` as HTML with nothing in it but its own words, line breaks and Minecraft's colors and styles.
     static QString renderColorCodes(QString input);
+    /// `html` as a link to `address`, or as it is when that is no web page.
+    static QString linkTo(const QString& address, const QString& html);
 
    public slots:
     void descriptionEllipsisHandler(QString link);
@@ -74,6 +78,8 @@ class InfoFrame : public QFrame {
     void boxClosed(int result);
 
    private:
+    /// What fits, with a link to the rest at its end. `whole` keeps all of it for then.
+    static QString shortened(const QString& html, QString& whole);
     void updateHiddenState();
     void resetScroll();
 
