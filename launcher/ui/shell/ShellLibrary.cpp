@@ -16,6 +16,7 @@
 #include <QPixmap>
 #include <QPointer>
 #include <QUrlQuery>
+#include <QThread>
 #include <QtConcurrentRun>
 
 #include <algorithm>
@@ -774,7 +775,12 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
             FS::deletePath(job.root);
             ok = !QDir(job.root).exists();
         } else {
+            // Whoever watched the folder lets go of it a moment after it was said to leave.
             ok = Bin::toBin(job.root, &trashPath);
+            for (int again = 0; !ok && again < 4 && QDir(job.root).exists(); ++again) {
+                QThread::msleep(200);
+                ok = Bin::toBin(job.root, &trashPath);
+            }
         }
         if (ok) {
             // A shortcut to an instance that is gone is of no use; one the bin will not take is deleted.
