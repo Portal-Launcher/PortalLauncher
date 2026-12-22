@@ -82,9 +82,14 @@ struct SettleAnswer {
     QList<Config> configs;
     // In the bundle, and not settings.
     QStringList refused;
+    // How every file of the instance this answer is about was when it was looked at, by its place in the game's folder.
+    QHash<QString, QString> stamps;
 };
 
 SettleAnswer settle(const SettleQuestion& question);
+// Whether none of them has changed since. The player can edit their settings while they are being asked, or while the
+// worlds are copied, and an answer from before would throw that away. Reads no contents.
+bool stillSo(const QString& gameRoot, const SettleAnswer& answer);
 
 // The id a mod gives itself, empty when it has none. `name` is what it calls itself.
 QString modIdOf(const QString& jar, QString* name = nullptr);

@@ -18,6 +18,7 @@
 #include "FileSystem.h"
 #include "Json.h"
 #include "KeptFile.h"
+#include "SealedStore.h"
 #include "SetAside.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
@@ -222,6 +223,49 @@ class KeptFileTest : public QObject {
         again.registerSetting("somethingElse", 0);
         QCOMPARE(again.get("name").toString(), QStringLiteral("Skyblock"));
         QCOMPARE(again.get("somethingElse").toInt(), 5);
+    }
+
+    // Entered while the file could not be read. It is sealed before the first save, and not after it.
+    void aPasswordIsNeverInTheFileOnItsWayToBeingSealed()
+    {
+        for (const bool toTheEnd : { false, true }) {
+            QTemporaryDir dir;
+            const QString path = dir.filePath("portallauncher.cfg");
+            put(path, "[General]\nConfigVersion=1.3\nname=Skyblock\nProxyPass=oldone\n");
+            SealedStore store(dir.filePath("sealed.json"), { .seal = [](const QByteArray& plain) { return std::optional(plain.toBase64().toBase64()); },
+                                                             .open = [](const QByteArray& sealed) {
+                                                                 return std::optional(QByteArray::fromBase64(QByteArray::fromBase64(sealed)));
+                                                             } });
+            const auto make = [&path, &store] {
+                auto settings = std::make_unique<INISettingsObject>(path);
+                settings->registerSetting("name", "");
+                settings->registerSetting("ProxyPass", "");
+                return settings;
+            };
+            HOLD(held, path);
+            auto settings = make();
+            QByteArray first;
+            // Ahead of the store's own, so it sees the file as the first save left it.
+            connect(settings.get(), &SettingsObject::readAgain, this, [&first, &path] { first = bytesOf(path); }, Qt::QueuedConnection);
+            settings->setSealed(&store, { "ProxyPass" });
+            settings->settleSealed();
+            settings->set("ProxyPass", "newsecret");
+            settings->set("name", "Other");
+            held.release();
+            if (toTheEnd) {
+                settings.reset();
+                first = bytesOf(path);
+            } else {
+                QTRY_VERIFY_WITH_TIMEOUT(!first.isEmpty(), 15000);
+            }
+            QVERIFY(first.contains("name=Other"));
+            QVERIFY2(!first.contains("ProxyPass"), first.constData());
+            settings.reset();
+            settings = make();
+            settings->setSealed(&store, { "ProxyPass" });
+            settings->settleSealed();
+            QCOMPARE(settings->get("ProxyPass").toString(), QStringLiteral("newsecret"));
+        }
     }
 
     // An instance that was deleted while something was still at work on it. Saving makes the folder, so it used to come

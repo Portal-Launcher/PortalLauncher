@@ -10,7 +10,7 @@ import "WorldWords.js" as Words
 Dialog {
     id: dialog
 
-    // "without", "alone", "question", "back", "end", "leave", "over", "scripts", "asIs"
+    // "without", "alone", "question", "back", "end", "leave", "over", "scripts", "undo"
     property string kind: ""
     property string worldId: ""
     // The evening to go back to.
@@ -35,7 +35,7 @@ Dialog {
         enabled: dialog.opened
         function onChanged() {
             const now = SharedWorlds.world(dialog.worldId)
-            const still = { without: ["missing", "left"], alone: ["offline"], question: ["question"], over: ["over"] }[dialog.kind]
+            const still = { without: ["missing", "left", "played"], alone: ["offline"], question: ["question"], over: ["over"] }[dialog.kind]
             if (now.id === undefined || (still && still.indexOf(now.state) < 0))
                 dialog.close()
         }
@@ -49,10 +49,10 @@ Dialog {
         switch (kind) {
         case "without":
             return {
-                title: qsTr("Go on without %1's evening?").arg(who),
-                text: (world.state === "left" ? qsTr("%1's PC went away while they had %2 open. What was built since is only there.").arg(who).arg(name)
+                title: who ? qsTr("Go on without %1's evening?").arg(who) : qsTr("Go on without this evening?"),
+                text: (!who ? qsTr("Somebody has %1 open, or their PC went away in the middle.").arg(name) : world.state === "left" ? qsTr("%1's PC went away while they had %2 open. What was built since is only there.").arg(who).arg(name)
                                               : qsTr("The newest evening in %1 is only on %2's PC. What is here is %3 older.").arg(name).arg(who).arg(Words.evenings(Math.max(1, behind))))
-                      + " " + qsTr("If you go on now, everybody goes on from what you have here. Theirs isn't lost: it becomes a world of their own when their PC is back."),
+                      + " " + qsTr("If you go on now, everybody goes on from what you have here. Theirs isn't lost: it becomes a world of their own.") + (world.mine ? " " + qsTr("For 30 days you can also put it back.") : ""),
                 stay: qsTr("Wait for it"), go: qsTr("Go on without it"), look: "primary"
             }
         case "alone":
@@ -72,6 +72,12 @@ Dialog {
                 title: qsTr("Go back to an earlier evening?"),
                 text: qsTr("%1 goes back to how it was %2, for everybody. The evenings after it stay on this PC for now, so you can change your mind.").arg(name).arg(extra ? Format.ago(extra.at).toLowerCase() : ""),
                 stay: qsTr("Cancel"), go: qsTr("Go back to it"), look: "danger"
+            }
+        case "undo":
+            return {
+                title: world.aside === 1 ? qsTr("Put that evening back?") : qsTr("Put %1 back?").arg(Words.evenings(world.aside || 0)),
+                text: qsTr("%1 goes on from where it was before somebody went on without it, for everybody. What was played since is kept beside it in the same way, so you can change your mind.").arg(name),
+                stay: qsTr("Cancel"), go: qsTr("Put back"), look: "primary"
             }
         case "end":
             return {
@@ -112,6 +118,7 @@ Dialog {
         case "alone": if (yes) SharedWorlds.playUnseen(id); break
         case "question": if (yes) SharedWorlds.useEvening(id); else SharedWorlds.leaveEvening(id); break
         case "back": if (yes) SharedWorlds.goBack(id, extra.mark); break
+        case "undo": if (yes) SharedWorlds.bringBack(id); break
         case "end": if (yes) SharedWorlds.end(id); break
         case "leave": if (yes) SharedWorlds.agree(id, false, false); break
         case "over":

@@ -12,7 +12,7 @@ Item {
     readonly property var inst: host.instance
     readonly property string instanceId: inst ? inst.instanceId : ""
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
-    readonly property int gap: 16
+    readonly property int gap: 44
 
     readonly property var play: {
         Stats.revision
@@ -169,40 +169,13 @@ Item {
             spacing: tab.gap
 
             // Nothing played and nothing counted: one calm line about what will be here.
-            Panel {
+            EmptyState {
                 visible: tab.fresh
                 width: parent.width
-                height: 188
-
-                Accessible.role: Accessible.StaticText
-                Accessible.name: qsTr("Your numbers start with your next game")
-
-                Column {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width - 48, 440)
-                    spacing: 10
-
-                    Icon {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        name: "chart-column"
-                        size: 28
-                        color: tab.host.tint
-                    }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("Your numbers start with your next game")
-                        role: "title"
-                    }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("Play time, the days you play and what you do in each world show up here.")
-                        role: "small"
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                    }
-                }
+                height: implicitHeight + 72
+                iconName: "chart-column"
+                title: qsTr("Your numbers start with your next game")
+                detail: qsTr("Play time, the days you play and what you do in each world show up here.")
             }
 
             // Play time is not being kept for this instance, or the file of it could not be read.
@@ -229,12 +202,12 @@ Item {
             }
 
             // The figures the view leads with.
-            Panel {
+            Item {
                 id: summary
                 visible: tab.played
                 objectName: "statsSummary"
                 width: parent.width
-                height: summaryGrid.height + 40
+                height: summaryGrid.height
 
                 // One stop for the keyboard, the controller and a screen reader, which hears every figure.
                 activeFocusOnTab: visible
@@ -242,6 +215,7 @@ Item {
                 Accessible.name: Words.figuresSaid(summaryGrid.children)
                 FocusRing {
                     visible: parent.activeFocus
+                    anchors.margins: -12
                     ringRadius: Theme.radiusLg
                 }
 
@@ -249,9 +223,7 @@ Item {
 
                 Grid {
                     id: summaryGrid
-                    x: 20
-                    y: 20
-                    width: parent.width - 40
+                    width: parent.width
                     columns: summary.columns
                     columnSpacing: 24
                     rowSpacing: 20

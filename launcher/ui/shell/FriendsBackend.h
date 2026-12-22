@@ -176,7 +176,7 @@ class Friends : public QObject {
     // The shared server of a pack, for a launch that follows an install.
     void setServerSource(std::function<QString(const QString& instanceId)> server) { m_serverOf = std::move(server); }
     // How to ask about files in a pack that nobody has checked: the pack's name and the files.
-    void setTrustAsker(std::function<bool(const QString& pack, const QStringList& files)> ask) { m_trustAsker = std::move(ask); }
+    void setTrustAsker(std::function<bool(const QString& pack, const ModrinthShared::PackQuestion& question)> ask) { m_trustAsker = std::move(ask); }
 
     // For tests and scripted runs: answers come from `api` and `presence` instead of Modrinth, and the
     // account is the one the api says it is. Neither is owned.
@@ -338,7 +338,7 @@ class Friends : public QObject {
     std::function<QList<PortalSocial::PackRef>()> m_packs;
     std::function<QSet<QString>()> m_joined;
     std::function<QString(const QString&)> m_serverOf;
-    std::function<bool(const QString&, const QStringList&)> m_trustAsker;
+    std::function<bool(const QString&, const ModrinthShared::PackQuestion&)> m_trustAsker;
     QTimer m_rebuildTimer;
     FriendNotes* m_notes = nullptr;
     // Whose world was open to the player the last time the list was put together.

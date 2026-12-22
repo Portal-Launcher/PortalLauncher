@@ -327,15 +327,6 @@ QObject* Discover::addGiven(const QList<Discovery::InstallStep>& steps, const QL
     return job;
 }
 
-void Discover::announce(QObject* job)
-{
-    const auto run = runOf(job);
-    if (!run || !std::exchange(run->forPlay, false))
-        return;
-    if (run->job->phase() == QLatin1String("blocked"))
-        emit manualDownloadNeeded(run->job);
-}
-
 QObject* Discover::updatePack(const QString& projectId, const QString& versionId)
 {
     const InstanceItem* item = packInstance(projectId);

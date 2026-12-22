@@ -8,6 +8,7 @@
 #include <QThreadPool>
 #include <QTimer>
 
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -36,19 +37,25 @@ class LifeKeeper : public QObject {
     QString player() const;
     // Every PC's share as one.
     const Life& life() const;
+    // Somebody else has played here too: what the instances add up to is not one life.
+    bool shared() const { return m_ledger.shared(); }
     qint64 unnamed() const { return m_ledger.unnamed(); }
-    QList<Doubt> doubts() const { return m_ledger.doubts(); }
+    QList<Doubt> doubts() const;
+    // Hours on worlds' clocks that may be counted already, in seconds.
+    qint64 perhaps() const { return m_ledger.perhaps(player()); }
     QHash<QString, QString> originNames() const;
     const QList<Session>& sessions() const { return m_ledger.sessions(); }
-    // Answers to the two questions it may have: the hours nobody noted a player for, and an instance that looks like a copy.
+    // Answers to the questions it may have: the hours nobody noted a player for, an instance that looks like a copy or
+    // came with hours on it, and worlds that were played longer than Portal has seen.
     void nameUnnamed();
     void countDoubt(const QString& instance);
+    void countPerhaps();
     // Follow the worlds in Minecraft's own folder too, where the game's own launcher plays. Only once asked to.
     bool ownFolder() const;
     bool ownFolderThere() const;
     void setOwnFolder(bool on);
     // Worlds are being read for the first time.
-    bool reading() const { return m_firstRead && !m_worldsWaiting.isEmpty(); }
+    bool reading() const { return m_firstRead && (m_readingWorlds || !m_worldsWaiting.isEmpty()); }
 
     // The card a profile is drawn from may go to the account: the player has been told, once, who will see it.
     bool told() const;
@@ -66,9 +73,33 @@ class LifeKeeper : public QObject {
         QString player;
         qint64 at = 0;
         Hands hands;
+        // Time that passed on the clock between two looks and nowhere else: the PC slept, or its clock was set right.
+        // When it was noticed, and how long, in ms.
+        QList<QPair<qint64, qint64>> gaps;
+    };
+    // An instance nobody has looked at yet, and what its counter said when it appeared.
+    struct Appeared {
+        QString uuid;
+        qint64 counter = 0;
+        qint64 at = 0;
+    };
+    // A world as it was read. A server's counts are kept by instance, and what the instance is may be known only later.
+    struct Read {
+        WorldSeen world;
+        QString server;
+    };
+    // An instance whose folder was read, for when all of them are.
+    struct Folded {
+        QList<Read> worlds;
+        QHash<QString, QString> signatures;
     };
 
     void load();
+    // Notes what this PC is called, beside the record and with the account: when the record is lost, its hours are still
+    // this PC's to the account.
+    void noteNames();
+    // Every PC's share as the account has it, and as it was told last.
+    QHash<QString, Share> fromAccount() const;
     void save();
     void dirty();
     // Sessions the ledger does not have yet.
@@ -77,7 +108,12 @@ class LifeKeeper : public QObject {
     void lookAt(const QString& instance);
     void lookAtInstances();
     void readNextWorlds();
-    void tookWorlds(const QString& origin, bool alone, const QHash<QString, QList<GameStats::Place>>& byPlayer);
+    void tookWorlds(const QString& id, const QHash<QString, QList<GameStats::Place>>& byPlayer, const QHash<QString, QString>& signatures);
+    // Every folder that was waiting is read: now it can be said which world is whose.
+    void settleWorlds();
+    std::optional<Seen> seenNow(const QString& id) const;
+    // The game is over, and what it left behind is taken.
+    void gameOver(const QString& id, qint64 at);
     void tell(const Mark& mark);
     void watch();
     void gameChanged(bool up);
@@ -85,30 +121,44 @@ class LifeKeeper : public QObject {
     QStringList players() const;
     void joinAccount();
     bool sharing(const QString& account) const;
+    // What the account, or the last telling, says of this PC. When that is more than the record here has, the record was
+    // put back from a backup, and goes on under a new name. `heard`: as the account has it.
+    void heed(const QString& account, const QJsonObject& there, bool heard);
     // This PC's share as it was last told to the account, renewed every third day.
     QJsonObject toldShares();
     QJsonValue cardDue(const QString& account);
 
     Ledger m_ledger;
     QString m_path;
+    QString m_named;  // as the names file says it
     bool m_begun = false;
     bool m_readable = true;
     bool m_shared = false;
     bool m_firstRead = false;
+    bool m_tookSessions = false;
     QTimer m_save;
     QTimer m_settle;
+    QTimer m_afterGame;
     QSet<QString> m_toLook;
     QStringList m_worldsWaiting;
+    QHash<QString, Folded> m_read;
     bool m_readingWorlds = false;
     // What each place of the game's files looked like when it was last read, so only what changed is read again.
     QHash<QString, QString> m_signatures;
     QHash<QString, Playing> m_playing;
+    QHash<QString, Appeared> m_appeared;  // by instance, until it was looked at
     std::unique_ptr<HandsSource> m_hands;
     QTimer m_handsTimer;
     QElapsedTimer m_sinceLook;
+    qint64 m_lookedAt = 0;
+    // When this run last had the account's own copy of every PC's share, and asked for it.
+    QElapsedTimer m_heard;
+    QElapsedTimer m_askedFor;
+    std::function<void()> m_hearAgain;
     QThreadPool m_pool;
     mutable std::optional<Life> m_life;
     mutable QString m_lifeOf;
+    QString m_heeded;  // the account whose last telling was looked at in this run
 };
 
 }  // namespace Portal::Lifetime

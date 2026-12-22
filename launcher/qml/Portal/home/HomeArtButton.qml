@@ -87,18 +87,11 @@ T.Button {
                 leftPadding: 2
                 anchors.verticalCenter: parent.verticalCenter
 
-                Rectangle {
-                    width: 6
-                    height: 6
-                    radius: 3
-                    color: control.live ? Theme.positive : Theme.onArtDim
-                    anchors.verticalCenter: parent.verticalCenter
-                }
                 Label {
                     text: control.detail
                     role: "small"
                     tabular: true
-                    color: Theme.onArtMuted
+                    color: control.live ? Theme.onArtMuted : Theme.onArtDim
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

@@ -81,6 +81,15 @@ class Sink {
             validator->write(data);
         }
     }
+    Result<> askAllValidators() const
+    {
+        for (const auto& validator : m_validators) {
+            if (auto result = validator->soFar(); !result) {
+                return result;
+            }
+        }
+        return {};
+    }
     void failAllValidators()
     {
         for (auto& validator : m_validators) {

@@ -58,7 +58,7 @@ Item {
 
     Accessible.role: Accessible.ListItem
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
+    Accessible.description: InstanceWords.spoken(instance)
     Accessible.selected: selected || picked
     Accessible.onPressAction: row.clicked(0)
 
@@ -122,30 +122,11 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 34
         height: 34
-        radius: 8
-        color: Theme.sunken
+        color: "transparent"
 
-        Image {
+        PackIcon {
             anchors.fill: parent
-            anchors.margins: 4
             source: row.instance ? row.instance.icon : ""
-            sourceSize: Qt.size(64, 64)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-        }
-        // Built only while they show, as on a compact tile.
-        Loader {
-            active: row.instance !== null && row.instance.running
-            x: 26
-            y: 26
-            sourceComponent: Rectangle {
-                width: 10
-                height: 10
-                radius: 5
-                color: Theme.positive
-                border.width: 2
-                border.color: Theme.window
-            }
         }
         // Picked: a mark on the corner of the icon, never in its place.
         Loader {
@@ -155,7 +136,7 @@ Item {
             sourceComponent: Rectangle {
                 width: 16
                 height: 16
-                radius: 8
+                radius: 5
                 color: row.picked ? Theme.accent : Theme.window
                 border.width: row.picked ? 0 : 1.5
                 border.color: Theme.lineStrong
@@ -226,9 +207,10 @@ Item {
         }
         Label {
             visible: row.instance !== null && row.instance.running
-            text: qsTr("Playing")
-            role: "caption"
-            color: Theme.positive
+            text: qsTr("Playing now")
+            role: "meta"
+            font.weight: Font.DemiBold
+            color: Theme.text
             anchors.verticalCenter: parent.verticalCenter
         }
     }

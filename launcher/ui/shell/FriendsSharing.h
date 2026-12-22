@@ -92,6 +92,9 @@ class SharedPack : public QObject {
     Q_PROPERTY(QString busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(double progress READ progress NOTIFY progressChanged)
     Q_PROPERTY(QString stage READ stage NOTIFY progressChanged)
+    // Member: everything of the update is here and it waits for a yes: { title, detail, yes, rows: [{ name, what }] }.
+    // Empty when nothing is asked. Sharing.answerUpdate() is the answer.
+    Q_PROPERTY(QVariantMap question READ question NOTIFY questionChanged)
 
    public:
     SharedPack(const QString& packId, const QString& instanceId, QObject* parent = nullptr);
@@ -133,11 +136,13 @@ class SharedPack : public QObject {
     QString busy() const { return m_busy; }
     double progress() const { return m_progress; }
     QString stage() const { return m_stage; }
+    QVariantMap question() const { return m_question; }
 
    signals:
     void changed();
     void busyChanged();
     void progressChanged();
+    void questionChanged();
 
    private:
     friend class Sharing;
@@ -180,6 +185,9 @@ class SharedPack : public QObject {
     double m_progress = 0;
     QString m_stage;
     QPointer<Task> m_task;
+    QVariantMap m_question;
+    std::function<void(bool)> m_answer;
+    bool m_saidNo = false;
 };
 
 // The upload that turns an instance into a shared pack. There is one at a time; Sharing.job is
@@ -312,9 +320,11 @@ class Sharing : public QObject {
     static void tellHeld(const ModrinthSharedPublishTask* task, const QString& name);
     // Owner: members keep their copy as a normal instance. Cannot be undone.
     Q_INVOKABLE void stop(QObject* pack);
-    // Member: apply the waiting update. Files in it that Modrinth cannot vouch for must have been
-    // confirmed by the person before this is called.
+    // Member: apply the waiting update. What has to be agreed to is asked once all of it is here (`asked`).
     Q_INVOKABLE void update(QObject* pack);
+    Q_INVOKABLE void answerUpdate(QObject* pack, bool take);
+    // A pack whose update waits for an answer, or null.
+    Q_INVOKABLE QObject* waitingPack() const;
     // Member: Play leaves the waiting version alone. It can still be brought in by hand.
     Q_INVOKABLE void declineUpdate(QObject* pack);
     // Member: the version from before stays, all of it.
@@ -349,8 +359,11 @@ class Sharing : public QObject {
     void pushEnded(const QString& packId, bool went);
     // What friends get now, once it is known for sure. It can come a moment after the push. `before` is what the last one held, when that was written down.
     void sentOut(const QString& packId, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
+    // Its update waits for a yes; see SharedPack::question.
+    void asked(QObject* pack);
 
    private:
+    void endQuestion(SharedPack* pack);
     struct Local {
         QString instanceId;
         QString name;

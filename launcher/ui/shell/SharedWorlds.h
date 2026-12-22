@@ -29,6 +29,9 @@ class SharedWorlds : public QObject {
     Q_PROPERTY(QStringList ids READ ids NOTIFY idsChanged)
     // Read it before world(): what that returns is new each time this is.
     Q_PROPERTY(int revision READ revision NOTIFY changed)
+    // This player's own Google Drive: { offered, state: none|connecting|connected|lost, address, problem, worlds, bytes,
+    // leaving }. The last three are about what this PC put there.
+    Q_PROPERTY(QVariantMap drive READ drive NOTIFY driveChanged)
 
    public:
     static SharedWorlds* of(Window* window);
@@ -40,6 +43,7 @@ class SharedWorlds : public QObject {
     bool available() const;
     QStringList ids() const { return m_ids; }
     int revision() const { return m_revision; }
+    QVariantMap drive() const { return m_drive; }
 
     Q_INVOKABLE QVariantMap world(const QString& id) const;
     Q_INVOKABLE QStringList inInstance(const QString& instanceId) const;
@@ -67,6 +71,13 @@ class SharedWorlds : public QObject {
     // An instance made for it.
     Q_INVOKABLE void makePlace(const QString& id);
     Q_INVOKABLE void goOnWithout(const QString& id);
+    // The owner puts back what somebody went on without.
+    Q_INVOKABLE void bringBack(const QString& id);
+    // Opens the browser.
+    Q_INVOKABLE void connectDrive();
+    Q_INVOKABLE void stopConnectingDrive();
+    // With `files`, what this PC put there is deleted first. Answers with driveLeft.
+    Q_INVOKABLE void leaveDrive(bool files);
     Q_INVOKABLE void useEvening(const QString& id);
     Q_INVOKABLE void leaveEvening(const QString& id);
     Q_INVOKABLE void again(const QString& id);
@@ -81,6 +92,11 @@ class SharedWorlds : public QObject {
    signals:
     void changed();
     void idsChanged();
+    void driveChanged();
+    // `gone`: it is disconnected. Otherwise not all of it could be deleted, and nothing else changed.
+    void driveLeft(bool gone);
+    // A Google Drive has to be connected before this world can be opened.
+    void driveWanted(const QString& id);
     // Something that was asked for is done, or why it is not.
     void told(const QString& id, const QString& what, const QString& problem);
     void pastKnown(const QString& id, const QVariantList& evenings);
@@ -95,6 +111,7 @@ class SharedWorlds : public QObject {
     SharedWorlds(Window* window, Library* library, App* app);
     bool mine() const;
     void follow();
+    void followDrive();
     void followWork(const QList<PortalAccount::Keeper::Shown>& all);
     void start(const QString& world, const QString& instanceId, const QString& folder, bool running);
     void news(const QString& kind, const QString& world, const QString& detail);
@@ -108,6 +125,8 @@ class SharedWorlds : public QObject {
     App* m_app;
     QStringList m_ids;
     int m_revision = 0;
+    QVariantMap m_drive;
+    bool m_leavingDrive = false;
     // What each world runs, from the last time it was not what is here.
     QHash<QString, PortalAccount::WorldNeeds> m_needs;
     // Rows on the list of running work, by world: "keep" while an evening is put away, "give" while it travels.

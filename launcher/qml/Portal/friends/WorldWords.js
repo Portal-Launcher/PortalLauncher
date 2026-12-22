@@ -21,11 +21,12 @@ function mayGoOn(w, now) {
 function state(w) {
     switch (w.state) {
     case "offered": return qsTr("%1 wants to keep it going with you").arg(w.who)
+    case "noDrive": return qsTr("One step is missing to carry it on")
     case "noPlace": return w.placeGone ? qsTr("Its instance isn't here any more") : qsTr("Not in any instance here yet")
     case "free": return qsTr("It's free")
     case "getting": return w.progress > 0 ? qsTr("On its way to you, %1%").arg(Math.round(w.progress * 100)) : qsTr("On its way to you")
-    case "missing": return w.who ? qsTr("The newest evening is on %1's PC").arg(w.who) : qsTr("The newest evening isn't here yet")
-    case "played": return qsTr("%1 is playing it").arg(w.who)
+    case "missing": return w.sealed ? qsTr("The newest evening is in Google Drive") : w.who ? qsTr("The newest evening is on %1's PC").arg(w.who) : qsTr("The newest evening isn't here yet")
+    case "played": return w.who ? qsTr("%1 is playing it").arg(w.who) : qsTr("Somebody is playing it")
     case "left": return qsTr("%1's PC went away in the middle").arg(w.who)
     case "otherPc": return qsTr("Open on your other PC")
     case "open": return qsTr("You're in it")
@@ -45,7 +46,7 @@ function state(w) {
 function tone(w) {
     if (w.state === "free")
         return "good"
-    if (w.state === "played" || w.state === "open" || w.state === "offered" || w.state === "getting")
+    if (w.state === "played" || w.state === "open" || w.state === "offered" || w.state === "getting" || w.state === "noDrive")
         return "busy"
     if (w.state === "left" || w.state === "question" || w.state === "unclear" || w.state === "missing")
         return "warn"
@@ -58,14 +59,28 @@ function detail(w, now, ago) {
         return w.problem
     if (w.givingTo)
         return w.givingLeft ? qsTr("On its way to %1, %2").arg(w.givingTo).arg(w.givingLeft) : qsTr("On its way to %1").arg(w.givingTo)
+    if (w.shelf === "full")
+        return qsTr("Your Google Drive is full, so friends can play on only while your PC is on")
+    if (w.shelf === "refused")
+        return qsTr("Your Google account may not share files, so friends can play on only while your PC is on")
+    if (w.shelf === "going" && w.state !== "played")
+        return w.shelfLeft ? qsTr("On its way to your Google Drive, %1").arg(w.shelfLeft) : qsTr("On its way to your Google Drive")
+    if (w.state === "noDrive")
+        return qsTr("With Google Drive you can play it while everybody else is away")
     if (w.state === "waiting")
         return qsTr("The others get it when Portal is back online")
     if (w.state === "closed")
         return qsTr("Come in as soon as somebody opens it")
-    if (w.state === "played" && !w.whoIsFriend)
+    if (w.state === "played" && w.who && !w.whoIsFriend)
         return qsTr("You and %1 aren't friends on Portal yet").arg(w.who)
     if ((w.state === "missing" || w.state === "left") && w.without && now < w.withoutFrom)
         return qsTr("You can go on without it from %1").arg(from(w.withoutFrom))
+    if (w.state === "missing" && w.sealed)
+        return qsTr("Your PC gets the key once a friend who has it is online with you")
+    if (w.state === "missing" && w.unasked)
+        return qsTr("You appear offline, so nobody's PC was asked for it")
+    if (w.state === "missing" && !w.whoIsFriend)
+        return qsTr("You and %1 aren't friends on Portal, so it can't come from their PC").arg(w.who)
     if (w.state === "missing")
         return qsTr("It comes by itself once you're both online")
     if (w.state === "offered" || w.state === "over")
@@ -81,11 +96,13 @@ function detail(w, now, ago) {
 function action(w, now) {
     switch (w.state) {
     case "offered": return { key: "show", text: qsTr("Take a look"), icon: "arrow-right" }
+    case "noDrive": return { key: "drive", text: qsTr("Connect Google Drive"), icon: "cloud" }
     case "noPlace": return { key: "play", text: qsTr("Choose an instance"), icon: "package" }
     case "free": return { key: "play", text: qsTr("Play"), icon: "play" }
-    case "played": return w.whoIsFriend ? { key: "join", text: qsTr("Join"), icon: "door-open" } : { key: "add", text: qsTr("Add %1").arg(w.who), icon: "user-plus" }
+    case "played": return !w.who ? (w.without ? { key: "without", text: qsTr("Go on without it"), icon: "play" } : null) : w.whoIsFriend ? { key: "join", text: qsTr("Join"), icon: "door-open" } : { key: "add", text: qsTr("Add %1").arg(w.who), icon: "user-plus" }
     case "missing":
-    case "left": return mayGoOn(w, now) ? { key: "without", text: qsTr("Go on without it"), icon: "play" } : null
+    case "left": return mayGoOn(w, now) ? { key: "without", text: qsTr("Go on without it"), icon: "play" }
+                      : w.state === "missing" && w.who && !w.whoIsFriend ? { key: "add", text: qsTr("Add %1").arg(w.who), icon: "user-plus" } : null
     case "offline": return w.alone ? { key: "alone", text: qsTr("Play anyway"), icon: "play" } : null
     case "question": return { key: "question", text: qsTr("Decide"), icon: "arrow-right" }
     case "unclear": return { key: "again", text: qsTr("Look again"), icon: "refresh-cw" }
@@ -98,11 +115,13 @@ function action(w, now) {
 function person(p, number) {
     if (!p.agreed)
         return p.carries ? qsTr("Asked to carry it on, no answer yet") : qsTr("Asked to come in, no answer yet")
+    if (p.out)
+        return p.owner ? qsTr("Owner, has it open now") : qsTr("Has it open now")
     const role = p.owner ? qsTr("Owner") : p.carries ? qsTr("May carry it on") : qsTr("May come in")
     if (!p.carries || number === 0)
         return role
     const copy = p.has === 0 ? qsTr("has no copy yet") : p.has >= number ? qsTr("has the newest evening") : qsTr("%1 behind").arg(evenings(number - p.has))
-    return role + " · " + copy
+    return role + ", " + copy
 }
 
 // Which of their PCs could carry the world on right now.
@@ -113,5 +132,7 @@ function copies(w) {
     if (w.number === 0 || all.length < 2)
         return ""
     const has = up.length === all.length ? qsTr("Everybody who may carry it on has the newest evening") : up.length > 0 ? qsTr("The newest evening is with %1").arg(up.join(", ")) : ""
+    if (w.shelved)
+        return qsTr("The newest evening is in Google Drive, so nobody's PC has to be on")
     return behind.length === 0 || up.length === 0 ? has : has + ". " + qsTr("%1 gets it when they are online").arg(behind.map(p => p.me ? qsTr("You") : p.name).join(", "))
 }

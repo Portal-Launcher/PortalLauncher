@@ -374,7 +374,7 @@ Dialog {
 
         Icon {
             y: 2
-            name: "circle-check"
+            name: "check"
             size: 20
             color: Theme.positive
         }

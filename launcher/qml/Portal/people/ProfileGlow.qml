@@ -11,6 +11,10 @@ Item {
     readonly property real amount: Theme.dark ? 1 : 0.55
     // The two fill their frame, or (in a window of its own) end before its edges.
     property bool ends: false
+    // It stands free on the page, so it is out before any side of it.
+    property bool free: false
+    // One of two on a stage: it reaches the other one and no further.
+    property bool pair: false
     // Where the player stands in it. The light runs out well before the end of a room this wide, so it has no edge.
     property real stands: width / 2
 
@@ -23,7 +27,7 @@ Item {
             fillGradient: RadialGradient {
                 centerX: glow.stands
                 centerY: glow.height * 0.42
-                centerRadius: glow.ends ? glow.height * 0.58 : Math.min(glow.width - glow.stands, glow.height * 0.72)
+                centerRadius: glow.pair ? glow.width * 0.42 : glow.free ? glow.height * 0.42 : glow.ends ? glow.height * 0.58 : Math.min(glow.width - glow.stands, glow.height * 0.72)
                 focalX: centerX
                 focalY: centerY
                 GradientStop { position: 0; color: Theme.alpha(glow.keyLight, 0.24 * glow.amount) }
@@ -36,7 +40,7 @@ Item {
         ShapePath {
             strokeWidth: -1
             fillColor: "transparent"
-            fillGradient: glow.ends ? null : second
+            fillGradient: glow.ends || glow.free || glow.pair ? null : second
             readonly property RadialGradient second: RadialGradient {
                 centerX: glow.stands * 0.4
                 centerY: glow.height * 0.86

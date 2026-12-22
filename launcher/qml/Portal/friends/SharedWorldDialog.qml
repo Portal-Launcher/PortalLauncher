@@ -228,8 +228,6 @@ Dialog {
                     name: row.modelData.name
                     minecraftUuid: row.modelData.uuid
                     bust: row.modelData.uuid.length > 0
-                    presence: row.member && row.member.out ? "playing" : ""
-                    ringColor: Theme.surface
                 }
                 Column {
                     x: 44
@@ -279,6 +277,87 @@ Dialog {
                     Accessible.name: qsTr("Add %1 as a friend").arg(row.modelData.name)
                     onClicked: Friends.add(row.modelData.name, row.modelData.id)
                 }
+            }
+        }
+
+        // Without it nothing here is broken, only slower: that is said where people are chosen, once.
+        Item {
+            id: driveHint
+            visible: dialog.anyCarries && !dialog.offered && SharedWorlds.drive.offered === true && SharedWorlds.drive.state !== "connected"
+                     && (dialog.making || (dialog.there && dialog.world.carries && dialog.world.state !== "over"))
+            width: parent.width
+            height: Math.max(36, hintText.height)
+
+            Icon {
+                x: 8
+                anchors.verticalCenter: parent.verticalCenter
+                name: "cloud"
+                size: 16
+                color: Theme.textDim
+            }
+            Label {
+                id: hintText
+                x: 44
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 44 - hintGo.width - 12
+                text: qsTr("With Google Drive connected, they can also play on while your PC is off.")
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            Button {
+                id: hintGo
+                objectName: "sharedWorldDrive"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                text: SharedWorlds.drive.state === "lost" ? qsTr("Connect again") : qsTr("Connect")
+                onClicked: ShareFlow.actOnWorld(dialog.worldId, "drive")
+            }
+        }
+        Label {
+            visible: dialog.there && !dialog.world.mine && dialog.world.carries && dialog.world.shelfless && SharedWorlds.drive.state === "connected"
+            width: parent.width
+            text: dialog.there ? qsTr("%1 hasn't connected Google Drive yet. Until then it only travels while both PCs are on.").arg(dialog.world.ownerName) : ""
+            role: "small"
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
+        // Somebody went on without them. The owner can still decide otherwise.
+        Item {
+            visible: dialog.there && dialog.world.mine && dialog.world.aside > 0 && dialog.world.state !== "over"
+            width: parent.width
+            height: Math.max(36, asideText.height)
+
+            Icon {
+                x: 8
+                anchors.verticalCenter: parent.verticalCenter
+                name: "undo-2"
+                size: 16
+                color: Theme.textDim
+            }
+            Label {
+                id: asideText
+                x: 44
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 44 - putBack.width - 12
+                text: !dialog.there ? "" : dialog.world.aside === 1 ? qsTr("Somebody went on without 1 evening") : qsTr("Somebody went on without %1 evenings").arg(dialog.world.aside)
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            Button {
+                id: putBack
+                objectName: "sharedWorldUndo"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                size: "sm"
+                variant: "ghost"
+                text: qsTr("Put back")
+                enabled: dialog.there && (dialog.world.state === "free" || dialog.world.state === "missing" || dialog.world.state === "getting")
+                onClicked: dialog.askRequested(dialog.worldId, "undo", null)
             }
         }
 

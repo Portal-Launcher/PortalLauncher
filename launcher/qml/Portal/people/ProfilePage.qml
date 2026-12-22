@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Portal
 import Portal.Backend
 import "PeopleWords.js" as PeopleWords
@@ -36,12 +37,19 @@ FocusScope {
             return People.person(personId)
         if (seenAs !== "self")
             return People.seenAs(seenAs)
-        return mine
+        // Not asked yet, and nobody to ask.
+        return mine.state || People.available ? mine : { state: "offline" }
     }
     readonly property var facts: answer.profile || ({})
-    readonly property string state_: answer.state || "loading"
+    readonly property string state_: answer.state === "off" ? "offline" : answer.state || "loading"
+    // Also when the account comes, or changes, while the page is open.
+    readonly property bool wanting: own && People.available && !mine.state
+    onWantingChanged: if (wanting) Qt.callLater(People.loadMine)
     readonly property bool shown: facts.shown === true
     readonly property bool loading: state_ === "loading" && !shown
+    // The player turned it off. That is not a fault, and trying again would not help.
+    readonly property bool off: state_ === "offline" && !Together.enabled
+    readonly property bool unanswered: loading || state_ === "offline" || state_ === "failed"
     readonly property var friend: own ? null : Friends.all.length >= 0 ? Friends.byId(personId) : null
     readonly property bool isFriend: friend !== null
     readonly property bool blocked: !own && Together.blocked.some(b => (b.userId || b.id) === personId)
@@ -55,8 +63,15 @@ FocusScope {
 
     // Your own hours come from this PC's record, which knows the last hour played; everybody else gets the card.
     readonly property var record: own && seenAs === "self" && (People.life.total || 0) >= 3600 ? People.life : null
-    readonly property var life: record ? { total: record.total, since: record.since, years: record.years } : facts.hours || null
-    readonly property var traits: ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n)).filter(t => t !== null)
+    readonly property var life: record ? { total: record.total, since: record.since, years: record.years, months: record.months } : facts.hours || null
+    // The hours with a date and those from before, when there are both.
+    readonly property var split: life ? PeopleWords.split(life, stranger) : null
+    // Hours the player has to say something about, or worlds nobody has read: Statistics asks.
+    readonly property bool moreHours: own && seenAs === "self" && !editing && ((People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0 || (People.life.unnamed || 0) >= 3600)
+    readonly property var traits: {
+        const roads = {}
+        return ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n, roads)).filter(t => t !== null).slice(0, 4)
+    }
     readonly property var firsts: (record && record.card && record.card.firsts) || facts.firsts || []
     readonly property var packs: facts.packs || []
     readonly property var capes: {
@@ -91,7 +106,12 @@ FocusScope {
 
     // ---- The light of the page, out of the colours of their skin
 
-    readonly property var light: player.wearing.file ? (People.light ? People.light(player.wearing.file) : ({})) : ({})
+    readonly property var ownSkin: {
+        const skin = own && Busts.revision >= 0 ? Busts.account(personId) : null
+        return skin && skin.file ? skin : null
+    }
+    readonly property var worn: ownSkin || player.wearing
+    readonly property var light: page.worn.file && People.light ? People.light(page.worn.file) : ({})
     readonly property color keyLight: light.key ? light.key : Theme.accent
     readonly property color fillLight: light.fill ? light.fill : keyLight
     // As ink on the page: light enough to read in the dark look, deep enough in the light one.
@@ -114,11 +134,34 @@ FocusScope {
             return
         page.navigate("discover", { projectId: key.startsWith("curseforge:") ? "cf:" + key.slice(11) : key.slice(9), type: "modpack" })
     }
-    function edit(on) {
-        // Leaving the choices is having made them.
-        if (editing && !on && People.life.tell === true)
+    // Your own choices are here, as the account has them, and none is on its way.
+    readonly property bool chosen: mine.state === "ready" && mine.saving !== true
+    property double editedAt: 0
+    property bool finishing: false     // Done was pressed while a choice was still being saved
+    property bool toEdit: false        // came here to choose, and the choices are not in yet
+    onChosenChanged: {
+        if (!chosen)
+            return
+        if (toEdit)
+            edit(true)
+        else if (finishing)
+            done()
+    }
+    // The one way of closing that is a yes: the choices are on the screen, the words beside them say what Done does, and
+    // the account has every one of them. Leaving any other way says nothing about who may see it, so that stays asked.
+    function done() {
+        finishing = mine.state === "ready" && !chosen
+        if (finishing)
+            return
+        if (chosen && People.life.tell === true)
             People.toldWhoSees()
+        edit(false)
+    }
+    function edit(on) {
+        toEdit = false
+        finishing = false
         editing = on
+        editedAt = Date.now()
         if (on) {
             seenAs = "self"
             Qt.callLater(() => { if (words.item) words.item.take() })
@@ -132,21 +175,37 @@ FocusScope {
                  light: String(keyLight), narrow: narrow, height: Math.round(side.contentHeight) }
     }
 
+    Connections {
+        target: People
+        // The choice did not get there: it is as it was, and the player sees that before anything is shown to anybody.
+        function onRefused() { page.finishing = false }
+    }
+
     onPersonIdChanged: {
         editing = false
+        finishing = false
+        toEdit = false
         seenAs = "self"
         capeOn = ""
         skinOn = null
         side.contentY = 0
-        if (own)
+        // As it is now, when it was looked at before.
+        if (personId === People.myId && mine.state && mine.state !== "loading")
             People.loadMine()
     }
     Component.onCompleted: {
         page.forceActiveFocus()
         reveal = 1
     }
-    // Opened: `byKey` shows where the keyboard is, `toCompare` came from somebody's question.
-    function arrive(byKey, toCompare) {
+    // Opened: `byKey` shows where the keyboard is, `toCompare` came from somebody's question, `toEdit` from a page that
+    // needs you to choose who sees what.
+    function arrive(byKey, toCompare, choosing) {
+        if (choosing && own && People.available) {
+            if (chosen)
+                Qt.callLater(() => page.edit(true))
+            else
+                toEdit = true
+        }
         if (byKey)
             back.forceActiveFocus(Qt.TabFocusReason)
         if (toCompare && comparing.length > 0)
@@ -205,9 +264,18 @@ FocusScope {
         keyLight: page.keyLight
         fillLight: page.fillLight
         skinOn: page.skinOn
+        ownSkin: page.ownSkin
         capeFile: page.capeOn.length > 0 && People.revision >= 0 ? People.cape(page.capeOn)
                 : page.facts.pins && page.facts.pins.cape && People.revision >= 0 ? People.cape(page.facts.pins.cape) : ""
         capePicked: page.capeOn.length > 0
+        free: page.narrow
+    }
+    // A light this soft has fewer shades than it is wide, and shows them as rings. This breaks them up; it is too fine to see.
+    ShaderEffect {
+        anchors.fill: parent
+        property real amount: 0.014
+        property vector2d size: Qt.vector2d(width, height)
+        fragmentShader: "../shaders/grain.frag.qsb"
     }
 
     // ---- Top bar
@@ -217,6 +285,14 @@ FocusScope {
         width: parent.width
         height: 60
         z: 3
+
+        // In a narrow window the page goes on under it.
+        Rectangle {
+            anchors.fill: parent
+            visible: opacity > 0
+            opacity: page.narrow ? Math.max(0, Math.min(1, (side.contentY - 200) / 60)) : 0
+            color: Theme.window
+        }
 
         Button {
             id: back
@@ -267,10 +343,17 @@ FocusScope {
             Button {
                 objectName: "personEdit"
                 visible: page.own && People.available
+                enabled: page.editing ? !page.finishing : page.mine.state === "ready"
                 variant: page.editing ? "primary" : "secondary"
                 iconName: page.editing ? "check" : "pencil"
-                text: page.editing ? qsTr("Done") : qsTr("Edit")
-                onClicked: page.edit(!page.editing)
+                text: page.finishing ? qsTr("Saving") : page.editing ? qsTr("Done") : qsTr("Edit")
+                onClicked: {
+                    if (!page.editing)
+                        page.edit(true)
+                    // The second half of a double click on Edit is not an answer.
+                    else if (Date.now() - page.editedAt > 700)
+                        page.done()
+                }
             }
         }
     }
@@ -287,6 +370,16 @@ FocusScope {
         contentHeight: body.height + 48
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+
+        // Only once something has gone up under the bar.
+        readonly property bool fades: !page.narrow && contentY > 0
+        layer.enabled: fades
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: fade
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
+        }
 
         SmoothWheel { flickable: side }
         ScrollBar.vertical: ScrollBar {}
@@ -312,7 +405,7 @@ FocusScope {
                     objectName: "personName"
                     anchors.bottom: parent.bottom
                     // Its own width at full size, or what the badges leave of the row.
-                    width: Math.min(nameSize.advanceWidth(page.name.toUpperCase()) + page.name.length * 0.5 + 6, parent.width - (worn.width > 0 ? worn.width + 18 : 0))
+                    width: Math.min(nameSize.advanceWidth(page.name.toUpperCase()) + page.name.length * 0.5 + 6, parent.width - (badgeRow.width > 0 ? badgeRow.width + 18 : 0))
                     height: 88
                     text: page.name
                     role: "hero"
@@ -328,7 +421,7 @@ FocusScope {
                     font.pixelSize: 80
                 }
                 Row {
-                    id: worn
+                    id: badgeRow
                     anchors.left: heroName.right
                     anchors.leftMargin: 18
                     anchors.bottom: parent.bottom
@@ -367,19 +460,11 @@ FocusScope {
                 spacing: 8
                 visible: standing.text.length > 0
 
-                Rectangle {
-                    visible: page.friend !== null && page.friend.presence !== "offline" && Friends.presenceKnown
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: Theme.positive
-                    anchors.verticalCenter: parent.verticalCenter
-                }
                 Label {
                     id: standing
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, parent.width - 16)
-                    color: Theme.textMuted
+                    width: Math.min(implicitWidth, parent.width)
+                    color: page.friend !== null && page.friend.presence === "playing" ? Theme.text : Theme.textMuted
                     text: {
                         if (page.own)
                             return page.seenAs === "friend" ? qsTr("What a friend sees") : page.seenAs === "everyone" ? qsTr("What anybody on Portal sees") : ""
@@ -439,7 +524,8 @@ FocusScope {
                 }
                 Button {
                     objectName: "personAdd"
-                    visible: !page.isFriend && !page.asks && !page.blocked && page.name.length > 0
+                    // Not while it is unknown whether they are one already.
+                    visible: !page.isFriend && !page.asks && !page.blocked && page.name.length > 0 && !page.unanswered
                     variant: "primary"
                     iconName: page.asked ? "clock" : "user-plus"
                     enabled: !page.asked
@@ -532,12 +618,13 @@ FocusScope {
             Item { width: 1; height: 32 }
 
             ProfileNotice {
-                visible: !page.own && page.state_ === "offline" || page.own && page.state_ === "offline"
+                visible: page.state_ === "offline"
                 iconName: "wifi-off"
-                title: qsTr("Portal can't be reached right now")
-                detail: page.shown && page.answer.at > 0 ? qsTr("This is what it showed %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile shows once it answers.")
-                actionText: qsTr("Try again")
-                onActed: page.own ? People.loadMine() : People.refresh(page.personId)
+                title: page.off ? qsTr("Your Portal account is off") : qsTr("Portal can't be reached right now")
+                detail: page.off ? (page.own ? qsTr("What is here comes from this PC, and nobody else can see it.") : qsTr("Other people's profiles come with it."))
+                      : page.shown && page.answer.at > 0 ? qsTr("This is what it showed %1.").arg(Social.ago(page.answer.at)) : qsTr("The rest of the profile shows once it answers.")
+                actionText: page.off ? qsTr("Open Settings") : qsTr("Try again")
+                onActed: page.off ? page.navigate("settings", { section: "portal" }) : page.own ? People.loadMine() : People.refresh(page.personId)
             }
             ProfileNotice {
                 visible: page.state_ === "failed"
@@ -547,6 +634,7 @@ FocusScope {
                 actionText: qsTr("Try again")
                 onActed: page.own ? People.loadMine() : People.refresh(page.personId)
             }
+            Item { width: 1; height: 18; visible: page.state_ === "offline" || page.state_ === "failed" }
             // Once, before the first of it goes to anybody.
             Rectangle {
                 visible: page.own && page.seenAs === "self" && !page.editing && People.life.tell === true
@@ -565,7 +653,7 @@ FocusScope {
                     Label { text: qsTr("Your friends get to see this page"); role: "title"; width: parent.width }
                     Label {
                         width: Math.min(parent.width, 620)
-                        text: qsTr("Your hours, firsts, statistics and the packs you play. Nobody else does unless you say so, and nothing has been sent yet. You can change every part now or any time.")
+                        text: qsTr("Your hours, firsts, statistics and the packs you play. Nobody else does unless you say so, and nobody has seen any of it yet. You can change every part now or any time.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -577,11 +665,12 @@ FocusScope {
                         Button {
                             objectName: "personTold"
                             variant: "primary"
-                            text: qsTr("Fine")
+                            text: qsTr("Show my friends")
                             onClicked: People.toldWhoSees()
                         }
                         Button {
                             objectName: "personChoose"
+                            enabled: page.mine.state === "ready"
                             text: qsTr("Choose who sees what")
                             onClicked: page.edit(true)
                         }
@@ -596,7 +685,7 @@ FocusScope {
                 title: qsTr("Your line is not shown for now")
                 detail: qsTr("Several players reported it, so somebody at Portal reads it first. Nobody else sees it until then. Writing another one does not change that.")
             }
-            Item { width: 1; height: visible ? 18 : 0; visible: page.state_ === "offline" || page.state_ === "failed" }
+            Item { width: 1; height: 18; visible: page.own && page.mine.wordsHidden === true && page.seenAs === "self" }
 
             // Not in yet: the shapes it will have.
             Column {
@@ -615,7 +704,7 @@ FocusScope {
                 spacing: 4
 
                 Label {
-                    text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing here for everyone")
+                    text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing public here")
                     role: "title"
                 }
                 Label {
@@ -670,30 +759,41 @@ FocusScope {
                     }
                 }
                 Label {
+                    objectName: "lifeSplit"
+                    visible: page.split !== null
+                    width: parent.width
+                    text: page.split ? qsTr("%1 timed by Portal, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before)) : ""
+                    color: Theme.textMuted
+                }
+                Label {
                     visible: page.life === null && page.firsts.length === 0
                     width: parent.width
                     text: qsTr("Your hours show here once Portal has counted some.")
                     color: Theme.textDim
                 }
-                Item { width: 1; height: 6; visible: lifeLine.visible }
+                Item { width: 1; height: 12; visible: lifeLine.visible }
                 LifeLine {
                     id: lifeLine
                     objectName: "personLifeLine"
                     width: parent.width
                     visible: page.life !== null && page.life.years !== undefined || page.firsts.length > 0
                     years: page.life && page.life.years ? page.life.years : ({})
+                    months: page.life && page.life.months ? page.life.months : ({})
                     since: page.life && page.life.since ? page.life.since : 0
                     firsts: page.firsts
                     tone: page.tone
                     byMonth: page.stranger
                 }
-                Item { width: 1; height: 24; visible: lifeSources.visible }
-                LifeSources {
-                    id: lifeSources
-                    width: parent.width
-                    visible: page.own && page.seenAs === "self" && !page.editing && (People.life.total !== undefined)
-                    life: People.life
-                    tone: page.tone
+                Item { width: 1; height: 14; visible: page.moreHours }
+                Button {
+                    objectName: "personMoreHours"
+                    x: -10
+                    visible: page.moreHours
+                    variant: "ghost"
+                    size: "sm"
+                    iconName: "clock"
+                    text: qsTr("There may be more hours of yours")
+                    onClicked: page.navigate("stats", {})
                 }
                 Item { width: 1; height: 36 }
             }
@@ -715,7 +815,7 @@ FocusScope {
                     rowSpacing: 16
 
                     Repeater {
-                        model: page.traits.slice(0, 4)
+                        model: page.traits
 
                         Column {
                             id: trait
@@ -917,22 +1017,23 @@ FocusScope {
                 width: parent.width
                 text: qsTr("Last brought up to date %1").arg(PeopleWords.dayAgo(page.facts.at || 0))
                 role: "small"
-                color: Theme.textDim
+                color: Theme.textMuted
             }
         }
     }
 
-    // The list fades out under the bar instead of being cut by it.
+    // How much of the list shows by how far down it is: it goes out under the bar, over whatever light is behind it.
     Rectangle {
+        id: fade
         x: side.x
         y: side.y
         width: side.width
-        height: 20
-        visible: !page.narrow
-        opacity: Math.min(1, side.contentY / 24)
+        height: side.height
+        visible: false
+        layer.enabled: side.fades
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.window }
-            GradientStop { position: 1; color: Theme.alpha(Theme.window, 0) }
+            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 1 - Math.min(1, side.contentY / 24)) }
+            GradientStop { position: Math.min(1, 28 / Math.max(1, side.height)); color: Theme.obsidian }
         }
     }
 
@@ -999,7 +1100,7 @@ FocusScope {
         }
         MenuItem {
             objectName: "personSaveSkin"
-            enabled: !!player.wearing.file && player.wearing.fallback !== true
+            enabled: !!page.worn.file && page.worn.fallback !== true
             text: page.skinOn ? qsTr("Save this skin to your wardrobe") : qsTr("Save their skin to your wardrobe")
             iconName: "shirt"
             onTriggered: page.saveSkin()
@@ -1016,7 +1117,7 @@ FocusScope {
             height: visible ? implicitHeight : 0
             text: qsTr("Report what they wrote...")
             iconName: "flag"
-            onTriggered: reportDialog.open()
+            onTriggered: reportDialog.ask()
         }
         MenuItem {
             objectName: "personStopCompare"
@@ -1055,7 +1156,7 @@ FocusScope {
     }
 
     function saveSkin() {
-        const skin = skinOn || player.wearing
+        const skin = skinOn || page.worn
         const saved = Wardrobe.addFromFile(skin.file, name)
         // The wardrobe says itself why a file could not go in.
         if (!saved)
@@ -1121,8 +1222,15 @@ FocusScope {
         id: reportDialog
         objectName: "reportDialog"
         property string why: "rude"
+        // What was read, kept while this is open: they may change it, or be blocked, meanwhile.
+        property string said: ""
+        function ask() {
+            said = page.facts.words || ""
+            why = "rude"
+            open()
+        }
         title: qsTr("Report what %1 wrote").arg(page.name)
-        subtitle: "\"" + (page.facts.words || "") + "\""
+        subtitle: "\"" + said + "\""
         Column {
             width: parent.width
             spacing: 2
@@ -1155,7 +1263,7 @@ FocusScope {
                 iconName: "flag"
                 text: qsTr("Report")
                 onClicked: {
-                    People.report(page.personId, reportDialog.why)
+                    People.report(page.personId, reportDialog.why, reportDialog.said)
                     reportDialog.close()
                 }
             }
@@ -1212,7 +1320,22 @@ FocusScope {
         title: qsTr("Block %1?").arg(page.name)
         subtitle: qsTr("They come off your friends list. They can no longer send you requests, follow you, compare with you, see your profile or read your reviews, and you do not see theirs. They are not told.")
                   + (open_ ? "\n\n" + qsTr("Parts of your profile are open to everyone, so somebody with a second account could still read those.") : "")
-        onAboutToShow: if (!page.mine.who) People.loadMine()
+        property bool reports: false
+        onAboutToShow: {
+            reports = false
+            if (!page.mine.who)
+                People.loadMine()
+        }
+        Button {
+            objectName: "personBlockReport"
+            visible: (page.facts.words || "").length > 0
+            variant: blockDialog.reports ? "secondary" : "ghost"
+            iconName: blockDialog.reports ? "circle-check" : "circle"
+            text: qsTr("Report what they wrote as well")
+            Accessible.checkable: true
+            Accessible.checked: blockDialog.reports
+            onClicked: blockDialog.reports = !blockDialog.reports
+        }
         actions: [
             Button {
                 visible: blockDialog.open_
@@ -1236,6 +1359,9 @@ FocusScope {
                 iconName: "ban"
                 text: qsTr("Block")
                 onClicked: {
+                    // First: once they are blocked, what they wrote is gone from here.
+                    if (blockDialog.reports)
+                        reportDialog.ask()
                     Together.block(page.personId, page.name)
                     blockDialog.close()
                 }

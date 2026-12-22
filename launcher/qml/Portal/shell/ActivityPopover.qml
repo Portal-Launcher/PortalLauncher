@@ -129,15 +129,8 @@ Popover {
                 Row {
                     width: parent.width
                     spacing: 6
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: job.failed ? Theme.danger : job.working ? Theme.accent : Theme.positive
-                    }
                     Label {
-                        width: parent.width - 12
+                        width: parent.width
                         text: job.said
                         role: "small"
                         color: job.failed ? Theme.danger : Theme.textMuted
@@ -298,14 +291,6 @@ Popover {
                 }
                 Row {
                     spacing: 6
-                    Rectangle {
-                        visible: !row.starting
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: Theme.positive
-                    }
                     Label {
                         text: row.starting ? row.modelData.stage : qsTr("Playing")
                         role: "small"

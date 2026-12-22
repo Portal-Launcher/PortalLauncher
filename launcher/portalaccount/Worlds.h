@@ -10,11 +10,13 @@
 #include <QStringList>
 #include <QTimer>
 
+#include <memory>
 #include <optional>
 
 #include "InstanceMatch.h"
 #include "PeerLink.h"
 #include "People.h"
+#include "Service.h"
 #include "WorldDoor.h"
 #include "WorldTalk.h"
 
@@ -37,10 +39,14 @@ class Worlds : public QObject {
     Q_OBJECT
 
    public:
-    // Who may come in: "off" nobody and nobody hears of it, "ask" friends who ask each time,
-    // "friends" any friend who was added, accepted or let in on this PC; the others ask, once.
+    // Who may come in: "off" nobody and nobody hears of it, "ask" friends who ask, and a yes counts until this world is
+    // left, "friends" any friend who was added, accepted or let in on this PC; the others ask, once.
+    // Each account on this PC chooses for itself: what one person wants for their friends is not what another wants.
     static QString audience();
     static void setAudience(const QString& audience);
+    // Whether the person was told what a direct line between two PCs means. Each account hears it itself.
+    static bool toldDirect();
+    static void setToldDirect();
 
     static Worlds* get();
 
@@ -209,6 +215,10 @@ class Worlds : public QObject {
     // It turned out which world is open, or who may be in it changed.
     void keepChanged();
     void keepDoor();
+    // What was chosen for the whole PC, before each account chose for itself.
+    void settleChoices();
+    // How long each friend has been waited for in this world, whatever number of links that took.
+    QHash<QString, std::shared_ptr<HostTalk::Stay>> m_stays;
     // Friends on whose way in somebody else was turned away, which is said once for each.
     QStringList m_warned;
     // The mods of the world here, read when it opens for the first friend. Counted, so a slow answer about the world

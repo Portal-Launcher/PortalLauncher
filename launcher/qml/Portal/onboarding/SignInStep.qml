@@ -256,7 +256,7 @@ SetupStep {
 
                             Icon {
                                 y: 2
-                                name: "circle-check"
+                                name: "check"
                                 size: 14
                                 color: Theme.positive
                             }

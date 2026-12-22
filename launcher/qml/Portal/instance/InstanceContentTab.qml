@@ -1370,7 +1370,7 @@ FocusScope {
                     visible: !(updates.mode === "running" && updates.job !== null && !updates.job.paused && updates.job.waitingFor.length === 0) && updates.mode !== "checking"
                     size: 15
                     color: updates.tone
-                    name: updates.mode === "current" ? "circle-check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
+                    name: updates.mode === "current" ? "check" : updates.mode === "failed" ? (updates.state.problem === "offline" ? "wifi-off" : "circle-alert")
                         : updates.mode === "failedRun" ? "circle-alert" : updates.mode === "unfinished" ? "history" : updates.mode === "pack" ? "package"
                         : updates.mode === "running" ? (updates.job && updates.job.paused ? "circle-pause" : "clock") : updates.mode === "unknown" ? "refresh-cw" : "arrow-up"
                 }
@@ -1407,7 +1407,8 @@ FocusScope {
                     case "checking": return qsTr("Looking for updates")
                     case "failed": return qsTr("Could not check for updates")
                     case "waiting": return Format.count(s.count, qsTr("1 update waiting"), qsTr("%1 updates waiting"))
-                    case "current": return qsTr("Everything is up to date")
+                    // Files from neither site were not looked for, so nothing is claimed about them.
+                    case "current": return s.untracked > 0 ? qsTr("No updates found") : qsTr("Everything is up to date")
                     }
                     return qsTr("Not looked for updates yet")
                 }
@@ -1416,7 +1417,7 @@ FocusScope {
                 id: detailLine
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, parent.width - headline.implicitWidth - 36)
-                visible: tab.width > 900 && text.length > 0
+                visible: (tab.width > 900 || (updates.mode === "current" && updates.state.untracked > 0)) && text.length > 0
                 role: "small"
                 tabular: true
                 color: Theme.textMuted
@@ -1439,7 +1440,7 @@ FocusScope {
                             bits.push(qsTr("%1/s").arg(updates.sizeText(j.speed)))
                         if (j.secondsLeft >= 0)
                             bits.push(j.secondsLeft < 60 ? qsTr("about %1 s left").arg(Math.max(1, j.secondsLeft)) : qsTr("about %1 min left").arg(Math.ceil(j.secondsLeft / 60)))
-                        return bits.join("  /  ")
+                        return bits.join(", ")
                     }
                     case "unfinished": return qsTr("Portal closed before they were in. Nothing was left halfway.")
                     case "failedRun": return j.error + "."
@@ -1465,7 +1466,8 @@ FocusScope {
                     }
                     case "current": {
                         const bits = []
-                        if (s.checkedAt > 0)
+                        // In a narrow window there is room for what matters most.
+                        if (s.checkedAt > 0 && tab.width > 900)
                             bits.push(qsTr("Looked %1.").arg(updates.when(s.checkedAt)))
                         if (s.held > 0)
                             bits.push(Format.count(s.held, qsTr("1 held at its version."), qsTr("%1 held at their versions.")))

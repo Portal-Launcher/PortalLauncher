@@ -28,7 +28,7 @@ Dialog {
             parts.push(qsTr("Minecraft %1").arg(g.minecraft))
         if (g.loaderName)
             parts.push(g.loaderName)
-        return parts.join(" · ")
+        return parts.join(", ")
     }
 
     objectName: "sharedWorldPlace"

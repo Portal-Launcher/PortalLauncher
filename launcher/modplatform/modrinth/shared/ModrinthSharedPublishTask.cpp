@@ -179,6 +179,7 @@ void ModrinthSharedPublishTask::executeTask()
         return;
     }
     auto* turn = ModrinthShared::PackTurn::get();
+    connect(this, &Task::finished, this, [this] { m_reading.reset(); });
     connect(this, &Task::finished, turn, [this, turn] { turn->done(this); });
     m_waitingTurn = true;
     if (turn->take(m_instance->instanceRoot(), this, [this] {
@@ -200,6 +201,13 @@ void ModrinthSharedPublishTask::begin()
         emitFailed(tr("This is a test version of a pack. Put what you like about it into the pack, and share that."));
         return;
     }
+    // Asked again: this may have waited for an update that was cut off. Held from here and not before, as what this
+    // waited for would have waited for this.
+    if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
+        emitFailed(held);
+        return;
+    }
+    m_reading = std::make_unique<FolderSwap::Reading>(m_instance->instanceRoot());
     auto existing = ModrinthShared::Attachment::load(m_instance->instanceRoot());
     m_hasAttachment = existing.has_value();
     // Not to be able to read which pack this is does not mean that it is none. Going on would make a second pack,

@@ -146,6 +146,21 @@ QString JoinMods::placeName() const
     return m_way.worldName.isEmpty() ? tr("%1's world").arg(m_way.friendName) : m_way.worldName;
 }
 
+bool JoinMods::loaderMoves() const
+{
+    return !m_targetId.isEmpty() && !m_world.loader.isEmpty() && !m_into.of.loaderVersion.isEmpty() && m_into.of.loaderVersion != m_world.loaderVersion;
+}
+
+QString JoinMods::loaderNow() const
+{
+    return loaderMoves() ? QStringLiteral("%1 %2").arg(nameOf(m_world.loader), m_into.of.loaderVersion) : QString();
+}
+
+QString JoinMods::loaderThen() const
+{
+    return loaderMoves() ? QStringLiteral("%1 %2").arg(nameOf(m_world.loader), m_world.loaderVersion) : QString();
+}
+
 QString JoinMods::chosen() const
 {
     if (!m_way.worldName.isEmpty() && !m_way.anyway)
@@ -309,11 +324,12 @@ void JoinMods::compared(QList<Here> all)
         // One the player put mods of their own into since is theirs now, and a world that is opened here wants none of them.
         if (!here.ours || (exact && here.apart.extra.size() > here.leftOver))
             continue;
+        // Another build of the loader is no reason to stay out while the mods are the same.
         if (good(here) && here.leftOver == 0)
             return go(here.id);
         m_into = here;
         m_targetId = here.id;
-        if (good(here) || (exact && here.apart.inTheWay() == 0 && here.of.minecraft == m_world.minecraft && here.of.loaderVersion == m_world.loaderVersion)) {
+        if ((good(here) && !loaderMoves()) || (exact && here.apart.inTheWay() == 0 && here.of.minecraft == m_world.minecraft && here.of.loaderVersion == m_world.loaderVersion)) {
             // Only what Portal put in itself has to go, so there is nothing to ask.
             const InstanceItem* item = m_library->itemFor(here.id);
             m_targetName = item ? item->name() : QString();
@@ -418,14 +434,15 @@ void JoinMods::count()
             ++m_byHand;
         } else if (!left && canCome(match)) {
             ++m_fetchable;
-            m_bytes += match.mod.size;
+            m_bytes += match.version.fileSize;
         } else if (!left) {
             ++(match.where == WorldMatch::Where::Unknown ? m_unknown : m_notListed);
         }
         m_rows.append(QVariantMap{ { QStringLiteral("name"), titleOf(match) },
-                                   { QStringLiteral("version"), match.mod.version },
+                                   // As the site has it. Only for what no site lists the friend's own word is all there is.
+                                   { QStringLiteral("version"), canCome(match) && !match.version.versionNumber.isEmpty() ? match.version.versionNumber : match.mod.version },
                                    { QStringLiteral("have"), m_haveInstead.value(match.mod.sha1) },
-                                   { QStringLiteral("size"), static_cast<double>(match.mod.size) },
+                                   { QStringLiteral("size"), static_cast<double>(canCome(match) ? match.version.fileSize : match.mod.size) },
                                    { QStringLiteral("where"), whereWord(match.where) },
                                    { QStringLiteral("looks"), looks },
                                    { QStringLiteral("left"), left },
@@ -499,7 +516,7 @@ void JoinMods::prepare()
         if (minecraft->isRunning())
             return fail(tr("%1 is running. Close it, then try again.").arg(m_targetName));
         if (!loaderUid.isEmpty() && m_into.of.loaderVersion != m_world.loaderVersion) {
-            // The friend is on another build of the loader; this instance is there to follow them.
+            // The friend is on another build of the loader; this instance is there to follow them, and the player said yes.
             PackProfile* profile = minecraft->getPackProfile();
             if (!profile->isLoaded())
                 (void)profile->reload(Net::Mode::Offline);
@@ -571,6 +588,8 @@ void JoinMods::fill(const QString& instanceId)
     QList<int> byHand;
     ForFriend note = readNote(instance->instanceRoot());
     note.friendId = m_way.friendId;
+    // Before this evening's are added: what else is in there is the player's own.
+    const QStringList portalPut = note.sums;
     for (const WorldMatch& match : std::as_const(m_matches)) {
         const bool looks = m_looksOnly.contains(match.mod.sha1);
         if (!canCome(match) || (looks && (!m_withLooks || match.where == WorldMatch::Where::CurseForgePage)))
@@ -581,6 +600,8 @@ void JoinMods::fill(const QString& instanceId)
         step.folder = folder;
         step.indexDir = QDir(folder).filePath(QStringLiteral(".index"));
         step.title = titleOf(match);
+        step.switchOff = true;
+        step.portalPut = portalPut;
         if (match.where == WorldMatch::Where::CurseForgePage)
             byHand.append(static_cast<int>(steps.size()));
         steps.append(step);
@@ -704,8 +725,8 @@ void JoinMods::closed(const QString& friendId)
     if (!job)
         return;
     if (Discover::active())
-        Discover::active()->announce(job);
-    m_app->toast(QStringLiteral("info"), tr("%1's world has closed").arg(name), tr("Its mods are still being fetched, so you are ready for the next time."));
+        Discover::active()->cancel(job);
+    m_app->toast(QStringLiteral("info"), tr("%1's world is not open to you any more").arg(name), tr("Portal stopped fetching its mods."));
 }
 
 void JoinMods::lab(const QVariantMap& command)
@@ -722,6 +743,10 @@ void JoinMods::lab(const QVariantMap& command)
     m_chosen.of.minecraft = m_world.minecraft;
     m_chosen.of.loader = ::Runtime::Loader::Fabric;
     m_targetName = command.value(QStringLiteral("target"), placeName()).toString();
+    m_into.of.loaderVersion = command.value(QStringLiteral("loaderNow")).toString();
+    m_world.loaderVersion = command.value(QStringLiteral("loaderThen")).toString();
+    if (!m_into.of.loaderVersion.isEmpty())
+        m_targetId = QStringLiteral("lab");
     for (const QVariant& value : command.value(QStringLiteral("mods")).toList()) {
         const QVariantMap one = value.toMap();
         WorldMatch match;
@@ -729,6 +754,7 @@ void JoinMods::lab(const QVariantMap& command)
         match.mod.file = match.mod.name + QStringLiteral(".jar");
         match.mod.version = one.value(QStringLiteral("version")).toString();
         match.mod.size = one.value(QStringLiteral("size")).toLongLong();
+        match.version.fileSize = match.mod.size;
         match.mod.sha1 = match.mod.name;
         match.page = one.value(QStringLiteral("page")).toString();
         const QString where = one.value(QStringLiteral("where"), QStringLiteral("modrinth")).toString();
