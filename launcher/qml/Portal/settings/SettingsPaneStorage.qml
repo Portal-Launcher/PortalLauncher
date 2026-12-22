@@ -350,7 +350,7 @@ SettingsSection {
                 SettingsNote {
                     visible: shareGroup.check.done === true && shareGroup.check.repaired > 0
                     tone: "good"
-                    text: qsTr("%1 had gone bad and %2 fetched again. Every instance that uses them has the good copy now.").arg(qsTr("%Ln files", "", shareGroup.check.repaired ?? 0)).arg(shareGroup.check.repaired === 1 ? qsTr("was") : qsTr("were"))
+                    text: qsTr("%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.", "", shareGroup.check.repaired ?? 0)
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.spoilt ?? 0) > 0
