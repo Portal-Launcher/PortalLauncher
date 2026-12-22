@@ -195,24 +195,24 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
             m_parent->instance()->setLastExit(m_process.exitCode(), state == LoggedProcess::Aborted, state == LoggedProcess::Crashed);
             m_parent->instance()->setMinecraftRunning(false);
             // A game that was stopped on purpose says nothing about its files.
-            if (state == LoggedProcess::Crashed)
+            if (state == LoggedProcess::Crashed) {
                 m_parent->instance()->suspectFiles();
+                bringBackWindow();
+            }
             emitFailed(tr("Game crashed."));
             return;
         }
         case LoggedProcess::Finished: {
             portalFinished();
             auto* instance = m_parent->instance();
-            if (instance->settings()->get("CloseAfterLaunch").toBool()) {
-                APPLICATION->showMainWindow();
-            }
+            bringBackWindow();
 
             m_parent->setPid(-1);
             // if the exit code wasn't 0, report this as a crash
             auto exitCode = m_process.exitCode();
-            instance->setLastExit(exitCode, false, false);
+            instance->setLastExit(exitCode, m_stopAsked, false);
             m_parent->instance()->setMinecraftRunning(false);
-            if (GameFiles::endedBadly(false, exitCode, m_sinceStart.isValid() ? m_sinceStart.elapsed() : -1))
+            if (!m_stopAsked && GameFiles::endedBadly(false, exitCode, m_sinceStart.isValid() ? m_sinceStart.elapsed() : -1))
                 instance->suspectFiles();
             if (exitCode != 0) {
                 emitFailed(tr("Game crashed."));
@@ -246,6 +246,15 @@ void LauncherPartLaunch::on_state(LoggedProcess::State state)
     }
 }
 
+// "Close when the game starts" took the window away; the end of the game brings it back. Before the step ends,
+// because the launcher leaves as soon as the last game is over and no window is open. Not for a game that was stopped:
+// that was asked for from somewhere, and leaves things as they were.
+void LauncherPartLaunch::bringBackWindow()
+{
+    if (!m_stopAsked && m_parent->instance()->settings()->get("CloseAfterLaunch").toBool())
+        APPLICATION->showMainWindow();
+}
+
 void LauncherPartLaunch::setWorkingDirectory(const QString& wd)
 {
     m_process.setWorkingDirectory(wd);
@@ -263,6 +272,7 @@ void LauncherPartLaunch::proceed()
 
 bool LauncherPartLaunch::abort()
 {
+    m_stopAsked = true;
     if (mayProceed) {
         mayProceed = false;
         QString launchString("abort\n");
