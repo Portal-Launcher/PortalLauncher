@@ -134,7 +134,8 @@ Dialog {
             role: "caption"
             color: Theme.textMuted
         }
-        Row {
+        Flow {
+            width: parent.width
             spacing: 6
 
             Repeater {
@@ -249,6 +250,7 @@ Dialog {
             color: Theme.textMuted
         }
         CheckBox {
+            width: Math.min(implicitWidth, parent.width)
             id: worlds
             objectName: "exportWorlds"
             enabled: !dialog.busy
@@ -258,6 +260,7 @@ Dialog {
             onClicked: picker.setGroups(["worlds"], checkState === Qt.Checked)
         }
         CheckBox {
+            width: Math.min(implicitWidth, parent.width)
             id: screenshots
             enabled: !dialog.busy
             tristate: true
@@ -266,6 +269,7 @@ Dialog {
             onClicked: picker.setGroups(["screenshots"], checkState === Qt.Checked)
         }
         CheckBox {
+            width: Math.min(implicitWidth, parent.width)
             id: backups
             enabled: !dialog.busy
             visible: !dialog.pack
@@ -279,6 +283,7 @@ Dialog {
             width: parent.width
 
             CheckBox {
+                width: Math.min(implicitWidth, parent.width)
                 id: playtime
                 objectName: "exportPlaytime"
                 text: qsTr("Play time")
@@ -299,6 +304,7 @@ Dialog {
             }
         }
         CheckBox {
+            width: Math.min(implicitWidth, parent.width)
             visible: dialog.pack
             text: qsTr("List switched-off mods as optional")
             enabled: !dialog.busy

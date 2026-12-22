@@ -953,8 +953,29 @@ FocusScope {
             }
         }
 
+        // What the line can hold is worked out from the words themselves, in whatever language they are: first the
+        // buttons keep only their pictures, the ones used least before Add content, then the tabs lose theirs.
+        FontMetrics {
+            id: lineMetrics
+            font: lineSample.font
+        }
+        Label {
+            id: lineSample
+            visible: false
+            role: "strong"
+            font.weight: Font.DemiBold
+        }
+        readonly property real kindsWidth: kinds.tabs.reduce((sum, t) => sum + lineMetrics.advanceWidth(t.label) + lineMetrics.advanceWidth(String(t.count ?? "")) + 24 + 15 + 14 + 4, 0)
+        // Loadout with its name, and the other buttons as pictures.
+        readonly property real buttonsWidth: 38 + (loadoutButton.visible ? loadoutButton.width + 8 : 0) + (favoritesButton.visible ? 38 + 8 : 0) + 38 + 8
+        readonly property real spare: width - 2 * tab.host.gutter + 12 - kindsWidth - buttonsWidth - 20
+        readonly property real addWord: lineMetrics.advanceWidth(qsTr("Add content")) + 14
+        readonly property real favoritesWord: favoritesButton.visible ? lineMetrics.advanceWidth(qsTr("Add favorites")) + 14 : 0
+        readonly property real historyWord: lineMetrics.advanceWidth(qsTr("History")) + 14
+
         Tabs {
             id: kinds
+            pictures: bar.spare >= 0
             ruled: false
             accent: tab.host.tint
             objectName: "contentKinds"
@@ -986,7 +1007,7 @@ FocusScope {
                 objectName: "contentHistory"
                 variant: "ghost"
                 iconName: "history"
-                text: tab.width > 1000 ? qsTr("History") : ""
+                text: bar.spare >= bar.addWord + bar.favoritesWord + bar.historyWord ? qsTr("History") : ""
                 tip: qsTr("Changes you can undo")
                 onClicked: history.open()
 
@@ -1002,6 +1023,7 @@ FocusScope {
             Button {
                 id: loadoutButton
                 objectName: "contentLoadout"
+                width: Math.min(implicitWidth, 220)
                 visible: view.kind === "mod"
                 iconName: "layers"
                 trailingIconName: "chevron-down"
@@ -1036,18 +1058,19 @@ FocusScope {
             }
             // The usual mods in one go: Favorites aimed at this instance, with what fits already worked out.
             Button {
+                id: favoritesButton
                 objectName: "addFavorites"
                 visible: Favorites.count > 0 && App.pages.indexOf("discover") >= 0 && tab.inst !== null
                 // A plain star would read as starring this instance; the plus says it adds.
                 iconName: "star-plus"
-                text: tab.width > 1120 ? qsTr("Add favorites") : ""
+                text: bar.spare >= bar.addWord + bar.favoritesWord ? qsTr("Add favorites") : ""
                 tip: qsTr("Add favorites to this instance in one go")
                 onClicked: tab.addFavorites()
             }
             Button {
                 objectName: "addContent"
                 iconName: "plus"
-                text: tab.width > 900 ? qsTr("Add content") : ""
+                text: bar.spare >= bar.addWord ? qsTr("Add content") : ""
                 tip: qsTr("Browse Modrinth and CurseForge for this instance")
                 onClicked: tab.host.addContent(view.kind)
             }
