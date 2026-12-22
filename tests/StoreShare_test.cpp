@@ -458,6 +458,7 @@ class StoreShareTest : public QObject {
         QVERIFY(QFile::setPermissions(locked, QFileDevice::ReadOwner | QFileDevice::ReadUser));
         QCOMPARE(ContentCache::adopt(locked, sha1(bytes)).what, ContentCache::Adoption::Kept);
         QCOMPARE(read(locked), bytes);
+        QVERIFY(!QFileInfo(locked).isWritable());
         QFile::setPermissions(locked, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadUser | QFileDevice::WriteUser);
     }
 
@@ -493,9 +494,13 @@ class StoreShareTest : public QObject {
         const auto result = StoreTakeIn::check({ instance("A"), instance("B") }, nullptr, {},
                                                [&good](const QString&, const QStringList& names, const QString& into) {
                                                    return names.size() == 2 && !write(into, good).isEmpty();
-                                               });
+                                               },
+                                               at("kept"));
         QCOMPARE(result.damaged.size(), 1);
         QCOMPARE(result.repaired.size(), 1);
+        // Nobody can be sure that it went bad by itself, so it is kept.
+        QCOMPARE(result.spoilt.size(), 1);
+        QVERIFY(read(result.spoilt.first().second) != good);
         QCOMPARE(read(mods("A") + "/m.jar"), good);
         QCOMPARE(read(mods("B") + "/m.jar"), good);
         QVERIFY(key(mods("A") + "/m.jar") == key(ContentCache::find("sha1", sha1(good))));
@@ -644,6 +649,49 @@ class StoreShareTest : public QObject {
         QCOMPARE(read(mods("A") + "/m.jar"), good);
         QCOMPARE(read(mods("B") + "/m.jar"), good);
         QVERIFY(StoreTakeIn::takeIn({ instance("A"), instance("B") }, {}).edited.isEmpty());
+    }
+
+    // While the original is fetched, the player deletes the file in one instance and puts another in its place in the next.
+    void whatAPlayerDoesMeanwhileStays()
+    {
+        const QByteArray good = zip("as downloaded");
+        const QByteArray own = zip("my own, brought just now");
+        ContentCache::store("sha1", sha1(good), write(mods("A") + "/m.jar", good));
+        const QString entry = ContentCache::find("sha1", sha1(good));
+        for (const char* name : { "B", "C" })
+            QVERIFY(ContentCache::deploy(entry, mods(name) + "/m.jar", "sha1", sha1(good)));
+        QVERIFY(StoreGuard::open(entry));
+        write(mods("A") + "/m.jar", zip("as I changed!"));
+        const auto fetch = [&](const QString&, const QStringList&, const QString& into) {
+            QFile::remove(mods("B") + "/m.jar");
+            QFile::remove(mods("C") + "/m.jar");
+            write(mods("C") + "/m.jar", own);
+            return !write(into, good).isEmpty();
+        };
+        const auto result = StoreTakeIn::check({ instance("A"), instance("B"), instance("C") }, nullptr, {}, fetch, at("kept"));
+        QCOMPARE(result.kept.size(), 1);
+        QCOMPARE(read(mods("A") + "/m.jar"), good);
+        QVERIFY(!QFileInfo::exists(mods("B") + "/m.jar"));
+        QCOMPARE(read(mods("C") + "/m.jar"), own);
+    }
+
+    // Written into again while the original is fetched: nothing is replaced.
+    void aFileStillWrittenIsLeftAlone()
+    {
+        const QByteArray good = zip("as downloaded");
+        const QByteArray later = zip("the second half of it came later");
+        ContentCache::store("sha1", sha1(good), write(mods("A") + "/m.jar", good));
+        const QString entry = ContentCache::find("sha1", sha1(good));
+        QVERIFY(ContentCache::deploy(entry, mods("B") + "/m.jar", "sha1", sha1(good)));
+        QVERIFY(StoreGuard::open(entry));
+        write(mods("A") + "/m.jar", QByteArrayLiteral("half"));
+        const auto fetch = [&](const QString&, const QStringList&, const QString& into) {
+            write(mods("A") + "/m.jar", later);
+            return !write(into, good).isEmpty();
+        };
+        const auto result = StoreTakeIn::check({ instance("A"), instance("B") }, nullptr, {}, fetch, at("kept"), { sha1(good) });
+        QCOMPARE(result.busy.size(), 1);
+        QCOMPARE(read(mods("A") + "/m.jar"), later);
     }
 
     // Changed by the only instance that has it: it is theirs, and stays as it is.

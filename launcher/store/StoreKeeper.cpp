@@ -36,6 +36,8 @@ namespace {
 constexpr int kQueueQuietMs = 3000;
 constexpr int kSweepQuietMs = 5000;
 constexpr int kLookEveryMs = 30 * 1000;
+// How long a stored file somebody wrote into is left alone before it is looked at.
+constexpr int kSettlesMs = 45 * 1000;
 
 // What the game folders of an instance hold, as one number: names, sizes and times of every file
 // the store takes. Read from the folder listings only, so it costs no file opens.
@@ -564,7 +566,11 @@ void StoreKeeper::finishPass(const StoreTakeIn::Report& report, const StoreTakeI
     if (std::exchange(m_checkPending, false))
         checkFiles();
     else if (!m_edited.isEmpty() && !report.yielded)
-        checkFiles(std::exchange(m_edited, {}));
+        // A big file may still be on its way in. With something else under way, the pass after that asks again.
+        QTimer::singleShot(kSettlesMs, this, [this] {
+            if (!m_busy && !m_edited.isEmpty() && !m_stop->load())
+                checkFiles(std::exchange(m_edited, {}));
+        });
 }
 
 void StoreKeeper::checkFiles(const QSet<QString>& only)
@@ -645,26 +651,31 @@ QString StoreKeeper::keptFolder()
 
 void StoreKeeper::tellKept(const StoreTakeIn::Check& check)
 {
-    if (check.kept.isEmpty())
+    if (check.kept.isEmpty() && check.spoilt.isEmpty())
         return;
     disconnect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::acted, this, nullptr);
     connect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::acted, this, [](const QString& action, const QString&) {
         if (action == QLatin1String("keptFiles"))
             DesktopServices::openPath(keptFolder());
     });
-    for (const auto& [name, path] : check.kept) {
+    const auto tell = [](const QString& name, const QString& path, const QString& title, const QString& detail) {
         Notices::Notice notice;
         notice.key = QStringLiteral("store.kept.") + name;
         notice.stamp = path + QString::number(QFileInfo(path).lastModified().toMSecsSinceEpoch());
         notice.act = Notices::Act::See;
         notice.weight = Notices::Weight::Soon;
         notice.icon = QStringLiteral("copy");
-        notice.title = tr("A changed mod was kept for you");
-        notice.detail = tr("%1 was changed in one instance, which changed it in others too. They have the original back.").arg(name);
+        notice.title = title;
+        notice.detail = detail;
         notice.button = tr("Open folder");
         notice.action = QStringLiteral("keptFiles");
         Portal::NoticeCentre::tell(notice);
-    }
+    };
+    for (const auto& [name, path] : check.kept)
+        tell(name, path, tr("A changed mod was kept for you"),
+             tr("%1 was changed in one instance, which changed it in others too. They have the original back.").arg(name));
+    for (const auto& [name, path] : check.spoilt)
+        tell(name, path, tr("A damaged mod was replaced"), tr("%1 has the original back. The file as it was is kept, in case it was yours.").arg(name));
 }
 
 void StoreKeeper::measureDelete(const QString& instanceId)
