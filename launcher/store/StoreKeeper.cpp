@@ -24,8 +24,10 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
+#include "DesktopServices.h"
 #include "InstanceList.h"
 #include "net/ContentCache.h"
+#include "ui/shell/NoticesBackend.h"
 
 StoreKeeper* StoreKeeper::s_current = nullptr;
 
@@ -542,6 +544,7 @@ void StoreKeeper::finishPass(const StoreTakeIn::Report& report, const StoreTakeI
     if (!prints.isEmpty()) {
         m_report = report;
         m_reported = true;
+        m_edited.unite(report.edited);
         // A game that was running is looked at again when it closes (see followInstances).
         if (report.yielded)
             m_yielded = true;
@@ -556,11 +559,15 @@ void StoreKeeper::finishPass(const StoreTakeIn::Report& report, const StoreTakeI
     if (!m_pending.isEmpty() || m_pendingAll || m_sweepPending)
         m_queueTimer.start();
     // A check asked for while the pass ran starts now.
-    if (std::exchange(m_checkPending, false) && !m_stop->load())
+    if (m_stop->load())
+        return;
+    if (std::exchange(m_checkPending, false))
         checkFiles();
+    else if (!m_edited.isEmpty() && !report.yielded)
+        checkFiles(std::exchange(m_edited, {}));
 }
 
-void StoreKeeper::checkFiles()
+void StoreKeeper::checkFiles(const QSet<QString>& only)
 {
     if (m_busy) {
         // A pass is under way: the check follows it. One already checking needs no second.
@@ -570,12 +577,13 @@ void StoreKeeper::checkFiles()
     }
     m_checkPending = false;
     m_busy = true;
-    setState(QStringLiteral("checking"), 0);
+    if (only.isEmpty())
+        setState(QStringLiteral("checking"), 0);
     const QList<StoreTakeIn::Instance> all = instancesFor({});
     const auto stop = m_stop;
     const QString userAgent = m_userAgent;
     const QPointer<StoreKeeper> self(this);
-    (void)QtConcurrent::run(&m_pool, [self, stop, all, userAgent] {
+    (void)QtConcurrent::run(&m_pool, [self, stop, all, userAgent, only, keepIn = keptFolder()] {
         QNetworkAccessManager net;
         auto fetch = [&net, userAgent](const QString& sha1, const QStringList& names, const QString& into) {
             // Modrinth knows most files by their SHA-1; the metadata of the instance names the rest.
@@ -607,14 +615,18 @@ void StoreKeeper::checkFiles()
                 },
                 Qt::QueuedConnection);
         };
-        const StoreTakeIn::Check result = StoreTakeIn::check(all, stop.get(), progress, fetch);
+        const StoreTakeIn::Check result = StoreTakeIn::check(all, stop.get(), progress, fetch, keepIn, only);
         QMetaObject::invokeMethod(
             qApp,
-            [self, result] {
+            [self, result, whole = only.isEmpty()] {
                 if (!self)
                     return;
-                self->m_check = result;
-                self->m_checked = true;
+                // A look at a few of them is not the check the player asked for.
+                if (whole) {
+                    self->m_check = result;
+                    self->m_checked = true;
+                }
+                self->tellKept(result);
                 self->m_busy = false;
                 self->setState(QStringLiteral("idle"), 1);
                 emit self->checked();
@@ -624,6 +636,35 @@ void StoreKeeper::checkFiles()
             },
             Qt::QueuedConnection);
     });
+}
+
+QString StoreKeeper::keptFolder()
+{
+    return QDir(APPLICATION->dataRoot()).filePath(QStringLiteral("kept-files"));
+}
+
+void StoreKeeper::tellKept(const StoreTakeIn::Check& check)
+{
+    if (check.kept.isEmpty())
+        return;
+    disconnect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::acted, this, nullptr);
+    connect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::acted, this, [](const QString& action, const QString&) {
+        if (action == QLatin1String("keptFiles"))
+            DesktopServices::openPath(keptFolder());
+    });
+    for (const auto& [name, path] : check.kept) {
+        Notices::Notice notice;
+        notice.key = QStringLiteral("store.kept.") + name;
+        notice.stamp = path + QString::number(QFileInfo(path).lastModified().toMSecsSinceEpoch());
+        notice.act = Notices::Act::See;
+        notice.weight = Notices::Weight::Soon;
+        notice.icon = QStringLiteral("copy");
+        notice.title = tr("A changed mod was kept for you");
+        notice.detail = tr("%1 was changed in one instance, which changed it in others too. They have the original back.").arg(name);
+        notice.button = tr("Open folder");
+        notice.action = QStringLiteral("keptFiles");
+        Portal::NoticeCentre::tell(notice);
+    }
 }
 
 void StoreKeeper::measureDelete(const QString& instanceId)

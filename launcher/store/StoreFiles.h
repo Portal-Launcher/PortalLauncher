@@ -27,6 +27,8 @@ enum class Link {
     Busy,
     Missing,
     Failed,
+    // It could be linked, but not kept from being written into through one of its names.
+    Unguarded,
 };
 
 QString describe(Link why);
@@ -46,7 +48,8 @@ bool replace(const QString& from, const QString& to);
 QString swapName(const QString& target);
 bool isSwapName(const QString& fileName);
 
-// `target` becomes another name of `entry`: made beside it, then renamed over
+// `target` becomes another name of `entry`, and from its second use on nobody can write
+// into it through any of them (see StoreGuard): made beside it, then renamed over
 // it. When the drive cannot link and `copyIfNot` is set, a copy goes in the
 // same way. Returns Made for a link, otherwise why there is none; `copied`
 // then says whether a copy went in instead.

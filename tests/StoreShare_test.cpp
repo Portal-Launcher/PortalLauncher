@@ -13,6 +13,7 @@
 #include "FileSystem.h"
 #include "net/ContentCache.h"
 #include "store/StoreFiles.h"
+#include "store/StoreGuard.h"
 #include "store/StoreTakeIn.h"
 
 // The shared mod store end to end on real files: every way a file arrives ends as one copy on
@@ -482,6 +483,7 @@ class StoreShareTest : public QObject {
         QVERIFY(ContentCache::deploy(entry, mods("B") + "/m.jar", "sha1", sha1(good)));
         // The disk flips a byte: every name sees it.
         {
+            QVERIFY(StoreGuard::open(entry));
             QFile f(entry);
             QVERIFY(f.open(QIODevice::ReadWrite));
             f.seek(3);
@@ -500,6 +502,7 @@ class StoreShareTest : public QObject {
 
         // Without a source to fetch from, it says so and changes nothing more.
         {
+            QVERIFY(StoreGuard::open(ContentCache::find("sha1", sha1(good))));
             QFile f(ContentCache::find("sha1", sha1(good)));
             QVERIFY(f.open(QIODevice::ReadWrite));
             f.write("Y");
@@ -507,6 +510,167 @@ class StoreShareTest : public QObject {
         const auto lost = StoreTakeIn::check({ instance("A"), instance("B") }, nullptr, {}, {});
         QCOMPARE(lost.lost.size(), 1);
         QCOMPARE(lost.where.value(sha1(good)).size(), 2);
+    }
+
+    // ---- One instance never changes another
+
+    static bool writes(const QString& path)
+    {
+        QFile f(path);
+        return f.open(QIODevice::ReadWrite | QIODevice::ExistingOnly) && f.write("X") == 1;
+    }
+
+    // Two instances share a file: nothing can write into it through either, and everything else still works.
+    void aSharedFileCannotBeWrittenInto()
+    {
+        const QByteArray bytes = QByteArrayLiteral("a mod two packs have");
+        ContentCache::store("sha1", sha1(bytes), write(mods("A") + "/m.jar", bytes));
+        const QString entry = ContentCache::find("sha1", sha1(bytes));
+        // Alone, an instance may do with its file what it likes.
+        QVERIFY(!StoreGuard::isClosed(entry));
+        QVERIFY(ContentCache::deploy(entry, mods("B") + "/m.jar", "sha1", sha1(bytes)));
+        QVERIFY(StoreGuard::isClosed(mods("A") + "/m.jar"));
+        QVERIFY(!writes(mods("A") + "/m.jar"));
+        QVERIFY(!writes(mods("B") + "/m.jar"));
+        QCOMPARE(read(mods("A") + "/m.jar"), bytes);
+        // Switched off, copied, given another name, replaced, deleted.
+        QVERIFY(QFile::rename(mods("B") + "/m.jar", mods("B") + "/m.jar.disabled"));
+        QVERIFY(QFile::copy(mods("B") + "/m.jar.disabled", mods("B") + "/copy.jar"));
+#ifdef Q_OS_WIN
+        // Elsewhere a copy takes the write bits along, and taking it in puts them back.
+        QVERIFY(writes(mods("B") + "/copy.jar"));
+#endif
+        const QString fresh = write(mods("A") + "/new.tmp", "a new version");
+        QVERIFY(StoreFiles::replace(fresh, mods("A") + "/m.jar"));
+        QCOMPARE(read(mods("A") + "/m.jar"), QByteArray("a new version"));
+        QCOMPARE(read(mods("B") + "/m.jar.disabled"), bytes);
+        QVERIFY(QFile::remove(mods("B") + "/m.jar.disabled"));
+        QCOMPARE(read(entry), bytes);
+    }
+
+    // Down to one user again, the file is that instance's own.
+    void theLastUserMayWriteAgain()
+    {
+        const QByteArray bytes = QByteArrayLiteral("shared for a while");
+        ContentCache::store("sha1", sha1(bytes), write(mods("A") + "/m.jar", bytes));
+        QVERIFY(ContentCache::deploy(ContentCache::find("sha1", sha1(bytes)), mods("B") + "/m.jar", "sha1", sha1(bytes)));
+        QVERIFY(StoreGuard::isClosed(mods("B") + "/m.jar"));
+        QVERIFY(QFile::remove(mods("A") + "/m.jar"));
+        StoreTakeIn::sweep(nullptr, 0);
+        QVERIFY(!StoreGuard::isClosed(mods("B") + "/m.jar"));
+        QVERIFY(writes(mods("B") + "/m.jar"));
+    }
+
+    // Portal's own writer gets a file of its own under that name.
+    void lettingGoLeavesTheOthers()
+    {
+        const QByteArray bytes = QByteArrayLiteral("shared, and about to be written");
+        ContentCache::store("sha1", sha1(bytes), write(mods("A") + "/m.jar", bytes));
+        QVERIFY(ContentCache::deploy(ContentCache::find("sha1", sha1(bytes)), mods("B") + "/m.jar", "sha1", sha1(bytes)));
+        QVERIFY(StoreGuard::letGo(mods("B") + "/m.jar"));
+        QCOMPARE(links(mods("B") + "/m.jar"), 1u);
+        QVERIFY(writes(mods("B") + "/m.jar"));
+        QCOMPARE(read(mods("A") + "/m.jar"), bytes);
+    }
+
+    // Where writing cannot be refused, nothing is shared, and it says so.
+    void withoutAGuardNothingIsShared()
+    {
+        const QByteArray bytes = QByteArrayLiteral("on a drive without rights");
+        write(mods("A") + "/m.jar", bytes);
+        write(mods("B") + "/m.jar", bytes);
+        StoreGuard::setRefusing(true);
+        const auto report = StoreTakeIn::takeIn({ instance("A"), instance("B") }, {});
+        StoreGuard::setRefusing(false);
+        QVERIFY(key(mods("A") + "/m.jar") != key(mods("B") + "/m.jar"));
+        QCOMPARE(report.linked, 0);
+        QCOMPARE(report.apart.value(QDir::cleanPath(at("instances/B"))), QStringLiteral("unguarded"));
+        QVERIFY(writes(mods("B") + "/m.jar"));
+        QCOMPARE(read(mods("A") + "/m.jar"), bytes);
+    }
+
+    // A zip with one stored part, small and whole.
+    static QByteArray zip(const QByteArray& inside)
+    {
+        const quint32 crc = [&inside] {
+            quint32 c = 0xffffffffu;
+            for (const char byte : inside) {
+                c ^= static_cast<uchar>(byte);
+                for (int i = 0; i < 8; i++)
+                    c = (c >> 1) ^ ((c & 1u) != 0 ? 0xedb88320u : 0u);
+            }
+            return ~c;
+        }();
+        QByteArray out;
+        const auto two = [&out](int v) { out.append(static_cast<char>(v & 255)).append(static_cast<char>((v >> 8) & 255)); };
+        const auto four = [&two](quint32 v) { two(static_cast<int>(v & 0xffff)); two(static_cast<int>(v >> 16)); };
+        const auto size = static_cast<quint32>(inside.size());
+        out.append("PK\x03\x04", 4);
+        two(20); two(0); two(0); two(0); two(33); four(crc); four(size); four(size); two(1); two(0);
+        out.append("a").append(inside);
+        const auto list = static_cast<quint32>(out.size());
+        out.append("PK\x01\x02", 4);
+        two(20); two(20); two(0); two(0); two(0); two(33); four(crc); four(size); four(size); two(1); two(0); two(0); two(0); two(0); four(0); four(0);
+        out.append("a");
+        const auto listed = static_cast<quint32>(out.size()) - list;
+        out.append("PK\x05\x06", 4);
+        two(0); two(0); two(1); two(1); four(listed); four(list); two(0);
+        return out;
+    }
+
+    // Somebody had written into a shared mod before that was refused: what they made is kept, the others get the original.
+    void aChangedSharedFileIsKept()
+    {
+        const QByteArray good = zip("as downloaded");
+        const QByteArray mine = zip("as I changed!");
+        QCOMPARE(good.size(), mine.size());
+        ContentCache::store("sha1", sha1(good), write(mods("A") + "/m.jar", good));
+        const QString entry = ContentCache::find("sha1", sha1(good));
+        QVERIFY(ContentCache::deploy(entry, mods("B") + "/m.jar", "sha1", sha1(good)));
+        StoreTakeIn::takeIn({ instance("A"), instance("B") }, {});
+        QVERIFY(StoreGuard::open(entry));
+        QTest::qWait(20);
+        write(mods("A") + "/m.jar", mine);
+        const auto report = StoreTakeIn::takeIn({ instance("A"), instance("B") }, {});
+        QCOMPARE(report.edited, QSet<QString>{ sha1(good) });
+        const auto fetch = [&good](const QString&, const QStringList&, const QString& into) { return !write(into, good).isEmpty(); };
+        // Nowhere to keep it: then nothing is replaced.
+        auto result = StoreTakeIn::check({ instance("A"), instance("B") }, nullptr, {}, fetch, {}, report.edited);
+        QCOMPARE(result.lost.size(), 1);
+        QCOMPARE(read(mods("A") + "/m.jar"), mine);
+        result = StoreTakeIn::check({ instance("A"), instance("B") }, nullptr, {}, fetch, at("kept"), report.edited);
+        QCOMPARE(result.kept.size(), 1);
+        QCOMPARE(read(result.kept.first().second), mine);
+        QCOMPARE(read(mods("A") + "/m.jar"), good);
+        QCOMPARE(read(mods("B") + "/m.jar"), good);
+        QVERIFY(StoreTakeIn::takeIn({ instance("A"), instance("B") }, {}).edited.isEmpty());
+    }
+
+    // Changed by the only instance that has it: it is theirs, and stays as it is.
+    void aChangedFileOfOneInstanceStays()
+    {
+        const QByteArray good = zip("as downloaded");
+        const QByteArray mine = zip("as I changed!");
+        ContentCache::store("sha1", sha1(good), write(mods("A") + "/m.jar", good));
+        write(mods("A") + "/m.jar", mine);
+        const auto result = StoreTakeIn::check({ instance("A") }, nullptr, {}, {}, at("kept"));
+        QCOMPARE(result.released.size(), 1);
+        QVERIFY(result.lost.isEmpty());
+        QCOMPARE(read(mods("A") + "/m.jar"), mine);
+        QVERIFY(ContentCache::find("sha1", sha1(good)).isEmpty());
+    }
+
+    // What the last look freed is what the drive gave back.
+    void freedCountsOnlyTheLastName()
+    {
+        const QByteArray bytes = QByteArrayLiteral("three times, twice under one roof");
+        write(mods("A") + "/m.jar", bytes);
+        write(mods("B") + "/m.jar", bytes);
+        QCOMPARE(StoreFiles::link(mods("B") + "/m.jar", at("elsewhere.jar")), StoreFiles::Link::Made);
+        const auto report = StoreTakeIn::takeIn({ instance("A"), instance("B") }, {});
+        QCOMPARE(report.linked, 1);
+        QCOMPARE(report.bytesFreed, 0);
+        QCOMPARE(read(at("elsewhere.jar")), bytes);
     }
 
     // ---- Where links cannot be made

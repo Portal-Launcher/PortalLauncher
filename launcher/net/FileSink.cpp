@@ -39,6 +39,7 @@
 #include "FileSystem.h"
 
 #include "net/Logging.h"
+#include "store/StoreGuard.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -87,6 +88,8 @@ auto FileSink::init(QNetworkRequest& request) -> InitResult
     }
 
     m_wroteAnyData = false;
+    // A mod several instances share cannot be written to; this name of it gets the new file, the others keep theirs.
+    StoreGuard::letGo(m_filename);
     m_outputFile.reset(new PSaveFile(m_filename));
     if (!m_outputFile->open(QIODevice::WriteOnly)) {
         qCCritical(taskNetLogC) << "Could not open" << m_filename << "for writing:" << m_outputFile->errorString();
