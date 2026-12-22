@@ -4,7 +4,7 @@ const poly = (g, n, r, x = 8, y = 8) => { g.beginPath(); for (let i = 0; i < n; 
 const ramp = (g, stops, ...at) => { const k = at.length === 4 ? g.createLinearGradient(...at) : g.createRadialGradient(...at); stops.forEach(([s, c]) => k.addColorStop(s, c)); return k; };
 export const marks = {
   // The portal, and its last block just outside.
-  early(g) {
+  early(g, onLight) {
     const X = 7, Y = 9.1, R = 6.8, r = 4.6;
     const at = (deg, d) => { const a = deg * Math.PI / 180, m = ((deg % 60) + 60) % 60 - 30, k = d * .866 / Math.cos(m * Math.PI / 180); return [X + Math.sin(a) * k, Y - Math.cos(a) * k]; };
     const turns = [60, 120, 180, 240, 300, 360, 390];
@@ -12,7 +12,7 @@ export const marks = {
     poly(g, 6, 3.5, X, Y); g.fillStyle = ramp(g, [[0, '#fff2ff'], [.35, '#ee9bff'], [1, '#9a35ff']], X, Y, 0, X, Y, 3.5); g.fill();
     g.beginPath(); for (const d of turns) g.lineTo(...at(d, R)); for (const d of [...turns].reverse()) g.lineTo(...at(d, r)); g.closePath();
     g.fillStyle = ramp(g, [[0, '#d6c8ff'], [.45, '#8a6ed2'], [1, '#54399a']], 2, 2, 12, 15); g.fill();
-    g.save(); g.translate(12.5, 3.4); g.rotate(Math.PI / 6); g.fillStyle = '#e2d6ff'; g.fillRect(-1.75, -1.4, 3.5, 2.8); g.restore();
+    g.save(); g.translate(12.5, 3.4); g.rotate(Math.PI / 6); g.fillStyle = onLight ? '#7a5cc8' : '#e2d6ff'; g.fillRect(-1.75, -1.4, 3.5, 2.8); g.restore();
   },
   // The key: a bow, a shaft three wide, two teeth. Its corners lie on whole pixels as it is seen, at a slant.
   staff(g, onLight) {
