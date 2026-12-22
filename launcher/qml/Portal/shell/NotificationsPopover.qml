@@ -129,10 +129,9 @@ Popover {
                 // New when the list came up; it does not go out under the reader's eyes.
                 property bool fresh: false
                 readonly property bool canPutAway: !heading && !fold && notice.act !== "answer"
-                readonly property bool wordy: notice.act === "fix" || notice.act === "answer"
                 readonly property bool current: ListView.isCurrentItem && list.activeFocus
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
-                readonly property string said: String(notice.detail || "")
+                readonly property string said: [String(notice.detail || ""), when].filter(t => t.length > 0).join(", ")
 
                 function press() {
                     if (heading)
@@ -163,7 +162,7 @@ Popover {
                 Keys.onDeletePressed: putAway()
 
                 Accessible.role: heading ? Accessible.Heading : Accessible.ListItem
-                Accessible.name: heading ? notice.title : [notice.title, said, when, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
+                Accessible.name: heading ? notice.title : [notice.title, said, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
                 Accessible.onPressAction: press()
 
                 Label {
@@ -257,30 +256,14 @@ Popover {
                         width: buttons.x - x - 10
                         spacing: 2
 
-                        // When it was stands beside the name, where nothing cuts it off.
-                        Item {
+                        Label {
                             width: parent.width
-                            height: headline.implicitHeight
-
-                            Label {
-                                id: headline
-                                width: Math.min(implicitWidth, parent.width - (age.visible ? age.width + 8 : 0))
-                                text: row.heading ? "" : row.notice.title || ""
-                                role: "strong"
-                                // What came since the list was last open stands out; what was seen steps back.
-                                font.weight: row.fresh ? Font.DemiBold : Font.Medium
-                                color: row.fresh ? Theme.text : Theme.textMuted
-                                elide: Text.ElideRight
-                            }
-                            Label {
-                                id: age
-                                visible: text.length > 0
-                                anchors.baseline: headline.baseline
-                                x: headline.width + 8
-                                text: row.when
-                                role: "small"
-                                color: Theme.textDim
-                            }
+                            text: row.heading ? "" : row.notice.title || ""
+                            role: "strong"
+                            // What came since the list was last open stands out; what was seen steps back.
+                            font.weight: row.fresh ? Font.DemiBold : Font.Medium
+                            color: row.fresh ? Theme.text : Theme.textMuted
+                            elide: Text.ElideRight
                         }
                         Label {
                             visible: text.length > 0
@@ -289,9 +272,9 @@ Popover {
                             role: "small"
                             color: Theme.textMuted
                             elide: Text.ElideRight
-                            // Something to answer or to put right has to be readable without opening it.
-                            wrapMode: row.wordy ? Text.WordWrap : Text.NoWrap
-                            maximumLineCount: row.wordy ? 3 : 1
+                            // Readable without opening it, up to when it was. Only a list of names is cut short.
+                            wrapMode: row.fold ? Text.NoWrap : Text.WordWrap
+                            maximumLineCount: row.fold ? 1 : 3
                         }
                     }
                     Row {
