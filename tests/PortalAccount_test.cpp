@@ -2491,10 +2491,10 @@ class PortalAccountTest : public QObject {
         // A line that was long from the start is only long.
         best = -1;
         slow = 0;
-        Line far;
+        Line distant;
         for (int i = 0; i < 6; i++)
-            far = measured(far, 250, best, slow);
-        QVERIFY(!far.busy);
+            distant = measured(distant, 250, best, slow);
+        QVERIFY(!distant.busy);
     }
 
     void saysWhyTwoPcsDoNotMeet()
