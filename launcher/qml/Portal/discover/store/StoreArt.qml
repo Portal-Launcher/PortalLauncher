@@ -5,7 +5,8 @@ import ".."
 
 // A project's picture, whatever its maker gave us. One that is large enough and of a shape
 // that fits fills the frame. A small, square or tall one is shown whole on a ground of its own
-// colour. A project with none gets the same small world an instance without a cover gets.
+// colour. A project with none gets one of the scenes an instance without a cover gets, and whoever
+// shows it puts the project's icon beside its name.
 Item {
     id: art
 
@@ -17,8 +18,6 @@ Item {
     // Darkens from the left as well, for a wide picture with its words down the left side.
     property bool sideScrim: false
     property size decodeSize: Qt.size(640, 360)
-    // "card", "banner" or "hero": how the small world stands (see InstanceArt).
-    property string layout: "card"
 
     // Chosen by hand to stand here: it fills the frame, and what sticks out is cut.
     property bool chosen: false
@@ -39,7 +38,7 @@ Item {
 
     readonly property color ink: hit && hit.ink ? hit.ink : Theme.inkPale
     readonly property color ground: Theme.mix(Theme.obsidian, inkOf(ink), 0.2)
-    // Words stand along the foot, where the small world would put the icon: it goes to the top right instead.
+    // Words stand along the foot, so a picture shown whole stands above them.
     readonly property bool wordsBelow: scrim > 0 && !sideScrim
 
     function inkOf(base) {
@@ -93,12 +92,12 @@ Item {
     Loader {
         anchors.fill: parent
         active: art.own && art.hit !== null
-        sourceComponent: InstanceArt {
+        sourceComponent: Cover {
+            source: Scenes.picture(Scenes.suited(art.hit.id, art.hit.title))
             radius: art.radius
-            layout: art.layout
-            zoom: art.hot ? Theme.artZoom : 1
+            placeholder: art.ground
             decodeSize: art.decodeSize
-            instance: ({ instanceId: art.hit.id, cover: "", posterMark: art.wordsBelow ? "" : art.hit.icon, posterMarkSize: Qt.size(96, 96), posterGround: art.ground, posterAccent: art.ink, posterPlate: Theme.plate })
+            zoom: art.hot ? Theme.artZoom : 1
         }
     }
 
@@ -110,18 +109,6 @@ Item {
             GradientStop { position: art.scrimFrom; color: Theme.alpha(Theme.obsidian, 0) }
             GradientStop { position: Math.min(0.98, art.scrimFrom + (1 - art.scrimFrom) * 0.6); color: Theme.alpha(Theme.obsidian, art.scrim * 0.82) }
             GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, art.scrim) }
-        }
-    }
-    Loader {
-        active: art.own && art.wordsBelow && art.hit !== null && art.hit.icon !== ""
-        x: art.width - width - 14
-        y: 14
-        width: Math.round(Math.max(44, Math.min(88, art.height * 0.26)))
-        height: width
-        sourceComponent: DiscoverIcon {
-            size: parent ? parent.width : 44
-            source: art.hit.icon
-            name: art.hit.title
         }
     }
     Rectangle {

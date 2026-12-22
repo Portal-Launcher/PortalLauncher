@@ -9,6 +9,8 @@ StoreItem {
     id: tile
 
     property bool large: false
+    // On a scene of ours nothing says whose it is, so the icon stands beside the name.
+    readonly property bool marked: picture.own && hit !== null && (hit.icon || "") !== ""
 
     actionItem: action
     flightTitle: title
@@ -36,10 +38,22 @@ StoreItem {
         hot: tile.hot
     }
 
+    Loader {
+        active: tile.marked
+        x: tile.large ? 22 : 16
+        anchors.verticalCenter: title.verticalCenter
+        sourceComponent: DiscoverIcon {
+            size: tile.large ? 48 : 32
+            source: tile.hit.icon
+            name: tile.hit.title
+        }
+    }
     Label {
         id: title
-        x: tile.large ? 22 : 16
-        width: parent.width - x * 2
+        readonly property real side: tile.large ? 22 : 16
+
+        x: side + (tile.marked ? (tile.large ? 62 : 42) : 0)
+        width: parent.width - x - side
         anchors.bottom: tile.large ? words.top : foot.top
         anchors.bottomMargin: tile.large ? 8 : 6
         text: tile.hit ? tile.hit.title : ""
