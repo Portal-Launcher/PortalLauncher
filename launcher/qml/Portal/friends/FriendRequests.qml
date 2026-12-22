@@ -24,8 +24,8 @@ Column {
 
     visible: total > 0
     spacing: 0
-    // Air above the heading, as over every other heading in this column.
-    topPadding: 14
+    // Air above the heading, as over every other heading in this column; none where it starts the column.
+    topPadding: y > 12 ? 14 : 0
 
     component Line: Item {
         id: line
@@ -84,7 +84,9 @@ Column {
         Row {
             id: buttonRow
             anchors.right: parent.right
-            anchors.rightMargin: 10
+            // A word without a plate ends where the column does, its padding hanging over.
+            readonly property Item last: children.length > 0 ? children[children.length - 1] : null
+            anchors.rightMargin: 10 - (line.quiet && last ? last.rightPadding : 0)
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
         }

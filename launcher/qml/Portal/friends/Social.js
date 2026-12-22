@@ -163,7 +163,7 @@ function joinReason(instance, invite, primary, joinable) {
         return played > 0 ? qsTr("In your library, played %1").arg(ago(played)) : qsTr("In your library, not played yet")
     }
     if (invite)
-        return qsTr("You were invited. Join installs it first.")
+        return qsTr("You were invited")
     return qsTr("Not in your library")
 }
 

@@ -31,6 +31,9 @@ Item {
     property bool menuOpen: false
     // False for every Join but the best one on the page, which stays violet.
     property bool primaryJoin: true
+    // Under the heading that already says "Online" or "Offline" a row only says what that does not.
+    property bool grouped: false
+    readonly property string plainState: presence === "online" ? qsTr("Online") : presence === "offline" ? qsTr("Offline") : ""
 
     signal picked()
     // Enter on the row, or the press action of a screen reader: join, or open the menu.
@@ -82,7 +85,8 @@ Item {
 
     Accessible.role: Accessible.ListItem
     Accessible.name: nick.length > 0 && !gone ? qsTr("%1, %2").arg(nick).arg(shownName) : shownName
-    Accessible.description: favorite ? qsTr("Favourite. %1").arg(statusLabel.text) : statusLabel.text
+    readonly property string said: statusLabel.text.length > 0 ? statusLabel.text : plainState
+    Accessible.description: favorite ? qsTr("Favourite. %1").arg(said) : said
     Accessible.onPressAction: row.activated()
 
     onFlashAtChanged: {
@@ -241,8 +245,8 @@ Item {
             text: row.gone ? (Friends.source === "portal" ? qsTr("Account deleted") : qsTr("Deleted Modrinth account"))
                 : row.recentlyPlayed ? row.playing + ", " + Social.ago(row.lastSeen)
                 : row.presence === "playing" ? row.playing
-                : row.presence === "online" ? (row.idle ? qsTr("Away") : qsTr("Online"))
-                : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown ? qsTr("Offline") : ""
+                : row.presence === "online" ? (row.idle ? qsTr("Away") : row.grouped ? "" : qsTr("Online"))
+                : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown && !row.grouped ? qsTr("Offline") : ""
             role: "small"
             color: row.presence === "playing" ? Theme.textMuted : Theme.textDim
             anchors.verticalCenter: parent.verticalCenter

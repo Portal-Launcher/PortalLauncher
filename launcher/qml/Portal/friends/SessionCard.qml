@@ -58,12 +58,16 @@ Item {
             if (face)
                 out.push(face)
         }
+        if (card.asks)
+            out.push(onlyInstall, decline)
         out.push(card.canJoin ? join : find)
         return out
     }
 
     readonly property var instance: instanceId.length > 0 && Library.revision >= 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
+    // The big card is the invite's one place on the page: it carries the other two answers as well.
+    readonly property bool asks: lead && invite !== null && instance === null && invite.state === "pending"
     readonly property bool canJoin: (world.length > 0 && Together.canJoinWorlds) || instance !== null || invite !== null
     // For the picture only: your own instance that is the same game.
     readonly property var pictured: instance !== null ? instance : artId.length > 0 && Library.revision >= 0 ? Library.byId(artId) : null
@@ -78,7 +82,7 @@ Item {
                                    : world === "ask" ? qsTr("In their own world. Ask, and they can let you in.")
                                    : Social.joinReason(instance, invite, primaryJoin, joinable)
 
-    implicitHeight: lead ? 212 : 112
+    implicitHeight: lead ? 227 : 112
 
     Accessible.role: Accessible.ListItem
     Accessible.name: title
@@ -126,7 +130,8 @@ Item {
         x: 10
         y: card.lead ? 4 : Math.round((card.height - height) / 2)
         width: card.lead ? card.width - 20 : 160
-        height: card.lead ? card.height - 8 : 90
+        // Under the big picture there is as much air as between the rows.
+        height: card.lead ? card.height - 15 : 90
         radius: card.lead ? Theme.radiusLg : Theme.radius
         decodeSize: card.lead ? Qt.size(1600, 900) : Qt.size(384, 216)
         layout: card.lead ? "banner" : "card"
@@ -146,6 +151,44 @@ Item {
             GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.12) }
         }
     }
+    // Who is in there, standing in the picture and looking at what the card says. Only people whose skin is known:
+    // a letter has its place beside the names.
+    Row {
+        id: crowd
+        readonly property int stand: Math.round(Math.min(190, art.height * (figures.count > 1 ? 0.62 : 0.76)))
+        visible: card.lead && card.width >= 620
+        x: action.x - width - 26
+        y: art.y + art.height - height
+        spacing: -Math.round(stand * 0.22)
+
+        Repeater {
+            id: figures
+            model: card.lead && card.width >= 620 ? card.members.filter(m => String(m.minecraftUuid || "").length > 0).slice(0, 3) : []
+
+            Item {
+                id: figure
+                required property var modelData
+                width: crowd.stand
+                height: crowd.stand
+
+                // Asked for while the card shows, as FriendAvatar does.
+                property var skin: ({})
+                Binding {
+                    target: figure
+                    property: "skin"
+                    when: figure.visible
+                    value: Busts.revision >= 0 ? Busts.player(figure.modelData.minecraftUuid) : ({})
+                    restoreMode: Binding.RestoreNone
+                }
+                Bust {
+                    size: crowd.stand
+                    yaw: -26
+                    file: figure.skin.file ?? ""
+                    slim: figure.skin.slim === true
+                }
+            }
+        }
+    }
     // Someone who just came in washes the card once, so the eye finds it.
     Rectangle {
         id: wash
@@ -153,7 +196,7 @@ Item {
         anchors.leftMargin: card.lead ? 10 : 0
         anchors.rightMargin: anchors.leftMargin
         anchors.topMargin: 4
-        anchors.bottomMargin: 4
+        anchors.bottomMargin: card.lead ? 11 : 4
         radius: Theme.radiusLg
         color: Theme.accentWash
         opacity: 0
@@ -169,7 +212,7 @@ Item {
         anchors.leftMargin: card.lead ? 10 : 0
         anchors.rightMargin: anchors.leftMargin
         anchors.topMargin: 4
-        anchors.bottomMargin: 4
+        anchors.bottomMargin: card.lead ? 11 : 4
         visible: card.current && !card.inside
         ringRadius: Theme.radiusLg
     }
@@ -177,15 +220,18 @@ Item {
     Column {
         id: body
         x: card.lead ? 34 : art.visible ? art.x + art.width + 18 : 10
-        y: card.lead ? card.height - 26 - height : Math.round((card.height - height) / 2)
-        width: action.x - x - 14
+        y: card.lead ? card.height - 33 - height : Math.round((card.height - height) / 2)
+        width: (card.lead && figures.count > 0 && crowd.visible ? crowd.x : action.x) - x - 14
         spacing: card.lead ? 10 : 6
 
         Label {
             width: parent.width
             text: card.title
             role: card.lead ? "display" : "title"
-            font.pixelSize: card.lead ? 38 : 16
+            font.pixelSize: card.lead ? 46 : 16
+            // A long name is set smaller before any of it is cut.
+            fontSizeMode: card.lead ? Text.HorizontalFit : Text.FixedSize
+            minimumPixelSize: card.lead ? 26 : 16
             color: card.ink
         }
 
@@ -296,12 +342,23 @@ Item {
                 height: 1
             }
             Label {
-                width: Math.max(0, people.width - x)
+                width: Math.max(0, Math.min(implicitWidth, people.width - x - (sinceLine.visible ? sinceLine.implicitWidth + people.spacing + 6 : 0)))
                 anchors.verticalCenter: parent.verticalCenter
                 text: Social.peopleLine(card.members.map(m => m.name))
                 role: card.lead ? "strong" : "body"
                 font.pixelSize: card.lead ? 14 : 13
                 color: card.lead ? Theme.onArt : Theme.textMuted
+            }
+            Label {
+                id: sinceLine
+                visible: card.since > 0 && Friends.capabilities.presenceSince
+                leftPadding: 4
+                anchors.verticalCenter: parent.verticalCenter
+                text: Social.duration(card.since)
+                role: "small"
+                font.pixelSize: card.lead ? 13 : 12
+                tabular: true
+                color: card.lead ? Theme.onArtMuted : Theme.textDim
             }
         }
 
@@ -327,14 +384,39 @@ Item {
                 color: card.lead ? Theme.onArtMuted : card.primaryJoin && card.joinable > 1 ? Theme.accentText : Theme.textDim
                 anchors.verticalCenter: parent.verticalCenter
             }
+            Button {
+                id: onlyInstall
+                objectName: "leadInviteInstall"
+                visible: card.asks
+                size: "sm"
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Only install")
+                tip: qsTr("Puts the pack in your library without joining")
+                property bool padArrows: card.keyList !== null
+                Keys.onPressed: event => card.walk(event)
+                onClicked: Friends.acceptInvite(card.invite)
+            }
+            Button {
+                id: decline
+                objectName: "leadInviteDecline"
+                visible: card.asks
+                size: "sm"
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("Decline")
+                Accessible.name: qsTr("Decline the invite to %1").arg(card.title)
+                property bool padArrows: card.keyList !== null
+                Keys.onPressed: event => card.walk(event)
+                onClicked: Friends.declineInvite(card.invite)
+            }
         }
     }
 
     Item {
         id: action
         anchors.right: parent.right
-        anchors.rightMargin: card.lead ? 34 : 10
-        y: card.lead ? card.height - 26 - height : Math.round((card.height - height) / 2)
+        // A word without a plate ends where the page does, its padding hanging over.
+        anchors.rightMargin: card.lead ? 34 : card.canJoin ? 10 : 10 - find.rightPadding
+        y: card.lead ? card.height - 33 - height : Math.round((card.height - height) / 2)
         width: card.canJoin ? join.width : find.width
         height: card.canJoin ? join.height : find.height
 
