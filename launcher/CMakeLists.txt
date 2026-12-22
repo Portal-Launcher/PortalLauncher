@@ -1853,6 +1853,8 @@ set(LAUNCHER_SOURCES
     worldspace/MapBook.h
     worldspace/Nbt.cpp
     worldspace/Nbt.h
+    worldspace/HeavyPlaces.cpp
+    worldspace/HeavyPlaces.h
     worldspace/PackTighter.cpp
     worldspace/PackTighter.h
     worldspace/Region.cpp

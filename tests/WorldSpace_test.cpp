@@ -14,6 +14,7 @@
 
 #include "worldspace/ChunkLook.h"
 #include "worldspace/MapBook.h"
+#include "worldspace/HeavyPlaces.h"
 #include "worldspace/Nbt.h"
 #include "worldspace/PackTighter.h"
 #include "worldspace/Region.h"
@@ -183,6 +184,27 @@ class WorldSpaceTest : public QObject {
         QVERIFY(!regionPlace(u"r.0.0.mca.bak"));
         QVERIFY(!regionPlace(u"c.1.2.mcc"));
         QCOMPARE(regionName({ -3, 0 }), QStringLiteral("r.-3.0.mca"));
+    }
+
+    void oneHallIsOnePlace()
+    {
+        QList<Heavy> chunks;
+        for (int x = 0; x < 3; x++)
+            for (int z = 0; z < 3; z++)
+                chunks.append({ -4 + x, 7 + z, 100 * 1024, 200, "minecraft:chest", 150 });
+        chunks.append({ 40, 40, 300 * 1024, 90, "minecraft:hopper", 80 });
+        chunks.append({ 80, 80, 5 * 1024, 0, {}, 0 });
+        const auto places = placesOf(chunks, 6 * 1024);
+        QCOMPARE(places.size(), 2);
+        QCOMPARE(places.at(0).bytes, 900 * 1024);
+        QCOMPARE(places.at(0).chunks, 9);
+        QCOMPARE(places.at(0).chunkX, -4);
+        QCOMPARE(places.at(0).deep, 3);
+        QCOMPARE(places.at(0).mostCount, 1350);
+        QCOMPARE(places.at(1).chunkX, 40);
+        // Where all are alike, none is the heaviest.
+        QVERIFY(placesOf(chunks, 200 * 1024).isEmpty());
+        QVERIFY(placesOf({}, 0).isEmpty());
     }
 
     void closesGapsAndNothingElse()

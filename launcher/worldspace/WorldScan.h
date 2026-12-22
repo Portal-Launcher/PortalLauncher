@@ -24,6 +24,7 @@ class WorldScan : public QObject {
     struct Totals {
         int chunks = 0;
         int damaged = 0;
+        qint64 used = 0;
         qint64 spare = 0;
         int regions = 0;  // read so far
         int all = 0;

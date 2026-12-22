@@ -17,7 +17,7 @@ namespace WorldSpace {
 
 namespace {
 
-constexpr int HEAVIEST = 24;
+constexpr int HEAVIEST = 96;
 // Room for the maps of all worlds together.
 constexpr qint64 MOST_ON_DISK = 256LL * 1024 * 1024;
 
@@ -163,6 +163,7 @@ void WorldScan::work()
             all.failed += look.good ? 0 : 1;
             all.chunks += look.chunks;
             all.damaged += look.damaged;
+            all.used += look.used;
             all.spare += look.spare;
             all.heavy.append(look.heavy);
             std::sort(all.heavy.begin(), all.heavy.end(), [](const Heavy& a, const Heavy& b) { return a.bytes > b.bytes; });
