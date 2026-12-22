@@ -21,8 +21,10 @@ Dialog {
     // How many files are still to be fetched by hand; it counts down as Portal finds them.
     readonly property int toFetch: phase === "byHand" ? Math.max(1, rows.filter(one => one.state !== "found").length) : 1
     readonly property int coming: JoinMods.fetchable + JoinMods.byHand
-    // Only an instance is missing, and nothing has to be fetched or asked for.
+    // Nothing has to be fetched or asked for: an instance is missing, or it needs the world's build of the loader.
     readonly property bool onlyInstance: coming === 0 && JoinMods.notListed === 0 && JoinMods.unknown === 0
+    readonly property bool loaderMoves: JoinMods.loaderNow.length > 0
+    readonly property string loaderWords: loaderMoves ? " " + qsTr("%1 becomes %2 there.").arg(JoinMods.loaderNow).arg(JoinMods.loaderThen) : ""
     readonly property bool canGoAsIs: JoinMods.chosen.length > 0 && (shownPhase === "offer" || shownPhase === "failed" || shownPhase === "asking")
     readonly property bool listed: (phase === "offer" || phase === "byHand") && rows.length > 0
     // The words stay up while the window fades out, when there is nothing behind it any more.
@@ -68,6 +70,7 @@ Dialog {
          : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
          : JoinMods.notListed === 1 ? qsTr("Portal can't get a mod of %1's world").arg(friendName)
          : JoinMods.notListed > 0 ? qsTr("Portal can't get the mods of %1's world").arg(friendName)
+         : !JoinMods.targetNew ? qsTr("%1's world has changed").arg(friendName)
          : qsTr("%1's world needs another instance").arg(friendName)
     subtitle: shownPhase === "asking" ? qsTr("It runs %1. Portal is asking Modrinth and CurseForge for the mods you don't have.").arg(JoinMods.game)
             : shownPhase === "getting" ? qsTr("The game starts by itself when everything is here. Your own instances stay as they are.")
@@ -75,10 +78,11 @@ Dialog {
             : shownPhase === "byHand" ? qsTr("Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
             : shownPhase === "failed" ? JoinMods.problem
             : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can put the same mods into an instance of its own, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
-                                               : qsTr("It runs %1, and something changed since you last played there. Portal brings \"%2\" up to date. Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target))
+                                               : qsTr("It runs %1, and something changed since you last played there. Portal brings \"%2\" up to date.").arg(JoinMods.game).arg(JoinMods.target) + loaderWords + " " + qsTr("Your other instances stay as they are."))
             : JoinMods.unknown > 0 ? qsTr("Modrinth or CurseForge did not answer, so Portal can't say where these mods come from.")
             : JoinMods.notListed === 1 ? qsTr("Neither Modrinth nor CurseForge lists the mod it needs. Ask %1 where it comes from.").arg(friendName)
             : JoinMods.notListed > 0 ? qsTr("Neither Modrinth nor CurseForge lists them. Ask %1 where they come from.").arg(friendName)
+            : !JoinMods.targetNew ? qsTr("Something changed since you last played there. Portal brings \"%1\" up to date.").arg(JoinMods.target) + loaderWords
             : qsTr("It runs %1. Portal makes an instance for it, \"%2\", and takes you there.").arg(JoinMods.game).arg(JoinMods.target)
 
     Column {
@@ -347,7 +351,7 @@ Dialog {
             variant: "primary"
             iconName: JoinMods.fetchable === 0 && dialog.coming > 0 ? "arrow-right" : "download"
             // Nothing comes by itself: the press only leads to the pages, and says so.
-            text: dialog.coming === 0 ? qsTr("Make it and join") : JoinMods.fetchable === 0 ? (dialog.coming === 1 ? qsTr("Show the download page") : qsTr("Show the download pages"))
+            text: dialog.coming === 0 ? (JoinMods.targetNew ? qsTr("Make it and join") : qsTr("Update it and join")) : JoinMods.fetchable === 0 ? (dialog.coming === 1 ? qsTr("Show the download page") : qsTr("Show the download pages"))
                                                              : qsTr("Get %1, %2").arg(dialog.modCount(dialog.coming)).arg(Social.bytes(JoinMods.bytes))
             onClicked: JoinMods.get()
         }

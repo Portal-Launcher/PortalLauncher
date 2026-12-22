@@ -147,7 +147,7 @@ LoginCheck modernLogin(const QByteArray& first, const QString& name)
         return LoginCheck::No;
     // A look at the server list. The world answers once and closes; a login cannot follow on the same connection.
     if (next == 1)
-        return LoginCheck::Yes;
+        return LoginCheck::Look;
     // 2 is a login, 3 the same after being sent on from another server (1.20.5).
     if (next != 2 && next != 3)
         return LoginCheck::No;
@@ -206,7 +206,7 @@ LoginCheck loginNamed(const QByteArray& first, const QString& name)
         if (first.size() < 3)
             return LoginCheck::More;
         if (static_cast<quint8>(first.at(1)) == 0x01 && static_cast<quint8>(first.at(2)) == 0xFA)
-            return LoginCheck::Yes;
+            return LoginCheck::Look;
     }
     return modernLogin(first, name);
 }
@@ -341,6 +341,14 @@ constexpr int kDoorPatience = 10 * 1000;
 // A game has one connection, and one more for a moment when it looks at the server list.
 constexpr qsizetype kMostPipes = 8;
 
+// What the library says, for the log. It names the addresses of both PCs, and those belong in nobody's log: every word
+// with a digit or two colons in it goes, which leaves what kind of trouble it was.
+QString kindOf(const char* said)
+{
+    static const QRegularExpression numbers(QStringLiteral("\\S*(?:\\d|:[0-9A-Fa-f]*:)\\S*"));
+    return QString::fromUtf8(said).left(400).replace(numbers, QStringLiteral("~"));
+}
+
 // Whether a server outside told this PC how it looks from there, or carries its traffic. Without either, nobody
 // outside its own network can find it.
 bool seenFromOutside(const rtc::Candidate& candidate)
@@ -421,7 +429,7 @@ QThread* linkThread()
 {
     QPointer<LinkThread>& made = holder();
     if (made.isNull()) {
-        rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel, const std::string& text) { qCDebug(linkLog) << QString::fromStdString(text); });
+        rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel, const std::string& text) { qCDebug(linkLog) << kindOf(text.c_str()); });
         made = new LinkThread(qApp);
         // Worlds says goodbye first and then calls endAll() itself. This is for a program that ends without it.
         QObject::connect(qApp, &QCoreApplication::aboutToQuit, made.data(), [] { PeerLink::endAll(); });
@@ -535,7 +543,7 @@ void Pipe::toFriend()
             m_channel->send(reinterpret_cast<const rtc::byte*>(m_chunk.constData()), static_cast<size_t>(got));
         }
     } catch (const std::exception& error) {
-        qCDebug(linkLog) << "send:" << error.what();
+        qCDebug(linkLog) << "send:" << kindOf(error.what());
         finish();
         return;
     }
@@ -573,6 +581,7 @@ bool Pipe::check()
         return false;
     }
     m_guarded = false;
+    m_login = answer == LoginCheck::Yes;
     emit passed();
     return !m_finished;
 }
@@ -722,7 +731,7 @@ void PeerLink::start()
     try {
         m_peer = std::make_shared<rtc::PeerConnection>(config);
     } catch (const std::exception& error) {
-        qCWarning(linkLog) << "connection:" << error.what();
+        qCWarning(linkLog) << "connection:" << kindOf(error.what());
         end(QStringLiteral("unreachable"));
         return;
     }
@@ -774,6 +783,19 @@ void PeerLink::start()
         });
         return;
     }
+    // A host opens none. One that comes all the same is somebody else's program, and what it sends would be kept by the
+    // library unread: it is closed right here, on the library's thread, and the link is over.
+    m_peer->onDataChannel([this](const std::shared_ptr<rtc::DataChannel>& channel) {
+        channel->onMessage([](const rtc::message_variant&) {});
+        channel->close();
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                qCWarning(linkLog) << "the host opened a channel, which no launcher does";
+                end(QStringLiteral("lost"));
+            },
+            Qt::QueuedConnection);
+    });
     // The first channel carries nothing. Having one starts the connection, and it opening is how both sides know it works.
     m_control = m_peer->createDataChannel("portal");
     listen(m_control);
@@ -819,7 +841,7 @@ void PeerLink::tell(const QList<QByteArray>& words)
         }
     } catch (const std::exception& error) {
         // The channel closing under it is the link ending, which is said elsewhere.
-        qCDebug(linkLog) << "tell:" << error.what();
+        qCDebug(linkLog) << "tell:" << kindOf(error.what());
     }
 }
 
@@ -857,7 +879,7 @@ void PeerLink::hear(const QString& text)
         }
     } catch (const std::exception& error) {
         // one bad note is not the end; the patience timer is
-        qCDebug(linkLog) << "note:" << error.what();
+        qCDebug(linkLog) << "note:" << kindOf(error.what());
     }
 }
 
@@ -896,7 +918,7 @@ void PeerLink::up()
                 addPipe(pipe);
                 pipe->attach(socket);
             } catch (const std::exception& error) {
-                qCWarning(linkLog) << "channel:" << error.what();
+                qCWarning(linkLog) << "channel:" << kindOf(error.what());
                 socket->abort();
                 socket->deleteLater();
             }
@@ -986,7 +1008,7 @@ void PeerLink::connectToWorld(Pipe* pipe)
             doorShut(from);
         }
     });
-    emit wantsDoor(from);
+    emit wantsDoor(from, pipe->isLogin());
 }
 
 void PeerLink::doorOpen(quint16 from)

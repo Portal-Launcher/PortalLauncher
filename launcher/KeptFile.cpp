@@ -91,6 +91,23 @@ bool KeptFile::ready(const std::function<bool(const QByteArray&)>& merge)
     return true;
 }
 
+void KeptFile::cleanCopies(const QString& path, const std::function<std::optional<QByteArray>(const QByteArray&)>& without)
+{
+    const QFileInfo file(path);
+    const QDir folder = file.absoluteDir();
+    const QStringList names{ file.fileName() + QStringLiteral(".bad"), file.fileName() + QStringLiteral(".*.bad") };
+    for (const QString& name : folder.entryList(names, QDir::Files | QDir::Hidden)) {
+        const QString copy = folder.filePath(name);
+        State state = State::NotRead;
+        const auto bytes = bytesOf(copy, &state);
+        const auto left = bytes ? without(*bytes) : std::nullopt;
+        if (left && (*left == *bytes || save(copy, *left, QFileDevice::ReadOwner | QFileDevice::WriteOwner).isEmpty()))
+            continue;
+        if (!QFile::remove(copy))
+            qWarning() << copy << "still has a sign-in in it and could not be removed.";
+    }
+}
+
 QString KeptFile::save(const QString& path, const QByteArray& data, QFileDevice::Permissions permissions, int tries)
 {
     if (path.isEmpty())

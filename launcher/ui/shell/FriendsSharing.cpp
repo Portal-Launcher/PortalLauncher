@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 #include "ActivityLedger.h"
 #include "Application.h"
@@ -239,7 +240,7 @@ Sharing::Sharing(Friends* friends, Library* library, App* app, QObject* parent)
 {
     m_friends->setPackSource([this] { return packRefs(); }, [this] { return joinedIds(); });
     m_friends->setServerSource([this](const QString& instanceId) { return serverOf(instanceId); });
-    m_friends->setTrustAsker([library = QPointer<Library>(library)](const QString& pack, const QStringList& files) { return library && library->askToTrustFiles(pack, files); });
+    m_friends->setTrustAsker([library = QPointer<Library>(library)](const QString& pack, const ModrinthShared::PackQuestion& question) { return library && library->askAboutPack(pack, question); });
 
     if (m_app) {
         connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
@@ -1360,13 +1361,23 @@ void Sharing::update(QObject* object)
     setBusy(pack, QStringLiteral("updating"), 0, tr("Getting the update"));
 
     // What is agreed to is what is on screen, not what has been heard of since.
-    QStringList files;
-    for (const QVariant& file : pack->m_update.value(QStringLiteral("externalFiles")).toList())
-        files.append(file.toMap().value(QStringLiteral("rel")).toString());
-    Task* task = api()->updateTask(instance, pack->m_update.value(QStringLiteral("version"), -1).toInt(), files);
+    QPointer<SharedPack> guard(pack);
+    const int version = pack->m_update.value(QStringLiteral("version"), -1).toInt();
+    Task* task = api()->updateTask(instance, version, [this, guard](const ModrinthShared::PackQuestion& question, std::function<void(bool)> answer) {
+        if (!guard)
+            return answer(false);
+        QVariantList rows;
+        for (const auto& row : question.rows())
+            rows.append(QVariantMap{ { QStringLiteral("name"), row.name }, { QStringLiteral("what"), row.what } });
+        guard->m_question = { { QStringLiteral("title"), question.title() }, { QStringLiteral("detail"), question.detail() }, { QStringLiteral("yes"), question.yes() }, { QStringLiteral("rows"), rows } };
+        guard->m_answer = std::move(answer);
+        setBusy(guard, guard->m_busy, guard->m_progress, tr("Waiting for you"));
+        emit guard->questionChanged();
+        emit asked(guard);
+    });
     task->setParent(this);
     pack->m_task = task;
-    QPointer<SharedPack> guard(pack);
+    pack->m_saidNo = false;
     connect(task, &Task::status, this, [this, guard](const QString& status) {
         if (guard && !status.isEmpty())
             setBusy(guard, guard->m_busy, guard->m_progress, status);
@@ -1385,22 +1396,59 @@ void Sharing::update(QObject* object)
         nudge(guard->m_instanceId);
         reload(true);
     });
-    connect(task, &Task::failed, this, [this, guard](const QString& reason) {
+    connect(task, &Task::failed, this, [this, guard, version](const QString& reason) {
         if (!guard)
             return;
+        endQuestion(guard);
         setBusy(guard, QString(), 0, QString());
+        if (guard->m_saidNo) {
+            // Written down with the pack: Play leaves this version alone from now on.
+            guard->m_attachment.declinedVersion = version;
+            emit guard->changed();
+            return;
+        }
         toast(QStringLiteral("error"), tr("Could not update %1").arg(guard->m_name), reason);
         // The owner may have pushed another version meanwhile; what is on screen is asked for again.
         askVersion(guard);
     });
     connect(task, &Task::aborted, this, [this, guard] {
-        if (guard)
-            setBusy(guard, QString(), 0, QString());
+        if (!guard)
+            return;
+        endQuestion(guard);
+        setBusy(guard, QString(), 0, QString());
     });
     connect(task, &Task::finished, task, &QObject::deleteLater);
     if (Activity* activity = Activity::current())
         activity->track(task, QStringLiteral("share"), tr("Updating %1 from its share").arg(pack->m_name), pack->m_instanceId);
     task->start();
+}
+
+void Sharing::endQuestion(SharedPack* pack)
+{
+    pack->m_answer = nullptr;
+    if (pack->m_question.isEmpty())
+        return;
+    pack->m_question.clear();
+    emit pack->questionChanged();
+}
+
+void Sharing::answerUpdate(QObject* object, bool take)
+{
+    SharedPack* pack = cast(object);
+    if (!pack || !pack->m_answer)
+        return;
+    const auto answer = std::exchange(pack->m_answer, nullptr);
+    pack->m_saidNo = !take;
+    if (take)
+        setBusy(pack, pack->m_busy, 0, tr("Putting it in"));
+    endQuestion(pack);
+    answer(take);
+}
+
+QObject* Sharing::waitingPack() const
+{
+    const auto one = std::find_if(m_packs.cbegin(), m_packs.cend(), [](const SharedPack* pack) { return pack && !pack->question().isEmpty(); });
+    return one == m_packs.cend() ? nullptr : static_cast<QObject*>(*one);
 }
 
 void Sharing::declineUpdate(QObject* object)

@@ -18,6 +18,7 @@
 
 #include <algorithm>
 #include <optional>
+#include <utility>
 
 #include "Application.h"
 #include "icons/IconList.h"
@@ -781,6 +782,7 @@ void ModrinthSharedSyncTask::settle()
     question.gameRoot = m_instance->gameRoot();
     question.leaving = m_leaving;
     question.configBefore = m_attachment.configHashes;
+    m_looks++;
     for (const auto& old : std::as_const(m_attachment.managedFiles)) {
         question.idsBefore.insert(old.rel, old.modId);
         question.sha1Before.insert(old.rel, old.sha1);
@@ -797,7 +799,8 @@ void ModrinthSharedSyncTask::settle()
     }
     QString zip;
     if (!m_configBundleUrl.isEmpty()) {
-        zip = FS::PathCombine(m_tempDir.path(), "configs.zip");
+        if (!m_unpacked)
+            zip = FS::PathCombine(m_tempDir.path(), "configs.zip");
         question.configFolder = FS::PathCombine(m_tempDir.path(), "config");
     }
     setStatus(tr("Checking the new files…"));
@@ -812,9 +815,10 @@ void ModrinthSharedSyncTask::settle()
         if (bailIfAborted())
             return;
         const Answer answer = watcher->result();
-        if (answer)
+        if (answer) {
+            m_unpacked = true;
             settled(*answer);
-        else
+        } else
             // Recording the version as applied anyway would mean the configs
             // silently never arrive; fail so the whole update runs again.
             softOrFail(tr("The shared config files could not be read."));
@@ -840,33 +844,59 @@ void ModrinthSharedSyncTask::settled(const ModrinthShared::SettleAnswer& answer)
             return;
         }
         target->switchedOff = true;
+        target->staged += ".disabled";
         m_yours.append(tr("Still off: %1, which you switched off").arg(target->fileName));
     }
     // The owner's own files have no version to compare, so it is only known now which of them are different.
     if (m_attachment.appliedVersion >= 0) {
         for (const auto& old : std::as_const(m_attachment.managedFiles)) {
             const auto target = std::find_if(m_targets.cbegin(), m_targets.cend(), [&old](const TargetFile& one) { return one.rel == old.rel; });
-            if (target != m_targets.cend() && target->sha1.isEmpty() && answer.unverified.contains(old.rel))
-                m_changeLog.append(tr("Updated: %1").arg(target->fileName));
+            if (target != m_targets.cend() && target->sha1.isEmpty() && answer.unverified.contains(old.rel)) {
+                if (const QString line = tr("Updated: %1").arg(target->fileName); !m_changeLog.contains(line))
+                    m_changeLog.append(line);
+            }
         }
     }
-    QStringList files;
+    // A file the owner uploaded is the one thing in a pack Modrinth cannot vouch for: no project page, no hash anybody
+    // could look up. It is asked about whenever its content is new here, also under a name that was there before, and so
+    // are the owner's settings. And nothing of the player's own makes room without them knowing beforehand.
+    ModrinthShared::PackQuestion question;
+    question.changes = m_changeLog;
+    QSet<QString> asks;
     for (const QString& rel : answer.unverified) {
-        if (!m_confirmedFiles.contains(rel))
-            files.append(QFileInfo(rel).fileName());
+        question.files.append(QFileInfo(rel).fileName());
+        asks.insert("file:" + rel + ':' + answer.sha1s.value(rel));
     }
-    askAboutUnverified(files, [this] { adoptOwnerIcon([this] { keepWorlds([this] { swapIn(); }); }); });
-}
-
-// A file the owner uploaded is the one thing in a pack Modrinth cannot vouch for: no project page, no hash
-// anybody could look up. It is asked about whenever its content is new here, also under a name that was
-// there before. It has been fetched by now, but only to one side, where nothing runs it.
-void ModrinthSharedSyncTask::askAboutUnverified(const QStringList& files, std::function<void()> yes)
-{
-    if (files.isEmpty()) {
-        yes();
+    for (const auto& config : answer.configs) {
+        const bool over = config.choice == ModrinthShared::ConfigChoice::PackOverOwn;
+        if (!over && config.choice != ModrinthShared::ConfigChoice::Pack)
+            continue;
+        question.settings++;
+        question.ownSettings += over ? 1 : 0;
+        asks.insert((over ? "over:" : "settings:") + config.rel + ':' + config.sha1);
+    }
+    for (const QString& rel : answer.own) {
+        question.own.append(QFileInfo(rel).fileName());
+        asks.insert("own:" + rel);
+    }
+    for (const auto& own : answer.doubles) {
+        question.doubles.append(own.name);
+        asks.insert("double:" + own.rel);
+    }
+    const auto goOn = [this] { adoptOwnerIcon([this] { keepWorlds([this] { swapIn(); }); }); };
+    if (m_agreed.contains(asks)) {
+        goOn();
         return;
     }
+    askFirst(question, [this, asks, goOn] {
+        m_agreed.unite(asks);
+        goOn();
+    });
+}
+
+// Everything has been fetched by now, but only to one side, where nothing runs it.
+void ModrinthSharedSyncTask::askFirst(const ModrinthShared::PackQuestion& question, std::function<void()> yes)
+{
     const auto declined = [this] {
         m_declined = true;
         m_attachment.declinedVersion = m_remoteVersion.value("version").toInt(-1);
@@ -874,14 +904,10 @@ void ModrinthSharedSyncTask::askAboutUnverified(const QStringList& files, std::f
         softOrFail(m_attachment.appliedVersion < 0 ? tr("The pack was not installed.") : tr("Update skipped - the shared pack was left at version %1.").arg(m_attachment.appliedVersion),
                    true);
     };
-    // Settings come from the owner in one bundle, which nobody has checked either.
-    const auto settings = static_cast<int>(std::count_if(m_settled.configs.cbegin(), m_settled.configs.cend(), [](const auto& config) {
-        return config.choice == ModrinthShared::ConfigChoice::Pack || config.choice == ModrinthShared::ConfigChoice::PackOverOwn;
-    }));
     if (m_asker) {
         m_askPending = true;
         QPointer<ModrinthSharedSyncTask> self(this);
-        m_asker(files, settings, m_changeLog, [self, yes = std::move(yes), declined](bool take) {
+        m_asker(question, [self, yes = std::move(yes), declined](bool take) {
             if (!self || !self->m_askPending)
                 return;
             self->m_askPending = false;
@@ -891,13 +917,12 @@ void ModrinthSharedSyncTask::askAboutUnverified(const QStringList& files, std::f
         });
         return;
     }
-    QString text = tr("The owner's version of \"%1\" has files that are not verified by Modrinth:\n\n%2\n\n").arg(m_instance->name(), files.join('\n'));
-    if (settings > 0)
-        text += tr("The owner's settings come with them, which nobody has checked either.\n\n");
-    if (!m_changeLog.isEmpty())
-        text += tr("Full change list:\n%1\n\n").arg(m_changeLog.join('\n'));
-    text += tr("Only add them if you trust whoever shares this pack. Add them?");
-    QMessageBox confirm(QMessageBox::Question, tr("Files that are not from Modrinth"), text, QMessageBox::Yes | QMessageBox::No,
+    QString text = question.title() + "\n\n" + question.detail();
+    if (const QStringList lines = question.lines(); !lines.isEmpty())
+        text += "\n\n" + lines.join('\n');
+    if (!question.changes.isEmpty())
+        text += "\n\n" + tr("Full change list:\n%1").arg(question.changes.join('\n'));
+    QMessageBox confirm(QMessageBox::Question, m_instance->name(), text, QMessageBox::Yes | QMessageBox::No,
                         QApplication::activeWindow());
     confirm.setTextFormat(Qt::PlainText);
     // Cancelled from elsewhere while this is open: it ends once the box is closed, not under it.
@@ -940,8 +965,9 @@ void ModrinthSharedSyncTask::keepWorlds(std::function<void()> next)
             softOrFail(tr("This update changes what your worlds are made of, and they could not be copied first: %1").arg(result.errors.first()));
             return;
         }
-        if (result.backedUp > 0)
-            m_yours.append(result.backedUp == 1 ? tr("Copied your world first") : tr("Copied your %1 worlds first").arg(result.backedUp));
+        const QString line = result.backedUp == 1 ? tr("Copied your world first") : tr("Copied your %1 worlds first").arg(result.backedUp);
+        if (result.backedUp > 0 && !m_yours.contains(line))
+            m_yours.append(line);
         next();
     });
     watcher->setFuture(QtConcurrent::run([root = m_instance->instanceRoot(), saves, keep = m_instance->settings()->get("WorldBackupKeep").toInt()] {
@@ -964,6 +990,14 @@ void ModrinthSharedSyncTask::swapIn()
         return;
     if (m_instance->isRunning()) {
         softOrFail(tr("The game is running. The update goes in the next time you start it."), true);
+        return;
+    }
+    // The player was at their files while they were being asked, or while the worlds were copied: looked at again.
+    if (!ModrinthShared::stillSo(m_instance->gameRoot(), m_settled)) {
+        if (m_looks < 6)
+            settle();
+        else
+            softOrFail(tr("The files of this instance keep changing. Close the program that has them open, then update again."));
         return;
     }
     // Something of the player's that the owner's takes the place of is put away, not lost.
@@ -1065,6 +1099,10 @@ void ModrinthSharedSyncTask::swapIn()
 
 void ModrinthSharedSyncTask::adoptOwnerIcon(std::function<void()> next)
 {
+    if (std::exchange(m_iconAsked, true)) {
+        next();
+        return;
+    }
     // Mirror the owner's instance icon locally (best-effort, never fatal).
     ModrinthShared::getInstanceInfo(this, m_attachment.id, [this, next](const ModrinthShared::Response& res) {
         if (bailIfAborted())

@@ -184,6 +184,8 @@ class Library : public ItemSource {
     // A pack being made into an instance brings files neither site checked: asks in the window
     // (the same question Play uses) and waits for the answer. True when the person said to put them in.
     bool askToTrustFiles(const QString& packName, const QStringList& files);
+    // The same for a pack somebody shares, with what it asks for.
+    bool askAboutPack(const QString& packName, const ModrinthShared::PackQuestion& question);
 
     // quiet: started by Portal itself (after creating an instance), so it says nothing unless it fails or finishes.
     void fetchGameFiles(InstanceItem* item, bool repair, bool quiet = false);
@@ -317,6 +319,7 @@ class Library : public ItemSource {
     QHash<QString, QPointer<PlayFlow::PlayRun>> m_runs;
     QHash<QString, QString> m_questions;
     QVariantMap m_playBlock;
+    bool askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items);
     // Questions somebody waits on in place (askToTrustFiles), by id, with what to do with the answer.
     QHash<QString, std::function<void(const QString&)>> m_answers;
     int m_askSerial = 0;
