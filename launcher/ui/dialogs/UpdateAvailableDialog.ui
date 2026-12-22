@@ -95,7 +95,7 @@
         </widget>
        </item>
        <item>
-        <widget class="QTextBrowser" name="releaseNotes"/>
+        <widget class="PageView" name="releaseNotes"/>
        </item>
       </layout>
      </item>
@@ -150,6 +150,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>PageView</class>
+   <extends>QTextBrowser</extends>
+   <header>ui/widgets/PageView.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections/>
 </ui>

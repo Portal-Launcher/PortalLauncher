@@ -84,7 +84,7 @@ void RecordedApi::loadMany(int count)
     static const char* const packs[] = { "All the Mods 10", "Vault Hunters 3rd Edition", "Create: Astral", "Better MC [NEOFORGE] BMC5",
                                          "Cobblemon Official", "DeceasedCraft", "Prominence II: Hasturian Era" };
 
-    m_me = QJsonObject{ { "id", "me00" }, { "username", "FixturePlayer" }, { "avatar_url", QJsonValue() } };
+    m_me = QJsonObject{ { "id", "me00" }, { "username", "WrenHollow" }, { "avatar_url", QJsonValue() } };
     m_friends = {};
     m_users = {};
     m_notifications = {};

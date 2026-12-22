@@ -42,6 +42,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "Restart.h"
 
 #include "DesktopIntegration.h"
 #include "DataMigrationTask.h"
@@ -57,6 +58,7 @@
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
+#include "net/NetworkAccess.h"
 #include "net/PasteUpload.h"
 #include "tasks/Task.h"
 #include "tools/GenericProfiler.h"
@@ -577,6 +579,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { "classic", "Use the classic main window for this run" },
           { "safe-mode", "Open with simpler graphics and without friends, play statistics and Discord, for a start that would not open" },
           { "after-crash", "Started again by a start that went down while opening (it offers safe mode)" },
+          { Restart::kOption, "Started again by a Portal that is closing; waits until that process has ended", "process" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
           { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
     // Has to be positional for some OS to handle that properly
@@ -1496,7 +1499,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     StartupGuard::stage("setting up its network");
     // initialize network access and proxy setup
     {
-        m_network.reset(new QNetworkAccessManager());
+        m_network.reset(new Net::NetworkAccess());
         QString proxyTypeStr = settings()->get("ProxyType").toString();
         QString addr = settings()->get("ProxyAddr").toString();
         int port = settings()->get("ProxyPort").value<qint16>();

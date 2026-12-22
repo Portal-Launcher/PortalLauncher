@@ -36,8 +36,8 @@ function Check([string]$what, [bool]$ok, [string]$detail = '') {
 
 function Invoke-Run([string]$name, [string]$fixture) {
     $dir = Join-Path $Out $name
-    if ($FromSource) { & $runner -Fixture $fixture -Script (Join-Path $scripts "$name.json") -Out $dir -FromSource | Out-File (Join-Path $Out "$name.log") -Encoding utf8 }
-    else { & $runner -Fixture $fixture -Script (Join-Path $scripts "$name.json") -Out $dir | Out-File (Join-Path $Out "$name.log") -Encoding utf8 }
+    if ($FromSource) { & $runner -Fixture $fixture -Script (Join-Path $scripts "$name.json") -Out $dir -Plain -FromSource | Out-File (Join-Path $Out "$name.log") -Encoding utf8 }
+    else { & $runner -Fixture $fixture -Script (Join-Path $scripts "$name.json") -Out $dir -Plain | Out-File (Join-Path $Out "$name.log") -Encoding utf8 }
     $file = Join-Path $dir 'results.json'
     if (-not (Test-Path $file)) { return $null }
     return (Get-Content $file -Raw | ConvertFrom-Json)

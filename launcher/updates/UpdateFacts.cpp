@@ -11,6 +11,7 @@
 
 #include <algorithm>
 
+#include "SafeNames.h"
 #include "discover/DiscoverQuery.h"
 
 namespace Updates {
@@ -132,7 +133,7 @@ Build modrinthBuild(const QJsonObject& version)
         const QJsonObject file = value.toObject();
         if (!build.fileName.isEmpty() && !file.value(QStringLiteral("primary")).toBool())
             continue;
-        build.fileName = text(file, "filename");
+        build.fileName = SafeNames::plain(text(file, "filename"));
         build.url = text(file, "url");
         build.size = number(file, "size");
         const QJsonObject hashes = file.value(QStringLiteral("hashes")).toObject();
@@ -180,7 +181,7 @@ Build flameBuild(const QJsonObject& file)
     build.status = available && (fileStatus == 0 || fileStatus == 4 || fileStatus == 10) ? QStringLiteral("listed") : QStringLiteral("unavailable");
     build.published = millis(text(file, "fileDate"));
     build.size = number(file, "fileLength");
-    build.fileName = text(file, "fileName");
+    build.fileName = SafeNames::plain(text(file, "fileName"));
     build.url = text(file, "downloadUrl");
     for (const QJsonValue& value : file.value(QStringLiteral("hashes")).toArray()) {
         const QJsonObject hash = value.toObject();
@@ -538,7 +539,7 @@ bool readSaved(const QByteArray& bytes, Saved* out)
             offer.from = loadBuild(entry.value(QStringLiteral("from")).toObject());
             offer.fromKnown = offer.from.valid();
         }
-        if (offer.to.valid() && !offer.have.key.isEmpty())
+        if (offer.to.valid() && !offer.have.key.isEmpty() && SafeNames::isPlain(offer.have.fileName))
             saved.found.offers.insert(offer.have.key, offer);
     }
     for (const QJsonValue& value : root.value(QStringLiteral("current")).toArray()) {

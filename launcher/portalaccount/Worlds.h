@@ -15,6 +15,7 @@
 #include "InstanceMatch.h"
 #include "PeerLink.h"
 #include "People.h"
+#include "WorldDoor.h"
 
 class AgentWorld;
 class BaseInstance;
@@ -36,7 +37,7 @@ class Worlds : public QObject {
 
    public:
     // Who may come in: "off" nobody and nobody hears of it, "ask" friends who ask each time,
-    // "friends" any friend.
+    // "friends" any friend who was added, accepted or let in on this PC; the others ask, once.
     static QString audience();
     static void setAudience(const QString& audience);
 
@@ -67,6 +68,8 @@ class Worlds : public QObject {
         qint64 at = 0;
         // when the question is over, in ms since the epoch, on both PCs: the page counts down to this
         qint64 expires = 0;
+        // Friends come in without asking, and this one asks because they were never added on this PC.
+        bool first = false;
         bool operator==(const Knock& other) const = default;
     };
     // A world is being played and friends can come in, as the audience allows.
@@ -77,6 +80,11 @@ class Worlds : public QObject {
     void answerKnock(const QString& knockId, bool yes);
     void sendAway(const QString& friendId);
     void invite(const QString& friendId);
+    // The person at this PC added or accepted a friend, or took one off the list. Taken off counts at once, before the
+    // service is told, and ends their visit. True when they came in without asking until then, for an Undo.
+    void met(const QString& id);
+    void metByName(const QString& name);
+    bool parted(const QString& id);
 
     // ---- a friend's world
     struct Visit {
@@ -156,8 +164,10 @@ class Worlds : public QObject {
     std::optional<QList<MeetingPoint>> m_hostPoints;
     QList<Guest> m_guests;
     QList<Knock> m_knocks;
-    // Friends the person said yes to since this world was entered.
-    QStringList m_welcome;
+    // Who comes in without a question. Read when it is first asked for, for the account that is signed in then.
+    std::optional<WorldDoor> m_door;
+    WorldDoor& door();
+    void keepDoor();
     // Friends on whose way in somebody else was turned away, which is said once for each.
     QStringList m_warned;
     // The running games whose person was told that nobody hears of their world.

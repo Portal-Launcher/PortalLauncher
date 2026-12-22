@@ -389,7 +389,7 @@ void Window::deliverNotices()
     connect(SetAside::notifier(), &SetAside::Notifier::kept, this, show);
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
         if (key.startsWith(QLatin1String("setaside.folder:")))
-            m_app->openExternal(QUrl::fromLocalFile(key.mid(int(qstrlen("setaside.folder:")))).toString());
+            m_app->openFolder(key.mid(int(qstrlen("setaside.folder:"))));
     });
     QTimer::singleShot(900, this, show);
 }

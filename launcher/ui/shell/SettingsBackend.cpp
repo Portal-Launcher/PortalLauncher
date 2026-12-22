@@ -37,6 +37,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "BuildConfig.h"
+#include "Restart.h"
 #include "FileSystem.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
@@ -1411,8 +1412,8 @@ void Settings::installUpdate()
         flow->fetch();
 }
 
-// Starts the launcher again a moment after this one has left, so the check for a second
-// copy does not hand the start back to a process that is closing.
+// Starts the launcher again. The new one waits until this one has left, so the check for a second copy does not hand
+// the start back to a process that is closing.
 void Settings::restart()
 {
     if (scripted()) {
@@ -1428,23 +1429,11 @@ void Settings::restart()
         m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then restart."));
         return;
     }
-    const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
-    QStringList quoted;
-    const QStringList args = Cli::argumentsForRestart(QCoreApplication::arguments().mid(1));
-    for (const QString& arg : args)
-        quoted.append(QLatin1Char('"') + arg + QLatin1Char('"'));
-#ifdef Q_OS_WIN
-    QProcess helper;
-    helper.setProgram(QStringLiteral("cmd.exe"));
-    helper.setNativeArguments(QStringLiteral("/c ping -n 3 127.0.0.1 >nul & start \"\" \"%1\" %2").arg(exe, quoted.join(QLatin1Char(' '))));
-    // No console window for the two seconds this waits.
-    helper.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* args) { args->flags |= CREATE_NO_WINDOW; });
-    if (!helper.startDetached())
+    const QStringList arguments = Restart::arguments(QCoreApplication::arguments(), APPLICATION->dataRoot(), QCoreApplication::applicationPid());
+    if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
+        m_app->toast(QStringLiteral("error"), tr("Portal could not start again by itself"), tr("Close it and open it again to use the new settings."));
         return;
-#else
-    if (!QProcess::startDetached(QStringLiteral("sh"), QStringList{ QStringLiteral("-c"), QStringLiteral("sleep 2; exec \"$0\" \"$@\""), exe } + args))
-        return;
-#endif
+    }
     // A turn later: leaving takes the window down, and this was called from inside it.
     QTimer::singleShot(0, qApp, [] { QCoreApplication::quit(); });
 }

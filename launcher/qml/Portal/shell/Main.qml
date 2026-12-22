@@ -1555,8 +1555,13 @@ Item {
         }
         case "motion": Theme.reduceMotion = !c.on; break
         case "friends": case "sharing": case "share": case "packUpdate": case "joinMods":
-            if (social.item)
+            if (social.item) {
                 social.item.lab(c)
+            } else {
+                // Asked before that part is made: it waits its turn instead of being lost.
+                const late = () => { social.loaded.disconnect(late); social.item.lab(c) }
+                social.loaded.connect(late)
+            }
             break
         case "probe": {
             // What a page says about itself (the open one unless a name is given), for a script that checks it.

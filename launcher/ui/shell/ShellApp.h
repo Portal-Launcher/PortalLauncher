@@ -55,7 +55,10 @@ class App : public QObject {
     // { instanceId, kind: "" | "world" | "server", name, folder | address }.
     Q_INVOKABLE void makeShortcut(const QVariantMap& entry);
     Q_INVOKABLE void openLegacy(const QString& what, const QString& arg = QString());
+    // Opens a web page in the browser, and nothing but a web page.
     Q_INVOKABLE void openExternal(const QString& url);
+    // Opens a folder on this PC in the file manager.
+    Q_INVOKABLE void openFolder(const QString& path);
     // The page on portallauncher.com/help for an article slug (or one of Prism's old page names); the help home without one.
     Q_INVOKABLE QString helpUrl(const QString& article = QString()) const;
     // The one pixel edge Windows draws round the window takes this tone, so it

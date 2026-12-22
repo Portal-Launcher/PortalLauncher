@@ -73,6 +73,7 @@
 #include "BaseInstance.h"
 #include "ExponentialSeries.h"
 #include "FileSystem.h"
+#include "SafeNames.h"
 
 #include "InstanceTask.h"
 #include "InstanceCopyTask.h"
@@ -1697,6 +1698,19 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
         groupName = QString();
     }
 
+    // Work the launcher was in the middle of is about the files of one instance on one PC. What came out of a zip or a
+    // pack has none of its own, whichever way it got in there. A copy, and an instance brought from another launcher
+    // here, are somebody's own files.
+    if (!dynamic_cast<const InstanceCopyTask*>(&instanceTask) && !dynamic_cast<const LauncherImportTask*>(&instanceTask)) {
+        QStringList work;
+        if (!SafeNames::removeOwnWorkFiles(path, &work)) {
+            qWarning() << "The new instance carries work of another launcher that could not be taken out:" << work;
+            return false;
+        }
+        if (!work.isEmpty())
+            qInfo() << "Left out of the new instance:" << work;
+    }
+
     QString targetDir = instanceTask.targetDir();
     if (!targetDir.isEmpty() && !m_instDirs.contains(targetDir)) {
         qCritical() << "Target directory" << targetDir << "for instance is no longer configured or accessible";
@@ -1750,6 +1764,11 @@ void InstanceList::placeUpdate(const QString& staged,
     BaseInstance* inst = getInstanceById(id);
     if (!inst) {
         done(tr("It is no longer in the library."));
+        return;
+    }
+    // Nothing in a pack may pass for work this launcher was in the middle of.
+    if (!SafeNames::removeOwnWorkFiles(staged)) {
+        done(tr("The new version could not be put together."));
         return;
     }
     const QString root = inst->instanceRoot();
