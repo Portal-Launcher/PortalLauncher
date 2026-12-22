@@ -162,6 +162,8 @@ runs:
         ln -s share/applications/io.github.portal_launcher.PortalLauncher.desktop "$INSTALL_APPIMAGE_DIR"
         ln -s share/icons/hicolor/256x256/apps/io.github.portal_launcher.PortalLauncher.png "$INSTALL_APPIMAGE_DIR"
         mv "$INSTALL_APPIMAGE_DIR"/{sharun,AppRun}
+        # On a system newer than this runner Portal has to use that system's C library: its graphics driver needs it
+        bash .github/scripts/use-system-libraries.sh "$INSTALL_APPIMAGE_DIR"
         ls -la "$INSTALL_APPIMAGE_DIR" "$INSTALL_APPIMAGE_DIR"/bin
         echo "::group::Everything in the AppImage"
         (cd "$INSTALL_APPIMAGE_DIR" && find . -path ./translations/qtwebengine_locales -prune -o -print | sort)
@@ -261,6 +263,9 @@ runs:
           exit 1
         fi
         xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
+          bash .github/scripts/smoke-packaged-app.sh "$unpacked/squashfs-root/AppRun"
+        # The way it starts on a system older than this runner
+        PORTAL_LIBRARIES=own xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
           bash .github/scripts/smoke-packaged-app.sh "$unpacked/squashfs-root/AppRun"
 
     # Which uploads are this job's own, for release-files.py: an artifact's name can be taken by any job of a run, its
