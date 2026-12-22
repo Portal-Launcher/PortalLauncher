@@ -121,6 +121,8 @@ class IniFileTest : public QObject {
         left("settings.cfg." + young + ".part", 0);  // another Portal's, at this moment
         left("other.cfg." + id + ".part", 3600);
         left("settings.cfg.AbCdEf.part", 3600);
+        left("settings.cfg." + id + ".part.lock", 3600);
+        left("settings.cfg." + id + ".part.XyZabc", 3600);
         left("settings.cfg.mine.part", 3600);
         INIFile f;
         f.set("a", "kept");
