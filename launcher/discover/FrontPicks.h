@@ -23,6 +23,8 @@ struct Collection {
     QString title;
     QString text;
     QString by;
+    // One picture that stands for all of it, out of the gallery of something in it; empty when nobody chose one.
+    QString cover;
     QList<Pick> items;
 };
 
@@ -37,7 +39,7 @@ struct Picks {
 };
 
 // The document's picks for this kind that are out on this day, then the launcher's own collections
-// it does not replace (same id).
+// it does not replace (same id), those starting from another one each day.
 Picks picksFor(const QString& type, const QJsonObject& document, const QDate& day);
 
 // The collections that are part of the launcher.

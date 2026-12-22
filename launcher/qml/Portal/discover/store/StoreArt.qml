@@ -1,10 +1,12 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import ".."
 
 // A project's picture, whatever its maker gave us. One that is large enough and of a shape
 // that fits fills the frame. A small, square or tall one is shown whole on a ground of its own
-// colour. A project with none gets the same small world an instance without a cover gets.
+// colour. A project with none gets one of the scenes an instance without a cover gets, and whoever
+// shows it puts the project's icon beside its name.
 Item {
     id: art
 
@@ -16,9 +18,9 @@ Item {
     // Darkens from the left as well, for a wide picture with its words down the left side.
     property bool sideScrim: false
     property size decodeSize: Qt.size(640, 360)
-    // "card", "banner" or "hero": how the small world stands (see InstanceArt).
-    property string layout: "card"
 
+    // Chosen by hand to stand here: it fills the frame, and what sticks out is cut.
+    property bool chosen: false
     // Only what is shown large asks for the full-size picture, which can be several megabytes.
     property bool full: false
 
@@ -29,13 +31,15 @@ Item {
     readonly property real shape: fact.h > 0 ? fact.w / fact.h : 0
     // Filling the frame may enlarge a picture a little and may cut a little off it; more than
     // that and it reads as a mistake.
-    readonly property bool fills: fact.w > 0 && fact.w >= width * 0.72 && shape >= 1.25 && shape <= 2.9
+    readonly property bool fills: fact.w > 0 && (chosen ? fact.w >= width * 0.5 : fact.w >= width * 0.72 && shape >= 1.25 && shape <= 2.9)
     readonly property bool framed: fact.w > 0 && !fills
     // -1 is a picture that could not be had.
     readonly property bool own: source === "" || fact.w < 0
 
     readonly property color ink: hit && hit.ink ? hit.ink : Theme.inkPale
     readonly property color ground: Theme.mix(Theme.obsidian, inkOf(ink), 0.2)
+    // Words stand along the foot, so a picture shown whole stands above them.
+    readonly property bool wordsBelow: scrim > 0 && !sideScrim
 
     function inkOf(base) {
         if (base.hslSaturation < 0.08)
@@ -71,12 +75,12 @@ Item {
     Loader {
         active: art.framed
         readonly property real room: art.sideScrim ? art.width * 0.44 : art.width - 32
-        readonly property real most: art.scrim > 0 && !art.sideScrim ? art.height * 0.52 : art.height - (art.sideScrim ? 56 : 24)
+        readonly property real most: art.wordsBelow ? art.height * 0.52 : art.height - (art.sideScrim ? 56 : 24)
         readonly property real fit: art.fact.w > 0 ? Math.min(1, room / art.fact.w, most / art.fact.h) : 0
         width: Math.round(art.fact.w * fit)
         height: Math.round(art.fact.h * fit)
         x: Math.round(art.sideScrim ? art.width - width - 40 : (art.width - width) / 2)
-        y: Math.round(art.scrim > 0 && !art.sideScrim ? 18 : (art.height - height) / 2)
+        y: Math.round(art.wordsBelow ? 18 : (art.height - height) / 2)
         sourceComponent: Cover {
             source: art.source
             radius: Theme.radius
@@ -88,12 +92,12 @@ Item {
     Loader {
         anchors.fill: parent
         active: art.own && art.hit !== null
-        sourceComponent: InstanceArt {
+        sourceComponent: Cover {
+            source: Scenes.picture(Scenes.suited(art.hit.id, art.hit.title))
             radius: art.radius
-            layout: art.layout
-            zoom: art.hot ? Theme.artZoom : 1
+            placeholder: art.ground
             decodeSize: art.decodeSize
-            instance: ({ instanceId: art.hit.id, cover: "", posterMark: art.hit.icon, posterMarkSize: Qt.size(96, 96), posterGround: art.ground, posterAccent: art.ink, posterPlate: Theme.plate })
+            zoom: art.hot ? Theme.artZoom : 1
         }
     }
 
@@ -113,9 +117,11 @@ Item {
         radius: art.radius
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.9) }
-            GradientStop { position: 0.4; color: Theme.alpha(Theme.obsidian, 0.62) }
-            GradientStop { position: 0.78; color: Theme.alpha(Theme.obsidian, 0) }
+            // Firm as far as the words go: many of these pictures carry a title of their own.
+            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.94) }
+            GradientStop { position: 0.4; color: Theme.alpha(Theme.obsidian, 0.8) }
+            GradientStop { position: 0.6; color: Theme.alpha(Theme.obsidian, 0.42) }
+            GradientStop { position: 0.86; color: Theme.alpha(Theme.obsidian, 0) }
         }
     }
 }

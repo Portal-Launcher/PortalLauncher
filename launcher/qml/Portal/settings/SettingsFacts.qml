@@ -17,6 +17,15 @@ Item {
         return n
     }
 
+    // Whether any value on the band is set large: then the small ones stand on its line.
+    readonly property bool large: {
+        for (const child of grid.children) {
+            if (child.present === true && child.display)
+                return true
+        }
+        return false
+    }
+
     width: parent ? parent.width : 0
     implicitHeight: shownCount > 0 ? grid.height : 0
     height: implicitHeight

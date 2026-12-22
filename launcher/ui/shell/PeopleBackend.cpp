@@ -277,7 +277,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
         bump();
     };
     show(on);
-    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, account = m_account](const Reply& reply) {
+    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, plain, account = m_account](const Reply& reply) {
         if (account != m_account)
             return;
         if (!reply.ok) {
@@ -285,6 +285,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
             sayProblem(on ? tr("You could not follow %1").arg(name) : tr("%1 is still followed").arg(name), reply);
             return;
         }
+        emit followed(plain, on);
         if (on)
             say(str("success"), tr("Following %1").arg(name), tr("Their public reviews come first in Discover. They can see that you follow them."));
         if (!m_follows.isEmpty())
@@ -389,7 +390,22 @@ QVariantMap PeopleBackend::comparison(const QString& id)
     const auto known = m_comparisons.constFind(plain);
     if (known == m_comparisons.cend() || (!known->asking && now() - known->asked > kFreshMs))
         ask(m_comparisons, plain, str("/compares/") + plain);
-    return show(m_comparisons.value(plain), {});
+    QVariantMap out = show(m_comparisons.value(plain), {});
+    // Your side is on this PC, so it does not wait until the service has it. Only what you let friends see, as there.
+    QVariantMap me = out.value(str("me")).toMap();
+    if (!me.isEmpty() && !me.contains(str("at")) && m_mine.value(str("state")).toString() == QLatin1String("ready")) {
+        const QVariantMap who = m_mine.value(str("who")).toMap();
+        const auto seen = [&who](const char* part) { return who.value(QLatin1String(part)).toString() != QLatin1String("nobody"); };
+        const QVariantMap card = Lifetime::LifeKeeper::get()->ownCard().toVariantMap();
+        for (const char* part : { "hours", "stats" }) {
+            if (seen(part) && card.contains(QLatin1String(part)))
+                me.insert(QLatin1String(part), card.value(QLatin1String(part)));
+        }
+        if (seen("packs") && seen("hours") && seen("stats") && card.contains(str("packs")))
+            me.insert(str("packs"), card.value(str("packs")));
+        out.insert(str("me"), me);
+    }
+    return out;
 }
 
 // A friend who asks waits for an answer, so it is on the bell until there is one.
@@ -509,12 +525,14 @@ void PeopleBackend::sendChoice()
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
         } else {
+            // Nobody knows whether it got there: until the account has been read again, what is here is only what was.
+            m_mineKept.insert(str("state"), str("loading"));
             showMine();
             // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take
             // that for the answer.
-            emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
+            emit refused(reply.status == 0 ? tr("Portal did not answer. What you chose is being read again.") : reply.message);
             emit mineChanged();
-            if (m_mine.value(str("state")) == str("loading"))
+            if (m_saving.isEmpty())
                 loadMine();
         }
         sendChoice();
@@ -547,6 +565,23 @@ QVariantMap PeopleBackend::pack(const QString& key)
     return { { str("state"), str("loading") } };
 }
 
+namespace {
+// The picture a pack's makers put on its page, before the others.
+QJsonObject featuredFirst(QJsonObject project)
+{
+    QJsonArray gallery = project.value(str("gallery")).toArray();
+    for (qsizetype i = 0; i < gallery.size(); i++) {
+        QJsonObject one = gallery.at(i).toObject();
+        if (one.value(str("featured")).toBool()) {
+            one.insert(str("ordering"), -1e9);
+            gallery[i] = one;
+        }
+    }
+    project.insert(str("gallery"), gallery);
+    return project;
+}
+}  // namespace
+
 void PeopleBackend::lookUpPacks()
 {
     QStringList modrinth;
@@ -573,8 +608,10 @@ void PeopleBackend::lookUpPacks()
         if (reply.ok)
             bump();
     };
-    const auto entry = [](const QVariantMap& hit) {
-        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) } };
+    // `shots`: its gallery, the best first. The small copy that lists use is not enough for a picture as wide as a page.
+    const auto entry = [](const QVariantMap& hit, const QVariantList& shots) {
+        const QVariant picture = shots.isEmpty() ? hit.value(str("cover")) : shots.first().toMap().value(str("url"));
+        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) }, { str("picture"), picture } };
     };
     if (!modrinth.isEmpty()) {
         const QString ids = QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(modrinth)).toJson(QJsonDocument::Compact));
@@ -586,7 +623,7 @@ void PeopleBackend::lookUpPacks()
             QHash<QString, QVariantMap> found;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
                 const QJsonObject project = value.toObject();
-                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack"))));
+                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack")), Discovery::modrinthGallery(featuredFirst(project))));
             }
             take(keys, found, reply);
         });
@@ -600,7 +637,7 @@ void PeopleBackend::lookUpPacks()
             QHash<QString, QVariantMap> found;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(str("data")).toArray()) {
                 const QJsonObject project = value.toObject();
-                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack"))));
+                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack")), Discovery::curseforgeGallery(project)));
             }
             take(keys, found, reply);
         });
@@ -777,6 +814,7 @@ QVariantMap PeopleBackend::life() const
                { str("card"), Lifetime::cardOf(life).toVariantMap() },
                { str("doubts"), doubts },
                { str("folder"), QVariantMap{ { str("there"), keeper->ownFolderThere() }, { str("on"), keeper->ownFolder() } } },
+               { str("kept"), !available() || keeper->sharing(service()->id()) },
                { str("tell"), keeper->tellDue() } };
     return m_life;
 }

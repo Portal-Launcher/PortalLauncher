@@ -9,6 +9,8 @@ Dialog {
     id: follows
     objectName: "followsDialog"
 
+    signal chooseRequested()
+
     property bool followers: false
     readonly property var lists: People.follows || ({})
     readonly property var shown: (followers ? lists.followers : lists.following) || []
@@ -96,12 +98,21 @@ Dialog {
             bottomPadding: 8
             text: follows.lists.state === "offline" ? qsTr("Portal can't be reached, so this list can't be shown.")
                 : follows.failed ? qsTr("The list could not be read. Try again in a moment.")
-                : follows.followers ? qsTr("Nobody yet. Only people who can see something of you can follow you: set a part of your profile to everybody and they can.")
+                : follows.followers ? qsTr("Nobody yet. Only people who can see something of you can follow you: set a part of your profile to Everyone and they can.")
                 : qsTr("Nobody yet. On the profile of somebody who isn't your friend, press Follow.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.25
+        }
+        Button {
+            objectName: "followsChoose"
+            visible: follows.followers && !follows.loading && !follows.failed && follows.shown.length === 0
+            text: qsTr("Choose who sees what")
+            onClicked: {
+                follows.close()
+                follows.chooseRequested()
+            }
         }
     }
 

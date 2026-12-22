@@ -370,7 +370,7 @@ FocusScope {
             }
             Column {
                 id: noteSlot
-                visible: !row.locked
+                visible: !row.locked && implicitHeight > topPadding
                 width: parent.width
                 topPadding: children.length > 0 ? 3 : 0
                 spacing: 6

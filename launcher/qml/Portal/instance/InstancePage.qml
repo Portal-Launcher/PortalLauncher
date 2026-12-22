@@ -26,6 +26,13 @@ Item {
             navigate("discover", { projectId: key, type: "modpack", projectTab: "versions", packInstanceId: instance.instanceId })
     }
 
+    // Where the pack is rated: the reviews tab of its own page.
+    function openReview() {
+        const key = InstanceWords.packProjectKey(instance ? instance.pack : null)
+        if (key.length > 0)
+            navigate("discover", { projectId: key, type: "modpack", projectTab: "reviews" })
+    }
+
     // With no instance there is nothing to play or edit; the shell says so over the page.
     enabled: instance !== null
 
@@ -744,7 +751,8 @@ Item {
         onExportRequested: page.exportInstance()
         onShareRequested: view => page.share(view)
         onDeleteRequested: page.deleteInstance()
-          onPackVersionsRequested: page.openPackVersions()
+        onPackVersionsRequested: page.openPackVersions()
+        onReviewRequested: page.openReview()
     }
 
     // Name, icon and cover are the library's own dialog, built the first time it is asked for.

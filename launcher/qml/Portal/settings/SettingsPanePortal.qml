@@ -27,7 +27,8 @@ SettingsSection {
     readonly property string signInPlace: Accounts.signInUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
 
     facts: SettingsFacts {
-        height: Together.available ? implicitHeight : 0
+        visible: Together.available && shownCount > 0
+        height: visible ? implicitHeight : 0
         SettingsFact {
             label: qsTr("Portal account")
             display: false
@@ -126,7 +127,6 @@ SettingsSection {
     // works without a Portal account.
     SettingsGroup {
         title: qsTr("Connections")
-        caption: qsTr("The default Minecraft account is the one every instance starts with, unless that instance picks another.")
 
         Repeater {
             model: Accounts.all
@@ -868,6 +868,18 @@ SettingsSection {
             dim: !pane.on
             checked: Together.prefs.presence !== "nobody"
             onFlipped: on => Together.setPref("presence", on ? "friends" : "nobody")
+
+            // The switch shows what it does: this is you in their list, as things are now.
+            below: PersonCard {
+                visible: pane.on
+                width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
+                height: visible ? implicitHeight : 0
+                uuid: Together.uuid
+                name: Together.name
+                presence: Together.prefs.presence === "nobody" ? "offline" : "online"
+                line: Together.prefs.presence === "nobody" ? qsTr("Offline, as your friends see you")
+                    : Settings.showPlaying ? qsTr("Online, or what you are playing, as your friends see you") : qsTr("Online, as your friends see you")
+            }
         }
 
         SettingRow {

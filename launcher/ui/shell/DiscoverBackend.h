@@ -245,6 +245,9 @@ class Discover : public QObject, public Discovery::Prompts {
     bool contentReady(const QString& instanceId);
     // For the front page (StorefrontBackend.cpp): the Modrinth mods an instance has, by ID.
     QStringList modsOf(const QString& instanceId) const;
+    // For reviews (ReviewsBackend.cpp): a project's own ID, also when it was opened by the word in its address and its
+    // page has said which one that is.
+    QString idOf(const QString& projectId) const;
     QObject* installMany(const QStringList& keys, const QString& instanceId, const QString& title, const QUrl& icon);
 
     // Answers for a modpack install that would otherwise open a window (Discovery::Prompts).
