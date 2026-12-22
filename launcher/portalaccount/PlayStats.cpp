@@ -37,6 +37,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/World.h"
+#include "minecraft/WorldFiles.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "ui/shell/InstanceSettings.h"
@@ -534,7 +535,7 @@ QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint
     const auto fresh = [&since](const QFileInfo& file) { return file.isFile() && file.lastModified() >= since.addSecs(-60) && file.size() <= kStatsFileAtMost; };
     for (const QFileInfo& world : saves.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QDir folder(world.filePath());
-        const QFileInfo statsFile(folder.filePath(QStringLiteral("stats/%1.json").arg(dashedUuid)));
+        const QFileInfo statsFile(WorldFiles::stats(world.filePath(), dashedUuid));
         if (!fresh(statsFile))
             continue;
         const std::optional<QJsonObject> file = readWhole(statsFile.filePath());
@@ -550,7 +551,7 @@ QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint
 
         // The advancements of the same player, when the game wrote them in that time too. A file that is there and
         // cannot be read whole leaves the world out this time, rather than half of it going.
-        const QFileInfo advancementsFile(folder.filePath(QStringLiteral("advancements/%1.json").arg(dashedUuid)));
+        const QFileInfo advancementsFile(WorldFiles::advancements(world.filePath(), dashedUuid));
         if (advancementsFile.exists() && advancementsFile.lastModified() >= since.addSecs(-60)) {
             const std::optional<QJsonObject> advancements = readWhole(advancementsFile.filePath());
             bool ok = false;

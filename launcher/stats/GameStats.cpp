@@ -17,6 +17,7 @@
 
 #include "archive/ArchiveReader.h"
 #include "minecraft/World.h"
+#include "minecraft/WorldFiles.h"
 #include "portalaccount/PlayStats.h"
 
 namespace Portal::GameStats {
@@ -256,8 +257,8 @@ QString worldSignature(const QString& worldDir, const QStringList& uuids)
     const QDir dir(worldDir);
     QStringList parts{ stamp(QFileInfo(dir.filePath(QStringLiteral("level.dat")))) };
     for (const QString& uuid : uuids) {
-        parts.append(stamp(QFileInfo(dir.filePath(QStringLiteral("stats/%1.json").arg(uuid)))));
-        parts.append(stamp(QFileInfo(dir.filePath(QStringLiteral("advancements/%1.json").arg(uuid)))));
+        parts.append(stamp(QFileInfo(WorldFiles::stats(worldDir, uuid))));
+        parts.append(stamp(QFileInfo(WorldFiles::advancements(worldDir, uuid))));
     }
     return parts.join(QLatin1Char('|'));
 }
@@ -297,7 +298,7 @@ Place readWorld(const QString& worldDir, const QStringList& uuids, const Place* 
     QList<QJsonObject> done;
     bool counted = false;
     for (const QString& uuid : uuids) {
-        const QString statsPath = dir.filePath(QStringLiteral("stats/%1.json").arg(uuid));
+        const QString statsPath = WorldFiles::stats(worldDir, uuid);
         if (QFileInfo::exists(statsPath)) {
             bool tooBig = false;
             const std::optional<QJsonObject> file = readObject(statsPath, &tooBig);
@@ -311,7 +312,7 @@ Place readWorld(const QString& worldDir, const QStringList& uuids, const Place* 
             add(tally, modern);
             counted = true;
         }
-        const QString advancementsPath = dir.filePath(QStringLiteral("advancements/%1.json").arg(uuid));
+        const QString advancementsPath = WorldFiles::advancements(worldDir, uuid);
         if (QFileInfo::exists(advancementsPath)) {
             bool tooBig = false;
             const std::optional<QJsonObject> file = readObject(advancementsPath, &tooBig);
