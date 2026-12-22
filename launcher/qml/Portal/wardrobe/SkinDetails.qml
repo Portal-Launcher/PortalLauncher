@@ -4,7 +4,8 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // Everything about the skin on the stage: its name, arm style, cape, which
-// layers show, and the button that puts it on the account.
+// layers show, and the button that puts it on the account. It stands on the page
+// itself: the stage beside it is the one framed thing.
 Item {
     id: details
 
@@ -29,7 +30,6 @@ Item {
     readonly property bool loading: wearState === "loading"
     // Nothing on the stage that arms, a cape or layers could apply to.
     readonly property bool bare: skin === null && !loading && wearState !== "unsaved"
-    readonly property int pad: 16
     readonly property int labelWidth: 62
     readonly property string heading: {
         if (skin)
@@ -64,28 +64,18 @@ Item {
     readonly property bool canPickCape: !loading && Wardrobe.signedIn && skin !== null && Wardrobe.capes.length > 0
     readonly property alias capes: capeList
 
-    implicitHeight: column.implicitHeight + pad * 2
-
-    Rectangle {
-        anchors.fill: parent
-        radius: Theme.radiusLg
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.line
-    }
+    implicitHeight: column.implicitHeight
 
     Column {
         id: column
-        x: details.pad
-        y: details.pad
-        width: parent.width - details.pad * 2
-        spacing: details.compact ? 8 : 10
+        width: parent.width
+        spacing: details.compact ? 8 : 12
 
         // The name is the loudest thing beside the stage, in the display face. What it is and
         // when it was worn sits under it across the whole width, so it never has to be cut.
         Item {
             width: parent.width
-            height: details.compact ? 32 : 38
+            height: details.compact ? 32 : 48
 
             Label {
                 id: nameLabel
@@ -101,7 +91,7 @@ Item {
                 readonly property bool named: details.skin !== null || details.wearState === "unsaved"
                 role: named ? "display" : "title"
                 color: named ? Theme.text : Theme.textMuted
-                font.pixelSize: named ? (details.compact ? 22 : 27) : 15
+                font.pixelSize: named ? (details.compact ? 24 : 40) : 15
                 // A long name steps down a size before it is cut.
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: 18
@@ -162,11 +152,11 @@ Item {
             height: 10
         }
 
-        Rectangle {
-            width: parent.width
-            height: 1
-            visible: !details.bare
-            color: Theme.line
+        // Air between what it is and what can be changed about it.
+        Item {
+            width: 1
+            height: 4
+            visible: !details.bare && !details.compact
         }
 
         Item {
@@ -274,6 +264,12 @@ Item {
                     }
                 }
             }
+        }
+
+        Item {
+            width: 1
+            height: 2
+            visible: slot.visible && !details.compact
         }
 
         // One slot, always the same height, so nothing under it jumps.
