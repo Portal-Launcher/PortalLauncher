@@ -62,7 +62,8 @@ QStringList filesUnder(const QString& folder)
 QHash<QString, QByteArray> recorded(const QString& root)
 {
     QHash<QString, QByteArray> sums;
-    const auto bytes = KeptFile::bytesOf(QDir(root).filePath(ListFile));
+    KeptFile::State state{};
+    const auto bytes = KeptFile::bytesOf(QDir(root).filePath(ListFile), &state);
     if (!bytes)
         return sums;
     const QJsonObject files = QJsonDocument::fromJson(*bytes).object().value(QLatin1String("files")).toObject();

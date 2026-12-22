@@ -73,16 +73,16 @@ bool writeNote(const QString& instanceRoot, const ForFriend& note)
     return file.open(QIODevice::WriteOnly) && file.write(json) == json.size() && file.commit();
 }
 
-QString wordOf(Runtime::Loader loader)
+QString wordOf(::Runtime::Loader loader)
 {
     switch (loader) {
-        case Runtime::Loader::Fabric:
+        case ::Runtime::Loader::Fabric:
             return QStringLiteral("fabric");
-        case Runtime::Loader::Quilt:
+        case ::Runtime::Loader::Quilt:
             return QStringLiteral("quilt");
-        case Runtime::Loader::Forge:
+        case ::Runtime::Loader::Forge:
             return QStringLiteral("forge");
-        case Runtime::Loader::NeoForge:
+        case ::Runtime::Loader::NeoForge:
             return QStringLiteral("neoforge");
         default:
             return {};
@@ -232,7 +232,7 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
         const InstanceItem* item = m_library->itemFor(instance->id());
         if (!item)
             continue;
-        const Runtime::LoaderFacts facts = gameFactsOf(item);
+        const ::Runtime::LoaderFacts facts = gameFactsOf(item);
         const bool picked = instance->id() == way.instanceId;
         if (!picked && (facts.minecraftVersion != world.minecraft || wordOf(facts.loader) != world.loader))
             continue;
@@ -679,7 +679,7 @@ void JoinMods::lab(const QVariantMap& command)
     m_world.loader = QStringLiteral("fabric");
     m_chosen.id = command.value(QStringLiteral("instance")).toString();
     m_chosen.of.minecraft = m_world.minecraft;
-    m_chosen.of.loader = Runtime::Loader::Fabric;
+    m_chosen.of.loader = ::Runtime::Loader::Fabric;
     m_targetName = command.value(QStringLiteral("target"), tr("%1's world").arg(m_way.friendName)).toString();
     for (const QVariant& value : command.value(QStringLiteral("mods")).toList()) {
         const QVariantMap one = value.toMap();

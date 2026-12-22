@@ -50,6 +50,7 @@
 #include <QUrl>
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <utility>
 #include <variant>
@@ -59,6 +60,7 @@
 #include "net/ApiHeaderProxy.h"
 #include "net/ChecksumValidator.h"
 #include "net/MetaCacheSink.h"
+#include "net/SpeedLimit.h"
 #include "settings/SettingsObject.h"
 #else
 #include "BuildConfig.h"
@@ -100,7 +102,10 @@ Request::Request(const QUrl& url, QByteArray postData, Options options)
 
 Request::Request(const Spec& spec) : m_options(spec.options), m_url(spec.url), m_httpMethod(spec.method), m_postData(spec.data)
 {
+    m_retryTimer.setSingleShot(true);
     connect(&m_retryTimer, &QTimer::timeout, this, &Request::executeTask);
+    m_quiet.setSingleShot(true);
+    connect(&m_quiet, &QTimer::timeout, this, &Request::wentQuiet);
 
     if (spec.name.isEmpty()) {
         setObjectName(QString("BYTES:") + m_url.toString());
@@ -164,6 +169,13 @@ void Request::executeTask()
     }
 
 #ifdef LAUNCHER_APPLICATION
+    m_paced = m_httpMethod == HttpMethod::Get && m_sink->keepsFile() && thread() == QCoreApplication::instance()->thread() &&
+              Net::SpeedLimit::get()->chosen();
+    // Small files arrive whole, faster than the limit allows; the next one is asked for when they are paid for.
+    if (const int owed = m_paced ? Net::SpeedLimit::get()->owedMs() : 0; owed > 0) {
+        m_retryTimer.start(owed);
+        return;
+    }
     auto userAgent = APPLICATION->getUserAgent();
 #else
     auto userAgent = BuildConfig.USER_AGENT;
@@ -185,8 +197,17 @@ void Request::executeTask()
 #else
     request.setTransferTimeout();
 #endif
+    if (m_patienceMs > 0) {
+        request.setTransferTimeout(m_patienceMs);
+    }
     m_transferTimeoutMs = request.transferTimeout();
     m_timedOut = false;
+    m_sent = false;
+    if (m_paced) {
+        // Over HTTP/2 every file from a server shares one connection, and Qt reads that as fast as it comes.
+        request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
+        request.setTransferTimeout(0);
+    }
 
     m_lastProgressTime = std::chrono::steady_clock::now();
     m_lastProgressBytes = 0;
@@ -202,6 +223,38 @@ void Request::executeTask()
     connect(rep, &QNetworkReply::errorOccurred, this, &Request::downloadError);
     connect(rep, &QNetworkReply::sslErrors, this, &Request::sslErrors);
     connect(rep, &QNetworkReply::readyRead, this, &Request::downloadReadyRead);
+    if (m_paced) {
+        // What nobody has read yet stays with the server once this much is here.
+        rep->setReadBufferSize(128 * 1024);
+        connect(rep, &QNetworkReply::requestSent, this, [this] {
+            m_sent = true;
+            hearOut();
+        });
+        hearOut();
+    }
+}
+
+// The time the answer may stay silent begins again. No time at all means it may stay silent for ever.
+void Request::hearOut()
+{
+    if (m_transferTimeoutMs > 0) {
+        m_quiet.start(m_transferTimeoutMs);
+    }
+}
+
+void Request::wentQuiet()
+{
+#ifdef LAUNCHER_APPLICATION
+    if (!m_reply || m_state != State::Running) {
+        return;
+    }
+    // Held back here, or still in line behind other files from the same server, is not silence.
+    if (m_reply->bytesAvailable() > 0 || (!m_sent && Net::SpeedLimit::get()->movedWithin(m_transferTimeoutMs))) {
+        hearOut();
+        return;
+    }
+    m_reply->abort();
+#endif
 }
 
 void Request::onProgress(qint64 bytesReceived, qint64 bytesTotal)
@@ -243,9 +296,9 @@ void Request::onProgress(qint64 bytesReceived, qint64 bytesTotal)
 
 void Request::downloadError(QNetworkReply::NetworkError error)
 {
-    if (error == QNetworkReply::OperationCanceledError) {
+    if (error == QNetworkReply::OperationCanceledError || error == QNetworkReply::TimeoutError) {
         // Nothing here cancels a running request but the transfer timeout: the user's abort and a
-        // refused answer both leave the running state first.
+        // refused answer both leave the running state first. Which of the two errors it is depends on Qt's version.
         m_timedOut = m_state == State::Running;
         qCCritical(m_logCat) << getUid().toString() << (m_timedOut ? "Timed out" : "Aborted") << m_url.toString();
         // A network that swallows requests is as good as none: the copy that is here will do.
@@ -409,6 +462,7 @@ void Request::handleAutoRetry(int64_t delay)
 
 void Request::downloadFinished()
 {
+    m_quiet.stop();
     // currently waiting for retry
     if (m_retryTimer.isActive()) {
         return;
@@ -457,6 +511,11 @@ void Request::downloadFinished()
     auto data = m_reply->readAll();
     if (!data.isEmpty()) {
         qCDebug(m_logCat) << getUid().toString() << "Writing extra" << data.size() << "bytes";
+#ifdef LAUNCHER_APPLICATION
+        if (m_paced) {
+            Net::SpeedLimit::get()->spend(data.size());
+        }
+#endif
         auto result = m_sink->write(data);
         if (!result) {
             qCDebug(m_logCat) << getUid().toString() << "Request failed to write:" << m_url.toString();
@@ -493,6 +552,41 @@ bool Request::beginSink()
 
 void Request::downloadReadyRead()
 {
+#ifdef LAUNCHER_APPLICATION
+    if (m_paced && m_state == State::Running) {
+        hearOut();
+        if (Net::SpeedLimit::get()->inForce() > 0) {
+            Net::SpeedLimit::get()->queue(this, [this](qint64 most) { return takeTurn(most); });
+            return;
+        }
+    }
+#endif
+    readSome(std::numeric_limits<qint64>::max());
+}
+
+qint64 Request::takeTurn(qint64 most)
+{
+#ifdef LAUNCHER_APPLICATION
+    // It may have finished or been stopped while it waited.
+    if (!m_reply || m_state != State::Running || m_reply->isFinished()) {
+        return 0;
+    }
+    const qint64 taken = readSome(most);
+    Net::SpeedLimit::get()->spend(taken);
+    if (m_state == State::Running && m_reply && !m_reply->isFinished()) {
+        hearOut();
+        if (m_reply->bytesAvailable() > 0) {
+            Net::SpeedLimit::get()->queue(this, [this](qint64 next) { return takeTurn(next); });
+        }
+    }
+    return taken;
+#else
+    return readSome(most);
+#endif
+}
+
+qint64 Request::readSome(qint64 most)
+{
     if (m_state == State::Running) {
         // The page that comes with a redirect is not what was asked for.
         if (const int status = replyStatusCode(); status >= 300 && status < 400 && m_reply->hasRawHeader("Location")) {
@@ -504,9 +598,9 @@ void Request::downloadReadyRead()
             qCCritical(m_logCat) << getUid().toString() << "Cannot use the answer:" << m_sinkProblem;
             // The rest of it would be downloaded for nothing.
             m_reply->abort();
-            return;
+            return 0;
         }
-        auto data = m_reply->readAll();
+        auto data = m_reply->read(std::min(most, m_reply->bytesAvailable()));
         auto result = m_sink->write(data);
         if (replyStatusCode() >= 400) {
             m_errorResponse.append(data);
@@ -518,17 +612,19 @@ void Request::downloadReadyRead()
             qCCritical(m_logCat) << getUid().toString() << "Failed to process response chunk:" << m_failReason;
             // A full drive does not get better by downloading the rest.
             m_reply->abort();
-            return;
+            return 0;
         }
         // qDebug() << "Request" << m_url.toString() << "gained" << data.size() << "bytes";
-    } else {
-        qCCritical(m_logCat) << getUid().toString() << "Cannot write download data! illegal status" << m_status;
+        return data.size();
     }
+    qCCritical(m_logCat) << getUid().toString() << "Cannot write download data! illegal status" << m_status;
+    return 0;
 }
 
 auto Request::abort() -> bool
 {
     m_retryTimer.stop();
+    m_quiet.stop();
     m_state = State::AbortedByUser;
     if (m_reply && !m_reply->isFinished()) {
         disconnect(m_reply.get(), &QNetworkReply::errorOccurred, nullptr, nullptr);

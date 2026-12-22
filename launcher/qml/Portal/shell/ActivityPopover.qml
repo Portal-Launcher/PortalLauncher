@@ -8,16 +8,69 @@ Popover {
     id: pop
 
     signal openInstance(var instance)
+    signal navigate(string page, var args)
 
     readonly property bool hasJobs: Activity.count > 0
     readonly property bool hasGames: Library.running.length > 0
 
     title: qsTr("Activity")
 
+    // Why it is slow or why it failed, when that is known: said once, not on every job.
+    readonly property bool lineDown: Connection.offline || Connection.troubled
+    readonly property bool lineNote: hasJobs && (lineDown ? Activity.failed + Activity.busy > 0 : Connection.limit.length > 0 && Activity.busy > 0)
+
+    Item {
+        id: line
+        objectName: "activityLine"
+        visible: pop.lineNote
+        width: parent.width
+        height: visible ? 40 : 0
+
+        Icon {
+            x: 16
+            anchors.verticalCenter: parent.verticalCenter
+            name: pop.lineDown ? "wifi-off" : "gauge"
+            size: 14
+            color: pop.lineDown ? Theme.warning : Theme.textDim
+        }
+        Label {
+            x: 38
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - x - lineAct.width - 26
+            text: Connection.offline ? qsTr("No internet connection") : pop.lineDown ? qsTr("The servers do not answer") : qsTr("Held to %1").arg(Connection.limit)
+            role: "small"
+            color: pop.lineDown ? Theme.text : Theme.textMuted
+            elide: Text.ElideRight
+        }
+        Button {
+            id: lineAct
+            objectName: "activityLineAction"
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            size: "sm"
+            variant: pop.lineDown ? "secondary" : "ghost"
+            text: pop.lineDown ? qsTr("Find out why") : qsTr("Change")
+            onClicked: {
+                pop.close()
+                if (pop.lineDown)
+                    Connection.check()
+                pop.navigate("settings", { section: "network" })
+            }
+        }
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: Theme.line
+        }
+    }
+
     ListView {
         id: jobs
         objectName: "activityJobs"
         visible: pop.hasJobs
+        y: line.height
         width: parent.width
         height: Math.min(contentHeight + topMargin + bottomMargin, 300)
         topMargin: 4

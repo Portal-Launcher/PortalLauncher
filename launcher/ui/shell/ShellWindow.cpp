@@ -58,6 +58,7 @@
 #include "TogetherBackend.h"
 #include "SyncedFolders.h"
 #include "ThemeShare.h"
+#include "ConnectionBackend.h"
 #include "DiagnosticsBackend.h"
 #include "UpdatesBackend.h"
 #include "FavoritesBackend.h"
@@ -153,6 +154,7 @@ void registerBackend()
     qmlRegisterSingletonType<SyncedFolders>(uri, 1, 0, "SyncedFolders", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SyncedFolders::of(Window::active())); });
     qmlRegisterSingletonType<WayIn>(uri, 1, 0, "WayIn", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wayIn() : nullptr); });
     qmlRegisterSingletonType<ThemeShare>(uri, 1, 0, "ThemeShare", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(ThemeShare::of(Window::active())); });
+    qmlRegisterSingletonType<Connection>(uri, 1, 0, "Connection", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Connection::of(Window::active())); });
     qmlRegisterSingletonType<Diagnostics>(uri, 1, 0, "Diagnostics", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Diagnostics::of(Window::active())); });
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
     qmlRegisterSingletonType<JoinMods>(uri, 1, 0, "JoinMods", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JoinMods::of(Window::active())); });
@@ -208,6 +210,8 @@ bool Window::load()
     m_catalog = new Catalog(m_library, this);
     m_setup = new Setup(this);
     m_feed = new Feed(m_library, m_app, this);
+    // The servers on Home are asked again as soon as there is something to ask them through.
+    connect(Connection::of(this), &Connection::cameBack, m_feed, &Feed::refresh);
     m_settings = new Settings(m_app, m_library, this);
     m_storage = new Storage(m_app, m_library, this);
     m_runtime = new Runtime(this);
