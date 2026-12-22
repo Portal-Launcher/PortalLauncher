@@ -371,8 +371,10 @@ void AutoInstallJava::lookOnThisPc()
     auto choose = [this, javas, majors] {
         if (!isRunning())
             return;
-        // One without the heap bug before one with it, 64-bit before 32-bit, the version the game names first
-        // before the others it accepts, and of equals the newest.
+        // One without the heap bug before one with it, 64-bit before 32-bit, on a Mac with Apple silicon its own kind
+        // before one for Intel (which runs translated, and slower), the version the game names first before the others
+        // it accepts, and of equals the newest.
+        [[maybe_unused]] const bool appleSilicon = SysInfo::getSupportedJavaArchitecture() == QLatin1String("mac-os-arm64");
         JavaInstallPtr best;
         int bestScore = -1;
         bool bestBuggy = false;
@@ -384,7 +386,9 @@ void AutoInstallJava::lookOnThisPc()
             const QString real = QFileInfo(java->path).canonicalFilePath();
             const QString vendor = JavaCare::releaseIn(JavaCare::homeOf(real.isEmpty() ? java->path : real)).vendor;
             const bool buggy = JavaCare::hasHeapBug(java->id, vendor);
-            const int score = (buggy ? 0 : 4) + (java->is_64bit ? 2 : 0) + (java->id.major() == majors.first() ? 1 : 0);
+            const bool translated = appleSilicon && java->arch != QLatin1String("aarch64") && java->arch != QLatin1String("arm64");
+            const int score =
+                (buggy ? 0 : 8) + (java->is_64bit ? 4 : 0) + (translated ? 0 : 2) + (java->id.major() == majors.first() ? 1 : 0);
             if (score > bestScore || (score == bestScore && best->id < java->id)) {
                 best = java;
                 bestScore = score;

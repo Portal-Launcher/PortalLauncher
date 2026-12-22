@@ -18,6 +18,7 @@
 
 #include <QDebug>
 #include <QDir>
+#include <QFileInfo>
 #include <QString>
 #include <QStringList>
 #include <QSysInfo>
@@ -165,6 +166,24 @@ QString find(QString libName)
     qWarning() << "LibraryUtils::find is not implemented on this platform";
     return {};
 #endif
+}
+
+QString findFirst(const QStringList& names)
+{
+    for (const QString& name : names) {
+        if (const QString path = find(name); !path.isEmpty())
+            return path;
+    }
+    return {};
+}
+
+QString firstFile(const QStringList& paths)
+{
+    for (const QString& path : paths) {
+        if (QFileInfo(path).isFile())
+            return path;
+    }
+    return {};
 }
 }  // namespace LibraryUtils
 

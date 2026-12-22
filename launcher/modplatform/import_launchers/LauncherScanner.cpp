@@ -662,8 +662,11 @@ QList<FoundInstance> scanDefaultLocations()
 #endif
 
     // CurseForge app
-#if defined(Q_OS_MACOS)
+#if !defined(Q_OS_WIN)
     scanInstancesFolder(out, FS::PathCombine(home, "Documents/curseforge/minecraft/Instances"));
+    // The desktop may call Documents by another name.
+    scanInstancesFolder(out, FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
+                                             "curseforge/minecraft/Instances"));
 #endif
     scanInstancesFolder(out, FS::PathCombine(home, "curseforge/minecraft/Instances"));
 
@@ -701,6 +704,7 @@ QList<FoundInstance> scanDefaultLocations()
 
     // Technic
 #if defined(Q_OS_MACOS)
+    scanInstancesFolder(out, FS::PathCombine(appData, "technic/modpacks"));
     scanInstancesFolder(out, FS::PathCombine(appData, "techniclauncher/modpacks"));
 #else
     scanInstancesFolder(out, FS::PathCombine(appData, ".technic/modpacks"));

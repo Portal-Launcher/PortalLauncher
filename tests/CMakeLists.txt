@@ -322,6 +322,9 @@ ecm_add_test(Favorites_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 ecm_add_test(CrashJava_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashJava)
 
+ecm_add_test(Hardware_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Hardware)
+
 ecm_add_test(Restart_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Restart)
 
@@ -407,6 +410,11 @@ target_compile_definitions(StatsAgent PRIVATE PORTAL_STATS_AGENT_JAR="${PORTAL_S
 ecm_add_test(AgentJar_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME AgentJar)
 target_compile_definitions(AgentJar PRIVATE PORTAL_AGENT_JAR="${PORTAL_AGENT_SHIPPED_JAR}")
+
+if (LINUX)
+    ecm_add_test(LinuxJoysticks_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME LinuxJoysticks)
+endif()
 
 ecm_add_test(ArchiveRules_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ArchiveRules)

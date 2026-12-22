@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "SettingsStorage.h"
+#include "SystemWords.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -879,7 +880,7 @@ void Storage::archive(const QString& instanceId)
         // Whatever the bin says: once the instance is not there anymore, the archive is what is left of it.
         if (ok && (cancel->load() || (!Bin::toBin(root, nullptr) && QFileInfo::exists(root + QStringLiteral("/instance.cfg"))))) {
             ok = false;
-            error = tr("The instance could not be moved to the recycle bin, so nothing was changed.");
+            error = (OnWindows ? tr("The instance could not be moved to the recycle bin, so nothing was changed.") : tr("The instance could not be moved to the trash, so nothing was changed."));
         }
         // Stopped or broken half way: no part of an archive is left behind, even with the page gone.
         if (!ok) {
@@ -1009,7 +1010,7 @@ void Storage::moveToRecycleBin(const QString& id)
                 // Put back what already went, so an archive is never left without its description.
                 for (int i = 0; i < entry.trashed.size(); i++)
                     FS::move(entry.trashed.at(i), original.at(i));
-                m_app->toast(QStringLiteral("warning"), tr("%1 was not moved").arg(at->name), tr("The recycle bin would not take it."));
+                m_app->toast(QStringLiteral("warning"), tr("%1 was not moved").arg(at->name), (OnWindows ? tr("The recycle bin would not take it.") : tr("The trash would not take it.")));
                 return;
             }
             entry.trashed.append(where);
@@ -1024,7 +1025,7 @@ void Storage::moveToRecycleBin(const QString& id)
     if (!item || !item->instance() || m_working.contains(id))
         return;
     if (item->running() || item->launching()) {
-        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("An instance that is running cannot be moved to the recycle bin."));
+        m_app->toast(QStringLiteral("info"), tr("Close the game first"), (OnWindows ? tr("An instance that is running cannot be moved to the recycle bin.") : tr("An instance that is running cannot be moved to the trash.")));
         return;
     }
     // Library::remove does the work, on another thread; what it says when it is done finishes this (see the constructor).
@@ -1057,7 +1058,7 @@ void Storage::undoMove(const QString& id)
             back = FS::move(entry.trashed.at(i), original.at(i)) && back;
         reloadArchives();
         if (!back) {
-            m_app->toast(QStringLiteral("warning"), tr("%1 could not be taken back").arg(entry.name), tr("Look for it in the recycle bin."));
+            m_app->toast(QStringLiteral("warning"), tr("%1 could not be taken back").arg(entry.name), (OnWindows ? tr("Look for it in the recycle bin.") : tr("Look for it in the trash.")));
             return;
         }
     } else {

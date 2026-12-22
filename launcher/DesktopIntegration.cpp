@@ -209,6 +209,7 @@ Outcome keep(const Places& places, bool registerHandlers)
         const QString desktop = kId + QStringLiteral(".desktop");
         for (const QString& type : { QStringLiteral("x-scheme-handler/modrinth"), QStringLiteral("x-scheme-handler/curseforge"),
                                      QStringLiteral("x-scheme-handler/") + BuildConfig.LAUNCHER_APP_BINARY_NAME,
+                                     QStringLiteral("x-scheme-handler/portal"),
                                      QStringLiteral("application/x-modrinth-modpack+zip") }) {
             QByteArray current;
             run(QStringLiteral("xdg-mime"), { QStringLiteral("query"), QStringLiteral("default"), type }, &current);

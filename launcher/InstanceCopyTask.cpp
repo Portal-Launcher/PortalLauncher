@@ -75,7 +75,7 @@ bool copyInstance(const Copying& what, WorkerTask::Job& job)
             // The game's folder is "minecraft" or ".minecraft". With one of each, only the first would be looked in.
             const QString stagingGame = FS::PathCombine(what.to, QDir(what.from).relativeFilePath(what.game));
             savesCopy = std::make_unique<FS::copy>(saves, FS::PathCombine(stagingGame, "saves"));
-            savesCopy->matcher(Filters::regexp(QRegularExpression(OpenWorldLock))).stopWhen(stop);
+            savesCopy->keepFolderLinks(true).matcher(Filters::regexp(QRegularExpression(OpenWorldLock))).stopWhen(stop);
             (*savesCopy)(true);
             total = savesCopy->totalCopied();
         }
@@ -110,7 +110,7 @@ bool copyInstance(const Copying& what, WorkerTask::Job& job)
         return !savesCopy || (*savesCopy)();
     }
     FS::copy folderCopy(what.from, what.to);
-    folderCopy.matcher(what.matcher).stopWhen(stop);
+    folderCopy.keepFolderLinks(true).matcher(what.matcher).stopWhen(stop);
     folderCopy(true);
     total = folderCopy.totalCopied();
     QObject::connect(&folderCopy, &FS::copy::fileCopied, &folderCopy, oneMore);

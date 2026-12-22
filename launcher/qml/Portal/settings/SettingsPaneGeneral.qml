@@ -46,8 +46,8 @@ SettingsSection {
         }
 
         SettingsToggleRow {
-            label: qsTr("Dates and numbers the way Windows writes them")
-            description: qsTr("Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.")
+            label: (Qt.platform.os === "windows" ? qsTr("Dates and numbers the way Windows writes them") : qsTr("Dates and numbers the way your system writes them"))
+            description: (Qt.platform.os === "windows" ? qsTr("Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.") : qsTr("Off, they follow the language above. On, they follow the region in your system's settings, such as 24 hour clocks or a comma before decimals."))
             keywords: "locale region format date time number decimal system clock"
             store: pane.more
             settingKey: "systemLocale"

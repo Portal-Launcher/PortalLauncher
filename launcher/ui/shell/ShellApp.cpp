@@ -145,8 +145,10 @@ void App::makeShortcut(const QVariantMap& entry)
         args = { QStringLiteral("--server"), entry.value(QStringLiteral("address")).toString() };
     const QString name = args.isEmpty() ? instance->name() : tr("%1 in %2", "a shortcut: the world or server, and the instance").arg(place, instance->name());
     const QString desktop = FS::getDesktopDir();
-    if (m_headless || desktop.isEmpty()) {
+    if (m_headless || desktop.isEmpty() || !QFileInfo(desktop).isDir()) {
         qInfo() << "No shortcut made to" << name;
+        if (!m_headless)
+            toast(QStringLiteral("warning"), tr("No shortcut was made"), tr("This system has no desktop folder to put it in."));
         return;
     }
     const ShortcutUtils::Shortcut shortcut{ instance, name, args.isEmpty() ? tr("instance") : kind == QLatin1String("world") ? tr("world") : tr("server"),

@@ -270,6 +270,8 @@ SettingsSection {
             keywords: "optimize optimise resource packs compress packsquash share upload size"
             store: Settings
             settingKey: "optimizeResourcePacks"
+            // The program that does it comes with Portal for Windows only.
+            present: Settings.has.shrinkPacks !== false
         }
     }
 

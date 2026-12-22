@@ -35,6 +35,7 @@
 
 #include "ActivityLedger.h"
 #include "Application.h"
+#include "tools/PackSquash.h"
 #include "BaseInstance.h"
 #include "BuildConfig.h"
 #include "Restart.h"
@@ -982,6 +983,12 @@ QVariantMap Settings::has() const
                         { "showLibrary", false },
                         { "releaseNotes", false },
                         { "backupKeep", false },
+                        // Descriptions in a browser, or as text where the system does not let one shut its pages in (main.cpp).
+                        { "webPages", !qEnvironmentVariableIsSet("PORTAL_PLAIN_DESCRIPTIONS") },
+                        { "shrinkPacks", PackSquash::isAvailable() },
+                        // Linux: what the game can be started with only when it is installed.
+                        { "gameMode", APPLICATION->capabilities().testFlag(Application::SupportsGameMode) },
+                        { "mangoHud", APPLICATION->capabilities().testFlag(Application::SupportsMangoHud) },
                         { "sync", syncAvailable() } };
 }
 
@@ -1429,7 +1436,7 @@ void Settings::restart()
         return;
     }
     const QStringList arguments = Restart::arguments(QCoreApplication::arguments(), APPLICATION->dataRoot(), QCoreApplication::applicationPid());
-    if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
+    if (!QProcess::startDetached(Restart::program(), arguments)) {
         m_app->toast(QStringLiteral("error"), tr("Portal could not start again by itself"), tr("Close it and open it again to use the new settings."));
         return;
     }

@@ -130,6 +130,15 @@ class copy : public QObject {
         m_copyDirectories = copyDirectories;
         return *this;
     }
+    /**
+     * A link to a folder is made again in the copy, to the same folder, instead of being left out without a word. What it
+     * leads to is not copied. Links to files are still followed. Not on Windows, where links need permission.
+     */
+    copy& keepFolderLinks(const bool keep)
+    {
+        m_keepFolderLinks = keep;
+        return *this;
+    }
     copy& matcher(Filter filter)
     {
         m_matcher = std::move(filter);
@@ -190,6 +199,7 @@ class copy : public QObject {
 
    private:
     bool m_copyDirectories = false;
+    bool m_keepFolderLinks = false;
     bool m_followSymlinks = true;
     QList<LinkPair> m_symlinksToCopy;
     Filter m_matcher = nullptr;

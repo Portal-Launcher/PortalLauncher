@@ -374,7 +374,7 @@ Item {
     property string deleteMeasuring: ""
 
     function deleteDetail(frees, sharedBytes, sharedFiles, others) {
-        const undo = qsTr("It goes to the recycle bin, and a message right after lets you undo it.")
+        const undo = (Qt.platform.os === "windows" ? qsTr("It goes to the recycle bin, and a message right after lets you undo it.") : qsTr("It goes to the trash, and a message right after lets you undo it."))
         if (frees < 0)
             return undo
         let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))

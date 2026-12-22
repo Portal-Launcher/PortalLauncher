@@ -14,10 +14,12 @@
 #include "java/JavaCare.h"
 #include "java/download/ArchiveDownloadTask.h"
 #include "java/download/ManifestDownloadTask.h"
+#include "java/download/SymlinkTask.h"
 #include "meta/Index.h"
 #include "meta/Version.h"
 #include "meta/VersionList.h"
 #include "minecraft/VersionFile.h"
+#include "tasks/SequentialTask.h"
 
 namespace Portal {
 
@@ -117,7 +119,8 @@ QString JavaGet::build() const
 
 bool JavaGet::present() const
 {
-    return m_build && QFileInfo::exists(FS::PathCombine(APPLICATION->javaPath(), m_build->m_name));
+    // The folder alone is not enough: one without its program is a broken one, and is downloaded again.
+    return m_build && !JavaCare::programIn(FS::PathCombine(APPLICATION->javaPath(), m_build->m_name)).isEmpty();
 }
 
 void JavaGet::load()
@@ -227,7 +230,17 @@ void JavaGet::download()
     emit progressChanged();
     setState(QStringLiteral("downloading"));
 
-    connect(m_download.get(), &Task::progress, this, [this](qint64 current, qint64 total) {
+    Task* const arriving = m_download.get();
+#if defined(Q_OS_MACOS)
+    // A Mac's Java lies in Contents/Home. Links to it are put where every other Java has its program, as the automatic
+    // download does: without them the Java is on the disk and in no list.
+    auto both = makeShared<SequentialTask>(tr("Install Java"));
+    both->addTask(m_download);
+    both->addTask(makeShared<Java::SymlinkTask>(m_target));
+    m_download = both;
+#endif
+
+    connect(arriving, &Task::progress, this, [this](qint64 current, qint64 total) {
         const double now = total > 0 ? std::clamp(static_cast<double>(current) / static_cast<double>(total), 0.0, 1.0) : -1;
         // A step of half a percent is as fine as the bar can show.
         if (now >= 0 && m_progress >= 0 && std::abs(now - m_progress) < 0.005)
@@ -237,7 +250,7 @@ void JavaGet::download()
     });
     // The task's own words are written for a log ("Executing 1 task(s)..."); the page
     // only needs to know which of the two halves it is in.
-    connect(m_download.get(), &Task::status, this, [this](const QString& status) {
+    connect(arriving, &Task::status, this, [this](const QString& status) {
         const QString step = status.contains(QLatin1String("xtract"), Qt::CaseInsensitive) ? tr("Unpacking") : tr("Downloading");
         if (step == m_step)
             return;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "CrashAnalyzer.h"
+#include "SystemWords.h"
 
 #include <QRegularExpression>
 #include <QSet>
@@ -55,7 +56,7 @@ QList<Finding> analyzeFatalError(const QString& text)
         text.contains(QLatin1String("Out of Memory Error"))) {
         Finding f;
         f.kind = QStringLiteral("nativeMemory");
-        f.title = QObject::tr("Windows ran out of memory to give Java");
+        f.title = (OnWindows ? QObject::tr("Windows ran out of memory to give Java") : QObject::tr("The computer ran out of memory to give Java"));
         f.explanation = QObject::tr(
             "Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of "
             "the PC's memory, so nothing is left over for Java itself.");
@@ -305,12 +306,14 @@ QList<Finding> analyze(const QString& logText)
         Finding f;
         f.kind = QStringLiteral("driver");
         f.title = QObject::tr("Your graphics driver could not start the game");
-        f.explanation = QObject::tr(
+        f.explanation = OnWindows ? QObject::tr(
             "The game could not create an OpenGL window. That is the graphics driver, not a mod, and it often "
-            "appears after a Windows update replaces the GPU driver with a generic one.");
-        f.suggestion = QObject::tr(
+            "appears after a Windows update replaces the GPU driver with a generic one.")
+                                  : QObject::tr("The game could not create an OpenGL window. That is the graphics driver, not a mod.");
+        f.suggestion = OnWindows ? QObject::tr(
             "Update your graphics driver from the GPU maker's site (NVIDIA/AMD/Intel), then reboot. On laptops, also "
-            "make sure Java runs on the dedicated GPU in Windows graphics settings.");
+            "make sure Java runs on the dedicated GPU in Windows graphics settings.")
+                                 : QObject::tr("Install your system's updates, which bring the graphics driver, then restart the computer.");
         findings.append(f);
     }
 

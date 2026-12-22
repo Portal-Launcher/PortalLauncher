@@ -15,7 +15,19 @@
     <key>NSHighResolutionCapable</key>
     <string>True</string>
     <key>CFBundleDevelopmentRegion</key>
-    <string>English</string>
+    <string>en</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+        <string>de</string>
+        <string>es</string>
+        <string>fr</string>
+        <string>ja</string>
+        <string>ko</string>
+        <string>pt-BR</string>
+        <string>ru</string>
+        <string>zh-Hans</string>
+    </array>
     <key>CFBundleExecutable</key>
     <string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
     <key>CFBundleGetInfoString</key>
@@ -42,6 +54,8 @@
     <string>${MACOSX_BUNDLE_BUNDLE_VERSION}</string>
     <key>CSResourcesFileMapped</key>
     <true/>
+    <key>LSMinimumSystemVersion</key>
+    <string>${CMAKE_OSX_DEPLOYMENT_TARGET}</string>
     <key>LSRequiresCarbon</key>
     <true/>
     <key>LSApplicationCategoryType</key>
@@ -98,6 +112,7 @@
             <string>${Launcher_Name}</string>
             <key>CFBundleURLSchemes</key>
             <array>
+            <string>portal</string>
             <string>prismlauncher</string>
             <string>${MACOSX_BUNDLE_EXECUTABLE_NAME}</string>
             </array>

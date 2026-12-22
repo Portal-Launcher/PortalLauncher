@@ -260,6 +260,8 @@ class Application : public QApplication {
     void controllerFinished();
 
    private:
+    /** Opens links and files somebody clicked outside Portal, the same way on every system. */
+    void openUrls(QList<QUrl> urls);
     LaunchController* startController(MinecraftInstance* instance,
                                       LaunchMode mode,
                                       std::shared_ptr<MinecraftTarget> targetToJoin,

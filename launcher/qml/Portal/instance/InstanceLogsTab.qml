@@ -972,7 +972,7 @@ FocusScope {
 
         Label {
             width: parent.width
-            text: qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.")
+            text: (Qt.platform.os === "windows" ? qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.") : qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths."))
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
