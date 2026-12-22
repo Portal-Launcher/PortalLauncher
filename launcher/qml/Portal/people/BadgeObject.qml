@@ -111,13 +111,27 @@ T.AbstractButton {
                     duration: 900
                     easing.type: Easing.OutCubic
                 }
+                NumberAnimation on turn {
+                    id: coast
+                    running: false
+                    duration: 900
+                    easing.type: Easing.OutCubic
+                }
                 DragHandler {
                     id: drag
                     target: null
                     property real from: 0
                     onActiveChanged: {
                         arrive.stop()
-                        from = large.turn
+                        coast.stop()
+                        if (active) {
+                            from = large.turn
+                        } else if (!Theme.reduceMotion) {
+                            // Let go while it moves, it turns on a little.
+                            coast.from = large.turn
+                            coast.to = large.turn + Math.max(-1, Math.min(1, centroid.velocity.x / 1400))
+                            coast.start()
+                        }
                     }
                     onTranslationChanged: if (active) large.turn = from + translation.x / 420
                 }

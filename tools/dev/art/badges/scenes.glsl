@@ -4,7 +4,7 @@
 // Both badges are made from Portal's own portal, not from a new one: the hexagon, the seams, the blotches, the five
 // cracks and the vortex are those of shaders/vortex.frag, with its numbers, given a third dimension.
 
-const int OBSIDIAN = 1, PORTAL = 2, QUARTZ = 3, SPARK = 4;
+const int OBSIDIAN = 1, PORTAL = 2, QUARTZ = 3, SPARK = 4, PIXEL = 5;
 const float A_OUT = 30., A_IN = 22.5, TAU = 6.2831853;
 
 vec4 at;            // along the side, out from the middle, depth, which side: in art pixels
@@ -99,6 +99,20 @@ vec2 map_staff(vec3 p) {
     m.x *= S * .8; return m;
 }
 
+// ---- A first: a small picture whose pixels stand out by as much as each says (firsts.js).
+uniform sampler2D drawing;
+vec2 map_pixels(vec3 p) {
+    const float S = .125; vec3 q = vec3(p.x, -p.y, p.z) / S + vec3(8., 8., 0.);
+    vec2 cell = floor(q.xy); float d = 1.; at = vec4(0.);
+    for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) {
+        vec2 c = cell + vec2(x, y); if (c.x < 0. || c.y < 0. || c.x > 15. || c.y > 15.) continue;
+        vec4 is = texelFetch(drawing, ivec2(c) + ivec2(16, 0), 0); if (is.a < .5) continue;
+        float b = box(q - vec3(c + .5, 0.), vec3(.5, .5, is.r * 255. / 32.), .07);
+        if (b < d) { d = b; at = vec4(c, 0., 0.); }
+    }
+    return vec2(max(d, length(max(abs(q - vec3(8., 8., 0.)) - vec3(9., 9., 6.), 0.))) * S * .9, PIXEL);
+}
+
 // ---- What they are made of, from shaders/vortex.frag
 
 float bayer2(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
@@ -116,7 +130,7 @@ vec3 ramp(float i) {
 vec3 vortex(vec2 q, float t) {
     vec2 ip = floor(q / grain_); vec2 v = (ip + .5) * grain_, a = abs(v);
     float hx = max(a.x, a.x * .5 + a.y * .8660254), rv = length(v) / 23., turn_ = atan(v.y, v.x) / TAU, lr = log(rv + .035);
-    float s1 = turn_ * 3. - lr * 1.25 + t * .10, s2 = turn_ * 2. + lr * .70 - t * .045;
+    float s1 = turn_ * 3. - lr * 1.25 + t * .10 + turn, s2 = turn_ * 2. + lr * .70 - t * .045 - turn;    // it swirls on as the thing turns, whole steps a round
     float arm1 = abs(fract(s1) - .5) * 2., arm2 = abs(fract(s2) - .5) * 2., core = 1. - smoothstep(0., 1., rv);
     float b = core * .66 + arm1 * (.16 + .26 * rv) + arm2 * .09;
     b *= mix(.16, 1., smoothstep(0., 7.5, 23. - hx));    // darker at the rim than on the flat one, so the frame stands off it

@@ -3,7 +3,7 @@ precision highp float; precision highp int;
 out vec4 col;
 uniform vec2 size; uniform float turn; uniform int pass_, which;
 //SCENES
-vec2 map(vec3 p) { grain_ = which == 0 ? 1. : 2.; return which == 0 ? map_early(p) : map_staff(p); }
+vec2 map(vec3 p) { grain_ = which == 0 ? 1. : 2.; return which == 0 ? map_early(p) : which == 1 ? map_staff(p) : map_pixels(p); }
 
 uint seed;
 float rnd() { seed = seed * 747796405u + 2891336453u; uint w = ((seed >> ((seed >> 28u) + 4u)) ^ seed) * 277803737u; return float((w >> 22u) ^ w) / 4294967296.; }
@@ -32,7 +32,7 @@ vec3 normal(vec3 p, float e) {
     return normalize(h.xyy * map(p + h.xyy).x + h.yyx * map(p + h.yyx).x + h.yxy * map(p + h.yxy).x + h.xxx * map(p + h.xxx).x);
 }
 float march(vec3 o, vec3 d, float side, out int what) {
-    float b = dot(o, d), c = dot(o, o) - 1.56; float q = b * b - c;
+    float b = dot(o, d), c = dot(o, o) - (which > 1 ? 2.4 : 1.56); float q = b * b - c;
     what = 0; if (q < 0.) return -1.;
     float t = max(.0, -b - sqrt(q)), end = -b + sqrt(q);
     for (int i = 0; i < 220 && t < end; i++) {
@@ -70,15 +70,19 @@ void main() {
             // behind glass, so it catches the lamps as well as making its own light
             float fr = .04 + .96 * pow(1. - cosi, 5.);
             // the vortex goes in: its eye lies far behind the glass, its rim just behind it
-            map(p + rd * .004); vec3 into = at.xyz - w.xyz; vec2 lean_ = into.xy / max(abs(into.z), .001); float ll = length(lean_); lean_ *= min(1., 1.9 / max(ll, .001));
-            vec2 q = w.xy; for (int k = 0; k < 6; k++) q = w.xy + lean_ * 13. * pow(1. - clamp(length(q) / 23., 0., 1.), 1.3);
+            map(p + rd * .004); vec3 into = at.xyz - w.xyz; vec2 lean_ = into.xy / max(abs(into.z), .001); float ll = length(lean_); lean_ /= sqrt(2.25 + 1.25 * ll * ll);    // bent as glass bends it
+            vec2 q = w.xy; for (int k = 0; k < 16; k++) q = w.xy + lean_ * 16. * pow(1. - clamp(length(q) / 23., 0., 1.), 1.3);
             sum += thr * (1. - fr) * vortex(q, 3.2) * (which == 0 ? 1.85 - .4 * apart() : 1.5);
             thr *= fr; most = .15; rd = reflect(rd, n); ro = p + n * .002; continue;
         }
         if (what == SPARK) { sum += thr * vec3(1., .10, .66) * 1.5; break; }
         vec3 base; float rough; vec2 lean = vec2(0.); vec3 light = vec3(0.);
         vec3 u1 = normalize(abs(n.y) < .99 ? cross(n, vec3(0, 1, 0)) : cross(n, vec3(1, 0, 0))), u2 = cross(n, u1);
-        if (what == OBSIDIAN) {
+        if (what == PIXEL) {
+            ivec2 c = ivec2(w.xy); vec3 ink = pow(texelFetch(drawing, c, 0).rgb, vec3(2.2)); float of = texelFetch(drawing, c + ivec2(16, 0), 0).g * 2.55;
+            if (of > 1.5) { sum += thr * ink * 2.2; if (b > 0) break; }
+            base = ink * (.95 + .1 * hash12(w.xy + 5.)); rough = of > .5 ? .16 + .1 * hash12(w.xy + 11.) : .62;
+        } else if (what == OBSIDIAN) {
             // the face, in the block's own directions: along, out, depth
             vec4 a0; vec3 e = vec3(.0, .0, .0); map(p + n * .01); a0 = at;
             vec3 face = normalize(vec3(a0.x - w.x, a0.y - w.y, a0.z - w.z));
@@ -103,10 +107,10 @@ void main() {
         if (dot(light, vec3(1.)) > 1.) { sum += thr * light; break; }
         sum += thr * light;
         n = normalize(n + u1 * lean.x + u2 * lean.y); cosi = max(.001, dot(-rd, n));
-        float fr = .05 + .95 * pow(1. - cosi, 5.), pick = max(fr, .3);
+        float fr = .05 + .95 * pow(1. - cosi, 5.), pick = max(fr, what == PIXEL ? .12 : .3);
         if (rnd() < pick) {
             // a flat face that turns past the lamp catches it, and does not flash
-            most = what == OBSIDIAN ? 1.3 : 20.; thr *= fr / pick * (what == OBSIDIAN ? vec3(1.25, 1.1, 1.5) : vec3(1.)); vec3 h = ggx(n, rough); rd = reflect(rd, h); if (dot(rd, n) < 0.) rd = reflect(rd, n); }
+            most = what == OBSIDIAN ? 1.3 : 20.; thr *= fr / pick * (what == OBSIDIAN ? vec3(1., .7, 1.6) : vec3(1.)); vec3 h = ggx(n, rough); rd = reflect(rd, h); if (dot(rd, n) < 0.) rd = reflect(rd, n); }
         else { most = 20.; thr *= base * (1. - fr) / (1. - pick); rd = normalize(n + ball() * .999); }
         ro = p + n * .003;
         if (b > 3) { float k = max(thr.x, max(thr.y, thr.z)); if (rnd() > k) break; thr /= k; }

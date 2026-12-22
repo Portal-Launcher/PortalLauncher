@@ -13,5 +13,8 @@ What comes out, in `launcher/qml/Portal/images/badges`:
 | `<id>-large.webp` | the same at 320 px: brought close |
 | `<id>-mark.png` | a drawing of its own for 16 px text, from `marks.js` |
 
+`images/firsts/<key>.webp` are the firsts of a life in Minecraft, drawn as pixels with a thickness in `firsts.js` and
+traced in the same room; `?firsts` renders only those. `?quick&at=0,8,16` gives a few turns of the badges.
+
 A new badge is three things: a `map_<id>` and its materials in `scenes.glsl`, a drawing in `marks.js`, and a name and a
 sentence in `launcher/qml/Portal/people/PeopleWords.js`. The service has the list of badges and is the only one that gives them.

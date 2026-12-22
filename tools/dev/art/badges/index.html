@@ -3,6 +3,7 @@
 <div id="log">loading</div><div id="out"></div>
 <script type="module">
 import { marks } from './marks.js';
+import { firsts, pixels } from './firsts.js';
 const say = t => (document.querySelector('#log').textContent = t);
 const [scenes, trace] = await Promise.all(['scenes.glsl', 'trace.glsl'].map(f => fetch(f).then(r => r.text())));
 const q = new URLSearchParams(location.search), only = q.get('only'), quick = q.has('quick');
@@ -28,10 +29,12 @@ async function shot(which, turn) {
   for (let i = 0; i < SPP; i++) { gl.uniform1i(at, i); gl.drawArrays(gl.TRIANGLES, 0, 3); if (i % 24 === 23) { gl.finish(); await new Promise(r => { const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0); }); } }
   gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.useProgram(S); gl.uniform1f(gl.getUniformLocation(S, 'n'), SPP); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.finish();
 }
+const drawn = gl.createTexture(); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, drawn); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+gl.useProgram(T); gl.uniform1i(gl.getUniformLocation(T, 'drawing'), 1);
 const save = (name, canvas) => new Promise(r => canvas.toBlob(async b => { await fetch('/save/' + name, { method: 'POST', body: b }); r(); }, 'image/png'));
 const list = quick ? (q.get('at') || '0,5,12,24').split(',').map(Number) : [...Array(N).keys()];
 for (const [w, id] of ids.entries()) {
-  if (only && only !== id) continue;
+  if (only && only !== id || q.has('firsts')) continue;
   const sheet = document.createElement('canvas'); sheet.width = quick ? BIG * 4 : BIG * ACROSS; sheet.height = quick ? BIG : BIG * (N / ACROSS);
   const g = sheet.getContext('2d'); document.querySelector('#out').append(sheet);
   for (const [k, i] of list.entries()) { say(`${id} ${k + 1}/${list.length}`); await shot(w, i / N); g.drawImage(c, (k % (quick ? 4 : ACROSS)) * BIG, Math.floor(k / (quick ? 4 : ACROSS)) * BIG); }
@@ -39,6 +42,10 @@ for (const [w, id] of ids.entries()) {
 }
 for (const [id, draw] of Object.entries(marks)) {
   const m = document.createElement('canvas'); m.width = m.height = 96; const g = m.getContext('2d'); g.scale(6, 6); draw(g); document.querySelector('#out').append(m); await save(id + '-mark.png', m);
+}
+if (!only) for (const [key, shapes] of Object.entries(firsts)) {
+  say(key); gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 16, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels(shapes)); gl.activeTexture(gl.TEXTURE0);
+  await shot(2, -.075); const m = document.createElement('canvas'); m.width = m.height = BIG; m.getContext('2d').drawImage(c, 0, 0); document.querySelector('#out').append(m); await save('first-' + key + '.png', m);
 }
 say('done');
 </script>

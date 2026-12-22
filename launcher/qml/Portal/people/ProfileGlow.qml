@@ -11,6 +11,8 @@ Item {
     readonly property real amount: Theme.dark ? 1 : 0.55
     // The two fill their frame, or (in a window of its own) end before its edges.
     property bool ends: false
+    // Where the player stands in it. The light runs out well before the end of a room this wide, so it has no edge.
+    property real stands: width / 2
 
     Shape {
         anchors.fill: parent
@@ -19,9 +21,9 @@ Item {
         ShapePath {
             strokeWidth: -1
             fillGradient: RadialGradient {
-                centerX: glow.width * (glow.ends ? 0.5 : 0.6)
+                centerX: glow.stands
                 centerY: glow.height * 0.42
-                centerRadius: glow.ends ? glow.height * 0.58 : Math.max(glow.width * 0.72, glow.height * 0.5)
+                centerRadius: glow.ends ? glow.height * 0.58 : Math.min(glow.width - glow.stands, glow.height * 0.72)
                 focalX: centerX
                 focalY: centerY
                 GradientStop { position: 0; color: Theme.alpha(glow.keyLight, 0.24 * glow.amount) }
@@ -36,9 +38,9 @@ Item {
             fillColor: "transparent"
             fillGradient: glow.ends ? null : second
             readonly property RadialGradient second: RadialGradient {
-                centerX: glow.width * 0.16
+                centerX: glow.stands * 0.4
                 centerY: glow.height * 0.86
-                centerRadius: glow.width * 0.7
+                centerRadius: Math.min(glow.width - centerX, glow.height * 0.55)
                 focalX: centerX
                 focalY: centerY
                 GradientStop { position: 0; color: Theme.alpha(glow.fillLight, 0.15 * glow.amount) }
