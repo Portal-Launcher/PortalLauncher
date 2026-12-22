@@ -32,6 +32,8 @@ T.AbstractButton {
 
     hoverEnabled: true
     focusPolicy: active ? Qt.StrongFocus : Qt.NoFocus
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
     enabled: active
     visible: opacity > 0
     opacity: active ? 1 : 0

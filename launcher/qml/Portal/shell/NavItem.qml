@@ -16,6 +16,9 @@ T.AbstractButton {
     implicitHeight: 38
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    // Qt presses a button on Space alone.
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
 
     Accessible.role: Accessible.PageTab
     Accessible.name: text
