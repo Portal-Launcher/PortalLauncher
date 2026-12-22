@@ -331,6 +331,7 @@ class WorldKeepTest : public QObject {
     {
         QTest::addColumn<QString>("path");
         for (const char* path : { "../level.dat", "/etc/passwd", "C:/x.txt", "a/../b", "region\\r.0.0.mca", "CON", "data/aux.dat", "a.exe", "datapacks/run.bat", "LEVEL.DAT", "level.dat/a",
+                                  "a.library-ms", "a.searchConnector-ms", "data/b.settingcontent-ms", "a.jnlp", "a.py", "a.AppImage",
                                   "Region/r.0.0.mca/x", "session.lock", "Session.Lock", "a:b", "end.", "" })
             QTest::newRow(path) << QString::fromLatin1(path);
     }

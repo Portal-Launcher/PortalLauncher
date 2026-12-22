@@ -214,6 +214,7 @@ class Shelf : public QObject {
 
     template <typename Work, typename Then>
     void work(QObject* ctx, Work job, Then then);
+    void broke(QObject* ctx);
     World& of(const QString& world) { return m_worlds[world]; }
     Book& book(const QString& world);
     const Book* bookNow(const QString& world) const;

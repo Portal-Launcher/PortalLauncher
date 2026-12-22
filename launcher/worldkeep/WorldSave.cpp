@@ -274,7 +274,11 @@ bool travels(const QString& path)
                                          QStringLiteral("jse"),  QStringLiteral("wsf"), QStringLiteral("hta"),   QStringLiteral("msi"), QStringLiteral("msix"),
                                          QStringLiteral("lnk"),  QStringLiteral("url"), QStringLiteral("pif"),   QStringLiteral("cpl"), QStringLiteral("reg"),
                                          QStringLiteral("jar"),  QStringLiteral("class"), QStringLiteral("so"),  QStringLiteral("dylib"), QStringLiteral("sh"),
-                                         QStringLiteral("command"), QStringLiteral("desktop"), QStringLiteral("app"), QStringLiteral("scf") };
+                                         QStringLiteral("command"), QStringLiteral("desktop"), QStringLiteral("app"), QStringLiteral("scf"),
+                                         // Windows opens these, or calls somewhere when a folder with one is only looked at.
+                                         QStringLiteral("library-ms"), QStringLiteral("searchconnector-ms"), QStringLiteral("search-ms"), QStringLiteral("settingcontent-ms"),
+                                         QStringLiteral("jnlp"), QStringLiteral("wsh"), QStringLiteral("msc"), QStringLiteral("chm"), QStringLiteral("application"),
+                                         QStringLiteral("appref-ms"), QStringLiteral("py"), QStringLiteral("pyw"), QStringLiteral("xll"), QStringLiteral("appimage") };
     return !programs.contains(path.section(QLatin1Char('.'), -1).toLower()) || !path.section(QLatin1Char('/'), -1).contains(QLatin1Char('.'));
 }
 

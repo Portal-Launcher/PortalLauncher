@@ -14,6 +14,8 @@
 #include <QtConcurrent>
 
 #include <algorithm>
+#include <exception>
+#include <optional>
 #include <utility>
 
 #include "KeptFile.h"
@@ -181,13 +183,35 @@ template <typename Work, typename Then>
 void Shelf::work(QObject* ctx, Work job, Then then)
 {
     using Out = std::invoke_result_t<Work>;
-    auto* watcher = new QFutureWatcher<Out>(ctx);
-    connect(watcher, &QFutureWatcherBase::finished, ctx, [watcher, then] {
+    auto* watcher = new QFutureWatcher<std::optional<Out>>(ctx);
+    connect(watcher, &QFutureWatcherBase::finished, ctx, [this, ctx, watcher, then] {
         watcher->deleteLater();
-        if (watcher->future().isValid() && watcher->future().resultCount() > 0)
-            then(watcher->future().takeResult());
+        if (!watcher->future().isValid() || watcher->future().resultCount() == 0)
+            return;
+        if (auto out = watcher->future().takeResult())
+            then(std::move(*out));
+        else
+            broke(ctx);
     });
-    watcher->setFuture(QtConcurrent::run(&m_pool, std::move(job)));
+    watcher->setFuture(QtConcurrent::run(&m_pool, [job = std::move(job)]() mutable -> std::optional<Out> {
+        try {
+            return job();
+        } catch (const std::exception& why) {
+            qCWarning(shelfLog) << "a job did not end:" << why.what();
+            return std::nullopt;
+        }
+    }));
+}
+
+// There was no room for it in memory, say. Whoever waits for it hears that it came to nothing.
+void Shelf::broke(QObject* ctx)
+{
+    if (m_run && m_run->ctx == ctx)
+        return failed(Answer{ .trouble = Trouble::Away });
+    for (auto it = m_gets.cbegin(); it != m_gets.cend(); ++it) {
+        if (it.value() && it.value()->ctx == ctx)
+            return placeFailed(QString(it.key()), true);
+    }
 }
 
 void Shelf::open(const QString& notes, const QString& device)
