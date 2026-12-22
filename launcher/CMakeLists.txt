@@ -436,6 +436,8 @@ set(RUNTIME_SOURCES
     minecraft/AgentWorld.h
     minecraft/RuntimeLaunch.cpp
     minecraft/RuntimeLaunch.h
+    minecraft/runtime/AgentJar.cpp
+    minecraft/runtime/AgentJar.h
     minecraft/runtime/Benchmark.cpp
     minecraft/runtime/Benchmark.h
     minecraft/runtime/BisectPlanner.cpp
@@ -2034,6 +2036,9 @@ target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
 # PortalStatsAgentHash.h: the SHA-256 of the stats agent this build ships (libraries/portal-stats-agent)
 target_include_directories(Launcher_logic PRIVATE "${PORTAL_STATS_AGENT_HASH_DIR}")
 add_dependencies(Launcher_logic portal-stats-agent-hash)
+# PortalAgentHash.h: the same for the agent (libraries/portal-agent)
+target_include_directories(Launcher_logic PRIVATE "${PORTAL_AGENT_HASH_DIR}")
+add_dependencies(Launcher_logic portal-agent-hash)
 
 if(${Launcher_USE_PCH})
     target_precompile_headers(Launcher_logic PRIVATE ${PRECOMPILED_HEADERS})

@@ -103,6 +103,12 @@ bool Worlds::wanted()
     return PeerLink::supported() && Service::available() && APPLICATION->settings()->get("PortalAccountEnabled").toBool();
 }
 
+void Worlds::setCanOpen(bool can)
+{
+    if (std::exchange(m_canOpen, can) != can)
+        emit hostingChanged();
+}
+
 Worlds::Worlds(QObject* parent) : QObject(parent)
 {
     Service* service = Service::get();

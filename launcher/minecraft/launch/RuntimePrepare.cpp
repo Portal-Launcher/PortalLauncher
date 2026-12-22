@@ -191,13 +191,23 @@ void RuntimePrepare::executeTask()
     if (sw.boost)
         say(QStringLiteral("Portal Runtime is on for this launch%1.").arg(m_runtime->warm() ? QStringLiteral(" (the game is started held at its window)") : QString()));
 
+    m_agentJar = APPLICATION->getJarPath("portal-agent.jar");
+    const QFuture<Runtime::AgentJar::State> checked = QtConcurrent::run(&m_agentThread, [jar = m_agentJar] { return Runtime::AgentJar::check(jar); });
+
     // nothing below may fail the launch: each part says what it did and the game goes on
     if (sw.tunedJava)
         prepareJava();
     if (sw.highPerformanceGpu)
         prepareGpu();
+    // was read meanwhile, so this hardly waits
+    connect(&m_agentCheck, &QFutureWatcher<Runtime::AgentJar::State>::finished, this, &RuntimePrepare::agentChecked);
+    m_agentCheck.setFuture(checked);
+}
+
+void RuntimePrepare::agentChecked()
+{
     prepareAgent();
-    if (sw.managedMods) {
+    if (m_runtime->switches().managedMods) {
         prepareMods();
         return;
     }
@@ -264,10 +274,18 @@ void RuntimePrepare::prepareGpu()
 void RuntimePrepare::prepareAgent()
 {
     const auto& sw = m_runtime->switches();
-    const QString jar = APPLICATION->getJarPath("portal-agent.jar");
-    if (jar.isEmpty()) {
-        say(QStringLiteral("Portal Runtime: the agent (portal-agent.jar) could not be found, so there is no launch timeline%1.")
-                .arg(m_runtime->warm() ? QStringLiteral(" and the game cannot be held") : QString()),
+    const Runtime::AgentJar::State state = m_agentCheck.result();
+    const bool shipped = state == Runtime::AgentJar::State::Shipped;
+    const bool worlds = PortalAccount::Worlds::wanted();
+    if (worlds)
+        PortalAccount::Worlds::get()->setCanOpen(shipped);
+    if (!shipped) {
+        say(QStringLiteral("Portal Runtime: the agent (portal-agent.jar) %1, so the game starts without it: there is no launch timeline%2%3. "
+                           "Installing Portal again brings it back.")
+                .arg(state == Runtime::AgentJar::State::Missing ? QStringLiteral("could not be found")
+                                                                : QStringLiteral("is not the one this Portal came with"),
+                     m_runtime->warm() ? QStringLiteral(", the game cannot be held") : QString(),
+                     worlds ? QStringLiteral(", and friends cannot be let into its worlds") : QString()),
             MessageLevel::Warning);
         return;
     }
@@ -282,11 +300,11 @@ void RuntimePrepare::prepareAgent()
             say(QStringLiteral("Portal Runtime: could not open the local port that holds the game (%1), it starts normally.").arg(error),
                 MessageLevel::Warning);
     }
-    if (PortalAccount::Worlds::wanted()) {
+    if (worlds) {
         if (AgentWorld* world = m_runtime->startWorld())
             PortalAccount::Worlds::get()->attach(m_parent->instance()->id(), world);
     }
-    m_runtime->setAgent(jar, bridgeDir);
+    m_runtime->setAgent(m_agentJar, bridgeDir);
     say(QStringLiteral("Portal Runtime agent attached%1%2.")
             .arg(sw.launchTiming ? QStringLiteral(", launch timeline on") : QString(),
                  sw.framesFile.isEmpty() ? QString() : QStringLiteral(", frame meter writing to ") + sw.framesFile));
