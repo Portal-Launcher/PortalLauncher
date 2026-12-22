@@ -1203,11 +1203,13 @@ void InstanceList::loadGroupList()
     if (const auto data = m_groupFile.read()) {
         bool newer = false;
         if (!takeInGroups(*data, &newer)) {
-            // Nothing wrong with it. Left alone until something has to be saved, and kept aside then.
-            if (newer)
-                m_groupFile = KeptFile(m_groupFile.path(), tr("It is from a newer Portal. This one started its own."));
-            else
+            // Nothing wrong with it. Left alone until something has to be saved, and kept aside then without another word.
+            if (newer) {
+                SetAside::newer(m_groupFile.path(), tr("Instances show without the groups in it. Once a group is saved here, the file is kept next to it under another name."));
+                m_groupFile = KeptFile(m_groupFile.path());
+            } else {
                 m_groupFile.damaged();
+            }
         } else
             qDebug() << "Group list loaded.";
         return;

@@ -105,6 +105,7 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
     }
     const QString partPath = zipPath + QStringLiteral(".part");
     QFile::remove(partPath);
+    FS::dropLeftParts(QFileInfo(zipPath).absolutePath());
 
     bool ok = true;
     {

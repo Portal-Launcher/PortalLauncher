@@ -1983,6 +1983,16 @@ QString getPathNameInLocal8bit(const QString& file)
 }
 #endif
 
+void dropLeftParts(const QString& folder)
+{
+    const QDateTime dayAgo = QDateTime::currentDateTime().addDays(-1);
+    for (const QFileInfo& part : QDir(folder).entryInfoList({ "*.part" }, QDir::Files | QDir::Hidden)) {
+        if (part.lastModified() < dayAgo && QFile::remove(part.absoluteFilePath())) {
+            qInfo() << "Removed what was left of an unfinished" << part.fileName();
+        }
+    }
+}
+
 QString getUniqueResourceName(const QString& filePath)
 {
     auto newFileName = filePath;
