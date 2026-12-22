@@ -30,7 +30,9 @@ class Window;
 // Shared packs that friends look after together, and test versions of them.
 //
 // Modrinth takes a new version from the pack's owner only. So the others send what they changed, and the owner's
-// launcher puts it in and makes the version. What was sent is only a wish: the files come from Modrinth, are measured
+// launcher puts it in and makes the version. A friend the owner lets change the pack doesn't wait for that: what they
+// send is laid over the owner's version by every launcher that plays it (PortalSocial::withLive), and goes into the next
+// one like the rest. What was sent is only a wish: the files come from Modrinth, are measured
 // against the sums, and the pack is looked at before friends get it. Nothing here remembers what it was doing. What
 // went in is read off the pack itself after every push, so a power cut between two steps needs no repair.
 class PackCrew : public QObject {
@@ -49,13 +51,15 @@ class PackCrew : public QObject {
     int revision() const { return m_revision; }
     QVariantMap work() const;
 
-    // One shared pack by its id on Modrinth: { known, mine, inside, owner, people, tests, waiting, history, unsent }.
+    // One shared pack by its id on Modrinth: { known, mine, inside, change, owner, people, tests, waiting, clashes,
+    // already, history, live, unsent }. already: what everybody has and no version holds yet. change: what this player changes goes to everybody at once.
     Q_INVOKABLE QVariantMap of(const QString& share) const;
     // Asks the service again, and looks at the files here to say what still fits. For when its window opens.
     Q_INVOKABLE void look(const QString& share);
-    // Friends who could look after it, those who do first: [{ id, name, uuid, may }]
+    // Friends who could look after it, those who do first: [{ id, name, uuid, may, change }]
     Q_INVOKABLE QVariantList friendsFor(const QString& share) const;
-    Q_INVOKABLE void let(const QString& share, const QString& who);
+    // change: without waiting for a yes.
+    Q_INVOKABLE void let(const QString& share, const QString& who, bool change = false);
     Q_INVOKABLE void unlet(const QString& share, const QString& who);
     // The owner's end of it, or one's own going.
     Q_INVOKABLE void end(const QString& share);
@@ -64,18 +68,31 @@ class PackCrew : public QObject {
     Q_INVOKABLE void compare(const QString& instanceId);
     // Sends those of what compared() last named.
     Q_INVOKABLE void suggest(const QString& instanceId, const QList<int>& which, const QString& why);
+    // Sends them to everybody at once, for somebody the owner lets do that. Answered with told("change"), or with
+    // clashed() when somebody else changed the same thing in the meantime; settle() says whose counts.
+    Q_INVOKABLE void change(const QString& instanceId, const QList<int>& which, const QString& why);
+    Q_INVOKABLE void settle(const QList<int>& mine);
     Q_INVOKABLE void takeBack(const QString& share, int number);
+    // What it takes to have the pack as it was with that version: { ready, changes, live, differs, unknown }.
+    Q_INVOKABLE QVariantMap backTo(const QString& share, int version) const;
+    // Does it, the way this player's changes go out: as a version, at once, or as a suggestion.
+    Q_INVOKABLE void goBack(const QString& share, int version);
 
     // The owner's answers. picks: [{ n, items: [index] }]
     Q_INVOKABLE void take(const QString& share, const QVariantList& picks);
     Q_INVOKABLE void decline(const QString& share, const QVariantList& picks);
+    // Of several that clash this one goes in, and the others are left out.
+    Q_INVOKABLE void choose(const QString& share, int number, int index);
+    // Everything that counts already and is in no version yet, into the owner's own copy and out as a version.
+    Q_INVOKABLE void takeLive(const QString& share);
     // It is in the instance and would not start like this; the owner knows better, or put it right.
     Q_INVOKABLE void sendAnyway();
     Q_INVOKABLE void dismiss();
 
     // The test version this instance is, or an empty map: { name, packName, share, over, news, mine }.
     Q_INVOKABLE QVariantMap testOf(const QString& instanceId) const;
-    Q_INVOKABLE void startTest(const QString& share, const QString& name);
+    // only: the friends who may try it, or nobody for everybody who has the pack.
+    Q_INVOKABLE void startTest(const QString& share, const QString& name, const QStringList& only = {});
     // Makes an instance of its own for it, or opens the one that is there.
     Q_INVOKABLE void tryTest(const QString& share, const QString& test);
     Q_INVOKABLE void bring(const QString& instanceId);
@@ -111,7 +128,9 @@ class PackCrew : public QObject {
     void workChanged();
     // { changes: [{ kind, type, name, from, to }], unlisted, behind, failed }
     void compared(const QString& instanceId, const QVariantMap& what);
-    // How something asked for went: what is let, unlet, suggest, take, decline, takeBack, end, test, bring, drop, right.
+    // Somebody else changed the same things: [{ index, by, mine, theirs }], both like a change in of().
+    void clashed(const QString& share, const QVariantList& about);
+    // How something asked for went: what is let, unlet, suggest, change, take, decline, takeBack, end, test, bring, drop, right.
     // problem is empty when it did.
     void told(const QString& share, const QString& what, const QString& problem);
     void showWanted(const QString& share);
@@ -128,6 +147,8 @@ class PackCrew : public QObject {
         QString who;
         QString by;
         int version = 0;
+        // Sent by somebody who may change the pack.
+        bool direct = false;
         // With the place each has on the service: one that can't be read is left out and moves none of the others.
         QList<std::pair<int, PortalSocial::PackChange>> items;
     };
@@ -138,6 +159,7 @@ class PackCrew : public QObject {
         int base = 0;
         QString who;
         QString by;
+        QStringList only;
     };
     struct Pack {
         QString id;
@@ -146,6 +168,7 @@ class PackCrew : public QObject {
         int rev = 0;
         bool mine = false;
         bool inside = false;
+        bool change = false;
         QString ownerId;
         QString ownerName;
         QVariantList people;
@@ -169,6 +192,23 @@ class PackCrew : public QObject {
         QString test;
         QList<PortalSocial::PackChange> changes;
         PortalSocial::PackNow now;
+        // The pack as it is without what was changed here, and the newest thing in its list then.
+        PortalSocial::PackNow before;
+        int seen = 0;
+        bool behind = false;
+    };
+    // Changes on their way to everybody.
+    struct Sending {
+        QString share;
+        QString instanceId;
+        QList<PortalSocial::PackChange> changes;
+        QString why;
+        // The test they come from, which is over then.
+        QString ends;
+        int seen = 0;
+        int tries = 0;
+        // Those somebody else changed too, by their place in `changes`, with what is there now.
+        QList<std::pair<int, PortalSocial::PackChange>> against;
     };
     struct Work {
         QString share;
@@ -200,6 +240,14 @@ class PackCrew : public QObject {
     SharedPack* pack(const QString& share) const;
     void learn(const QList<PortalSocial::PackChange>& changes);
     void announce(const Pack& one);
+    void sendLive(Sending sending);
+    // Puts what this player wants of the pack on its way, whichever way that is for them.
+    void wish(const QString& share, const QList<PortalSocial::PackChange>& changes, const QString& why, const QString& ends);
+    static int newest(const Pack& pack);
+    bool busy() const;
+    // Everything that happened to the pack after a version, in the order it did. For its owner without what is in no
+    // version yet: that is not in their files either.
+    static QList<PortalSocial::PackChange> since(const Pack& pack, int version);
     void sent(const QString& share, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
 
     QVariantMap changeMap(const PortalSocial::PackChange& change) const;
@@ -237,6 +285,7 @@ class PackCrew : public QObject {
     QHash<QString, QString> m_numbers;            // by version
     mutable QHash<QString, Note> m_tests;         // by instance; an empty one for those that are no test
     Work m_work;
+    std::optional<Sending> m_sending;
     int m_turn = 0;
     QPointer<DiscoverJob> m_job;
     QPointer<Discovery::WorldModsFind> m_find;
