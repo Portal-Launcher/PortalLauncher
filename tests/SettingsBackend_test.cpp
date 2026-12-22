@@ -8,6 +8,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
 #include <filesystem>
 
 #include "portalsettings/AppearanceValues.h"
@@ -528,6 +529,61 @@ class SettingsBackendTest : public QObject {
         QVERIFY(!restoreArchive(listed[0], &error));
         QVERIFY(!QFileInfo::exists(root));
         QVERIFY(QFileInfo::exists(info.zipPath));
+    }
+
+    // A path that Windows just takes gets too long for it in the work folder, where the archive is unpacked first.
+    void anInstanceWithVeryLongPathsComesBack()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString instances = dir.path() + "/instances";
+        const QString root = instances + "/pack";
+        const QString folder = QDir(root).absolutePath() + "/minecraft/";
+        const qsizetype room = 255 - folder.size();
+        QVERIFY(room > 20);
+        const QString longest = folder + QString(std::min<qsizetype>(room, 200), QLatin1Char('n'));
+        writeFile(root + "/instance.cfg", 120);
+        writeFile(longest, 5000, 'n');
+
+        ArchiveInfo info;
+        info.folderName = "pack";
+        info.instancesDir = instances;
+        info.zipPath = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+        QString error;
+        QVERIFY2(writeArchive(
+                     root, info.zipPath, [&](qint64, qint64 all) { info.originalBytes = all; }, nullptr, &error),
+                 qPrintable(error));
+        QCOMPARE(info.originalBytes, qint64(5120));
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY2(restoreArchive(info, &error), qPrintable(error));
+        QFile file(longest);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray(5000, 'n'));
+    }
+
+    // One that is longer still cannot be packed. Then the archive fails and says so; it never goes on without the file.
+    void aFileTooLongToPackIsNeverLeftOut()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path() + "/instances/pack";
+        const QString longest = root + "/" + QString(130, QLatin1Char('a')) + "/" + QString(130, QLatin1Char('b'));
+        writeFile(root + "/instance.cfg", 120);
+        writeFile(longest, 5000, 'n');
+
+        ArchiveInfo info;
+        info.folderName = "pack";
+        info.instancesDir = dir.path() + "/instances";
+        info.zipPath = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+        QString error;
+        if (!writeArchive(root, info.zipPath, {}, nullptr, &error)) {
+            QVERIFY(!error.isEmpty());
+            QVERIFY(!QFileInfo::exists(info.zipPath));
+            return;
+        }
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY2(restoreArchive(info, &error), qPrintable(error));
+        QCOMPARE(QFileInfo(longest).size(), qint64(5000));
     }
 
     // Qt gives the size of what a shortcut opens, and that is somewhere else or gone by the time the archive is unpacked.
