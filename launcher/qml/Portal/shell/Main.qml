@@ -1644,7 +1644,7 @@ Item {
         }
         // tookMs: from the click to the page standing there whole. warm: the pages and the
         // palette that are built ahead in quiet moments are all built.
-        case "where": return JSON.stringify({ page: page, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
+        case "where": return JSON.stringify({ page: page, there: pages.itemFor(page) !== null, broken: pages.broken !== null, pages: App.pages, tookMs: pages.tookMs, warm: warmedUp, marks: marks })
         case "resize": Window.window.width = c.w; Window.window.height = c.h; break
         case "lastLaunch": return JSON.stringify(Library.lastLaunch())
         case "warm": warmPages = c.on; break
