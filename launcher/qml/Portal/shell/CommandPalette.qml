@@ -77,6 +77,7 @@ T.Popup {
         { page: "discover", title: qsTr("Discover"), icon: "compass", keys: "Ctrl 3" },
         { page: "wardrobe", title: qsTr("Wardrobe"), icon: "shirt", keys: "Ctrl 4" },
         { page: "friends", title: qsTr("Friends"), icon: "users", keys: "Ctrl 5" },
+        { page: "stats", title: qsTr("Statistics"), icon: "chart-column", keys: "Ctrl 6" },
         { page: "settings", title: qsTr("Settings"), icon: "settings", keys: "Ctrl ," }
     ]
     // Until the settings page has been built, a short list of its sections and main rows stands in.
@@ -327,7 +328,7 @@ T.Popup {
                 continue
             pageRows.push({ s: s + (typed ? 6 : -pi), title: p.title, hint: "", icon: p.icon, image: "", keys: p.keys, verb: verbOpen, altVerb: "", run: () => commander.navigate(p.page, {}), alt: null })
         }
-        add(3, qsTr("Pages"), typed ? 4 : 6, pageRows)
+        add(3, qsTr("Pages"), typed ? 4 : pageEntries.length, pageRows)
 
         const actionRows = []
         for (let ci = 0; ci < commands.length; ci++) {
