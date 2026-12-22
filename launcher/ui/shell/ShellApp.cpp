@@ -20,6 +20,7 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "ShellLibrary.h"
+#include "WebAddress.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/WorldList.h"
 #include "portalsettings/HelpPages.h"
@@ -77,14 +78,34 @@ void App::toastAction(const QString& kind, const QString& title, const QString& 
 
 void App::openExternal(const QString& url)
 {
+    // Many of these were written by strangers, on a mod's page or inside its file. Only web pages open from here.
+    if (!isWebAddress(QUrl(url))) {
+        toast(QStringLiteral("warning"), tr("This link was not opened"), tr("It does not lead to a web page: %1").arg(url.left(200)));
+        return;
+    }
     emit externalRequested(url);
     if (m_headless)
         return;
     // No browser set, or the system refused: the link is not lost, it is put where it can be pasted.
-    if (!DesktopServices::openUrl(QUrl(url))) {
+    if (!DesktopServices::openWeb(QUrl(url))) {
         QGuiApplication::clipboard()->setText(url);
         toast(QStringLiteral("warning"), tr("Your browser did not open"), tr("The link is on your clipboard. Paste it into a browser: %1").arg(url));
     }
+}
+
+void App::openFolder(const QString& path)
+{
+    const QFileInfo folder(path);
+    if (!folder.isDir()) {
+        toast(QStringLiteral("warning"), tr("This folder is not there right now"), path);
+        return;
+    }
+    if (m_headless) {
+        qInfo() << "Scripted run, not opening" << path;
+        return;
+    }
+    if (!DesktopServices::openPath(folder))
+        toast(QStringLiteral("warning"), tr("The folder did not open"), path);
 }
 
 // The old main window is never shown in this mode, but it still owns the

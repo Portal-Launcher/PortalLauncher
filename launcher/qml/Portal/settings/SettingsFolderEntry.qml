@@ -19,12 +19,6 @@ Item {
     // The drive answered nothing when it was counted: unplugged, or a share that is down.
     readonly property bool driveGone: folder.drive !== undefined && folder.totalBytes === 0 && folder.instanceCount === 0
 
-    // A folder the system file manager can open.
-    function fileUrl(path) {
-        const forward = String(path).replace(/\\/g, "/")
-        return forward.startsWith("/") ? "file://" + forward : "file:///" + forward
-    }
-
     width: parent ? parent.width : 0
     implicitHeight: words.height + 20
 
@@ -120,7 +114,7 @@ Item {
             iconSize: 14
             enabled: !entry.driveGone
             tip: qsTr("Open in Explorer")
-            onClicked: App.openExternal(entry.fileUrl(entry.folder.path))
+            onClicked: App.openFolder(entry.folder.path)
         }
         Button {
             visible: !entry.folder.primary
