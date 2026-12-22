@@ -61,7 +61,7 @@ jobs:
     needs: what
     if: ${{ needs.what.outputs.linux == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read
@@ -86,6 +86,7 @@ jobs:
       - name: Fetch the package
         run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
       - name: Play
+        timeout-minutes: 50
         run: |
           play() { DISPLAY=$1 python3 tools/platform/portal_check.py play --portal "$PORTAL" --out "out/$2" --work "$RUNNER_TEMP/$2" --cases "$3" --port "$4" > "$2.txt" 2>&1; }
           mkdir -p out
@@ -97,7 +98,7 @@ jobs:
           cat lane1.txt lane2.txt
           exit $bad
       - uses: actions/upload-artifact@v7.0.2
-        if: ${{ !cancelled() }}
+        if: always()
         with:
           name: linux-games
           path: out/
@@ -107,7 +108,7 @@ jobs:
     needs: what
     if: ${{ needs.what.outputs.linux == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read
@@ -123,6 +124,7 @@ jobs:
         run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
       # As a file somebody double-clicks: with FUSE as Ubuntu has it, and with Ubuntu's own rule for sandboxes
       - name: The AppImage as one file
+        timeout-minutes: 5
         if: ${{ !cancelled() }}
         run: |
           sysctl kernel.apparmor_restrict_unprivileged_userns || true
@@ -131,11 +133,13 @@ jobs:
           "$PORTAL_FILE" --version
           bash .github/scripts/smoke-packaged-app.sh "$PORTAL_FILE"
       - name: Pages
+        timeout-minutes: 20
         if: ${{ !cancelled() }}
         run: |
           python3 tools/platform/portal_check.py pages --portal "$PORTAL" --out out --qml "$PORTAL_QML" --together 3 --screen \
             --languages "${{ needs.what.outputs.languages || 'en_US' }}"
       - name: The first start in each language, with the fonts this machine has
+        timeout-minutes: 15
         if: ${{ !cancelled() }}
         run: |
           for l in zh ja ko ru; do echo "fonts for $l: $(fc-list ":lang=$l" family | sort -u | head -3 | paste -sd';')"; done
@@ -143,11 +147,13 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends fonts-noto-cjk > /dev/null
           python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out/first-fonts --languages zh,ja,ko
       - name: Links
+        timeout-minutes: 6
         if: ${{ !cancelled() }}
         run: |
           python3 tools/platform/portal_check.py links --portal "$PORTAL_FILE" --out out
           cat ~/.local/share/applications/*ortal* || true
       - name: Wayland
+        timeout-minutes: 12
         if: ${{ !cancelled() }}
         run: |
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/run" WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
@@ -160,12 +166,13 @@ jobs:
           echo "Wayland $WAYLAND_DISPLAY, Xwayland $DISPLAY"
           python3 tools/platform/portal_check.py play --portal "$PORTAL" --out out/wayland --cases 1.21.1 --titles-only
       - name: Other systems
+        timeout-minutes: 25
         if: ${{ !cancelled() }}
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           bash tools/platform/linux-systems.sh "$(dirname "$PORTAL")" out/systems
       - uses: actions/upload-artifact@v7.0.2
-        if: ${{ !cancelled() }}
+        if: always()
         with:
           name: linux-window
           path: out/
@@ -175,7 +182,7 @@ jobs:
     needs: what
     if: ${{ needs.what.outputs.mac == 'true' }}
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     permissions:
       contents: read
       actions: read
@@ -193,6 +200,7 @@ jobs:
         run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
       # What macOS says about a downloaded copy, and what a player does about it
       - name: Gatekeeper
+        timeout-minutes: 5
         if: ${{ !cancelled() }}
         run: |
           app="/Applications/Portal Launcher.app"
@@ -209,21 +217,25 @@ jobs:
           killall CoreServicesUIAgent || true
           rm -rf "$RUNNER_TEMP/quarantined"
       - name: Pages
+        timeout-minutes: 20
         if: ${{ !cancelled() }}
         run: |
           python3 tools/platform/portal_check.py pages --portal "$PORTAL" --out out --qml "$PORTAL_QML" --screen \
             --languages "${{ needs.what.outputs.languages || 'en_US' }}"
       - name: The first start in each language
+        timeout-minutes: 15
         if: ${{ !cancelled() }}
         run: python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out --languages en,de,zh,ja
       - name: Links
+        timeout-minutes: 6
         if: ${{ !cancelled() }}
         run: python3 tools/platform/portal_check.py links --portal "$PORTAL" --out out
       - name: Play
+        timeout-minutes: 50
         if: ${{ !cancelled() }}
         run: python3 tools/platform/portal_check.py play --portal "$PORTAL" --out out --work "$RUNNER_TEMP/play"
       - uses: actions/upload-artifact@v7.0.2
-        if: ${{ !cancelled() }}
+        if: always()
         with:
           name: macos
           path: out/

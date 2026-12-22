@@ -742,14 +742,22 @@ def links(args):
             entry = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/" + scheme], capture_output=True, text=True).stdout.strip()
             say("%s:// belongs to: %s" % (scheme, entry or "nobody"))
         before = len(read(portal.log))
-        asked = subprocess.run(["open", link] if MAC else ["xdg-open", link], capture_output=True, text=True, env=portal.env)
+        # With nobody for the link, xdg-open starts a browser and waits until that is closed
+        asker = subprocess.Popen(["open", link] if MAC else ["xdg-open", link], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                                 text=True, env=portal.env, start_new_session=True)
+        try:
+            told = asker.communicate(timeout=20)[1]
+        except subprocess.TimeoutExpired:
+            told = "nothing for 20 seconds, so another program took the link"
         time.sleep(6)
         heard = read(portal.log)[before:]
         took = scheme + "://" in heard or "Received message" in heard or "handling" in heard.lower()
-        say("%s: the system said %d %s; Portal %s" % (link, asked.returncode, asked.stderr.strip()[:200], "heard it" if took else "heard nothing"))
+        say("%s: the system said %s %s; Portal %s" % (link, asker.returncode, told.strip()[:200], "heard it" if took else "heard nothing"))
         say("   " + "\n   ".join(heard.strip().splitlines()[:12]))
         picture(os.path.join(args.out, "links", scheme + ".png"))
-        if asked.returncode != 0 or not took:
+        if asker.returncode is None:
+            os.killpg(asker.pid, signal.SIGKILL)
+        if asker.returncode != 0 or not took:
             say("::error::%s:// links do not reach Portal" % scheme)
             bad = True
         if not portal.alive():
