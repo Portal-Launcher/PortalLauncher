@@ -186,8 +186,8 @@ Item {
                     iconColor: Activity.failed > 0 ? Theme.danger : Activity.busy > 0 ? Theme.accentText : hovered ? Theme.text : Theme.textMuted
                     tip: qsTr("Activity")
                     showTip: !activityPopover.showing
-                    Accessible.description: Activity.failed > 0 ? Format.count(Activity.failed, qsTr("1 job failed"), qsTr("%1 jobs failed"))
-                                          : Activity.busy > 0 ? Format.count(Activity.busy, qsTr("1 job running"), qsTr("%1 jobs running"))
+                    Accessible.description: Activity.failed > 0 ? qsTr("%Ln jobs failed", "", Activity.failed)
+                                          : Activity.busy > 0 ? qsTr("%Ln jobs running", "", Activity.busy)
                                           : Library.running.length > 0 ? qsTr("A game is running") : qsTr("Nothing running")
                     onClicked: activityPopover.toggle()
 
@@ -213,7 +213,7 @@ Item {
                     iconColor: bar.waiting > 0 ? Theme.accentText : hovered ? Theme.text : Theme.textMuted
                     tip: qsTr("Notifications")
                     showTip: !notificationsPopover.showing
-                    Accessible.description: bar.waiting > 0 ? Format.count(bar.waiting, qsTr("1 new"), qsTr("%1 new")) : Notices.count > 0 ? Format.count(Notices.count, qsTr("1 thing waiting"), qsTr("%1 things waiting")) : qsTr("Nothing waiting")
+                    Accessible.description: bar.waiting > 0 ? qsTr("%Ln new", "", bar.waiting) : Notices.count > 0 ? qsTr("%Ln things waiting", "", Notices.count) : qsTr("Nothing waiting")
                     onClicked: notificationsPopover.toggle()
 
                     IconCount {

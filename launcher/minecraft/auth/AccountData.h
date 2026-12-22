@@ -116,9 +116,14 @@ struct AccountData {
     MinecraftEntitlement minecraftEntitlement;
     Validity validity_ = Validity::None;
 
+    // What its sign-in is sealed under while it has no Minecraft profile, whose ID is the name otherwise (AccountList).
+    QString sealedAs;
+
     // runtime only information (not saved with the account)
     QString internalId;
     QString errorString;
     QNetworkReply::NetworkError networkError = QNetworkReply::NoError;
     AccountState accountState = AccountState::Unchecked;
+    // A sealed sign-in that could not be opened, held as it is until signing in again has replaced it.
+    QByteArray unopened;
 };

@@ -107,6 +107,12 @@ auto FileSink::init(QNetworkRequest& request) -> InitResult
 auto FileSink::write(const QByteArray& data) -> Result<>
 {
     writeAllValidators(data);
+    if (auto fine = askAllValidators(); !fine) {
+        m_outputFile->cancelWriting();
+        m_outputFile.reset();
+        m_wroteAnyData = false;
+        return fine;
+    }
     if (m_outputFile->write(data) != data.size()) {
         QString error;
         if (m_outputFile->error() == QFileDevice::NoError) {

@@ -23,7 +23,7 @@ FocusScope {
         objectName: "importDialog"
         title: qsTr("Import from another launcher")
         subtitle: panel.lead
-        width: Math.min(720, parent.width - 48)
+        width: Math.min(720, roomWide - 48)
         dismissable: panel.phase !== "running"
         onClosed: Setup.finish()
 

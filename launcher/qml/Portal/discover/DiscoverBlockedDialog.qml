@@ -44,7 +44,7 @@ Dialog {
     }
 
     width: Math.min(680, parent ? parent.width - 48 : 680)
-    title: resumed ? qsTr("Carrying on") : qsTr("Download %1 by hand").arg(job && mustHave === 1 ? qsTr("1 file") : qsTr("%1 files").arg(mustHave))
+    title: resumed ? qsTr("Carrying on") : qsTr("Download %1 by hand").arg(job && qsTr("%Ln files", "", mustHave))
     subtitle: {
         if (!job)
             return ""

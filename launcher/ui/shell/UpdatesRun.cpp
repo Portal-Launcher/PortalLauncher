@@ -10,6 +10,7 @@
 #include <QLocale>
 #include <QStorageInfo>
 #include <QtConcurrentRun>
+#include <utility>
 
 #include "Application.h"
 #include "DiscoverBackend.h"
@@ -19,12 +20,15 @@
 #include "UpdatesBackend.h"
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
+#include "minecraft/FolderSwap.h"
 #include "modplatform/helpers/HashUtils.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
 #include "net/Online.h"
 #include "settings/SettingsObject.h"
+#include "tasks/WorkerTask.h"
 
 namespace Portal {
 
@@ -253,7 +257,7 @@ void UpdateRun::pump()
     for (const Item& item : std::as_const(m_items))
         running += item.state == QLatin1String("fetching") ? 1 : 0;
     for (int at = 0; at < m_items.size() && running < most; at++) {
-        if (m_items.at(at).state != QLatin1String("queued"))
+        if (m_items.at(at).state != QLatin1String("queued") || m_items.at(at).work)
             continue;
         running++;
         fetch(at);
@@ -279,15 +283,47 @@ void UpdateRun::fetch(int at)
         return;
     }
     // A file this PC already has, in any instance, is copied from there and not fetched again.
-    if (!build.hash.isEmpty()) {
-        const QString cached = ContentCache::find(build.hashType, build.hash);
-        if (!cached.isEmpty() && ContentCache::deploy(cached, step.staged, build.hashType, build.hash)) {
-            item.fromPool = true;
-            item.received = build.size;
-            QMetaObject::invokeMethod(this, [this, at] { fetched(at, true, 200, QString()); }, Qt::QueuedConnection);
-            return;
-        }
+    if (!build.hash.isEmpty() && !ContentCache::find(build.hashType, build.hash).isEmpty()) {
+        const QString path = step.staged;
+        auto* take = new ContentCache::TakeTask({ { .path = path, .hashType = build.hashType, .hash = build.hash } });
+        workOn(at, take, [this, take, path, size = build.size](int at) {
+            if (!take->taken().contains(path)) {
+                download(at);
+                return;
+            }
+            m_items[at].fromPool = true;
+            m_items[at].received = size;
+            fetched(at, true, 200, QString());
+        });
+        return;
     }
+    download(at);
+}
+
+void UpdateRun::workOn(int at, Task* work, const std::function<void(int at)>& then)
+{
+    const QString key = m_items.at(at).key;
+    const QString state = m_items.at(at).state;
+    const Task::Ptr task(work);
+    m_items[at].work = task;
+    connect(work, &Task::finished, this, [this, key, state, then] {
+        const int at = indexOf(key);
+        if (at < 0)
+            return;
+        m_items[at].work.reset();
+        if (m_items.at(at).state == state && !m_ended && !m_cancelled)
+            then(at);
+        else if (!m_ended)
+            pump();
+    });
+    task->start();
+}
+
+void UpdateRun::download(int at)
+{
+    Item& item = m_items[at];
+    const Updates::SwapStep& step = m_journal.steps.at(at);
+    const Updates::Build build = buildOf(step);
     if (build.browserOnly()) {
         item.state = QStringLiteral("browser");
         item.problem = QStringLiteral("browser");
@@ -343,6 +379,8 @@ void UpdateRun::fetch(int at)
 
 void UpdateRun::stopNet(Item& item)
 {
+    if (item.work)
+        item.work->abort();
     if (!item.net)
         return;
     NetJob::Ptr net = item.net;
@@ -359,54 +397,66 @@ void UpdateRun::fetched(int at, bool ok, int status, const QString& reason)
     const Updates::Build build = buildOf(step);
     item.net.reset();
     if (ok) {
-        if (!item.fromPool && !build.hash.isEmpty())
-            ContentCache::store(build.hashType, build.hash, step.staged);
-        item.state = QStringLiteral("staged");
         item.received = std::max(item.received, build.size);
-        step.state = QStringLiteral("staged");
-        // Written down at most once a second while files come in: a run of fifty is not fifty writes.
-        if (!m_saveTimer.isActive())
-            m_saveTimer.start();
-    } else {
-        QFile::remove(step.staged);
-        item.state = QStringLiteral("failed");
-        item.received = 0;
-        if (reason == QLatin1String("offline"))
-            item.problem = QStringLiteral("offline");
-        else if (status == 429)
-            item.problem = QStringLiteral("rateLimited");
-        else if (status >= 500)
-            item.problem = QStringLiteral("server");
-        else if (status == 404 || status == 410)
-            item.problem = QStringLiteral("withdrawn");
-        else if (status == 403)
-            item.problem = build.site == QLatin1String("curseforge") ? QStringLiteral("browser") : QStringLiteral("other");
-        else if (status >= 200 && status < 300)
-            item.problem = QStringLiteral("hashMismatch");
-        else {
-            // Nothing came back from anyone: no network, or a file that could not be written here.
-            const QStorageInfo disk(m_journal.dir);
-            if (disk.isValid() && disk.bytesAvailable() >= 0 && disk.bytesAvailable() < build.size + 1024 * 1024)
-                item.problem = QStringLiteral("diskFull");
-            else if (!QFileInfo(m_journal.newDir()).isWritable())
-                item.problem = QStringLiteral("noPermission");
-            else
-                item.problem = QStringLiteral("offline");
+        if (!item.fromPool && !build.hash.isEmpty()) {
+            // Not put in place before the store has let go of it.
+            workOn(at, new ContentCache::KeepTask({ { .path = step.staged, .hashType = build.hashType, .hash = build.hash } }),
+                   [this](int at) { staged(at); });
+            return;
         }
-        if (item.problem == QStringLiteral("browser"))
-            item.state = QStringLiteral("browser");
-        // A site that asked us to slow down is asked again by itself, once, after a pause.
-        if (item.problem == QLatin1String("rateLimited")) {
-            item.retryIn = 30;
-            m_retryTimer.start();
-        }
-        // So is everybody when it was the connection. One that turns out to be fine leaves it at this one more try.
-        if (item.problem == QLatin1String("offline") && m_fault.isEmpty() && (Net::Online::silent() || Net::Online::get()->doubtful())) {
-            item.retryIn = Net::Online::HELLO_MS / 1000 + 1;
-            m_retryTimer.start();
-        }
-        item.detail = reason;
+        staged(at);
+        return;
     }
+    QFile::remove(step.staged);
+    item.state = QStringLiteral("failed");
+    item.received = 0;
+    if (reason == QLatin1String("offline"))
+        item.problem = QStringLiteral("offline");
+    else if (status == 429)
+        item.problem = QStringLiteral("rateLimited");
+    else if (status >= 500)
+        item.problem = QStringLiteral("server");
+    else if (status == 404 || status == 410)
+        item.problem = QStringLiteral("withdrawn");
+    else if (status == 403)
+        item.problem = build.site == QLatin1String("curseforge") ? QStringLiteral("browser") : QStringLiteral("other");
+    else if (status >= 200 && status < 300)
+        item.problem = QStringLiteral("hashMismatch");
+    else {
+        // Nothing came back from anyone: no network, or a file that could not be written here.
+        const QStorageInfo disk(m_journal.dir);
+        if (disk.isValid() && disk.bytesAvailable() >= 0 && disk.bytesAvailable() < build.size + 1024 * 1024)
+            item.problem = QStringLiteral("diskFull");
+        else if (!QFileInfo(m_journal.newDir()).isWritable())
+            item.problem = QStringLiteral("noPermission");
+        else
+            item.problem = QStringLiteral("offline");
+    }
+    if (item.problem == QStringLiteral("browser"))
+        item.state = QStringLiteral("browser");
+    // A site that asked us to slow down is asked again by itself, once, after a pause.
+    if (item.problem == QLatin1String("rateLimited")) {
+        item.retryIn = 30;
+        m_retryTimer.start();
+    }
+    // So is everybody when it was the connection. One that turns out to be fine leaves it at this one more try.
+    if (item.problem == QLatin1String("offline") && m_fault.isEmpty() && (Net::Online::silent() || Net::Online::get()->doubtful())) {
+        item.retryIn = Net::Online::HELLO_MS / 1000 + 1;
+        m_retryTimer.start();
+    }
+    item.detail = reason;
+    publish();
+    pump();
+    settleIfIdle();
+}
+
+void UpdateRun::staged(int at)
+{
+    m_items[at].state = QStringLiteral("staged");
+    m_journal.steps[at].state = QStringLiteral("staged");
+    // Written down at most once a second while files come in: a run of fifty is not fifty writes.
+    if (!m_saveTimer.isActive())
+        m_saveTimer.start();
     publish();
     pump();
     settleIfIdle();
@@ -552,6 +602,31 @@ void UpdateRun::swap()
         publish();
         return;
     }
+    if (item && FolderSwap::beingRead(item->instance()->instanceRoot())) {
+        if (m_job)
+            m_job->setStage(tr("Waits until %1 has been copied").arg(item->name()));
+        publish();
+        QTimer::singleShot(1000, this, &UpdateRun::settleIfIdle);
+        return;
+    }
+    if (item && !m_turn) {
+        if (std::exchange(m_asked, true))
+            return;
+        const auto mine = [this] {
+            m_asked = false;
+            m_turn = true;
+            // Looked at again from the start: the game can have been started while this waited.
+            settleIfIdle();
+            if (!m_swapping)
+                giveTurnBack();
+        };
+        if (ModrinthShared::PackTurn::get()->take(item->instance()->instanceRoot(), this, mine)) {
+            if (m_job)
+                m_job->setStage(tr("Waits for another change to %1").arg(item->name()));
+            publish();
+        }
+        return;
+    }
     m_saveTimer.stop();
     m_journal.save();
     m_swapping = true;
@@ -588,14 +663,24 @@ void UpdateRun::swap()
     }));
 }
 
+void UpdateRun::giveTurnBack()
+{
+    if (m_turn || m_asked)
+        ModrinthShared::PackTurn::get()->done(this);
+    m_turn = false;
+    m_asked = false;
+}
+
 void UpdateRun::swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems)
 {
     m_swapping = false;
-    m_journal = journal;
+    giveTurnBack();
     for (int at = 0; at < m_items.size(); at++) {
         Item& item = m_items[at];
         if (item.state != QLatin1String("placing"))
             continue;
+        // Only the files that were being placed: others can have come in meanwhile, which the copy does not know.
+        m_journal.steps[at] = journal.steps.at(at);
         if (m_journal.steps.at(at).finished()) {
             item.state = QStringLiteral("done");
             item.problem.clear();
@@ -615,6 +700,7 @@ void UpdateRun::swapped(const Updates::Journal& journal, const QHash<int, Update
 void UpdateRun::end()
 {
     m_ended = true;
+    giveTurnBack();
     m_saveTimer.stop();
     m_sampler.stop();
     m_retryTimer.stop();
@@ -773,39 +859,54 @@ void UpdateRun::offerDownloads(const QString& folder)
     if (folder.isEmpty())
         return;
     for (int at = 0; at < m_items.size(); at++) {
-        if (m_items.at(at).state != QLatin1String("browser"))
+        Item& item = m_items[at];
+        if (item.state != QLatin1String("browser") || item.work)
             continue;
         const Updates::Build build = buildOf(m_journal.steps.at(at));
         const QString path = QDir(folder).filePath(build.fileName);
-        if (!QFileInfo(path).isFile())
+        const QFileInfo info(path);
+        // A browser writes a download in pieces: one that is not right yet is looked at again once there is more of it.
+        const std::pair<qint64, qint64> look(info.size(), info.lastModified().toMSecsSinceEpoch());
+        if (!info.isFile() || item.looked == look)
             continue;
-        QFile file(path);
-        if (!file.open(QIODevice::ReadOnly))
-            continue;
-        QCryptographicHash hash(build.hashType == QLatin1String("sha512") ? QCryptographicHash::Sha512 : QCryptographicHash::Sha1);
-        hash.addData(&file);
-        // A browser writes a download in pieces: a sum that is not right yet is looked at again next time.
-        if (!build.hash.isEmpty() && QString::fromLatin1(hash.result().toHex()).compare(build.hash, Qt::CaseInsensitive) != 0)
-            continue;
-        Updates::SwapStep& step = m_journal.steps[at];
+        const QString staged = QDir(m_journal.newDir()).filePath(QString::number(at) + QLatin1Char('-') + build.fileName);
         QDir().mkpath(m_journal.newDir());
-        step.staged = QDir(m_journal.newDir()).filePath(QString::number(at) + QLatin1Char('-') + build.fileName);
-        QFile::remove(step.staged);
-        // A copy: the download belongs to the person who made it.
-        if (!QFile::copy(path, step.staged))
-            continue;
-        step.state = QStringLiteral("staged");
-        m_items[at].state = QStringLiteral("staged");
-        m_items[at].problem.clear();
-        m_items[at].received = build.size;
-        m_journal.save();
-        if (m_job && m_job->phase() == QLatin1String("blocked")) {
-            m_job->setPhase(QStringLiteral("working"));
-            m_job->setResumed(true);
-        }
+        m_journal.steps[at].staged = staged;
+        enum class Is { Unread, Another, Right };
+        const auto found = std::make_shared<Is>(Is::Unread);
+        auto* check = new WorkerTask([path, staged, build, found](WorkerTask::Job& job) -> Result<> {
+            QFile file(path);
+            if (!file.open(QIODevice::ReadOnly))
+                return {};
+            QCryptographicHash hash(build.hashType == QLatin1String("sha512") ? QCryptographicHash::Sha512 : QCryptographicHash::Sha1);
+            hash.addData(&file);
+            file.close();
+            if (!build.hash.isEmpty() && QString::fromLatin1(hash.result().toHex()).compare(build.hash, Qt::CaseInsensitive) != 0) {
+                *found = Is::Another;
+                return {};
+            }
+            if (job.stopped())
+                return {};
+            QFile::remove(staged);
+            // A copy: the download belongs to the person who made it.
+            if (QFile::copy(path, staged))
+                *found = Is::Right;
+            return {};
+        });
+        workOn(at, check, [this, found, look, size = build.size](int at) {
+            if (*found == Is::Another)
+                m_items[at].looked = look;
+            if (*found != Is::Right)
+                return;
+            m_items[at].problem.clear();
+            m_items[at].received = size;
+            if (m_job && m_job->phase() == QLatin1String("blocked")) {
+                m_job->setPhase(QStringLiteral("working"));
+                m_job->setResumed(true);
+            }
+            this->staged(at);
+        });
     }
-    publish();
-    settleIfIdle();
 }
 
 void UpdateRun::holdBeforeSwap(bool on)
@@ -926,7 +1027,7 @@ void UpdateRun::publish()
     m_job->setProgress(m_ended ? 1 : 0.02 + 0.83 * fetchShare + 0.15 * placeShare);
     QStringList notes;
     if (pooled > 0)
-        notes.append(pooled == 1 ? tr("1 file was already on this PC") : tr("%1 files were already on this PC").arg(pooled));
+        notes.append(tr("%Ln files were already on this PC", "", pooled));
     m_job->setNote(notes.join(QStringLiteral(". ")));
     m_job->setCounts(done, failed);
     if (failed > 0)

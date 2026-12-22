@@ -12,13 +12,17 @@ param(
     [switch]$Window,
     [switch]$Interop,
     # the tests to run, beside this script: run.ps1, or smoke-shipped.ps1 for the file that ships
-    [string]$Script = 'run.ps1'
+    [string]$Script = 'run.ps1',
+    # more of that script's parameters, by name
+    [hashtable]$Also = @{},
+    # the account: another name is another profile, with nothing cached in it yet (Windows' revocation lists)
+    [string]$User = 'portaltest'
 )
 
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'as-standard-user.ps1 makes a local account: CI runners only.' }
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
-$name = 'portaltest'
+$name = $User
 $password = 'Pt!' + [guid]::NewGuid().ToString('N') + 'aA1'
 Write-Host "::add-mask::$password"
 # A second run in the same job (the shipped file after the tests) gets the same user with a new password.
@@ -71,10 +75,11 @@ $cred = New-Object System.Management.Automation.PSCredential($name, (ConvertTo-S
 $stdout = Join-Path $Out 'run.out.txt'
 $stderr = Join-Path $Out 'run.err.txt'
 $pwsh = (Get-Command pwsh).Source
-$with = @{ Exe = (Resolve-Path $Exe).Path; Out = (Join-Path $Out 'tests') }
-if ($Window) { $with.Window = $true }
-if ($Interop) { $with.Interop = $true }
-$with = $with | ConvertTo-Json -Compress
+$passed = @{ Exe = (Resolve-Path $Exe).Path; Out = (Join-Path $Out 'tests') }
+if ($Window) { $passed.Window = $true }
+if ($Interop) { $passed.Interop = $true }
+foreach ($k in $Also.Keys) { $passed[$k] = $Also[$k] }
+$with = $passed | ConvertTo-Json -Compress
 $with = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($with))
 $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$inner`"", '-Out', "`"$Out`"", '-Run', "`"$(Join-Path $PSScriptRoot $Script)`"", '-With', $with)
 $p = Start-Process -FilePath $pwsh -ArgumentList $arguments -Credential $cred -LoadUserProfile -WorkingDirectory $repo `

@@ -162,6 +162,29 @@ class ExportFilesTest : public QObject {
         QCOMPARE(files.leftOut(), QStringList{ "minecraft/saves/One" });
     }
 
+    void copiesOfSettingsGoWithTheSettings()
+    {
+        QTemporaryDir dir;
+        fill(QDir(dir.path()));
+        QVERIFY(QFile::copy(dir.filePath("minecraft/options.txt"), dir.filePath("minecraft/options.txt.changed")));
+        QVERIFY(QFile::copy(dir.filePath("minecraft/options.txt"), dir.filePath("minecraft/servers.dat.bad")));
+        InstanceExportFiles files;
+        files.look(dir.path(), "minecraft", zipSkips, { "instance.cfg" });
+        QTRY_VERIFY(files.ready());
+        files.setGroup("settings", false);
+        QStringList out = files.leftOut();
+        out.sort();
+        QCOMPARE(out, QStringList({ "minecraft/options.txt", "minecraft/options.txt.changed", "minecraft/servers.dat.bad" }));
+        for (const QString& path : { QStringLiteral("options.txt.changed"), QStringLiteral("servers.dat.bad") }) {
+            QVERIFY(InstanceTransfer::leftOut(path, true, true, false));
+            QVERIFY(!InstanceTransfer::leftOut(path, true, true, true));
+        }
+        QVERIFY(InstanceTransfer::isSettings("Options.txt"));
+        QVERIFY(InstanceTransfer::isSettings("servers.dat_old"));
+        QVERIFY(!InstanceTransfer::isSettings("servers.dat backups/one.dat"));
+        QVERIFY(!InstanceTransfer::isSettings("config/options.txt"));
+    }
+
     void groupsFollowTheTicks()
     {
         QTemporaryDir dir;
@@ -192,9 +215,13 @@ class ExportFilesTest : public QObject {
 
     void zipRulesKeepTheirMeaning()
     {
-        QVERIFY(InstanceTransfer::leftOutOfZip("shared-instance.json", "minecraft", true, true, true));
+        for (const char* notes : { "shared-instance.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar",
+                                   "instance.cfg.bad", "instance.cfg.0123456789abcdef0123456789abcdef.part" })
+            QVERIFY(InstanceTransfer::leftOutOfZip(notes, "minecraft", true, true, true));
+        QVERIFY(!InstanceTransfer::leftOutOfZip(".portal-swapped", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/good-sets/a", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/options/a", "minecraft", true, true, true));
+        QVERIFY(InstanceTransfer::leftOutOfZip("backups/servers/servers-1.dat", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/worlds/a.zip", "minecraft", false, true, true));
         QVERIFY(!InstanceTransfer::leftOutOfZip("backups/worlds/a.zip", "minecraft", true, true, true));
         QVERIFY(!InstanceTransfer::leftOutOfZip("instance.cfg", "minecraft", false, false, false));
@@ -245,7 +272,7 @@ class ExportFilesTest : public QObject {
 
     void playTimeCanStayHome()
     {
-        const QByteArray cfg = "[General]\r\nConfigVersion=1.3\r\nlastLaunchTime=5\r\nname=lastTimePlayed=x\r\ntotalTimePlayed=9\r\nlastTimePlayed=3";
+        const QByteArray cfg = "[General]\r\nConfigVersion=1.3\r\nlastLaunchTime=5\r\nname=lastTimePlayed=x\r\ncountedSession=5\r\ntotalTimePlayed=9\r\nlastTimePlayed=3";
         QCOMPARE(PlayStats::without(cfg), QByteArray("[General]\r\nConfigVersion=1.3\r\nname=lastTimePlayed=x\r\n"));
         QCOMPARE(PlayStats::without(""), QByteArray());
     }

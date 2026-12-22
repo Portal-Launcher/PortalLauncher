@@ -10,6 +10,7 @@
 
 #include <algorithm>
 
+#include "CleanHtml.h"
 #include "DiscoverMatch.h"
 #include "DiscoverQuery.h"
 #include "Json.h"
@@ -21,7 +22,7 @@ namespace Discovery {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("Discover", text);
 }
@@ -134,80 +135,14 @@ QString siteDirectory(const QString& type)
     return type;
 }
 
-// Keeps a link only when it goes to a web page. Descriptions come from strangers
-// and a link can be asked to open anything.
-bool webLink(const QString& href)
+// Badges are vector art that the page cannot draw.
+QString drawnPicture(const QString& url)
 {
-    return href.startsWith(QLatin1String("https://"), Qt::CaseInsensitive) || href.startsWith(QLatin1String("http://"), Qt::CaseInsensitive);
-}
-
-QString tidyDescription(QString html, bool keepImages)
-{
-    static const QRegularExpression::PatternOptions flags = QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption;
-    static const QRegularExpression dropped(QStringLiteral(R"(<(script|style|svg|iframe|video|object|embed|form)\b[^>]*>.*?</\1\s*>|<!--.*?-->)"), flags);
-    static const QRegularExpression strayEmbeds(QStringLiteral(R"(<(iframe|embed|input|source)\b[^>]*>)"), flags);
-    static const QRegularExpression image(QStringLiteral(R"(<img\b[^>]*>)"), flags);
-    static const QRegularExpression source(QStringLiteral(R"rx(\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))rx"), flags);
-    static const QRegularExpression anchor(QStringLiteral(R"(<a\b[^>]*>)"), flags);
-    static const QRegularExpression href(QStringLiteral(R"rx(\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))rx"), flags);
-    static const QRegularExpression summaryOpen(QStringLiteral(R"(<summary\b[^>]*>)"), flags);
-
-    html.remove(dropped);
-    html.remove(strayEmbeds);
-    html.replace(summaryOpen, QStringLiteral("<p><b>"));
-    html.replace(QLatin1String("</summary>"), QLatin1String("</b></p>"), Qt::CaseInsensitive);
-    html.remove(QRegularExpression(QStringLiteral(R"(</?details\b[^>]*>)"), flags));
-    html.replace(QRegularExpression(QStringLiteral(R"(<(/?)h1\b)"), flags), QStringLiteral("<\\1h2"));
-    html.replace(QRegularExpression(QStringLiteral(R"(<(/?)h[456]\b)"), flags), QStringLiteral("<\\1h3"));
-
-    QString out;
-    out.reserve(html.size());
-    qsizetype last = 0;
-    auto pictures = image.globalMatch(html);
-    while (pictures.hasNext()) {
-        const auto match = pictures.next();
-        out += html.mid(last, match.capturedStart() - last);
-        last = match.capturedEnd();
-        if (!keepImages)
-            continue;
-        const auto found = source.match(match.captured());
-        QString url = found.captured(1);
-        if (url.isEmpty())
-            url = found.captured(2);
-        if (url.isEmpty())
-            url = found.captured(3);
-        url.replace(QLatin1String("&amp;"), QLatin1String("&"));
-        const QString lower = url.toLower();
-        // Badges are vector art that the page cannot draw, and data urls are not worth carrying.
-        if (!webLink(url) || lower.contains(QLatin1String("shields.io")) || lower.contains(QLatin1String("badgen.net")) || lower.endsWith(QLatin1String(".svg")) ||
-            lower.contains(QLatin1String(".svg?")))
-            continue;
-        out += QStringLiteral("<img src=\"") + imageUrl(url) + QStringLiteral("\" />");
-    }
-    out += html.mid(last);
-
-    // Links that do not lead to a web page lose their link and keep their words.
-    QString linked;
-    linked.reserve(out.size());
-    last = 0;
-    auto anchors = anchor.globalMatch(out);
-    while (anchors.hasNext()) {
-        const auto match = anchors.next();
-        linked += out.mid(last, match.capturedStart() - last);
-        last = match.capturedEnd();
-        const auto found = href.match(match.captured());
-        QString target = found.captured(1);
-        if (target.isEmpty())
-            target = found.captured(2);
-        if (target.isEmpty())
-            target = found.captured(3);
-        // The attribute is already escaped once; it is escaped again below.
-        target.replace(QLatin1String("&amp;"), QLatin1String("&"));
-        if (webLink(target))
-            linked += QStringLiteral("<a href=\"") + target.toHtmlEscaped() + QStringLiteral("\">");
-    }
-    linked += out.mid(last);
-    return linked.trimmed();
+    const QString lower = url.toLower();
+    if (lower.contains(QLatin1String("shields.io")) || lower.contains(QLatin1String("badgen.net")) || lower.endsWith(QLatin1String(".svg")) ||
+        lower.contains(QLatin1String(".svg?")))
+        return {};
+    return imageUrl(url);
 }
 
 QString versionChannel(const QString& raw)
@@ -405,9 +340,9 @@ QStringList sortedNewestFirst(const QStringList& versions)
 QString licenseText(const QString& id, const QString& name)
 {
     if (id == QLatin1String("LicenseRef-All-Rights-Reserved"))
-        return tr("All rights reserved");
+        return say(QT_TRANSLATE_NOOP("Discover", "All rights reserved"));
     if (id == QLatin1String("LicenseRef-Custom") || id == QLatin1String("LicenseRef-"))
-        return name.isEmpty() ? tr("Custom license") : name;
+        return name.isEmpty() ? say(QT_TRANSLATE_NOOP("Discover", "Custom license")) : name;
     if (id.startsWith(QLatin1String("LicenseRef-")))
         return name.isEmpty() ? id.mid(11).replace(QLatin1Char('-'), QLatin1Char(' ')) : name;
     if (!name.isEmpty() && (id.isEmpty() || name.size() <= 24))
@@ -515,20 +450,20 @@ QVariantList modrinthLinks(const QJsonObject& project, const QString& typeKey, c
 {
     QVariantList links;
     auto add = [&links](const char* kind, const QString& label, const QString& url) {
-        if (webLink(url))
+        if (CleanHtml::isWeb(url))
             links.append(QVariantMap{ { "kind", QLatin1String(kind) }, { "label", label }, { "url", url } });
     };
     const QString slug = text(project, "slug").isEmpty() ? text(project, "id") : text(project, "slug");
-    add("site", tr("Project page on Modrinth"), siteUrl.isEmpty() ? QStringLiteral("https://modrinth.com/%1/%2").arg(siteDirectory(typeKey), slug) : siteUrl);
-    add("source", tr("Source code"), text(project, "source_url"));
-    add("issues", tr("Report an issue"), text(project, "issues_url"));
-    add("wiki", tr("Wiki"), text(project, "wiki_url"));
-    add("discord", tr("Discord"), text(project, "discord_url"));
+    add("site", say(QT_TRANSLATE_NOOP("Discover", "Project page on Modrinth")), siteUrl.isEmpty() ? QStringLiteral("https://modrinth.com/%1/%2").arg(siteDirectory(typeKey), slug) : siteUrl);
+    add("source", say(QT_TRANSLATE_NOOP("Discover", "Source code")), text(project, "source_url"));
+    add("issues", say(QT_TRANSLATE_NOOP("Discover", "Report an issue")), text(project, "issues_url"));
+    add("wiki", say(QT_TRANSLATE_NOOP("Discover", "Wiki")), text(project, "wiki_url"));
+    add("discord", say(QT_TRANSLATE_NOOP("Discover", "Discord")), text(project, "discord_url"));
     const QJsonArray donations = project.value(QStringLiteral("donation_urls")).toArray();
     if (!donations.isEmpty()) {
         const QJsonObject first = donations.first().toObject();
         const QString platform = text(first, "platform");
-        add("donate", platform.isEmpty() ? tr("Support the author") : tr("Support on %1").arg(platform), text(first, "url"));
+        add("donate", platform.isEmpty() ? say(QT_TRANSLATE_NOOP("Discover", "Support the author")) : say(QT_TRANSLATE_NOOP("Discover", "Support on %1")).arg(platform), text(first, "url"));
     }
     return links;
 }
@@ -538,13 +473,13 @@ QVariantList curseforgeLinks(const QJsonObject& mod)
     QVariantList links;
     const QJsonObject source = mod.value(QStringLiteral("links")).toObject();
     auto add = [&links](const char* kind, const QString& label, const QString& url) {
-        if (webLink(url))
+        if (CleanHtml::isWeb(url))
             links.append(QVariantMap{ { "kind", QLatin1String(kind) }, { "label", label }, { "url", url } });
     };
-    add("site", tr("Project page on CurseForge"), text(source, "websiteUrl"));
-    add("source", tr("Source code"), text(source, "sourceUrl"));
-    add("issues", tr("Report an issue"), text(source, "issuesUrl"));
-    add("wiki", tr("Wiki"), text(source, "wikiUrl"));
+    add("site", say(QT_TRANSLATE_NOOP("Discover", "Project page on CurseForge")), text(source, "websiteUrl"));
+    add("source", say(QT_TRANSLATE_NOOP("Discover", "Source code")), text(source, "sourceUrl"));
+    add("issues", say(QT_TRANSLATE_NOOP("Discover", "Report an issue")), text(source, "issuesUrl"));
+    add("wiki", say(QT_TRANSLATE_NOOP("Discover", "Wiki")), text(source, "wikiUrl"));
     return links;
 }
 
@@ -552,7 +487,7 @@ QString descriptionHtml(const QString& body, bool isMarkdown)
 {
     if (body.trimmed().isEmpty())
         return {};
-    return tidyDescription(isMarkdown ? markdownToHTML(body) : body, true);
+    return CleanHtml::rebuilt(isMarkdown ? markdownToHTML(body) : body, drawnPicture).trimmed();
 }
 
 ParsedVersion modrinthVersion(const QJsonObject& object)
@@ -583,9 +518,11 @@ ParsedVersion modrinthVersion(const QJsonObject& object)
     for (const QJsonValue& value : object.value(QStringLiteral("dependencies")).toArray()) {
         const QJsonObject dependency = value.toObject();
         const QString project = text(dependency, "project_id");
-        if (project.isEmpty())
+        // An author can name one exact build, and then the project is sometimes left out.
+        const QString version = text(dependency, "version_id");
+        if (project.isEmpty() && version.isEmpty())
             continue;
-        dependencies.append(QVariantMap{ { "projectId", project }, { "title", QString() }, { "kind", text(dependency, "dependency_type") } });
+        dependencies.append(QVariantMap{ { "projectId", project }, { "versionId", version }, { "title", QString() }, { "kind", text(dependency, "dependency_type") } });
     }
 
     // A list asked for without changelogs has none to turn into a page, a thousand times over.

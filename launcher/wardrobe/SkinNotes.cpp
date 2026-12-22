@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "SkinNotes.h"
 
-#include <QFile>
+#include <QDebug>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 
 namespace Wardrobe {
 
-SkinNotes::SkinNotes(const QString& path, QObject* parent) : QObject(parent), m_path(path)
+SkinNotes::SkinNotes(const QString& path, QObject* parent) : QObject(parent), m_path(path), m_file(path, tr("It could not be read, so favourite skins are not marked."))
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(400);
@@ -23,23 +22,44 @@ SkinNotes::~SkinNotes()
 
 void SkinNotes::load()
 {
-    QFile file(m_path);
-    if (!file.open(QIODevice::ReadOnly))
-        return;
-    const QJsonObject skins = QJsonDocument::fromJson(file.readAll()).object().value(QLatin1String("skins")).toObject();
+    const auto data = m_file.read();
+    if (data && !takeIn(*data))
+        m_file.damaged();
+    else if (m_file.state() == KeptFile::State::Unreadable)
+        m_saveTimer.start(2000);
+}
+
+// Puts what the file says under what is here already.
+bool SkinNotes::takeIn(const QByteArray& data)
+{
+    const QJsonDocument doc = QJsonDocument::fromJson(data);
+    if (!doc.isObject())
+        return false;
+    const QJsonObject skins = doc.object().value(QLatin1String("skins")).toObject();
     for (auto it = skins.begin(); it != skins.end(); ++it) {
         const QJsonObject o = it.value().toObject();
         Note note;
         note.favourite = o.value(QLatin1String("favourite")).toBool();
         note.worn = qint64(o.value(QLatin1String("worn")).toDouble());
-        if (!note.isEmpty())
+        if (!note.isEmpty() && !m_notes.contains(it.key()))
             m_notes.insert(it.key(), note);
     }
+    return true;
 }
 
 bool SkinNotes::flush()
 {
     m_saveTimer.stop();
+    const bool wasUnread = m_file.state() == KeptFile::State::Unreadable;
+    if (!m_dirty && !wasUnread)
+        return true;
+    const auto merge = [this](const QByteArray& data) { return takeIn(data); };
+    if (!(m_dirty ? m_file.ready(merge) : m_file.tryAgain(merge))) {
+        m_saveTimer.start(5000);
+        return false;
+    }
+    if (wasUnread)
+        emit changed();
     if (!m_dirty)
         return true;
     QJsonObject skins;
@@ -55,12 +75,12 @@ bool SkinNotes::flush()
     root[QLatin1String("version")] = 1;
     root[QLatin1String("skins")] = skins;
 
-    QSaveFile file(m_path);
-    if (!file.open(QIODevice::WriteOnly))
+    if (const QString why = m_file.write(QJsonDocument(root).toJson(QJsonDocument::Indented)); !why.isEmpty()) {
+        qWarning() << "Could not write" << m_path << ":" << why;
+        // Try again in a while; the changes are still in memory.
+        m_saveTimer.start(5000);
         return false;
-    file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
-    if (!file.commit())
-        return false;
+    }
     m_dirty = false;
     return true;
 }
@@ -68,7 +88,7 @@ bool SkinNotes::flush()
 void SkinNotes::touch()
 {
     m_dirty = true;
-    m_saveTimer.start();
+    m_saveTimer.start(400);
     emit changed();
 }
 

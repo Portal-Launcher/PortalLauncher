@@ -42,12 +42,17 @@
 #include <QObject>
 #include <QSet>
 #include <QSharedPointer>
+#include <QTimer>
 #include <QVariant>
+
+#include "KeptFile.h"
 
 /*!
  * List of available Mojang accounts.
  * This should be loaded in the background by Prism Launcher on startup.
  */
+class SealedStore;
+
 class AccountList : public QAbstractListModel {
     Q_OBJECT
    public:
@@ -78,6 +83,8 @@ class AccountList : public QAbstractListModel {
 
     void addAccount(MinecraftAccountPtr account);
     void removeAccount(QModelIndex index);
+    //! Whether the file said who is on the list. False while it cannot be read, and when it was damaged or not there.
+    bool wasRead() const { return m_wasRead; }
     void moveAccount(QModelIndex index, int delta);
     int findAccountByProfileId(const QString& profileId) const;
     MinecraftAccountPtr getAccountByProfileName(const QString& profileName) const;
@@ -96,6 +103,20 @@ class AccountList : public QAbstractListModel {
      */
     void setListFilePath(QString path, bool autosave = false);
 
+    /*!
+     * Keeps the sign-ins sealed in `store` instead of in the list file. Set before loadList().
+     * A sign-in that is in the list file already stays there until settleSealed(), and one that cannot be
+     * sealed stays there for good. To the rest of the program an account is the same either way.
+     */
+    void setSealed(SealedStore* store) { m_sealed = store; }
+    /*!
+     * Portal has opened, so nobody goes back to the version before because of this one: what is still in the list
+     * file moves over. Sign-ins that could not be opened are tried once more.
+     */
+    void settleSealed();
+    //! Whether the list file is without any sign-in.
+    bool signInsSealed() const { return m_sealed && !m_plainSignIns; }
+
     bool loadList();
     bool loadV3(QJsonObject& root);
     bool saveList();
@@ -106,17 +127,23 @@ class AccountList : public QAbstractListModel {
 
     bool isActive() const;
 
-   protected:
-    void beginActivity();
-    void endActivity();
-
    private:
-    uint32_t m_activityCount = 0;
+    // Asked of the accounts in the list, not counted: one that leaves the list while it is being checked takes its
+    // activity with it.
+    void noticeActivity();
+    bool m_wasActive = false;
+
    signals:
     void listChanged();
     void listActivityChanged();
     void defaultAccountChanged();
     void activityChanged(bool active);
+    //! This account is about to be taken off the list. Its id is still in use at that moment.
+    void accountLeaving(const QString& profileId);
+    //! The list file opened after all, by itself: its accounts can be refreshed, as they are after a start.
+    void listReadLate();
+    //! signInsSealed() says something else now.
+    void signInsSealedChanged();
 
    public slots:
     /**
@@ -146,6 +173,9 @@ class AccountList : public QAbstractListModel {
     QTimer* m_refreshTimer;
     QTimer* m_nextTimer;
     shared_qobject_ptr<AuthFlow> m_currentTask;
+    // Whose check that is. The check writes into the account, so the account stays for as long as it runs, also when
+    // it was signed out or replaced meanwhile.
+    MinecraftAccountPtr m_currentAccount;
 
     /*!
      * Called whenever the list changes.
@@ -171,4 +201,38 @@ class AccountList : public QAbstractListModel {
      * Ignored if m_listFilePath is blank.
      */
     bool m_autosave = false;
+
+   private:
+    //! Puts the sign-in that counts into `account`, from its own fields or from the sealed ones. Returns the sealed
+    //! bytes when they could not be opened and nothing else is there.
+    QByteArray openSignIn(QJsonObject& account);
+    //! An account without a sign-in says so from the start, instead of asking Microsoft first.
+    static void needsSignIn(AccountData* data);
+    void setPlainSignIns(bool plain);
+    //! Adds the accounts in `data` to the ones that are here already. False when it is not an account list.
+    bool takeIn(const QByteArray& data);
+    //! Reads the list if that did not work before, and says so. False while it still does not: then nothing may be
+    //! written either.
+    bool readLate();
+    void retryLater();
+
+    SealedStore* m_sealed = nullptr;
+    bool m_settled = false;
+    //! Something was read from the other place than the one it is kept in from now on.
+    bool m_toMove = false;
+    bool m_plainSignIns = false;
+    //! Entries whose accounts are gone. They go once the list is saved without them.
+    QSet<QString> m_gone;
+    //! Accounts taken off while the list could not be read: it still has them, and they do not come back with it.
+    QSet<QString> m_removed;
+    //! Takes these accounts out of the copies of the list that were set aside.
+    void cleanCopies(const QSet<QString>& accounts) const;
+
+    //! The list was read from its file, so who is not on it has no account here.
+    bool m_wasRead = false;
+    KeptFile m_file;
+    //! Reads a list that could not be read and saves one that could not be saved.
+    QTimer m_retry;
+    int m_tries = 0;
+    bool m_unsaved = false;
 };

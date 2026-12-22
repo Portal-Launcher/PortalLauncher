@@ -57,7 +57,7 @@ Dialog {
             App.toast("info", qsTr("Another instance is still uploading"), qsTr("Share this one when that upload is done."))
     }
 
-    width: Math.min(760, parent.width - 48)
+    width: Math.min(760, roomWide - 48)
     title: view === "pick" ? qsTr("Share an instance")
          : view === "stop" ? qsTr("Stop sharing %1?").arg(shortName)
          : view === "manage" ? shortName
@@ -70,8 +70,8 @@ Dialog {
             : !pack ? ""
             : !pack.membersKnown ? (pack.lastPush > 0 ? qsTr("Version %1, pushed %2.").arg(pack.version).arg(Social.ago(pack.lastPush)) : qsTr("Version %1.").arg(pack.version))
             : pack.members.length <= 1 ? (pack.lastPush > 0 ? qsTr("Nobody has joined yet. Version %1, pushed %2.").arg(pack.version).arg(Social.ago(pack.lastPush)) : qsTr("Nobody has joined yet. Version %1.").arg(pack.version))
-            : pack.lastPush > 0 ? qsTr("Shared with %1. Version %2, pushed %3.").arg(Format.count(pack.members.length - 1, qsTr("1 person"), qsTr("%1 people"))).arg(pack.version).arg(Social.ago(pack.lastPush))
-            : qsTr("Shared with %1. Version %2.").arg(Format.count(pack.members.length - 1, qsTr("1 person"), qsTr("%1 people"))).arg(pack.version)
+            : pack.lastPush > 0 ? qsTr("Shared with %1. Version %2, pushed %3.").arg(qsTr("%Ln people", "", pack.members.length - 1)).arg(pack.version).arg(Social.ago(pack.lastPush))
+            : qsTr("Shared with %1. Version %2.").arg(qsTr("%Ln people", "", pack.members.length - 1)).arg(pack.version)
 
     onViewChanged: swap.restart()
     onTabChanged: if (manageLoader.item) manageLoader.item.tab = tab

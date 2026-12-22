@@ -637,9 +637,14 @@ FocusScope {
                                 Accessible.name: qsTr("Quick play")
 
                                 onCurrentIndexChanged: if (activeFocus && currentItem) page.arrive(currentItem)
-                                Keys.onReturnPressed: Feed.play(page.entries[currentIndex])
-                                Keys.onEnterPressed: Feed.play(page.entries[currentIndex])
-                                Keys.onSpacePressed: Feed.play(page.entries[currentIndex])
+                                // Held down is one press.
+                                function play(event) {
+                                    if (!event.isAutoRepeat)
+                                        Feed.play(page.entries[currentIndex])
+                                }
+                                Keys.onReturnPressed: event => play(event)
+                                Keys.onEnterPressed: event => play(event)
+                                Keys.onSpacePressed: event => play(event)
 
                                 delegate: HomeQuickRow {
                                     required property var modelData

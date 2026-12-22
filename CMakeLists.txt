@@ -236,7 +236,7 @@ set(Launcher_IMGUR_CLIENT_ID "5b97b0713fba4a3" CACHE STRING "Client ID you can g
 set(Launcher_BUG_TRACKER_URL "https://github.com/Portal-Launcher/PortalLauncher/issues" CACHE STRING "URL for the bug tracker." FORCE)
 
 # Translations Platform URL
-set(Launcher_TRANSLATIONS_URL "https://hosted.weblate.org/projects/prismlauncher/launcher/" CACHE STRING "URL for the translations platform.")
+set(Launcher_TRANSLATIONS_URL "https://github.com/Portal-Launcher/PortalLauncher/tree/main/i18n" CACHE STRING "Where to read how Portal is translated and how to help.")
 set(Launcher_TRANSLATION_FILES_URL "https://i18n.prismlauncher.org/" CACHE STRING "URL for the translations files.")
 
 # Matrix and the subreddit are upstream Prism's communities; Portal users
@@ -258,6 +258,12 @@ option(Launcher_UI_DRIVER "Build the scripted, invisible driver for the new inte
 # else. On GitHub only a run somebody starts by hand may have it; a push, a pull request or a release never does.
 if(Launcher_UI_DRIVER AND DEFINED ENV{GITHUB_EVENT_NAME} AND NOT "$ENV{GITHUB_EVENT_NAME}" STREQUAL "workflow_dispatch")
     message(FATAL_ERROR "Launcher_UI_DRIVER is for lab builds started by hand, never for $ENV{GITHUB_EVENT_NAME} builds")
+endif()
+# For a launcher built from source on one's own PC: "Check for updates" can then run an upgrade script that person has
+# pointed Settings at, which builds it again. Without it nothing in the launcher starts such a script.
+option(Launcher_SOURCE_UPDATES "Let a build made from source update itself through an upgrade script" OFF)
+if(Launcher_SOURCE_UPDATES AND DEFINED ENV{GITHUB_EVENT_NAME} AND NOT "$ENV{GITHUB_EVENT_NAME}" STREQUAL "workflow_dispatch")
+    message(FATAL_ERROR "Launcher_SOURCE_UPDATES is for builds on one's own PC, never for $ENV{GITHUB_EVENT_NAME} builds")
 endif()
 # On by default here: every build of the fork treats warnings as errors, not only CI.
 option(Launcher_WARNING_AS_ERROR "Treat compiler/linker warnings as errors (-Werror)" ON)
@@ -365,6 +371,8 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             C:/Qt/*/*/lib/cmake
     )
     find_package(Qt6 COMPONENTS DBus HINTS /opt/qt/*/*/lib/cmake)
+    # lrelease: Portal's translations (i18n/launcher/*.ts) are compiled into the launcher at build time.
+    find_package(Qt6 REQUIRED COMPONENTS LinguistTools HINTS $ENV{MINGW_PREFIX}/opt/qt/*/*/lib/cmake C:/Qt/*/*/lib/cmake)
     # Qt WebEngine is not built for MinGW. Keep its existing text renderer on
     # that toolchain; packaged MSVC, Linux and macOS builds include the browser.
     if(NOT MINGW)

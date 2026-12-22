@@ -17,10 +17,13 @@
  */
 
 #include "ExportPackDialog.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "ui/dialogs/CustomMessageBox.h"
+#include "ui/dialogs/ExportSiftDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui_ExportPackDialog.h"
 
@@ -94,7 +97,7 @@ ExportPackDialog::ExportPackDialog(MinecraftInstance* instance, QWidget* parent,
     for (auto path : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
         m_proxy->ignoreFilesWithPath().insert(FS::PathCombine(prefix, path));
     }
-    m_proxy->ignoreFilesWithName().append({ ".DS_Store", "thumbs.db", "Thumbs.db" });
+    m_proxy->ignoreFilesWithName().append({ ".DS_Store", "thumbs.db", "Thumbs.db", ".portal-swap" });
     m_proxy->ignoreFilesWithSuffix().append(".pw.toml");
     m_proxy->setSourceModel(model);
     m_proxy->loadBlockedPathsFromFile(ignoreFileName());
@@ -177,10 +180,25 @@ void ExportPackDialog::done(int result)
                 output.append(".zip");
         }
 
+        if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
+            CustomMessageBox::selectable(this, tr("Error"), held, QMessageBox::Critical)->exec();
+            return;
+        }
+        // Nothing exchanges the files of this instance from the first look at them until the pack is made.
+        const FolderSwap::Reading reading(m_instance->instanceRoot());
+        ExportSift::Ask ask;
+        ask.root = m_instance->gameRoot();
+        ask.excluded = m_proxy->filter();
+        const auto answer = ExportSiftDialog::look(this, ask);
+        if (!answer)
+            return;
+
         Task* task;
         if (m_provider == ModPlatform::ResourceProvider::MODRINTH) {
-            task = new ModrinthPackExportTask(name, m_ui->version->text(), m_ui->summary->toPlainText(), m_ui->optionalFiles->isChecked(),
-                                              m_instance, output, std::bind(&FileIgnoreProxy::filterFile, m_proxy, std::placeholders::_1));
+            auto* pack = new ModrinthPackExportTask(name, m_ui->version->text(), m_ui->summary->toPlainText(),
+                                                    m_ui->optionalFiles->isChecked(), m_instance, output, answer->filter(ask));
+            pack->setInstead(answer->instead);
+            task = pack;
         } else {
             FlamePackExportOptions options{};
 
@@ -190,7 +208,8 @@ void ExportPackDialog::done(int result)
             options.optionalFiles = m_ui->optionalFiles->isChecked();
             options.instance = m_instance;
             options.output = output;
-            options.filter = std::bind(&FileIgnoreProxy::filterFile, m_proxy, std::placeholders::_1);
+            options.filter = answer->filter(ask);
+            options.instead = answer->instead;
             options.recommendedRAM = m_ui->recommendedMemoryCheckBox->isChecked() ? m_ui->recommendedMemory->value() : 0;
 
             task = new FlamePackExportTask(std::move(options));

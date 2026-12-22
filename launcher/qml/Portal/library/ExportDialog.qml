@@ -13,6 +13,8 @@ Dialog {
     property string format: "zip"
     property bool optionalFiles: true
     property string error: ""
+    // Where to save, once chosen, while something private still has to be looked at.
+    property string chosenFile: ""
 
     readonly property bool pack: format !== "zip"
     readonly property bool busy: LibraryJobs.exporting
@@ -30,18 +32,22 @@ Dialog {
     subtitle: format === "zip" ? qsTr("Everything in one zip that Portal, Prism and MultiMC can import.")
             : format === "mrpack" ? qsTr("A Modrinth pack: mods are listed by where they come from, the rest is packed in.")
             : qsTr("A CurseForge pack: mods are listed by where they come from, the rest is packed in.")
-    width: Math.min(560, parent.width - 48)
+    width: Math.min(560, roomWide - 48)
     dismissable: !busy
 
     // It grows downward from where it opened, so the link that opens the list of files stays under
     // the pointer. The top leaves room for that list, and holds once the dialog is in; it moves up
     // only when the window runs out below.
     property real openTop: -1
-    y: Math.max(24, Math.min(openTop >= 0 ? openTop : Math.round((parent.height - height - picker.room) / 2), parent.height - 24 - height))
-    onOpened: openTop = y
+    y: Math.max(24, Math.min(openTop >= 0 ? openTop : Math.round((roomHigh - height - picker.room) / 2), roomHigh - 24 - height))
+    onOpened: {
+        openTop = y
+        privacy.restart()
+    }
 
     onAboutToShow: {
         error = ""
+        chosenFile = ""
         format = "zip"
         LibraryJobs.forgetFiles()
         resetChoices()
@@ -54,13 +60,22 @@ Dialog {
         authorField.text = defaults.author || ""
         openTop = -1
     }
+    // Looked at again a moment after what goes in has changed.
+    Timer {
+        id: privacy
+        interval: 300
+        onTriggered: if (dialog.visible && !dialog.busy) LibraryJobs.lookForSecrets(dialog.instance, dialog.spec(""))
+    }
     onFormatChanged: {
+        chosenFile = ""
         LibraryJobs.forgetFiles()
         resetChoices()
         picker.startOver(true)
+        privacy.restart()
     }
     // A big instance is a long list, and nobody needs it any more.
     onClosed: {
+        privacy.stop()
         picker.startOver(false)
         LibraryJobs.forgetFiles()
     }
@@ -86,6 +101,7 @@ Dialog {
             picker.follow(worlds, ["worlds"])
             picker.follow(screenshots, ["screenshots"])
             picker.follow(backups, ["backups"])
+            privacy.restart()
         }
     }
 
@@ -93,10 +109,16 @@ Dialog {
         if (!canExport)
             return
         error = ""
-        const output = LibraryJobs.chooseExportFile(instance, format, nameField.text.trim())
+        const output = chosenFile.length > 0 ? chosenFile : LibraryJobs.chooseExportFile(instance, format, nameField.text.trim())
         if (output.length === 0)
             return
-        LibraryJobs.exportInstance(instance, {
+        privacy.stop()
+        chosenFile = output
+        LibraryJobs.exportInstance(instance, spec(output))
+    }
+
+    function spec(output) {
+        return {
             format: format,
             output: output,
             name: nameField.text.trim(),
@@ -109,7 +131,7 @@ Dialog {
             screenshots: screenshots.checkState !== Qt.Unchecked,
             backups: backups.checkState !== Qt.Unchecked,
             playtime: playtime.checked
-        })
+        }
     }
 
     Connections {
@@ -120,6 +142,7 @@ Dialog {
             dialog.close()
         }
         function onExportFailed(name, reason) {
+            dialog.chosenFile = ""
             // Without a reason it was stopped by the person, who knows.
             dialog.error = reason
         }
@@ -256,6 +279,7 @@ Dialog {
             text: qsTr("Worlds")
             nextCheckState: () => worlds.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["worlds"], checkState === Qt.Checked)
+            onCheckStateChanged: privacy.restart()
         }
         CheckBox {
             id: screenshots
@@ -264,6 +288,7 @@ Dialog {
             text: qsTr("Screenshots")
             nextCheckState: () => screenshots.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["screenshots"], checkState === Qt.Checked)
+            onCheckStateChanged: privacy.restart()
         }
         CheckBox {
             id: backups
@@ -273,6 +298,7 @@ Dialog {
             text: qsTr("World backups and the snapshots kept before mod updates")
             nextCheckState: () => backups.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["backups"], checkState === Qt.Checked)
+            onCheckStateChanged: privacy.restart()
         }
         Column {
             visible: !dialog.pack
@@ -323,6 +349,14 @@ Dialog {
         onWanted: dialog.lookAtFiles()
     }
 
+    ExportPrivate {
+        objectName: "exportPrivate"
+        width: parent.width
+        enabled: !dialog.busy
+        secrets: LibraryJobs.secrets
+        asking: dialog.chosenFile.length > 0 && !dialog.busy
+    }
+
     Column {
         visible: dialog.busy
         width: parent.width
@@ -360,7 +394,7 @@ Dialog {
             objectName: "exportConfirm"
             variant: "primary"
             iconName: "package"
-            text: qsTr("Choose where to save")
+            text: dialog.chosenFile.length > 0 ? qsTr("Export") : qsTr("Choose where to save")
             busy: dialog.busy
             enabled: dialog.canExport
             onClicked: dialog.submit()

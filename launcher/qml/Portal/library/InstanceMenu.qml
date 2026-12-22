@@ -191,6 +191,12 @@ Item {
                 onTriggered: App.openLegacy("folder", actions.instance.instanceId)
             }
             MenuItem {
+                objectName: "menuShortcut"
+                text: qsTr("Make a desktop shortcut")
+                iconName: "monitor"
+                onTriggered: App.makeShortcut({ instanceId: actions.instance.instanceId })
+            }
+            MenuItem {
                 text: qsTr("Duplicate")
                 iconName: "copy"
                 onTriggered: LibraryFlow.duplicate(actions.instance)

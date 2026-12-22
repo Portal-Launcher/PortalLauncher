@@ -10,11 +10,19 @@
 
 #include "minecraft/sync/SyncTypes.h"
 
+namespace PrivateServers {
+class Store;
+}
+
 namespace Sync {
 
 class ServersDatMerger : public WholeFileMerger {
    public:
+    // Servers that are kept private stay with the instance they are in.
+    std::optional<QByteArray> toShare(const QByteArray& file) override;
+    static std::optional<QByteArray> toShare(const QByteArray& file, const PrivateServers::Store& kept);
     int missingCount(const QString& from, const QString& into) override;
+    bool readable(const QString& path) override;
     bool merge(const QString& from, const QString& into, QString* error) override;
 };
 

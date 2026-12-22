@@ -19,6 +19,7 @@
 #pragma once
 
 #include <QDir>
+#include <QFileInfo>
 #include <QImage>
 #include <QJsonObject>
 
@@ -46,14 +47,26 @@ class SkinModel {
     void setModel(Model model);
     void setURL(QString url) { m_url = url; }
     void refresh();
+    // Arms, cape and address as skins/index.json has them for this skin.
+    void setDetails(const QJsonObject& entry);
+    // Nothing but the picture is known about it.
+    bool isBare() const { return m_model == CLASSIC && m_capeId.isEmpty() && m_url.isEmpty(); }
+    // Whether its file is still the one that was read.
+    bool isStill(const QFileInfo& file) const;
+    // Whether its file shows this picture, as SkinKit::decode() gives it. Reads the file.
+    bool looksLike(const QImage& skin) const;
 
     QJsonObject toJSON() const;
 
    private:
+    void readTexture();
+
     QString m_path;
+    qint64 m_written = 0;
+    qint64 m_size = -1;
     QImage m_texture;
     QImage m_preview;
     QString m_capeId;
-    Model m_model;
+    Model m_model = CLASSIC;
     QString m_url;
 };

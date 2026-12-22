@@ -30,9 +30,9 @@ Dialog {
                 return r.error === "notList" ? qsTr("%1 is not a list of favorites saved by Portal.").arg(r.file || "") : qsTr("%1 could not be read.").arg(r.file || "")
             const parts = [r.count === 1 ? qsTr("1 project from %1.").arg(r.file) : qsTr("%1 projects from %2.").arg(r.count).arg(r.file)]
             if (r.already > 0)
-                parts.push(r.already === r.count ? qsTr("You have all of them already.") : r.already === 1 ? qsTr("1 you have already.") : qsTr("%1 you have already.").arg(r.already))
+                parts.push(r.already === r.count ? qsTr("You have all of them already.") : qsTr("%Ln you have already.", "", r.already))
             if (r.skipped > 0)
-                parts.push(r.skipped === 1 ? qsTr("1 entry names nothing that can be found and is left out.") : qsTr("%1 entries name nothing that can be found and are left out.").arg(r.skipped))
+                parts.push(qsTr("%Ln entries name nothing that can be found and are left out.", "", r.skipped))
             return parts.join(" ")
         }
         color: Theme.textMuted
@@ -73,7 +73,7 @@ Dialog {
             variant: "primary"
             iconName: "star"
             enabled: dialog.read.fresh > 0 || (dialog.asList && dialog.read.name !== "")
-            text: dialog.read.fresh > 0 ? (dialog.read.fresh === 1 ? qsTr("Add 1") : qsTr("Add %1").arg(dialog.read.fresh)) : qsTr("Make the list")
+            text: dialog.read.fresh > 0 ? (qsTr("Add %Ln", "", dialog.read.fresh)) : qsTr("Make the list")
             onClicked: {
                 Favorites.confirmImport(dialog.asList)
                 dialog.close()

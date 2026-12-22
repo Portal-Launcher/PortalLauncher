@@ -537,6 +537,12 @@ void SettingsSyncBackend::finishCheck()
         setState(QStringLiteral("idle"));
     if (!enabled())
         return;
+    if (review.stopped) {
+        // It made way for a game that is starting. What it saw is not all of it.
+        m_recheck = false;
+        scheduleCheck();
+        return;
+    }
     applyReview(review);
     if (m_recheck) {
         m_recheck = false;
@@ -547,10 +553,12 @@ void SettingsSyncBackend::finishCheck()
         return;
     if (!review.first || !review.groups.isEmpty())
         return;
-    if (review.problems.isEmpty()) {
+    if (!review.sourceFailed) {
         // Nothing differs, so there is nothing to look through: the first copy is only a matter of
-        // making the starting instance's values the shared ones.
-        startSync(true);
+        // making the starting instance's values the shared ones. An instance that could not be looked at
+        // is not written to either: nobody has seen what would change in it.
+        tellProblems(tr("Some instances could not be looked at"), review.problems);
+        startSync(true, review.unseen);
         return;
     }
     // The instance to start from cannot be used. Sync goes back to off, so another one can be picked.
@@ -598,16 +606,18 @@ void SettingsSyncBackend::syncNow()
     startSync(false);
 }
 
-void SettingsSyncBackend::startSync(bool quiet)
+void SettingsSyncBackend::startSync(bool quiet, const QStringList& leaveOut)
 {
     if (m_state == QLatin1String("syncing"))
         return;
     m_quiet = quiet;
+    m_quietPartly = !leaveOut.isEmpty();
     m_checkTimer.stop();
     setProgress(0);
     setState(QStringLiteral("syncing"));
 
-    const QList<Sync::Facts> facts = collectFacts();
+    QList<Sync::Facts> facts = collectFacts();
+    facts.removeIf([&leaveOut](const Sync::Facts& one) { return leaveOut.contains(one.id); });
     QSet<QString> skipped;
     for (auto it = m_skipped.constBegin(); it != m_skipped.constEnd(); ++it) {
         if (it.value().toBool())
@@ -651,7 +661,8 @@ void SettingsSyncBackend::finishSync()
     if (!outcome.syncId.isEmpty() && !m_history.isEmpty() && !m_quiet)
         emit synced(outcome.changes, outcome.instances);
     if (m_quiet && outcome.firstDone && outcome.problems.isEmpty() && m_app)
-        m_app->toast(QStringLiteral("success"), tr("Sync is on"), tr("Your instances already had the same settings, so nothing was copied."));
+        m_app->toast(QStringLiteral("success"), tr("Sync is on"),
+                     m_quietPartly ? tr("Nothing was copied.") : tr("Your instances already had the same settings, so nothing was copied."));
     m_quiet = false;
     if (!outcome.problems.isEmpty())
         tellProblems(tr("Some instances were left as they were"), outcome.problems);

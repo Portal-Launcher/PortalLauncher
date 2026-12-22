@@ -230,6 +230,21 @@ class FriendsSessionsTest : public QObject {
         QCOMPARE(requestOutcome(false, 0), QStringLiteral("offline"));
         QCOMPARE(requestOutcome(false, 500), QStringLiteral("offline"));
     }
+
+    // Adding somebody on the list is answered here, but for the one the service waits for a yes to: that has to reach it.
+    void addingAFriendAgainIsTheYes()
+    {
+        using Portal::FriendsLinks::alreadyFriends;
+        const auto list = [](const QVariantMap& more) {
+            QVariantMap person{ { "name", "Ann" } };
+            person.insert(more);
+            return QVariantList{ person };
+        };
+        QVERIFY(alreadyFriends(list({ { "confirmed", true } }), "ann"));
+        QVERIFY(alreadyFriends(list({}), "Ann"));
+        QVERIFY(!alreadyFriends(list({ { "confirmed", false } }), "Ann"));
+        QVERIFY(!alreadyFriends(list({}), "Bob"));
+    }
 };
 
 QTEST_GUILESS_MAIN(FriendsSessionsTest)

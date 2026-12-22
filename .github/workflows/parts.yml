@@ -1,0 +1,44 @@
+name: Parts with known problems
+
+# Portal ships other people's code (Qt, OpenSSL, libarchive...). Once a week this asks osv.dev, the public list of known
+# problems, about each part: of the newest release, by the list published with it, and of what is on this branch. A run
+# that fails means something wants a look. This log is public, so it says how many and not which:
+#
+#   python .github/scripts/list-parts.py write next parts.json
+#   python .github/scripts/list-parts.py check parts.json --names
+#
+# Most are fixed by a newer "baseline" in vcpkg-configuration.json, with cmake/vcpkg at the same commit.
+on:
+  schedule:
+    - cron: "40 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  parts:
+    name: Ask osv.dev
+    if: github.event_name == 'workflow_dispatch' || github.repository_owner == 'Portal-Launcher'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      - name: The newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir release
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern portal-parts.json --dir release; then
+            python3 .github/scripts/list-parts.py check release/portal-parts.json
+          else
+            echo "The newest release has no list of its parts."
+          fi
+
+      - name: This branch
+        if: always()
+        run: |
+          python3 .github/scripts/list-parts.py write next parts.json
+          python3 .github/scripts/list-parts.py check parts.json

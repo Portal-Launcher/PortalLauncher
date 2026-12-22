@@ -17,7 +17,9 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "InstanceList.h"
 #include "archive/ArchiveReader.h"
+#include "Leaving.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/AgentWorld.h"
 #include "minecraft/Library.h"
@@ -138,6 +140,7 @@ QString fabricLoaderQuiltStandsInFor(MinecraftInstance* instance)
         if (jars.isEmpty())
             return {};
         MMCZip::ArchiveReader jar(jars.first());
+        jar.takeWhatIsThere();
         const auto contents = jar.readFile(QStringLiteral("quilt.mod.json"));
         if (!contents)
             return {};
@@ -170,7 +173,25 @@ bool fileMatches(const Runtime::JarSlot& slot)
 
 }  // namespace
 
-RuntimePrepare::RuntimePrepare(LaunchTask* parent) : LaunchStep(parent) {}
+RuntimePrepare::RuntimePrepare(LaunchTask* parent, bool online)
+    : LaunchStep(parent), m_online(online), m_stop(std::make_shared<std::atomic_bool>(false))
+{}
+
+RuntimePrepare::~RuntimePrepare()
+{
+    m_stop->store(true);
+}
+
+bool RuntimePrepare::abort()
+{
+    if (!canAbort())
+        return false;
+    m_stop->store(true);
+    // The lookups end by themselves within a moment, and resolved() says so.
+    if (m_job && m_job->isRunning())
+        m_job->abort();
+    return true;
+}
 
 void RuntimePrepare::say(const QString& text, MessageLevel level)
 {
@@ -191,15 +212,24 @@ void RuntimePrepare::executeTask()
     if (sw.boost)
         say(QStringLiteral("Portal Runtime is on for this launch%1.").arg(m_runtime->warm() ? QStringLiteral(" (the game is started held at its window)") : QString()));
 
+    m_agentJar = APPLICATION->getJarPath("portal-agent.jar");
+    const QFuture<Runtime::AgentJar::State> checked = QtConcurrent::run(&m_agentThread, [jar = m_agentJar] { return Runtime::AgentJar::check(jar); });
+
     // nothing below may fail the launch: each part says what it did and the game goes on
     if (sw.tunedJava)
         prepareJava();
-    if (sw.highPerformanceGpu)
-        prepareGpu();
+    prepareGpu();
+    // was read meanwhile, so this hardly waits
+    connect(&m_agentCheck, &QFutureWatcher<Runtime::AgentJar::State>::finished, this, &RuntimePrepare::agentChecked);
+    m_agentCheck.setFuture(checked);
+}
+
+void RuntimePrepare::agentChecked()
+{
     // The agent tells Portal and friends who is playing; a trial is nobody's game.
     if (!m_parent->instance()->isTrial())
         prepareAgent();
-    if (sw.managedMods) {
+    if (m_runtime->switches().managedMods) {
         prepareMods();
         return;
     }
@@ -217,7 +247,7 @@ void RuntimePrepare::prepareJava()
     auto* instance = m_parent->instance();
     const Runtime::JvmFacts facts = RuntimeLaunch::jvmFactsOf(instance, true);
 
-    Runtime::JvmPlan plan = Runtime::JvmPolicy::plan(facts);
+    Runtime::JvmPlan plan = Runtime::JvmPolicy::plan(facts, RuntimeLaunch::jvmOptionsOf(instance));
     if (m_runtime->warm()) {
         // a game that waits at its window for hours should not hold a heap it has not used yet
         plan.args.removeIf([](const Runtime::JvmPlan::Arg& arg) { return arg.key == QLatin1String("AlwaysPreTouch"); });
@@ -251,25 +281,46 @@ void RuntimePrepare::prepareJava()
 void RuntimePrepare::prepareGpu()
 {
 #ifdef Q_OS_WIN
+    const bool wanted = m_runtime->switches().highPerformanceGpu;
+    const QString note = FS::PathCombine(RuntimeLaunch::dataDir(QStringLiteral("gpu")), "preferences.json");
+    // Never set by Portal, so there is nothing to put back either.
+    if (!wanted && !QFile::exists(note))
+        return;
     const QString javaExe = FS::ResolveExecutable(m_parent->instance()->settings()->get("JavaPath").toString());
     Runtime::WindowsUserRegistry registry;
-    Runtime::GpuPreference preference(registry, FS::PathCombine(RuntimeLaunch::dataDir(QStringLiteral("gpu")), "preferences.json"));
+    Runtime::GpuPreference preference(registry, note);
     FS::ensureFolderPathExists(RuntimeLaunch::dataDir(QStringLiteral("gpu")));
+    bool alone = true;
+    auto* instances = APPLICATION->instances();
+    for (int i = 0; instances && i < instances->count(); i++) {
+        const BaseInstance* other = instances->at(i);
+        alone = alone && (other == m_parent->instance() || !other->isRunning());
+    }
     Runtime::DxgiAdapters adapters;
-    const Runtime::GpuPrefResult result = preference.applyIfHybrid(adapters, javaExe);
-    say(QStringLiteral("Portal Runtime GPU: ") + result.message, result.ok ? MessageLevel::Launcher : MessageLevel::Warning);
+    const Runtime::GpuPrefResult result = preference.decide(adapters, javaExe, wanted, alone);
+    if (wanted || result.changed || !result.ok)
+        say(QStringLiteral("Portal Runtime GPU: ") + result.message, result.ok ? MessageLevel::Launcher : MessageLevel::Warning);
 #else
-    say(QStringLiteral("Portal Runtime GPU: the high performance GPU preference is a Windows setting, nothing to do here."));
+    if (m_runtime->switches().highPerformanceGpu)
+        say(QStringLiteral("Portal Runtime GPU: the high performance GPU preference is a Windows setting, nothing to do here."));
 #endif
 }
 
 void RuntimePrepare::prepareAgent()
 {
     const auto& sw = m_runtime->switches();
-    const QString jar = APPLICATION->getJarPath("portal-agent.jar");
-    if (jar.isEmpty()) {
-        say(QStringLiteral("Portal Runtime: the agent (portal-agent.jar) could not be found, so there is no launch timeline%1.")
-                .arg(m_runtime->warm() ? QStringLiteral(" and the game cannot be held") : QString()),
+    const Runtime::AgentJar::State state = m_agentCheck.result();
+    const bool shipped = state == Runtime::AgentJar::State::Shipped;
+    const bool worlds = PortalAccount::Worlds::wanted();
+    if (worlds)
+        PortalAccount::Worlds::get()->setCanOpen(shipped);
+    if (!shipped) {
+        say(QStringLiteral("Portal Runtime: the agent (portal-agent.jar) %1, so the game starts without it: there is no launch timeline%2%3. "
+                           "Installing Portal again brings it back.")
+                .arg(state == Runtime::AgentJar::State::Missing ? QStringLiteral("could not be found")
+                                                                : QStringLiteral("is not the one this Portal came with"),
+                     m_runtime->warm() ? QStringLiteral(", the game cannot be held") : QString(),
+                     worlds ? QStringLiteral(", and friends cannot be let into its worlds") : QString()),
             MessageLevel::Warning);
         return;
     }
@@ -284,11 +335,11 @@ void RuntimePrepare::prepareAgent()
             say(QStringLiteral("Portal Runtime: could not open the local port that holds the game (%1), it starts normally.").arg(error),
                 MessageLevel::Warning);
     }
-    if (PortalAccount::Worlds::wanted()) {
+    if (worlds) {
         if (AgentWorld* world = m_runtime->startWorld())
             PortalAccount::Worlds::get()->attach(m_parent->instance()->id(), world);
     }
-    m_runtime->setAgent(jar, bridgeDir);
+    m_runtime->setAgent(m_agentJar, bridgeDir);
     say(QStringLiteral("Portal Runtime agent attached%1%2.")
             .arg(sw.launchTiming ? QStringLiteral(", launch timeline on") : QString(),
                  sw.framesFile.isEmpty() ? QString() : QStringLiteral(", frame meter writing to ") + sw.framesFile));
@@ -345,11 +396,17 @@ void RuntimePrepare::prepareMods()
     const QString userAgent = QStringLiteral("PortalLauncher/%1 (github.com/Portal-Launcher/PortalLauncher)").arg(BuildConfig.printableVersionString());
     // the lookups block on the network, so they run on a worker; its own network manager follows the launcher's proxy settings
     // because those are set application wide
-    m_watcher.setFuture(QtConcurrent::run([request, cacheDir, userAgent] {
+    setAbortable(true);
+    m_watcher.setFuture(QtConcurrent::run([request, cacheDir, userAgent, online = m_online, stop = m_stop] {
         Outcome outcome;
         Runtime::ModrinthClient::Config config;
         config.cacheDir = cacheDir;
         config.userAgent = userAgent;
+        config.online = online;
+        config.stop = [stop] { return stop->load() || Leaving::begun(); };
+        // Somebody is waiting to play: a network that swallows requests costs seconds, not minutes.
+        config.timeoutMs = 10000;
+        config.maxRetries = 1;
         Runtime::ModrinthClient client(config);
         const Runtime::ModTable table = Runtime::ModTable::builtIn();
         Runtime::ModResolver resolver(table, client);
@@ -360,6 +417,11 @@ void RuntimePrepare::prepareMods()
 
 void RuntimePrepare::resolved()
 {
+    setAbortable(false);
+    if (m_stop->load()) {
+        emitAborted();
+        return;
+    }
     const Runtime::ResolveResult result = m_watcher.result().result;
     bool lookupFailed = false;
     for (const auto& skipped : result.skipped) {
@@ -454,13 +516,20 @@ void RuntimePrepare::injectChosen(const QList<Runtime::ChosenMod>& chosen)
             download->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, QByteArray::fromHex(slot.sha1.toLatin1())));
         m_job->addNetAction(download);
     }
+    connect(m_job.get(), &Task::aborted, this, [this] {
+        setAbortable(false);
+        emitAborted();
+    });
     connect(m_job.get(), &Task::succeeded, this, [this] {
+        setAbortable(false);
         // the files are there now, so the same check runs again and takes the short way
         injectChosen(m_chosen);
     });
     connect(m_job.get(), &Task::failed, this, [this](QString reason) {
+        setAbortable(false);
         say(QStringLiteral("Portal Runtime mods: the download failed (%1), no mods are added.").arg(reason), MessageLevel::Warning);
         finish();
     });
+    setAbortable(true);
     m_job->start();
 }

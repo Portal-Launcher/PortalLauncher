@@ -12,6 +12,8 @@ Item {
     property var host: null
     readonly property var inst: host.instance
     readonly property var worlds: host.detail.worlds
+    // Set by the page: rows come once the tab is finished, and leave before it does (see InstancePage).
+    property bool built: false
     // What Minecraft counted in each world, read off the interface thread; a line on each card.
     readonly property var counted: {
         Stats.revision
@@ -44,15 +46,6 @@ Item {
         return out
     }
 
-    // Deleting sends the world to the backups, so it is one click to take back.
-    function deleteWorld(world) {
-        // While the game has it open the world is not deleted, so there is nothing to take back.
-        const open = inst && (inst.running || inst.launching)
-        worlds.remove(world)
-        if (!open)
-            host.offerUndo(qsTr("Moved \"%1\" to backups").arg(world.name), () => worlds.restoreRemoved(world))
-    }
-
     // The entries are made when the menu opens, because the list of deleted worlds changes.
     function showDeleted(anchor) {
         while (deletedMenu.count > 0)
@@ -60,6 +53,7 @@ Item {
         for (const w of worlds.removed) {
             deletedMenu.addItem(restoreEntry.createObject(null, {
                 world: w,
+                enabled: w.busy.length === 0,
                 text: qsTr("Restore %1").arg(w.name.length > 30 ? w.name.substring(0, 29) + "..." : w.name)
             }))
         }
@@ -110,7 +104,7 @@ Item {
             restore.world = worlds.all[0]
             restore.open()
         } else if (c.what === "delete" && worlds.all.length > 0) {
-            deleteWorld(worlds.all[c.index || 0])
+            worlds.remove(worlds.all[c.index || 0])
         } else if (c.what === "menu" && worlds.all.length > 0) {
             worldMenu.target = worlds.all[0]
             worldMenu.popup(list, host.gutter + 240, host.inset + barHeight + 100)
@@ -129,7 +123,7 @@ Item {
         visible: tab.worlds.all.length > 0
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
-        model: tab.rows
+        model: tab.built ? tab.rows : null
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
         // The arrows are for going from card to card; a list that took them would only move its
@@ -250,7 +244,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, parent.width - x - barTools.width - tab.host.gutter - 16)
             text: tab.worlds.all.length === 0 ? qsTr("No worlds")
-                : Format.count(tab.worlds.all.length, qsTr("1 world"), qsTr("%1 worlds")) + "  /  "
+                : qsTr("%Ln worlds", "", tab.worlds.all.length) + "  /  "
                   + qsTr("%1 on disk").arg(InstanceWords.bytes(tab.worlds.all.reduce((sum, w) => sum + w.size, 0)))
             color: Theme.textMuted
         }
@@ -306,21 +300,28 @@ Item {
         id: worldMenu
 
         property var target: null
+        // One thing at a time is done to a world.
+        readonly property bool free: target !== null && target.busy.length === 0
 
         MenuItem {
             text: qsTr("Play this world")
             iconName: "play"
+            enabled: worldMenu.free
             onTriggered: tab.worlds.play(worldMenu.target)
         }
         MenuSeparator {}
         MenuItem {
+            objectName: "worldMenuBackup"
             text: qsTr("Back up now")
             iconName: "archive"
+            enabled: worldMenu.free
             onTriggered: tab.worlds.backUp(worldMenu.target)
         }
         MenuItem {
+            objectName: "worldMenuRestore"
             text: qsTr("Restore a backup")
             iconName: "archive-restore"
+            enabled: worldMenu.free
             onTriggered: {
                 restore.world = worldMenu.target
                 restore.open()
@@ -329,8 +330,12 @@ Item {
         Menu {
             id: copyMenu
             title: qsTr("Copy to another instance")
+            enabled: worldMenu.free
+            // Every other instance, made a few at a time while the world's menu is open: a library can be long.
             Instantiator {
-                model: Library.all.filter(i => i !== tab.inst).slice(0, 10)
+                active: worldMenu.visible
+                asynchronous: true
+                model: Library.all.filter(i => i !== tab.inst)
                 delegate: MenuItem {
                     required property var modelData
                     text: modelData.name.length > 36 ? modelData.name.substring(0, 35) + "..." : modelData.name
@@ -357,12 +362,19 @@ Item {
             iconName: "folder-open"
             onTriggered: tab.worlds.openFolder(worldMenu.target)
         }
+        MenuItem {
+            text: qsTr("Make a desktop shortcut")
+            iconName: "monitor"
+            onTriggered: App.makeShortcut({ instanceId: tab.inst.instanceId, kind: "world", name: worldMenu.target.name, folder: worldMenu.target.folder })
+        }
         MenuSeparator {}
         MenuItem {
+            objectName: "worldMenuDelete"
             text: qsTr("Delete")
             iconName: "trash-2"
             destructive: true
-            onTriggered: tab.deleteWorld(worldMenu.target)
+            enabled: worldMenu.free
+            onTriggered: tab.worlds.remove(worldMenu.target)
         }
     }
 
@@ -386,25 +398,48 @@ Item {
         id: restore
 
         property var world: null
+        readonly property var backups: world ? world.backups : []
 
         objectName: "restoreDialog"
-        width: Math.min(520, parent.width - 48)
+        width: Math.min(520, roomWide - 48)
         title: world ? qsTr("Restore \"%1\"").arg(world.name) : ""
         subtitle: qsTr("Pick a moment to go back to. The world as it is now is saved as a new backup first.")
 
         Column {
             width: parent.width
 
-            Repeater {
-                model: restore.world ? restore.world.backups.slice(0, 6) : []
+            // Six in sight; the older ones are further down.
+            ListView {
+                id: backupList
+                objectName: "backupList"
+                readonly property bool scrolls: count > 6
+                width: parent.width
+                height: Math.min(count, 6) * 50
+                clip: true
+                model: restore.backups
+                interactive: scrolls
+                boundsBehavior: Flickable.StopAtBounds
+                // The arrows go from button to button down the rows, not to the list's own current row.
+                keyNavigationEnabled: false
 
-                Item {
+                Accessible.role: Accessible.List
+                Accessible.name: qsTr("Backups")
+
+                SmoothWheel {
+                    flickable: backupList
+                    enabled: backupList.scrolls
+                }
+                ScrollBar.vertical: ScrollBar {
+                    persistent: true
+                }
+
+                delegate: Item {
                     id: backup
 
                     required property var modelData
                     required property int index
 
-                    width: parent.width
+                    width: backupList.width - (backupList.scrolls ? 16 : 0)
                     height: 50
 
                     Rectangle {
@@ -437,6 +472,8 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         size: "sm"
                         text: qsTr("Restore")
+                        enabled: restore.world !== null && restore.world.busy.length === 0
+                        onActiveFocusChanged: if (activeFocus) backupList.positionViewAtIndex(backup.index, ListView.Contain)
                         onClicked: {
                             tab.worlds.restore(restore.world, backup.modelData.backupId)
                             restore.close()
@@ -460,6 +497,7 @@ Item {
                 visible: restore.world !== null && restore.world.backups.length === 0
                 iconName: "archive"
                 text: qsTr("Back up now")
+                enabled: restore.world !== null && restore.world.busy.length === 0
                 onClicked: {
                     tab.worlds.backUp(restore.world)
                     restore.close()

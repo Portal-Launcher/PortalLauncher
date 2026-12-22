@@ -1,0 +1,2375 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="en_US">
+<context>
+    <name>BackupWorlds</name>
+    <message numerus="yes">
+        <source>Backed up %n world(s) before launching.</source>
+        <translation>
+            <numerusform>Backed up %n world before launching.</numerusform>
+            <numerusform>Backed up %n worlds before launching.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>CapePicker</name>
+    <message numerus="yes">
+        <source>%Ln capes</source>
+        <translation>
+            <numerusform>%Ln cape</numerusform>
+            <numerusform>%Ln capes</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>CrashHintBar</name>
+    <message numerus="yes">
+        <source>%1 (and %n more finding(s))</source>
+        <translation>
+            <numerusform>%1 (and %n more finding)</numerusform>
+            <numerusform>%1 (and %n more findings)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DataPackPage</name>
+    <message numerus="yes">
+        <source>You are about to remove the metadata for %n data packs.
+Are you sure?</source>
+        <translation>
+            <numerusform>You are about to remove the metadata for %n data pack.
+Are you sure?</numerusform>
+            <numerusform>You are about to remove the metadata for %n data packs.
+Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DeleteForGoodDialog</name>
+    <message numerus="yes">
+        <source>Delete %Ln instances for good?</source>
+        <translation>
+            <numerusform>Delete %Ln instance for good?</numerusform>
+            <numerusform>Delete %Ln instances for good?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverBlockedDialog</name>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln file</numerusform>
+            <numerusform>%Ln files</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverCardState</name>
+    <message numerus="yes">
+        <source>Install with %Ln more</source>
+        <translation>
+            <numerusform>Install with %Ln more</numerusform>
+            <numerusform>Install with %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>In %Ln of your instances</source>
+        <translation>
+            <numerusform>In %Ln of your instances</numerusform>
+            <numerusform>In %Ln of your instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverContents</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>%Ln resource pack</numerusform>
+            <numerusform>%Ln resource packs</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln shaders</source>
+        <translation>
+            <numerusform>%Ln shader</numerusform>
+            <numerusform>%Ln shaders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>%Ln data pack</numerusform>
+            <numerusform>%Ln data packs</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverFavorites</name>
+    <message numerus="yes">
+        <source>%Ln favorites are no longer listed on their sites</source>
+        <translation>
+            <numerusform>%Ln favorite is no longer listed on its site</numerusform>
+            <numerusform>%Ln favorites are no longer listed on their sites</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln that %2 already has are hidden</source>
+        <translation>
+            <numerusform>%Ln that %2 already has is hidden</numerusform>
+            <numerusform>%Ln that %2 already has are hidden</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverFilters</name>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverHeader</name>
+    <message numerus="yes">
+        <source>Update all %Ln</source>
+        <translation>
+            <numerusform>Update %Ln mod</numerusform>
+            <numerusform>Update all %Ln</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverInstancePicker</name>
+    <message numerus="yes">
+        <source>%Ln instances can take it</source>
+        <translation>
+            <numerusform>%Ln instance can take it</numerusform>
+            <numerusform>%Ln instances can take it</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverProject</name>
+    <message numerus="yes">
+        <source>%Ln projects inside</source>
+        <translation>
+            <numerusform>%Ln project inside</numerusform>
+            <numerusform>%Ln projects inside</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverQueueTray</name>
+    <message numerus="yes">
+        <source>%Ln jobs in the queue did not go through</source>
+        <translation>
+            <numerusform>%Ln job in the queue did not go through</numerusform>
+            <numerusform>%Ln jobs in the queue did not go through</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln installs finished</source>
+        <translation>
+            <numerusform>%Ln install finished</numerusform>
+            <numerusform>%Ln installs finished</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more waiting</source>
+        <translation>
+            <numerusform>%Ln more waiting</numerusform>
+            <numerusform>%Ln more waiting</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln others finished</source>
+        <translation>
+            <numerusform>%Ln other finished</numerusform>
+            <numerusform>%Ln others finished</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files to download by hand</source>
+        <translation>
+            <numerusform>%Ln file to download by hand</numerusform>
+            <numerusform>%Ln files to download by hand</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverResults</name>
+    <message numerus="yes">
+        <source>%Ln that %2 already has are hidden</source>
+        <translation>
+            <numerusform>%Ln that %2 already has is hidden</numerusform>
+            <numerusform>%Ln that %2 already has are hidden</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DiscoverVersions</name>
+    <message numerus="yes">
+        <source>%Ln versions</source>
+        <translation>
+            <numerusform>%Ln version</numerusform>
+            <numerusform>%Ln versions</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>DoneStep</name>
+    <message numerus="yes">
+        <source>%Ln instances imported.</source>
+        <translation>
+            <numerusform>%Ln instance imported.</numerusform>
+            <numerusform>%Ln instances imported.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ExportPrivate</name>
+    <message numerus="yes">
+        <source>%1 and %n more</source>
+        <translation>
+            <numerusform>%1 and %n more</numerusform>
+            <numerusform>%1 and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n file(s) may hold something private and stay on this PC</source>
+        <translation>
+            <numerusform>%n file may hold something private and stay on this PC</numerusform>
+            <numerusform>%n files may hold something private and stay on this PC</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ExportSiftDialog</name>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>and %n more</numerusform>
+            <numerusform>and %n more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ExternalResourcesPage</name>
+    <message numerus="yes">
+        <source>You are about to remove %n items.
+These items will be sent to your %1 if possible - if not they will be permanently gone!
+
+Are you sure?</source>
+        <translation>
+            <numerusform>You are about to remove %n item.
+This item will be sent to your %1 if possible - if not they will be permanently gone!
+
+Are you sure?</numerusform>
+            <numerusform>You are about to remove %n items.
+These items will be sent to your %1 if possible - if not they will be permanently gone!
+
+Are you sure?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n items selected</source>
+        <translation>
+            <numerusform>%n item selected</numerusform>
+            <numerusform>%n items selected</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n search results</source>
+        <translation>
+            <numerusform>%n search result</numerusform>
+            <numerusform>%n search results</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FavoritesAddDialog</name>
+    <message numerus="yes">
+        <source>%Ln are already there</source>
+        <translation>
+            <numerusform>%Ln is already there</numerusform>
+            <numerusform>%Ln are already there</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln don&apos;t fit</source>
+        <translation>
+            <numerusform>%Ln doesn&apos;t fit</numerusform>
+            <numerusform>%Ln don&apos;t fit</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln are no longer listed</source>
+        <translation>
+            <numerusform>%Ln is no longer listed</numerusform>
+            <numerusform>%Ln are no longer listed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln are modpacks</source>
+        <translation>
+            <numerusform>%Ln is a modpack</numerusform>
+            <numerusform>%Ln are modpacks</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>(%Ln have an update; Update all on the instance takes them)</source>
+        <translation>
+            <numerusform>(%Ln has an update; Update all on the instance takes it)</numerusform>
+            <numerusform>(%Ln have an update; Update all on the instance takes them)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FavoritesImportDialog</name>
+    <message numerus="yes">
+        <source>%Ln you have already.</source>
+        <translation>
+            <numerusform>%Ln you have already.</numerusform>
+            <numerusform>%Ln you have already.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln entries name nothing that can be found and are left out.</source>
+        <translation>
+            <numerusform>%Ln entry names nothing that can be found and is left out.</numerusform>
+            <numerusform>%Ln entries name nothing that can be found and are left out.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Add %Ln</source>
+        <translation>
+            <numerusform>Add %Ln</numerusform>
+            <numerusform>Add %Ln</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FriendRequests</name>
+    <message numerus="yes">
+        <source>Show %Ln more</source>
+        <translation>
+            <numerusform>Show %Ln more</numerusform>
+            <numerusform>Show %Ln more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>FriendsPage</name>
+    <message numerus="yes">
+        <source>%Ln friends</source>
+        <translation>
+            <numerusform>%Ln friend</numerusform>
+            <numerusform>%Ln friends</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>GameFiles</name>
+    <message numerus="yes">
+        <source>%Ln more files</source>
+        <translation>
+            <numerusform>%Ln more file</numerusform>
+            <numerusform>%Ln more files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln sound and language files</source>
+        <translation>
+            <numerusform>%Ln sound or language file</numerusform>
+            <numerusform>%Ln sound and language files</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>HistoryFillDialog</name>
+    <message numerus="yes">
+        <source>%Ln files in the skins folder are not skins Minecraft can use and were left out.</source>
+        <translation>
+            <numerusform>%Ln file in the skins folder is not a skin Minecraft can use and was left out.</numerusform>
+            <numerusform>%Ln files in the skins folder are not skins Minecraft can use and were left out.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Add %Ln to the history</source>
+        <translation>
+            <numerusform>Add %Ln to the history</numerusform>
+            <numerusform>Add %Ln to the history</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Added %Ln skins to the history</source>
+        <translation>
+            <numerusform>Added %Ln skin to the history</numerusform>
+            <numerusform>Added %Ln skins to the history</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>HomeAttentionRow</name>
+    <message numerus="yes">
+        <source>%Ln mod updates</source>
+        <translation>
+            <numerusform>%Ln mod update</numerusform>
+            <numerusform>%Ln mod updates</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>HomeHero</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln online</numerusform>
+            <numerusform>%Ln online</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ImportPanel</name>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other launchers</source>
+        <translation>
+            <numerusform>%Ln other launcher</numerusform>
+            <numerusform>%Ln other launchers</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Import %Ln instances</source>
+        <translation>
+            <numerusform>Import %Ln instance</numerusform>
+            <numerusform>Import %Ln instances</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances are in your library</source>
+        <translation>
+            <numerusform>%Ln instance is in your library</numerusform>
+            <numerusform>%Ln instances are in your library</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Importing %Ln instances</source>
+        <translation>
+            <numerusform>Importing %Ln instance</numerusform>
+            <numerusform>Importing %Ln instances</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances chosen</source>
+        <translation>
+            <numerusform>%Ln instance chosen</numerusform>
+            <numerusform>%Ln instances chosen</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceCard</name>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceContentDetail</name>
+    <message numerus="yes">
+        <source>Needed by %Ln mods</source>
+        <translation>
+            <numerusform>Needed by %Ln mod</numerusform>
+            <numerusform>Needed by %Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceContentRow</name>
+    <message numerus="yes">
+        <source>%Ln other mods here need it</source>
+        <translation>
+            <numerusform>%Ln other mod here needs it</numerusform>
+            <numerusform>%Ln other mods here need it</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Also in %Ln instances</source>
+        <translation>
+            <numerusform>Also in %Ln instance</numerusform>
+            <numerusform>Also in %Ln instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceContentRun</name>
+    <message numerus="yes">
+        <source>%Ln mods updated</source>
+        <translation>
+            <numerusform>%Ln mod updated</numerusform>
+            <numerusform>%Ln mods updated</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Updating %Ln mods</source>
+        <translation>
+            <numerusform>Updating %Ln mod</numerusform>
+            <numerusform>Updating %Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceContentTab</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>%Ln resource pack</numerusform>
+            <numerusform>%Ln resource packs</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln shader packs</source>
+        <translation>
+            <numerusform>%Ln shader pack</numerusform>
+            <numerusform>%Ln shader packs</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>%Ln data pack</numerusform>
+            <numerusform>%Ln data packs</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Added %Ln files</source>
+        <translation>
+            <numerusform>Added %Ln file</numerusform>
+            <numerusform>Added %Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Putting %Ln files in place</source>
+        <translation>
+            <numerusform>Putting %Ln file in place</numerusform>
+            <numerusform>Putting %Ln files in place</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates did not finish</source>
+        <translation>
+            <numerusform>%Ln update did not finish</numerusform>
+            <numerusform>%Ln updates did not finish</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updates waiting</source>
+        <translation>
+            <numerusform>%Ln update waiting</numerusform>
+            <numerusform>%Ln updates waiting</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The pack sets its mods&apos; versions, so it comes first. %Ln more are for mods you added.</source>
+        <translation>
+            <numerusform>The pack sets its mods&apos; versions, so it comes first. %Ln more update is for a mod you added.</numerusform>
+            <numerusform>The pack sets its mods&apos; versions, so it comes first. %Ln more are for mods you added.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Asking about %Ln files</source>
+        <translation>
+            <numerusform>Asking about %Ln file</numerusform>
+            <numerusform>Asking about %Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more held</source>
+        <translation>
+            <numerusform>%Ln more held</numerusform>
+            <numerusform>%Ln more held</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln skipped</source>
+        <translation>
+            <numerusform>%Ln skipped</numerusform>
+            <numerusform>%Ln skipped</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln held at their versions.</source>
+        <translation>
+            <numerusform>%Ln held at its version.</numerusform>
+            <numerusform>%Ln held at their versions.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are from neither site and are not looked for.</source>
+        <translation>
+            <numerusform>%Ln file is from neither site and is not looked for.</numerusform>
+            <numerusform>%Ln files are from neither site and are not looked for.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceContentUpdates</name>
+    <message numerus="yes">
+        <source>%Ln updates for %2</source>
+        <translation>
+            <numerusform>%Ln update for %2</numerusform>
+            <numerusform>%Ln updates for %2</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln chosen</source>
+        <translation>
+            <numerusform>%Ln chosen</numerusform>
+            <numerusform>%Ln chosen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln no longer needed</source>
+        <translation>
+            <numerusform>%Ln no longer needed</numerusform>
+            <numerusform>%Ln no longer needed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln worth a look first</source>
+        <translation>
+            <numerusform>%Ln worth a look first</numerusform>
+            <numerusform>%Ln worth a look first</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Update %Ln</source>
+        <translation>
+            <numerusform>Update %Ln</numerusform>
+            <numerusform>Update %Ln</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceGoodSet</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceHero</name>
+    <message numerus="yes">
+        <source>%Ln advancements in the last 7 days</source>
+        <translation>
+            <numerusform>%Ln advancement in the last 7 days</numerusform>
+            <numerusform>%Ln advancements in the last 7 days</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceHistoryPopup</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceLogsTab</name>
+    <message numerus="yes">
+        <source>%Ln older lines are not shown here. The log file has the rest.</source>
+        <translation>
+            <numerusform>%Ln older line is not shown here. The log file has the rest.</numerusform>
+            <numerusform>%Ln older lines are not shown here. The log file has the rest.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln errors</source>
+        <translation>
+            <numerusform>%Ln error</numerusform>
+            <numerusform>%Ln errors</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln warnings</source>
+        <translation>
+            <numerusform>%Ln warning</numerusform>
+            <numerusform>%Ln warnings</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln lines</source>
+        <translation>
+            <numerusform>%Ln line</numerusform>
+            <numerusform>%Ln lines</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy the %Ln chosen lines</source>
+        <translation>
+            <numerusform>Copy the chosen line</numerusform>
+            <numerusform>Copy the %Ln chosen lines</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceOverviewTab</name>
+    <message numerus="yes">
+        <source>%Ln mod updates</source>
+        <translation>
+            <numerusform>%Ln mod update</numerusform>
+            <numerusform>%Ln mod updates</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Update all leaves the %Ln mods held at their versions.</source>
+        <translation>
+            <numerusform>Update all leaves the one mod held at its version.</numerusform>
+            <numerusform>Update all leaves the %Ln mods held at their versions.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln resource packs</source>
+        <translation>
+            <numerusform>%Ln resource pack</numerusform>
+            <numerusform>%Ln resource packs</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln shaders</source>
+        <translation>
+            <numerusform>%Ln shader</numerusform>
+            <numerusform>%Ln shaders</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln data packs</source>
+        <translation>
+            <numerusform>%Ln data pack</numerusform>
+            <numerusform>%Ln data packs</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln people</source>
+        <translation>
+            <numerusform>%Ln person</numerusform>
+            <numerusform>%Ln people</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstancePage</name>
+    <message numerus="yes">
+        <source>%Ln of its mods</source>
+        <translation>
+            <numerusform>%Ln of its mods</numerusform>
+            <numerusform>%Ln of its mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln other instances use them too</source>
+        <translation>
+            <numerusform>another instance uses them too</numerusform>
+            <numerusform>%Ln other instances use them too</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceRow</name>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceScreenshotsTab</name>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>%Ln screenshot</numerusform>
+            <numerusform>%Ln screenshots</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceServerCopies</name>
+    <message numerus="yes">
+        <source>%n other instance(s) have this server</source>
+        <translation>
+            <numerusform>%n other instance have this server</numerusform>
+            <numerusform>%n other instances have this server</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceServersTab</name>
+    <message numerus="yes">
+        <source>%Ln servers</source>
+        <translation>
+            <numerusform>%Ln server</numerusform>
+            <numerusform>%Ln servers</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceTile</name>
+    <message numerus="yes">
+        <source>%Ln updates</source>
+        <translation>
+            <numerusform>%Ln update</numerusform>
+            <numerusform>%Ln updates</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldCard</name>
+    <message numerus="yes">
+        <source>%Ln new in the last 7 days</source>
+        <translation>
+            <numerusform>%Ln new in the last 7 days</numerusform>
+            <numerusform>%Ln new in the last 7 days</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldsTab</name>
+    <message numerus="yes">
+        <source>%Ln worlds</source>
+        <translation>
+            <numerusform>%Ln world</numerusform>
+            <numerusform>%Ln worlds</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>JoinModsDialog</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods have to be downloaded by you</source>
+        <translation>
+            <numerusform>%Ln mod has to be downloaded by you</numerusform>
+            <numerusform>%Ln mods have to be downloaded by you</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without them. Ask %1 for them.</source>
+        <translation>
+            <numerusform>%Ln of them is on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without it. Ask %1 for it.</numerusform>
+            <numerusform>%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without them. Ask %1 for them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of them could not be looked up, because a mod site did not answer.</source>
+        <translation>
+            <numerusform>%Ln of them could not be looked up, because a mod site did not answer.</numerusform>
+            <numerusform>%Ln of them could not be looked up, because a mod site did not answer.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Also the %Ln optional mods</source>
+        <translation>
+            <numerusform>Also the optional mod</numerusform>
+            <numerusform>Also the %Ln optional mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>LauncherImport::ImportLaunchersPage</name>
+    <message numerus="yes">
+        <source>%n instance(s) found. Pick one to import it; the original is left untouched.</source>
+        <translation>
+            <numerusform>%n instance found. Pick one to import it; the original is left untouched.</numerusform>
+            <numerusform>%n instances found. Pick one to import it; the original is left untouched.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Import all %n listed instance(s)? Each one is copied over in turn and the other launchers keep their copies.</source>
+        <translation>
+            <numerusform>Import all %n listed instance? Each one is copied over in turn and the other launchers keep their copies.</numerusform>
+            <numerusform>Import all %n listed instances? Each one is copied over in turn and the other launchers keep their copies.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>LauncherSkinsDialog</name>
+    <message numerus="yes">
+        <source>Copy %Ln skins</source>
+        <translation>
+            <numerusform>Copy %Ln skin</numerusform>
+            <numerusform>Copy %Ln skins</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copied %Ln skins into your wardrobe</source>
+        <translation>
+            <numerusform>Copied %Ln skin into your wardrobe</numerusform>
+            <numerusform>Copied %Ln skins into your wardrobe</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>LibraryPage</name>
+    <message numerus="yes">
+        <source>%Ln matches</source>
+        <translation>
+            <numerusform>%Ln match</numerusform>
+            <numerusform>%Ln matches</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>MainWindow</name>
+    <message numerus="yes">
+        <source> and its %n registered shortcut(s)</source>
+        <translation>
+            <numerusform> and its %n registered shortcut</numerusform>
+            <numerusform> and its %n registered shortcuts</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ModCleanupDialog</name>
+    <message numerus="yes">
+        <source>Found %n mod(s) installed more than once, %1 redundant file(s) in total.
+The newest copy of each is kept; review the checkmarks and pick an action.</source>
+        <translation>
+            <numerusform>Found %n mod installed more than once, %1 redundant file in total.
+The newest copy of each is kept; review the checkmarks and pick an action.</numerusform>
+            <numerusform>Found %n mods installed more than once, %1 redundant files in total.
+The newest copy of each is kept; review the checkmarks and pick an action.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>You are about to delete %n file(s).
+This may be permanent.</source>
+        <translation>
+            <numerusform>You are about to delete %n file.
+This may be permanent.</numerusform>
+            <numerusform>You are about to delete %n files.
+This may be permanent.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ModFolderModel</name>
+    <message numerus="yes">
+        <source>%n mod(s) will be enabled
+</source>
+        <translation>
+            <numerusform>%n mod will be enabled
+</numerusform>
+            <numerusform>%n mods will be enabled
+</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n mod(s) will be disabled
+</source>
+        <translation>
+            <numerusform>%n mod will be disabled
+</numerusform>
+            <numerusform>%n mods will be disabled
+</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthShared::PackQuestion</name>
+    <message numerus="yes">
+        <source>Add %Ln files that are not from Modrinth?</source>
+        <translation>
+            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
+            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>This version changes %Ln settings files, and nobody else has checked them.</source>
+        <translation>
+            <numerusform>This version changes %Ln settings file, and nobody else has checked it.</numerusform>
+            <numerusform>This version changes %Ln settings files, and nobody else has checked them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings files come along, which nobody has checked either.</source>
+        <translation>
+            <numerusform>%Ln settings file comes along, which nobody has checked either.</numerusform>
+            <numerusform>%Ln settings files come along, which nobody has checked either.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>You changed %Ln of the settings files yourself; your version is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>%Ln file of your own is replaced; yours is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
+        <translation>
+            <numerusform>%Ln mod you added yourself is switched off, because the pack has it too.</numerusform>
+            <numerusform>%Ln mods you added yourself are switched off, because the pack has them too.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthSharedPublishTask</name>
+    <message numerus="yes">
+        <source>%Ln mods in folders inside the mods folder</source>
+        <translation>
+            <numerusform>%Ln mod in a folder inside the mods folder</numerusform>
+            <numerusform>%Ln mods in folders inside the mods folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln resource packs or shaders that are folders, not zip files</source>
+        <translation>
+            <numerusform>%Ln resource pack or shader that is a folder, not a zip file</numerusform>
+            <numerusform>%Ln resource packs or shaders that are folders, not zip files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files that are too big or not settings files</source>
+        <translation>
+            <numerusform>%Ln config file that is too big or not a settings file</numerusform>
+            <numerusform>%Ln config files that are too big or not settings files</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthSharedSyncTask</name>
+    <message numerus="yes">
+        <source>Added %n server(s) to your server list</source>
+        <translation>
+            <numerusform>Added %n server to your server list</numerusform>
+            <numerusform>Added %n servers to your server list</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Not there: %Ln mods of this pack are not on Modrinth any more</source>
+        <translation>
+            <numerusform>Not there: %Ln mod of this pack is not on Modrinth any more</numerusform>
+            <numerusform>Not there: %Ln mods of this pack are not on Modrinth any more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Downloading %Ln files…</source>
+        <translation>
+            <numerusform>Downloading %Ln file…</numerusform>
+            <numerusform>Downloading %Ln files…</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copied your %Ln worlds first</source>
+        <translation>
+            <numerusform>Copied your world first</numerusform>
+            <numerusform>Copied your %Ln worlds first</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Updated: %Ln config files</source>
+        <translation>
+            <numerusform>Updated: %Ln config file</numerusform>
+            <numerusform>Updated: %Ln config files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Kept: %Ln config files you changed yourself</source>
+        <translation>
+            <numerusform>Kept: %Ln config file you changed yourself</numerusform>
+            <numerusform>Kept: %Ln config files you changed yourself</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files now have the owner&apos;s settings; what you had is in this instance&apos;s backups folder</source>
+        <translation>
+            <numerusform>%Ln config file now has the owner&apos;s settings; what you had is in this instance&apos;s backups folder</numerusform>
+            <numerusform>%Ln config files now have the owner&apos;s settings; what you had is in this instance&apos;s backups folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left out: %Ln files among the settings that are not settings</source>
+        <translation>
+            <numerusform>Left out: %Ln file among the settings that is not a setting</numerusform>
+            <numerusform>Left out: %Ln files among the settings that are not settings</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthSharingPage</name>
+    <message numerus="yes">
+        <source>The owner marked %n mod(s) as optional: disable them on the Mods page and updates will keep your choice.</source>
+        <translation>
+            <numerusform>The owner marked %n mod as optional: disable them on the Mods page and updates will keep your choice.</numerusform>
+            <numerusform>The owner marked %n mods as optional: disable them on the Mods page and updates will keep your choice.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Note: %n disabled mod(s) were NOT shared. Enable them before pushing if friends should have them too.</source>
+        <translation>
+            <numerusform>Note: %n disabled mod were NOT shared. Enable them before pushing if friends should have them too.</numerusform>
+            <numerusform>Note: %n disabled mods were NOT shared. Enable them before pushing if friends should have them too.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>&lt;b&gt;Everything is already up to date.&lt;/b&gt; (%n disabled mod(s) are not part of the share.)</source>
+        <translation>
+            <numerusform>&lt;b&gt;Everything is already up to date.&lt;/b&gt; (%n disabled mod are not part of the share.)</numerusform>
+            <numerusform>&lt;b&gt;Everything is already up to date.&lt;/b&gt; (%n disabled mods are not part of the share.)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Net::Request</name>
+    <message numerus="yes">
+        <source>Request Rate Limited for %n second(s): Retry After %1</source>
+        <comment>seconds</comment>
+        <translation>
+            <numerusform>Request Rate Limited for %n second: Retry After %1</numerusform>
+            <numerusform>Request Rate Limited for %n seconds: Retry After %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Rate Limited: Waiting %n second(s)</source>
+        <comment>seconds</comment>
+        <translation>
+            <numerusform>Rate Limited: Waiting %n second</numerusform>
+            <numerusform>Rate Limited: Waiting %n seconds</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>No data arrived from %1 for %n second(s). Check your connection and try again.</source>
+        <translation>
+            <numerusform>No data arrived from %1 for %n second. Check your connection and try again.</numerusform>
+            <numerusform>No data arrived from %1 for %n seconds. Check your connection and try again.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>NotificationsPopover</name>
+    <message numerus="yes">
+        <source>%2 %3 is out, and %Ln mod updates</source>
+        <translation>
+            <numerusform>%2 %3 is out, and %Ln mod update</numerusform>
+            <numerusform>%2 %3 is out, and %Ln mod updates</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mod updates waiting</source>
+        <translation>
+            <numerusform>%Ln mod update waiting</numerusform>
+            <numerusform>%Ln mod updates waiting</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>OutfitLaunchDialog</name>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackInviteCard</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PackUpdateDialog</name>
+    <message numerus="yes">
+        <source>%Ln people in this pack</source>
+        <translation>
+            <numerusform>%Ln person in this pack</numerusform>
+            <numerusform>%Ln people in this pack</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not from Modrinth. You are asked about them next.</source>
+        <translation>
+            <numerusform>%Ln file is not from Modrinth. You are asked about it next.</numerusform>
+            <numerusform>%Ln files are not from Modrinth. You are asked about them next.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>and %Ln more</numerusform>
+            <numerusform>and %Ln more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::Connection</name>
+    <message numerus="yes">
+        <source>It is off by %n day(s), and secure connections need the right date. Set the time in your system&apos;s settings, then check again.</source>
+        <translation>
+            <numerusform>It is off by %n day, and secure connections need the right date. Set the time in your system&apos;s settings, then check again.</numerusform>
+            <numerusform>It is off by %n days, and secure connections need the right date. Set the time in your system&apos;s settings, then check again.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::Discover</name>
+    <message numerus="yes">
+        <source>Fits %Ln of your instances</source>
+        <translation>
+            <numerusform>Fits %Ln of your instances</numerusform>
+            <numerusform>Fits %Ln of your instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ExportSecrets</name>
+    <message numerus="yes">
+        <source>%n file(s) that may hold something private stayed on this PC.</source>
+        <translation>
+            <numerusform>%n file that may hold something private stayed on this PC.</numerusform>
+            <numerusform>%n files that may hold something private stayed on this PC.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::FavoritesBackend</name>
+    <message numerus="yes">
+        <source>Its %Ln favorites stay in Favorites</source>
+        <translation>
+            <numerusform>Its favorite stays in Favorites</numerusform>
+            <numerusform>Its %Ln favorites stay in Favorites</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln favorites</source>
+        <translation>
+            <numerusform>%Ln favorite</numerusform>
+            <numerusform>%Ln favorites</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln favorites that are no longer listed</source>
+        <translation>
+            <numerusform>Removed %Ln favorite that is no longer listed</numerusform>
+            <numerusform>Removed %Ln favorites that are no longer listed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Got %Ln favorites back</source>
+        <translation>
+            <numerusform>Got %Ln favorite back</numerusform>
+            <numerusform>Got %Ln favorites back</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Saved %Ln favorites as a file</source>
+        <translation>
+            <numerusform>Saved %Ln favorite as a file</numerusform>
+            <numerusform>Saved %Ln favorites as a file</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Added %Ln favorites</source>
+        <translation>
+            <numerusform>Added %Ln favorite</numerusform>
+            <numerusform>Added %Ln favorites</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceLog</name>
+    <message numerus="yes">
+        <source>[%n older line(s) are not included here]</source>
+        <translation>
+            <numerusform>[%n older line are not included here]</numerusform>
+            <numerusform>[%n older lines are not included here]</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) are on your clipboard.</source>
+        <translation>
+            <numerusform>%n line are on your clipboard.</numerusform>
+            <numerusform>%n lines are on your clipboard.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) copied</source>
+        <translation>
+            <numerusform>%n line copied</numerusform>
+            <numerusform>%n lines copied</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceSharing</name>
+    <message numerus="yes">
+        <source>%Ln files updated</source>
+        <translation>
+            <numerusform>%Ln file updated</numerusform>
+            <numerusform>%Ln files updated</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln added</source>
+        <translation>
+            <numerusform>%Ln added</numerusform>
+            <numerusform>%Ln added</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln removed</source>
+        <translation>
+            <numerusform>%Ln removed</numerusform>
+            <numerusform>%Ln removed</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::Library</name>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>and %n more</numerusform>
+            <numerusform>and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files were missing or damaged and have been downloaded again.</source>
+        <translation>
+            <numerusform>%Ln file was missing or damaged and has been downloaded again.</numerusform>
+            <numerusform>%Ln files were missing or damaged and have been downloaded again.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Put in %Ln files nobody has checked?</source>
+        <translation>
+            <numerusform>Put in %Ln file nobody has checked?</numerusform>
+            <numerusform>Put in %Ln files nobody has checked?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln things would stop the game before it opens</source>
+        <translation>
+            <numerusform>%Ln thing would stop the game before it opens</numerusform>
+            <numerusform>%Ln things would stop the game before it opens</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can put %Ln of them right by itself.</source>
+        <translation>
+            <numerusform>Portal can put one of them right by itself.</numerusform>
+            <numerusform>Portal can put %Ln of them right by itself.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</source>
+        <translation>
+            <numerusform>This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only put it in if you trust where the pack came from.</numerusform>
+            <numerusform>This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::PlayMods</name>
+    <message numerus="yes">
+        <source>%Ln things would stop the game before it opens</source>
+        <translation>
+            <numerusform>%Ln thing would stop the game before it opens</numerusform>
+            <numerusform>%Ln things would stop the game before it opens</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can put %Ln of them right by itself.</source>
+        <translation>
+            <numerusform>Portal can put one of them right by itself.</numerusform>
+            <numerusform>Portal can put %Ln of them right by itself.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ServerCopies</name>
+    <message numerus="yes">
+        <source>Taken out of %n server list(s)</source>
+        <translation>
+            <numerusform>Taken out of %n server list</numerusform>
+            <numerusform>Taken out of %n server lists</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SettingsSyncBackend</name>
+    <message numerus="yes">
+        <source>%n more</source>
+        <translation>
+            <numerusform>%n more</numerusform>
+            <numerusform>%n more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::Setup</name>
+    <message numerus="yes">
+        <source>%n instance(s) imported from other launchers</source>
+        <translation>
+            <numerusform>%n instance imported from other launchers</numerusform>
+            <numerusform>%n instances imported from other launchers</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::ShareManifest</name>
+    <message numerus="yes">
+        <source>%n file(s)</source>
+        <translation>
+            <numerusform>%n file</numerusform>
+            <numerusform>%n files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n server(s)</source>
+        <translation>
+            <numerusform>%n server</numerusform>
+            <numerusform>%n servers</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::Sharing</name>
+    <message numerus="yes">
+        <source>%Ln config files of %1 stayed on this PC</source>
+        <translation>
+            <numerusform>%Ln config file of %1 stayed on this PC</numerusform>
+            <numerusform>%Ln config files of %1 stayed on this PC</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::SyncedFolders</name>
+    <message numerus="yes">
+        <source>%n files stayed in %1, because they changed since or are in use.</source>
+        <translation>
+            <numerusform>%n file stayed in %1, because they changed since or are in use.</numerusform>
+            <numerusform>%n files stayed in %1, because they changed since or are in use.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::Together</name>
+    <message numerus="yes">
+        <source>%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.</source>
+        <translation>
+            <numerusform>%n file come from no site and stay on this PC. Everything else can be fetched on another PC.</numerusform>
+            <numerusform>%n files come from no site and stay on this PC. Everything else can be fetched on another PC.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Asked %n of your Minecraft friends</source>
+        <translation>
+            <numerusform>Asked %n of your Minecraft friends</numerusform>
+            <numerusform>Asked %n of your Minecraft friends</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n of them are in your list already.</source>
+        <translation>
+            <numerusform>%n of them is in your list already.</numerusform>
+            <numerusform>%n of them are in your list already.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::UpdateRun</name>
+    <message numerus="yes">
+        <source>%Ln files were already on this PC</source>
+        <translation>
+            <numerusform>%Ln file was already on this PC</numerusform>
+            <numerusform>%Ln files were already on this PC</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::UpdatesBackend</name>
+    <message numerus="yes">
+        <source>%Ln did not; the queue says why. Undo puts the rest back.</source>
+        <translation>
+            <numerusform>%Ln did not; the queue says why. Undo puts the rest back.</numerusform>
+            <numerusform>%Ln did not; the queue says why. Undo puts the rest back.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>PortalReportDialog</name>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln minute</numerusform>
+            <numerusform>%Ln minutes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln hours</source>
+        <translation>
+            <numerusform>%Ln hour</numerusform>
+            <numerusform>%Ln hours</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln lines</source>
+        <translation>
+            <numerusform>%Ln line</numerusform>
+            <numerusform>%Ln lines</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>QObject</name>
+    <message numerus="yes">
+        <source>The following instance(s) might reference files in this instance:
+
+%1
+
+%2 it could break the other instance(s), 
+
+Do you wish to proceed?</source>
+        <translation>
+            <numerusform>The following instance might reference files in this instance:
+
+%1
+
+%2 it could break the other instance, 
+
+Do you wish to proceed?</numerusform>
+            <numerusform>The following instances might reference files in this instance:
+
+%1
+
+%2 it could break the other instances, 
+
+Do you wish to proceed?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n line(s) in it could not be read and were left out.</source>
+        <translation>
+            <numerusform>%n line in it could not be read and were left out.</numerusform>
+            <numerusform>%n lines in it could not be read and were left out.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more</source>
+        <translation>
+            <numerusform>%n more</numerusform>
+            <numerusform>%n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln servers</source>
+        <translation>
+            <numerusform>%Ln server</numerusform>
+            <numerusform>%Ln servers</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln hours ago</source>
+        <translation>
+            <numerusform>%Ln hour ago</numerusform>
+            <numerusform>%Ln hours ago</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RecentPlayerTile</name>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln day</numerusform>
+            <numerusform>%Ln days</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ResourceDownload::ResourceDownloadDialog</name>
+    <message numerus="yes">
+        <source>You have %n selected resources.
+Are you sure you want to close this dialog?</source>
+        <translation>
+            <numerusform>You have %n selected resource.
+Are you sure you want to close this dialog?</numerusform>
+            <numerusform>You have %n selected resources.
+Are you sure you want to close this dialog?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ResourcePackPage</name>
+    <message numerus="yes">
+        <source>You are about to remove the metadata for %n resource packs.
+Are you sure?</source>
+        <translation>
+            <numerusform>You are about to remove the metadata for %n resource pack.
+Are you sure?</numerusform>
+            <numerusform>You are about to remove the metadata for %n resource packs.
+Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ReturningStep</name>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln accounts</source>
+        <translation>
+            <numerusform>%Ln account</numerusform>
+            <numerusform>%Ln accounts</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ScreenshotsPage</name>
+    <message numerus="yes">
+        <source>You are about to delete %n screenshots.
+These screenshots will be sent to your %1 if possible - if not they will be permanently deleted!
+
+Are you sure?</source>
+        <translation>
+            <numerusform>You are about to delete %n screenshot.
+This screenshot will be sent to your %1 if possible - if not they will be permanently deleted!
+
+Are you sure?</numerusform>
+            <numerusform>You are about to delete %n screenshots.
+These screenshots will be sent to your %1 if possible - if not they will be permanently deleted!
+
+Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SecretScan</name>
+    <message numerus="yes">
+        <source>(and %n more)</source>
+        <translation>
+            <numerusform>(and %n more)</numerusform>
+            <numerusform>(and %n more)</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ServersPage</name>
+    <message numerus="yes">
+        <source>You are about to remove the %n selected servers.
+This is permanent and the servers will be gone from your list forever (A LONG TIME).
+
+Are you sure?</source>
+        <translation>
+            <numerusform>You are about to remove the %n selected server.
+This is permanent and the server will be gone from your list forever (A LONG TIME).
+
+Are you sure?</numerusform>
+            <numerusform>You are about to remove the %n selected servers.
+This is permanent and the servers will be gone from your list forever (A LONG TIME).
+
+Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsFilterHeader</name>
+    <message numerus="yes">
+        <source>%Ln settings differ from their defaults</source>
+        <translation>
+            <numerusform>%Ln setting differs from its default</numerusform>
+            <numerusform>%Ln settings differ from their defaults</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsFolderEntry</name>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsOverrides</name>
+    <message numerus="yes">
+        <source>%Ln instances set their own value</source>
+        <translation>
+            <numerusform>%Ln instance sets its own value</numerusform>
+            <numerusform>%Ln instances set their own value</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneAbout</name>
+    <message numerus="yes">
+        <source>%Ln sessions</source>
+        <translation>
+            <numerusform>%Ln session</numerusform>
+            <numerusform>%Ln sessions</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPanePortal</name>
+    <message numerus="yes">
+        <source>Not carried: %1, and %n more</source>
+        <translation>
+            <numerusform>Not carried: %1, and %n more</numerusform>
+            <numerusform>Not carried: %1, and %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln file</numerusform>
+            <numerusform>%Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln more only on the PC it came from</source>
+        <translation>
+            <numerusform>%Ln more only on the PC it came from</numerusform>
+            <numerusform>%Ln more only on the PC it came from</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneStorage</name>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln day</numerusform>
+            <numerusform>%Ln days</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files</source>
+        <translation>
+            <numerusform>%Ln file</numerusform>
+            <numerusform>%Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances have their games</source>
+        <translation>
+            <numerusform>%Ln instance has its game</numerusform>
+            <numerusform>%Ln instances have their games</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln backups</source>
+        <translation>
+            <numerusform>%Ln backup</numerusform>
+            <numerusform>%Ln backups</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPaneSync</name>
+    <message numerus="yes">
+        <source>%Ln settings</source>
+        <translation>
+            <numerusform>%Ln setting</numerusform>
+            <numerusform>%Ln settings</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln syncs</source>
+        <translation>
+            <numerusform>%Ln sync</numerusform>
+            <numerusform>%Ln syncs</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsRail</name>
+    <message numerus="yes">
+        <source>%Ln settings changed from their defaults</source>
+        <translation>
+            <numerusform>%Ln setting changed from its default</numerusform>
+            <numerusform>%Ln settings changed from their defaults</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsSection</name>
+    <message numerus="yes">
+        <source>%Ln matches</source>
+        <translation>
+            <numerusform>%Ln match</numerusform>
+            <numerusform>%Ln matches</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsStorageDialog</name>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsSyncReview</name>
+    <message numerus="yes">
+        <source>%Ln changes</source>
+        <translation>
+            <numerusform>%Ln change</numerusform>
+            <numerusform>%Ln changes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings</source>
+        <translation>
+            <numerusform>%Ln setting</numerusform>
+            <numerusform>%Ln settings</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SettingsSyncStatus</name>
+    <message numerus="yes">
+        <source>%Ln settings differ</source>
+        <translation>
+            <numerusform>%Ln setting differs</numerusform>
+            <numerusform>%Ln settings differ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln instances</source>
+        <translation>
+            <numerusform>%Ln instance</numerusform>
+            <numerusform>%Ln instances</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings are</source>
+        <translation>
+            <numerusform>%Ln setting is</numerusform>
+            <numerusform>%Ln settings are</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings</source>
+        <translation>
+            <numerusform>%Ln setting</numerusform>
+            <numerusform>%Ln settings</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ShaderPackPage</name>
+    <message numerus="yes">
+        <source>You are about to remove the metadata for %n shader packs.
+Are you sure?</source>
+        <translation>
+            <numerusform>You are about to remove the metadata for %n shader pack.
+Are you sure?</numerusform>
+            <numerusform>You are about to remove the metadata for %n shader packs.
+Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ShareDialog</name>
+    <message numerus="yes">
+        <source>%Ln people</source>
+        <translation>
+            <numerusform>%Ln person</numerusform>
+            <numerusform>%Ln people</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ShareInvitePane</name>
+    <message numerus="yes">
+        <source>%Ln invites sent</source>
+        <translation>
+            <numerusform>Invite sent</numerusform>
+            <numerusform>%Ln invites sent</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln uses</source>
+        <translation>
+            <numerusform>%Ln use</numerusform>
+            <numerusform>%Ln uses</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Send %Ln invites</source>
+        <translation>
+            <numerusform>Send %Ln invite</numerusform>
+            <numerusform>Send %Ln invites</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ShareManageView</name>
+    <message numerus="yes">
+        <source>%Ln new files are not on Modrinth. Members are asked before they are added.</source>
+        <translation>
+            <numerusform>%Ln new file is not on Modrinth. Members are asked before it is added.</numerusform>
+            <numerusform>%Ln new files are not on Modrinth. Members are asked before they are added.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>All %Ln members get it the next time they start the pack.</source>
+        <translation>
+            <numerusform>Your member gets it the next time they start the pack.</numerusform>
+            <numerusform>All %Ln members get it the next time they start the pack.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln people and you</source>
+        <translation>
+            <numerusform>%Ln person and you</numerusform>
+            <numerusform>%Ln people and you</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln members do not share crashes</source>
+        <translation>
+            <numerusform>%Ln member does not share crashes</numerusform>
+            <numerusform>%Ln members do not share crashes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Push update to %Ln members</source>
+        <translation>
+            <numerusform>Push update to %Ln member</numerusform>
+            <numerusform>Push update to %Ln members</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files stay on this PC, because they look like they hold passwords or keys: %1</source>
+        <translation>
+            <numerusform>%Ln config file stays on this PC, because it looks like it holds a password or key: %1</numerusform>
+            <numerusform>%Ln config files stay on this PC, because they look like they hold passwords or keys: %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes since version %1</source>
+        <translation>
+            <numerusform>%Ln change since version %1</numerusform>
+            <numerusform>%Ln changes since version %1</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SharePickStep</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ShareReviewStep</name>
+    <message numerus="yes">
+        <source>%Ln other files are uploaded</source>
+        <translation>
+            <numerusform>%Ln other file is uploaded</numerusform>
+            <numerusform>%Ln other files are uploaded</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln disabled mods are left out</source>
+        <translation>
+            <numerusform>%Ln disabled mod is left out</numerusform>
+            <numerusform>%Ln disabled mods are left out</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files are shared</source>
+        <translation>
+            <numerusform>%Ln config file is shared</numerusform>
+            <numerusform>%Ln config files are shared</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln items cannot be shared.</source>
+        <translation>
+            <numerusform>%Ln item cannot be shared.</numerusform>
+            <numerusform>%Ln items cannot be shared.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods are optional.</source>
+        <translation>
+            <numerusform>%Ln mod is optional.</numerusform>
+            <numerusform>%Ln mods are optional.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ShareUploadStep</name>
+    <message numerus="yes">
+        <source>Uploading %Ln files</source>
+        <translation>
+            <numerusform>Uploading %Ln file</numerusform>
+            <numerusform>Uploading %Ln files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln disabled mods are left out.</source>
+        <translation>
+            <numerusform>%Ln disabled mod is left out.</numerusform>
+            <numerusform>%Ln disabled mods are left out.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SharedPackCard</name>
+    <message numerus="yes">
+        <source>%Ln changes</source>
+        <translation>
+            <numerusform>%Ln change</numerusform>
+            <numerusform>%Ln changes</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SkinEditor</name>
+    <message numerus="yes">
+        <source>%Ln parts hidden</source>
+        <translation>
+            <numerusform>%Ln part hidden</numerusform>
+            <numerusform>%Ln parts hidden</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Social</name>
+    <message numerus="yes">
+        <source>About %Ln min left</source>
+        <translation>
+            <numerusform>About %Ln min left</numerusform>
+            <numerusform>About %Ln min left</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>StatsGame</name>
+    <message numerus="yes">
+        <source>%Ln earned in the last 7 days</source>
+        <translation>
+            <numerusform>%Ln earned in the last 7 days</numerusform>
+            <numerusform>%Ln earned in the last 7 days</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>StatsLife</name>
+    <message numerus="yes">
+        <source>%Ln added</source>
+        <translation>
+            <numerusform>%Ln added</numerusform>
+            <numerusform>%Ln added</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updated</source>
+        <translation>
+            <numerusform>%Ln updated</numerusform>
+            <numerusform>%Ln updated</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln removed</source>
+        <translation>
+            <numerusform>%Ln removed</numerusform>
+            <numerusform>%Ln removed</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>StatsListDialog</name>
+    <message numerus="yes">
+        <source>%Ln kinds</source>
+        <translation>
+            <numerusform>%Ln kind</numerusform>
+            <numerusform>%Ln kinds</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>StatsTimeline</name>
+    <message numerus="yes">
+        <source>%Ln mods added</source>
+        <translation>
+            <numerusform>%Ln mod added</numerusform>
+            <numerusform>%Ln mods added</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln updated</source>
+        <translation>
+            <numerusform>%Ln updated</numerusform>
+            <numerusform>%Ln updated</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln removed</source>
+        <translation>
+            <numerusform>%Ln removed</numerusform>
+            <numerusform>%Ln removed</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TexturePackPage</name>
+    <message numerus="yes">
+        <source>You are about to remove the metadata for %n texture packs.
+Are you sure?</source>
+        <translation>
+            <numerusform>You are about to remove the metadata for %n texture pack.
+Are you sure?</numerusform>
+            <numerusform>You are about to remove the metadata for %n texture packs.
+Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TogetherPanel</name>
+    <message numerus="yes">
+        <source>ends in %n day(s)</source>
+        <translation>
+            <numerusform>ends in %n day</numerusform>
+            <numerusform>ends in %n days</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>ends in %n hour(s)</source>
+        <translation>
+            <numerusform>ends in %n hour</numerusform>
+            <numerusform>ends in %n hours</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>ends in %n min</source>
+        <translation>
+            <numerusform>ends in %n min</numerusform>
+            <numerusform>ends in %n min</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TopBar</name>
+    <message numerus="yes">
+        <source>%Ln jobs failed</source>
+        <translation>
+            <numerusform>%Ln job failed</numerusform>
+            <numerusform>%Ln jobs failed</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln jobs running</source>
+        <translation>
+            <numerusform>%Ln job running</numerusform>
+            <numerusform>%Ln jobs running</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln things waiting</source>
+        <translation>
+            <numerusform>%Ln thing waiting</numerusform>
+            <numerusform>%Ln things waiting</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln new</source>
+        <translation>
+            <numerusform>%Ln new</numerusform>
+            <numerusform>%Ln new</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>WardrobePage</name>
+    <message numerus="yes">
+        <source>Removed %Ln skins from the history</source>
+        <translation>
+            <numerusform>Removed %Ln skin from the history</numerusform>
+            <numerusform>Removed %Ln skins from the history</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln skins picked</source>
+        <translation>
+            <numerusform>%Ln skin picked</numerusform>
+            <numerusform>%Ln skins picked</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln outfits use this skin and are deleted with it.</source>
+        <translation>
+            <numerusform>%Ln outfit uses this skin and is deleted with it.</numerusform>
+            <numerusform>%Ln outfits use this skin and are deleted with it.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</source>
+        <translation>
+            <numerusform>%Ln skin and its picture are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</numerusform>
+            <numerusform>%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>WorldListPage</name>
+    <message numerus="yes">
+        <source>You are about to delete %n world(s).
+These worlds may be gone forever (A LONG TIME).
+
+Are you sure?</source>
+        <translation>
+            <numerusform>You are about to delete %n world.
+These worlds may be gone forever (A LONG TIME).
+
+Are you sure?</numerusform>
+            <numerusform>You are about to delete %n worlds.
+These worlds may be gone forever (A LONG TIME).
+
+Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+</TS>

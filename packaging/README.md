@@ -6,12 +6,15 @@ release asset, so they can be submitted as they are.
 
 | Where | Install command | State | Kept current by |
 | --- | --- | --- | --- |
-| winget | `winget install PortalLauncher.PortalLauncher` | first version goes in by hand | `.github/workflows/publish.yml` (`WINGET_TOKEN`) |
+| winget | not out yet (will be `PortalLauncher.PortalLauncher`) | first version goes in by hand | `.github/workflows/publish.yml` (`WINGET_TOKEN`) |
 | Scoop, Portal's bucket | `scoop bucket add portal https://github.com/Portal-Launcher/scoop-bucket` then `scoop install portal/portallauncher` | needs the repository | the bucket's own Excavator workflow |
 | Homebrew, Portal's tap | `brew install --cask portal-launcher/tap/portal-launcher` | needs the repository | the tap's own Bump workflow |
-| Chocolatey | `choco install portal-launcher` | ready | `.github/workflows/publish.yml` (`CHOCO_API_KEY`) |
-| AUR | `yay -S portal-launcher-bin` | needs an AUR account | `.github/workflows/publish.yml` (`AUR_SSH_KEY`) |
+| Chocolatey | not out yet (the name is free until the first push) | ready | `.github/workflows/publish.yml` (`CHOCO_API_KEY`) |
+| AUR | not out yet (the name is free until the first push) | needs an AUR account | `.github/workflows/publish.yml` (`AUR_SSH_KEY`) |
 | Flathub | | not possible yet, see below | |
+
+An install command goes in this table, and anywhere else people read, once the package is
+out under Portal's own account. Until then the name can be anybody's.
 
 `publish.yml` runs every morning and when started by hand. It finds the newest
 published release, and each channel with its secret set gets that release unless it
@@ -76,9 +79,12 @@ several antivirus engines; a moderator then approves it. Answers for review:
   runtime. Prism's installer, which is in winget, does the same; if validation stops
   on it, submit 2.2.1 instead.
 
-**After that:** set the repository secret `WINGET_TOKEN` (a classic personal access
-token with `public_repo` scope; fine-grained tokens do not work) and the repository
-variable `WINGET_FORK_USER` (the account that owns the token and the fork). Publish
+**After that:** make a second GitHub account that has only a fork of winget-pkgs and is
+not a member of Portal-Launcher. A classic token works on everything its account can
+write to, so it must not come from an account that can write to Portal. Set the
+repository secret `WINGET_TOKEN` to a classic personal access token of that account with
+`public_repo` scope (fine-grained tokens do not work), and the repository variable
+`WINGET_FORK_USER` to its name. Publish
 opens the update pull request for each release.
 
 ## Scoop, Portal's bucket
@@ -148,8 +154,7 @@ in the way today:
 - **AI.** "Flathub manifests must not contain AI-generated or AI-assisted content",
   "AI tools or agents must not open or automate Flathub submission pull requests",
   and other AI-generated material in the app must be disclosed. The manifest and the
-  pull request have to be written by a person. The draft manifest that used to sit
-  here was removed for that reason.
+  pull request have to be written by a person.
 - **Forks.** "Multiple submissions of a forked app with minimal changes" are turned
   down unless the fork has its own established userbase.
 - **History.** Apps that "have only existed for a very short period of time" are

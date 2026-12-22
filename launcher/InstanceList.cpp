@@ -56,8 +56,11 @@
 #include <QJsonDocument>
 #include <QMimeData>
 #include <QSet>
+#include <QFutureWatcher>
+#include <QPointer>
 #include <QStack>
 #include <QTimer>
+#include <algorithm>
 #include <QUuid>
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -71,16 +74,23 @@
 #include "ExponentialSeries.h"
 #include "FileSystem.h"
 #include "care/Housekeeper.h"
+#include "SafeNames.h"
 
 #include "InstanceTask.h"
 #include "InstanceCopyTask.h"
+#include "LaunchController.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "modplatform/import_launchers/LauncherImportTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedJoinTask.h"
 #include "portalaccount/PlayLedger.h"
 #include "SetAside.h"
 #include "WatchLock.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/PlayersFiles.h"
+#include "minecraft/sync/SyncService.h"
 #include "settings/INISettingsObject.h"
 #include "settings/InstanceDirList.h"
 
@@ -89,11 +99,16 @@
 #endif
 
 const static int g_GROUP_FILE_FORMAT_VERSION = 1;
+// First letter of the staging folders Portal makes. The other launchers of the family use hexadecimal digits only.
+const static QLatin1Char g_STAGING_MARK('p');
 
 InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs, QObject* parent)
     : QAbstractListModel(parent), m_globalSettings(settings), m_watcher(new QFileSystemWatcher(this))
 {
     resumeWatch();
+
+    m_groupRetry.setSingleShot(true);
+    connect(&m_groupRetry, &QTimer::timeout, this, &InstanceList::retryGroups);
 
     connect(this, &InstanceList::instancesChanged, this, &InstanceList::providerUpdated);
 
@@ -113,6 +128,8 @@ InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs
     // What an install that was stopped or cut off in an earlier run left in staging (a file can be
     // held when the install is stopped, see dropStaging). Only folders from before this start, so an
     // install already under way is never touched; late and off the window's thread, with the disk quiet.
+    // Prism and MultiMC keep theirs in the same place when the instance folder is shared with them, and may be filling
+    // one right now, so what has no mark of ours is only cleared when it has been lying there for a week.
     const QDateTime started = QDateTime::currentDateTime();
     const QStringList roots = m_instDirs;
     QTimer::singleShot(45 * 1000, this, [roots, started] {
@@ -120,7 +137,10 @@ InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs
             for (const QString& root : roots) {
                 const QDir staging(FS::PathCombine(root, ".tmp"));
                 for (const QFileInfo& left : staging.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden)) {
-                    if (left.birthTime().isValid() && left.birthTime() < started && FS::deletePath(left.absoluteFilePath()))
+                    const bool ours = left.fileName().startsWith(g_STAGING_MARK);
+                    const QDateTime before = ours ? started : started.addDays(-7);
+                    if (left.birthTime().isValid() && left.birthTime() < before && left.lastModified() < before &&
+                        FS::deletePath(left.absoluteFilePath()))
                         qDebug() << "Cleared what a stopped install left in" << left.absoluteFilePath();
                 }
             }
@@ -435,6 +455,14 @@ void InstanceList::arrangeCustomOrder(const QStringList& displayedIds,
     }
     order.insert(at, draggedId);
 
+    // The ones that are not here now go after the one they came after.
+    for (int i = 0; i < m_customOrder.size(); i++) {
+        const QString& id = m_customOrder.at(i);
+        if (!alreadyCustom || order.contains(id) || m_deleted.contains(id))
+            continue;
+        order.insert(i == 0 ? 0 : order.indexOf(m_customOrder.at(i - 1)) + 1, id);
+    }
+
     m_customOrder = order;
     rebuildCustomOrderRank();
     if (!alreadyCustom)
@@ -512,6 +540,11 @@ bool InstanceList::trashInstance(const InstanceId& id)
         return false;
     }
 
+    if (FolderSwap::underWay(inst->instanceRoot())) {
+        qWarning() << "Not deleting" << id << "while it is being updated.";
+        return false;
+    }
+
     QString cachedGroupId = m_instanceGroupIndex[id];
 
     qDebug() << "Will trash instance" << id;
@@ -529,6 +562,9 @@ bool InstanceList::trashInstance(const InstanceId& id)
 
     Care::Housekeeper::forget(inst->instanceRoot());
     qDebug() << "Instance" << id << "has been trashed by the launcher.";
+    m_deleted.insert(id);
+    if (auto* sync = Sync::Service::instance())
+        sync->forget(id);
     m_trashHistory.push({ id, inst->instanceRoot(), trashedLoc, cachedGroupId });
 
     // Also trash all of its shortcuts; we remove the shortcuts if trash fails since it is invalid anyway
@@ -574,6 +610,7 @@ bool InstanceList::undoTrashInstance()
         qWarning() << "Moving" << top.trashPath << "back to" << top.path << "failed!";
         return false;
     }
+    m_deleted.remove(top.id);
     qDebug() << "Moving" << top.trashPath << "back to" << top.path;
 
     bool ok = true;
@@ -608,6 +645,11 @@ void InstanceList::deleteInstance(const InstanceId& id)
         return;
     }
 
+    if (FolderSwap::underWay(inst->instanceRoot())) {
+        qWarning() << "Not deleting" << id << "while it is being updated.";
+        return;
+    }
+
     QString cachedGroupId = m_instanceGroupIndex[id];
 
     if (m_instanceGroupIndex.remove(id) != 0) {
@@ -623,6 +665,9 @@ void InstanceList::deleteInstance(const InstanceId& id)
     Care::Housekeeper::forget(inst->instanceRoot());
 
     qDebug() << "Instance" << id << "has been deleted by the launcher.";
+    m_deleted.insert(id);
+    if (auto* sync = Sync::Service::instance())
+        sync->forget(id);
 
     for (const auto& [name, filePath, target] : inst->shortcuts()) {
         if (!FS::deletePath(filePath)) {
@@ -660,7 +705,7 @@ InstanceList::Discovery InstanceList::scanInstanceDirs(const QStringList& dirs, 
         while (iter.hasNext()) {
             QString subDir = iter.next();
             QFileInfo dirInfo(subDir);
-            if (!QFileInfo(FS::PathCombine(subDir, "instance.cfg")).exists())
+            if (FS::isUnfinished(dirInfo.fileName()) || !QFileInfo(FS::PathCombine(subDir, "instance.cfg")).exists())
                 continue;
             // if it is a symlink, ignore it if it goes to ANY configured instance
             if (dirInfo.isSymLink()) {
@@ -711,6 +756,9 @@ InstanceList::InstListError InstanceList::loadList()
 {
     // A load in steps that is under way is overtaken: everything is here when this returns.
     const bool wasStepping = m_stepping;
+    // A look at the folders that is under way began before this one, and would take away what came in since.
+    if (m_scanRunning)
+        m_scanAgain = true;
     m_stepQueue.clear();
     m_stepping = false;
     const InstListError result = applyDiscovered(discoverInstances(), true);
@@ -749,15 +797,11 @@ InstanceList::InstListError InstanceList::applyDiscovered(const QList<InstanceId
         int backBookmark = -1;
         int currentItem = -1;
         auto removeNow = [this, &frontBookmark, &backBookmark, &currentItem]() {
-            beginRemoveRows(QModelIndex(), frontBookmark, backBookmark);
-            m_instances.erase(m_instances.begin() + frontBookmark, m_instances.begin() + backBookmark + 1);
-            endRemoveRows();
+            letGo(frontBookmark, backBookmark);
             frontBookmark = -1;
             backBookmark = currentItem;
         };
         for (auto& removedItem : deadList) {
-            auto* instPtr = removedItem.first;
-            instPtr->invalidate();
             currentItem = removedItem.second;
             if (backBookmark == -1) {
                 // no bookmark yet
@@ -780,6 +824,18 @@ InstanceList::InstListError InstanceList::applyDiscovered(const QList<InstanceId
     m_dirty = false;
     updateTotalPlayTime();
     return NoError;
+}
+
+void InstanceList::letGo(int first, int last)
+{
+    beginRemoveRows(QModelIndex(), first, last);
+    const auto from = m_instances.begin() + first;
+    const auto to = m_instances.begin() + last + 1;
+    for (auto it = from; it != to; ++it)
+        (*it)->invalidate();
+    m_gone.insert(m_gone.end(), std::make_move_iterator(from), std::make_move_iterator(to));
+    m_instances.erase(from, to);
+    endRemoveRows();
 }
 
 // ---- loading without holding the interface up
@@ -1004,13 +1060,18 @@ std::unique_ptr<MinecraftInstance> InstanceList::loadInstance(const InstanceId& 
     }
 
     auto instanceRoot = FS::PathCombine(rootDirOf(id), id);
+    // An update that was interrupted: its old files go back before anything here is read. What cannot go back yet is
+    // tried again before the game starts.
+    if (const QString why = FolderSwap::settle(instanceRoot); !why.isEmpty())
+        qWarning() << id << ":" << why;
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(instanceRoot, "instance.cfg"));
 
     instanceSettings->registerSetting("InstanceType", "");
     // Instances another launcher made have no uuid. Saving one here would write each
     // instance.cfg in turn on the thread the window draws on, so it is written on a worker.
     instanceSettings->registerSetting("uuid", QString());
-    if (instanceSettings->get("uuid").toString().isEmpty())
+    // Empty may also mean that the file cannot be read right now, and then the instance has one: shortcuts start it by that.
+    if (instanceSettings->isRead() && instanceSettings->get("uuid").toString().isEmpty())
         instanceSettings->setInBackground("uuid", QUuid::createUuid().toString(QUuid::Id128));
 
     const QString instType = instanceSettings->get("InstanceType").toString();
@@ -1020,6 +1081,9 @@ std::unique_ptr<MinecraftInstance> InstanceList::loadInstance(const InstanceId& 
     }
 
     auto inst = std::make_unique<MinecraftInstance>(m_globalSettings, std::move(instanceSettings), instanceRoot);
+    // One that was finished but for the name and the version.
+    if (InstanceReady::takeUpdate(inst.get()))
+        FolderSwap::finish(instanceRoot);
     qDebug() << "Loaded instance" << inst->name() << "from" << inst->instanceRoot();
 
     auto shortcut = inst->shortcuts();
@@ -1059,7 +1123,12 @@ void InstanceList::saveGroupList()
         return;
     }
 
-    QString groupFileName = QDir::current().filePath("instgroups.json");
+    if (!m_groupFile.ready([this](const QByteArray& data) { return takeInGroups(data); })) {
+        qWarning() << "The groups cannot be read yet, so they are not written either.";
+        m_groupsUnsaved = true;
+        m_groupRetry.start(2000);
+        return;
+    }
 
     QMap<QString, QSet<QString>> reverseGroupMap;
     for (auto iter = m_instanceGroupIndex.begin(); iter != m_instanceGroupIndex.end(); iter++) {
@@ -1092,7 +1161,8 @@ void InstanceList::saveGroupList()
     if (!m_customOrder.isEmpty()) {
         QJsonArray orderArr;
         for (const auto& id : m_customOrder) {
-            if (m_instanceSet.contains(id))
+            // One that merely is not here (a drive that is not plugged in) keeps its place.
+            if (m_instanceSet.contains(id) || !m_deleted.contains(id))
                 orderArr.append(QJsonValue(id));
         }
         toplevel.insert("customOrder", orderArr);
@@ -1104,9 +1174,17 @@ void InstanceList::saveGroupList()
         toplevel.insert("ungrouped", ungrouped);
     }
     QJsonDocument doc(toplevel);
-    auto res = FS::write(groupFileName, doc.toJson());
-    if (!res) {
-        qCritical() << "Failed to write instance group file :" << res.error();
+    const bool nothingToSay = m_instanceGroupIndex.isEmpty() && m_customOrder.isEmpty() && m_collapsedGroups.isEmpty();
+    if (nothingToSay && m_groupFile.state() == KeptFile::State::Missing) {
+        // An empty file here would hide the one an older launcher keeps in the instances folder.
+        m_groupsUnsaved = false;
+        return;
+    }
+    const QString why = m_groupFile.write(doc.toJson());
+    m_groupsUnsaved = !why.isEmpty();
+    if (m_groupsUnsaved) {
+        qCritical() << "Failed to write instance group file, trying again later:" << why;
+        m_groupRetry.start(5000);
     } else {
         qDebug() << "Group list saved.";
     }
@@ -1116,53 +1194,83 @@ void InstanceList::loadGroupList()
 {
     qDebug() << "Will load group list now.";
 
-    QString groupFileName = QDir::current().filePath("instgroups.json");
+    m_groupFile = KeptFile(QDir::current().filePath("instgroups.json"), tr("It could not be read, so instances show without their groups."));
+    m_groupsLoaded = true;
 
     m_instanceGroupIndex.clear();
     m_groupDataCache.clear();
     m_collapsedGroups.clear();
+    m_customOrder.clear();
+    rebuildCustomOrderRank();
 
-    bool migratingLegacyGroups = false;
-
-    // If there's no group file, try the legacy location.
-    if (!QFileInfo::exists(groupFileName)) {
-        QString legacyGroupFileName = FS::PathCombine(primaryDir(), "instgroups.json");
-        if (!QFileInfo::exists(legacyGroupFileName)) {
-            return;
-        }
-        qInfo() << "Migrating instance groups from legacy location" << legacyGroupFileName;
-        groupFileName = legacyGroupFileName;
-        migratingLegacyGroups = true;
-    }
-
-    auto res = FS::read(groupFileName);
-    if (!res) {
-        qCritical() << "Failed to read instance group file :" << res.error();
+    if (const auto data = m_groupFile.read()) {
+        bool newer = false;
+        if (!takeInGroups(*data, &newer)) {
+            // Nothing wrong with it. Left alone until something has to be saved, and kept aside then without another word.
+            if (newer) {
+                SetAside::newer(m_groupFile.path(), tr("Instances show without the groups in it. Once a group is saved here, the file is kept next to it under another name."));
+                m_groupFile = KeptFile(m_groupFile.path());
+            } else {
+                m_groupFile.damaged();
+            }
+        } else
+            qDebug() << "Group list loaded.";
         return;
     }
-    const auto& jsonData = res.value();
+    if (m_groupFile.state() == KeptFile::State::Unreadable) {
+        SetAside::waiting(m_groupFile.path(), tr("Your groups are in it. Another program may have it open; Portal keeps trying."));
+        m_groupRetry.start(2000);
+        return;
+    }
 
+    // If there's no group file, try the legacy location.
+    KeptFile legacy(FS::PathCombine(primaryDir(), "instgroups.json"));
+    if (const auto data = legacy.read(); data && takeInGroups(*data)) {
+        qInfo() << "Migrating instance groups from legacy location" << legacy.path();
+        saveGroupList();
+    }
+}
+
+// A file that could not be read, or a change that could not be saved.
+void InstanceList::retryGroups()
+{
+    if (m_groupsUnsaved) {
+        saveGroupList();
+        return;
+    }
+    if (!m_groupFile.tryAgain([this](const QByteArray& data) { return takeInGroups(data); })) {
+        m_groupRetry.start(5000);
+        return;
+    }
+    if (count() > 0)
+        emit dataChanged(index(0), index(count() - 1), { GroupRole });
+    emit instancesChanged();
+}
+
+// Puts what the file says under what is here already: an instance that was given a group meanwhile keeps that one.
+// False when the file is not a list of groups.
+bool InstanceList::takeInGroups(const QByteArray& jsonData, bool* newer)
+{
     auto jsonDoc = Json::requireObject(jsonData);
 
     // if the json was bad or its root wasn't an object, fail
     if (!jsonDoc) {
         qCritical() << QString("Failed to parse instance group file: %1").arg(jsonDoc.error()).toUtf8();
-        // The next change to a group writes this file again, so the damaged one is kept first.
-        SetAside::keep(groupFileName, tr("It could not be read, so instances show without their groups."));
-        return;
+        return false;
     }
 
     const auto& rootObj = jsonDoc.value();
 
     // Make sure the format version matches, otherwise fail.
-    if (rootObj.value("formatVersion").toVariant().toInt() != g_GROUP_FILE_FORMAT_VERSION) {
-        return;
+    if (const int version = rootObj.value("formatVersion").toVariant().toInt(); version != g_GROUP_FILE_FORMAT_VERSION) {
+        if (newer)
+            *newer = version > g_GROUP_FILE_FORMAT_VERSION;
+        return false;
     }
 
     // drag-to-arrange order; optional, parsed before the groups so a broken
     // groups object cannot wipe it
-    m_customOrder.clear();
-    QSet<QString> orderSeen;
+    QSet<QString> orderSeen(m_customOrder.begin(), m_customOrder.end());
     for (auto value : rootObj.value("customOrder").toArray()) {
         const QString id = value.toString();
         if (!id.isEmpty() && !orderSeen.contains(id)) {
@@ -1175,7 +1283,7 @@ void InstanceList::loadGroupList()
     // Get the groups. if it's not an object, fail
     if (!rootObj.value("groups").isObject()) {
         qWarning() << "Invalid group list JSON: 'groups' should be an object.";
-        return;
+        return false;
     }
 
     QJsonObject groupMapping = rootObj.value("groups").toObject();
@@ -1204,11 +1312,15 @@ void InstanceList::loadGroupList()
         }
 
         auto icon = groupObj.value("icon").toString("");
-        m_groupDataCache[groupName].iconKey = icon;
+        if (auto& known = m_groupDataCache[groupName]; known.iconKey.isEmpty())
+            known.iconKey = icon;
 
         QJsonArray instancesArray = groupObj.value("instances").toArray();
         for (auto value : instancesArray) {
-            m_instanceGroupIndex[value.toString()] = groupName;
+            const QString id = value.toString();
+            if (m_instanceGroupIndex.contains(id))
+                continue;
+            m_instanceGroupIndex[id] = groupName;
             increaseGroupCount(groupName);
         }
     }
@@ -1221,12 +1333,7 @@ void InstanceList::loadGroupList()
         // empty string represents ungrouped "group"
         m_collapsedGroups.insert("");
     }
-    m_groupsLoaded = true;
-    qDebug() << "Group list loaded.";
-
-    if (migratingLegacyGroups) {
-        saveGroupList();
-    }
+    return true;
 }
 
 // Something in an instance folder changed (an instance added, removed or renamed by
@@ -1273,9 +1380,8 @@ void InstanceList::on_InstFolderChanged([[maybe_unused]] const Setting& setting,
             m_watcher->addPath(dir);
         }
         m_groupsLoaded = false;
-        beginRemoveRows(QModelIndex(), 0, count());
-        m_instances.erase(m_instances.begin(), m_instances.end());
-        endRemoveRows();
+        if (count() > 0)
+            letGo(0, count() - 1);
         emit instancesChanged();
     }
 }
@@ -1298,9 +1404,16 @@ namespace {
 // everything after it; it is tried again a few times, and what still stands is cleared at the next start.
 void dropStaging(const QString& path, int attempt = 0)
 {
-    if (path.isEmpty() || FS::deletePath(path) || !QFileInfo::exists(path) || attempt >= 6)
+    if (path.isEmpty())
         return;
-    QTimer::singleShot(250 << attempt, QCoreApplication::instance(), [path, attempt] { dropStaging(path, attempt + 1); });
+    // A big pack is thousands of files, which is seconds of work.
+    (void)QtConcurrent::run([path, attempt] {
+        if (FS::deletePath(path) || !QFileInfo::exists(path) || attempt >= 6)
+            return;
+        QMetaObject::invokeMethod(qApp, [path, attempt] {
+            QTimer::singleShot(250 << attempt, qApp, [path, attempt] { dropStaging(path, attempt + 1); });
+        });
+    });
 }
 
 class InstanceStaging : public Task {
@@ -1329,16 +1442,23 @@ class InstanceStaging : public Task {
         connect(child, &Task::progress, this, &InstanceStaging::setProgress);
         connect(child, &Task::stepProgress, this, &InstanceStaging::propagateStepProgress);
         connect(&m_backoffTimer, &QTimer::timeout, this, &InstanceStaging::commitWithRetry);
+        m_waitTimer.setSingleShot(true);
+        connect(&m_waitTimer, &QTimer::timeout, this, &InstanceStaging::putInPlace);
     }
 
     ~InstanceStaging() override = default;
 
-    // FIXME/TODO: add ability to abort during instance commit retries
     bool abort() override
     {
-        if (m_held) {
-            // Held whole in staging (a scripted run): stopping it leaves nothing behind.
+        if (m_placing)
+            return false;
+        if (m_held || m_waiting || m_backoffTimer.isActive()) {
+            // Whole in staging, held there by a scripted run, waiting for a game to close or for a folder somebody has
+            // open: stopping it leaves nothing behind.
             m_held = false;
+            m_waiting = false;
+            m_waitTimer.stop();
+            m_backoffTimer.stop();
             dropStaging(m_stagingPath);
             emitAborted();
             return true;
@@ -1352,12 +1472,18 @@ class InstanceStaging : public Task {
     // Stopped for good. An abort can mean "skip" to the step it reaches (the game's own files at
     // the end of an install take it that way and the install goes on), so nothing is committed
     // after this whatever the child does with it.
+    // Once the files are going in it is refused: that ends in a moment, and ends whole.
     bool cancel()
     {
+        if (m_placing)
+            return false;
         m_cancelled = true;
         return abort();
     }
-    bool canAbort() const override { return m_held || (m_child && m_child->canAbort()); }
+    bool canAbort() const override
+    {
+        return !m_placing && (m_held || m_waiting || m_backoffTimer.isActive() || (m_child && m_child->canAbort()));
+    }
 
    protected:
     void executeTask() override
@@ -1408,24 +1534,99 @@ class InstanceStaging : public Task {
         } else {
             qDebug() << "Skip template copy";
         }
-        commitWithRetry();
+        if (m_child->shouldOverride())
+            putInPlace();
+        else
+            commitWithRetry();
+    }
+    // An update is whole in staging now. It goes into the instance in one piece, while no game is using it.
+    void putInPlace()
+    {
+        BaseInstance* inst = m_parent->getInstanceById(m_child->originalInstanceID());
+        if (!inst) {
+            childFailed(tr("The instance was removed while its update was being prepared."));
+            return;
+        }
+        const auto* starting = inst->launchController();
+        const bool played = inst->isRunning() || (starting && starting->isRunning());
+        const bool changing = ModrinthShared::PackTurn::get()->busy(inst->instanceRoot());
+        if (played || changing || FolderSwap::beingRead(inst->instanceRoot())) {
+            m_waiting = true;
+            setAbortable(true);
+            setAbortButtonText(tr("Cancel"));
+            setStatus(played ? tr("Waiting for the game to close") : changing ? tr("Waiting for another change to this instance") : tr("Waiting for a copy of the instance to finish"));
+            m_waitTimer.start(1000);
+            return;
+        }
+        m_waiting = false;
+        setAbortable(false);
+        if (const QString why = InstanceReady::unsettled(inst); !why.isEmpty()) {
+            childFailed(tr("The update was not put in place, and nothing was changed. %1").arg(why));
+            return;
+        }
+        m_placing = true;
+        setStatus(tr("Putting the new version in place"));
+        const QPointer<InstanceStaging> self(this);
+        m_parent->placeUpdate(
+            m_stagingPath, *m_child,
+            [self](int done, int total) {
+                if (self)
+                    self->setProgress(done, total);
+            },
+            [self, path = m_stagingPath](const QString& why) {
+                dropStaging(path);
+                if (!self)
+                    return;
+                if (why.isEmpty()) {
+                    InstanceList::countPack(*self->m_child, QStringLiteral("pack.update"));
+                    self->emitSucceeded();
+                } else
+                    self->emitFailed(tr("The new version could not be put in place, so the instance stays as it was. %1").arg(why));
+            });
     }
     void commitWithRetry()
     {
         const unsigned sleepTime = m_backoff();
+        const bool lastTry = sleepTime == m_maxBackoff;
         if (m_parent->commitStagedInstance(m_stagingPath, *m_child, m_child->group())) {
             m_backoffTimer.stop();
             emitSucceeded();
             return;
         }
         // we actually failed, retry?
-        if (sleepTime == m_maxBackoff) {
+        if (lastTry) {
             m_backoffTimer.stop();
-            emitFailed(tr("Failed to commit instance, even after multiple retries. It is being blocked by something."));
+            commitCopy();
             return;
         }
         qDebug() << "Failed to commit instance" << m_child->name() << "Initiating backoff:" << sleepTime;
         m_backoffTimer.start(static_cast<int>(sleepTime * 500));
+    }
+    // Whatever has the files open does not let go of them, but they can be read: a copy goes in, which nobody has open, and
+    // the ones in staging go when they can.
+    void commitCopy()
+    {
+        m_placing = true;
+        setAbortable(false);
+        const QString copy = m_parent->getStagedInstancePath(m_child->targetDir());
+        const QPointer<InstanceStaging> self(this);
+        (void)QtConcurrent::run([self, from = m_stagingPath, copy] {
+            const bool copied = !copy.isEmpty() && QDir().rmdir(copy) && FS::copyWhole(from, copy);
+            QMetaObject::invokeMethod(
+                qApp,
+                [self, from, copy, copied] {
+                    dropStaging(from);
+                    if (self && copied && self->m_parent->commitStagedInstance(copy, *self->m_child, self->m_child->group())) {
+                        self->emitSucceeded();
+                        return;
+                    }
+                    if (!copy.isEmpty())
+                        dropStaging(copy);
+                    if (self)
+                        self->emitFailed(tr("Failed to commit instance, even after multiple retries. It is being blocked by something."));
+                },
+                Qt::QueuedConnection);
+        });
     }
     void childFailed(const QString& reason)
     {
@@ -1452,7 +1653,10 @@ class InstanceStaging : public Task {
     QString m_stagingPath;
     std::unique_ptr<InstanceTask> m_child;
     QTimer m_backoffTimer;
+    QTimer m_waitTimer;
     bool m_held = false;
+    bool m_waiting = false;
+    bool m_placing = false;
     bool m_cancelled = false;
 };
 }  // namespace
@@ -1489,7 +1693,7 @@ QString InstanceList::getStagedInstancePath(const QString& targetDir)
             return {};
         }
 
-        const QString key = QUuid::createUuid().toString(QUuid::Id128).left(6);
+        const QString key = g_STAGING_MARK + QUuid::createUuid().toString(QUuid::Id128).left(6);
         result = FS::PathCombine(tempRoot, key);
     } while (QFileInfo::exists(result));
 
@@ -1502,20 +1706,35 @@ QString InstanceList::getStagedInstancePath(const QString& targetDir)
     return result;
 }
 
+namespace {
+// Work the launcher was in the middle of is about the files of one instance on one PC. What came out of a zip or a pack
+// has none of its own, whichever way it got in there. A copy, and an instance brought from another launcher here, are
+// somebody's own files.
+bool withoutOwnWork(const QString& path, const InstanceTask& instanceTask)
+{
+    if (dynamic_cast<const InstanceCopyTask*>(&instanceTask) || dynamic_cast<const LauncherImportTask*>(&instanceTask))
+        return true;
+    QStringList work;
+    if (!SafeNames::removeOwnWorkFiles(path, &work)) {
+        qWarning() << "The new instance carries work of another launcher that could not be taken out:" << work;
+        return false;
+    }
+    if (!work.isEmpty())
+        qInfo() << "Left out of the new instance:" << work;
+    return true;
+}
+}  // namespace
+
 bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask& instanceTask, QString groupName)
 {
     if (groupName.isEmpty() && !groupName.isNull()) {
         groupName = QString();
     }
 
-    QString instID;
-
-    auto shouldOverride = instanceTask.shouldOverride();
+    if (!withoutOwnWork(path, instanceTask))
+        return false;
 
     QString targetDir = instanceTask.targetDir();
-    if (shouldOverride) {
-        targetDir = rootDirOf(instanceTask.originalInstanceID());
-    }
     if (!targetDir.isEmpty() && !m_instDirs.contains(targetDir)) {
         qCritical() << "Target directory" << targetDir << "for instance is no longer configured or accessible";
         return false;
@@ -1524,50 +1743,143 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
         targetDir = primaryDir();
     }
 
-    if (shouldOverride) {
-        instID = instanceTask.originalInstanceID();
-    } else {
-        instID = FS::DirNameFromString(instanceTask.modifiedName(), m_instDirs);
-    }
-
+    const QString instID = FS::DirNameFromString(instanceTask.modifiedName(), m_instDirs);
     Q_ASSERT(!instID.isEmpty());
 
     {
         WatchLock lock(m_watcher, targetDir);
         QString destination = FS::PathCombine(targetDir, instID);
-
-        if (shouldOverride) {
-            if (!FS::overrideFolder(destination, path)) {
-                qWarning() << "Failed to override" << path << "to" << destination;
-                return false;
-            }
-            // Everything in it now has a name in the instance too, so the staged copy only takes room.
-            FS::deletePath(path);
-        } else {
-            if (!FS::move(path, destination)) {
-                qWarning() << "Failed to move" << path << "to" << destination;
-                return false;
-            }
-
-            m_instanceGroupIndex[instID] = groupName;
-            increaseGroupCount(groupName);
-            m_instanceRootDirMap[instID] = targetDir;
+        // Something may be looking at the new files for a moment, which is worth waiting for.
+        if (!FS::rename(path, destination)) {
+            qWarning() << "Failed to move" << path << "to" << destination;
+            return false;
         }
 
+        m_instanceGroupIndex[instID] = groupName;
+        increaseGroupCount(groupName);
+        m_instanceRootDirMap[instID] = targetDir;
         m_instanceSet.insert(instID);
 
         emit instancesChanged();
         emit instanceSelectRequest(instID);
     }
 
-    // A modpack put in, or brought up to a newer version, counts for the play statistics. A new empty instance, a copy,
-    // one brought from another launcher and a friend's pack joined do not.
-    if (!dynamic_cast<const VanillaCreationTask*>(&instanceTask) && !dynamic_cast<const InstanceCopyTask*>(&instanceTask) &&
-        !dynamic_cast<const LauncherImportTask*>(&instanceTask) && !dynamic_cast<const ModrinthSharedJoinTask*>(&instanceTask))
-        PortalAccount::PlayLedger::count(shouldOverride ? QStringLiteral("pack.update") : QStringLiteral("pack.install"));
-
+    countPack(instanceTask, QStringLiteral("pack.install"));
     saveGroupList();
     return true;
+}
+
+// A modpack put in, or brought up to a newer version, counts for the play statistics. A new empty instance, a copy,
+// one brought from another launcher and a friend's pack joined do not.
+void InstanceList::countPack(const InstanceTask& instanceTask, const QString& what)
+{
+    if (!dynamic_cast<const VanillaCreationTask*>(&instanceTask) && !dynamic_cast<const InstanceCopyTask*>(&instanceTask) &&
+        !dynamic_cast<const LauncherImportTask*>(&instanceTask) && !dynamic_cast<const ModrinthSharedJoinTask*>(&instanceTask))
+        PortalAccount::PlayLedger::count(what);
+}
+
+void InstanceList::placeUpdate(const QString& staged,
+                               const InstanceTask& instanceTask,
+                               const std::function<void(int done, int total)>& progress,
+                               const std::function<void(const QString& why)>& done)
+{
+    const QString id = instanceTask.originalInstanceID();
+    BaseInstance* inst = getInstanceById(id);
+    if (!inst) {
+        done(tr("It is no longer in the library."));
+        return;
+    }
+    if (!withoutOwnWork(staged, instanceTask)) {
+        done(tr("A file of the new version is open in another program. Close it, then try again."));
+        return;
+    }
+    const QString root = inst->instanceRoot();
+    const QDir rootDir(root);
+    if (!FolderSwap::claim(root)) {
+        done(FolderSwap::settle(root));
+        return;
+    }
+    inst->saveNow();
+
+    FolderSwap::Plan plan;
+    plan.live = root;
+    plan.staged = staged;
+    for (const QString& path : instanceTask.filesToRemove())
+        plan.gone.append(rootDir.relativeFilePath(path));
+    plan.after = instanceTask.afterUpdate();
+
+    // The settings of the instance are the player's: its name, notes, memory, Java and play time stay, and what the new
+    // version has to say goes in through `after`. A world of the same name is the player's as well.
+    QStringList worlds;
+    if (!instanceTask.replacesWorlds()) {
+        const QString saves = rootDir.relativeFilePath(inst->gameRoot()) + QStringLiteral("/saves/");
+        for (const QString& world : QDir(rootDir.filePath(saves)).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot))
+            worlds.append(saves + world + QLatin1Char('/'));
+    }
+    plan.leaveOut = [worlds](const QString& path) {
+        if (path.compare(QLatin1String("instance.cfg"), Qt::CaseInsensitive) == 0)
+            return true;
+        return std::ranges::any_of(worlds, [&path](const QString& world) { return path.startsWith(world, Qt::CaseInsensitive); });
+    };
+    plan.progress = [progress](int now, int total) {
+        QMetaObject::invokeMethod(qApp, [progress, now, total] { progress(now, total); }, Qt::QueuedConnection);
+    };
+
+    // Why not, and where the player's own settings went.
+    using Placed = std::pair<QString, QString>;
+    auto* swapping = new QFutureWatcher<Placed>(this);
+    connect(swapping, &QFutureWatcher<Placed>::finished, this, [this, swapping, id, root, done] {
+        swapping->deleteLater();
+        const auto [why, kept] = swapping->result();
+        // Looked up again: it may have left the list meanwhile, and is then finished when it is loaded the next time.
+        auto* now = getInstanceById(id);
+        if (now && now->instanceRoot() == root)
+            now->componentsChangedOnDisk();
+        const bool settled = why.isEmpty() && now && InstanceReady::takeUpdate(now);
+
+        // The old files are deleted beside the window, and the folder is nobody else's until that is through.
+        auto* clearing = new QFutureWatcher<void>(this);
+        connect(clearing, &QFutureWatcher<void>::finished, this, [this, clearing, id, root, why = why, kept = kept, done] {
+            clearing->deleteLater();
+            FolderSwap::release(root);
+            if (why.isEmpty()) {
+                emit instancesChanged();
+                emit instanceSelectRequest(id);
+            }
+            done(why);
+            if (!kept.isEmpty())
+                emit settingsKept(id, kept);
+        });
+        clearing->setFuture(QtConcurrent::run([settled, root] {
+            if (settled)
+                FolderSwap::finish(root);
+        }));
+    });
+    // The game's settings in the new version are the pack's, not what the player chose.
+    auto* sync = Sync::Service::instance();
+    const QString game = rootDir.relativeFilePath(inst->gameRoot());
+    swapping->setFuture(QtConcurrent::run([plan, sync, game, facts = Sync::factsOf(inst)]() -> Placed {
+        if (sync)
+            sync->beforeUpdate(facts);
+        Placed placed;
+        const PlayersFiles::Decision players = PlayersFiles::decide(plan.live, plan.staged, game, plan.gone);
+        const std::optional<QString> kept = players.keepOld.isEmpty() ? std::optional<QString>(QString()) : PlayersFiles::keep(plan.live, players.keepOld);
+        if (!kept) {
+            placed.first = tr("The settings you changed could not be copied somewhere safe first.");
+        } else {
+            FolderSwap::Plan whole = plan;
+            whole.gone.removeIf([&players](const QString& path) { return players.stays.contains(QDir::cleanPath(path)); });
+            whole.leaveOut = [&plan, &players](const QString& path) { return players.stays.contains(path) || plan.leaveOut(path); };
+            placed.first = FolderSwap::swap(whole);
+            if (placed.first.isEmpty())
+                placed.second = *kept;
+            else if (!kept->isEmpty())
+                QDir(*kept).removeRecursively();
+        }
+        if (sync)
+            sync->afterUpdate(facts, placed.first.isEmpty());
+        return placed;
+    }));
 }
 
 int64_t InstanceList::getTotalPlayTime()

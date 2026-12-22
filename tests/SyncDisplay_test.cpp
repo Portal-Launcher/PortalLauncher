@@ -3,6 +3,9 @@
 
 #include "minecraft/sync/SyncDisplay.h"
 
+#include <QCoreApplication>
+#include <QTranslator>
+
 using namespace Sync;
 
 Q_DECLARE_METATYPE(Sync::Change)
@@ -30,7 +33,18 @@ Change option(const char* key, Category category, const char* from, const char* 
 class SyncDisplayTest : public QObject {
     Q_OBJECT
 
+    QTranslator m_english;
+
    private slots:
+    // Counts are said with Qt's plural forms, and English's ("1 server", "2 servers") come from the built-in en_US.qm,
+    // which the launcher always loads
+    void initTestCase()
+    {
+        Q_INIT_RESOURCE(portal_i18n);
+        QVERIFY(m_english.load(QStringLiteral(":/i18n/launcher/en_US.qm")));
+        QCoreApplication::installTranslator(&m_english);
+    }
+
     // ---- the field of view ---------------------------------------------------------
 
     void fovIsStoredAsDegreesMinus70OverFortyInEveryRealFile()

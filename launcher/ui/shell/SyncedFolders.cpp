@@ -21,6 +21,7 @@
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellStore.h"
+#include "minecraft/FolderSwap.h"
 #include "onboarding/FirstRun.h"
 #include "settings/InstanceDirList.h"
 #include "settings/Setting.h"
@@ -271,7 +272,7 @@ bool SyncedFolders::blocked()
     const InstanceList* instances = APPLICATION->instances();
     bool playing = !m_library->running().isEmpty();
     for (int i = 0; i < instances->count() && !playing; i++)
-        playing = instances->at(i)->isRunning();
+        playing = instances->at(i)->isRunning() || FolderSwap::underWay(instances->at(i)->instanceRoot());
     if (playing) {
         m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Instances cannot move while a game is running."));
         return true;

@@ -3,10 +3,12 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QSet>
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
 #include <filesystem>
 
 #include "portalsettings/AppearanceValues.h"
@@ -507,11 +509,223 @@ class SettingsBackendTest : public QObject {
         QFile mod(root + "/minecraft/mods/a.jar");
         QVERIFY(mod.open(QIODevice::ReadOnly));
         QCOMPARE(mod.readAll(), QByteArray(3000, 'j'));
+        // Windows deletes nothing that is open.
+        mod.close();
         QCOMPARE(QFileInfo(root + "/instance.cfg").size(), qint64(120));
         QCOMPARE(QFileInfo(root + "/minecraft/saves/world/level.dat").size(), qint64(800));
-        // Restoring uses the archive up.
-        QVERIFY(!QFileInfo::exists(info.zipPath));
-        QVERIFY(listArchives(archiveFolder(dir.path())).isEmpty());
+        // The archive is there until the one who asked lets go of it.
+        QVERIFY(QFileInfo::exists(info.zipPath));
+
+        // A file that got smaller after it was counted, or a wrong count, is no reason to keep it.
+        QVERIFY(QDir(root).removeRecursively());
+        ArchiveInfo counted = listed[0];
+        counted.originalBytes += 5000;
+        QVERIFY2(restoreArchive(counted, &error), qPrintable(error));
+        QCOMPARE(QFileInfo(root + "/minecraft/mods/a.jar").size(), qint64(3000));
+
+        // One that lost its end is not a restored instance, and stays as it is.
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY(QFile::resize(info.zipPath, QFileInfo(info.zipPath).size() - 1));
+        QVERIFY(!restoreArchive(listed[0], &error));
+        QVERIFY(!QFileInfo::exists(root));
+        QVERIFY(QFileInfo::exists(info.zipPath));
+    }
+
+    // A path that Windows just takes gets too long for it in the work folder, where the archive is unpacked first.
+    void anInstanceWithVeryLongPathsComesBack()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString instances = dir.path() + "/instances";
+        const QString root = instances + "/pack";
+        const QString folder = QDir(root).absolutePath() + "/minecraft/";
+        const qsizetype room = 255 - folder.size();
+        QVERIFY(room > 20);
+        const QString longest = folder + QString(std::min<qsizetype>(room, 200), QLatin1Char('n'));
+        writeFile(root + "/instance.cfg", 120);
+        writeFile(longest, 5000, 'n');
+
+        ArchiveInfo info;
+        info.folderName = "pack";
+        info.instancesDir = instances;
+        info.zipPath = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+        QString error;
+        QVERIFY2(writeArchive(
+                     root, info.zipPath, [&](qint64, qint64 all) { info.originalBytes = all; }, nullptr, &error),
+                 qPrintable(error));
+        QCOMPARE(info.originalBytes, qint64(5120));
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY2(restoreArchive(info, &error), qPrintable(error));
+        QFile file(longest);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray(5000, 'n'));
+    }
+
+    // As when the drive it is on is pulled out. Half an instance is no archive.
+    void aFileThatIsGoneWhilePackingFailsTheArchive()
+    {
+        for (const bool mod : { true, false }) {
+            QTemporaryDir dir;
+            QVERIFY(dir.isValid());
+            const QString root = dir.path() + "/instances/pack";
+            // the settings on their way to instance.cfg, which are nobody's a moment later
+            const QString gone = root + (mod ? "/minecraft/mods/a.jar" : "/instance.cfg.0123456789abcdef0123456789abcdef.part");
+            writeFile(root + "/a.txt", 10);
+            writeFile(root + "/instance.cfg", 120);
+            writeFile(gone, 3000);
+            const QString zip = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+            QString error;
+            const bool ok = writeArchive(root, zip, [&](qint64, qint64) { QFile::remove(gone); }, nullptr, &error);
+            QCOMPARE(ok, !mod);
+            QCOMPARE(error.contains("a.jar"), mod);
+            QCOMPARE(QFileInfo::exists(zip), !mod);
+            QVERIFY(!QFileInfo::exists(zip + ".part"));
+        }
+    }
+
+    void aFolderThatIsNotThereIsNoArchive()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path() + "/instances/pack";
+        const QString zip = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+        QString error;
+        QVERIFY(!writeArchive(root, zip, {}, nullptr, &error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!QFileInfo::exists(zip));
+        // Something is there, but it is no instance.
+        writeFile(root + "/minecraft/instance.cfg", 10);
+        QVERIFY(!writeArchive(root, zip, {}, nullptr, &error));
+        QVERIFY(!QFileInfo::exists(zip));
+        writeFile(root + "/instance.cfg", 10);
+        QVERIFY2(writeArchive(root, zip, {}, nullptr, &error), qPrintable(error));
+    }
+
+    // Longer than Windows takes by default.
+    void aFileWithATooLongPathIsArchivedToo()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path() + "/instances/pack";
+        const QString longest = root + "/" + QString(130, QLatin1Char('a')) + "/" + QString(130, QLatin1Char('b'));
+        writeFile(root + "/instance.cfg", 120);
+        writeFile(longest, 5000, 'n');
+
+        ArchiveInfo info;
+        info.folderName = "pack";
+        info.instancesDir = dir.path() + "/instances";
+        info.zipPath = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+        QString error;
+        QVERIFY2(writeArchive(root, info.zipPath, {}, nullptr, &error), qPrintable(error));
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY2(restoreArchive(info, &error), qPrintable(error));
+        QCOMPARE(QFileInfo(longest).size(), qint64(5000));
+    }
+
+    // Qt gives the size of what a shortcut opens, and that is somewhere else or gone by the time the archive is unpacked.
+    void anInstanceWithShortcutsComesBack()
+    {
+#ifndef Q_OS_WIN
+        QSKIP("Shortcuts (.lnk) are of Windows.");
+#else
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString instances = dir.path() + "/instances";
+        const QString root = instances + "/pack";
+        const QString inside = root + "/minecraft/mods/big.jar";
+        const QString gone = dir.path() + "/gone.txt";
+        const QString outside = dir.path() + "/outside.bin";
+        writeFile(root + "/instance.cfg", 120);
+        writeFile(inside, 300000);
+        writeFile(gone, 200000);
+        writeFile(outside, 100000);
+        QVERIFY(QDir().mkpath(dir.path() + "/folder"));
+        const QStringList names{ "inside.lnk", "gone.lnk", "outside.lnk", "folder.lnk" };
+        QVERIFY(QFile::link(inside, root + "/inside.lnk"));
+        QVERIFY(QFile::link(gone, root + "/gone.lnk"));
+        QVERIFY(QFile::link(outside, root + "/outside.lnk"));
+        QVERIFY(QFile::link(dir.path() + "/folder", root + "/folder.lnk"));
+        QVERIFY(QFile::remove(gone));
+
+        QHash<QString, QByteArray> before;
+        qint64 expected = 120 + 300000;
+        for (const QString& name : names) {
+            QFile file(root + '/' + name);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            before[name] = file.readAll();
+            QVERIFY(!before[name].isEmpty());
+            expected += before[name].size();
+        }
+
+        ArchiveInfo info;
+        info.folderName = "pack";
+        info.instancesDir = instances;
+        info.zipPath = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+        QString error;
+        qint64 lastDone = 0;
+        QVERIFY2(writeArchive(
+                     root, info.zipPath,
+                     [&](qint64 done, qint64 all) {
+                         lastDone = done;
+                         info.originalBytes = all;
+                     },
+                     nullptr, &error),
+                 qPrintable(error));
+        QCOMPARE(info.originalBytes, expected);
+        QCOMPARE(lastDone, expected);
+
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY(QFile::resize(outside, 5));
+        QVERIFY2(restoreArchive(info, &error), qPrintable(error));
+        QVERIFY(QDir(instances).entryList(QDir::Files).isEmpty());
+        for (const QString& name : names) {
+            QFile file(root + '/' + name);
+            QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(name));
+            QCOMPARE(file.readAll(), before[name]);
+        }
+#endif
+    }
+
+    // The instance is in the recycle bin by then: an archive the page does not show is one the player believes lost.
+    void anArchiveIsListedWithoutItsDescription()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString folder = archiveFolder(dir.path());
+        const QString instances = dir.path() + "/instances";
+        writeFile(folder + "/My pack-20260101-120000.zip", 100);
+        writeFile(folder + "/My pack-20260101-120000.json", 5);  // not json
+        writeFile(folder + "/Other-20260102-120000-2.zip", 100);
+        writeFile(folder + "/holiday.zip", 100);  // nothing the launcher made
+
+        const QList<ArchiveInfo> listed = listArchives(folder, instances);
+        QCOMPARE(listed.size(), 2);
+        QCOMPARE(listed[0].folderName, QString("Other"));
+        QCOMPARE(listed[1].folderName, QString("My pack"));
+        QCOMPARE(listed[1].name, QString("My pack"));
+        QCOMPARE(listed[1].instancesDir, instances);
+        QCOMPARE(QFileInfo(listed[1].zipPath).fileName(), QString("My pack-20260101-120000.zip"));
+        QVERIFY(listed[1].archivedAtMs > 0);
+        QVERIFY(listed[0].archiveId != listed[1].archiveId);
+    }
+
+    void aDescriptionThatCannotBeWrittenIsAnError()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString folder = archiveFolder(dir.path());
+        ArchiveInfo info;
+        info.archiveId = archiveIdFor("pack");
+        info.zipPath = folder + "/pack-20260101-120000.zip";
+        writeFile(info.zipPath, 100);
+        // a folder where the file goes
+        for (const QString& path : filesOfArchive(info)) {
+            if (path != info.zipPath)
+                QVERIFY(QDir().mkpath(path));
+        }
+        QString error;
+        QVERIFY(!saveInfo(info, &error));
+        QVERIFY(!error.isEmpty());
     }
 
     void aStoppedArchiveLeavesNothingBehind()
@@ -519,6 +733,7 @@ class SettingsBackendTest : public QObject {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QString root = dir.path() + "/instances/pack";
+        writeFile(root + "/instance.cfg", 10);
         writeFile(root + "/a.bin", 2000);
         const QString zip = archiveFolder(dir.path()) + "/pack.zip";
         std::atomic_bool cancel{ true };

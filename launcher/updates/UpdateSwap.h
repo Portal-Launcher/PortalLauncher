@@ -45,6 +45,18 @@ struct SwapStep {
     bool finished() const { return state == QLatin1String("done"); }
 };
 
+// The instance a journal is read for. A journal says which files to move, and it lies inside the instance, so it may
+// have come with somebody's zip, or have been written before the instance was moved, renamed or copied. What it says
+// is therefore only ever taken as names within this instance's own folders.
+struct Home {
+    QString instanceId;
+    QString root;
+    // Where the instance keeps what a run changes: its mods, resource packs, shaders and data packs. A run works in
+    // these and nowhere else. They count as its own wherever they are, since a person may have linked them to
+    // another disk.
+    QStringList folders;
+};
+
 struct Journal {
     QString id;
     QString dir;  // the run's own folder: kept/, index/, new/ and run.json
@@ -59,7 +71,10 @@ struct Journal {
     QString indexDir() const;
     QString newDir() const;
     bool save() const;
-    static std::optional<Journal> load(const QString& dir);
+    // Reads the run in `dir` as one of `home`'s, with every path in it brought back to that instance. Nothing when
+    // there is none, or when it cannot be used: held by another program, damaged, from a newer Portal, or about files
+    // anywhere else. `leave` then says that something is there, which nobody may throw away.
+    static std::optional<Journal> load(const QString& dir, const Home& home, bool* leave = nullptr);
     int doneCount() const;
     int unfinishedCount() const;
 };

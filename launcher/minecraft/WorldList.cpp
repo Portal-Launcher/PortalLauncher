@@ -37,10 +37,12 @@
 #include "WorldTasks.h"
 
 #include <FileSystem.h>
+#include <QCoreApplication>
 #include <QDebug>
 #include <QDirListing>
 #include <QFileSystemWatcher>
 #include <QMimeData>
+#include <QPointer>
 #include <QString>
 #include <QThreadPool>
 #include <QUrl>
@@ -456,18 +458,19 @@ void WorldList::loadWorldsAsync()
     for (int i = 0; i < m_worlds.size(); ++i) {
         auto file = m_worlds.at(i).container();
         int row = i;
-        QThreadPool::globalInstance()->start([this, file, row]() mutable {
+        // The list goes with its instance, also while its worlds are being read.
+        QThreadPool::globalInstance()->start([self = QPointer<WorldList>(this), file, row]() mutable {
             World w(file);
             w.loadMetadata();
             w.setSize(calculateWorldSize(file));
 
             QMetaObject::invokeMethod(
-                this,
-                [this, w, row, file]() {
-                    if (row < m_worlds.size() && m_worlds[row].container() == file) {
-                        m_worlds[row] = w;
+                qApp,
+                [self, w, row, file]() {
+                    if (self && row < self->m_worlds.size() && self->m_worlds[row].container() == file) {
+                        self->m_worlds[row] = w;
 
-                        emit dataChanged(index(row, 0), index(row, columnCount(QModelIndex()) - 1));
+                        emit self->dataChanged(self->index(row, 0), self->index(row, self->columnCount(QModelIndex()) - 1));
                     }
                 },
                 Qt::QueuedConnection);

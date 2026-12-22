@@ -1,0 +1,228 @@
+name: Build one platform
+
+# What build.yml runs for each platform a release publishes. Each platform is a call of its own, so that it gets only
+# the permissions it needs, and says itself which files it made: `files` names each one a release takes, with the id
+# and the SHA-256 GitHub gave it when this job uploaded it. A release takes those and nothing else
+# (.github/scripts/release-files.py).
+on:
+  workflow_call:
+    inputs:
+      os:
+        description: The runner to build on
+        type: string
+        required: true
+      artifact-name:
+        description: The platform's name in the artifacts (Linux, Windows-MSVC, macOS)
+        type: string
+        required: true
+      qt-version:
+        type: string
+        required: true
+      vcvars-arch:
+        type: string
+        default: ''
+      msystem:
+        type: string
+        default: ''
+      macosx-deployment-target:
+        type: string
+        default: ''
+      build-type:
+        type: string
+        required: true
+      environment:
+        type: string
+        default: ''
+      for-release:
+        type: string
+        default: ''
+      keep-going:
+        type: boolean
+        default: false
+      ui-driver:
+        type: boolean
+        default: false
+    outputs:
+      files:
+        description: The files a release takes from this platform, as JSON ({"zip":{"id":"1","digest":"..."}})
+        value: ${{ jobs.build.outputs.files }}
+
+# No `permissions` here: a job then gets exactly what the call in build.yml gives it, and only Windows is given more
+# than reading the code.
+
+jobs:
+  build:
+    name: Build
+
+    environment: ${{ inputs.environment || '' }}
+
+    runs-on: ${{ inputs.os }}
+
+    outputs:
+      files: ${{ steps.package-linux.outputs.files || steps.package-macos.outputs.files || steps.package-windows.outputs.files }}
+
+    defaults:
+      run:
+        shell: ${{ inputs.msystem != '' && 'msys2 {0}' || 'bash' }}
+
+    env:
+      ARTIFACT_NAME: ${{ inputs.artifact-name }}-Qt6
+      BUILD_PLATFORM: official
+      BUILD_TYPE: ${{ inputs.build-type }}
+      CMAKE_PRESET: ci
+      # Only a run somebody starts by hand with the box ticked: pushes, pull requests and releases have no such input.
+      UI_DRIVER: ${{ inputs.ui-driver && 'ON' || 'OFF' }}
+
+      CMAKE_OSX_ARCHITECTURES: x86_64;arm64
+      MACOSX_DEPLOYMENT_TARGET: ${{ inputs.macosx-deployment-target }}
+
+    steps:
+      ##
+      # SETUP
+      ##
+
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          submodules: true
+
+      # Files for a release that is already out, such as a platform added to it later. The launcher reads its version
+      # from the tag on the commit it was built from (git_get_exact_tag), so the checkout is tagged with the release,
+      # here only and never pushed: the program then calls itself that version, not "<version>-<branch>", and the
+      # packages get the release's names.
+      - name: Build as an existing release
+        if: ${{ inputs.for-release != '' }}
+        env:
+          FOR_RELEASE: ${{ inputs.for-release }}
+        run: |
+          want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd. -)
+          if [ "$FOR_RELEASE" != "$want" ]; then
+            echo "::error::$FOR_RELEASE is not the version in CMakeLists.txt, $want"
+            exit 1
+          fi
+          if [ "$BUILD_TYPE" != Release ]; then
+            echo "::error::Files for a release are a Release build"
+            exit 1
+          fi
+          git tag -f "$FOR_RELEASE"
+
+      - name: Setup dependencies
+        id: setup-dependencies
+        uses: $/.github/actions/setup-dependencies
+        with:
+          build-type: ${{ env.BUILD_TYPE }}
+          artifact-name: ${{ inputs.artifact-name }}
+          msystem: ${{ inputs.msystem }}
+          vcvars-arch: ${{ inputs.vcvars-arch }}
+          qt-version: ${{ inputs.qt-version }}
+          # what people install is compiled from the source, not taken out of a cache other jobs write to
+          from-scratch: ${{ github.ref_type == 'tag' || inputs.for-release != '' }}
+
+      ##
+      # BUILD
+      ##
+
+      # The tests are built and run by the test job below.
+      # API keys come from repository secrets (docs/api-keys.md) and reach this one step only. Each secret that is set
+      # is passed to CMake; each one that is not leaves the default in CMakeLists.txt and puts a warning on the run.
+      # Pull requests from forks get no secrets and build with the defaults.
+      - name: Configure project
+        env:
+          PORTAL_MSA_CLIENT_ID: ${{ secrets.PORTAL_MSA_CLIENT_ID }}
+          PORTAL_CURSEFORGE_API_KEY: ${{ secrets.PORTAL_CURSEFORGE_API_KEY }}
+          PORTAL_IMGUR_CLIENT_ID: ${{ secrets.PORTAL_IMGUR_CLIENT_ID }}
+        run: |
+          keys=()
+          key() {
+            if [ -n "$2" ]; then
+              keys+=(-D "$1=$2")
+            else
+              echo "::warning title=Default API key in use::The $3 secret is not set, so this build uses the default $4 from CMakeLists.txt. docs/api-keys.md says how to get one."
+            fi
+          }
+          key Launcher_MSA_CLIENT_ID "$PORTAL_MSA_CLIENT_ID" PORTAL_MSA_CLIENT_ID "Microsoft client ID"
+          key Launcher_CURSEFORGE_API_KEY "$PORTAL_CURSEFORGE_API_KEY" PORTAL_CURSEFORGE_API_KEY "CurseForge API key"
+          key Launcher_IMGUR_CLIENT_ID "$PORTAL_IMGUR_CLIENT_ID" PORTAL_IMGUR_CLIENT_ID "Imgur client ID"
+          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF -D Launcher_UI_DRIVER="$UI_DRIVER" "${keys[@]}"
+
+      - name: Run build
+        id: build
+        run: |
+          cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE" ${{ inputs.keep-going && '-- -k 0' || '' }}
+
+      - name: Show compile cache stats
+        if: ${{ !cancelled() && runner.os == 'Windows' && inputs.msystem == '' }}
+        run: |
+          ccache --show-stats --verbose
+
+      # Not on tags: a tag's cache could only ever be read by that same tag
+      - name: Save compile cache
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref_type != 'tag' && runner.os == 'Windows' && inputs.msystem == '' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ${{ env.COMPILE_CACHE_SAVE_KEY }}
+
+      ##
+      # PACKAGE
+      ##
+
+      - name: Get short version
+        id: short-version
+        shell: bash
+        env:
+          FOR_RELEASE: ${{ inputs.for-release }}
+        run: |
+          echo "version=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          # what the packages are called and say they are: the tag on a release, else the commit
+          echo "release=${FOR_RELEASE:-${{ github.ref_type == 'tag' && github.ref_name || '' }}}" >> "$GITHUB_OUTPUT"
+
+      - name: Package (Linux)
+        id: package-linux
+        if: ${{ runner.os == 'Linux' }}
+        uses: $/.github/actions/package/linux
+        with:
+          version: ${{ steps.short-version.outputs.version }}
+          release: ${{ steps.short-version.outputs.release }}
+          build-type: ${{ steps.setup-dependencies.outputs.build-type }}
+          artifact-name: ${{ inputs.artifact-name }}
+          qt-version: ${{ steps.setup-dependencies.outputs.qt-version }}
+
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-private-key-id: ${{ secrets.GPG_PRIVATE_KEY_ID }}
+
+      - name: Package (macOS)
+        id: package-macos
+        if: ${{ runner.os == 'macOS' }}
+        uses: $/.github/actions/package/macos
+        with:
+          version: ${{ steps.short-version.outputs.version }}
+          release: ${{ steps.short-version.outputs.release }}
+          build-type: ${{ steps.setup-dependencies.outputs.build-type }}
+          artifact-name: ${{ inputs.artifact-name }}
+
+          apple-codesign-cert: ${{ secrets.APPLE_CODESIGN_CERT }}
+          apple-codesign-password: ${{ secrets.APPLE_CODESIGN_PASSWORD }}
+          apple-codesign-id: ${{ secrets.APPLE_CODESIGN_ID }}
+          apple-notarize-apple-id: ${{ secrets.APPLE_NOTARIZE_APPLE_ID }}
+          apple-notarize-team-id: ${{ secrets.APPLE_NOTARIZE_TEAM_ID }}
+          apple-notarize-password: ${{ secrets.APPLE_NOTARIZE_PASSWORD }}
+          sparkle-ed25519-key: ${{ secrets.SPARKLE_ED25519_KEY }}
+
+      - name: Package (Windows)
+        id: package-windows
+        if: ${{ runner.os == 'Windows' }}
+        uses: $/.github/actions/package/windows
+        env:
+          CI_HAS_ACCESS_TO_AZURE: ${{ vars.CI_HAS_ACCESS_TO_AZURE || '' }}
+        with:
+          version: ${{ steps.short-version.outputs.version }}
+          build-type: ${{ steps.setup-dependencies.outputs.build-type }}
+          artifact-name: ${{ inputs.artifact-name }}
+          msystem: ${{ inputs.msystem }}
+
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          azure-signing-account: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          azure-cert-profile: ${{ vars.AZURE_CERT_PROFILE }}

@@ -20,8 +20,6 @@ T.Button {
     readonly property bool launching: launch.starting
     readonly property bool running: launch.running
     readonly property bool failed: launch.phase === "failed"
-    // The press that started a launch is not also the one that cancels it.
-    property double pressedAt: 0
 
     implicitWidth: extent
     implicitHeight: extent
@@ -37,17 +35,7 @@ T.Button {
         NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
     }
 
-    onClicked: {
-        if (!instance)
-            return
-        if (running || launching) {
-            if (Date.now() - pressedAt > 600)
-                Library.stop(instance)
-            return
-        }
-        pressedAt = Date.now()
-        Library.launch(instance)
-    }
+    onClicked: Library.press(instance)
 
     background: Rectangle {
         radius: width / 2

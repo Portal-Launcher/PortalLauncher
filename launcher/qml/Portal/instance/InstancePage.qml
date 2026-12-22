@@ -71,12 +71,26 @@ Item {
         "settings": "InstanceSettingsTab.qml"
     })
 
-    function openTab(key) {
-        if (key === tab)
+    // `then` is given the tab once it is there; one nobody has opened yet is still to be built.
+    function openTab(key, then) {
+        tabTask = then ? { key: key, instance: instance, run: then } : null
+        if (key !== tab) {
+            settling = true
+            tab = key
+            settle.restart()
+        }
+        if (then)
+            Qt.callLater(runTabTask)
+    }
+
+    property var tabTask: null
+    function runTabTask() {
+        const task = tabTask
+        const open = task ? slots.itemFor(task.key) : null
+        if (!open || task.instance !== instance)
             return
-        settling = true
-        tab = key
-        settle.restart()
+        tabTask = null
+        task.run(open)
     }
 
     function stepTab(delta) {
@@ -94,7 +108,9 @@ Item {
 
     // A change that was made at once and can be taken back from the message in the top
     // bar. Messages queue up there, so each keeps its own action until it is pressed
-    // (the window holds five at most).
+    // (the window holds five at most). Each acts on the instance shown here, so they go
+    // when the page moves to another one.
+    readonly property string undoKey: "instance.undo:page:"
     property var undoActions: ({})
     property int undoSerial: 0
 
@@ -107,11 +123,11 @@ Item {
         }
         next[serial] = undo
         undoActions = next
-        App.toastAction("success", message, "", qsTr("Undo"), "instance.undo:" + serial)
+        App.toastAction("success", message, "", qsTr("Undo"), undoKey + serial)
     }
 
     function takeUndo(actionKey) {
-        const serial = Number(actionKey.slice("instance.undo:".length))
+        const serial = Number(actionKey.slice(undoKey.length))
         const run = undoActions[serial]
         if (run === undefined)
             return
@@ -256,6 +272,9 @@ Item {
         if (!mod || !mod.enabled || instance.running || instance.launching)
             return
         content.setEnabled([mod], false)
+        // Another program has it open; that has been said.
+        if (mod.enabled)
+            return
         const changeId = content.history[0].changeId
         info.health.dismissCrash()
         offerUndo(qsTr("%1 is off").arg(mod.name), () => content.undo(changeId))
@@ -378,8 +397,8 @@ Item {
             return undo
         let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))
         if (sharedFiles > 0)
-            text += " " + qsTr("%1 (%2) stay, since %3.").arg(Format.count(sharedFiles, qsTr("1 of its mods"), qsTr("%1 of its mods"))).arg(InstanceWords.bytes(sharedBytes))
-                    .arg(Format.count(others, qsTr("another instance uses them too"), qsTr("%1 other instances use them too")))
+            text += " " + qsTr("%1 (%2) stay, since %3.").arg(qsTr("%Ln of its mods", "", sharedFiles)).arg(InstanceWords.bytes(sharedBytes))
+                    .arg(qsTr("%Ln other instances use them too", "", others))
         return undo + " " + text
     }
 
@@ -404,11 +423,7 @@ Item {
     }
 
     function rename() {
-        openTab("settings")
-        Qt.callLater(() => {
-            if (currentTab && currentTab.focusName)
-                currentTab.focusName()
-        })
+        openTab("settings", settings => settings.focusName())
     }
 
     function markVisited() {
@@ -438,6 +453,8 @@ Item {
 
     onActiveFocusChanged: if (activeFocus) focusTab()
     onTabChanged: {
+        if (tabTask && tabTask.key !== tab)
+            tabTask = null
         tabs.current = tab
         markVisited()
         focusTab()
@@ -446,6 +463,9 @@ Item {
         if (instance === shownFor)
             return
         shownFor = instance
+        tabTask = null
+        undoActions = {}
+        App.withdrawToasts(undoKey)
         const only = {}
         only[tab] = true
         visited = only
@@ -577,14 +597,29 @@ Item {
                         Qt.callLater(release)
                 }
 
+                // The rows of its lists go first, in a turn of their own: a list makes the next ones ahead
+                // of time, and one of them may be half made.
                 function release() {
-                    if (!wanted && status === Loader.Ready) {
+                    if (wanted || status !== Loader.Ready)
+                        return
+                    if (item.built === true) {
+                        item.built = false
+                        Qt.callLater(release)
+                    } else {
                         source = ""
                         opacity = 0
                     }
                 }
 
-                onWantedChanged: settle()
+                function fill() {
+                    if (wanted && item && item.built !== undefined)
+                        item.built = true
+                }
+
+                onWantedChanged: {
+                    settle()
+                    fill()
+                }
                 onStatusChanged: settle()
                 onItemChanged: slots.built++
                 onCurrentChanged: if (current && status === Loader.Ready) enter.restart()
@@ -595,8 +630,8 @@ Item {
                     }
                     // Lists get their rows a turn after the tab is finished, never while it is being built.
                     Qt.callLater(() => {
-                        if (slot.item && slot.item.built !== undefined)
-                            slot.item.built = true
+                        slot.fill()
+                        page.runTabTask()
                     })
                 }
 
@@ -770,11 +805,20 @@ Item {
     // A deleted screenshot goes to the recycle bin; the message says so and offers it back.
     Connections {
         target: info.screenshots
-        function onRemoved(name, undoable) {
-            if (undoable)
-                page.offerUndo(qsTr("Deleted %1").arg(name), () => info.screenshots.undoRemove())
+        function onRemoved(name, token) {
+            // The file knows where it was, so this one works whichever instance is shown by then.
+            if (token > 0)
+                App.toastAction("success", qsTr("Deleted %1").arg(name), "", qsTr("Undo"), "instance.undo:shot:" + token)
             else
                 App.toast("success", qsTr("Deleted %1").arg(name), "")
+        }
+    }
+
+    // Deleting sends the world to the backups, so it is one click to take back. Said once it is done.
+    Connections {
+        target: info.worlds
+        function onWorldRemoved(world, name) {
+            page.offerUndo(qsTr("Moved \"%1\" to backups").arg(name), () => info.worlds.restoreRemoved(world))
         }
     }
 
@@ -825,8 +869,10 @@ Item {
     Connections {
         target: App
         function onToastActionTriggered(actionKey) {
-            if (actionKey.startsWith("instance.undo:"))
+            if (actionKey.startsWith(page.undoKey))
                 page.takeUndo(actionKey)
+            else if (actionKey.startsWith("instance.undo:shot:"))
+                info.screenshots.undoRemove(Number(actionKey.slice("instance.undo:shot:".length)))
             else if (actionKey === "instance.openCopy" && page.madeCopy)
                 page.navigate("instance", { id: page.madeCopy.instanceId })
         }
