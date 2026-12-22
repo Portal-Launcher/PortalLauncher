@@ -211,7 +211,7 @@ Service::~Service() = default;
 Service* Service::instance()
 {
     static Service* service = nullptr;
-    if (!service && APPLICATION) {
+    if (!service && APPLICATION_DYN) {
         service = new Service(APPLICATION->settings(), FS::PathCombine(APPLICATION->dataRoot(), "sync"), APPLICATION);
         service->setExists([](const QString& id) {
             const InstanceList* list = APPLICATION->instances();

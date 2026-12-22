@@ -106,6 +106,45 @@ class ServersDatTest : public QObject {
         QCOMPARE(bytesOf(path), listOf(kPartyByJava));
     }
 
+    // The game and Portal both changed the list since Portal read it: a server the game added, one it removed, one it
+    // wrote something new about, and one Portal added.
+    void whatTheGameWroteMeanwhileIsJoined()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("servers.dat");
+        const auto named = [](const char* name) { return ServersDat::Entry{ .name = QLatin1String(name), .address = QLatin1String(name) + ".example.net" }; };
+        ServersDat::File start(path);
+        start.read();
+        start.servers = { named("one"), named("two"), named("three") };
+        QCOMPARE(start.write(), QString());
+
+        ServersDat::File ours(path);
+        ours.read();
+        ServersDat::File game(path);
+        game.read();
+        game.servers.removeAt(1);
+        game.servers[0].icon = "bmV3";
+        game.servers.append(named("by the game"));
+        QCOMPARE(game.write(), QString());
+
+        ours.servers.append(named("by Portal"));
+        bool joined = false;
+        QCOMPARE(ours.write(&joined), QString());
+        QVERIFY(joined);
+        QStringList names;
+        for (const auto& server : ServersDat::read(path))
+            names.append(server.name);
+        QCOMPARE(names, QStringList({ "one", "three", "by Portal", "by the game" }));
+        QCOMPARE(ServersDat::read(path).first().icon, std::string("bmV3"));
+
+        // Nobody else wrote: what Portal has is what is there.
+        joined = false;
+        ours.servers.removeLast();
+        QCOMPARE(ours.write(&joined), QString());
+        QVERIFY(!joined);
+        QCOMPARE(ServersDat::read(path).size(), 3);
+    }
+
     void aDamagedListIsKeptAside()
     {
         QTemporaryDir dir;
