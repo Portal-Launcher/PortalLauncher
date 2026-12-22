@@ -30,26 +30,7 @@ Item {
     readonly property string mark: instance && instance.posterMark !== undefined ? String(instance.posterMark) : ""
     readonly property bool small: !pictured && mark.startsWith("file:")
 
-    // With more instances than scenes two neighbours will sometimes have the same one, so a view
-    // names who stands `beside` every other card and that one steps aside. Only every other one:
-    // the cards it steps away from then show their own scene, and never step onto it.
-    property var beside: []
-    readonly property int scene: {
-        if (!instance || pictured || small)
-            return -1
-        const mine = Scenes.of(instance)
-        const taken = []
-        for (const other of beside) {
-            if (other && other !== instance && String(other.cover).length === 0)
-                taken.push(Scenes.of(other))
-        }
-        for (const step of [0, 5, 7, 2]) {
-            const tried = (mine + step) % Scenes.count
-            if (taken.indexOf(tried) < 0)
-                return tried
-        }
-        return mine
-    }
+    readonly property int scene: !instance || pictured || small ? -1 : Scenes.of(instance)
 
     Loader {
         id: picture

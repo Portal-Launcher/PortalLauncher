@@ -12,8 +12,6 @@ Item {
     id: card
 
     property var instance: null
-    // The cards round this one, given to every other card, so two with no art do not draw the same land side by side.
-    property var beside: []
     // The card the keyboard is on.
     property bool selected: false
     // Part of a selection of many, and whether a selection is being made at all:
@@ -154,7 +152,6 @@ Item {
         width: parent.width
         height: card.coverHeight
         instance: card.instance
-        beside: card.beside
         // Enough pixels for a card on a scaled display, in two steps so cards share what is decoded.
         decodeSize: Screen.devicePixelRatio > 1.25 ? Qt.size(768, 432) : Qt.size(384, 216)
         zoom: card.hot ? Theme.artZoom : 1.0
