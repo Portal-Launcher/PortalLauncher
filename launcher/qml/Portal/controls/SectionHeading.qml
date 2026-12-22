@@ -42,7 +42,10 @@ Item {
     }
     Row {
         id: right
+        // A word without a plate ends where the page does, its padding hanging over.
+        readonly property Item last: heading.paged ? null : heading.more ? seeAll : own.children.length > 0 ? own.children[own.children.length - 1] : null
         anchors.right: parent.right
+        anchors.rightMargin: heading.paged ? -10 : last !== null && last.variant === "ghost" ? -last.rightPadding : 0
         y: heading.reason.length > 0 ? 6 : -4
         spacing: 4
 
@@ -51,6 +54,7 @@ Item {
             spacing: 4
         }
         Button {
+            id: seeAll
             visible: heading.more
             variant: "ghost"
             text: qsTr("See all")
