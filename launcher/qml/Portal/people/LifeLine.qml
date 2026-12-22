@@ -27,7 +27,7 @@ Column {
     }
     readonly property int n: all.length
     readonly property real peak: all.reduce((m, y) => Math.max(m, y.seconds), 1)
-    readonly property int top: all.findIndex(y => y.seconds === peak)
+    readonly property int fullest: all.findIndex(y => y.seconds === peak)
     readonly property bool hasYears: Object.keys(years).length > 0
 
     property int hovered: -1
@@ -99,7 +99,7 @@ Column {
                 required property int index
 
                 readonly property bool lit: line.shown === index
-                readonly property bool said: lit || line.shown < 0 && index === line.top
+                readonly property bool said: lit || line.shown < 0 && index === line.fullest
                 readonly property int tall: modelData.seconds > 0 ? Math.max(4, Math.round(plot.barsHeight * modelData.seconds / line.peak)) : 0
 
                 x: Math.round(index * plot.slot)
