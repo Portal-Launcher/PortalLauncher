@@ -33,11 +33,14 @@ float placeCamera(SkinFrame& frame, const Camera& camera, const QSizeF& size)
 
     // The figure is fitted into what the insets leave, and centred there.
     const float open = std::max(h * 0.25f, h - camera.top - camera.bottom);
-    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * aspect)) / camera.zoom;
+    const float across = std::max(w * 0.25f, w - camera.left - camera.right);
+    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * aspect) * (w / across)) / camera.zoom;
     const float unitsPerPixel = 2.0f * distance * tanHalf / h;
     const float lower = (camera.top - camera.bottom) / 2 * unitsPerPixel;
 
     frame.projection.setToIdentity();
+    // To the side the picture is shifted and not turned, so a figure off the middle is seen as straight as one in it.
+    frame.projection.translate((camera.left - camera.right) / w, 0, 0);
     frame.projection.perspective(FieldOfView, aspect, std::max(1.0f, distance - 64.0f), distance + 128.0f);
 
     frame.view.setToIdentity();
@@ -62,7 +65,8 @@ Stand standOf(const Camera& camera, const QSizeF& size)
     const float h = std::max(1.0f, float(size.height()));
     const float tanHalf = std::tan(qDegreesToRadians(FieldOfView / 2));
     const float open = std::max(h * 0.25f, h - camera.top - camera.bottom);
-    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * (w / h))) / camera.zoom;
+    const float across = std::max(w * 0.25f, w - camera.left - camera.right);
+    const float distance = std::max(camera.tall / 2 / tanHalf * (h / open), camera.wide / 2 / (tanHalf * (w / h)) * (w / across)) / camera.zoom;
     return { distance, (camera.top - camera.bottom) / 2 * (2.0f * distance * tanHalf / h) };
 }
 

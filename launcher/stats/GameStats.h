@@ -55,6 +55,8 @@ struct Place {
     // survival, creative, adventure or spectator; empty when not known.
     QString mode;
     bool hardcore = false;
+    // A world's seed; 0 when not known.
+    qint64 seed = 0;
     // ms since 1970; 0 when not known.
     qint64 lastPlayed = 0;
     // ok, none (nothing counted of this player there yet), unreadable (a file that is damaged or half written) or

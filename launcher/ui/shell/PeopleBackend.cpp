@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PeopleBackend.h"
 
+#include <QColor>
 #include <QDateTime>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUrl>
 
 #include <algorithm>
+#include <array>
+#include <cstdlib>
 #include <utility>
 
 #include "FriendsPlayers.h"
@@ -16,6 +20,8 @@
 #include "ShellWindow.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
+#include "lifetime/LifeKeeper.h"
+#include "lifetime/Traits.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/PlayerLog.h"
 
@@ -57,6 +63,11 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
     m_packsSoon.setSingleShot(true);
     m_packsSoon.setInterval(30);
     connect(&m_packsSoon, &QTimer::timeout, this, &PeopleBackend::lookUpPacks);
+
+    connect(Lifetime::LifeKeeper::get(), &Lifetime::LifeKeeper::changed, this, [this] {
+        m_life.clear();
+        emit lifeChanged();
+    });
 
     Service* at = service();
     if (!at)
@@ -395,8 +406,8 @@ void PeopleBackend::noticeAsking()
                                  { str("title"), tr("%1 wants to compare with you").arg(name) },
                                  { str("detail"), tr("Only if you say yes, and either of you can stop it.") },
                                  { str("button"), tr("Look") },
-                                 { str("page"), str("friends") },
-                                 { str("args"), QVariantMap{ { str("compare"), one.value(str("id")) }, { str("name"), name } } } });
+                                 { str("page"), str("person") },
+                                 { str("args"), QVariantMap{ { str("id"), one.value(str("id")) }, { str("name"), name }, { str("compare"), true } } } });
     }
     NoticeCentre::get()->publish(str("compare"), rows);
 }
@@ -590,9 +601,136 @@ QUrl PeopleBackend::cape(const QString& hash)
     return {};
 }
 
+// The two colours a skin is remembered by: the hue most of its coloured pixels share, and the strongest one well away
+// from it. Skin tones and greys say little about anybody, so a pixel counts by how much colour it has, and the browns
+// and beiges of a face count a third.
+QVariantMap PeopleBackend::light(const QUrl& skin)
+{
+    const QString file = skin.isLocalFile() ? skin.toLocalFile() : QString();
+    if (file.isEmpty())
+        return {};
+    const auto known = m_lights.constFind(file);
+    if (known != m_lights.cend())
+        return *known;
+    const QImage image = QImage(file).convertToFormat(QImage::Format_ARGB32);
+    if (image.isNull() || image.width() > 1024 || image.height() > 1024)
+        return {};
+
+    constexpr int Bins = 36;
+    std::array<double, Bins> weight{};
+    std::array<double, Bins> saturation{};
+    for (int y = 0; y < image.height(); y++) {
+        const QRgb* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
+        for (int x = 0; x < image.width(); x++) {
+            if (qAlpha(line[x]) < 128)
+                continue;
+            float h = 0, s = 0, v = 0;
+            QColor::fromRgb(line[x]).getHsvF(&h, &s, &v);
+            if (h < 0 || s < 0.16f || v < 0.14f)
+                continue;
+            const bool face = h > 0.02f && h < 0.12f && s < 0.62f;
+            const double counts = s * v * (face ? 0.33 : 1.0);
+            const int bin = std::min(Bins - 1, static_cast<int>(h * Bins));
+            weight[bin] += counts;
+            saturation[bin] += counts * s;
+        }
+    }
+    // A hue is rarely in one bin alone: its neighbours count with it.
+    const auto around = [&](int bin) { return weight[(bin + Bins - 1) % Bins] * 0.6 + weight[bin] + weight[(bin + 1) % Bins] * 0.6; };
+    const auto strongest = [&](int awayFrom) {
+        int best = -1;
+        for (int bin = 0; bin < Bins; bin++) {
+            const int apart = awayFrom < 0 ? Bins : std::min(std::abs(bin - awayFrom), Bins - std::abs(bin - awayFrom));
+            if (apart >= 4 && weight[bin] > 0 && (best < 0 || around(bin) > around(best)))
+                best = bin;
+        }
+        return best;
+    };
+    // As light: always bright, never a neon sign.
+    const auto colour = [&](int bin) {
+        const double s = saturation[bin] / weight[bin];
+        return QColor::fromHsvF(static_cast<float>((bin + 0.5) / Bins), static_cast<float>(std::clamp(s, 0.38, 0.72)), 1.0f);
+    };
+    QVariantMap out;
+    const int key = strongest(-1);
+    if (key >= 0 && around(key) >= 12) {
+        const int fill = strongest(key);
+        out.insert(str("key"), colour(key));
+        out.insert(str("fill"), fill >= 0 && around(fill) > around(key) * 0.18 ? colour(fill) : colour(key));
+    }
+    m_lights.insert(file, out);
+    return out;
+}
+
+// ---- your own life, from this PC's record
+
+QVariantMap PeopleBackend::life() const
+{
+#ifdef LAUNCHER_UI_DRIVER
+    if (!m_lifeLab.isEmpty())
+        return m_lifeLab;
+#endif
+    if (!m_life.isEmpty())
+        return m_life;
+    const Lifetime::LifeKeeper* keeper = Lifetime::LifeKeeper::get();
+    const Lifetime::Life& life = keeper->life();
+    const auto n = [](qint64 value) { return static_cast<double>(value); };
+    QVariantMap years, packs;
+    for (auto it = life.years.cbegin(); it != life.years.cend(); ++it)
+        years.insert(QString::number(it.key()), n(it.value()));
+    for (auto it = life.packs.cbegin(); it != life.packs.cend(); ++it)
+        packs.insert(it.key(), n(it.value()));
+    QVariantList doubts;
+    const QHash<QString, QString> names = keeper->originNames();
+    for (const Lifetime::Doubt& doubt : keeper->doubts())
+        doubts.append(QVariantMap{ { str("instance"), doubt.instance }, { str("name"), doubt.name }, { str("of"), names.value(doubt.origin) }, { str("seconds"), n(doubt.seconds) } });
+    m_life = { { str("player"), keeper->player() },
+               { str("total"), n(life.total) },
+               { str("dated"), n(life.dated) },
+               { str("undated"), n(life.undated) },
+               { str("worlds"), n(life.worlds) },
+               { str("since"), n(life.since) },
+               { str("years"), years },
+               { str("packs"), packs },
+               { str("on"), n(life.on) },
+               { str("off"), n(life.off) },
+               { str("pcs"), life.pcs },
+               { str("unnamed"), n(keeper->unnamed()) },
+               { str("reading"), keeper->reading() },
+               { str("card"), Lifetime::cardOf(life).toVariantMap() },
+               { str("doubts"), doubts },
+               { str("folder"), QVariantMap{ { str("there"), keeper->ownFolderThere() }, { str("on"), keeper->ownFolder() } } },
+               { str("tell"), keeper->tellDue() } };
+    return m_life;
+}
+
+void PeopleBackend::claimHours()
+{
+    Lifetime::LifeKeeper::get()->nameUnnamed();
+}
+
+void PeopleBackend::countToo(const QString& instance)
+{
+    Lifetime::LifeKeeper::get()->countDoubt(instance);
+}
+
+void PeopleBackend::readOwnFolder(bool on)
+{
+    Lifetime::LifeKeeper::get()->setOwnFolder(on);
+}
+
+void PeopleBackend::toldWhoSees()
+{
+    Lifetime::LifeKeeper::get()->setTold();
+}
+
 #ifdef LAUNCHER_UI_DRIVER
 void PeopleBackend::lab(const QVariantMap& command)
 {
+    if (command.contains(str("life"))) {
+        m_lifeLab = command.value(str("life")).toMap();
+        emit lifeChanged();
+    }
     if (command.contains(str("person"))) {
         Answer answer;
         answer.state = command.value(str("state"), str("ready")).toString();
