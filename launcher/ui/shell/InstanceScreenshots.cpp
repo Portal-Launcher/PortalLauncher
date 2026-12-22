@@ -715,7 +715,8 @@ void InstanceScreenshots::saveTo(const QStringList& ids)
                 if (saved == asked)
                     say(QStringLiteral("success"), saved == 1 ? tr("Screenshot saved") : tr("%Ln screenshots saved", nullptr, saved), tr("In %1").arg(where));
                 else
-                    say(QStringLiteral("error"), tr("%1 of %Ln screenshots saved", nullptr, static_cast<int>(asked)).arg(saved), tr("The rest could not be written to %1.").arg(where));
+                    say(QStringLiteral("error"), asked == 1 ? tr("The screenshot was not saved") : tr("%1 of %Ln screenshots saved", nullptr, static_cast<int>(asked)).arg(saved),
+                        asked == 1 ? tr("It could not be written to %1.").arg(where) : tr("The rest could not be written to %1.").arg(where));
             },
             Qt::QueuedConnection);
     });
@@ -850,7 +851,8 @@ void InstanceScreenshots::binned(const QString& root, const QList<Binned>& gone,
     if (stayed.isEmpty())
         return;
     if (root != m_root) {
-        say(QStringLiteral("error"), stayed.size() == 1 ? tr("A screenshot could not be deleted") : tr("%Ln screenshots could not be deleted", nullptr, static_cast<int>(stayed.size())), tr("The recycle bin did not take it."));
+        say(QStringLiteral("error"), stayed.size() == 1 ? tr("A screenshot could not be deleted") : tr("%Ln screenshots could not be deleted", nullptr, static_cast<int>(stayed.size())),
+            stayed.size() == 1 ? tr("The recycle bin did not take it.") : tr("The recycle bin did not take them."));
         return;
     }
     QStringList ids;
@@ -888,7 +890,8 @@ void InstanceScreenshots::removeForGood(const QStringList& ids)
         emit removed(name, static_cast<int>(gone.size()), 0);
     }
     if (stayed > 0)
-        say(QStringLiteral("error"), stayed == 1 ? tr("A screenshot could not be deleted") : tr("%Ln screenshots could not be deleted", nullptr, static_cast<int>(stayed)), tr("Another program may have it open."));
+        say(QStringLiteral("error"), stayed == 1 ? tr("A screenshot could not be deleted") : tr("%Ln screenshots could not be deleted", nullptr, static_cast<int>(stayed)),
+            stayed == 1 ? tr("Another program may have it open.") : tr("Another program may have them open."));
 }
 
 bool InstanceScreenshots::undoRemove(int token)
@@ -918,7 +921,8 @@ bool InstanceScreenshots::undoRemove(int token)
     reload();
     if (!left.isEmpty()) {
         m_binned.insert(token, left);
-        say(QStringLiteral("error"), left.size() == 1 ? tr("Could not restore a screenshot") : tr("Could not restore %Ln screenshots", nullptr, static_cast<int>(left.size())), tr("It may still be in the recycle bin."));
+        say(QStringLiteral("error"), left.size() == 1 ? tr("Could not restore a screenshot") : tr("Could not restore %Ln screenshots", nullptr, static_cast<int>(left.size())),
+            left.size() == 1 ? tr("It may still be in the recycle bin.") : tr("They may still be in the recycle bin."));
     }
     return left.size() < list.size();
 }

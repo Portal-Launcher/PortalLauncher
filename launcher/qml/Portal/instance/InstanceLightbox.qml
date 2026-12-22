@@ -584,7 +584,7 @@ T.Popup {
                     property int many: 1
                     readonly property int now: box.undoCount
                     onNowChanged: if (now > 0) many = now
-                    text: many > 1 ? qsTr("Moved %1 to the recycle bin").arg(many) : qsTr("Moved to the recycle bin")
+                    text: many > 1 ? qsTr("Moved %Ln screenshots to the recycle bin", "", many) : qsTr("Moved to the recycle bin")
                 }
                 Button {
                     size: "sm"

@@ -184,8 +184,7 @@ Item {
             }
             Tip {
                 id: pictureTip
-                text: !picture.real ? "" : qsTr("Last screenshot here: %1").arg(Format.agoInside(row.place.last.taken))
-                                           + (row.place.count > 1 ? ". " + qsTr("%1 in all").arg(InstanceWords.count(row.place.count)) : "")
+                text: !picture.real ? "" : (row.place.count > 1 ? qsTr("Last screenshot here: %1. %Ln in all", "", row.place.count) : qsTr("Last screenshot here: %1")).arg(Format.agoInside(row.place.last.taken))
                 shown: pictureHover.hovered
             }
         }

@@ -357,7 +357,8 @@ Item {
 
         readonly property string played: card.world ? Format.agoInside(card.world.lastPlayed) : ""
         readonly property string saved: card.lastBackup ? Format.agoInside(card.lastBackup.when) : ""
-        readonly property string both: qsTr("Played %1, backed up %2").arg(played).arg(saved)
+        readonly property bool never: card.world !== null && card.world.lastPlayed <= 0
+        readonly property string both: never ? qsTr("Never played, backed up %1").arg(saved) : qsTr("Played %1, backed up %2").arg(played).arg(saved)
 
         x: card.wordsX
         y: 46
@@ -378,7 +379,7 @@ Item {
             if (card.world.busy === "zip")
                 return qsTr("Saving")
             if (!card.lastBackup)
-                return qsTr("Played %1").arg(played)
+                return never ? Format.ago(0) : qsTr("Played %1").arg(played)
             // Where there is no room for both, when it was backed up matters more.
             return whole.advanceWidth <= width ? both : qsTr("Backed up %1").arg(saved)
         }

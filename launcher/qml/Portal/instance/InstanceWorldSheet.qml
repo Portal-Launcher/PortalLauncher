@@ -38,7 +38,7 @@ Dialog {
     objectName: "worldSheet"
     width: Math.min(560, roomWide - 48)
     title: world ? world.name : ""
-    subtitle: world ? [InstanceWords.mode(world.gameMode), InstanceWords.difficulty(world.difficulty).toLowerCase(), world.cheats ? qsTr("cheats on") : ""].filter(t => t.length > 0).join(", ") : ""
+    subtitle: world ? InstanceWords.listed([InstanceWords.mode(world.gameMode), InstanceWords.difficulty(world.difficulty).toLowerCase(), world.cheats ? qsTr("cheats on") : ""]) : ""
 
     component Fact: Item {
         id: fact
@@ -191,8 +191,8 @@ Dialog {
             value: sheet.world ? Format.ago(sheet.world.lastPlayed) : ""
         }
         Fact {
-            label: qsTr("Time in the world")
-            value: !sheet.world || sheet.world.days < 0 ? "" : qsTr("Day %1").arg(InstanceWords.count(sheet.world.days + 1))
+            label: qsTr("World day")
+            value: !sheet.world || sheet.world.days < 0 ? "" : InstanceWords.count(sheet.world.days + 1)
         }
         Fact {
             label: qsTr("Played for")
