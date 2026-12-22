@@ -405,6 +405,9 @@ T.Popup {
                     : rank(e.hay, settingWords, e.more)
                 if (s < 0 || (asked && s === 0))
                     continue
+                // The action of the same name goes there too, and does it.
+                if (actionRows.some(a => a.title === e.title))
+                    continue
                 rows.push({
                     s: s - 4, title: e.title, hint: e.hint, icon: "settings", image: "", keys: "", verb: verbOpen, altVerb: "",
                     run: () => commander.navigate("settings", e.query.length > 0 ? { query: e.query } : { section: e.section }), alt: null
