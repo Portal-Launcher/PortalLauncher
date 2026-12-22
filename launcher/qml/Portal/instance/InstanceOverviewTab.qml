@@ -852,7 +852,8 @@ Item {
                 objectName: "packPanel"
                 visible: tab.fromPack
                 width: parent.width
-                title: tab.fromPack ? tab.pack.title : ""
+                // Its name stands in the banner already.
+                title: tab.fromPack ? qsTr("About the pack") : ""
                 note: packPanel.width > 520 ? (tab.pack.site ? qsTr("Modpack from %1").arg(tab.pack.site) : qsTr("Modpack")) : ""
                 trailing: [
                     IconButton {

@@ -204,6 +204,9 @@ Item {
         text: hero.instance ? hero.instance.name : ""
         role: "display"
         font.pixelSize: hero.mix(hero.roomy ? 46 : 32, 20)
+        // A long name is set smaller before any of it is cut.
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Math.round(hero.mix(hero.roomy ? 28 : 22, 16))
         color: hero.ink
     }
 
@@ -321,7 +324,7 @@ Item {
         const parts = []
         if (inst.loader !== "Vanilla" || inst.modCount > 0)
             parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
-        parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : qsTr("Not played yet"))
+        parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : parts.length > 0 ? qsTr("not played yet") : qsTr("Not played yet"))
         if (inst.lastPlayed > 0 && !inst.running)
             parts.push(qsTr("last played %1").arg(Format.ago(inst.lastPlayed).toLowerCase()))
         return parts
