@@ -551,6 +551,9 @@ bool copy::operator()(const QString& offset, bool dryRun)
                     std::error_code ignored;
                     fs::remove(StringUtils::toStdString(part), ignored);
                 }
+            } else if (!skip && !relativeDstPath.isEmpty() && !isLink && fs::is_directory(StringUtils::toStdString(dstPath), looking)) {
+                // The file would go into the folder that is in its way, and nobody would hear of it.
+                err = std::make_error_code(std::errc::is_a_directory);
             } else if (!skip) {
                 fs::copy(srcStdPath, StringUtils::toStdString(dstPath), opt, err);
             }
@@ -627,7 +630,8 @@ bool create_link::operator()(const QString& offset, bool dryRun)
 
     m_pathResults.clear();
 
-    makeLinkList(offset);
+    if (!makeLinkList(offset))
+        return false;
 
     if (!dryRun) {
         return makeLinks();
@@ -640,7 +644,7 @@ bool create_link::operator()(const QString& offset, bool dryRun)
  * @brief Make a list of all the links to make
  * @param offset subdirectory of src to link to dest
  */
-void create_link::makeLinkList(const QString& offset)
+bool create_link::makeLinkList(const QString& offset)
 {
     for (const auto& pair : m_pathPairs) {
         const QString& srcPath = pair.src;
@@ -682,7 +686,7 @@ void create_link::makeLinkList(const QString& offset)
                  QDirListing(src, QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks |
                                       QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::Recursive)) {
                 if (m_stop && m_stop()) {
-                    return;
+                    return false;
                 }
                 auto entryPath = entry.absoluteFilePath();
                 auto relativePath = srcDir.relativeFilePath(entryPath);
@@ -701,6 +705,7 @@ void create_link::makeLinkList(const QString& offset)
             }
         }
     }
+    return true;
 }
 
 bool create_link::makeLinks()
@@ -757,7 +762,8 @@ void create_link::runPrivileged(const QString& offset)
     m_linksToMake.clear();
     m_gotPrivilegedResults = false;
 
-    makeLinkList(offset);
+    if (!makeLinkList(offset))
+        m_linksToMake.clear();
 
     QString serverName = BuildConfig.LAUNCHER_APP_BINARY_NAME + "_filelink_server" + StringUtils::getRandomAlphaNumeric();
 

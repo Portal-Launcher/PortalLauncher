@@ -242,7 +242,7 @@ class ResourceFolderModelTest : public QObject {
         QVERIFY(mods.mkdir(".index"));
         const QDir index(mods.filePath(".index"));
         const QString toml = index.filePath("borderless-mining.pw.toml");
-        QVERIFY(QFile::copy(QFINDTESTDATA("testdata/PackwizMetadata/borderless-mining.pw.toml"), toml));
+        QVERIFY(QFile::copy(QFINDTESTDATA("testdata/Packwiz/borderless-mining.pw.toml"), toml));
         const QString path = mods.filePath(file);
         if (!file.isEmpty()) {
             QFile jar(path);

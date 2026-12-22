@@ -320,7 +320,7 @@ class KeptFileTest : public QObject {
         settings.registerSetting("notes", "none");
         settings.registerSetting("untouched", 7);
         QSignalSpy changed(&settings, &SettingsObject::SettingChanged);
-        put(path, "[General]\nConfigVersion=1.3\nname=After, by another program\n");
+        put(path, "[General]\nConfigVersion=1.3\nname=\"After, by another program\"\n");
         QVERIFY(settings.reload());
         QCOMPARE(changed.size(), 2);
         QCOMPARE(settings.get("name").toString(), QStringLiteral("After, by another program"));

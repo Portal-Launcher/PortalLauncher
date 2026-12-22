@@ -265,7 +265,7 @@ void BaseInstance::setManagedPack(const QString& type,
     m_settings->set("ManagedPackVersionID", versionId);
     m_settings->set("ManagedPackVersionName", version);
 
-    if (APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() && m_settings->get("AutomaticJava").toBool() &&
+    if (m_globalSettings->get("AutomaticJavaSwitch").toBool() && m_settings->get("AutomaticJava").toBool() &&
         m_settings->get("OverrideJavaLocation").toBool()) {
         m_settings->set("OverrideJavaLocation", false);
         m_settings->set("JavaPath", "");
