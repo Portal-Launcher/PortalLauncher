@@ -148,7 +148,7 @@ T.Popup {
             Item {
                 id: bodyGap
                 width: 1
-                height: bodyColumn.children.length > 0 ? 18 : 0
+                height: bodyColumn.height > 0 ? 18 : 0
             }
 
             // A body taller than the window scrolls; the title and the buttons stay put.
