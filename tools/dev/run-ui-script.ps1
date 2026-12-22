@@ -16,6 +16,8 @@
 #                else the lab build lab-build.ps1 fetched (or the one PORTAL_LAB_EXE names)
 #   -LiveSites   let the mod update checks ask Modrinth and CurseForge for real (a
 #                scripted run otherwise keeps them from the sites; Discover always asks)
+#   -Plain       leave the fixture's made-up names. Without it a fixture gets real modpacks the first
+#                time it is used (real-library.mjs), so pictures look like somebody's own Portal
 #   -Lenient     do not fail the run on a broken binding (see the end of this file)
 param(
     [Parameter(Mandatory = $true)][string]$Fixture,
@@ -25,6 +27,7 @@ param(
     [switch]$FromSource,
     [switch]$LiveSites,
     [switch]$Lenient,
+    [switch]$Plain,
     [string]$Account,
     # A staged install can be checked without borrowing Qt from the developer kit.
     [string]$Exe,
@@ -36,6 +39,11 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Fixture = [IO.Path]::GetFullPath($Fixture)
 if (-not (Test-Path (Join-Path $Fixture '.portal-fixture'))) {
     throw "$Fixture was not made by make-fixture.ps1. Refusing to run against it."
+}
+if (-not $Plain -and -not (Test-Path (Join-Path $Fixture '.portal-real')) -and (Get-Command node -ErrorAction SilentlyContinue)) {
+    # Nice to have, never a reason for a run to fail: with no connection the made-up names stay.
+    & node (Join-Path $PSScriptRoot 'real-library.mjs') $Fixture
+    if ($LASTEXITCODE -ne 0) { 'The fixture keeps its made-up packs this time.'; $global:LASTEXITCODE = 0 }
 }
 $Out = [IO.Path]::GetFullPath($Out)
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -69,6 +77,7 @@ if ($Account) {
     $env:PORTAL_LAB_ACCOUNT = $lines[0]
     $env:PORTAL_API_URL = $lines[1]
 } else { Remove-Item Env:\PORTAL_LAB_ACCOUNT -ErrorAction SilentlyContinue }
+if ((Test-Path (Join-Path $Fixture '.portal-real')) -and -not $Plain) { $env:PORTAL_LAB_QUIET_SITES = '1' } else { Remove-Item Env:\PORTAL_LAB_QUIET_SITES -ErrorAction SilentlyContinue }
 if ($LiveSites) { $env:PORTAL_LIVE_SITES = '1' } else { Remove-Item Env:\PORTAL_LIVE_SITES -ErrorAction SilentlyContinue }
 if ($FromSource) {
     # The index `import Portal` needs, made fresh so a new file is known at once.

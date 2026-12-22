@@ -808,6 +808,18 @@ void UpdatesBackend::scanned(const QString& instanceId, const ::Updates::Scanned
     }
     // A script's look with no stand-in says so rather than go out; what was found before still shows.
     if (keptFromSites()) {
+#ifdef LAUNCHER_UI_DRIVER
+        // A run for pictures (run-ui-script.ps1 on a real-looking library) shows the ordinary day: looked, nothing new.
+        if (!qEnvironmentVariableIsEmpty("PORTAL_LAB_QUIET_SITES")) {
+            watch.saved = { sweep->fingerprint, now(), {} };
+            watch.state = QStringLiteral("ready");
+            watch.cached = false;
+            watch.problem.clear();
+            publish(instanceId);
+            QTimer::singleShot(0, this, &UpdatesBackend::nextInSweep);
+            return;
+        }
+#endif
         watch.state = QStringLiteral("failed");
         watch.problem = QStringLiteral("scripted");
         watch.problemSite.clear();
