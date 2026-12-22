@@ -168,7 +168,8 @@ Item {
             Item {
                 id: figure
                 required property var modelData
-                width: crowd.stand
+                // Nobody holds a place open for a skin that is not there.
+                width: stands.ready ? crowd.stand : 0
                 height: crowd.stand
 
                 // Asked for while the card shows, as FriendAvatar does.
@@ -181,6 +182,7 @@ Item {
                     restoreMode: Binding.RestoreNone
                 }
                 Bust {
+                    id: stands
                     size: crowd.stand
                     yaw: -26
                     file: figure.skin.file ?? ""
