@@ -64,10 +64,31 @@ Item {
     Block {
         visible: skeleton.page !== "instance" && skeleton.page !== "home"
         x: skeleton.gutter
-        y: skeleton.page === "library" ? 29 : 34
+        y: skeleton.page === "library" || skeleton.page === "stats" ? 29 : 34
         width: skeleton.page === "library" ? 98 : 124
         height: 30
         radius: Theme.radiusSm
+    }
+
+    // Statistics: the picture it opens on, and the three figures under it.
+    Panel {
+        visible: skeleton.page === "stats"
+        x: skeleton.gutter
+        y: 86
+        width: skeleton.width - skeleton.gutter * 2
+        height: width >= 720 ? 260 : 220
+    }
+    Repeater {
+        model: skeleton.page === "stats" && skeleton.width >= 616 ? 3 : 0
+
+        Block {
+            required property int index
+            x: skeleton.gutter + index * ((skeleton.width - skeleton.gutter * 2 - 64) / 3 + 32)
+            y: 86 + (skeleton.width - skeleton.gutter * 2 >= 720 ? 260 : 220) + 44 + 20
+            width: 120
+            height: 26
+            radius: Theme.radiusSm
+        }
     }
 
     // Library: the search field beside the title, the count and tools under them, and cards.

@@ -52,7 +52,7 @@ Item {
                 "history": qsTr("From your skin history")
             })[skin.origin] || ""
             const when = skin.worn > 0 ? qsTr("Worn %1").arg(Format.ago(skin.worn)) : qsTr("Added %1").arg(Format.ago(skin.added))
-            return from.length > 0 ? from + "  /  " + when : when
+            return from.length > 0 ? from + ", " + when : when
         }
         if (wearState === "unsaved")
             return qsTr("On your account, not in your wardrobe")

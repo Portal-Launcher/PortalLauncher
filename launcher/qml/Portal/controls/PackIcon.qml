@@ -9,11 +9,13 @@ Item {
 
     property url source
     property real radius: Math.round(width * 0.2)
+    // Set where the icon changes size as it is looked at, so its picture is read once.
+    property size decodeSize: Qt.size(width * 2, height * 2)
 
     Image {
         id: image
         source: icon.source
-        sourceSize: Qt.size(icon.width * 2, icon.height * 2)
+        sourceSize: icon.decodeSize
         fillMode: Image.PreserveAspectFit
         asynchronous: true
         visible: false
