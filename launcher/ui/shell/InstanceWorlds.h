@@ -169,6 +169,8 @@ class InstanceWorlds : public QObject {
     void work(WorldEntry* world, const QString& what, const QString& failed, std::function<QString()> job, std::function<void()> after = {});
 
     QPointer<InstanceItem> m_item;
+    // The version of the game the worlds were last held against.
+    QString m_version;
     QVariantList m_all;
     QVariantList m_removed;
     QFileSystemWatcher m_watcher;
