@@ -48,7 +48,42 @@ QString before(const PackChange& change)
     return change.what == PackChange::Do::Loader ? change.wasVersion : change.what == PackChange::Do::Add ? QString() : change.wasSha1;
 }
 
+// Where such a file lives, by the name of its project: which file it is there is another matter.
+QString relOf(const QString& type, const QString& project)
+{
+    return (type == QLatin1String("mod") ? QStringLiteral("mods/") : type == QLatin1String("shader") ? QStringLiteral("shaderpacks/") : type == QLatin1String("resourcepack") ? QStringLiteral("resourcepacks/") : QString()) + project;
+}
+
 }  // namespace
+
+QString typeOf(const VersionFacts& facts)
+{
+    const auto has = [&](const char* loader) { return facts.loaders.contains(QLatin1String(loader)); };
+    if (has("fabric") || has("quilt") || has("forge") || has("neoforge"))
+        return kTypes.at(0);
+    if (has("iris") || has("optifine") || has("canvas") || has("vanilla"))
+        return kTypes.at(2);
+    if (has("minecraft"))
+        return kTypes.at(1);
+    return facts.loaders.isEmpty() && facts.fileName.endsWith(QLatin1String(".jar")) ? kTypes.at(0) : QString();
+}
+
+PackNow packOf(const RemoteVersion& version, const QHash<QString, VersionFacts>& known)
+{
+    PackNow out;
+    out.loader = version.loader;
+    out.loaderVersion = version.loaderVersion;
+    for (const QString& id : version.modrinthIds) {
+        const VersionFacts facts = known.value(id);
+        SnapshotFile file;
+        file.source = QStringLiteral("modrinth:") + id;
+        file.projectId = facts.projectId;
+        file.sha1 = facts.sha1;
+        file.rel = relOf(typeOf(facts), facts.projectId);
+        out.files.append(file);
+    }
+    return out;
+}
 
 QString typeOfFolder(const QString& rel)
 {
@@ -163,7 +198,8 @@ PackDifference packDifference(const PackNow& before, const PackNow& after)
         change.version = version;
         change.sha1 = file.sha1;
         if (const auto old = had.constFind(file.projectId); old != had.cend()) {
-            if (old->sha1 == file.sha1)
+            // A version can come as more than one file. It is the same version all the same.
+            if (old->sha1 == file.sha1 || versionIdOfSource(old->source) == version)
                 continue;
             change.what = PackChange::Do::Set;
             change.wasSha1 = old->sha1;
@@ -231,7 +267,7 @@ void apply(const PackChange& change, PackNow* now)
     if (change.what == PackChange::Do::Remove)
         return;
     SnapshotFile file;
-    file.rel = (change.type == QLatin1String("mod") ? QStringLiteral("mods/") : change.type == QLatin1String("shader") ? QStringLiteral("shaderpacks/") : QStringLiteral("resourcepacks/")) + change.project;
+    file.rel = relOf(change.type, change.project);
     file.sha1 = change.sha1;
     file.source = QStringLiteral("modrinth:") + change.version;
     file.projectId = change.project;
@@ -275,42 +311,6 @@ QList<PackChange> folded(const QList<PackChange>& changes)
     QList<PackChange> out;
     for (const QString& subject : std::as_const(order))
         out.append(bySubject.value(subject));
-    return out;
-}
-
-std::optional<PackChange> inverse(const PackChange& change)
-{
-    PackChange out = change;
-    out.is = PackChange::Is::Open;
-    out.inVersion = 0;
-    out.madeFor = 0;
-    std::swap(out.version, out.wasVersion);
-    std::swap(out.sha1, out.wasSha1);
-    if (change.what == PackChange::Do::Add)
-        out.what = PackChange::Do::Remove;
-    else if (change.what == PackChange::Do::Remove)
-        out.what = PackChange::Do::Add;
-    // To take something out, its hash is enough.
-    return out.what == PackChange::Do::Remove || !out.version.isEmpty() ? std::optional(out) : std::nullopt;
-}
-
-GoingBack goingBack(const QList<PackChange>& later, const PackNow& now)
-{
-    GoingBack out;
-    QList<PackChange> steps;
-    for (const PackChange& change : folded(later)) {
-        if (const auto back = inverse(change))
-            steps.append(*back);
-        else if (howItStands(change, now) != Stands::Fits)
-            out.unknown.append(change.project);
-    }
-    for (const PackChange& step : std::as_const(steps)) {
-        const Stands stands = howItStands(step, now);
-        if (stands == Stands::Fits)
-            out.changes.append(step);
-        else if (stands == Stands::Differs)
-            out.differs.append(step);
-    }
     return out;
 }
 

@@ -11,6 +11,8 @@
 
 #include <functional>
 
+#include "minecraft/runtime/ModCheck.h"
+
 // How a pack runs on one PC, in fixed fields, for a friend who helps. What is in here is all that can ever be sent:
 // no file name, no path, no address, no log and nothing somebody typed. The service takes the same fields and refuses
 // anything else. No network and no windows, so it can be tested.
@@ -67,7 +69,7 @@ struct HelpReport {
     bool operator==(const HelpReport&) const = default;
 };
 
-// What the friend will read, one line for each group: { group, text }. The same sentences are shown to the one who
+// What the friend will read: every value that goes is in one of these, in full. One line for each group: { group, text }. The same sentences are shown to the one who
 // sends them, so what is agreed to is what arrives.
 struct HelpLine {
     QString group;
@@ -109,5 +111,9 @@ QString plainWords(const QString& text);
 
 enum class Chip { Unknown, Integrated, Discrete };
 Chip chipKind(const QString& name);
+
+// The files of the mods a crash report named, by the name of a file, the id of a mod or its title. One that could be
+// any of several files is none: a wrong name is worse than no name.
+QStringList suspectFiles(const QStringList& named, const QList<Runtime::ModFile>& mods);
 
 }  // namespace PortalSocial

@@ -10,6 +10,7 @@
 #include <optional>
 
 #include "PackState.h"
+#include "SocialJson.h"
 
 // Changes to a shared pack that friends suggest to its owner, or try in a test version. Only what changed: which
 // project, which version, its hash, and what was there before, so that whoever takes it in sees when that is not so
@@ -51,6 +52,11 @@ struct PackNow {
     QString loader;
     QString loaderVersion;
 };
+// The Modrinth part of a version of the pack. `known` says what the versions of the mods are; one that is not in it
+// keeps its place without a project, and nothing can be said about it.
+PackNow packOf(const RemoteVersion& version, const QHash<QString, VersionFacts>& known);
+// "mod", "resourcepack" or "shader", or nothing for a version of anything else.
+QString typeOf(const VersionFacts& facts);
 
 struct PackDifference {
     QList<PackChange> changes;
@@ -72,19 +78,6 @@ QList<PackChange> folded(const QList<PackChange>& changes);
 void apply(const PackChange& change, PackNow* now);
 
 QString typeOfFolder(const QString& rel);
-
-// The change that takes this one back. None when nobody wrote down which version was there before.
-std::optional<PackChange> inverse(const PackChange& change);
-// What it takes to be where the pack was before `later`, the oldest first.
-struct GoingBack {
-    QList<PackChange> changes;
-    // Somebody changed these again, outside of what Portal wrote down. They stay as they are.
-    QList<PackChange> differs;
-    // Things whose version from back then is not known.
-    QStringList unknown;
-    bool operator==(const GoingBack&) const = default;
-};
-GoingBack goingBack(const QList<PackChange>& later, const PackNow& now);
 
 // One change somebody would like, and where it stands on the service.
 struct Wish {

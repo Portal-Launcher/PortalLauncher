@@ -322,6 +322,10 @@ public final class TestMain {
                 expect(line.matches("# marker [a-z-]+ \\d+"), "bad marker comment '" + line + "'");
                 continue;
             }
+            if (line.startsWith("# gc ") || line.startsWith("# world ")) {
+                expect(line.matches("# gc \\d+ \\d+ \\d+ \\d+") || line.matches("# world \\d+"), "bad comment '" + line + "'");
+                continue;
+            }
             Matcher m = FRAMES_LINE.matcher(line);
             expect(m.matches(), "bad frames line '" + line + "'");
             double[] row = {Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)), Double.parseDouble(m.group(3)),

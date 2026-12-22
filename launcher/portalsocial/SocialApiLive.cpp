@@ -55,6 +55,7 @@ class LiveApi : public SocialApi {
         ModrinthShared::removeMembers(ctx, packId, userIds, std::move(cb));
     }
     void latestVersion(QObject* ctx, const QString& packId, Callback cb) override { ModrinthShared::getLatestVersion(ctx, packId, std::move(cb)); }
+    void packVersion(QObject* ctx, const QString& packId, int number, Callback cb) override { ModrinthShared::getVersion(ctx, packId, number, std::move(cb)); }
     void instanceInfo(QObject* ctx, const QString& packId, Callback cb) override { ModrinthShared::getInstanceInfo(ctx, packId, std::move(cb)); }
     void shareMeta(QObject* ctx, const QString& url, Callback cb) override { ModrinthShared::fetchBytes(ctx, QUrl(url), std::move(cb)); }
     void createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb) override

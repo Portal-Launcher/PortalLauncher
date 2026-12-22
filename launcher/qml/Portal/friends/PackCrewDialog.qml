@@ -39,7 +39,7 @@ Dialog {
     readonly property bool inside: pack.inside === true
     // What this player changes goes to everybody without a yes.
     readonly property bool direct: !owner && pack.change === true
-    readonly property var back: backVersion > 0 && Crew.revision >= 0 ? Crew.backTo(share, backVersion) : ({ ready: false, changes: [], live: 0, differs: [], unknown: [] })
+    readonly property var back: backVersion > 0 && Crew.revision >= 0 ? Crew.backTo(share, backVersion) : ({ ready: false, problem: "", changes: [], live: 0, loose: [] })
     // Versions there is something to go back to before the newest, each at its first line.
     readonly property var backRows: {
         const out = ({})
@@ -101,6 +101,8 @@ Dialog {
     }
     // "Mia added Sodium and took out Iris"
     function sentence(set) {
+        if (set.unnoted === true)
+            return qsTr("What changed in it was not written down")
         const parts = set.items.filter(i => i.state === "in" || i.state === "live").map(said)
         const who = set.me ? qsTr("You") : set.by.length > 0 ? set.by : qsTr("Somebody")
         if (parts.length === 0)
@@ -337,7 +339,8 @@ Dialog {
                     }
                     Label {
                         width: parent.width
-                        text: !dialog.back.ready ? qsTr("Looking at your files")
+                        text: dialog.back.problem.length > 0 ? dialog.back.problem
+                            : !dialog.back.ready ? qsTr("Looking at that version")
                             : dialog.back.changes.length === 0 && dialog.back.live === 0 ? qsTr("The pack is like that already.")
                             : dialog.owner ? qsTr("These changes go out as a new version, so this can be undone the same way. Worlds and settings stay as they are.")
                             : dialog.direct ? qsTr("Everybody gets these changes the next time they play. Worlds and settings stay as they are.")
@@ -366,16 +369,24 @@ Dialog {
                         elide: Text.ElideNone
                     }
                     Label {
-                        visible: dialog.back.differs.length + dialog.back.unknown.length > 0
+                        visible: dialog.back.ready && dialog.ownChanges > 0
                         width: parent.width
-                        text: qsTr("These stay as they are, because they were changed outside of this list: %1").arg(dialog.back.differs.concat(dialog.back.unknown).slice(0, 8).join(", "))
+                        text: qsTr("You changed something here that has not gone out yet. Mods go back too. Settings, and files that are not on Modrinth, go out with this version.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                    Label {
+                        visible: dialog.back.loose.length > 0
+                        width: parent.width
+                        text: qsTr("That version also had files that are not on Modrinth. Portal can't bring them back: %1").arg(dialog.back.loose.slice(0, 8).join(", "))
                         role: "small"
                         color: Theme.warning
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
                     Label {
-                        visible: dialog.back.ready
+                        visible: dialog.back.ready && dialog.ownChanges === 0 && dialog.back.loose.length === 0
                         width: parent.width
                         text: qsTr("Files that are not on Modrinth are not part of this.")
                         role: "small"
@@ -521,6 +532,16 @@ Dialog {
                 }
             }
 
+            // Nobody should find out afterwards that something half done went out with it.
+            Label {
+                visible: dialog.owner && dialog.ownChanges > 0 && dialog.pack.already.length + dialog.pack.waiting.length + dialog.pack.clashes.length > 0
+                width: parent.width
+                text: Format.count(dialog.ownChanges, qsTr("You changed something here yourself. It goes out in the same version as what you take in."), qsTr("You changed %1 things here yourself. They go out in the same version as what you take in."))
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+
             // What friends sent to everybody and no version holds yet.
             Column {
                 visible: dialog.pack.already.length > 0
@@ -655,16 +676,6 @@ Dialog {
                         onClicked: Crew.take(dialog.share, dialog.pack.waiting.map(s => ({ n: s.n, items: s.items.filter(i => i.state === "waiting").map(i => i.index) })))
                     }
                 }
-                // Nobody should find out afterwards that something half done went out with it.
-                Label {
-                    visible: dialog.ownChanges > 0
-                    width: parent.width
-                    text: Format.count(dialog.ownChanges, qsTr("You changed something here yourself. It goes out in the same version."), qsTr("You changed %1 things here yourself. They go out in the same version."))
-                    role: "small"
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
                 Repeater {
                     model: dialog.pack.waiting
                     PackChangeSet {
@@ -712,7 +723,7 @@ Dialog {
                             y: 7
                             width: parent.width - x - when.width - 12 - (goBack.visible ? goBack.width + 6 : 0)
                             text: dialog.sentence(past.modelData)
-                            color: past.modelData.version > 0 ? Theme.text : Theme.textMuted
+                            color: past.modelData.version > 0 && past.modelData.unnoted !== true ? Theme.text : Theme.textMuted
                             wrapMode: Text.WordWrap
                             maximumLineCount: 3
                         }
@@ -727,13 +738,16 @@ Dialog {
                             variant: "ghost"
                             text: qsTr("Go back")
                             Accessible.name: qsTr("Go back to version %1").arg(past.modelData.version)
-                            onClicked: dialog.backVersion = past.modelData.version
+                            onClicked: {
+                                dialog.backVersion = past.modelData.version
+                                Crew.planBack(dialog.share, past.modelData.version)
+                            }
                         }
                         Label {
                             id: when
                             anchors.right: parent.right
                             y: 7
-                            text: Format.ago(past.modelData.at)
+                            text: past.modelData.at > 0 ? Format.ago(past.modelData.at) : ""
                             role: "small"
                             color: Theme.textDim
                         }
@@ -872,6 +886,15 @@ Dialog {
                                     change: modelData
                                 }
                             }
+                        }
+                        Label {
+                            visible: test.modelData.items.length > 0 && dialog.shared !== null && test.modelData.base < dialog.shared.version
+                            width: parent.width
+                            text: dialog.shared ? qsTr("Began with version %1. The pack is at version %2 now, and a new test instance starts from that.").arg(test.modelData.base).arg(dialog.shared.version) : ""
+                            role: "small"
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
                         }
                         Label {
                             visible: test.modelData.items.length === 0

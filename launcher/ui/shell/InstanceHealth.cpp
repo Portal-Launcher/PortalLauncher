@@ -161,6 +161,7 @@ QVariantMap describe(const CrashAnalyzer::Finding& f)
     out.insert(QStringLiteral("kind"), f.kind);
     out.insert(QStringLiteral("javaNeeded"), f.javaNeeded);
     out.insert(QStringLiteral("culpritFile"), f.culpritFile);
+    out.insert(QStringLiteral("culprits"), f.culprits);
     out.insert(QStringLiteral("namedCause"), f.namedCause);
     out.insert(QStringLiteral("driverMaker"), f.driverMaker);
     QVariantList needs;

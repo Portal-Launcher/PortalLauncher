@@ -32,6 +32,7 @@ Dialog {
     readonly property var seen: opened && view === "send" && letterId.length === 0 && HelpDesk.revision >= 0 ? HelpDesk.seenBy(instanceId) : []
     readonly property var comparable: opened && view === "read" && HelpDesk.revision >= 0 ? HelpDesk.comparable(letterId) : []
     readonly property var friend: letter.id !== undefined ? letter.who : (friends.find(f => f.id === who) || ({ id: "", name: "", uuid: "" }))
+    readonly property var changes: opened && view === "changes" && HelpDesk.revision >= 0 ? HelpDesk.changesIn(instanceId) : []
     readonly property string packName: letter.name && letter.name.length > 0 ? letter.name : qsTr("their game")
     // What would be proposed: every fix of every cause that is not left out, each once.
     readonly property var chosen: {
@@ -88,14 +89,26 @@ Dialog {
         else if (view === "read")
             HelpDesk.look(id)
     }
+    // What help has changed in an instance, whoever it came from and however long ago.
+    function showChanges(id) {
+        reset()
+        letterId = ""
+        who = ""
+        instanceId = id
+        view = "changes"
+        open()
+    }
 
     objectName: "helpDialog"
     width: Math.min(560, roomWide - 48)
-    title: view === "send" ? (letter.compare === true ? qsTr("Show %1 how %2 runs").arg(friend.name).arg(packName) : letter.ask === true ? qsTr("Let %1 help").arg(friend.name) : qsTr("Ask a friend for help")) : view === "read" ? qsTr("Help %1 with %2").arg(friend.name).arg(packName) : qsTr("What %1 found").arg(friend.name)
-    subtitle: view === "send" ? qsTr("This is all they get to see. No files, no log, and nobody else's name.")
+    title: view === "changes" ? qsTr("What help changed here") : view === "send" ? (letter.compare === true ? qsTr("Show %1 how %2 runs").arg(friend.name).arg(packName) : letter.ask === true ? qsTr("Let %1 help").arg(friend.name) : qsTr("Ask a friend for help")) : view === "read" ? qsTr("Help %1 with %2").arg(friend.name).arg(packName) : qsTr("What %1 found").arg(friend.name)
+    subtitle: view === "changes" ? qsTr("Play for a while. What didn't help you can undo.")
+            : view === "send" ? qsTr("This is all they get to see. No files, no log, and nobody else's name.")
             : view === "read" ? (letter.ask === true ? "" : qsTr("Portal compared it with how it runs for you."))
-            : letter.answered > 0 && letter.fixes.length > 0 ? qsTr("Nothing changes until you press it, and each can be undone.") : ""
+            : letter.answered > 0 && letter.fixes.length > 0 ? qsTr("Nothing changes until you press it, and each can be undone, also after you played.") : ""
 
+    // The last of them was undone.
+    onChangesChanged: if (opened && view === "changes" && changes.length === 0) close()
     // Closed by the other one while it is up.
     onLetterChanged: if (opened && letterId.length > 0 && letter.id === undefined) close()
 
@@ -280,7 +293,7 @@ Dialog {
             Label {
                 visible: dialog.leftOut.length > 0
                 width: parent.width
-                text: qsTr("They see that something was left out, not what it was.")
+                text: qsTr("They see which parts you left out, not what was in them.")
                 role: "small"
                 color: Theme.textDim
                 wrapMode: Text.WordWrap
@@ -513,26 +526,26 @@ Dialog {
 
         // ---- What a friend proposes
         Column {
-            visible: dialog.view === "cure"
+            visible: dialog.view === "cure" || dialog.view === "changes"
             width: parent.width
             spacing: 4
 
             Label {
-                visible: dialog.letter.answered === 0
+                visible: dialog.view === "cure" && dialog.letter.answered === 0
                 width: parent.width
                 text: qsTr("%1 has not answered yet. You hear about it here when they do.").arg(dialog.friend.name)
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }
             Label {
-                visible: dialog.letter.answered > 0 && dialog.letter.fixes.length === 0
+                visible: dialog.view === "cure" && dialog.letter.answered > 0 && dialog.letter.fixes.length === 0
                 width: parent.width
                 text: qsTr("%1 found nothing Portal could change for you. Ask them what they think.").arg(dialog.friend.name)
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }
             Repeater {
-                model: dialog.view === "cure" ? (dialog.letter.fixes || []) : []
+                model: dialog.view === "cure" ? (dialog.letter.fixes || []) : dialog.view === "changes" ? dialog.changes : []
                 Item {
                     id: fix
                     required property var modelData
@@ -554,15 +567,15 @@ Dialog {
                         Label {
                             visible: text.length > 0
                             width: parent.width
-                            text: fix.modelData.problem.length > 0 ? fix.modelData.problem : fix.modelData.state === "done" ? qsTr("Done. Play to see whether that was it.") : ""
+                            text: fix.modelData.problem.length > 0 ? fix.modelData.problem : dialog.view === "changes" ? qsTr("%1's idea, %2").arg(fix.modelData.by).arg(Format.ago(fix.modelData.at)) : fix.modelData.state === "done" ? qsTr("Done. Play to see whether that was it.") : ""
                             role: "small"
-                            color: fix.modelData.problem.length > 0 ? Theme.warning : Theme.positive
+                            color: fix.modelData.problem.length > 0 ? Theme.warning : dialog.view === "changes" ? Theme.textMuted : Theme.positive
                             wrapMode: Text.WordWrap
                         }
                     }
                     Button {
                         id: fixButton
-                        objectName: "helpFix-" + fix.modelData.index
+                        objectName: "helpFix-" + (dialog.view === "changes" ? fix.modelData.key : fix.modelData.index)
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         size: "sm"
@@ -570,7 +583,7 @@ Dialog {
                         variant: fix.modelData.state === "done" ? "ghost" : "secondary"
                         busy: fix.modelData.state === "working"
                         text: fix.modelData.state === "done" ? qsTr("Undo") : fix.modelData.state === "failed" ? qsTr("Try again") : qsTr("Do it")
-                        onClicked: fix.modelData.state === "done" ? HelpDesk.undo(dialog.letterId, fix.modelData.index) : HelpDesk.apply(dialog.letterId, fix.modelData.index)
+                        onClicked: fix.modelData.state === "done" ? HelpDesk.undo(dialog.instanceId, fix.modelData.key) : HelpDesk.apply(dialog.letterId, fix.modelData.index)
                     }
                 }
             }
@@ -593,6 +606,17 @@ Dialog {
             text: dialog.view === "send" ? qsTr("No, thanks") : dialog.view === "cure" && dialog.letter.answered > 0 ? qsTr("We are done") : dialog.view === "cure" ? qsTr("Take it back") : qsTr("Put it away")
             tip: dialog.view === "send" ? "" : qsTr("It goes for both of you")
             onClicked: HelpDesk.close(dialog.letterId)
+        },
+        Button {
+            objectName: "helpKeep"
+            visible: dialog.view === "changes"
+            variant: "ghost"
+            text: Format.count(dialog.changes.length, qsTr("Keep it"), qsTr("Keep them all"))
+            tip: qsTr("They stay, and can't be undone here any more")
+            onClicked: {
+                HelpDesk.keep(dialog.instanceId)
+                dialog.close()
+            }
         },
         Button {
             text: qsTr("Close")

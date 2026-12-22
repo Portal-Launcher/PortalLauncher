@@ -1152,7 +1152,9 @@ void Library::create(const QVariantMap& spec)
         prefs.copySaves = spec.value("copyWorlds", true).toBool();
         // A copy starts its own count of hours.
         prefs.keepPlaytime = false;
-        task = new InstanceCopyTask(source->instance(), prefs);
+        auto* copy = new InstanceCopyTask(source->instance(), prefs);
+        copy->setTestNote(spec.value("testNote").toByteArray());
+        task = copy;
         iconFallback = source->iconKey();
     } else if (from == QLatin1String("file")) {
         // A file on this PC, an address to download a pack from, or a CurseForge share code.

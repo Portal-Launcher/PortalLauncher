@@ -81,6 +81,9 @@ Item {
     readonly property var testJob: tested && Crew.work.instanceId === inst.instanceId ? Crew.work : null
     readonly property bool testBusy: testJob !== null && ["looking", "getting", "checking"].indexOf(testJob.phase) >= 0
 
+    // What friends' help changed here and can still be undone.
+    readonly property var helped: inst && HelpDesk.revision >= 0 ? HelpDesk.changesIn(inst.instanceId) : []
+
     // The rows of the list, in the order they are drawn, so each knows whether it is the first.
     readonly property var rowKeys: {
         const keys = packProblems.map(p => p.problemId)
@@ -92,6 +95,8 @@ Item {
             keys.push("signIn")
         if (tested)
             keys.push("test")
+        if (helped.length > 0)
+            keys.push("helped")
         if (sharing.busy)
             keys.push("shareBusy")
         if (packNotes.updateVersion.length > 0)
@@ -513,6 +518,24 @@ Item {
                             width: Math.min(360, parent.width)
                             tone: tab.host.tint
                             value: tab.testJob ? tab.testJob.progress : 0
+                        }
+                    }
+
+                    InstanceAttentionRow {
+                        objectName: "helpedRow"
+                        visible: tab.helped.length > 0
+                        width: rows.width
+                        first: tab.rowKeys[0] === "helped"
+                        iconName: "life-buoy"
+                        tone: tab.host.tint
+                        title: Format.count(tab.helped.length, qsTr("Help changed one thing here"), qsTr("Help changed %1 things here"))
+                        detail: tab.helped.length === 1 ? tab.helped[0].text : qsTr("Play for a while. What didn't help you can undo.")
+                        actions: Button {
+                            objectName: "helpedShow"
+                            size: "sm"
+                            variant: "ghost"
+                            text: qsTr("Keep or undo")
+                            onClicked: HelpDesk.showChanges(tab.inst.instanceId)
                         }
                     }
 

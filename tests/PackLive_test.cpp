@@ -105,6 +105,24 @@ class PackLiveTest : public QObject {
         QVERIFY(liveMark(layOver(moved, { iris }, known, kListed).live).isEmpty());
     }
 
+    void whatWasSentTogetherGoesInTogether()
+    {
+        const QJsonObject iris = add(4, "YL57xq9U", "iris0001", '4');
+        // The library it came with is not on Modrinth any more: Iris without it would not start.
+        const QJsonObject library = with(with(add(4, "BBBBBBBB", "library1", '6'), "i", 1), "hash", sum('6'));
+        LaidOver out = layOver(kVersion, { iris, library }, kKnown, kListed);
+        QVERIFY(liveMark(out.live).isEmpty());
+        QCOMPARE(ids(out), (QStringList{ QStringLiteral("fabapi01"), QStringLiteral("sodium01") }));
+        // Another set beside it is not held up by that.
+        out = layOver(kVersion, { library, with(iris, "n", 5) }, kKnown, kListed);
+        QCOMPARE(liveMark(out.live), QStringLiteral("5.0"));
+        // The owner's version has a part of it already. The rest still comes.
+        const QJsonObject api = with(add(4, "P7dR8mSH", "fabapi01", '3'), "i", 1);
+        out = layOver(kVersion, { iris, api }, kKnown, kListed);
+        QCOMPARE(liveMark(out.live), QStringLiteral("4.0"));
+        QCOMPARE(ids(out), (QStringList{ QStringLiteral("fabapi01"), QStringLiteral("iris0001"), QStringLiteral("sodium01") }));
+    }
+
     void nothingIsNothing()
     {
         const LaidOver out = layOver(kVersion, {}, kKnown, kListed);

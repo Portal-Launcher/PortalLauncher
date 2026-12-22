@@ -87,6 +87,7 @@ class RecordedApi : public QObject, public SocialApi {
     void addMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) override;
     void removeMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) override;
     void latestVersion(QObject* ctx, const QString& packId, Callback cb) override;
+    void packVersion(QObject* ctx, const QString& packId, int number, Callback cb) override;
     void instanceInfo(QObject* ctx, const QString& packId, Callback cb) override;
     void shareMeta(QObject* ctx, const QString& url, Callback cb) override;
     void createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb) override;

@@ -25,6 +25,8 @@ bool staysHere(const QString& path)
            || under(path, QStringLiteral("shared-worlds"))
            // Which test version of a friend's pack this is.
            || path == QLatin1String("portal-test.json")
+           // What a friend's help changed here.
+           || path == QLatin1String("portal-help-undo.json")
            // How the game ran on this PC.
            || path == QLatin1String("portal-runs.json") || path == QLatin1String("portal-frames.txt");
 }

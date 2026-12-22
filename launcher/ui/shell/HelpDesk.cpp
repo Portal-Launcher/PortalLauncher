@@ -6,14 +6,13 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QUuid>
 #include <QtConcurrentRun>
 
 #include <algorithm>
 #include <memory>
+#include <utility>
 
-#include "FileSystem.h"
 #include "FriendsManifest.h"
 #include "FriendsSharing.h"
 #include "HardwareInfo.h"
@@ -27,11 +26,11 @@
 #include "ShellLibrary.h"
 #include "ShellStore.h"
 #include "ShellWindow.h"
-#include "minecraft/GameOptions.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/runtime/GpuAdapters.h"
 #include "minecraft/runtime/LaunchStore.h"
+#include "minecraft/runtime/ModCheck.h"
 #include "onboarding/Hardware.h"
 #include "portalaccount/Account.h"
 #include "portalaccount/Service.h"
@@ -51,6 +50,18 @@ namespace {
 QString str(const char* text)
 {
     return QString::fromLatin1(text);
+}
+
+// The line that names the pack. The rest of the groups are HelpReport's.
+const QString kName = QStringLiteral("name");
+
+const QString kIris = QStringLiteral("config/iris.properties");
+const QString kOptifine = QStringLiteral("optionsshaders.txt");
+
+// What the game calls it in options.txt.
+QString optionOf(const HelpFix& fix)
+{
+    return fix.what == QLatin1String("render") ? QStringLiteral("renderDistance") : QStringLiteral("simulationDistance");
 }
 
 bool isWord(const QString& text)
@@ -89,10 +100,10 @@ QString shaderNow(const QString& game)
 // Everything that takes a file or a question to the system. For a worker.
 struct Measured {
     HelpReport report;
-    // What the crash report named: a mod's id or the name of its file.
+    // The files of the mods the crash report named.
     QStringList suspects;
 };
-Measured measure(HelpReport report, const QString& instanceId, const QString& root, bool running, const QString& game, double played, const QString& launches)
+Measured measure(HelpReport report, const QString& instanceId, const QString& root, bool running, const QString& game, const QString& mods, double played, const QString& launches)
 {
     Measured out;
     RunNotes notes(root);
@@ -135,37 +146,24 @@ Measured measure(HelpReport report, const QString& instanceId, const QString& ro
                        : kind == QLatin1String("java")             ? str("java")
                        : kind.isEmpty() || kind == QLatin1String("exception") ? str("crash")
                                                                    : str("mods");
-        for (const char* key : { "culpritFile", "suspect" }) {
-            if (const QString named = crash.value(str(key)).toString(); !named.isEmpty())
-                out.suspects.append(named);
-        }
+        QStringList named = crash.value(str("culprits")).toStringList();
+        if (const QString file = crash.value(str("culpritFile")).toString(); !file.isEmpty())
+            named.prepend(file);
+        if (!named.isEmpty())
+            out.suspects = suspectFiles(named, ::Runtime::readModFolder(mods));
     }
     out.report = report;
-    return out;
-}
-
-// "fabric-api" and "fabric_api-0.92.jar" are about the same mod.
-QString bare(const QString& name)
-{
-    QString out;
-    for (const QChar letter : name.toLower()) {
-        if (letter.isLetterOrNumber())
-            out.append(letter);
-    }
     return out;
 }
 
 void nameSuspects(const QStringList& suspects, const QList<SnapshotFile>& files, HelpReport* report)
 {
     for (const QString& suspect : suspects) {
-        const QString wanted = bare(suspect.endsWith(QLatin1String(".jar")) ? suspect.chopped(4) : suspect);
-        if (wanted.size() < 3)
-            continue;
-        const auto file = std::find_if(files.cbegin(), files.cend(), [&](const SnapshotFile& one) { return bare(one.rel.section(QLatin1Char('/'), -1)).startsWith(wanted); });
+        const auto file = std::find_if(files.cbegin(), files.cend(), [&](const SnapshotFile& one) { return one.rel.section(QLatin1Char('/'), -1).compare(suspect, Qt::CaseInsensitive) == 0; });
         if (file == files.cend())
             continue;
         if (file->projectId.isEmpty()) {
-            report->otherSuspects = 1;
+            report->otherSuspects++;
         } else if (const QString project = str("m:") + file->projectId; !report->suspects.contains(project)) {
             report->suspects.append(project);
         }
@@ -195,8 +193,13 @@ HelpDesk::HelpDesk(Window* window, Library* library, PackCrew* crew) : QObject(w
         emit changed();
     });
     connect(crew, &PackCrew::told, this, [this](const QString&, const QString& what, const QString& problem) {
-        if (what == QLatin1String("right") && !m_righting.isEmpty())
-            mark(std::exchange(m_righting, {}), problem.isEmpty() ? str("done") : str("failed"), problem);
+        if (what != QLatin1String("right") || m_righting.key.isEmpty())
+            return;
+        const Righting done = std::exchange(m_righting, {});
+        // Whatever got as far as changing files keeps its way back.
+        if (done.undo ? problem.isEmpty() : !problem.isEmpty() && !m_crew->touched())
+            unnote(done.instanceId, done.key);
+        mark(done.key, !problem.isEmpty() ? str("failed") : done.undo ? QString() : str("done"), problem);
     });
     if (NoticeCentre* centre = NoticeCentre::get()) {
         connect(centre, &NoticeCentre::acted, this, [this](const QString& action, const QString&) {
@@ -434,9 +437,13 @@ QVariantMap HelpDesk::letter(const QString& id) const
         }
     }
     QVariantList fixes;
+    const QString here = one->mine ? instanceFor(*one) : QString();
     for (int at = 0; at < one->fixes.size(); ++at) {
-        const Done done = m_done.value(id + QLatin1Char('/') + QString::number(at));
-        fixes.append(QVariantMap{ { str("index"), at }, { str("text"), words(one->fixes.at(at)) }, { str("state"), done.state }, { str("problem"), done.problem }, { str("back"), static_cast<bool>(done.back) } });
+        const QString key = id + QLatin1Char('/') + QString::number(at);
+        const Done done = m_done.value(key);
+        // What was done stays done after the launcher was closed.
+        const bool back = !here.isEmpty() && notes(here).find(key);
+        fixes.append(QVariantMap{ { str("key"), key }, { str("index"), at }, { str("text"), words(one->fixes.at(at)) }, { str("state"), back && done.state != QLatin1String("working") ? str("done") : done.state }, { str("problem"), done.problem }, { str("back"), back } });
     }
     return { { str("id"), one->id },
              { str("mine"), one->mine },
@@ -519,7 +526,7 @@ void HelpDesk::gather(const QString& instanceId, bool withPack, const std::funct
     }
     const bool shared = pack != nullptr;
     const QString root = instance->gameRoot();
-    (void)QtConcurrent::run([report, instanceId, own = instance->instanceRoot(), running = item->running() || item->launching(), root, played = item->lastPlayed(), launches = RuntimeLaunch::dataDir(str("launches"))] { return measure(report, instanceId, own, running, root, played, launches); })
+    (void)QtConcurrent::run([report, instanceId, own = instance->instanceRoot(), mods = instance->modsRoot(), running = item->running() || item->launching(), root, played = item->lastPlayed(), launches = RuntimeLaunch::dataDir(str("launches"))] { return measure(report, instanceId, own, running, root, mods, played, launches); })
         .then(this, [this, instanceId, root, shared, withPack, then](const Measured& found) {
             HelpReport out = found.report;
             if (!withPack)
@@ -560,14 +567,32 @@ void HelpDesk::gather(const QString& instanceId, bool withPack, const std::funct
 void HelpDesk::prepare(const QString& instanceId)
 {
     gather(instanceId, true, [this, instanceId](const QString& problem, const HelpReport& report) {
-        QVariantList lines;
-        if (problem.isEmpty()) {
-            m_ready.insert(instanceId, report);
-            for (const HelpLine& line : helpLines(report, [this](const QString& project) { return nameOf(project); }))
-                lines.append(QVariantMap{ { str("group"), line.group }, { str("text"), line.text } });
-        }
-        emit prepared(instanceId, { { str("failed"), problem }, { str("lines"), lines } });
+        if (problem.isEmpty())
+            show(instanceId, report);
+        else
+            emit prepared(instanceId, { { str("failed"), problem }, { str("lines"), QVariantList() } });
     });
+}
+
+void HelpDesk::show(const QString& instanceId, const HelpReport& report)
+{
+    Ready ready;
+    // Read back from what would go, so that the lines are about that and nothing else.
+    ready.report = HelpReport::read(report.json());
+    Sharing* packs = Sharing::forWindow(m_window);
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (const auto* pack = packs && item ? qobject_cast<SharedPack*>(packs->packFor(item)) : nullptr) {
+        ready.share = pack->packId();
+        ready.name = pack->sharedName();
+    }
+    QVariantList lines;
+    // A pack others have goes by the name they know. An instance of one's own is not named at all.
+    if (!ready.share.isEmpty())
+        lines.append(QVariantMap{ { str("group"), kName }, { str("text"), tr("It is about the pack %1.").arg(ready.name) } });
+    for (const HelpLine& line : helpLines(ready.report, [this](const QString& project) { return nameOf(project); }))
+        lines.append(QVariantMap{ { str("group"), line.group }, { str("text"), line.text } });
+    m_ready.insert(instanceId, ready);
+    emit prepared(instanceId, { { str("failed"), QString() }, { str("lines"), lines } });
 }
 
 void HelpDesk::look(const QString& id)
@@ -637,17 +662,14 @@ void HelpDesk::send(const QString& instanceId, const QString& who, const QString
 {
     const Letter* question = find(asked);
     const bool compare = question && question->ask && question->compare;
-    const InstanceItem* item = m_library->itemFor(instanceId);
     const auto ready = m_ready.constFind(instanceId);
-    if (!item || ready == m_ready.cend())
+    if (!m_library->itemFor(instanceId) || ready == m_ready.cend())
         return;
-    Sharing* packs = Sharing::forWindow(m_window);
-    const auto* pack = packs ? qobject_cast<SharedPack*>(packs->packFor(const_cast<InstanceItem*>(item))) : nullptr;
+    const bool named = !leftOut.contains(kName);
     const QString id = QUuid::createUuid().toString(QUuid::Id128);
     m_library->store()->setValue(str("help.") + id, instanceId);
-    // A pack others have goes by the name they know. A private instance is not named at all.
     call("POST", str("/help"),
-         { { str("id"), id }, { str("to"), who }, { str("kind"), str("help") }, { str("compare"), compare }, { str("share"), pack ? pack->packId() : QString() }, { str("name"), pack ? pack->name() : QString() }, { str("report"), ready->without(leftOut).json() } },
+         { { str("id"), id }, { str("to"), who }, { str("kind"), str("help") }, { str("compare"), compare }, { str("share"), named ? ready->share : QString() }, { str("name"), named ? ready->name : QString() }, { str("report"), ready->report.without(leftOut).json() } },
          str("send"));
 }
 
@@ -685,9 +707,65 @@ void HelpDesk::close(const QString& id)
 // ---------------------------------------------------------------------------
 // Doing what the friend proposes, on this PC
 
-void HelpDesk::mark(const QString& key, const QString& state, const QString& problem, const std::function<void()>& back)
+void HelpDesk::mark(const QString& key, const QString& state, const QString& problem)
 {
-    m_done.insert(key, { state, problem, back });
+    if (state.isEmpty() && problem.isEmpty())
+        m_done.remove(key);
+    else
+        m_done.insert(key, { state, problem });
+    ++m_revision;
+    emit changed();
+}
+
+HelpNotes& HelpDesk::notes(const QString& instanceId) const
+{
+    auto there = m_notes.find(instanceId);
+    if (there == m_notes.end()) {
+        const InstanceItem* item = m_library->itemFor(instanceId);
+        // One that is gone, or not read yet, is asked again the next time.
+        static HelpNotes none{ QString() };
+        if (!item || !item->instance())
+            return none = HelpNotes{ QString() };
+        there = m_notes.insert(instanceId, HelpNotes(item->instance()->instanceRoot()));
+    }
+    return *there;
+}
+
+bool HelpDesk::note(const QString& instanceId, const HelpChange& change, const QJsonObject& was)
+{
+    HelpChange next = change;
+    next.was = was;
+    next.at = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
+    // Read anew: another window of Portal may have written there.
+    m_notes.remove(instanceId);
+    return notes(instanceId).add(next);
+}
+
+void HelpDesk::unnote(const QString& instanceId, const QString& key)
+{
+    m_notes.remove(instanceId);
+    (void)notes(instanceId).take(key);
+}
+
+QVariantList HelpDesk::changesIn(const QString& instanceId) const
+{
+    QVariantList out;
+    for (const HelpChange& one : notes(instanceId).all()) {
+        const Done done = m_done.value(one.key);
+        out.prepend(QVariantMap{ { str("key"), one.key }, { str("by"), one.by }, { str("at"), one.at }, { str("text"), words(one.fix) }, { str("state"), done.state.isEmpty() || done.state == QLatin1String("failed") ? str("done") : done.state }, { str("problem"), done.problem }, { str("back"), true } });
+    }
+    return out;
+}
+
+void HelpDesk::keep(const QString& instanceId)
+{
+    const QList<HelpChange> all = notes(instanceId).all();
+    for (const HelpChange& one : all) {
+        if (m_done.value(one.key).state == QLatin1String("working"))
+            continue;
+        unnote(instanceId, one.key);
+        m_done.insert(one.key, { str("done"), {} });
+    }
     ++m_revision;
     emit changed();
 }
@@ -697,15 +775,21 @@ void HelpDesk::apply(const QString& id, int index)
     const Letter* one = find(id);
     if (!one || !one->mine || index < 0 || index >= one->fixes.size())
         return;
-    const QString key = id + QLatin1Char('/') + QString::number(index);
-    if (m_done.value(key).state == QLatin1String("working") || m_done.value(key).state == QLatin1String("done"))
+    HelpChange change;
+    change.key = id + QLatin1Char('/') + QString::number(index);
+    change.by = one->otherName;
+    change.fix = one->fixes.at(index);
+    const QString key = change.key;
+    const HelpFix fix = change.fix;
+    const QString instanceId = instanceFor(*one);
+    if (m_done.value(key).state == QLatin1String("working") || m_done.value(key).state == QLatin1String("done") || notes(instanceId).find(key))
         return;
-    const HelpFix fix = one->fixes.at(index);
-    InstanceItem* item = m_library->itemFor(instanceFor(*one));
+    InstanceItem* item = m_library->itemFor(instanceId);
     if (!item || !item->instance())
         return mark(key, str("failed"), tr("The instance is no longer in your library."));
     if (item->running() || item->launching())
         return mark(key, str("failed"), tr("Close the game first."));
+    const QString unwritten = tr("Nothing was changed, because Portal could not write down how to undo it.");
 
     if (fix.what == QLatin1String("pack")) {
         Sharing* packs = Sharing::forWindow(m_window);
@@ -717,132 +801,165 @@ void HelpDesk::apply(const QString& id, int index)
             emit packWanted(pack->packId());
             return;
         }
-        if (!m_righting.isEmpty())
+        if (!m_righting.key.isEmpty())
             return;
-        m_righting = key;
+        m_righting = { key, instanceId, false };
         mark(key, str("working"));
-        m_crew->putRight(item->instanceId());
+        m_crew->putRight(instanceId, [this, instanceId, change](const QJsonObject& was) { return note(instanceId, change, was); });
         return;
     }
-    if (fix.what == QLatin1String("render"))
-        return setOption(key, item, str("renderDistance"), fix.to.toInt());
-    if (fix.what == QLatin1String("simulation"))
-        return setOption(key, item, str("simulationDistance"), fix.to.toInt());
-    if (fix.what == QLatin1String("shader"))
-        return setShaderOff(key, item);
+    const QString game = item->instance()->gameRoot();
+    using Syntax = Sync::OptionsDocument::Syntax;
+    if (fix.what == QLatin1String("render") || fix.what == QLatin1String("simulation"))
+        return swap(instanceId, change, game + str("/options.txt"), Syntax::ColonLines, optionOf(fix), QString::number(fix.to.toInt()));
+    if (fix.what == QLatin1String("shader")) {
+        // One word in the file of Iris or OptiFine; every other setting of the shader stays.
+        const bool iris = QFile::exists(game + str("/config/iris.properties"));
+        if (!iris && !QFile::exists(game + str("/optionsshaders.txt")))
+            return mark(key, str("failed"), tr("There is no shader to switch off here."));
+        return swap(instanceId, change, game + QLatin1Char('/') + (iris ? kIris : kOptifine), Syntax::Properties, iris ? str("enableShaders") : str("shaderPack"), iris ? str("false") : str("OFF"));
+    }
     if (fix.what == QLatin1String("off"))
-        return switchOff(key, item, fix.to.toString());
+        return switchOff(instanceId, change);
 
     // The rest are settings of the instance, set the way its own page does.
-    const auto settingsOf = [this](const QString& instanceId, const std::function<void(InstanceSettings&)>& with) {
-        if (InstanceItem* there = m_library->itemFor(instanceId); there && !there->running() && !there->launching()) {
-            InstanceSettings settings;
-            settings.setInstance(there);
-            with(settings);
-        }
-    };
-    const QString instanceId = item->instanceId();
+    InstanceSettings settings;
+    settings.setInstance(item);
     if (fix.what == QLatin1String("memory")) {
-        settingsOf(instanceId, [&](InstanceSettings& settings) {
-            const int was = settings.memoryMb();
-            // A friend's number, held to what this PC can give.
-            const int to = std::clamp(fix.to.toInt(), 1024, settings.memoryCeilingMb());
-            settings.setMemoryMb(to);
-            mark(key, str("done"), {}, [settingsOf, instanceId, was] { settingsOf(instanceId, [was](InstanceSettings& again) { again.setMemoryMb(was); }); });
-        });
+        const int was = settings.memoryMb();
+        // A friend's number, held to what this PC can give.
+        const int to = std::clamp(fix.to.toInt(), 1024, settings.memoryCeilingMb());
+        if (to == was)
+            return mark(key, str("done"));
+        if (!note(instanceId, change, { { str("mb"), was }, { str("own"), item->instance()->settings()->get(str("OverrideMemory")).toBool() }, { str("to"), to } }))
+            return mark(key, str("failed"), unwritten);
+        settings.setMemoryMb(to);
+        mark(key, str("done"));
     } else if (fix.what == QLatin1String("chip")) {
-        settingsOf(instanceId, [&](InstanceSettings& settings) {
-            if (settings.useFastChip())
-                mark(key, str("done"), {}, [settingsOf, instanceId] { settingsOf(instanceId, [](InstanceSettings& again) { again.leaveChip(); }); });
-            else
-                mark(key, str("failed"), tr("Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise."));
-        });
+        if (!note(instanceId, change, {}))
+            return mark(key, str("failed"), unwritten);
+        if (settings.useFastChip())
+            return mark(key, str("done"));
+        unnote(instanceId, key);
+        mark(key, str("failed"), tr("Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise."));
     } else if (fix.what == QLatin1String("java")) {
-        settingsOf(instanceId, [&](InstanceSettings& settings) {
-            if (settings.javaManaged())
-                return mark(key, str("failed"), tr("Portal chooses the Java already. The page of the instance says what the crash needs."));
-            const QString was = settings.javaPath();
-            settings.setJavaManaged(true);
-            mark(key, str("done"), {}, [settingsOf, instanceId, was] { settingsOf(instanceId, [was](InstanceSettings& again) { again.setJavaPath(was); }); });
-        });
+        if (settings.javaManaged())
+            return mark(key, str("failed"), tr("Portal chooses the Java already. The page of the instance says what the crash needs."));
+        if (!note(instanceId, change, { { str("path"), settings.javaPath() } }))
+            return mark(key, str("failed"), unwritten);
+        settings.setJavaManaged(true);
+        mark(key, str("done"));
     }
 }
 
-void HelpDesk::undo(const QString& id, int index)
+void HelpDesk::undo(const QString& instanceId, const QString& key)
 {
-    const QString key = id + QLatin1Char('/') + QString::number(index);
-    if (const std::function<void()> back = m_done.value(key).back) {
-        const Letter* one = find(id);
-        const InstanceItem* item = one ? m_library->itemFor(instanceFor(*one)) : nullptr;
-        if (item && (item->running() || item->launching())) {
-            m_done[key].problem = tr("Close the game first.");
-        } else {
-            m_done.remove(key);
-            back();
-        }
-        ++m_revision;
-        emit changed();
-    }
-}
-
-void HelpDesk::setOption(const QString& key, InstanceItem* item, const QString& option, int value)
-{
-    const QString file = FS::PathCombine(item->instance()->gameRoot(), str("options.txt"));
-    const QString backups = FS::PathCombine(item->instance()->instanceRoot(), str("backups/options"));
-    mark(key, str("working"));
-    (void)QtConcurrent::run([file, backups, option, value] { return GameOptions::write(file, { { option, QString::number(value) } }, backups); })
-        .then(this, [this, key, file](const GameOptions::Saved& saved) {
-            if (!saved.ok)
-                return mark(key, str("failed"), saved.problem);
-            mark(key, str("done"), {}, [file, saved] { (void)GameOptions::takeBack(file, saved); });
-        });
-}
-
-void HelpDesk::setShaderOff(const QString& key, InstanceItem* item)
-{
-    // One word in the file of Iris or OptiFine; every other setting of the shader stays.
-    const QString game = item->instance()->gameRoot();
-    const bool iris = QFile::exists(game + str("/config/iris.properties"));
-    const QString path = game + (iris ? str("/config/iris.properties") : str("/optionsshaders.txt"));
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly) || file.size() > 256 * 1024)
-        return mark(key, str("failed"), tr("There is no shader to switch off here."));
-    const QByteArray before = file.readAll();
-    file.close();
-    const QByteArray name = iris ? QByteArray("enableShaders") : QByteArray("shaderPack");
-    const QByteArray off = iris ? QByteArray("enableShaders=false") : QByteArray("shaderPack=OFF");
-    QList<QByteArray> lines = before.split('\n');
-    bool found = false;
-    for (QByteArray& line : lines) {
-        if (!line.startsWith(name + '='))
-            continue;
-        line = off + (line.endsWith('\r') ? QByteArray("\r") : QByteArray());
-        found = true;
-    }
-    if (!found)
-        lines.prepend(off);
-    const auto write = [path](const QByteArray& bytes) {
-        QSaveFile target(path);
-        return target.open(QIODevice::WriteOnly) && target.write(bytes) == bytes.size() && target.commit();
+    const HelpChange* there = notes(instanceId).find(key);
+    if (!there || m_done.value(key).state == QLatin1String("working"))
+        return;
+    const HelpChange change = *there;
+    const QString what = change.fix.what;
+    // What it says stays with the change, which is still there to be undone.
+    const auto failed = [this, key](const QString& why) { mark(key, str("done"), why); };
+    InstanceItem* item = m_library->itemFor(instanceId);
+    if (!item || !item->instance())
+        return;
+    if (item->running() || item->launching())
+        return failed(tr("Close the game first."));
+    const QString changed = tr("It was changed again since, so it stays as it is.");
+    const auto done = [this, instanceId, key] {
+        unnote(instanceId, key);
+        mark(key, {});
     };
-    const QByteArray after = lines.join('\n');
-    if (!write(after))
-        return mark(key, str("failed"), tr("The shader's settings could not be written."));
-    mark(key, str("done"), {}, [path, before, after, write] {
-        // Only while nobody has changed it since.
-        QFile now(path);
-        if (now.open(QIODevice::ReadOnly) && now.readAll() == after) {
-            now.close();
-            (void)write(before);
-        }
+    if (what == QLatin1String("pack")) {
+        if (!m_righting.key.isEmpty())
+            return;
+        m_righting = { key, instanceId, true };
+        mark(key, str("working"));
+        m_crew->undoRight(instanceId, change.was);
+        return;
+    }
+    const QString game = item->instance()->gameRoot() + QLatin1Char('/');
+    using Syntax = Sync::OptionsDocument::Syntax;
+    if (what == QLatin1String("render") || what == QLatin1String("simulation"))
+        return swapBack(instanceId, key, game + str("options.txt"), Syntax::ColonLines, optionOf(change.fix), QString::number(change.fix.to.toInt()), change.was.value(str("value")).toString());
+    if (what == QLatin1String("shader")) {
+        const QString file = change.was.value(str("file")).toString();
+        const bool iris = file == kIris;
+        return swapBack(instanceId, key, game + file, Syntax::Properties, iris ? str("enableShaders") : str("shaderPack"), iris ? str("false") : str("OFF"), change.was.value(str("value")).toString());
+    }
+    if (what == QLatin1String("off")) {
+        const QString on = game + change.was.value(str("rel")).toString();
+        // On again, or replaced by another one, or gone: there is nothing left of the change.
+        if (QFile::exists(on) || !QFile::exists(on + str(".disabled")))
+            return failed(changed);
+        if (!QFile::rename(on + str(".disabled"), on))
+            return failed(tr("The file could not be switched on. Another program may have it open."));
+        return done();
+    }
+    InstanceSettings settings;
+    settings.setInstance(item);
+    if (what == QLatin1String("memory")) {
+        if (settings.memoryMb() != change.was.value(str("to")).toInt())
+            return failed(changed);
+        if (change.was.value(str("own")).toBool())
+            settings.setMemoryMb(change.was.value(str("mb")).toInt());
+        else
+            settings.resetOwn({ str("memoryMb") });
+    } else if (what == QLatin1String("chip")) {
+        settings.leaveChip();
+    } else if (what == QLatin1String("java")) {
+        if (!settings.javaManaged())
+            return failed(changed);
+        settings.setJavaPath(change.was.value(str("path")).toString());
+    }
+    done();
+}
+
+void HelpDesk::swap(const QString& instanceId, const HelpChange& change, const QString& file, Sync::OptionsDocument::Syntax syntax, const QString& option, const QString& to)
+{
+    const QString key = change.key;
+    QFile now(file);
+    if (!now.open(QIODevice::ReadOnly) || now.size() > 4 * 1024 * 1024)
+        return mark(key, str("failed"), tr("%1 could not be read. The game writes it when it is first played.").arg(file.section(QLatin1Char('/'), -1)));
+    const auto document = Sync::OptionsDocument::parse(now.readAll(), syntax);
+    now.close();
+    if (syntax == Sync::OptionsDocument::Syntax::ColonLines && !document.contains(option))
+        return mark(key, str("failed"), tr("This Minecraft has no such setting."));
+    // Without a line of its own a shader is on.
+    const QString was = document.contains(option) ? document.value(option) : str("true");
+    if (was == to)
+        return mark(key, str("done"));
+    QJsonObject before{ { str("value"), was } };
+    if (syntax == Sync::OptionsDocument::Syntax::Properties)
+        before.insert(str("file"), file.endsWith(kIris) ? kIris : kOptifine);
+    if (!note(instanceId, change, before))
+        return mark(key, str("failed"), tr("Nothing was changed, because Portal could not write down how to undo it."));
+    mark(key, str("working"));
+    (void)QtConcurrent::run([file, syntax, option, to] { return swapValue(file, syntax, option, to); }).then(this, [this, instanceId, key](const Swapped& done) {
+        if (!done.problem.isEmpty())
+            unnote(instanceId, key);
+        mark(key, done.problem.isEmpty() ? str("done") : str("failed"), done.problem);
     });
 }
 
-void HelpDesk::switchOff(const QString& key, InstanceItem* item, const QString& project)
+void HelpDesk::swapBack(const QString& instanceId, const QString& key, const QString& file, Sync::OptionsDocument::Syntax syntax, const QString& option, const QString& from, const QString& to)
 {
     mark(key, str("working"));
-    const QString instanceId = item->instanceId();
-    m_crew->scan(instanceId, [this, key, instanceId, wanted = project.section(QLatin1Char(':'), 1)](bool ok, const PackNow& now) {
+    // The game writes the whole file anew each time it closes, so only this one value is looked at.
+    (void)QtConcurrent::run([file, syntax, option, from, to] { return swapValue(file, syntax, option, to, from); }).then(this, [this, instanceId, key](const Swapped& done) {
+        if (!done.problem.isEmpty())
+            return mark(key, str("done"), done.problem);
+        unnote(instanceId, key);
+        mark(key, {});
+    });
+}
+
+void HelpDesk::switchOff(const QString& instanceId, const HelpChange& change)
+{
+    const QString key = change.key;
+    mark(key, str("working"));
+    m_crew->scan(instanceId, [this, change, key, instanceId, wanted = change.fix.to.toString().section(QLatin1Char(':'), 1)](bool ok, const PackNow& now) {
         const InstanceItem* there = m_library->itemFor(instanceId);
         const auto file = std::find_if(now.files.cbegin(), now.files.cend(), [&](const SnapshotFile& one) { return one.projectId == wanted; });
         if (!ok || !there || !there->instance() || file == now.files.cend())
@@ -850,13 +967,13 @@ void HelpDesk::switchOff(const QString& key, InstanceItem* item, const QString& 
         if (there->running() || there->launching())
             return mark(key, str("failed"), tr("Close the game first."));
         const QString on = there->instance()->gameRoot() + QLatin1Char('/') + file->rel;
-        const QString off = on + str(".disabled");
-        if (QFile::exists(off) || !QFile::rename(on, off))
+        if (!note(instanceId, change, { { str("rel"), file->rel } }))
+            return mark(key, str("failed"), tr("Nothing was changed, because Portal could not write down how to undo it."));
+        if (QFile::exists(on + str(".disabled")) || !QFile::rename(on, on + str(".disabled"))) {
+            unnote(instanceId, key);
             return mark(key, str("failed"), tr("The file could not be switched off."));
-        mark(key, str("done"), {}, [on, off] {
-            if (!QFile::exists(on))
-                (void)QFile::rename(off, on);
-        });
+        }
+        mark(key, str("done"));
     });
 }
 
@@ -870,12 +987,7 @@ void HelpDesk::lab(const QVariantMap& command)
         m_here.insert(command.value(str("letter")).toString(), HelpReport::read(QJsonObject::fromVariantMap(command.value(str("here")).toMap())));
     if (command.contains(str("report"))) {
         const QString instanceId = command.value(str("instanceId")).toString();
-        const HelpReport report = HelpReport::read(QJsonObject::fromVariantMap(command.value(str("report")).toMap()));
-        m_ready.insert(instanceId, report);
-        QVariantList lines;
-        for (const HelpLine& line : helpLines(report, [this](const QString& project) { return nameOf(project); }))
-            lines.append(QVariantMap{ { str("group"), line.group }, { str("text"), line.text } });
-        emit prepared(instanceId, { { str("failed"), QString() }, { str("lines"), lines } });
+        show(instanceId, HelpReport::read(QJsonObject::fromVariantMap(command.value(str("report")).toMap())));
     }
     ++m_revision;
     emit changed();

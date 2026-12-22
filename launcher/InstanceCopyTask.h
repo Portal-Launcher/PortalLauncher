@@ -16,6 +16,8 @@ class InstanceCopyTask : public InstanceTask {
     Q_OBJECT
    public:
     explicit InstanceCopyTask(BaseInstance* origInstance, const InstanceCopyPrefs& prefs);
+    //! Makes the copy a test version of a shared pack. It is never there without this note, or it could be shared by mistake.
+    void setTestNote(const QByteArray& note) { m_testNote = note; }
 
    protected:
     //! Entry point for tasks.
@@ -38,4 +40,5 @@ class InstanceCopyTask : public InstanceTask {
     bool m_copySaves = false;
     bool m_linkRecursively = false;
     bool m_useClone = false;
+    QByteArray m_testNote;
 };

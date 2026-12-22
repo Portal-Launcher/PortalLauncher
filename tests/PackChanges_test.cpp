@@ -138,38 +138,56 @@ class PackChangesTest : public QObject {
         QVERIFY(!PackChange::read(loader));
     }
 
-    void goingBackIsTheOppositeOfWhatHappenedSince()
+    static VersionFacts facts(const char* id, const char* project, char digit, const QStringList& loaders)
     {
-        // Version 1 had Sodium 1 and Fabric API. Since then Sodium moved, the API went, Iris came, the loader moved.
-        const PackNow first = pack({ kSodium, kApi });
-        const PackNow last = pack({ kSodiumNew, kIris }, "0.17.2");
-        const QList<PackChange> since = packDifference(first, last).changes;
-        const GoingBack back = goingBack(since, last);
-        QVERIFY(back.differs.isEmpty() && back.unknown.isEmpty());
-        PackNow now = last;
-        for (const PackChange& change : back.changes)
-            apply(change, &now);
-        QVERIFY(packDifference(first, now).changes.isEmpty());
-        // It is an ordinary change, so it can be sent, and taken back in turn.
-        for (const PackChange& change : back.changes)
-            QCOMPARE(PackChange::read(change.json()), std::optional(change));
-        // There already.
-        QVERIFY(goingBack(since, first).changes.isEmpty());
+        VersionFacts out;
+        out.versionId = QString::fromLatin1(id);
+        out.projectId = QString::fromLatin1(project);
+        out.sha1 = sum(digit);
+        out.loaders = loaders;
+        return out;
     }
 
-    void goingBackLeavesAloneWhatSomebodyElseChanged()
+    void goingBackIsWhatTheOldVersionHad()
     {
-        const QList<PackChange> since = packDifference(pack({ kSodium }), pack({ kSodiumNew })).changes;
-        const PackNow now = pack({ file("AANobbMI", "sodium03", '7') });
-        GoingBack back = goingBack(since, now);
-        QVERIFY(back.changes.isEmpty());
-        QCOMPARE(back.differs.size(), 1);
-        // Nobody wrote down which version was there: it is said, not guessed.
-        PackChange blind = since.constFirst();
-        blind.wasVersion.clear();
-        QVERIFY(!inverse(blind));
-        back = goingBack({ blind }, now);
-        QCOMPARE(back.unknown, QStringList{ QStringLiteral("AANobbMI") });
+        // The old version as Modrinth has it, whatever anybody wrote down about it.
+        RemoteVersion first;
+        first.version = 1;
+        first.loader = QStringLiteral("fabric");
+        first.loaderVersion = QStringLiteral("0.16.9");
+        first.modrinthIds = QStringList{ QStringLiteral("sodium01"), QStringLiteral("fabapi01") };
+        const QStringList fabric{ QStringLiteral("fabric") };
+        const PackNow then = packOf(first, { { QStringLiteral("sodium01"), facts("sodium01", "AANobbMI", '1', fabric) }, { QStringLiteral("fabapi01"), facts("fabapi01", "P7dR8mSH", '3', fabric) } });
+        const PackNow last = pack({ kSodiumNew, kIris }, "0.17.2");
+        const QList<PackChange> back = packDifference(last, then).changes;
+        QCOMPARE(said(back), QStringLiteral("2AANobbMI 0P7dR8mSH 1YL57xq9U 3loader"));
+        PackNow now = last;
+        for (const PackChange& change : back) {
+            QCOMPARE(howItStands(change, now), Stands::Fits);
+            // It is an ordinary change, so it can be sent, and taken back in turn.
+            QCOMPARE(PackChange::read(change.json()), std::optional(change));
+            apply(change, &now);
+        }
+        QVERIFY(packDifference(then, now).changes.isEmpty());
+        // There already.
+        QVERIFY(packDifference(then, pack({ kSodium, kApi })).changes.isEmpty());
+    }
+
+    void oneVersionInTwoFilesIsOneVersion()
+    {
+        SnapshotFile other = kSodium;
+        other.sha1 = sum('8');
+        QVERIFY(packDifference(pack({ kSodium }), pack({ other })).changes.isEmpty());
+    }
+
+    void whatAVersionIsIsToldByItsLoaders()
+    {
+        const auto type = [](const char* loader) { return typeOf(facts("aaaaaaaa", "bbbbbbbb", '1', { QString::fromLatin1(loader) })); };
+        QCOMPARE(type("fabric"), QStringLiteral("mod"));
+        QCOMPARE(type("neoforge"), QStringLiteral("mod"));
+        QCOMPARE(type("iris"), QStringLiteral("shader"));
+        QCOMPARE(type("minecraft"), QStringLiteral("resourcepack"));
+        QVERIFY(type("datapack").isEmpty());
     }
 
     void twoWhoWantDifferentThingsClash()

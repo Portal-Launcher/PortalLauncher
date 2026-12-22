@@ -20,6 +20,8 @@ constexpr double PauseMs = 250;
 constexpr double AsleepMs = 30000;
 // The world is loading for about this long after the title screen.
 constexpr qint64 SettleMs = 60000;
+// So does going into another world, and reading the resources anew. Much of it is there by then.
+constexpr qint64 WorldMs = 30000;
 // A line a second for longer than anybody plays in one go.
 constexpr qint64 MostLines = 16 * 1024 * 1024;
 // Enough to say something, and all from about the same time.
@@ -71,10 +73,12 @@ Run runOf(const QByteArray& frames)
         qint64 frames;
         double p99, longest;
         double tidying;  // ms Java stood still for memory in it
+        qint64 world;    // when a world was last joined, left or changed; -1 before that
     };
     QList<Second> seconds;
     qint64 title = -1;
     double tidying = 0;
+    qint64 world = -1;
     for (const QByteArray& raw : frames.split('\n')) {
         const QList<QByteArray> words = raw.simplified().split(' ');
         static const QByteArray began = "jvm-start-epoch-ms=";
@@ -82,6 +86,8 @@ Run runOf(const QByteArray& frames)
             run.at = words[3].mid(began.size()).toLongLong();
         } else if (words.size() == 4 && words[0] == "#" && words[1] == "marker" && words[2] == "title-screen") {
             title = words[3].toLongLong();
+        } else if (words.size() == 3 && words[0] == "#" && words[1] == "world") {
+            world = words[2].toLongLong();
         } else if (words.size() == 6 && words[0] == "#" && words[1] == "gc") {
             tidying += std::max(0.0, words[3].toDouble());
         } else if (words.size() == 5 && !words[0].startsWith('#')) {
@@ -89,7 +95,7 @@ Run runOf(const QByteArray& frames)
             const qint64 at = words[0].toLongLong(&ok);
             if (!ok || at < 0)
                 continue;
-            seconds.append({ at, words[1].toLongLong(), words[3].toDouble(), words[4].toDouble(), tidying });
+            seconds.append({ at, words[1].toLongLong(), words[3].toDouble(), words[4].toDouble(), tidying, world });
             tidying = 0;
         }
     }
@@ -107,7 +113,7 @@ Run runOf(const QByteArray& frames)
     for (const Second& one : seconds) {
         const double span = previous >= 0 ? std::clamp(static_cast<double>(one.at - previous), 0.0, 2000.0) : 1000.0;
         previous = one.at;
-        if (one.at < from) {
+        if (one.at < from || (one.world >= 0 && one.at < one.world + WorldMs)) {
             carried = 0;
             continue;
         }
