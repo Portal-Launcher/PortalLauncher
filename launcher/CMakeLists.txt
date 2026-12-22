@@ -1530,6 +1530,8 @@ SET(LAUNCHER_SOURCES
     wardrobe/SkinImports.h
     wardrobe/SkinNotes.cpp
     wardrobe/SkinNotes.h
+    wardrobe/SkinDrafts.cpp
+    wardrobe/SkinDrafts.h
     wardrobe/LaunchOutfit.cpp
     wardrobe/LaunchOutfit.h
     ui/shell/skin/SkinBrush.cpp
