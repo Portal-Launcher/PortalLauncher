@@ -225,7 +225,8 @@ Item {
         id: kept
 
         readonly property string size: card.world && card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " : ""
-        readonly property string backup: card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups")
+        readonly property string ago: card.lastBackup ? Format.ago(card.lastBackup.when) : ""
+        readonly property string backup: card.lastBackup ? qsTr("Backed up %1").arg(ago.toLowerCase()) : qsTr("No backups")
 
         anchors.left: buttons.right
         anchors.leftMargin: 10
@@ -244,14 +245,23 @@ Item {
                 return qsTr("Restoring")
             if (card.world.busy === "copy")
                 return qsTr("Copying")
-            // The size only where there is room for both: when it was backed up matters more.
-            return whole.advanceWidth < kept.width ? whole.text : kept.backup
+            // The size only where there is room for both: when it was backed up matters more. On the smallest cards that
+            // is said by the button it stands beside.
+            if (whole.advanceWidth < kept.width)
+                return whole.text
+            return card.lastBackup && alone.advanceWidth >= kept.width ? kept.ago : kept.backup
         }
+        Accessible.name: card.busy ? text : whole.text
 
         TextMetrics {
             id: whole
             font: kept.font
             text: kept.size + kept.backup
+        }
+        TextMetrics {
+            id: alone
+            font: kept.font
+            text: kept.backup
         }
     }
     IconButton {

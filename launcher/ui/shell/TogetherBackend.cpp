@@ -220,7 +220,7 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
         if (Worlds::get()->visit().step != Worlds::Visit::Step::Matching && !m_comparingFor.isEmpty()) {
             const QString host = std::exchange(m_comparingFor, {});
             if (auto* mods = JoinMods::of(m_window))
-                mods->closed(host, Worlds::get()->endedForGood(host));
+                mods->closed(host);
         }
         emit visitChanged();
     });

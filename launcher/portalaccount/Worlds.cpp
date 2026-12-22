@@ -22,6 +22,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/WorldModList.h"
+#include "minecraft/auth/AccountList.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
@@ -597,11 +598,8 @@ bool Worlds::parted(const QString& id)
             dropGuest(one.pass, true);
     }
     // It ends the other way round as well, and before the service hears of it: that can wait for an Undo.
-    if (onTheWayTo(id)) {
-        m_parting = id;
+    if (onTheWayTo(id))
         leave();
-        m_parting.clear();
-    }
     show();
     return known;
 }
