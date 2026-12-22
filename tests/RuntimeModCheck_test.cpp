@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "RuntimeTestSupport.h"
+
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+
+#include "archive/ArchiveWriter.h"
+#include "minecraft/runtime/ModCheck.h"
+
+using namespace Runtime;
+
+namespace {
+
+using Files = QList<std::pair<QString, QByteArray>>;
+
+QByteArray fabric(const QByteArray& id, const QByteArray& version, const QByteArray& depends = "{}", const QByteArray& more = {})
+{
+    return "{\"schemaVersion\":1,\"id\":\"" + id + "\",\"name\":\"The " + id + "\",\"version\":\"" + version + "\",\"depends\":" + depends + more + "}";
+}
+
+QByteArray neo(const QByteArray& id, const QByteArray& version, const QByteArray& dependency = {})
+{
+    return "modLoader=\"javafml\"\nloaderVersion=\"[1,)\"\n[[mods]]\nmodId=\"" + id + "\"\nversion=\"" + version + "\"\ndisplayName=\"The " + id + "\"\n" + dependency;
+}
+
+QByteArray needs(const QByteArray& of, const QByteArray& id, const QByteArray& range, const QByteArray& how = "type=\"required\"")
+{
+    return "[[dependencies." + of + "]]\nmodId=\"" + id + "\"\n" + how + "\nversionRange=\"" + range + "\"\nside=\"BOTH\"\n";
+}
+
+const LoaderFacts kFabric{ Loader::Fabric, "0.16.10", {}, "1.21.1" };
+const LoaderFacts kNeo{ Loader::NeoForge, "21.1.90", {}, "1.21.1" };
+
+}  // namespace
+
+class RuntimeModCheckTest : public QObject {
+    Q_OBJECT
+
+    QTemporaryDir m_temp;
+    int m_count = 0;
+
+    QString folder() { return m_temp.filePath(QString::number(++m_count)); }
+
+    static void jar(const QString& path, const Files& files)
+    {
+        QVERIFY(QDir().mkpath(QFileInfo(path).path()));
+        MMCZip::ArchiveWriter zip(path);
+        QVERIFY(zip.open().has_value());
+        for (const auto& [name, bytes] : files)
+            QVERIFY(zip.addFile(name, bytes).has_value());
+        QVERIFY(zip.close().has_value());
+    }
+
+    QByteArray packed(const Files& files)
+    {
+        const QString path = folder() + "/one.jar";
+        jar(path, files);
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    }
+
+    static QString said(const QList<ModStop>& stops)
+    {
+        static const char* const words[] = { "missing", "off", "version", "refuses" };
+        QStringList out;
+        for (const ModStop& stop : stops)
+            out.append(QStringList{ words[static_cast<int>(stop.kind)], stop.what, stop.wanted, stop.have, stop.file, stop.by.join('+') }.join('|'));
+        return out.join('\n');
+    }
+
+   private slots:
+    void aModThatIsNotThere()
+    {
+        const QString mods = folder();
+        jar(mods + "/litematica.jar", { { "fabric.mod.json", fabric("litematica", "0.19.0", R"({"minecraft":"1.21.1","fabricloader":">=0.15","malilib":">=0.21.0"})") } });
+        jar(mods + "/tweakeroo.jar", { { "fabric.mod.json", fabric("tweakeroo", "0.21.0", R"({"malilib":">=0.21.0"})") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("missing|malilib|0.21.0 or newer|||The litematica+The tweakeroo"));
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric, { "malilib" })), QString());
+
+        jar(mods + "/malilib.jar.disabled", { { "fabric.mod.json", fabric("malilib", "0.21.0") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("off|The malilib|0.21.0 or newer|0.21.0|malilib.jar|The litematica+The tweakeroo"));
+
+        QVERIFY(QFile::rename(mods + "/malilib.jar.disabled", mods + "/malilib.jar"));
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString());
+    }
+
+    void oneThatIsTooOld()
+    {
+        const QString mods = folder();
+        jar(mods + "/a.jar", { { "fabric.mod.json", fabric("a", "1.0.0", R"({"cloth-config":[">=15.0.0","99.x"]})") } });
+        jar(mods + "/cloth.jar", { { "fabric.mod.json", fabric("cloth-config2", "11.1.118+fabric", "{}", R"(,"provides":["cloth-config"])") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("version|The cloth-config2|>=15.0.0 or 99.x|11.1.118+fabric|cloth.jar|The a"));
+        // a version that is not only numbers is not judged
+        jar(mods + "/cloth.jar", { { "fabric.mod.json", fabric("cloth-config", "11.1.118-beta.2") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString());
+    }
+
+    void whatIsPackedInsideCounts()
+    {
+        const QString mods = folder();
+        const QByteArray deep = packed({ { "fabric.mod.json", fabric("fabric-events", "1.0.0", R"({"something-absent":"*"})") } });
+        const QByteArray module = packed({ { "fabric.mod.json", fabric("fabric-base", "0.4.0", "{}", R"(,"jars":[{"file":"META-INF/jars/deep.jar"}])") }, { "META-INF/jars/deep.jar", deep } });
+        jar(mods + "/api.jar", { { "fabric.mod.json", fabric("fabric-api", "0.100.0", "{}", R"(,"jars":[{"file":"META-INF/jars/base.jar"}])") }, { "META-INF/jars/base.jar", module } });
+        jar(mods + "/user.jar", { { "fabric.mod.json", fabric("user", "1.0.0", R"({"fabric-base":">=0.4","fabric-events":"*"})") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString());
+
+        // It names a jar that is not in it: what it brings along is not known, so nothing is called missing.
+        jar(mods + "/api.jar", { { "fabric.mod.json", fabric("fabric-api", "0.100.0", "{}", R"(,"jars":[{"file":"META-INF/jars/base.jar"}])") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString());
+    }
+
+    void neoForgeSaysItsOwnWay()
+    {
+        const QString mods = folder();
+        jar(mods + "/jei-addon.jar", { { "META-INF/neoforge.mods.toml", neo("addon", "1.0", needs("addon", "jei", "[19.0,)") + needs("addon", "emi", "[1,)", "type=\"optional\"") + needs("addon", "neoforge", "[21.1,)")) } });
+        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString("missing|jei|19.0 or newer|||The addon"));
+        const QByteArray lib = packed({ { "META-INF/neoforge.mods.toml", neo("jei", "19.21.0.247") } });
+        jar(mods + "/pack.jar", { { "META-INF/jarjar/metadata.json", R"({"jars":[{"path":"META-INF/jarjar/jei.jar"}]})" }, { "META-INF/jarjar/jei.jar", lib } });
+        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString());
+
+        // With something that carries Fabric mods over, nothing is certain.
+        QVERIFY(QFile::remove(mods + "/pack.jar"));
+        jar(mods + "/connector.jar", { { "META-INF/neoforge.mods.toml", neo("connector", "2.0") } });
+        QCOMPARE(said(modStops(readModFolder(mods), kNeo)), QString());
+    }
+
+    void oneThatRefusesThisGame()
+    {
+        const QString mods = folder();
+        jar(mods + "/old.jar", { { "fabric.mod.json", fabric("old", "1.0.0", R"({"minecraft":"~1.20.1","gone":"*"})") } });
+        jar(mods + "/new.jar", { { "fabric.mod.json", fabric("new", "1.0.0", R"({"fabricloader":">=0.17.0"})") } });
+        // The one that cannot run here at all is not also asked what it is missing.
+        QCOMPARE(said(modStops(readModFolder(mods), kFabric)), QString("refuses|Fabric Loader|0.17.0 or newer|0.16.10||The new\nrefuses|Minecraft|~1.20.1|1.21.1||The old"));
+    }
+
+    void doubtSaysNothing()
+    {
+        const QString mods = folder();
+        jar(mods + "/a.jar", { { "fabric.mod.json", fabric("a", "1.0.0", R"({"b":"*"})") } });
+        QCOMPARE(modStops(readModFolder(mods), kFabric).size(), 1);
+        QCOMPARE(modStops(readModFolder(mods), { Loader::Vanilla, {}, {}, "1.21.1" }).size(), 0);
+        QCOMPARE(modStops(readModFolder(mods), { Loader::Quilt, "0.27.0", "0.16.0", "1.21.1" }).size(), 0);
+        // a jar for servers only is not loaded here, so what it asks for does not matter
+        jar(mods + "/a.jar", { { "fabric.mod.json", fabric("a", "1.0.0", R"({"b":"*"})", R"(,"environment":"server")") } });
+        QCOMPARE(modStops(readModFolder(mods), kFabric).size(), 0);
+        // half a download could be the very mod that is asked for
+        jar(mods + "/a.jar", { { "fabric.mod.json", fabric("a", "1.0.1", R"({"b":"*"})") } });
+        QFile half(mods + "/half.jar");
+        QVERIFY(half.open(QIODevice::WriteOnly));
+        half.write("<html>not a jar</html>");
+        half.close();
+        QCOMPARE(modStops(readModFolder(mods), kFabric).size(), 0);
+        QVERIFY(readModFolder(m_temp.filePath("nowhere")).isEmpty());
+    }
+};
+
+QTEST_GUILESS_MAIN(RuntimeModCheckTest)
+#include "RuntimeModCheck_test.moc"

@@ -139,42 +139,7 @@ bool fabricTermAllows(const QString& term, const Version& have)
     return order == 0;
 }
 
-/** "0.16.10 or newer" for a range that only has a lower end, else the range as it is. */
-QString inWords(const QStringList& ranges)
-{
-    if (ranges.size() == 1) {
-        static const QRegularExpression lowerEnd(QStringLiteral("^(?:>=\\s*([^\\s<>]+)|\\[\\s*([^,\\s]+)\\s*,\\s*\\))$"));
-        if (const QRegularExpressionMatch match = lowerEnd.match(ranges.first().trimmed()); match.hasMatch())
-            return QStringLiteral("%1 or newer").arg(match.captured(1) + match.captured(2));
-    }
-    return ranges.join(QStringLiteral(" or "));
-}
-
 // ---- metadata files
-
-QStringList rangesOf(const QJsonValue& value)
-{
-    if (value.isString())
-        return { value.toString() };
-    QStringList out;
-    const QJsonArray list = value.toArray();
-    for (const QJsonValue& item : list) {
-        if (!item.isString())
-            return {};  // Quilt's nested "any" and "all" objects: not read, so not judged
-        out.append(item.toString());
-    }
-    return out;
-}
-
-/** Fabric reads its file leniently, and some have raw line breaks inside text. */
-QJsonObject lenientObject(QByteArray contents)
-{
-    for (char& c : contents) {
-        if (static_cast<unsigned char>(c) < 0x20)
-            c = ' ';
-    }
-    return QJsonDocument::fromJson(contents).object();
-}
 
 QList<LoaderNeeds::Need> fabricNeeds(const QByteArray& contents)
 {
@@ -263,7 +228,6 @@ QList<LoaderNeeds::Need> tomlNeeds(const QByteArray& contents)
 
 constexpr qint64 MaxTail = 22 + 0xffff;        // the end record and the longest comment it can have
 constexpr qint64 MaxIndex = 16 * 1024 * 1024;  // far above any mod's
-constexpr qint64 MaxText = 1024 * 1024;
 
 quint16 le16(const QByteArray& bytes, qint64 at)
 {
@@ -294,6 +258,41 @@ std::optional<QByteArray> inflated(const QByteArray& packed, qint64 size)
 }
 
 }  // namespace
+
+/** "0.16.10 or newer" for a range that only has a lower end, else the range as it is. */
+QString rangeInWords(const QStringList& ranges)
+{
+    if (ranges.size() == 1) {
+        static const QRegularExpression lowerEnd(QStringLiteral("^(?:>=\\s*([^\\s<>]+)|\\[\\s*([^,\\s]+)\\s*,\\s*\\))$"));
+        if (const QRegularExpressionMatch match = lowerEnd.match(ranges.first().trimmed()); match.hasMatch())
+            return QStringLiteral("%1 or newer").arg(match.captured(1) + match.captured(2));
+    }
+    return ranges.join(QStringLiteral(" or "));
+}
+
+QStringList rangesOf(const QJsonValue& value)
+{
+    if (value.isString())
+        return { value.toString() };
+    QStringList out;
+    const QJsonArray list = value.toArray();
+    for (const QJsonValue& item : list) {
+        if (!item.isString())
+            return {};  // Quilt's nested "any" and "all" objects: not read, so not judged
+        out.append(item.toString());
+    }
+    return out;
+}
+
+/** Fabric reads its file leniently, and some have raw line breaks inside text. */
+QJsonObject lenientObject(QByteArray contents)
+{
+    for (char& c : contents) {
+        if (static_cast<unsigned char>(c) < 0x20)
+            c = ' ';
+    }
+    return QJsonDocument::fromJson(contents).object();
+}
 
 bool fabricRangeAllows(const QString& range, const QString& version)
 {
@@ -441,14 +440,14 @@ std::optional<UnmetNeed> unmetNeed(const LoaderNeeds& needs, const LoaderFacts& 
             return maven ? mavenRangeAllows(range, unmet.have) : fabricRangeAllows(range, unmet.have);
         });
         if (!allowed) {
-            unmet.wanted = inWords(need.anyOf);
+            unmet.wanted = rangeInWords(need.anyOf);
             return unmet;
         }
     }
     return std::nullopt;
 }
 
-std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names)
+std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names, qint64 most)
 {
     QMap<QString, QByteArray> out;
     if (size < 22)
@@ -489,7 +488,7 @@ std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qi
         const QString name = QString::fromUtf8(index.mid(at + 46, nameSize));
         at += 46 + nameSize + extraSize + commentSize;
 
-        const bool readable = (method == 0 || method == 8) && (flags & 1) == 0 && plainSize <= MaxText && packedSize <= MaxText;
+        const bool readable = (method == 0 || method == 8) && (flags & 1) == 0 && plainSize <= most && packedSize <= most;
         if (!names.contains(name) || !readable || fileAt + 30 > size)
             continue;
         // the file's own header can have a longer extra field than the index says, so a little more is asked for
