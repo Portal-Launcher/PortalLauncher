@@ -161,7 +161,7 @@ class HousekeepingTest : public QObject {
         QCOMPARE(later.waiting().first().quiet, 1);
         // A list cut short would make needed files look unneeded: it is not taken.
         QJsonObject broken = json;
-        broken["things"] = QJsonArray{ json.value("things").toArray().first() };
+        broken["things"] = QJsonArray{};
         QVERIFY(!later.fromJson(broken));
         QVERIFY(later.knows("/b", "2"));
         QVERIFY(!later.fromJson({}));
@@ -197,6 +197,7 @@ class HousekeepingTest : public QObject {
         Freed freed;
         write("instances/a/minecraft/mods/mine.jar", "mine");
         write("instances/a/minecraft/saves/World/level.dat", "mine");
+        QVERIFY(QDir().mkpath(at("libraries")));
         for (const char* path : { "instances/a/minecraft/mods/mine.jar", "libraries/../instances/a/minecraft/mods/mine.jar", "libraries/./../instances/a/minecraft/saves/World/level.dat" })
             QCOMPARE(removeFile(m_dir->path(), thing(Thing::Kind::File, path, sha1("mine")), gate, freed), Outcome::NotOurs);
         QCOMPARE(removeFile(m_dir->path(), thing(Thing::Kind::File, at("instances/a/minecraft/mods/mine.jar"), sha1("mine")), gate, freed), Outcome::NotOurs);

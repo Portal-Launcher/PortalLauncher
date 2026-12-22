@@ -37,10 +37,17 @@ QString realPath(const QString& root, const QString& below)
     if (below.isEmpty() || QDir::isAbsolutePath(below) || QDir::cleanPath(below) != below || below.startsWith(QLatin1String("..")))
         return {};
     const QString base = QFileInfo(root).canonicalFilePath();
-    const QFileInfo info(root + QLatin1Char('/') + below);
-    if (base.isEmpty() || info.isSymLink() || info.isJunction())
+    if (base.isEmpty())
         return {};
-    const QString real = info.canonicalFilePath();
+    // Step by step: a Windows folder link is not something Qt sees through, so its real address looks like any other.
+    QString at = root;
+    for (const QString& step : below.split(QLatin1Char('/'))) {
+        at += QLatin1Char('/') + step;
+        const QFileInfo info(at);
+        if (info.isSymLink() || info.isJunction())
+            return {};
+    }
+    const QString real = QFileInfo(at).canonicalFilePath();
 #ifdef Q_OS_MACOS
     constexpr auto same = Qt::CaseInsensitive;
 #elif defined(Q_OS_WIN)
