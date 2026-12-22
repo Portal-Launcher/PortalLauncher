@@ -56,13 +56,29 @@ class SyncEngine {
      */
     HarvestResult harvest(const Participant& instance, const QDateTime& playedAt = QDateTime());
 
-    /** Puts the backed up bytes back. Without `force` it refuses if the game changed the files since. */
+    /**
+     * Takes the changes of one apply back. A file nobody touched since gets its old bytes. In one the game has saved
+     * since, only the values this apply wrote and nobody changed again are put back, unless `force` is set. Refuses
+     * with Outcome::Conflict when that leaves nothing to do.
+     */
     UndoResult undo(const QString& historyId, bool force = false);
+
+    /**
+     * An update of the pack has put its own files in the instance. What they say is not the player's choice: the values
+     * they have now are where the next harvest starts from, and the shared ones go back in with the next apply, also
+     * into the one instance everything is copied from. False when that could not be remembered.
+     *
+     * `playersKept`: the update has left the game's options and server list to the player (PlayersFiles). What differs
+     * there from the last baseline is a change nobody has collected yet, and stays one. Without it nothing is done for an
+     * instance that is marked already.
+     */
+    bool filesReplaced(const Participant& instance, bool playersKept, QString* error = nullptr);
 
     /** Keeps the newest Config::historyLimit applies and deletes the backups of the rest. */
     void pruneHistory();
 
    private:
+    Outcome receives(const Participant& instance) const;
     QList<HistoryEntry> trimHistory();
     void deleteBackups(const QList<HistoryEntry>& entries) const;
     bool insideBackupRoot(const HistoryEntry& entry) const;

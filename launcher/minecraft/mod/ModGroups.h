@@ -13,6 +13,8 @@
 #include <QString>
 #include <QStringList>
 
+#include "KeptFile.h"
+
 class Mod;
 
 /** User-defined groups for the mods of one instance ("Performance",
@@ -28,7 +30,8 @@ class ModGroups {
 
     void setInstanceRoot(const QString& instanceRoot);
     bool load();
-    bool save() const;
+    /** False when it did not work. What the file says is never lost by it: one that could not be read is read first. */
+    bool save();
 
     static QString filePath(const QString& instanceRoot);
 
@@ -47,6 +50,8 @@ class ModGroups {
     void deleteGroup(const QString& group);
 
    private:
-    QString m_path;
+    bool parse(const QByteArray& data);
+
+    KeptFile m_file;
     QHash<QString, QString> m_groupByKey;
 };

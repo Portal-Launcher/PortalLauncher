@@ -11,6 +11,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include "minecraft/skins/SkinList.h"
 #include "wardrobe/LaunchOutfit.h"
 #include "wardrobe/OutfitStore.h"
 #include "wardrobe/SkinFiles.h"
@@ -40,6 +41,41 @@ QImage skinPicture(int width, int height, QRgb color)
     QImage image(width, height, QImage::Format_ARGB32);
     image.fill(color);
     return image;
+}
+
+QByteArray pngOf(const QImage& image)
+{
+    QBuffer buffer;
+    buffer.open(QIODevice::WriteOnly);
+    image.save(&buffer, "PNG");
+    return buffer.data();
+}
+
+QByteArray indexOf(const QJsonArray& skins)
+{
+    return QJsonDocument(QJsonObject{ { "skins", skins } }).toJson();
+}
+
+QJsonObject indexEntry(const QString& name, const QString& model, const QString& capeId, const QString& url)
+{
+    return { { "name", name }, { "model", model }, { "capeId", capeId }, { "url", url } };
+}
+
+const SkinModel* named(const SkinList::Listing& listing, const QString& name)
+{
+    for (const SkinModel& skin : listing.skins) {
+        if (skin.name() == name)
+            return &skin;
+    }
+    return nullptr;
+}
+
+const QString redAddress = QStringLiteral("https://textures.example/texture/red");
+
+// An account that wears a red skin with wide arms and no cape.
+SkinList::AccountSkin wearsRed()
+{
+    return { "Player", redAddress, pngOf(skinPicture(64, 64, qRgb(200, 0, 0))), "CLASSIC", QString() };
 }
 
 }  // namespace
@@ -528,6 +564,8 @@ class WardrobeTest : public QObject {
         }
         QCOMPARE(texts, QStringList({ "Uploading skin", "Setting cape" }));
         QCOMPARE(last, 1.0);
+        QVERIFY(transport.outcome().skinOn);
+        QVERIFY(transport.outcome().capeOn);
     }
 
     void aCapeOnlyRequestSaysSo()
@@ -564,6 +602,170 @@ class WardrobeTest : public QObject {
         QCOMPARE(finished.size(), 2);
         QVERIFY(finished.last().at(0).toBool());
         QCOMPARE(transport.sent().size(), 2);
+    }
+
+    void whatWentOnIsKnownEvenWhenTheAccountDoesNotAnswer()
+    {
+        const QByteArray red = pngOf(skinPicture(64, 64, qRgb(200, 0, 0)));
+        const QByteArray blue = pngOf(skinPicture(64, 64, qRgb(0, 0, 200)));
+        MinecraftProfile before;
+        before.skin.url = "old";
+        before.skin.data = red;
+        before.skin.variant = "CLASSIC";
+        before.currentCape = "vortex";
+        Wardrobe::WearRequest request;
+        request.picture = blue;
+        request.plan.uploadSkin = true;
+        request.plan.changeCape = true;
+        request.plan.variant = "SLIM";
+
+        // The skin went on and the cape did not; nobody could say where the skin is now. The old address is not it.
+        MinecraftProfile profile = before;
+        Wardrobe::WearOutcome outcome;
+        outcome.skinOn = true;
+        QCOMPARE(Wardrobe::settle(profile, request, outcome, "old"), QString());
+        QCOMPARE(profile.skin.url, QString());
+        QCOMPARE(profile.skin.data, blue);
+        QCOMPARE(profile.skin.variant, QString("SLIM"));
+        QCOMPARE(profile.currentCape, QString("vortex"));
+
+        // The account was asked and still said what it wore before.
+        profile = before;
+        outcome.confirmed = true;
+        outcome.capeOn = true;
+        QCOMPARE(Wardrobe::settle(profile, request, outcome, "old"), QString());
+        QCOMPARE(profile.skin.url, QString());
+        QCOMPARE(profile.skin.data, blue);
+        QCOMPARE(profile.currentCape, QString());
+
+        // It named the new address, but the picture there could not be fetched.
+        profile = before;
+        profile.skin.url = "new";
+        profile.skin.data.clear();
+        QCOMPARE(Wardrobe::settle(profile, request, outcome, "old"), QString("new"));
+        QCOMPARE(profile.skin.url, QString("new"));
+        QCOMPARE(profile.skin.data, blue);
+
+        // The same picture with other arms stays where it was.
+        profile = before;
+        request.picture = red;
+        QCOMPARE(Wardrobe::settle(profile, request, outcome, "old"), QString("old"));
+
+        // Nothing went on, so nothing is different.
+        profile = before;
+        QCOMPARE(Wardrobe::settle(profile, request, {}, "old"), QString());
+        QCOMPARE(profile.skin.url, QString("old"));
+        QCOMPARE(profile.currentCape, QString("vortex"));
+    }
+
+    // ---- the skins folder
+
+    void aWornSkinThatWasPaintedOnIsLeftAlone()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("Fox.png"), pngOf(skinPicture(64, 64, qRgb(0, 0, 200))));
+        write(dir.filePath("index.json"), indexOf({ indexEntry("Fox", "SLIM", "vortex", redAddress) }));
+        const SkinList::Listing listing = SkinList::readFolder(dir.path(), wearsRed());
+        QCOMPARE(listing.skins.size(), 1);
+        QVERIFY(!listing.needsSave);
+        const SkinModel& fox = listing.skins.first();
+        QCOMPARE(fox.getModel(), SkinModel::SLIM);
+        QCOMPARE(fox.getCapeId(), QString("vortex"));
+        // The page asks this before it says that a skin is the one being worn.
+        QVERIFY(!fox.looksLike(skinPicture(64, 64, qRgb(200, 0, 0))));
+        QVERIFY(fox.looksLike(skinPicture(64, 64, qRgb(0, 0, 200))));
+    }
+
+    void theSkinTheAccountWearsIsKnownByItsPicture()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("Fox.png"), wearsRed().data);
+        write(dir.filePath("index.json"), indexOf({ indexEntry("Fox", "CLASSIC", QString(), QString()) }));
+        const SkinList::Listing listing = SkinList::readFolder(dir.path(), wearsRed());
+        QCOMPARE(listing.skins.size(), 1);
+        QCOMPARE(listing.skins.first().getURL(), redAddress);
+        QVERIFY(listing.needsSave);
+    }
+
+    void aDamagedIndexIsSetAside()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("Fox.png"), pngOf(skinPicture(64, 64, qRgb(0, 0, 200))));
+        const QByteArray damaged = "{\"skins\":[{\"name\":\"Fox\",\"mod";
+        write(dir.filePath("index.json"), damaged);
+        const SkinList::Listing listing = SkinList::readFolder(dir.path(), {});
+        QVERIFY(listing.damaged);
+        QCOMPARE(listing.skins.size(), 1);
+        {
+            SkinList list(nullptr, MinecraftAccount::createBlankMSA(), SkinList::Deferred{});
+            list.adopt(dir.path(), listing);
+        }
+        QCOMPARE(readAll(dir.filePath("index.json.bad")), damaged);
+        QVERIFY(readAll(dir.filePath("index.json")).contains("Fox"));
+    }
+
+    void aPictureThatWillNotOpenKeepsItsEntry()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("Fox.png"), pngOf(skinPicture(64, 64, qRgb(0, 0, 200))));
+        write(dir.filePath("Busy.png"), "not to be read just now");
+        write(dir.filePath("index.json"), indexOf({ indexEntry("Busy", "SLIM", "vortex", QString()), indexEntry("Gone", "SLIM", QString(), QString()) }));
+        {
+            SkinList list(nullptr, MinecraftAccount::createBlankMSA(), SkinList::Deferred{});
+            list.adopt(dir.path(), SkinList::readFolder(dir.path(), {}));
+            QCOMPARE(list.rowCount(), 1);
+        }
+        write(dir.filePath("Busy.png"), pngOf(skinPicture(64, 64, qRgb(0, 200, 0))));
+        const SkinList::Listing again = SkinList::readFolder(dir.path(), {});
+        QCOMPARE(again.skins.size(), 2);
+        const SkinModel* busy = named(again, "Busy");
+        QVERIFY(busy);
+        QCOMPARE(busy->getModel(), SkinModel::SLIM);
+        QCOMPARE(busy->getCapeId(), QString("vortex"));
+        QVERIFY(!readAll(dir.filePath("index.json")).contains("Gone"));
+    }
+
+    void whatChangedInTheFolderIsSeenWithTheListFromBefore()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("Fox.png"), pngOf(skinPicture(64, 64, qRgb(0, 0, 200))));
+        write(dir.filePath("Owl.png"), pngOf(skinPicture(64, 64, qRgb(0, 200, 0))));
+        write(dir.filePath("Cat.png"), pngOf(skinPicture(64, 64, qRgb(9, 9, 9))));
+        const QList<SkinModel> before = SkinList::readFolder(dir.path(), {}).skins;
+        QCOMPARE(before.size(), 3);
+
+        // Another picture, other arms, and one that is gone.
+        QImage painted = skinPicture(64, 64, qRgb(0, 200, 0));
+        for (int x = 8; x < 16; x++)
+            painted.setPixel(x, 8, qRgb(x * 7, 1, 2));
+        write(dir.filePath("Owl.png"), pngOf(painted));
+        QVERIFY(QFile::remove(dir.filePath("Cat.png")));
+        write(dir.filePath("index.json"), indexOf({ indexEntry("Fox", "SLIM", "vortex", QString()), indexEntry("Owl", "CLASSIC", QString(), QString()) }));
+
+        const SkinList::Listing after = SkinList::readFolder(dir.path(), {}, before);
+        QCOMPARE(after.skins.size(), 2);
+        const SkinModel* fox = named(after, "Fox");
+        const SkinModel* owl = named(after, "Owl");
+        QVERIFY(fox && owl);
+        QCOMPARE(fox->getModel(), SkinModel::SLIM);
+        QCOMPARE(fox->getCapeId(), QString("vortex"));
+        QCOMPARE(fox->getTexture().pixel(8, 8), qRgb(0, 0, 200));
+        QCOMPARE(owl->getTexture().pixel(9, 8), qRgb(63, 1, 2));
+    }
+
+    void aRenameThatFailsKeepsTheOldName()
+    {
+        QTemporaryDir dir;
+        write(dir.filePath("Fox.png"), pngOf(skinPicture(64, 64, qRgb(0, 0, 200))));
+        // A file where the new name needs a folder.
+        write(dir.filePath("Taken"), "x");
+        SkinModel fox(dir.filePath("Fox.png"));
+        QVERIFY(!fox.rename("Taken/Fox"));
+        QCOMPARE(fox.getPath(), dir.filePath("Fox.png"));
+        QVERIFY(QFile::exists(fox.getPath()));
+        QVERIFY(fox.rename("Red fox"));
+        QCOMPARE(fox.name(), QString("Red fox"));
+        QVERIFY(QFile::exists(dir.filePath("Red fox.png")));
     }
 
     void failuresAreExplainedInPlainWords()

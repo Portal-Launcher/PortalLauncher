@@ -8,6 +8,8 @@
 #include <QStringList>
 #include <QTimer>
 
+#include "KeptFile.h"
+
 // What the wardrobe remembers that the skins folder has no place for: outfits
 // (a skin with an arm style and a cape, optionally tied to instances) and where
 // each skin came from. One small JSON file in the data folder, written a moment
@@ -69,13 +71,16 @@ class OutfitStore : public QObject {
 
    private:
     void load();
-    bool parse(const QByteArray& data);
+    // Puts what the file says under what is here already.
+    bool takeIn(const QByteArray& data);
+    void damaged();
     QByteArray serialize() const;
     void touch(bool notify = true);
     int indexOf(const QString& id) const;
     QString freshId() const;
 
     QString m_path;
+    KeptFile m_file;
     QList<Outfit> m_outfits;
     QHash<QString, QString> m_origins;
     QTimer m_saveTimer;

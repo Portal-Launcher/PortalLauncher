@@ -41,7 +41,7 @@ void AccountStore::read()
         file.close();
         const QJsonDocument doc = QJsonDocument::fromJson(bytes);
         // Damaged: written over only when a copy of it is safe.
-        if (!doc.isObject() && SetAside::keep(m_path, QCoreApplication::translate("PortalAccount::AccountStore", "it is damaged")).isEmpty())
+        if (!doc.isObject() && !SetAside::keep(m_path, QCoreApplication::translate("PortalAccount::AccountStore", "it is damaged")))
             return;
         kept = doc.object();
         m_held = false;

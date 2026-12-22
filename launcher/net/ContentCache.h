@@ -9,12 +9,15 @@
 
 #pragma once
 
+#include <QSet>
 #include <QMutex>
 #include <QString>
 #include <QStringList>
 
 #include "store/StoreFiles.h"
-#include "tasks/Task.h"
+#include <memory>
+
+#include "tasks/WorkerTask.h"
 
 /** The shared mod store: every mod, resource pack and shader pack file is kept
  *  once, and an instance's mods folder holds ordinary names that are second
@@ -48,23 +51,44 @@ void store(const QString& hashType, const QString& hash, const QString& filePath
  *  download. */
 bool deploy(const QString& cachedPath, const QString& destPath, const QString& hashType, const QString& hash);
 
-/** Task wrapper around deploy() for install pipelines. */
-class CopyTask : public Task {
+/** Every file is read whole on its way in and out, so an install hands the store its list and goes on when it is done.
+ *  These three do it on another thread. */
+
+/** One file the store is known to have. Fails when it could not be put in place after all. */
+class CopyTask : public WorkerTask {
     Q_OBJECT
 
    public:
-    CopyTask(QString cachedPath, QString destPath, QString hashType, QString hash)
-        : m_cachedPath(std::move(cachedPath)), m_destPath(std::move(destPath)), m_hashType(std::move(hashType)), m_hash(std::move(hash))
-    {}
+    CopyTask(const QString& cachedPath, const QString& destPath, const QString& hashType, const QString& hash);
+};
 
-   protected:
-    void executeTask() override;
+/** A file as an install knows it: where it goes, and what is in it. */
+struct Wanted {
+    QString path;
+    QString hashType;
+    QString hash;
+};
+
+/** Puts in place every one of these the store has. Never fails: taken() says which are there, the rest are to be downloaded. */
+class TakeTask : public WorkerTask {
+    Q_OBJECT
+
+   public:
+    explicit TakeTask(const QList<Wanted>& files) : TakeTask(files, std::make_shared<QSet<QString>>()) {}
+    /** Paths as they were given. Complete once the task has succeeded. */
+    const QSet<QString>& taken() const { return *m_taken; }
 
    private:
-    QString m_cachedPath;
-    QString m_destPath;
-    QString m_hashType;
-    QString m_hash;
+    TakeTask(const QList<Wanted>& files, const std::shared_ptr<QSet<QString>>& taken);
+    std::shared_ptr<QSet<QString>> m_taken;
+};
+
+/** Takes these downloaded and checked files into the store. Never fails: a file it cannot keep stays what it is. */
+class KeepTask : public WorkerTask {
+    Q_OBJECT
+
+   public:
+    explicit KeepTask(const QList<Wanted>& files);
 };
 
 // ---- Where it lives

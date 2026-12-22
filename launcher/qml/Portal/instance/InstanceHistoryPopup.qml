@@ -5,7 +5,7 @@ import Portal.Backend
 import "../Format.js" as Format
 
 // The list of changes made to an instance's content, newest first, each with
-// an Undo. Nothing the launcher does to a mods folder is a one way street.
+// an Undo. Updates are read back from disk; the rest is known until another instance is opened.
 T.Popup {
     id: popup
 
@@ -15,7 +15,10 @@ T.Popup {
     signal undoRequested(string changeId)
     signal goBackRequested(var snapshot)
 
-    onAboutToShow: setChanges = content ? content.snapshots.slice(0, 3).map(s => content.snapshotDiff(s).length) : []
+    onAboutToShow: {
+        undoList.positionViewAtBeginning()
+        setChanges = content ? content.snapshots.slice(0, 3).map(s => content.snapshotDiff(s).length) : []
+    }
 
     width: 360
     implicitHeight: body.implicitHeight + 12
@@ -65,22 +68,49 @@ T.Popup {
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Every change can be undone")
+                text: qsTr("Everything here can be undone")
                 role: "small"
                 color: Theme.textDim
             }
         }
 
-        Repeater {
-            model: popup.content ? popup.content.history.slice(0, 6) : []
+        // Six in sight; the older ones are further down.
+        ListView {
+            id: undoList
+            objectName: "historyList"
+            readonly property bool scrolls: count > 6
+            width: parent.width
+            height: Math.min(count, 6) * 50
+            clip: true
+            model: popup.content ? popup.content.history : []
+            interactive: scrolls
+            boundsBehavior: Flickable.StopAtBounds
+            // The arrows go from button to button down the rows, not to the list's own current row.
+            keyNavigationEnabled: false
 
-            Item {
+            SmoothWheel {
+                flickable: undoList
+                enabled: undoList.scrolls
+            }
+            ScrollBar.vertical: ScrollBar {
+                persistent: true
+            }
+
+            // Undoing one makes the list anew; it stays where it was scrolled to.
+            function undoAt(changeId) {
+                const y = contentY
+                popup.undoRequested(changeId)
+                forceLayout()
+                contentY = Math.max(originY, Math.min(y, originY + contentHeight - height))
+            }
+
+            delegate: Item {
                 id: entry
 
                 required property var modelData
                 required property int index
 
-                width: body.width
+                width: undoList.width - (undoList.scrolls ? 12 : 0)
                 height: 50
 
                 Rectangle {
@@ -119,7 +149,8 @@ T.Popup {
                     size: "sm"
                     iconName: "undo-2"
                     text: qsTr("Undo")
-                    onClicked: popup.undoRequested(entry.modelData.changeId)
+                    onActiveFocusChanged: if (activeFocus) undoList.positionViewAtIndex(entry.index, ListView.Contain)
+                    onClicked: undoList.undoAt(entry.modelData.changeId)
                 }
             }
         }
@@ -210,7 +241,7 @@ T.Popup {
             leftPadding: 10
             rightPadding: 10
             bottomPadding: 14
-            text: qsTr("Nothing has changed yet. Updates, removals and loadout switches will be listed here.")
+            text: qsTr("Nothing to undo. Updates stay listed here, other changes until you open another instance.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone

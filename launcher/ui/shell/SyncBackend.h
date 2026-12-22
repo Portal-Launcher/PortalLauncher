@@ -173,7 +173,7 @@ class SettingsSyncBackend : public QObject {
     void setProgress(double progress);
     void applyReview(const Sync::Review& review);
     void refreshHistory();
-    void startSync(bool quiet);
+    void startSync(bool quiet, const QStringList& leaveOut = {});
     void finishCheck();
     void finishSync();
     void finishUndo();
@@ -199,6 +199,7 @@ class SettingsSyncBackend : public QObject {
     // The source the page was last told about; a library change that leaves it alone says nothing.
     QPointer<QObject> m_sourceSeen;
     QSet<QString> m_ticked;  // declined changes the person ticked again, so a new look does not untick them
+    bool m_quietPartly = false;  // and some instances could not be looked at before it
     bool m_quiet = false;    // the copy is the empty first one: no list to look through, no undo to offer
 
     QFutureWatcher<Sync::Review> m_checkWatcher;

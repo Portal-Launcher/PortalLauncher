@@ -67,7 +67,8 @@ class LaunchStore {
     /** Appends a launch and drops the oldest beyond the limit. */
     bool record(const QString& instanceId, const LaunchRecord& record, QString* error = nullptr) const;
     /** Oldest first. A damaged file is set aside as .bad and reads as empty. */
-    QList<LaunchRecord> recent(const QString& instanceId) const;
+    // `mayWrite` is false when there is a file that could not be read now: what is in it would be lost.
+    QList<LaunchRecord> recent(const QString& instanceId, bool* mayWrite = nullptr) const;
     void remove(const QString& instanceId) const;
 
     /** The newest record against the ones before it. */

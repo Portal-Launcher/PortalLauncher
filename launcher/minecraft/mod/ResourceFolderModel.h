@@ -213,7 +213,13 @@ class ResourceFolderModel : public QAbstractListModel {
      */
     [[nodiscard]] Task* createUpdateTask();
 
-    [[nodiscard]] virtual Resource* createResource(const QFileInfo& info) { return new Resource(info); }
+    // Makes the kind of resource this folder holds. A plain function, because it runs on another thread, where the
+    // list may be gone already.
+    using ResourceMaker = Resource* (*)(const QFileInfo&);
+    [[nodiscard]] virtual ResourceMaker resourceMaker() const
+    {
+        return [](const QFileInfo& info) { return new Resource(info); };
+    }
 
     /** This creates a new parse task to be executed by onUpdateSucceeded().
      *
@@ -228,6 +234,7 @@ class ResourceFolderModel : public QAbstractListModel {
      *  to act only on those disparities.
      *
      */
+    void watchIcon(Resource* resource);
     void applyUpdates(QSet<QString>& currentSet, QSet<QString>& newSet, QMap<QString, Resource::Ptr>& newResources);
 
    protected slots:
@@ -285,7 +292,7 @@ class ResourceFolderModel : public QAbstractListModel {
     // Runs off-thread
     ConcurrentTask m_resourceResolver;
     bool m_resourceResolverRunning = false;
-    QThread m_resourceResolverThread{ this };
+    QThread* m_resourceResolverThread = new QThread(this);
 
     QMap<int, Task::Ptr> m_activeParseTasks;
     std::atomic<int> m_nextResolutionTicket = 0;

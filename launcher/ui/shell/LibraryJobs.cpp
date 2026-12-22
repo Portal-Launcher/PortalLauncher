@@ -19,11 +19,13 @@
 #include "ShellLibrary.h"
 #include "ShellNotice.h"
 #include "archive/ExportToZipTask.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
+#include "minecraft/InstanceReady.h"
 #include "palette/ExportRules.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -287,6 +289,12 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         emit exportFailed(name, tr("No file was chosen."));
         return;
     }
+    if (const QString held = InstanceReady::unsettled(instance); !held.isEmpty()) {
+        emit exportFailed(name, held);
+        return;
+    }
+    // Nothing exchanges the files of this instance from the first look at them until the file is made.
+    const auto reading = std::make_shared<FolderSwap::Reading>(instance->instanceRoot());
 
     m_exporting = true;
     emit exportChanged();
@@ -315,7 +323,7 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
             settings->set("ExportSummary", summary);
         else
             settings->set("ExportAuthor", author);
-        sift(ask, instance, name, [this, ask, modrinth, name, version, summary, author, optional, minecraft, output](const ExportSift::Answer& answer) {
+        sift(ask, instance, name, [this, reading, ask, modrinth, name, version, summary, author, optional, minecraft, output](const ExportSift::Answer& answer) {
             Task* task = nullptr;
             if (modrinth) {
                 auto* pack = new ModrinthPackExportTask(name, version, summary, optional, minecraft, output, answer.filter(ask));
@@ -348,8 +356,9 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         emit exportFailed(name, tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(name));
         return;
     }
-    sift(ask, instance, name, [this, root, stats = *made, name, output](const ExportSift::Answer& answer) {
+    sift(ask, instance, name, [this, reading, root, stats = *made, name, output](const ExportSift::Answer& answer) {
         auto* task = new MMCZip::ExportToZipTask(output, root, answer.files, QString(), true);
+        task->keepUntilDone(reading);
         task->setExcludeFiles(stats.keys());
         for (auto it = stats.begin(); it != stats.end(); ++it)
             task->addExtraFile(it.key(), it.value());

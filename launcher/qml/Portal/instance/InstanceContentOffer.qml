@@ -49,7 +49,12 @@ Column {
         const r = Updates.revision
         return known && visible ? Updates.changelog(instanceId, key) : ({ state: "" })
     }
-    property bool holding: false
+    // The mod the hold form was opened for. This view goes from mod to mod, and the form is never
+    // another one's; coming back to its own finds it as it was left.
+    property string holdKey: ""
+    readonly property bool holding: holdKey.length > 0 && holdKey === key
+    // The mod the words in the form are about.
+    property string reasonKey: ""
     property bool fullNotes: false
 
     visible: known
@@ -372,7 +377,10 @@ Column {
                     iconName: "pin"
                     text: qsTr("Hold at %1").arg(offerView.offer.from || "")
                     onClicked: {
-                        offerView.holding = true
+                        if (offerView.reasonKey !== offerView.key)
+                            reason.text = ""
+                        offerView.reasonKey = offerView.key
+                        offerView.holdKey = offerView.key
                         Qt.callLater(() => reason.forceActiveFocus())
                     }
                 }
@@ -400,7 +408,7 @@ Column {
                     width: parent.width - holdNow.width - holdCancel.width - 12
                     placeholderText: qsTr("Why, for later: breaks my waypoints")
                     onAccepted: holdNow.clicked()
-                    Keys.onEscapePressed: offerView.holding = false
+                    Keys.onEscapePressed: offerView.holdKey = ""
                 }
                 Button {
                     id: holdNow
@@ -413,9 +421,12 @@ Column {
                     iconName: "pin"
                     text: qsTr("Hold")
                     onClicked: {
+                        // Return in the field comes here too, also when its mod has just left the list.
+                        if (!offerView.holding)
+                            return
                         offerView.content.hold([offerView.item], reason.text)
                         reason.text = ""
-                        offerView.holding = false
+                        offerView.holdKey = ""
                     }
                 }
                 Button {
@@ -426,7 +437,7 @@ Column {
                     size: "sm"
                     variant: "ghost"
                     text: qsTr("Cancel")
-                    onClicked: offerView.holding = false
+                    onClicked: offerView.holdKey = ""
                 }
             }
         }

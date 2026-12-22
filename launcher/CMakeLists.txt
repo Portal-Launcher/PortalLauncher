@@ -98,6 +98,8 @@ set(CORE_SOURCES
     Restart.cpp
 
     # Damaged settings files are copied aside before anything writes over them
+    KeptFile.h
+    KeptFile.cpp
     SetAside.h
     SetAside.cpp
 
@@ -172,6 +174,12 @@ set(NET_SOURCES
     net/ApiHeaderProxy.h
     net/NetworkAccess.h
     net/ApiRequest.h
+    net/Online.cpp
+    net/Online.h
+    net/LineCheck.cpp
+    net/LineCheck.h
+    net/SpeedLimit.cpp
+    net/SpeedLimit.h
     net/Request.cpp
     net/Request.h
     net/RPCSink.h
@@ -330,6 +338,12 @@ set(MINECRAFT_SOURCES
     minecraft/Component.cpp
     minecraft/Component.h
     minecraft/PackProfile.cpp
+    minecraft/FolderSwap.cpp
+    minecraft/FolderSwap.h
+    minecraft/PlayersFiles.cpp
+    minecraft/PlayersFiles.h
+    minecraft/InstanceReady.cpp
+    minecraft/InstanceReady.h
     minecraft/PackProfile.h
     minecraft/ComponentUpdateTask.cpp
     minecraft/ComponentUpdateTask.h
@@ -356,10 +370,13 @@ set(MINECRAFT_SOURCES
     minecraft/VersionFile.h
     minecraft/VersionFilterData.h
     minecraft/VersionFilterData.cpp
+    minecraft/NbtText.h
+    minecraft/NbtText.cpp
     minecraft/ServersDat.h
     minecraft/ServersDat.cpp
     minecraft/World.h
     minecraft/World.cpp
+    minecraft/WorldFiles.h
     minecraft/WorldBackup.h
     minecraft/WorldBackup.cpp
     minecraft/WorldList.h
@@ -495,6 +512,10 @@ set(TASKS_SOURCES
     tasks/Task.cpp
     tasks/ConcurrentTask.h
     tasks/ConcurrentTask.cpp
+    tasks/WorkerTask.h
+    tasks/WorkerTask.cpp
+    Leaving.h
+    Leaving.cpp
     tasks/SequentialTask.h
     tasks/SequentialTask.cpp
     tasks/MultipleOptionsTask.h
@@ -1206,6 +1227,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/McResolver.h
     ui/pages/instance/ServerPingTask.cpp
     ui/pages/instance/ServerPingTask.h
+    ui/pages/instance/ServerPinger.cpp
+    ui/pages/instance/ServerPinger.h
 
     # GUI - global settings pages
     ui/pages/global/AccountListPage.cpp
@@ -1577,6 +1600,8 @@ SET(LAUNCHER_SOURCES
     wardrobe/SkinImports.h
     wardrobe/SkinNotes.cpp
     wardrobe/SkinNotes.h
+    wardrobe/SkinDrafts.cpp
+    wardrobe/SkinDrafts.h
     wardrobe/LaunchOutfit.cpp
     wardrobe/LaunchOutfit.h
     ui/shell/skin/SkinBrush.cpp
@@ -1893,6 +1918,8 @@ set(LAUNCHER_SOURCES
     crashfix/SecretShapes.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
+    crashfix/ModHold.cpp
+    crashfix/ModHold.h
     crashfix/RunStage.cpp
     crashfix/RunStage.h
     # Portal's own crashes: the handler that writes a report as Portal goes down, reading it in plain
@@ -1901,6 +1928,8 @@ set(LAUNCHER_SOURCES
     diag/CrashGuard.h
     diag/CrashReport.cpp
     diag/CrashReport.h
+    ui/shell/ConnectionBackend.cpp
+    ui/shell/ConnectionBackend.h
     ui/shell/DiagnosticsBackend.cpp
     ui/shell/DiagnosticsBackend.h
     ui/shell/InstanceHunt.cpp
@@ -2431,7 +2460,7 @@ if(WIN32 OR (UNIX AND APPLE))
     if(WIN32)
         # Qt Sql pulls in every database driver plugin; only SQLite is used (Modrinth App import).
         # --qmldir makes windeployqt read the interface's QML and ship only the QML modules it imports.
-        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/qml\" --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
+        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/qml\" --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
     else()
         # The same for macdeployqt: the interface is compiled in, so the QML modules it imports
         # are only found by reading its source. They land in Contents/Resources/qml.

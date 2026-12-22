@@ -101,6 +101,7 @@ class BareLaunch : public LaunchTask {
    protected:
     void emitSucceeded() override { Task::emitSucceeded(); }
     void emitFailed(QString reason) override { Task::emitFailed(reason); }
+    void emitAborted() override { Task::emitAborted(); }
 };
 
 // Stands in for the step that starts the game: it does to the game folder what a session would,
@@ -238,13 +239,183 @@ class SyncLaunchTest : public QObject {
         f.service->afterExit(toFacts(a));
         QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
 
-        // the game saved options.txt again after the copy: undoing would lose that
+        // the game saved options.txt again after the copy, with a change of the player's in it
         Rig::write(b, QStringLiteral("options.txt"), setLine(Rig::read(b, QStringLiteral("options.txt")), "guiScale", "2"));
         const QByteArray saved = Rig::read(b, QStringLiteral("options.txt"));
         const UndoOutcome undone = f.service->undo(f.service->batches().first().syncId);
-        QCOMPARE(undone.restored, 0);
-        QVERIFY(undone.conflict);
-        QCOMPARE(Rig::read(b, QStringLiteral("options.txt")), saved);
+        QCOMPARE(undone.restored, 1);
+        QVERIFY(!undone.conflict);
+        QVERIFY(undone.problems.isEmpty());
+        QCOMPARE(Rig::read(b, QStringLiteral("options.txt")), setLine(saved, "fov", "0.5"));
+        // the copied value is not brought back, and the player's own change is passed on
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 0);
+        QCOMPARE(f.service->beforeLaunch(toFacts(a)).changed, 1);
+        QCOMPARE(Testing::valueOf(Rig::read(a, QStringLiteral("options.txt")), QStringLiteral("guiScale")), QStringLiteral("2"));
+    }
+
+    // The game would write its own settings over the old ones when it closes.
+    void anUndoIsRefusedWhileTheGameRuns()
+    {
+        Fixture f;
+        f.turnOn();
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+        const QByteArray bBefore = Rig::read(b, QStringLiteral("options.txt"));
+        Rig::write(a, QStringLiteral("options.txt"), setLine(Rig::read(a, QStringLiteral("options.txt")), "fov", "0.25"));
+        f.service->afterExit(toFacts(a));
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        const QByteArray copied = Rig::read(b, QStringLiteral("options.txt"));
+
+        f.service->setInUse(b.id, true);
+        const UndoOutcome refused = f.service->undo(f.service->batches().first().syncId);
+        QCOMPARE(refused.restored, 0);
+        QCOMPARE(refused.problems.size(), 1);
+        QCOMPARE(Rig::read(b, QStringLiteral("options.txt")), copied);
+        QVERIFY(f.service->batches().first().canUndo);
+
+        // a copy leaves it alone as well, and says so
+        const SyncOutcome copy = f.service->syncNow({ toFacts(a), toFacts(b) }, {});
+        QCOMPARE(copy.problems.size(), 1);
+        QVERIFY(copy.problems.first().contains(b.name));
+
+        f.service->setInUse(b.id, false);
+        QCOMPARE(f.service->undo(f.service->batches().first().syncId).restored, 1);
+        QCOMPARE(Rig::read(b, QStringLiteral("options.txt")), bBefore);
+    }
+
+    void aNewInstanceWithTheNameOfADeletedOneStartsOver()
+    {
+        Fixture f;
+        f.turnOn();
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+
+        f.service->forget(b.id);
+        // the new one's first start has written what the game thinks best, before anybody looked
+        Rig::write(b, QStringLiteral("options.txt"), setLine(Rig::read(b, QStringLiteral("options.txt")), "fov", "0.0"));
+        QVERIFY(f.service->beforeLaunch(toFacts(b)).ran);
+        QCOMPARE(f.service->beforeLaunch(toFacts(a)).changed, 0);
+        QCOMPARE(Testing::valueOf(Rig::read(a, QStringLiteral("options.txt")), QStringLiteral("fov")), QStringLiteral("0.5"));
+    }
+
+    void theInstanceToCopyFromStaysTheOneWhenItIsRenamed()
+    {
+        Fixture f;
+        const Participant a = f.instance(QStringLiteral("a"), setLine(Testing::fixture(QStringLiteral("options-1.21.1.txt")), "fov", "0.25"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.turnOn([&](Options& o) {
+            o.rule = QStringLiteral("fixed");
+            o.fixedSource = a.id;
+            o.optOuts.insert(a.id, Category::Chat);
+        });
+        f.service->beforeLaunch(toFacts(a));
+
+        const QString oldRoot = f.rig.dir.filePath(QStringLiteral("instances/a"));
+        const QString newRoot = f.rig.dir.filePath(QStringLiteral("instances/a2"));
+        QVERIFY(QDir().rename(oldRoot, newRoot));
+        f.service->renamed(a.id, QStringLiteral("a2"), oldRoot, newRoot);
+        QCOMPARE(f.service->options().fixedSource, QStringLiteral("a2"));
+        QVERIFY(f.service->options().optOuts.contains(QStringLiteral("a2")));
+
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(Testing::valueOf(Rig::read(b, QStringLiteral("options.txt")), QStringLiteral("fov")), QStringLiteral("0.25"));
+    }
+
+    void nothingIsCopiedFromAnInstanceThatIsGone()
+    {
+        Fixture f;
+        const Participant a = f.instance(QStringLiteral("a"), setLine(Testing::fixture(QStringLiteral("options-1.21.1.txt")), "fov", "0.25"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.turnOn([&](Options& o) {
+            o.rule = QStringLiteral("fixed");
+            o.fixedSource = a.id;
+        });
+        f.service->beforeLaunch(toFacts(a));
+        f.service->setExists([&](const QString& id) { return id != a.id; });
+
+        const QByteArray before = Rig::read(b, QStringLiteral("options.txt"));
+        const HookReport launch = f.service->beforeLaunch(toFacts(b));
+        QCOMPARE(launch.changed, 0);
+        QCOMPARE(launch.lines.size(), 1);
+        QVERIFY(launch.lines.first().warning);
+        QCOMPARE(Rig::read(b, QStringLiteral("options.txt")), before);
+
+        const Review review = f.service->check({ toFacts(b) });
+        QVERIFY(review.sourceFailed);
+        QVERIFY(review.groups.isEmpty());
+    }
+
+    // Values from before sync was switched off would come back in where the source has nothing to say.
+    void aFirstCopyDoesNotMixInWhatWasSharedBefore()
+    {
+        Fixture f;
+        f.turnOn();
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+        QCOMPARE(f.service->afterExit(toFacts(a)).changed, 1);
+
+        QByteArray withoutFov;
+        for (const QByteArray& line : Testing::splitKeepingEnds(Testing::fixture(QStringLiteral("options-1.21.1.txt")))) {
+            if (!line.startsWith("fov:"))
+                withoutFov += line;
+        }
+        const Participant c = f.instance(QStringLiteral("c"), withoutFov);
+        f.turnOn([&](Options& o) { o.firstSource = c.id; });
+        const QByteArray before = Rig::read(b, file);
+        const SyncOutcome outcome = f.service->syncNow({ toFacts(b), toFacts(c) }, {});
+        QVERIFY(outcome.firstDone);
+        QVERIFY(outcome.problems.isEmpty());
+        f.turnOn([](Options& o) { o.firstSource.clear(); });
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 0);
+        QCOMPARE(Rig::read(b, file), before);
+    }
+
+    // One instance nobody can read right now is no reason to give up on the others.
+    void aFirstLookTellsTheSourceFromAnotherInstanceThatCannotBeRead()
+    {
+        Fixture f;
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        const Participant locked = f.rig.instance(QStringLiteral("locked"), QStringLiteral("1.21.1"));
+        QVERIFY(QDir().mkpath(Rig::path(locked, QStringLiteral("options.txt"))));
+        const QList<Facts> all = { toFacts(a), toFacts(b), toFacts(locked) };
+
+        f.turnOn([&](Options& o) { o.firstSource = a.id; });
+        const Review review = f.service->check(all);
+        QVERIFY(!review.sourceFailed);
+        QCOMPARE(review.unseen, QStringList{ locked.id });
+        QCOMPARE(review.problems.size(), 1);
+
+        f.turnOn([&](Options& o) { o.firstSource = locked.id; });
+        QVERIFY(f.service->check(all).sourceFailed);
+    }
+
+    void whatThePlayerChangedIsCollectedBeforeAnUpdateOfThePack()
+    {
+        Fixture f;
+        f.turnOn();
+        const QString file = QStringLiteral("options.txt");
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+        Rig::write(a, file, setLine(Rig::read(a, file), "fov", "0.25"));
+
+        f.service->beforeUpdate(toFacts(a));
+        QVERIFY(f.service->inUse(a.id));
+        f.service->afterUpdate(toFacts(a), true);
+        QVERIFY(!f.service->inUse(a.id));
+
+        QCOMPARE(f.service->beforeLaunch(toFacts(b)).changed, 1);
+        QCOMPARE(Testing::valueOf(Rig::read(b, file), QStringLiteral("fov")), QStringLiteral("0.25"));
+        QCOMPARE(f.service->beforeLaunch(toFacts(a)).changed, 0);
     }
 
     void aSettingStaysWhereItIsWhenTheInstanceSitsOut()
@@ -618,11 +789,15 @@ class SyncLaunchTest : public QObject {
         // b then starts with that value already in its file, and with the old file in its own backups
         const QByteArray bBefore = Rig::read(b, file);
         QByteArray seenByTheGame;
+        bool inUse = false;
         const Launched second = launch(f.service.get(), b, [&] {
             seenByTheGame = Rig::read(b, file);
+            inUse = f.service->inUse(b.id);
             return true;
         });
         QVERIFY(second.succeeded);
+        QVERIFY(inUse);
+        QVERIFY(!f.service->inUse(b.id));
         QCOMPARE(Testing::valueOf(seenByTheGame, QStringLiteral("fov")), QStringLiteral("0.25"));
         QCOMPARE(Testing::changedKeys(bBefore, seenByTheGame), QStringList({ QStringLiteral("fov") }));
         QVERIFY(mentionsSync(second.log));

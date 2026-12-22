@@ -17,6 +17,8 @@
  */
 #include "ExportToZipTask.h"
 
+#include <QFile>
+#include <QFileInfo>
 #include <QtConcurrent>
 
 #include "FileSystem.h"
@@ -78,15 +80,27 @@ auto ExportToZipTask::exportZip() -> Result<>
 
 void ExportToZipTask::finish()
 {
-    if (m_buildZipFuture.isCanceled()) {
-        FS::deletePath(m_outputPath);
-        emitAborted();
-    } else if (auto result = m_buildZipFuture.result(); !result) {
-        FS::deletePath(m_outputPath);
-        emitFailed(result.error());
-    } else {
-        emitSucceeded();
+    m_held.reset();
+    const bool stopped = m_buildZipFuture.isCanceled();
+    const auto result = stopped ? Result<>{} : m_buildZipFuture.result();
+    if (stopped || !result) {
+        // Closed first: a file that is open cannot be deleted on Windows.
+        (void)m_output.close();
+        QFile::remove(m_partPath);
+        if (stopped)
+            emitAborted();
+        else
+            emitFailed(result.error());
+        return;
     }
+    if (const auto placed = FS::replaceFile(m_partPath, m_outputPath); !placed) {
+        QFile::remove(m_partPath);
+        emitFailed(QFileInfo::exists(m_outputPath)
+                       ? tr("%1 could not be replaced. The file that was there is untouched.").arg(QDir::toNativeSeparators(m_outputPath))
+                       : tr("%1 could not be written: %2").arg(QDir::toNativeSeparators(m_outputPath), placed.error()));
+        return;
+    }
+    emitSucceeded();
 }
 
 bool ExportToZipTask::abort()

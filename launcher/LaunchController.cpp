@@ -37,6 +37,7 @@
 #include "LaunchController.h"
 #include "Application.h"
 #include "launch/steps/PrintServers.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AccountList.h"
 
@@ -292,11 +293,12 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
     }
 
     if (m_quiet) {
-        // No question: the name asked for, the last one used, or the account's own.
+        // No question: the name asked for, or the account's own. The last one typed in the classic window's
+        // question may belong to another account, so it only stands in when there is no other.
         const QString last = APPLICATION->settings()->get("LastOfflinePlayerName").toString();
         if (ok != nullptr)
             *ok = true;
-        return !m_offlineName.isEmpty() ? m_offlineName : !last.isEmpty() ? last : playerName;
+        return !m_offlineName.isEmpty() ? m_offlineName : !playerName.isEmpty() ? playerName : last;
     }
 
     QString title, message;
@@ -453,6 +455,14 @@ void LaunchController::launchInstance()
         if (!m_quiet)
             QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
         emitFailed(tr("Couldn't load the instance profile."));
+        return;
+    }
+
+    // An update can have started while the account was being checked.
+    if (const QString why = InstanceReady::whole(m_instance); !why.isEmpty()) {
+        if (!m_quiet)
+            QMessageBox::critical(m_parentWidget, tr("Error!"), why);
+        emitFailed(why);
         return;
     }
 

@@ -72,7 +72,7 @@ Dialog {
         list.contentY = Math.max(0, Math.min(keep, list.contentHeight - list.height))
     }
 
-    width: Math.min(760, parent.width - 48)
+    width: Math.min(760, roomWide - 48)
     title: qsTr("Review what sync will change")
     subtitle: SettingsSync.source ? qsTr("Settings are copied from %1. Untick anything you want to leave as it is.").arg(SettingsSync.source.name) : ""
     onAboutToShow: {

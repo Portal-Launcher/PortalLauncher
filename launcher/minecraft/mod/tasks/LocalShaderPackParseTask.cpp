@@ -57,6 +57,7 @@ bool processZIP(ShaderPack& pack)
     Q_ASSERT(pack.type() == ResourceType::ZIPFILE);
 
     MMCZip::ArchiveReader zip(pack.fileinfo().filePath());
+    zip.takeWhatIsThere();
     if (!zip.collectFiles(false))
         return false;  // can't open zip file
 

@@ -18,21 +18,33 @@ Dialog {
     readonly property var buttons: picking ? choices.filter(c => c.tone !== "account") : choices
     // The answer was given by a button, so closing is not a cancel.
     property bool answered: false
+    // Asked while another one was on screen: each start gets its answer from the player, one
+    // question after the other, and none of them answers for another.
+    property var waiting: []
 
     signal fixRequested(string fix, var question)
 
     function show(q) {
-        // A newer question for the same start replaces the one on screen.
-        if (opened && question && question.id !== q.id && !answered)
-            Library.answerLaunch(question.id, "cancel")
+        // Asked again under the same name (stopping one game twice): it is up, or in the queue, already.
+        if ((visible && !answered && question.id === q.id) || waiting.some(w => w.id === q.id))
+            return
+        waiting = waiting.concat([q])
+        next()
+    }
+
+    // Not before the last one is gone from the screen: a dialog that is fading out closes whatever is put in it.
+    function next() {
+        if (visible || waiting.length === 0)
+            return
         answered = false
-        question = q
-        if (!opened)
-            open()
+        question = waiting[0]
+        waiting = waiting.slice(1)
+        open()
     }
 
     function retract(id) {
-        if (question && question.id === id) {
+        waiting = waiting.filter(w => w.id !== id)
+        if (visible && question && question.id === id) {
             answered = true
             close()
         }
@@ -63,7 +75,7 @@ Dialog {
 
     title: question ? question.title : ""
     subtitle: question ? question.detail : ""
-    width: Math.min(picking ? 460 : 520, parent.width - 48)
+    width: Math.min(picking ? 460 : 520, roomWide - 48)
 
     onOpened: {
         const first = picking ? peopleColumn.children[0] : actionsRow.primary
@@ -74,6 +86,7 @@ Dialog {
         if (question && !answered && !question.blocked)
             Library.answerLaunch(question.id, "cancel")
         answered = false
+        Qt.callLater(next)
     }
 
     // The instance it is about, for when the press came from somewhere that does not name it.

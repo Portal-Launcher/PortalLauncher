@@ -44,6 +44,8 @@
 #include "FileIgnoreProxy.h"
 #include "QObjectPtr.h"
 #include "archive/ExportToZipTask.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ExportSiftDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -149,6 +151,12 @@ void ExportInstanceDialog::doExport()
         return;
     }
 
+    if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
+        QMessageBox::warning(this, tr("Error"), held);
+        QDialog::done(QDialog::Rejected);
+        return;
+    }
+    const auto reading = std::make_shared<FolderSwap::Reading>(m_instance->instanceRoot());
     // Only the settings that travel, as in the new window's export.
     const auto made = Portal::InstanceExportFiles::statsFiles(m_instance, true);
     if (!made) {
@@ -173,6 +181,7 @@ void ExportInstanceDialog::doExport()
     }
 
     auto task = makeShared<MMCZip::ExportToZipTask>(output, m_instance->instanceRoot(), answer->files, "", true);
+    task->keepUntilDone(reading);
     task->setExcludeFiles(made->keys());
     for (auto it = made->begin(); it != made->end(); ++it)
         task->addExtraFile(it.key(), it.value());

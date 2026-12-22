@@ -17,6 +17,7 @@
 
 #include "archive/ArchiveReader.h"
 #include "minecraft/World.h"
+#include "minecraft/WorldFiles.h"
 #include "portalaccount/PlayStats.h"
 
 namespace Portal::GameStats {
@@ -24,6 +25,9 @@ namespace Portal::GameStats {
 namespace {
 
 const QString kCustom = QStringLiteral("minecraft:custom");
+const QString kPlayTime = QStringLiteral("minecraft:play_time");
+// Its name before 1.17.
+const QString kPlayTimeBefore = QStringLiteral("minecraft:play_one_minute");
 
 QString modeName(const GameType& type)
 {
@@ -253,8 +257,8 @@ QString worldSignature(const QString& worldDir, const QStringList& uuids)
     const QDir dir(worldDir);
     QStringList parts{ stamp(QFileInfo(dir.filePath(QStringLiteral("level.dat")))) };
     for (const QString& uuid : uuids) {
-        parts.append(stamp(QFileInfo(dir.filePath(QStringLiteral("stats/%1.json").arg(uuid)))));
-        parts.append(stamp(QFileInfo(dir.filePath(QStringLiteral("advancements/%1.json").arg(uuid)))));
+        parts.append(stamp(QFileInfo(WorldFiles::stats(worldDir, uuid))));
+        parts.append(stamp(QFileInfo(WorldFiles::advancements(worldDir, uuid))));
     }
     return parts.join(QLatin1Char('|'));
 }
@@ -294,7 +298,7 @@ Place readWorld(const QString& worldDir, const QStringList& uuids, const Place* 
     QList<QJsonObject> done;
     bool counted = false;
     for (const QString& uuid : uuids) {
-        const QString statsPath = dir.filePath(QStringLiteral("stats/%1.json").arg(uuid));
+        const QString statsPath = WorldFiles::stats(worldDir, uuid);
         if (QFileInfo::exists(statsPath)) {
             bool tooBig = false;
             const std::optional<QJsonObject> file = readObject(statsPath, &tooBig);
@@ -308,7 +312,7 @@ Place readWorld(const QString& worldDir, const QStringList& uuids, const Place* 
             add(tally, modern);
             counted = true;
         }
-        const QString advancementsPath = dir.filePath(QStringLiteral("advancements/%1.json").arg(uuid));
+        const QString advancementsPath = WorldFiles::advancements(worldDir, uuid);
         if (QFileInfo::exists(advancementsPath)) {
             bool tooBig = false;
             const std::optional<QJsonObject> file = readObject(advancementsPath, &tooBig);
@@ -416,8 +420,12 @@ Place sum(const QList<const Place*>& places, int kept)
         out.entries += place->entries;
         for (auto it = place->totals.constBegin(); it != place->totals.constEnd(); ++it)
             out.totals[it.key()] += it.value();
-        for (auto it = place->custom.constBegin(); it != place->custom.constEnd(); ++it)
-            out.custom[it.key()] += it.value();
+        for (auto it = place->custom.constBegin(); it != place->custom.constEnd(); ++it) {
+            if (it.key() != kPlayTimeBefore)
+                out.custom[it.key()] += it.value();
+            else if (!place->custom.contains(kPlayTime))
+                out.custom[kPlayTime] += it.value();
+        }
         for (auto kind = place->top.constBegin(); kind != place->top.constEnd(); ++kind) {
             QHash<QString, double>& into = lists[kind.key()];
             for (const Count& count : kind.value())
@@ -435,7 +443,7 @@ Place sum(const QList<const Place*>& places, int kept)
 
 double playedSeconds(const QHash<QString, double>& custom)
 {
-    const double ticks = custom.value(QStringLiteral("minecraft:play_time"), custom.value(QStringLiteral("minecraft:play_one_minute")));
+    const double ticks = custom.value(kPlayTime, custom.value(kPlayTimeBefore));
     return ticks / 20.0;
 }
 
@@ -497,6 +505,7 @@ std::shared_ptr<const Names> gameNames(const QString& clientJar)
         }
     }
     MMCZip::ArchiveReader jar(file.absoluteFilePath());
+    jar.takeWhatIsThere();
     const auto lang = jar.readFile(QStringLiteral("assets/minecraft/lang/en_us.json"));
     auto names = std::make_shared<const Names>(lang ? namesFromLang(lang.value()) : Names());
     const QMutexLocker locked(&lock);
