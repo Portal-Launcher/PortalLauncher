@@ -369,16 +369,16 @@ SetupStep {
         anchors.top: card.bottom
         anchors.topMargin: 16
         width: card.width
-        height: choiceWords.height + 32
-        radius: Theme.radiusLg
+        height: choiceWords.height + 44
+        radius: Theme.radiusXl
         // Asked here, so the one-time note after setup does not ask again.
         onVisibleChanged: if (visible) Together.mentioned()
 
         Column {
             id: choiceWords
-            x: 20
-            y: 16
-            width: parent.width - 40 - choiceSwitch.width - 16
+            x: 28
+            y: 22
+            width: parent.width - 56 - choiceSwitch.width - 20
             spacing: 4
 
             Label {
@@ -400,7 +400,7 @@ SetupStep {
             id: choiceSwitch
             objectName: "setupPortalSwitch"
             anchors.right: parent.right
-            anchors.rightMargin: 20
+            anchors.rightMargin: 28
             anchors.verticalCenter: parent.verticalCenter
             checked: Together.enabled
             Accessible.name: qsTr("Friends on Portal")
