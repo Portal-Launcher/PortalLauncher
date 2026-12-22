@@ -109,7 +109,7 @@ T.Popup {
         folder: sheet.folder
         onProgressed: sheet.heavy = space.heavy(sheet.dimension).slice(0, 8)
         onChanged: {
-            if (sheet.dimension >= space.dimensions.length)
+            if (space.state === "ready" && sheet.dimension >= space.dimensions.length)
                 sheet.dimension = 0
         }
     }
@@ -548,8 +548,28 @@ T.Popup {
                         role: "group"
                         color: Theme.textDim
                     }
+                    Item {
+                        visible: space.lately.length > 0
+                        width: parent.width
+                        height: lately.height
+                        Icon {
+                            name: "check"
+                            size: 16
+                            color: Theme.positive
+                        }
+                        Label {
+                            id: lately
+                            objectName: "worldLately"
+                            x: 26
+                            width: parent.width - 26
+                            text: space.lately
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                            Accessible.role: Accessible.StaticText
+                        }
+                    }
                     Label {
-                        visible: space.findings.length === 0
+                        visible: space.findings.length === 0 && space.lately.length === 0
                         width: parent.width
                         text: space.progress < 1 ? qsTr("Nothing so far.") : qsTr("Nothing to clean up. All of this is your world.")
                         color: Theme.textMuted
@@ -604,14 +624,32 @@ T.Popup {
                                 }
                                 Button {
                                     objectName: "worldFinding"
-                                    visible: (finding.modelData.action || "").length > 0
+                                    visible: (finding.modelData.action || "").length > 0 && !packing.visible
                                     size: "sm"
-                                    text: finding.modelData.action === "tighten" && space.busy === "tighten" ? qsTr("Packing, %1 %").arg(Math.floor(space.busyProgress * 100))
-                                                                                                             : finding.modelData.button || ""
+                                    text: finding.modelData.button || ""
                                     busy: space.busy.length > 0
                                     enabled: !space.open
                                     tip: space.open ? qsTr("Close the world first") : ""
                                     onClicked: finding.modelData.action === "farView" ? space.farViewToBin() : space.tighten()
+                                }
+                                Column {
+                                    id: packing
+                                    objectName: "worldPacking"
+                                    visible: finding.modelData.action === "tighten" && space.busy === "tighten"
+                                    width: parent.width
+                                    topPadding: 6
+                                    spacing: 8
+
+                                    Label {
+                                        text: qsTr("Packing, %1 %").arg(Math.floor(space.busyProgress * 100))
+                                        role: "small"
+                                        tabular: true
+                                    }
+                                    ProgressBar {
+                                        width: parent.width
+                                        implicitHeight: 3
+                                        value: space.busyProgress
+                                    }
                                 }
                             }
                         }
