@@ -33,7 +33,7 @@ Item {
         const out = [Words.time(review.minutes, type)]
         if (review.version)
             out.push(qsTr("version %1").arg(review.version) + (behind > 0 ? " (" + Format.count(behind, qsTr("1 version ago"), qsTr("%1 versions ago")) + ")" : ""))
-        out.push(Format.ago(review.changed || review.at).toLowerCase())
+        out.push(Format.agoInside(review.changed || review.at))
         return out.join(", ")
     }
 
@@ -150,7 +150,7 @@ Item {
 
                 Label {
                     width: parent.width
-                    text: card.review.reply ? qsTr("The maker answered %1").arg(Format.ago(card.review.reply.at).toLowerCase()) : ""
+                    text: card.review.reply ? qsTr("The maker answered %1").arg(Format.agoInside(card.review.reply.at)) : ""
                     role: "small"
                     color: Theme.textMuted
                 }

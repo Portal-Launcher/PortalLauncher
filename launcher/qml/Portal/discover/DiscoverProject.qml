@@ -597,7 +597,7 @@ FocusScope {
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
                 Icon { name: "history"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: view.hit ? qsTr("Updated %1").arg(Format.ago(view.hit.updated).toLowerCase()) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: view.hit ? qsTr("Updated %1").arg(Format.agoInside(view.hit.updated)) : ""; role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
             }
             // What players on Portal think, once enough of them have said so. Leads to the reviews.
             Row {

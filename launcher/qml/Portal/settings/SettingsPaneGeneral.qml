@@ -192,14 +192,14 @@ SettingsSection {
                     tone: updateRow.phase === "current" ? "good" : "plain"
                     iconName: updateRow.phase === "current" ? "check" : "clock"
                     text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.")
-                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("You are up to date."))
-                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("Not checked yet.")
+                        : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.agoInside(PortalUpdate.lastCheck)) : qsTr("You are up to date."))
+                        : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.agoInside(PortalUpdate.lastCheck)) : qsTr("Not checked yet.")
                 },
                 SettingsNote {
                     // The version on this PC stays said while a newer one is offered.
                     visible: updateRow.phase === "ready" || updateRow.phase === "out" || updateRow.phase === "fetching" || (updateRow.phase === "failed" && updateRow.next.length > 0)
                     iconName: "info"
-                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.ago(PortalUpdate.lastCheck).toLowerCase())
+                    text: PortalUpdate.lastCheck > 0 ? qsTr("You have Portal %1. Checked %2.").arg(PortalUpdate.running).arg(Format.agoInside(PortalUpdate.lastCheck))
                                                      : qsTr("You have Portal %1.").arg(PortalUpdate.running)
                 },
                 SettingsNote {
