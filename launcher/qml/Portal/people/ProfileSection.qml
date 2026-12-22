@@ -18,6 +18,8 @@ Column {
     readonly property bool mine: page !== null && page.editing && part.length > 0
     // Not kept with the account, it cannot be shown to anybody, whoever was chosen.
     readonly property bool here: mine && People.life.kept === false && ["hours", "stats", "packs"].includes(part)
+    // What only you see steps back while you choose, so the page looks the way you are making it.
+    readonly property bool kept: here || mine && page.who[part] === "nobody"
 
     width: parent ? parent.width : 0
     spacing: 0
@@ -81,5 +83,7 @@ Column {
         width: parent.width
         topPadding: 12
         spacing: 0
+        opacity: section.kept ? 0.4 : 1
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     }
 }

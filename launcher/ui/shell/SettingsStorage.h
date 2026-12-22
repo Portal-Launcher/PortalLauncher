@@ -197,7 +197,7 @@ class Storage : public QObject {
     void clearCaches(const QStringList& keys, const QString& announce);
     void setWorking(const QString& id, double progress);
     void finishWork(const QString& id);
-    void finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, bool ok, const QString& error);
+    void finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, const QString& root, bool ok, const QString& error);
     void reloadArchives();
     QStringList instanceRoots() const;
     QList<QPair<QString, QString>> instancePairs() const;

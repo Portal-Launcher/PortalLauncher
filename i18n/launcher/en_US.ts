@@ -1075,6 +1075,41 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
+        <source>This version changes %Ln settings files, and nobody else has checked them.</source>
+        <translation>
+            <numerusform>This version changes %Ln settings file, and nobody else has checked it.</numerusform>
+            <numerusform>This version changes %Ln settings files, and nobody else has checked them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings files come along, which nobody has checked either.</source>
+        <translation>
+            <numerusform>%Ln settings file comes along, which nobody has checked either.</numerusform>
+            <numerusform>%Ln settings files come along, which nobody has checked either.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>You changed %Ln of the settings files yourself; your version is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>%Ln file of your own is replaced; yours is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
+        <translation>
+            <numerusform>%Ln mod you added yourself is switched off, because the pack has it too.</numerusform>
+            <numerusform>%Ln mods you added yourself are switched off, because the pack has them too.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>This version changes %Ln config files, and nobody else has checked them.</source>
         <translation>
             <numerusform>This version changes %Ln config file, and nobody else has checked it.</numerusform>
@@ -1095,20 +1130,6 @@ This may be permanent.</numerusform>
             <numerusform>You changed %Ln of the config files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
-        <translation>
-            <numerusform>%Ln file of your own is replaced; yours is kept in this instance&apos;s backups folder.</numerusform>
-            <numerusform>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
-        <translation>
-            <numerusform>%Ln mod you added yourself is switched off, because the pack has it too.</numerusform>
-            <numerusform>%Ln mods you added yourself are switched off, because the pack has them too.</numerusform>
-        </translation>
-    </message>
 </context>
 <context>
     <name>ModrinthSharedPublishTask</name>
@@ -1124,6 +1145,13 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%Ln resource pack or shader that is a folder, not a zip file</numerusform>
             <numerusform>%Ln resource packs or shaders that are folders, not zip files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files that are too big or not settings files</source>
+        <translation>
+            <numerusform>%Ln config file that is too big or not a settings file</numerusform>
+            <numerusform>%Ln config files that are too big or not settings files</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1183,6 +1211,13 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%Ln config file now has the owner&apos;s settings; what you had is in this instance&apos;s backups folder</numerusform>
             <numerusform>%Ln config files now have the owner&apos;s settings; what you had is in this instance&apos;s backups folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left out: %Ln files among the settings that are not settings</source>
+        <translation>
+            <numerusform>Left out: %Ln file among the settings that is not a setting</numerusform>
+            <numerusform>Left out: %Ln files among the settings that are not settings</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1283,13 +1318,6 @@ This may be permanent.</numerusform>
 <context>
     <name>PackUpdateDialog</name>
     <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
-            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln people in this pack</source>
         <translation>
             <numerusform>%Ln person in this pack</numerusform>
@@ -1308,6 +1336,13 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>and %Ln more</numerusform>
             <numerusform>and %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Add %Ln files that are not from Modrinth?</source>
+        <translation>
+            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
+            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
         </translation>
     </message>
 </context>

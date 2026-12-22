@@ -138,6 +138,8 @@ class LifeKeeper : public QObject {
     bool m_begun = false;
     bool m_readable = true;
     bool m_shared = false;
+    // When the account last took a summary for the page, from any PC, in ms; 0 while it has none.
+    qint64 m_cardThere = 0;
     bool m_firstRead = false;
     // The history was read, with every instance there to say whether it counts. Nothing is told before that.
     bool m_settled = false;
