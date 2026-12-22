@@ -10,6 +10,7 @@ Item {
     property color myTone: Theme.accent
     property color theirTone: Theme.accent
     property string them
+    property color quiet: Theme.textMuted
     property bool picked: false
     property bool ringed: false        // the keyboard is on it
     property real grow: 1              // the bars coming out of the middle, 0 to 1
@@ -52,7 +53,7 @@ Item {
         readonly property string says: (mine ? row.about.mine : row.about.theirs) || ""
         readonly property color tone: mine ? row.myTone : row.theirTone
         // Nobody ahead: both stand in their own light, a little lower.
-        readonly property color ink: leads ? tone : row.about.lead ? Theme.textMuted : Theme.mix(tone, Theme.text, 0.25)
+        readonly property color ink: leads ? tone : row.about.lead ? row.quiet : Theme.mix(tone, Theme.text, 0.25)
 
         width: row.half
         height: row.height
@@ -85,7 +86,7 @@ Item {
             radius: 2
             x: side.mine ? side.width - width : 0
             y: 38
-            color: side.leads || !row.about.lead ? side.tone : Theme.mix(side.tone, Theme.window, Theme.dark ? 0.46 : 0.42)
+            color: side.leads || !row.about.lead ? side.tone : Theme.mix(side.tone, Theme.window, Theme.dark ? 0.46 : 0.2)
         }
     }
     Side {}
