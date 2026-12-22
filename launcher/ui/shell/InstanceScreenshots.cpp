@@ -256,6 +256,8 @@ void InstanceScreenshots::reload()
                 self->m_shots = shots;
                 self->m_shots.removeIf([&self](const Shot& shot) { return self->m_leaving.contains(shot.path); });
                 self->m_worlds = worlds;
+                if (self->m_book && self->m_book->met(worlds))
+                    self->keep();
                 self->m_loading = false;
                 // New pictures show up in the folder or in one below it.
                 if (QFileInfo::exists(root)) {
@@ -296,7 +298,6 @@ void InstanceScreenshots::readLogs(int generation)
         static const QRegularExpression packed(QStringLiteral("^\\d{4}-\\d{2}-\\d{2}-\\d+\\.log\\.gz$"));
         QHash<QString, Shots::Place> said;
         QHash<QString, Shots::Book::Stamp> read;
-        QHash<QString, qint64> ended;
         qsizetype left = kLogsAtMost;
         for (const QFileInfo& info : QDir(logs).entryInfoList({ QStringLiteral("latest.log"), QStringLiteral("*.log.gz") }, QDir::Files, QDir::Time)) {
             const QString name = info.fileName();
@@ -314,20 +315,18 @@ void InstanceScreenshots::readLogs(int generation)
                 continue;
             read.insert(name, stamp);
             for (auto it = places.begin(); it != places.end(); ++it) {
-                if (!said.contains(it.key())) {
+                if (!said.contains(it.key()))
                     said.insert(it.key(), it.value());
-                    ended.insert(it.key(), stamp.modified);
-                }
             }
         }
         if (read.isEmpty())
             return;
         QMetaObject::invokeMethod(
             qApp,
-            [self, said, read, ended, pictures, generation] {
+            [self, said, read, pictures, generation] {
                 if (!self || generation != self->m_generation || !self->m_book)
                     return;
-                self->m_book->learn(said, read, pictures, self->m_worlds, ended);
+                self->m_book->learn(said, read, pictures, self->m_worlds);
                 self->keep();
                 if (!said.isEmpty())
                     self->show();
@@ -422,11 +421,13 @@ void InstanceScreenshots::favorite(const QStringList& ids, bool on)
 {
     if (!m_book)
         return;
+    if (m_book->later()) {
+        say(QStringLiteral("error"), tr("Favorites cannot be changed here"), tr("A newer version of Portal keeps them in a way this one cannot write."));
+        return;
+    }
     m_book->star(ids, on);
     keep();
     showFavorites();
-    if (m_book->later())
-        say(QStringLiteral("error"), tr("Favorites cannot be kept here"), tr("A newer version of Portal keeps them in a way this one cannot write."));
 }
 
 void InstanceScreenshots::setServerNames(const QHash<QString, QString>& names)

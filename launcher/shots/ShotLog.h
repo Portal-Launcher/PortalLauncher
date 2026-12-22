@@ -16,7 +16,10 @@ struct Place {
     // A world's name as the player called it then (never its folder, the log does not say that), or a server's
     // address, with its port when that is not the usual one.
     QString name;
-    bool operator==(const Place&) const = default;
+    // In a world of the player's own: how long after the picture the game saved that world for the last time before it
+    // was left, in ms. Below zero when the log does not say. Not part of what place it is.
+    qint64 stayed = -1;
+    bool operator==(const Place& other) const { return kind == other.kind && name == other.name; }
 };
 
 class LogReader {
@@ -31,6 +34,8 @@ class LogReader {
     Place m_here;
     // The game says a world's name when it saves it, which can be after the picture.
     QStringList m_unnamed;
+    // The pictures of this visit to an own world, and the time of day each was taken, in ms.
+    QHash<QString, qint64> m_visit;
     bool m_ownWorld = false;
     // The menu of Realms was heard this many lines ago. The address it connects to after that is a realm's, not a server's.
     int m_sinceRealms = 1000;

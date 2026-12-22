@@ -17,12 +17,23 @@ constexpr qint64 kMost = 64ll * 1024 * 1024;
 // A line longer than this says nothing we look for.
 constexpr qsizetype kLongestLine = 4096;
 
+// The time of day a line begins with, in ms: "[14:31:52]", or "[22Dec2026 14:31:52.123]" with some loaders. -1 without one.
+qint64 timeOf(QStringView who)
+{
+    static const QRegularExpression clock(QStringLiteral("^\\[(?:[^\\]\\s]+ )?(\\d{2}):(\\d{2}):(\\d{2})"));
+    const auto match = clock.matchView(who);
+    if (!match.hasMatch())
+        return -1;
+    return (match.capturedView(1).toInt() * 3600ll + match.capturedView(2).toInt() * 60ll + match.capturedView(3).toInt()) * 1000;
+}
+
 }  // namespace
 
 void LogReader::leave()
 {
     m_here = {};
     m_unnamed.clear();
+    m_visit.clear();
     m_ownWorld = false;
     m_inside = false;
     m_arrived = false;
@@ -84,6 +95,8 @@ void LogReader::line(const QString& line)
         if (text.mid(chat).contains(QLatin1Char('<')) || !m_inside)
             return;
         const QString file = match.captured(1);
+        if (m_ownWorld)
+            m_visit.insert(file, timeOf(who));
         if (m_ownWorld && m_here.kind == Place::Kind::None)
             m_unnamed.append(file);
         else if (m_ownWorld || m_arrived)
@@ -102,6 +115,13 @@ void LogReader::line(const QString& line)
                 for (const QString& file : std::as_const(m_unnamed))
                     m_found.insert(file, m_here);
                 m_unnamed.clear();
+                // Said with every save, so the last one before leaving is what stays. Past midnight the clock starts again.
+                constexpr qint64 day = 24 * 3600'000ll;
+                const qint64 now = timeOf(who);
+                for (auto it = m_visit.cbegin(); it != m_visit.cend(); ++it) {
+                    if (const auto found = m_found.find(it.key()); found != m_found.end() && now >= 0 && it.value() >= 0)
+                        found->stayed = (now - it.value() + day) % day;
+                }
             }
             return;
         }
