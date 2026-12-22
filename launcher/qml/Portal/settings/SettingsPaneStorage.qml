@@ -332,6 +332,17 @@ SettingsSection {
                     text: qsTr("%1 had gone bad and %2 fetched again. Every instance that uses them has the good copy now.").arg(Format.count(shareGroup.check.repaired ?? 0, qsTr("1 file"), qsTr("%1 files"))).arg(shareGroup.check.repaired === 1 ? qsTr("was") : qsTr("were"))
                 },
                 SettingsNote {
+                    visible: shareGroup.check.done === true && (shareGroup.check.spoilt ?? 0) > 0
+                    text: qsTr("What was replaced is kept as it was, in case it was yours.")
+                    actionText: qsTr("Show it")
+                    actionIcon: "folder-open"
+                    onTriggered: Storage.showKept()
+                },
+                SettingsNote {
+                    visible: shareGroup.check.done === true && (shareGroup.check.busy ?? 0) > 0
+                    text: qsTr("%1 written to just now, so nothing was done there. Check again once that is over.").arg(Format.count(shareGroup.check.busy ?? 0, qsTr("1 file was"), qsTr("%1 files were")))
+                },
+                SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.released ?? []).length > 0
                     text: qsTr("Changed by hand, and now that instance's own copy: %1.").arg((shareGroup.check.released ?? []).join(", "))
                 },

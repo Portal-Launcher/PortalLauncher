@@ -178,10 +178,14 @@ struct Check {
     // Of those, the ones put right, and the ones that could not be.
     QStringList repaired;
     QStringList lost;
+    // And the ones somebody was writing into, which are left alone.
+    QStringList busy;
     // Somebody had changed the file. With one instance using it, it is that instance's own now. With more, the others get
     // the original back and the changed one is kept: its name in the instances, and where it is.
     QStringList released;
     QList<QPair<QString, QString>> kept;
+    // The same for files that went bad by themselves and were put right. Nobody can be sure of that, so they are kept too.
+    QList<QPair<QString, QString>> spoilt;
     // Instance file paths that had a damaged copy, by SHA-1.
     QHash<QString, QStringList> where;
     bool stopped = false;
@@ -189,8 +193,9 @@ struct Check {
 
 // Reads every entry. For a damaged one, `fetch(sha1, names, into)` is asked for good
 // bytes; when it brings them, every name of the damaged copy in the instances
-// is replaced by a name of the good one. A damaged one that is still a whole archive
-// was changed by somebody, and is copied into `keepIn` before anything else happens to it.
+// is replaced by a name of the good one. Whatever is replaced in an instance is copied into
+// `keepIn` first, and is left alone when anybody touched it meanwhile. `only` are the ones whose date
+// says that somebody wrote into them.
 // `only` reads just the entries with these SHA-1 names.
 Check check(const QList<Instance>& instances, const std::atomic_bool* stop, const std::function<void(int, int)>& progress,
             const std::function<bool(const QString& sha1, const QStringList& names, const QString& into)>& fetch, const QString& keepIn = {},
