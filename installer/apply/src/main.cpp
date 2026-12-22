@@ -32,6 +32,7 @@
 #include <algorithm>
 #include <atomic>
 #include <format>
+#include <fstream>
 #include <functional>
 #include <thread>
 #include <vector>
@@ -161,8 +162,20 @@ bool machineRecovery(const fs::path& dir)
     return adminOnlyPlace(dir) && runningElevated();
 }
 
-void armRecovery(const fs::path& program, const fs::path& dir)
+// The attempts the recovery entry has made, read from beside the copy (0 when none).
+int recoveryAttempts(const fs::path& dir)
 {
+    std::ifstream in(recoveryCount(dir));
+    int n = 0;
+    return in >> n ? std::clamp(n, 0, 1000) : 0;
+}
+
+void armRecovery(const fs::path& program, const fs::path& dir, int attempts = 0)
+{
+    {
+        std::ofstream out(recoveryCount(dir), std::ios::trunc);
+        out << attempts;
+    }
     fs::path copy = recoveryCopy(dir);
     if (!pathWithin(program, copy) && !CopyFileW(program.c_str(), copy.c_str(), FALSE)) {
         logLine(L"the recovery program could not be put in the engine's folder: " + std::to_wstring(GetLastError()));
@@ -471,10 +484,15 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     // --recover, from the RunOnce entry: an apply was cut off. Finish or undo it, and that is all.
     if (!o.recover.empty()) {
         settleInstalls(o.recover);
-        if (!cutOffUpdateIn(o.recover))
+        constexpr int kRecoverTries = 3;
+        if (!cutOffUpdateIn(o.recover)) {
             disarmRecovery(o.recover);
-        else
-            armRecovery(selfPath(), o.recover);  // Windows took the entry to run it: again at the next sign-in
+        } else if (int tried = recoveryAttempts(o.recover) + 1; tried < kRecoverTries) {
+            armRecovery(selfPath(), o.recover, tried);  // Windows took the entry to run it: again at the next sign-in
+        } else {
+            // Not at every sign-in for ever: the installer and PortalUpdate settle it at their next start anyway.
+            logLine(L"recovery: the update could not be settled in " + std::to_wstring(tried) + L" tries; it is left to the next start");
+        }
         CoUninitialize();
         return cutOffUpdateIn(o.recover) ? exitcode::failed : exitcode::ok;
     }

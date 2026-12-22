@@ -129,10 +129,93 @@ jobs:
       - name: Test (Release)
         run: ctest --test-dir build -C Release --output-on-failure --parallel 4
 
-      # The tests' server is plain http on 127.0.0.1, so this is the one real https download: GitHub's redirect to
-      # its storage, every certificate on the way checked for revocation as the engine checks it for every request.
+      # The tests' server is plain http on 127.0.0.1, so these are the real https requests: GitHub's redirect to its
+      # storage, every server's chain checked for revocation as the engine checks it for every request; and CAs' own
+      # test sites, revoked and not.
       - name: A real https download, revocation checked
         run: ./build/Release/portal_update_tests.exe --https-probe "https://github.com/${GITHUB_REPOSITORY}/releases/download/2.1.1/PortalLauncher-Setup-2.1.1.exe"
+
+      - name: A revoked certificate is refused
+        run: >-
+          ./build/Release/portal_update_tests.exe --https-revoked
+          https://revoked-rsa-dv.ssl.com/ https://global-root-g2-revoked.chain-demos.digicert.com/
+          -- https://test-dv-rsa.ssl.com/ https://global-root-g2.chain-demos.digicert.com/
+
+      # A network that lets GitHub through and refuses, or drops without a word, the revocation servers (a firewall
+      # that allows GitHub only, a captive portal): each process of the engine goes on after one capped wait. The
+      # servers are those the chains name today, found as installer/host/tests/revocation-offline.ps1 finds them.
+      - name: Revocation servers out of reach
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path build/Release/portal_update_tests.exe).Path
+          $zip = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/2.1.1/PortalLauncher-Setup-2.1.1.exe"
+          $api = "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases?per_page=1"
+          $urls = $api, $zip, $zip, 'https://portallauncher.com/releases.json'
+          function Test-Engine([string]$label, [int]$limitMs, [string]$unknown) {
+            Write-Host "--- $label"
+            & $exe --https-time $limitMs $unknown @urls
+            if ($LASTEXITCODE -ne 0) { throw "${label}: the engine was too slow, did not get through, or was wrong about revocation" }
+          }
+          Test-Engine 'every server reachable' 15000 0
+
+          $sites = 'api.github.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'portallauncher.com'
+          $servers = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+          foreach ($s in $sites) {
+            try {
+              $tcp = [Net.Sockets.TcpClient]::new($s, 443)
+              $ssl = [Net.Security.SslStream]::new($tcp.GetStream(), $false)
+              $ssl.AuthenticateAsClient($s)
+              $leaf = [Security.Cryptography.X509Certificates.X509Certificate2]::new($ssl.RemoteCertificate)
+              $chain = [Security.Cryptography.X509Certificates.X509Chain]::new()
+              $chain.ChainPolicy.RevocationMode = 'NoCheck'
+              $null = $chain.Build($leaf)
+              foreach ($cert in @($leaf) + @($chain.ChainElements | ForEach-Object Certificate)) {
+                foreach ($ext in $cert.Extensions) {
+                  if ($ext.Oid.Value -in '2.5.29.31', '1.3.6.1.5.5.7.1.1') {
+                    foreach ($m in [regex]::Matches($ext.Format($false), 'https?://([^/\s,]+)')) { $null = $servers.Add($m.Groups[1].Value) }
+                  }
+                }
+              }
+              $ssl.Dispose(); $tcp.Dispose()
+            } catch { Write-Host "  (no chain for ${s}: $($_.Exception.Message))" }
+          }
+          foreach ($s in $sites) { $null = $servers.Remove($s) }
+          if ($servers.Count -eq 0) { throw 'no revocation servers were found in the chains: the test would prove nothing' }
+          Write-Host "revocation servers: $($servers -join ', ')"
+
+          $hosts = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
+          $saved = [IO.File]::ReadAllBytes($hosts)
+          $rule = 'PortalUpdateRevocationDrop'
+          # refused: the names go nowhere. Dropped: they go to an address nothing answers (TEST-NET-1), and their real
+          # addresses are blocked too.
+          foreach ($mode in @{ Name = 'refused'; To = '0.0.0.0'; LimitMs = 10000 }, @{ Name = 'dropped'; To = '192.0.2.1'; LimitMs = 15000 }) {
+            try {
+              if ($mode.Name -eq 'dropped') {
+                $addresses = foreach ($s in $servers) {
+                  foreach ($type in 'A', 'AAAA') { Resolve-DnsName $s -Type $type -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress } | ForEach-Object IPAddress }
+                }
+                $addresses = @($addresses | Sort-Object -Unique)
+                if ($addresses.Count) { New-NetFirewallRule -DisplayName $rule -Direction Outbound -Action Block -RemoteAddress $addresses | Out-Null }
+              }
+              [IO.File]::AppendAllText($hosts, "`r`n" + (($servers | ForEach-Object { "$($mode.To) $_" }) -join "`r`n") + "`r`n")
+              ipconfig /flushdns | Out-Null
+              # nothing Windows already knows answers for them
+              $null = certutil -setreg chain\ChainCacheResyncFiletime '@now'
+              $null = certutil -urlcache * delete
+              # each process of the engine (an installer run, PortalUpdate.exe) waits once
+              Test-Engine "$($mode.Name), one process" $mode.LimitMs 1
+              Test-Engine "$($mode.Name), the next process" $mode.LimitMs 1
+            } finally {
+              [IO.File]::WriteAllBytes($hosts, $saved)
+              ipconfig /flushdns | Out-Null
+              Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+              $null = certutil -setreg chain\ChainCacheResyncFiletime '@now'
+              $null = certutil -urlcache * delete
+            }
+          }
+          # every case threw if it failed; certutil's exit code (nothing left to delete) is not the step's
+          exit 0
 
       - name: What release.yml signs, the engine takes
         run: |
@@ -174,6 +257,19 @@ jobs:
           fi
           # and what Portal shipped passes: the real 2.1.1 zip, and its Setup, unpacked with 7z
           python "$check" releases/PortalLauncher-Windows-MSVC-2.1.1.zip releases/PortalLauncher-Setup-2.1.1.exe
+
+      - name: release.yml signs release tags alone
+        run: |
+          tag() { python .github/scripts/manifest-keys.py check-tag "$1"; }
+          for good in 2.2.0 0.1.0 10.20.30 2.3.0-beta.1 2.3.0-rc.12 3.0.0-alpha.0 refs/tags/2.2.0 refs/tags/2.3.0-beta.2; do
+            tag "$good" || { echo "::error::check-tag refused $good"; exit 1; }
+          done
+          # what the Manifest environment's rule [0-9]*.[0-9]*.[0-9]* lets deploy, and more, that is never signed
+          for bad in 1.2.3-x 1.2.3.4 1.2.3-beta 1.2.3-beta.01 01.2.3 1.2 v1.2.3 1.2.3-BETA.1 1.2.3+build installer \
+                     refs/heads/main refs/heads/1.2.3 refs/pull/1/merge; do
+            if tag "$bad" 2> /dev/null; then echo "::error::check-tag took $bad"; exit 1; fi
+          done
+          if tag "$(printf '1.2.3\nx')" 2> /dev/null; then echo "::error::check-tag took a tag with a new line"; exit 1; fi
 
       - name: A program to publish holds Portal's own keys, and cannot be built with the tests' keys
         run: |
