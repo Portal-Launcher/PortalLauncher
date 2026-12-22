@@ -2278,6 +2278,7 @@ class PortalAccountTest : public QObject {
                 stats.setClock([&clock] { return clock; });
                 stats.started("one", known(), dir.path());
                 stats.launched("one", {});
+                stats.gameUp("one");
                 clock += gaveUpAfter;
                 stats.exited("one", 0, true, false);
                 stats.stopped("one", false);
@@ -2295,6 +2296,9 @@ class PortalAccountTest : public QObject {
         steps = stepsAfter(0, false, QJsonObject{ { "play", 946684800000.0 }, { "up", day } });
         QVERIFY(steps.value("play").toDouble() > day);
         QCOMPARE(steps.value("up").toDouble(), day);
+        // The clock is a week behind just now: what was right stays.
+        const double ahead = static_cast<double>(QDateTime::currentMSecsSinceEpoch()) + 7 * 86400000.0;
+        QCOMPARE(stepsAfter(0, false, QJsonObject{ { "play", day }, { "up", ahead } }).value("up").toDouble(), ahead);
         // No window yet, and they pressed Stop. After a while it was up, also when nobody saw the window come.
         steps = stepsAfter(0, false, {}, 30 * 1000);
         QVERIFY(steps.contains("play") && !steps.contains("up"));
