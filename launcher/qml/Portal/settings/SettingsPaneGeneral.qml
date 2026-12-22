@@ -332,7 +332,7 @@ SettingsSection {
             objectName: "chooseVersionRow"
             label: qsTr("Choose another version")
             answers: qsTr("downgrade portal; go back to an older version; roll back; install a different version")
-            description: qsTr("Opens the installer, to move to an older or newer version and stay on it.")
+            description: qsTr("Opens the installer, to move to an older or newer version and stay on it. Older versions miss the security fixes made since.")
             keywords: "downgrade rollback older previous version pin keep installer change"
             present: Settings.has.updates === true && PortalUpdate.installer
 
