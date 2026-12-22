@@ -144,14 +144,16 @@ Dialog {
                         spacing: 8
 
                         Icon {
+                            id: itemMark
                             anchors.verticalCenter: parent.verticalCenter
-                            name: dialog.question && dialog.question.what === "unverified" ? "file-warning" : "dot"
+                            visible: dialog.question !== null && dialog.question !== undefined && dialog.question.what === "unverified"
+                            name: "file-warning"
                             size: 13
-                            color: dialog.question && dialog.question.what === "unverified" ? Theme.warning : Theme.textDim
+                            color: Theme.warning
                         }
                         Label {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 21
+                            width: parent.width - (itemMark.visible ? 21 : 0)
                             text: parent.modelData
                             font.family: Theme.fontMono
                             font.pixelSize: 12

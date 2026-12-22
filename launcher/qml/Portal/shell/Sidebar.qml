@@ -373,8 +373,6 @@ Item {
             }
             // The account as its own figure, head and shoulders from its skin; the
             // face, or its first letter, until that is drawn or when there is no skin.
-            // The green dot says "online" everywhere, so with a Portal account it waits for Portal.
-            readonly property bool here: Accounts.active !== null && Accounts.active.online && (!Together.available || !Together.enabled || Together.online)
             readonly property var skin: Accounts.active && Busts.revision >= 0 ? Busts.account(Accounts.active.profileId) : ({})
 
             Avatar {
