@@ -35797,6 +35797,10 @@ Are you sure?</source>
         <translation>Portalの表示言語です。選ぶとすぐに切り替わります。Minecraftの言語は別に設定します。</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>このシステムにフォントがない言語は表示されません。Noto Sans CJK を入れると、中国語、日本語、韓国語が使えます。</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>言語を検索</translation>
     </message>

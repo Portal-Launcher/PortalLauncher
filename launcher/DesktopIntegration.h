@@ -3,6 +3,7 @@
 
 #include <QByteArray>
 #include <QString>
+#include <QStringList>
 
 /**
  * The Linux AppImage's place in the desktop: an entry in the applications menu, its icon, and Portal as the app

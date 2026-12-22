@@ -36002,6 +36002,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>La langue de Portal, appliquée dès que vous en choisissez une. Minecraft garde son propre réglage de langue.</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>Les langues pour lesquelles ce système n&apos;a pas de police ne figurent pas ici. Noto Sans CJK ajoute le chinois, le japonais et le coréen.</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>Rechercher une langue</translation>
     </message>

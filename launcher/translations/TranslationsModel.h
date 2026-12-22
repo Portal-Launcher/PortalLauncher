@@ -16,6 +16,7 @@
 #pragma once
 
 #include <QAbstractListModel>
+#include <QFontDatabase>
 #include <QMultiHash>
 #include <QStringList>
 #include <QVariantList>
@@ -69,6 +70,12 @@ class TranslationsModel : public QAbstractListModel {
     // Which of `available` fits the languages a PC asks for (best first, as Qt gives them: de-DE, en-US). `also`
     // names more locales a language covers (pt -> pt_BR). Empty when none fits. Public for the tests.
     static QString bestMatch(const QStringList& wanted, const QStringList& available, const QMultiHash<QString, QString>& also = {});
+
+    // The characters a language is written in, where not every system has them; Any for the rest.
+    static QFontDatabase::WritingSystem charactersOf(const QString& code);
+    // Whether this system has a font for it. Windows and macOS have one for every language Portal speaks; a small
+    // Linux may have none for Chinese, Japanese or Korean, and would show an empty box for every character.
+    static bool canShow(const QString& code);
 
    private:
     int columnCount(const QModelIndex& parent) const override;
