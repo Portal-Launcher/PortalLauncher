@@ -627,7 +627,7 @@ Item {
         }
         function onSkinsRemoved(token, names) {
             page.lastRemoved = token
-            const title = names.length === 1 ? qsTr("Deleted %1").arg(names[0]) : qsTr("Deleted %1 skins").arg(names.length)
+            const title = names.length === 1 ? qsTr("Deleted %1").arg(names[0]) : qsTr("Deleted %Ln skins", "", names.length)
             App.toastAction("info", title, "", qsTr("Undo"), "wardrobe.undo:" + token)
         }
         function onPhotoSaved(path) {
