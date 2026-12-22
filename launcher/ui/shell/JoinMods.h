@@ -175,6 +175,8 @@ class JoinMods : public QObject {
     QPointer<Discovery::WorldModsFind> m_find;
     QPointer<DiscoverJob> m_job;
     QPointer<Task> m_making;
+    // A scripted run shows the files to fetch by hand without a download behind them.
+    QVariantList m_labManual;
 };
 
 }  // namespace Portal

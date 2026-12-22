@@ -149,7 +149,7 @@ QString JoinMods::chosen() const
 
 QVariantList JoinMods::manual() const
 {
-    return m_job ? m_job->manual() : QVariantList();
+    return m_job ? m_job->manual() : m_labManual;
 }
 
 void JoinMods::setPhase(const QString& phase)
@@ -188,6 +188,7 @@ void JoinMods::clear()
     m_matches.clear();
     m_haveInstead.clear();
     m_looksOnly.clear();
+    m_labManual.clear();
     m_rows.clear();
     m_fetchable = m_byHand = m_notListed = m_unknown = 0;
     m_bytes = 0;
@@ -687,6 +688,7 @@ void JoinMods::lab(const QVariantMap& command)
         m_matches.append(match);
     }
     count();
+    m_labManual = command.value(QStringLiteral("manual")).toList();
     m_problem = command.value(QStringLiteral("problem")).toString();
     m_stage = command.value(QStringLiteral("stage")).toString();
     m_progress = command.value(QStringLiteral("progress")).toDouble();
