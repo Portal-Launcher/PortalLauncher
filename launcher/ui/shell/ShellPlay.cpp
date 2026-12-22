@@ -614,7 +614,7 @@ void Library::stageAsk(QObject* object, const QString& what)
     };
     // The words for the mods, with made-up mods.
     if (what.startsWith(QLatin1String("mods"))) {
-        hooks.mods.look = [] { return new WorkerTask([](WorkerTask::Job&) { return Result<>(); }); };
+        hooks.mods.look = [] { return new WorkerTask([](WorkerTask::Job&) { return Result<>{}; }); };
         hooks.mods.question = [what] {
             if (what == QLatin1String("modsMany"))
                 return PlayRun::ModQuestion{ tr("%1 things would stop the game before it opens").arg(4),
