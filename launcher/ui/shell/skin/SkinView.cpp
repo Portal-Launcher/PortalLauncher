@@ -335,6 +335,17 @@ void SkinView::setElytraSpread(bool spread)
     refresh();
 }
 
+void SkinView::setWingReach(float reach)
+{
+    reach = std::clamp(reach, 0.0f, 1.0f);
+    if (qFuzzyCompare(1 + m_wingReach, 1 + reach))
+        return;
+    m_wingReach = reach;
+    emit elytraChanged();
+    m_quiet = 0;
+    refresh();
+}
+
 void SkinView::setWingColor(const QColor& color)
 {
     if (m_wingColor == color)
@@ -1026,7 +1037,7 @@ bool SkinView::tick(float seconds)
     busy |= spring(m_look[0], m_lookSpeed[0], look.x(), 120, 20, seconds);
     busy |= spring(m_look[1], m_lookSpeed[1], look.y(), 120, 20, seconds);
 
-    busy |= spring(m_wings, m_wingsSpeed, m_elytraSpread ? 1.0f : 0.0f, 60, 11, seconds);
+    busy |= spring(m_wings, m_wingsSpeed, m_elytraSpread ? m_wingReach : 0.0f, 60, 11, seconds);
     if (m_flourish != 0 || m_flourishSpeed != 0)
         busy |= spring(m_flourish, m_flourishSpeed, 0, 95, 13, seconds);
 

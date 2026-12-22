@@ -78,6 +78,8 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(bool gameCape MEMBER m_gameCape NOTIFY appearanceChanged)
     Q_PROPERTY(bool showElytra READ showElytra WRITE setShowElytra NOTIFY elytraChanged)
     Q_PROPERTY(bool elytraSpread READ elytraSpread WRITE setElytraSpread NOTIFY elytraChanged)
+    // How far spread wings open: 1 is level, less is a V.
+    Q_PROPERTY(float wingReach READ wingReach WRITE setWingReach NOTIFY elytraChanged)
     Q_PROPERTY(QColor wingColor READ wingColor WRITE setWingColor NOTIFY elytraChanged)
     // Body parts taken off the figure, by key: head, body, rightArm, leftArm, rightLeg, leftLeg.
     Q_PROPERTY(QStringList hiddenParts READ hiddenParts WRITE setHiddenParts NOTIFY hiddenPartsChanged)
@@ -144,6 +146,8 @@ class SkinView : public QQuickRhiItem {
     bool showElytra() const { return m_showElytra; }
     void setShowElytra(bool show);
     bool elytraSpread() const { return m_elytraSpread; }
+    float wingReach() const { return m_wingReach; }
+    void setWingReach(float reach);
     void setElytraSpread(bool spread);
     QColor wingColor() const { return m_wingColor; }
     void setWingColor(const QColor& color);
@@ -383,6 +387,7 @@ class SkinView : public QQuickRhiItem {
     bool m_showCape = true;
     bool m_showElytra = false;
     bool m_elytraSpread = false;
+    float m_wingReach = 1;
     QColor m_wingColor = QColor(0x8a, 0x86, 0x9c);
     QStringList m_hiddenParts;
     std::array<bool, 6> m_hidden{};
