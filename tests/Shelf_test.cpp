@@ -3,6 +3,7 @@
  *  Evenings of shared worlds in somebody's Google Drive: what lies there is noise to everybody without the key, a cut
  *  costs one part, nothing half finished is ever offered, and nothing is deleted that somebody still needs.
  */
+#include <QDataStream>
 #include <QDir>
 #include <QFile>
 #include <QNetworkAccessManager>
@@ -11,11 +12,13 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QtEndian>
 
 #include "FakeGoogle.h"
 #include "portalaccount/Shelf.h"
 #include "worldkeep/Vault.h"
 #include "worldkeep/WorldSave.h"
+#include "worldspace/Nbt.h"
 
 using namespace PortalAccount;
 using namespace WorldKeep;
@@ -159,6 +162,69 @@ class ShelfTest : public QObject {
             QCOMPARE(again.read(from, 100'000), all.mid(from, 100'000));
         }
         QVERIFY(packUp(save.list, packs).isEmpty());
+    }
+
+    void aCoversNumbersAreNotBelieved()
+    {
+        FakeGoogle google;
+        Pc ann(&google, {}, "ann1");
+        const Kept save = ann.evening({ { "region/r.0.0.mca", noise(1, 600'000) } });
+        auto packs = packUp(save.list, {});
+        QCOMPARE(packs.size(), 1);
+        packs.first().id = "file_1-abcdefgh";
+        const QByteArray key = freshKey();
+        const QByteArray about = "portal cover " + kWorld.toLatin1() + ' ' + save.mark;
+        const auto cover = [&](const QByteArray& list, quint32 sizes) {
+            const Pack& one = packs.first();
+            QByteArray plain;
+            QDataStream out(&plain, QIODevice::WriteOnly);
+            out.setVersion(QDataStream::Qt_6_0);
+            out << quint32(0x504b4331) << list << quint32(1) << one.id.toLatin1() << one.resource.toLatin1() << one.key << one.pieces.join() << sizes;
+            for (const int size : one.sizes)
+                out << qint32(size);
+            return sealedAlone(key, about, plain);
+        };
+        const QByteArray list = writeList(save.list);
+        const quint32 pieces = static_cast<quint32>(packs.first().sizes.size());
+        // As it should be, and the same as this launcher writes.
+        const auto good = readCover(key, kWorld, save.mark, cover(qCompress(list), pieces));
+        QVERIFY(good);
+        QCOMPARE(good->list, list);
+        QCOMPARE(good->packs.first().sizes, packs.first().sizes);
+        QVERIFY(readCover(key, kWorld, save.mark, writeCover(key, kWorld, save.mark, { list, packs })));
+        for (const quint32 wrong : { 0u, pieces - 1, pieces + 1, 0x7fffffffu, 0xfffffff0u, 0xffffffffu })
+            QVERIFY(!readCover(key, kWorld, save.mark, cover(qCompress(list), wrong)));
+        // It says it is sixteen bytes long, and gets longer than any list may be.
+        QByteArray longer = qCompress(QByteArray(kLongestList + 1, 'x'));
+        qToBigEndian<quint32>(16, longer.data());
+        QVERIFY(longer.size() < 1'000'000);
+        QVERIFY(!readCover(key, kWorld, save.mark, cover(longer, pieces)));
+        // What unpacks it stops at the end it was given.
+        const QByteArray packed = qCompress(QByteArray(1'000'000, 'x')).mid(4);
+        QVERIFY(!WorldSpace::inflated(packed, 999'999));
+        QCOMPARE(WorldSpace::inflated(packed, 1'000'000).value_or(QByteArray()).size(), 1'000'000);
+    }
+
+    // Where an upload goes on is written down on the drive, and this player's token goes there.
+    void anUploadGoesOnAtGoogleOnly()
+    {
+        FakeGoogle google;
+        FakeGoogle stranger;
+        Pc ann(&google, "ann", "ann1");
+        const QString own = google.project().api.toString();
+        const QString place = stranger.project().api.toString() + "/session/1";
+        const QStringList elsewhere{ place, QString(own).replace("http://", "https://") + "/session/1", QString(own).replace("http://", "http://a@") + "/session/1", "/session/1", QString() };
+        for (const QString& location : elsewhere) {
+            QList<GoogleDrive::Trouble> said;
+            QObject ctx;
+            const auto hear = [&said](const GoogleDrive::Answer& answer) { said.append(answer.trouble); };
+            ann.drive->reached(&ctx, location, 10, hear);
+            ann.drive->part(&ctx, location, "0123456789", 0, 10, hear);
+            QTRY_COMPARE_WITH_TIMEOUT(said.size(), 2, kWait);
+            QCOMPARE(said, QList<GoogleDrive::Trouble>(2, GoogleDrive::Trouble::Gone));
+        }
+        QVERIFY(stranger.asked.isEmpty());
+        QVERIFY(google.asked.filter(QStringLiteral("session")).isEmpty());
     }
 
     void connecting()

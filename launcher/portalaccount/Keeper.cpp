@@ -788,6 +788,9 @@ bool Keeper::settleTaken(const RoomPtr& room)
     }
     if (!room->question.isEmpty() && !room->over)
         return true;
+    // A world is open there, and it may be this one: nothing of it is moved before that is known.
+    if (m_unknownOpen.contains(room->instanceId))
+        return true;
     if (room->over) {
         // Never opened: there is no evening in it, so it goes back beside the others.
         if (drive.untouched)
@@ -1253,7 +1256,8 @@ void Keeper::openIt(const RoomPtr& room, const KeptWorld::Taken& taken)
                     const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == room->instanceId; });
                     emit start(room->id, room->instanceId, QFileInfo(folder).fileName(), at != all.cend() && at->running);
                     QTimer::singleShot(kStartWait, this, [this, room, random] {
-                        if (room->starting && !room->open && room->drive && room->drive->taken && room->drive->taken->random == random) {
+                        // While it isn't seen which world is open, it may be this one.
+                        if (room->starting && !room->open && !m_unknownOpen.contains(room->instanceId) && room->drive && room->drive->taken && room->drive->taken->random == random) {
                             room->starting = false;
                             settleSoon();
                         }
@@ -1877,54 +1881,167 @@ void Keeper::setPaces()
 // ---------------------------------------------------------------------------
 // What the game does
 
+std::function<bool(const QString& world)> KeeperHost::opened() const
+{
+    return [](const QString& world) { return !WorldSpace::heldByPortal(world) && WorldSpace::lockOf(world) == WorldSpace::Lock::Held; };
+}
+
+namespace {
+
+// What a look at the game's worlds says: which shared one is open, or that it is another (known, and no name).
+struct Sight {
+    bool known = false;
+    QString world;
+};
+struct GivenWorld {
+    QString folder;
+    QDateTime given;  // to the game
+};
+
+QString plainPath(const QString& folder)
+{
+    const QString real = QFileInfo(folder).canonicalFilePath();
+    return real.isEmpty() ? QDir::cleanPath(folder) : real;
+}
+
+QDateTime lockTime(const QString& world)
+{
+    const QFileInfo lock(world + QStringLiteral("/session.lock"));
+    return lock.exists() ? lock.lastModified() : QDateTime();
+}
+
+// Everybody's friends may come into an ordinary world, and only those its owner chose into a shared one. So "ordinary"
+// needs a sight of the other world that is open; not seeing a shared one open is no answer.
+Sight lookOnce(const QHash<QString, GivenWorld>& shared, const QString& worlds, bool shows, const std::function<bool(const QString& world)>& opened)
+{
+    for (auto it = shared.cbegin(); it != shared.cend(); ++it) {
+        if (shows && opened(it->folder))
+            return { true, it.key() };
+    }
+    QSet<QString> ours;
+    // One that isn't where it was put may have another name now, and be the one that is open.
+    bool allThere = !worlds.isEmpty();
+    for (const GivenWorld& one : shared) {
+        ours.insert(plainPath(one.folder));
+        allThere = allThere && QFileInfo::exists(one.folder + QStringLiteral("/level.dat"));
+    }
+    QStringList others;
+    const auto folders = QDir(worlds).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden);
+    for (const QFileInfo& one : folders) {
+        if (!worlds.isEmpty() && !ours.contains(plainPath(one.filePath())))
+            others.append(one.filePath());
+    }
+    if (shows)
+        return { allThere && std::any_of(others.cbegin(), others.cend(), opened), {} };
+    // Older games hold nothing. They write the lock when they begin to open a world, which a big pack takes minutes for:
+    // the world with the newest one is the one that is open.
+    QString mine;
+    QDateTime newest;
+    QDateTime given;
+    bool allGiven = true;
+    for (auto it = shared.cbegin(); it != shared.cend(); ++it) {
+        if (const QDateTime at = lockTime(it->folder); at.isValid() && (!newest.isValid() || at > newest)) {
+            newest = at;
+            mine = it.key();
+        }
+        allGiven = allGiven && it->given.isValid();
+        if (!given.isValid() || it->given > given)
+            given = it->given;
+    }
+    QDateTime another;
+    for (const QString& one : std::as_const(others)) {
+        if (const QDateTime at = lockTime(one); at.isValid() && (!another.isValid() || at > another))
+            another = at;
+    }
+    if (newest.isValid() && (!another.isValid() || newest >= another))
+        return { true, mine };
+    // A time that is still to come was not written by this game.
+    return { allThere && allGiven && another.isValid() && another > given && another <= QDateTime::currentDateTime().addSecs(60), {} };
+}
+
+}  // namespace
+
 void Keeper::worldEntered(const QString& instanceId)
 {
     m_entered.insert(instanceId);
-    struct Folder {
-        QString path;
-        bool shows = true;
-    };
-    QHash<QString, Folder> folders;
+    tellApart(instanceId, 0);
+    // Whoever plays hears why nobody comes in when it takes longer than anybody would wait for.
+    QTimer::singleShot(12'000, this, [this, instanceId] {
+        if (m_entered.contains(instanceId) && m_unknownOpen.contains(instanceId))
+            emit cannotTell(instanceId);
+    });
+}
+
+// `pause`: how long it waited since it looked the last time, 0 for the first.
+void Keeper::tellApart(const QString& instanceId, int pause)
+{
+    const auto all = m_host->instances();
+    const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == instanceId; });
+    const QString worlds = at == all.cend() ? QString() : at->game + QStringLiteral("/saves");
+    QString minecraft = m_host->gameOf(instanceId).minecraft;
+    QHash<QString, GivenWorld> shared;
     bool looking = false;
     for (const RoomPtr& one : std::as_const(m_rooms)) {
-        if (one->instanceId != instanceId)
+        const bool withGame = one->drive && one->drive->taken && !one->drive->folder.isEmpty() && one->drive->where != KeptWorld::Where::Home;
+        const bool here = one->instanceId == instanceId || (withGame && !worlds.isEmpty() && plainPath(one->drive->folder).startsWith(plainPath(worlds) + QLatin1Char('/')));
+        // Its instance has another name now, and may be this one.
+        const bool lost = !here && !one->instanceId.isEmpty() && std::none_of(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& any) { return any.id == one->instanceId; });
+        if (!here && !lost)
             continue;
-        if (one->drive && one->drive->taken && !one->drive->folder.isEmpty())
-            folders.insert(one->id, { one->drive->folder, !one->seen || showsLock(one->seen->game.minecraft) });
-        else if (!one->drive || one->starting)
+        if (lost && withGame && !QFileInfo::exists(one->drive->folder)) {
+            one->looking = true;
             looking = true;
+        } else if (withGame) {
+            shared.insert(one->id, { one->drive->folder, QFileInfo(noteOf(one->id)).lastModified() });
+            if (minecraft.isEmpty() && one->seen)
+                minecraft = one->seen->game.minecraft;
+        } else if (!one->drive || (one->drive->found && (one->starting || !one->drive->readable))) {
+            looking = true;
+        }
     }
-    if (folders.isEmpty() && !looking) {
+    if (shared.isEmpty() && !looking) {
         // It was asked before what is here, and now it is known: a world that isn't shared.
+        ++m_openRound[instanceId];
         if (m_unknownOpen.remove(instanceId))
             emit openChanged(instanceId);
         return;
     }
     const int round = ++m_openRound[instanceId];
+    const bool asked = m_unknownOpen.contains(instanceId);
     m_unknownOpen.insert(instanceId);
-    emit openChanged(instanceId);
+    if (!asked)
+        emit openChanged(instanceId);
     if (looking) {
         // What is on the drive isn't known yet; it is in a moment.
         settleSoon();
-        QTimer::singleShot(500, this, [this, instanceId, round] {
+        QTimer::singleShot(500, this, [this, instanceId, round, pause] {
             if (m_openRound.value(instanceId) == round)
-                worldEntered(instanceId);
+                tellApart(instanceId, pause);
         });
         return;
     }
-    auto* watcher = new QFutureWatcher<QString>(this);
-    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, round] {
+    auto* watcher = new QFutureWatcher<Sight>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, round, pause, ids = shared.keys()] {
         watcher->deleteLater();
         if (m_openRound.value(instanceId) != round || m_stop->load())
             return;
-        const QString open = watcher->result();
+        const Sight seen = watcher->future().resultCount() > 0 ? watcher->result() : Sight();
+        if (!seen.known) {
+            const int next = std::clamp(pause * 2, 2000, 15'000);
+            QTimer::singleShot(next, this, [this, instanceId, round, next] {
+                if (m_openRound.value(instanceId) == round)
+                    tellApart(instanceId, next);
+            });
+            return;
+        }
         for (const RoomPtr& one : std::as_const(m_rooms)) {
-            if (one->instanceId != instanceId)
+            if (one->instanceId != instanceId && !ids.contains(one->id))
                 continue;
             // Another world is open, so this one isn't about to be: it goes back when it was never opened.
             one->starting = false;
-            if (one->id != open)
+            if (one->id != seen.world)
                 continue;
+            one->instanceId = instanceId;
             one->open = true;
             one->clean = one->stopped = one->crashed = false;
             one->problem.clear();
@@ -1935,21 +2052,16 @@ void Keeper::worldEntered(const QString& instanceId)
         emit openChanged(instanceId);
     });
     // Beside the queue: friends wait at the door, and another world may be being saved.
-    watcher->setFuture(QtConcurrent::run([folders, stop = m_stop] {
-        for (int i = 0; i < 40 && !stop->load(); i++) {
-            for (auto it = folders.cbegin(); it != folders.cend(); ++it) {
-                if (WorldSpace::lockOf(it->path) == WorldSpace::Lock::Held)
-                    return it.key();
-            }
-            // Older games hold nothing, and write the lock when they open the world.
-            for (auto it = folders.cbegin(); i > 4 && it != folders.cend(); ++it) {
-                const QFileInfo lock(it->path + QStringLiteral("/session.lock"));
-                if (!it->shows && lock.exists() && lock.lastModified().secsTo(QDateTime::currentDateTime()) < 60)
-                    return it.key();
-            }
-            QThread::msleep(i < 5 ? 100 : 250);
+    watcher->setFuture(QtConcurrent::run([shared, worlds, shows = showsLock(minecraft), opened = m_host->opened(), stop = m_stop, tries = pause == 0 ? 40 : 1] {
+        Sight seen;
+        for (int i = 0; i < tries && !stop->load(); i++) {
+            seen = lookOnce(shared, worlds, shows, opened);
+            if (seen.known)
+                break;
+            if (i + 1 < tries)
+                QThread::msleep(i < 5 ? 100 : 250);
         }
-        return QString();
+        return seen;
     }));
 }
 
