@@ -593,7 +593,7 @@ void JoinMods::fill(const QString& instanceId)
     for (const Discovery::InstallStep& step : std::as_const(steps))
         files.append(step.version.fileName + QLatin1Char('|') + step.version.hash);
     for (const Discovery::FilesTask::Wake& one : std::as_const(rest))
-        files.append(QLatin1Char('-') + one.file);
+        files.append(QLatin1Char('-') + one.fileName);
     const bool goesOn = discover && m_lastJob && m_lastJob->instanceId() == instanceId && m_lastJob->phase() != QLatin1String("done") && m_lastJob->phase() != QLatin1String("failed");
     if (goesOn && m_lastFiles == files) {
         // They were here before, and this is still on its way from then.
