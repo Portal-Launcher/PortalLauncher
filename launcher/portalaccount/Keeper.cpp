@@ -811,7 +811,8 @@ bool Keeper::settleTaken(const RoomPtr& room)
         // Never opened: there is no evening in it, so it goes back beside the others.
         if (drive.untouched)
             putAway(room);
-        else if (drive.where == KeptWorld::Where::WithGame)
+        else
+            // Also when the game never had it: then nobody played in it, and only the note about it goes.
             ownEvening(room, {});
         return true;
     }
@@ -991,7 +992,7 @@ void Keeper::ownEvening(const RoomPtr& room, const QString& why)
             const auto kept = open();
             return kept ? kept->giveUp(name) : tr("The instance isn't there any more.");
         },
-        [this, room, name, why, own = !room->drive || room->drive->where == KeptWorld::Where::WithGame || (room->drive->lost && !room->drive->waiting.isEmpty())](const QString& problem) {
+        [this, room, name, why, own = !room->drive || room->drive->where == KeptWorld::Where::WithGame || (!room->drive->folder.isEmpty() && !room->drive->waiting.isEmpty())](const QString& problem) {
             room->looking = true;
             if (!problem.isEmpty())
                 return later(room, problem);

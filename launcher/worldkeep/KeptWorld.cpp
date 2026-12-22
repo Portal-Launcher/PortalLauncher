@@ -379,8 +379,8 @@ QString KeptWorld::giveUp(const QString& name)
     const bool folderless = lost();
     if (!m_taken || (place == Where::Unclear && !folderless))
         return tr("The folder of this world isn't where Portal left it.");
-    if (folderless && !m_waiting.isEmpty()) {
-        // What was put away of the evening is all there is of it.
+    if ((folderless || (place == Where::Home && !m_folder.isEmpty())) && !m_waiting.isEmpty()) {
+        // What was put away of the evening is all there is of it. At home already, Portal was cut off before it was written down.
         if (const auto kept = save(m_waiting.constLast())) {
             if (const auto made = asOwnWorld(*kept, name); !made)
                 return made.error();
