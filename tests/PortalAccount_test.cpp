@@ -2563,7 +2563,7 @@ class PortalAccountTest : public QObject {
         QCOMPARE(what(full, 3), QString("1 PC or browser"));
         QCOMPARE(what(full, 5), QString("Instances, brand-new, 3 config files"));
         QCOMPARE(what(full, 6), QString("12 sessions, 1 world, from 2025"));
-        QCOMPARE(what(full, 7), QString("what kind of PC you have and how far you got on it, how your sessions ended, 2 days of which features you used, 1 crash that was counted"));
+        QCOMPARE(what(full, 7), QString("what kind of PC you have, the country you connect from and how far you got, how your sessions ended, 2 days of which features you used, 1 crash that was counted"));
 
         const QVariantList empty = PortalAccount::heldWords(QJsonObject{ { "name", "Steve" }, { "prefs", QJsonObject{ { "stats", false }, { "help", QJsonValue::Null } } } }, {}, {}, {}, {});
         QCOMPARE(empty.size(), full.size());
