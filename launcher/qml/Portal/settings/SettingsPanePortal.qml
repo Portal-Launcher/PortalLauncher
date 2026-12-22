@@ -595,12 +595,12 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Help make Portal better")
             answers: qsTr("telemetry; analytics; usage data; crash reports; diagnostics")
-            description: qsTr("New accounts start with this off. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), how each start of the game went and how long it took, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending and deletes what was sent before.")
+            description: qsTr("New accounts start with this off. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), when you first made an instance and played, how each start of the game went and how long it took, whether a server's numbers were counted, how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending and deletes what was sent before.")
             keywords: "telemetry analytics usage data crash reports diagnostics features pc hardware privacy opt in"
             switchName: "portalHelp"
             dim: !pane.on
             checked: pane.on && Together.helpAnswer === "yes"
-            onFlipped: on => Together.answerHelp(on)
+            onFlipped: on => Together.answerHelp(on, false) // the names have a switch and words of their own
 
             notes: SettingsNote {
                 visible: pane.on && (Together.helpWaiting || (Together.helpKnown && Together.helpAnswer.length === 0))

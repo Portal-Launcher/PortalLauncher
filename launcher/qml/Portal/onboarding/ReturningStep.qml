@@ -185,7 +185,7 @@ SetupStep {
                         iconName: chosen ? "check" : ""
                         text: modelData.text
                         Accessible.name: chosen ? qsTr("%1, chosen").arg(modelData.text) : modelData.text
-                        onClicked: Together.answerHelp(modelData.answer === "yes")
+                        onClicked: Together.answerHelp(modelData.answer === "yes", true) // the words above name the hardware
                     }
                 }
             }

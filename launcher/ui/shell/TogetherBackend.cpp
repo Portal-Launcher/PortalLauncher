@@ -869,10 +869,10 @@ bool Together::helpWaiting() const
     return available() && PortalAccount::PlayStats::get()->helpWaiting();
 }
 
-void Together::answerHelp(bool on)
+void Together::answerHelp(bool on, bool named)
 {
     if (available())
-        PortalAccount::PlayStats::get()->answerHelp(on);
+        PortalAccount::PlayStats::get()->answerHelp(on, named);
 }
 
 QString Together::namesAnswer() const
