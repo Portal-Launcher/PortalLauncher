@@ -4,9 +4,9 @@ import Portal.Backend
 import "Social.js" as Social
 
 // Everyone in game in the same thing, as one card: what it is, who is in it,
-// and one way in. The picture is your copy of the pack, or the pack's own icon
-// when you do not have it; one nobody can look up shows no picture rather than
-// a made up one.
+// and one way in. The picture is your copy of the pack, or the one on the pack's
+// page when you do not have it; without either, one of Portal's painted places.
+// The first card leads the page: its picture fills it and the words stand on top.
 Item {
     id: card
 
@@ -25,6 +25,7 @@ Item {
     property double flashAt: 0
     property bool current: false
     property bool primaryJoin: true
+    property bool lead: false
     // How many cards on the page have a Join, to say why this one is the violet one.
     property int joinable: 1
     property string menuUserId: ""
@@ -67,12 +68,17 @@ Item {
     // For the picture only: your own instance that is the same game.
     readonly property var pictured: instance !== null ? instance : artId.length > 0 && Library.revision >= 0 ? Library.byId(artId) : null
     readonly property var known: pictured === null && publicPack.length > 0 && Discover.revision >= 0 ? Discover.packNamed(publicPack) : null
+    // What the picture is of, for a pack that is not in the library.
+    readonly property var stand: ({ instanceId: publicPack.length > 0 ? publicPack : title, name: title, posterMark: "",
+                                    cover: known !== null && known.cover ? String(known.cover) : "", coverColor: Theme.obsidian })
+    readonly property color ink: lead ? Theme.onArt : Theme.text
+    readonly property color inkMuted: lead ? Theme.onArtMuted : Theme.textMuted
     readonly property bool hot: hover.hovered || current || menuUserId.length > 0
     readonly property string reason: world === "open" ? qsTr("Their world is open to friends")
                                    : world === "ask" ? qsTr("In their own world. Ask, and they can let you in.")
                                    : Social.joinReason(instance, invite, primaryJoin, joinable)
 
-    implicitHeight: 100
+    implicitHeight: lead ? 212 : 112
 
     Accessible.role: Accessible.ListItem
     Accessible.name: title
@@ -105,120 +111,87 @@ Item {
         anchors.topMargin: 3
         anchors.bottomMargin: 3
         radius: Theme.radiusLg
-        color: card.hot ? Theme.raised : "transparent"
+        color: card.hot && !card.lead ? Theme.raised : "transparent"
 
         Behavior on color {
             ColorAnimation { duration: Theme.instant }
-        }
-
-        Rectangle {
-            id: wash
-            anchors.fill: parent
-            radius: parent.radius
-            color: Theme.accentWash
-            opacity: 0
-
-            SequentialAnimation {
-                id: flash
-                NumberAnimation { target: wash; property: "opacity"; to: 1; duration: Theme.fast }
-                PauseAnimation { duration: Theme.markHold }
-                NumberAnimation { target: wash; property: "opacity"; to: 0; duration: Theme.markFade; easing.type: Easing.OutCubic }
-            }
-        }
-
-        FocusRing {
-            visible: card.current && !card.inside
-            ringRadius: Theme.radiusLg
         }
     }
 
     InstanceArt {
         id: art
         // A narrow list keeps its room for the names.
-        visible: card.pictured !== null && card.width >= 480
-        x: 10
-        anchors.verticalCenter: parent.verticalCenter
-        width: visible ? 128 : 0
-        height: 72
-        radius: Theme.radius
-        decodeSize: Qt.size(384, 216)
-        instance: card.pictured
+        visible: card.lead || card.width >= 480
+        x: card.lead ? 0 : 10
+        y: card.lead ? 4 : Math.round((card.height - height) / 2)
+        width: card.lead ? card.width : 160
+        height: card.lead ? card.height - 8 : 90
+        radius: card.lead ? Theme.radiusLg : Theme.radius
+        decodeSize: card.lead ? Qt.size(1600, 900) : Qt.size(384, 216)
+        layout: card.lead ? "banner" : "card"
+        instance: card.pictured !== null ? card.pictured : card.stand
     }
-
-    // A pack you do not have has no picture to show, so the people in it stand
-    // where the picture would be, on a plain dark step.
+    // The words stand down the left side, so that is where any picture gets dark.
     Rectangle {
-        id: stage
-        // Only figures earn the step. Faces that would be bare initials repeat the ones beside the names: then the
-        // words take the room instead.
-        readonly property bool figures: card.members.some(m => String(m.minecraftUuid || "").length > 0 || String(m.avatar || "").length > 0)
-        visible: card.pictured === null && card.width >= 480 && (figures || packIcon.loaded)
-        x: 10
-        anchors.verticalCenter: parent.verticalCenter
-        width: visible ? 128 : 0
-        height: 72
-        radius: Theme.radius
-        color: Theme.sunken
-        clip: true
-
-        DiscoverIcon {
-            id: packIcon
-            anchors.centerIn: parent
-            visible: loaded
-            size: 56
-            source: card.known ? card.known.icon : ""
-            name: card.known ? card.known.title : ""
+        visible: card.lead
+        anchors.fill: art
+        radius: art.radius
+        border.width: 1
+        border.color: Theme.onArtRim
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.88) }
+            GradientStop { position: 0.45; color: Theme.alpha(Theme.obsidian, 0.62) }
+            GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.12) }
         }
+    }
+    // Someone who just came in washes the card once, so the eye finds it.
+    Rectangle {
+        id: wash
+        anchors.fill: parent
+        anchors.topMargin: 4
+        anchors.bottomMargin: 4
+        radius: Theme.radiusLg
+        color: Theme.accentWash
+        opacity: 0
 
-        Row {
-            id: crowd
-            visible: !packIcon.loaded
-            // Smaller the more there are, so three still stand whole on the step.
-            readonly property int shown: Math.min(3, card.members.length)
-            readonly property int face: shown >= 3 ? 42 : shown === 2 ? 50 : 56
-
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 4
-            spacing: -6
-
-            Repeater {
-                model: card.members.slice(0, crowd.shown)
-
-                FriendAvatar {
-                    required property var modelData
-                    size: crowd.face
-                    name: modelData.name
-                    image: String(modelData.avatar)
-                    minecraftUuid: modelData.minecraftUuid || ""
-                    bust: true
-                }
-            }
+        SequentialAnimation {
+            id: flash
+            NumberAnimation { target: wash; property: "opacity"; to: 1; duration: Theme.fast }
+            PauseAnimation { duration: Theme.markHold }
+            NumberAnimation { target: wash; property: "opacity"; to: 0; duration: Theme.markFade; easing.type: Easing.OutCubic }
         }
+    }
+    FocusRing {
+        anchors.topMargin: 4
+        anchors.bottomMargin: 4
+        visible: card.current && !card.inside
+        ringRadius: Theme.radiusLg
     }
 
     Column {
         id: body
-        anchors.left: art.visible ? art.right : stage.visible ? stage.right : parent.left
-        anchors.leftMargin: art.visible || stage.visible ? 16 : 10
-        anchors.right: action.left
-        anchors.rightMargin: 14
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 6
+        x: card.lead ? 24 : art.visible ? art.x + art.width + 18 : 10
+        y: card.lead ? card.height - 26 - height : Math.round((card.height - height) / 2)
+        width: action.x - x - 14
+        spacing: card.lead ? 10 : 6
 
         Label {
             width: parent.width
             text: card.title
-            role: "title"
+            role: card.lead ? "display" : "title"
+            font.pixelSize: card.lead ? 38 : 16
+            color: card.ink
         }
 
         Row {
             id: people
             width: parent.width
-            height: 26
-            spacing: 4
+            readonly property int face: card.lead ? 36 : 26
+            height: face
+            spacing: card.lead ? 6 : 4
 
-            readonly property int room: Math.max(1, Math.floor((width - 120) / 30))
+            readonly property int room: Math.max(1, Math.floor((width - 120) / (face + spacing)))
             readonly property int shown: Math.min(card.members.length, card.members.length > room ? room - 1 : room)
 
             Repeater {
@@ -228,8 +201,8 @@ Item {
                 Item {
                     id: head
                     required property var modelData
-                    width: 26
-                    height: 26
+                    width: people.face
+                    height: people.face
                     // Reached from the card with Right; Enter opens the profile, the menu key their menu.
                     activeFocusOnTab: true
                     property bool padArrows: card.keyList !== null
@@ -285,7 +258,7 @@ Item {
                     FriendAvatar {
                         objectName: "sessionFace-" + head.modelData.userId
                         anchors.fill: parent
-                        size: 26
+                        size: people.face
                         name: head.modelData.name
                         image: String(head.modelData.avatar)
                         minecraftUuid: head.modelData.minecraftUuid || ""
@@ -299,8 +272,8 @@ Item {
             }
             Rectangle {
                 visible: card.members.length > people.shown
-                width: Math.max(26, more.implicitWidth + 10)
-                height: 26
+                width: Math.max(people.face, more.implicitWidth + 10)
+                height: people.face
                 radius: Theme.radius
                 color: Theme.hover
 
@@ -321,8 +294,9 @@ Item {
                 width: Math.max(0, people.width - x)
                 anchors.verticalCenter: parent.verticalCenter
                 text: Social.peopleLine(card.members.map(m => m.name))
-                role: "small"
-                color: Theme.textMuted
+                role: card.lead ? "strong" : "body"
+                font.pixelSize: card.lead ? 14 : 13
+                color: card.lead ? Theme.onArt : Theme.textMuted
             }
         }
 
@@ -336,14 +310,16 @@ Item {
                 width: Math.min(implicitWidth, parent.width * 0.5)
                 text: card.server.length > 0 ? card.server : card.detail
                 role: "meta"
-                color: Theme.textMuted
+                font.pixelSize: card.lead ? 13 : 12
+                color: card.inkMuted
                 anchors.verticalCenter: parent.verticalCenter
             }
             Label {
                 width: Math.min(implicitWidth, parent.width - (address.visible ? address.width + 10 : 0))
                 text: card.reason
                 role: "small"
-                color: card.primaryJoin && card.joinable > 1 ? Theme.accentText : Theme.textDim
+                font.pixelSize: card.lead ? 13 : 12
+                color: card.lead ? Theme.onArtMuted : card.primaryJoin && card.joinable > 1 ? Theme.accentText : Theme.textDim
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -352,16 +328,17 @@ Item {
     Item {
         id: action
         anchors.right: parent.right
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
+        anchors.rightMargin: card.lead ? 24 : 10
+        y: card.lead ? card.height - 26 - height : Math.round((card.height - height) / 2)
         width: card.canJoin ? join.width : find.width
-        height: 30
+        height: card.canJoin ? join.height : find.height
 
         JoinButton {
             id: join
             visible: card.canJoin
             objectName: card.members.length > 0 ? "join-" + card.members[0].userId : ""
             primary: card.primaryJoin
+            large: card.lead
             instance: card.instance
             invite: card.invite
             friendName: card.members.length > 0 ? card.members[0].name : ""
@@ -377,8 +354,8 @@ Item {
             id: find
             visible: !card.canJoin
             objectName: card.members.length > 0 ? "sessionFind-" + card.members[0].userId : ""
-            size: "sm"
-            variant: "ghost"
+            size: card.lead ? "lg" : "sm"
+            variant: card.lead ? "secondary" : "ghost"
             iconName: card.publicPack.length > 0 ? "download" : "search"
             text: card.publicPack.length > 0 ? qsTr("Get this pack") : qsTr("Find this pack")
             tip: card.publicPack.length > 0 ? qsTr("Opens %1 in Discover, at the version they play").arg(card.known ? card.known.title : card.title)

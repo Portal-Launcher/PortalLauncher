@@ -78,7 +78,7 @@ Item {
     property bool bell: false
     readonly property string shownName: gone ? qsTr("Deleted account") : name
 
-    implicitHeight: 56
+    implicitHeight: 62
 
     Accessible.role: Accessible.ListItem
     Accessible.name: nick.length > 0 && !gone ? qsTr("%1, %2").arg(nick).arg(shownName) : shownName
@@ -146,7 +146,7 @@ Item {
         id: face
         x: 10
         anchors.verticalCenter: parent.verticalCenter
-        size: 36
+        size: 42
         name: row.shownName
         image: row.gone ? "" : row.avatar
         minecraftUuid: row.minecraftUuid
@@ -161,26 +161,25 @@ Item {
         id: calledLabel
         readonly property bool calls: row.nick.length > 0 && !row.gone
         readonly property bool two: calls || (row.minecraftName.length > 0 && row.minecraftName.toLowerCase() !== row.name.toLowerCase())
-        x: 58
+        x: 66
         y: nameLabel.y
         width: two ? Math.min(implicitWidth, Math.max(24, nameLabel.room - nameLabel.implicitWidth)) : 0
         visible: two
         text: calls ? row.nick : row.shownName
-        role: "strong"
-        font.weight: Font.DemiBold
+        role: "title"
         color: row.presence === "offline" ? Theme.textMuted : Theme.text
     }
     Label {
         id: nameLabel
-        readonly property real room: Math.max(40, actions.x - 58 - 12 - marks.width)
-        x: 58 + calledLabel.width
+        readonly property real room: Math.max(40, actions.x - 66 - 12 - marks.width)
+        x: 66 + calledLabel.width
         // In the middle while there is nothing to say below it.
-        y: statusLabel.text.length > 0 ? 10 : (row.height - height) / 2
+        y: statusLabel.text.length > 0 ? 11 : (row.height - height) / 2
         width: Math.min(implicitWidth, room - calledLabel.width)
-        text: calledLabel.two ? "  \u00b7  " + (calledLabel.calls ? row.shownName : row.minecraftName) : row.shownName
-        role: "strong"
-        font.weight: Font.DemiBold
-        color: row.presence === "offline" ? Theme.textMuted : Theme.text
+        text: calledLabel.two ? "  " + (calledLabel.calls ? row.shownName : row.minecraftName) : row.shownName
+        role: calledLabel.two ? "body" : "title"
+        font.pixelSize: 15
+        color: calledLabel.two ? Theme.textDim : row.presence === "offline" ? Theme.textMuted : Theme.text
     }
 
     Row {
@@ -206,8 +205,8 @@ Item {
 
     Row {
         id: statusRow
-        x: 58
-        y: 30
+        x: 66
+        y: 34
         width: Math.max(40, actions.x - x - 12)
         spacing: 6
         clip: true

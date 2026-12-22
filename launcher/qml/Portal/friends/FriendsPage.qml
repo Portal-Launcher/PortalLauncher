@@ -25,6 +25,10 @@ Item {
     readonly property real railX: gutter + listWidth + 28
     readonly property real contentRight: railX + railWidth
     readonly property bool hasFriends: Friends.count > 0
+    // Name, filter and Add friend share one line where they fit; else the filter goes below the name.
+    readonly property bool oneLine: listWidth >= 540
+    // The first card is a wide picture where there is room for one.
+    readonly property bool leads: listWidth >= 540 && height >= 560
     // True while the list is driven from the keyboard; shows the focus ring.
     property bool keyNav: false
     property int recentRows: 2
@@ -298,6 +302,7 @@ Item {
     FriendsView {
         id: view
         search: search.text
+        lead: page.joinId
     }
 
     Menu {
@@ -604,7 +609,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: Friends.signedIn && page.hasFriends ? (labels.visible ? 176 : 138) : 84
+        height: Friends.signedIn && page.hasFriends ? page.oneLine ? 132 : (labels.visible ? 176 : 138) : 84
         z: 2
         visible: !page.covered
 
@@ -627,22 +632,22 @@ Item {
         Label {
             id: title
             x: page.gutter
-            y: 26
+            y: 20
             text: qsTr("Friends")
             role: "display"
         }
         Label {
             id: counts
-            anchors.left: title.right
-            anchors.leftMargin: 14
-            anchors.baseline: title.baseline
+            x: page.oneLine ? page.gutter : title.x + title.width + 14
+            y: page.oneLine ? 91 : title.y + title.baselineOffset - baselineOffset
             // Drops out rather than being cut when the buttons need the room.
-            visible: Friends.signedIn && page.hasFriends && x + implicitWidth + 16 <= accountButton.x
+            visible: Friends.signedIn && page.hasFriends && (page.oneLine || x + implicitWidth + 16 <= accountButton.x)
             // Without the presence socket nobody can be counted as online or not.
             // The count only: the In game and Online sections below each carry their own.
             text: Format.count(Friends.count, qsTr("1 friend"), qsTr("%1 friends"))
-            role: "meta"
-            color: Theme.textDim
+            role: "body"
+            tabular: true
+            color: Theme.textMuted
         }
 
         // Who you are on Modrinth, in the page's top corner where the packs
@@ -752,6 +757,7 @@ Item {
             variant: page.primaryKey === "add" && page.hasFriends && !addPopup.opened ? "primary" : "secondary"
             iconName: "user-plus"
             text: qsTr("Add friend")
+            size: page.oneLine ? "lg" : "md"
             onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
 
             AddFriendPopup {
@@ -766,9 +772,10 @@ Item {
             objectName: "friendSearch"
             // Nobody to filter yet, so the field stays out of the empty page.
             visible: Friends.signedIn && page.hasFriends
-            x: page.gutter
-            y: 86
-            width: Math.min(280, page.listWidth)
+            large: page.oneLine
+            x: page.oneLine ? title.x + title.width + 22 : page.gutter
+            y: page.oneLine ? 22 : 86
+            width: page.oneLine ? addButton.x - x - 14 : Math.min(280, addButton.x - x - 12)
             placeholderText: qsTr("Filter friends")
             Keys.onDownPressed: {
                 list.forceActiveFocus()
@@ -787,10 +794,11 @@ Item {
         onNamesChanged: if (view.label.length > 0 && !names.includes(view.label)) view.label = ""
 
         visible: Friends.signedIn && page.hasFriends && names.length > 0 && !page.covered
-        x: page.gutter
-        y: 128
+        // Beside the count, or on a line of their own under the filter.
+        x: page.oneLine ? page.gutter + counts.implicitWidth + 18 : page.gutter
+        y: page.oneLine ? 84 : 128
         z: 3
-        width: page.listWidth
+        width: page.gutter + page.listWidth - x
         height: 32
         orientation: ListView.Horizontal
         spacing: 6
@@ -1018,14 +1026,15 @@ Item {
             }
 
             width: list.width
-            height: kind === "header" ? 40 : kind === "session" ? 100 : 56
+            readonly property bool lead: kind === "session" && index === 1 && page.leads
+            height: kind === "header" ? 48 : kind === "session" ? (lead ? 212 : 112) : 62
 
             ListView.onReused: opacity = 1
 
             Loader {
                 active: slot.kind === "header"
                 width: parent.width
-                height: 40
+                height: 48
                 sourceComponent: FriendSectionHeader {
                     title: slot.name
                     count: slot.count
@@ -1041,8 +1050,9 @@ Item {
                 id: sessionSlot
                 active: slot.kind === "session"
                 width: parent.width
-                height: 100
+                height: parent.height
                 sourceComponent: SessionCard {
+                    lead: slot.lead
                     objectName: "session-" + slot.userId
                     title: slot.name
                     members: slot.members
@@ -1079,7 +1089,7 @@ Item {
                 id: friendSlot
                 active: slot.kind === "friend"
                 width: parent.width
-                height: 56
+                height: 62
                 sourceComponent: FriendRow {
                     objectName: "friend-" + slot.userId
                     primaryJoin: page.primaryKey === "join:" + slot.userId
@@ -1171,25 +1181,25 @@ Item {
                 required property int index
 
                 width: waiting.width
-                height: 56
+                height: 62
                 opacity: 1 - index * 0.14
 
                 Skeleton {
                     x: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 36
-                    height: 36
+                    width: 42
+                    height: 42
                     radius: Theme.radius
                 }
                 Skeleton {
-                    x: 58
-                    y: 14
+                    x: 66
+                    y: 16
                     width: 110 + (parent.index * 37) % 90
                     height: 11
                 }
                 Skeleton {
-                    x: 58
-                    y: 33
+                    x: 66
+                    y: 37
                     width: 64 + (parent.index * 53) % 60
                     height: 9
                 }
@@ -1317,25 +1327,13 @@ Item {
             Item {
                 visible: SharedWorlds.ids.length > 0
                 width: parent.width
-                height: 34
+                height: 22 + 28
 
-                Row {
+                SectionHeading {
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 5
-                    spacing: 8
-
-                    Label {
-                        text: qsTr("Worlds you keep going")
-                        role: "title"
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Label {
-                        text: SharedWorlds.ids.length
-                        role: "small"
-                        tabular: true
-                        color: Theme.textDim
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
+                    width: parent.width
+                    title: qsTr("Worlds you keep going")
+                    count: SharedWorlds.ids.length
                 }
             }
             Repeater {
@@ -1361,25 +1359,14 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: 34
+                    height: 54
 
-                    Row {
+                    SectionHeading {
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 5
-                        spacing: 8
-
-                        Label {
-                            text: qsTr("From Modrinth")
-                            role: "title"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            text: Together.waitingFor.length
-                            role: "small"
-                            tabular: true
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
+                        anchors.bottomMargin: 4
+                        width: parent.width
+                        title: qsTr("From Modrinth")
+                        count: Together.waitingFor.length
                     }
                 }
                 Label {
@@ -1448,37 +1435,22 @@ Item {
 
             Item {
                 width: parent.width
-                height: 34
+                height: 22 + 28
 
-                Row {
+                SectionHeading {
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 5
-                    spacing: 8
+                    width: parent.width
+                    title: qsTr("Shared packs")
+                    count: Sharing.packs.length
 
-                    Label {
-                        text: qsTr("Shared packs")
-                        role: "title"
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Label {
+                    Button {
+                        objectName: "shareInstanceButton"
                         visible: Sharing.packs.length > 0
-                        text: Sharing.packs.length
-                        role: "small"
-                        tabular: true
-                        color: Theme.textDim
-                        anchors.verticalCenter: parent.verticalCenter
+                        variant: "ghost"
+                        iconName: "plus"
+                        text: qsTr("Share an instance")
+                        onClicked: ShareFlow.share(null)
                     }
-                }
-                Button {
-                    objectName: "shareInstanceButton"
-                    visible: Sharing.packs.length > 0
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    size: "sm"
-                    variant: "ghost"
-                    iconName: "plus"
-                    text: qsTr("Share an instance")
-                    onClicked: ShareFlow.share(null)
                 }
             }
 
@@ -1542,24 +1514,18 @@ Item {
             }
 
             // Nothing shared: the heading above already names the place, so it says what sharing does
-            // and offers it, in the outline a shared pack's card would take. A picture and a second
-            // title here made the rail a stack of posters under a list of people.
+            // and offers it. A picture and a second title here made the rail a stack of posters under a list of people.
             Rectangle {
                 objectName: "nothingShared"
                 visible: Sharing.packs.length === 0
                 width: parent.width
-                height: emptyColumn.height + 32
-                radius: Theme.radiusLg
+                height: emptyColumn.height
                 color: "transparent"
-                border.width: 1
-                border.color: Theme.line
 
                 Column {
                     id: emptyColumn
-                    x: 16
-                    y: 16
-                    width: parent.width - 32
-                    spacing: 12
+                    width: parent.width
+                    spacing: 14
 
                     Label {
                         width: parent.width
@@ -1596,25 +1562,14 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: 40
+                    height: 58
 
-                    Row {
+                    SectionHeading {
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 5
-                        spacing: 8
-
-                        Label {
-                            text: qsTr("Played with recently")
-                            role: "title"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            text: Friends.recentPlayers.length
-                            role: "small"
-                            tabular: true
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
+                        anchors.bottomMargin: 6
+                        width: parent.width
+                        title: qsTr("Played with recently")
+                        count: Friends.recentPlayers.length
                     }
                 }
                 Grid {
