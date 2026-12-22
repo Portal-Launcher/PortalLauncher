@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonArray>
 #include <QList>
 #include <QObject>
 #include <QSet>
@@ -35,6 +36,10 @@ class TrialMods : public QObject {
         QStringList byHand;              // there is one, but only a person may download it
         QStringList unsure;              // files neither site knows; left as they are
         QSet<QString> byHandFiles;       // the old files of those
+        // The same for whoever does it to the real instance: { key, title, old, from, file, to, slug, origin, site, raw } for
+        // each new file, and { file, title } for each that was left out of the copy.
+        QJsonArray taken;
+        QJsonArray off;
         int changed = 0;
         int added = 0;
     };

@@ -22,6 +22,9 @@ Dialog {
     property bool picking: false
     property bool applying: false
     property bool everyWorld: true
+    // The version it is being changed to.
+    property string goal: ""
+    readonly property bool canApply: (view.result.outcome === "works" || view.result.outcome === "loses") && !view.result.stale
 
     property string mcVersion: ""
     readonly property string loader: instance && instance.loader.length > 0 ? instance.loader : "Vanilla"
@@ -62,10 +65,29 @@ Dialog {
         else
             view.start(mcVersion, loader, build ? build.version : "")
     }
-    // The same change the instance's own page makes, after the backups.
+    // Does for real what was done to the copy: the backups, the version, and the mods it was tried with.
     function apply() {
         applying = true
+        goal = view.result.minecraft
         view.backUp([view.folder].concat(everyWorld ? others.map(w => w.folder) : []))
+    }
+    function whyOver(over) {
+        return over === "version" ? qsTr("The instance runs another version by now, so this no longer holds.")
+             : over === "mods" ? qsTr("Its mods are others since, so try it again before you rely on this.")
+             : over === "old" ? qsTr("Try it again before you change for real.")
+             : qsTr("You played the world since, so try it again before you rely on this.")
+    }
+    // What becomes of the mods, in a sentence or two; empty when they stay as they are.
+    function modsWord(result) {
+        const off = result.off || []
+        const parts = []
+        if ((result.updates || 0) > 0)
+            parts.push(result.updates === 1 ? qsTr("1 mod gets the version it was tried with.") : qsTr("%1 mods get the versions they were tried with.").arg(result.updates))
+        if ((result.adds || 0) > 0)
+            parts.push(result.adds === 1 ? qsTr("1 more comes along, because they need it.") : qsTr("%1 more come along, because they need them.").arg(result.adds))
+        if (off.length > 0)
+            parts.push(qsTr("Switched off, because there is none Portal can fetch: %1.").arg(off.length > 6 ? qsTr("%1 and %2 more").arg(off.slice(0, 5).join(", ")).arg(off.length - 5) : off.join(", ")))
+        return parts.join(" ")
     }
     function lab(c) {
         if (c.view !== undefined)
@@ -80,6 +102,12 @@ Dialog {
 
     WorldTrialView {
         id: view
+        onModsBrought: all => {
+            const mine = sheet.applying
+            sheet.applying = false
+            if (all && mine)
+                sheet.close()
+        }
         onBackedUp: (ok, problem) => {
             if (!ok) {
                 sheet.applying = false
@@ -100,15 +128,18 @@ Dialog {
         target: sheet.game
         enabled: sheet.applying
         function onFinished(ok) {
-            sheet.applying = false
-            if (ok)
-                sheet.close()
+            // Its details can be fetched later. Once it is on the new version, the mods have to follow.
+            if (ok || (sheet.instance && sheet.instance.mcVersion === sheet.goal))
+                view.bringMods()
+            else
+                sheet.applying = false
         }
     }
 
     objectName: "worldTrial"
     width: Math.min(560, (parent ? parent.width : 560) - 48)
-    dismissable: !applying
+    // The mods come by the queue like any update, which may have to wait for a connection.
+    dismissable: !applying || view.bringing
     title: face === "pick" ? qsTr("Try %1 on another version").arg(worldName)
          : face === "working" ? qsTr("Trying %1 on %2").arg(worldName).arg(view.trying)
          : worldName
@@ -437,11 +468,18 @@ Dialog {
             elide: Text.ElideNone
             lineHeight: 1.3
             text: !sheet.hasResult ? ""
-                : view.result.stale ? qsTr("Tried on %1 %2. You played the world since, so try it again before you rely on this.").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase())
+                : view.result.stale ? qsTr("Tried on %1 %2. %3").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase()).arg(sheet.whyOver(view.result.over))
                 : qsTr("Tried on %1 %2.").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase())
         }
+        TrialNote {
+            objectName: "trialLeft"
+            visible: view.left !== 0 && !sheet.applying
+            tone: "loss"
+            title: view.left < 0 ? qsTr("The mods did not come along") : view.left === 1 ? qsTr("1 mod did not come along") : qsTr("%1 mods did not come along").arg(view.left)
+            detail: qsTr("The instance is on the new version. Keep out of your worlds until the Updates tab has brought its mods there too. The backups are made.")
+        }
         Column {
-            visible: view.result.outcome === "works" || view.result.outcome === "loses"
+            visible: sheet.canApply || sheet.applying
             width: parent.width
             spacing: 8
 
@@ -460,6 +498,16 @@ Dialog {
                 elide: Text.ElideNone
                 lineHeight: 1.3
             }
+            Label {
+                objectName: "trialMods"
+                visible: text.length > 0
+                width: parent.width
+                text: String(view.result.packVersionId || "").length > 0 ? "" : sheet.modsWord(view.result)
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+            }
             CheckBox {
                 visible: sheet.others.length > 0
                 enabled: !sheet.applying
@@ -472,9 +520,9 @@ Dialog {
 
     actions: [
         Button {
-            visible: sheet.face !== "apply"
+            visible: sheet.face !== "apply" || view.bringing
             variant: "ghost"
-            text: sheet.face === "pick" && sheet.hasResult ? qsTr("Back") : sheet.face === "working" ? qsTr("Hide") : sheet.face === "pick" ? qsTr("Cancel") : qsTr("Close")
+            text: sheet.face === "pick" && sheet.hasResult ? qsTr("Back") : sheet.face === "working" || view.bringing ? qsTr("Hide") : sheet.face === "pick" ? qsTr("Cancel") : qsTr("Close")
             onClicked: sheet.face === "pick" && sheet.hasResult ? sheet.picking = false : sheet.close()
         },
         Button {
@@ -491,10 +539,10 @@ Dialog {
         },
         Button {
             objectName: "trialApply"
-            visible: (sheet.face === "result" || sheet.face === "apply") && (view.result.outcome === "works" || view.result.outcome === "loses")
+            visible: sheet.face === "apply" || (sheet.face === "result" && sheet.canApply)
             // Losing something is the player's to choose, and then not what the dialog pushes.
-            variant: view.result.outcome === "works" && !view.result.stale ? "primary" : "ghost"
-            text: view.backingUp ? qsTr("Backing up") : sheet.applying ? qsTr("Changing") : qsTr("Change for real")
+            variant: view.result.outcome === "works" ? "primary" : "ghost"
+            text: view.backingUp ? qsTr("Backing up") : view.bringing ? qsTr("Bringing the mods") : sheet.applying ? qsTr("Changing") : qsTr("Change for real")
             busy: sheet.applying
             enabled: !sheet.applying && !(sheet.instance && (sheet.instance.running || sheet.instance.launching))
             onClicked: sheet.apply()
