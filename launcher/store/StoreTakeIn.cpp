@@ -126,8 +126,10 @@ QList<Entry> listEntries(const std::atomic_bool* stop)
             if (!id)
                 continue;
             entry.path = info.absoluteFilePath();
-            entry.size = info.size();
-            entry.modified = info.lastModified().toMSecsSinceEpoch();
+            // Windows keeps the listing up to date only for the name a file was written through, so it is asked by itself.
+            const QFileInfo now(entry.path);
+            entry.size = now.size();
+            entry.modified = now.lastModified().toMSecsSinceEpoch();
             entry.id = *id;
             out.append(entry);
         }
