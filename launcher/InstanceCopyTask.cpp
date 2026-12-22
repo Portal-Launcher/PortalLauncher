@@ -141,8 +141,12 @@ void InstanceCopyTask::copyFinished()
     // Nor does it go on with the original's half-done search for a broken mod.
     QFile::remove(ModHold::journalOf(m_stagingPath));
 
-    // FIXME: shouldn't this be able to report errors?
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(m_stagingPath, "instance.cfg"));
+    if (!instanceSettings->isRead()) {
+        // Its name and its own identity would go nowhere, and the copy would be a second face of the original.
+        emitFailed(tr("The settings of the copy could not be read. Another program may have them open; try again in a moment."));
+        return;
+    }
 
     BaseInstance* inst(new NullInstance(m_globalSettings, std::move(instanceSettings), m_stagingPath));
     inst->setName(name());

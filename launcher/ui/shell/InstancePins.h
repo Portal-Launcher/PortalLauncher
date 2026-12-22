@@ -6,6 +6,8 @@
 #include <QString>
 #include <QStringList>
 
+#include "KeptFile.h"
+
 namespace Portal {
 
 // The mods of one instance that are held at a version on purpose. A pin is
@@ -22,7 +24,8 @@ class Pins {
     static QString keyFor(const QString& provider, const QString& projectId);
 
     void load();
-    bool save() const;
+    // False when it did not work. What the file says is never lost by it: one that could not be read is read first.
+    bool save();
 
     bool isPinned(const QString& key) const { return !key.isEmpty() && m_pins.contains(key); }
     QString versionOf(const QString& key) const { return m_pins.value(key); }
@@ -39,7 +42,9 @@ class Pins {
     static QStringList withoutPinned(const QStringList& keys, const Pins& pins);
 
    private:
-    QString m_file;
+    bool takeIn(const QByteArray& data);
+
+    KeptFile m_file;
     QHash<QString, QString> m_pins;
 };
 

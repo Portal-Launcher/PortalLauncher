@@ -48,9 +48,18 @@ class INIFile : public QMap<QString, QVariant> {
    public:
     explicit INIFile();
 
+    enum class Load {
+        Read,
+        Missing,
+        Unreadable,  // there, but another program has it, or the drive could not give it back
+    };
+    // `tries` more than one waits 50 ms between them for whoever has the file.
+    Load load(const QString& fileName, int tries = 5);
+
+    // True only for Load::Read.
     bool loadFile(const QString& fileName);
     bool loadFile(const QByteArray& data);
-    bool saveFile(const QString& fileName);
+    bool saveFile(const QString& fileName, int tries = 5);
 
     QVariant get(const QString& key, QVariant def) const;
     void set(const QString& key, QVariant val);
@@ -58,4 +67,6 @@ class INIFile : public QMap<QString, QVariant> {
    private:
     // Reads `path`, which is `fileName` itself or a copy with its unreadable lines left out.
     bool loadReadable(const QString& path, const QString& fileName);
+    bool saveOnce(const QString& fileName);
+    bool isEmptyButForVersion() const;
 };

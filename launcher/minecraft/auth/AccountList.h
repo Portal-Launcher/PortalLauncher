@@ -42,7 +42,10 @@
 #include <QObject>
 #include <QSet>
 #include <QSharedPointer>
+#include <QTimer>
 #include <QVariant>
+
+#include "KeptFile.h"
 
 /*!
  * List of available Mojang accounts.
@@ -171,4 +174,11 @@ class AccountList : public QAbstractListModel {
      * Ignored if m_listFilePath is blank.
      */
     bool m_autosave = false;
+
+    bool takeIn(const QByteArray& data);
+
+    KeptFile m_file;
+    // Reads a list that could not be read and saves one that could not be saved.
+    QTimer m_retry;
+    bool m_unsaved = false;
 };

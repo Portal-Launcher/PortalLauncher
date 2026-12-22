@@ -8,12 +8,14 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 #include <QUrl>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+
+#include "KeptFile.h"
+#include "SetAside.h"
 
 namespace Runtime {
 
@@ -81,20 +83,15 @@ QList<LaunchRecord> LaunchStore::recent(const QString& instanceId) const
 {
     QList<LaunchRecord> records;
     const QString path = filePath(instanceId);
-    QFile file(path);
-    if (!file.exists())
+    KeptFile::State state = KeptFile::State::NotRead;
+    const QByteArray bytes = KeptFile::bytesOf(path, &state).value_or(QByteArray());
+    if (state != KeptFile::State::Read)
         return records;
-    QByteArray bytes;
-    if (file.open(QIODevice::ReadOnly))
-        bytes = file.readAll();
-    file.close();
     QJsonParseError parse;
     const QJsonDocument doc = QJsonDocument::fromJson(bytes, &parse);
     if (parse.error != QJsonParseError::NoError || !doc.isObject() ||
         doc.object().value(QLatin1String("formatVersion")).toInt() != FormatVersion) {
-        const QString bad = path + QStringLiteral(".bad");
-        QFile::remove(bad);
-        QFile::copy(path, bad);
+        SetAside::keep(path, {});
         return records;
     }
     for (const QJsonValue& value : doc.object().value(QLatin1String("launches")).toArray()) {
@@ -139,15 +136,7 @@ bool LaunchStore::record(const QString& instanceId, const LaunchRecord& record, 
                             { QLatin1String("launches"), launches } };
 
     const QString path = filePath(instanceId);
-    QString problem;
-    if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
-        problem = QStringLiteral("could not create the folder");
-    } else {
-        QSaveFile file(path);
-        const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
-        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-            problem = file.errorString();
-    }
+    const QString problem = KeptFile::save(path, QJsonDocument(root).toJson(QJsonDocument::Indented));
     if (problem.isEmpty())
         return true;
     if (error)

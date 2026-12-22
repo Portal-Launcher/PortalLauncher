@@ -43,8 +43,10 @@
 #include <QSet>
 #include <QStack>
 #include <QStringList>
+#include <QTimer>
 #include <cstdint>
 
+#include "KeptFile.h"
 #include "minecraft/MinecraftInstance.h"
 
 class QFileSystemWatcher;
@@ -221,6 +223,8 @@ class InstanceList : public QAbstractListModel {
     void providerUpdated();
     void add(std::vector<std::unique_ptr<MinecraftInstance>>& list);
     void loadGroupList();
+    bool takeInGroups(const QByteArray& jsonData);
+    void retryGroups();
     void saveGroupList();
     QList<InstanceId> discoverInstances();
     std::unique_ptr<MinecraftInstance> loadInstance(const InstanceId& id);
@@ -256,6 +260,11 @@ class InstanceList : public QAbstractListModel {
     QHash<InstanceId, int> m_customOrderRank;
     QSet<InstanceId> m_instanceSet;
     bool m_groupsLoaded = false;
+    KeptFile m_groupFile;
+    QTimer m_groupRetry;
+    bool m_groupsUnsaved = false;
+    // Deleted in this run. An instance that merely stopped showing up is not in here, and keeps its place in the order.
+    QSet<InstanceId> m_deleted;
     bool m_instancesProbed = false;
 
     // loadListLater(): the ids still to load, and whether the interface has said go.

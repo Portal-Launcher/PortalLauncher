@@ -44,19 +44,33 @@
 #include <QStringList>
 #include <QTemporaryFile>
 #include <QTextStream>
+#include <QThread>
 
 #include <QSettings>
 #include <utility>
 #include "Json.h"
+#include "KeptFile.h"
 #include "SetAside.h"
 
 INIFile::INIFile() = default;
 
-bool INIFile::saveFile(const QString& fileName)
+bool INIFile::saveFile(const QString& fileName, int tries)
 {
     if (!contains("ConfigVersion")) {
         insert("ConfigVersion", "1.3");
     }
+    // Any program that reads the file at this moment (a scanner, a backup) makes the save fail.
+    for (int attempt = 0; attempt < tries; attempt++) {
+        if (attempt > 0)
+            QThread::msleep(50);
+        if (saveOnce(fileName))
+            return true;
+    }
+    return false;
+}
+
+bool INIFile::saveOnce(const QString& fileName)
+{
     QSettings settingsObj{ fileName, QSettings::Format::IniFormat };
     settingsObj.setFallbacksEnabled(false);
     settingsObj.clear();
@@ -188,33 +202,54 @@ bool readableLine(const QByteArray& raw)
 
 bool INIFile::loadFile(const QString& fileName)
 {
+    return load(fileName) == Load::Read;
+}
+
+INIFile::Load INIFile::load(const QString& fileName, int tries)
+{
+    KeptFile::State state = KeptFile::State::NotRead;
+    const auto bytes = KeptFile::bytesOf(fileName, &state, tries);
+    if (!bytes)
+        return state == KeptFile::State::Missing ? Load::Missing : Load::Unreadable;
+
     // A damaged file is copied aside before anything can write over it, and read as far as it goes:
     // a line that cannot be read loses that line, not the file.
-    QFile raw(fileName);
-    if (raw.exists() && raw.size() == 0) {
-        SetAside::keep(fileName, QObject::tr("It was empty."));
-    } else if (raw.open(QIODevice::ReadOnly)) {
-        const QByteArray data = raw.readAll();
-        raw.close();
-        QList<QByteArray> kept;
-        int dropped = 0;
-        for (const QByteArray& line : data.split('\n')) {
-            if (line.contains('\0') || !readableLine(line))
-                dropped++;
-            else
-                kept.append(line);
-        }
-        if (dropped > 0) {
-            SetAside::keep(fileName, QObject::tr("%n line(s) in it could not be read and were left out.", nullptr, dropped));
-            QTemporaryFile cleaned;
-            if (!cleaned.open())
-                return false;
-            cleaned.write(kept.join('\n'));
-            cleaned.close();
-            return loadReadable(cleaned.fileName(), fileName);
+    QList<QByteArray> kept;
+    int dropped = 0;
+    bool saysSomething = false;
+    for (const QByteArray& line : bytes->split('\n')) {
+        if (line.contains('\0') || !readableLine(line)) {
+            dropped++;
+        } else {
+            kept.append(line);
+            const QByteArray text = line.trimmed();
+            saysSomething = saysSomething || (text.indexOf('=') > 0 && !text.startsWith(';') && !text.startsWith('#'));
         }
     }
-    return loadReadable(fileName, fileName);
+    bool safe = true;
+    if (bytes->isEmpty())
+        safe = SetAside::keep(fileName, QObject::tr("It was empty."));
+    else if (dropped > 0)
+        safe = SetAside::keep(fileName, QObject::tr("%n line(s) in it could not be read and were left out.", nullptr, dropped));
+    // Without a copy the next save would take what could not be read with it.
+    if (!safe)
+        return Load::Unreadable;
+
+    if (dropped == 0 && loadReadable(fileName, fileName) && (!isEmptyButForVersion() || !saysSomething))
+        return Load::Read;
+    // Lines were left out, or somebody took the file between the two reads. QSettings remembers what it saw under a name, so
+    // what was read above goes to it under one of its own.
+    clear();
+    QTemporaryFile own;
+    if (!own.open() || own.write(kept.join('\n')) < 0)
+        return Load::Unreadable;
+    own.close();
+    return loadReadable(own.fileName(), fileName) ? Load::Read : Load::Unreadable;
+}
+
+bool INIFile::isEmptyButForVersion() const
+{
+    return isEmpty() || (size() == 1 && contains("ConfigVersion"));
 }
 
 bool INIFile::loadReadable(const QString& path, const QString& fileName)

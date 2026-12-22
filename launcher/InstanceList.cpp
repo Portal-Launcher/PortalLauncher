@@ -94,6 +94,9 @@ InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs
 {
     resumeWatch();
 
+    m_groupRetry.setSingleShot(true);
+    connect(&m_groupRetry, &QTimer::timeout, this, &InstanceList::retryGroups);
+
     connect(this, &InstanceList::instancesChanged, this, &InstanceList::providerUpdated);
 
     connect(m_watcher, &QFileSystemWatcher::directoryChanged, this, &InstanceList::instanceDirContentsChanged);
@@ -434,6 +437,14 @@ void InstanceList::arrangeCustomOrder(const QStringList& displayedIds,
     }
     order.insert(at, draggedId);
 
+    // The ones that are not here now go after the one they came after.
+    for (int i = 0; i < m_customOrder.size(); i++) {
+        const QString& id = m_customOrder.at(i);
+        if (!alreadyCustom || order.contains(id) || m_deleted.contains(id))
+            continue;
+        order.insert(i == 0 ? 0 : order.indexOf(m_customOrder.at(i - 1)) + 1, id);
+    }
+
     m_customOrder = order;
     rebuildCustomOrderRank();
     if (!alreadyCustom)
@@ -527,6 +538,7 @@ bool InstanceList::trashInstance(const InstanceId& id)
     }
 
     qDebug() << "Instance" << id << "has been trashed by the launcher.";
+    m_deleted.insert(id);
     m_trashHistory.push({ id, inst->instanceRoot(), trashedLoc, cachedGroupId });
 
     // Also trash all of its shortcuts; we remove the shortcuts if trash fails since it is invalid anyway
@@ -572,6 +584,7 @@ bool InstanceList::undoTrashInstance()
         qWarning() << "Moving" << top.trashPath << "back to" << top.path << "failed!";
         return false;
     }
+    m_deleted.remove(top.id);
     qDebug() << "Moving" << top.trashPath << "back to" << top.path;
 
     bool ok = true;
@@ -620,6 +633,7 @@ void InstanceList::deleteInstance(const InstanceId& id)
     }
 
     qDebug() << "Instance" << id << "has been deleted by the launcher.";
+    m_deleted.insert(id);
 
     for (const auto& [name, filePath, target] : inst->shortcuts()) {
         if (!FS::deletePath(filePath)) {
@@ -1007,7 +1021,8 @@ std::unique_ptr<MinecraftInstance> InstanceList::loadInstance(const InstanceId& 
     // Instances another launcher made have no uuid. Saving one here would write each
     // instance.cfg in turn on the thread the window draws on, so it is written on a worker.
     instanceSettings->registerSetting("uuid", QString());
-    if (instanceSettings->get("uuid").toString().isEmpty())
+    // Empty may also mean that the file cannot be read right now, and then the instance has one: shortcuts start it by that.
+    if (instanceSettings->isRead() && instanceSettings->get("uuid").toString().isEmpty())
         instanceSettings->setInBackground("uuid", QUuid::createUuid().toString(QUuid::Id128));
 
     const QString instType = instanceSettings->get("InstanceType").toString();
@@ -1056,7 +1071,12 @@ void InstanceList::saveGroupList()
         return;
     }
 
-    QString groupFileName = QDir::current().filePath("instgroups.json");
+    if (!m_groupFile.ready([this](const QByteArray& data) { return takeInGroups(data); })) {
+        qWarning() << "The groups cannot be read yet, so they are not written either.";
+        m_groupsUnsaved = true;
+        m_groupRetry.start(2000);
+        return;
+    }
 
     QMap<QString, QSet<QString>> reverseGroupMap;
     for (auto iter = m_instanceGroupIndex.begin(); iter != m_instanceGroupIndex.end(); iter++) {
@@ -1089,7 +1109,8 @@ void InstanceList::saveGroupList()
     if (!m_customOrder.isEmpty()) {
         QJsonArray orderArr;
         for (const auto& id : m_customOrder) {
-            if (m_instanceSet.contains(id))
+            // One that merely is not here (a drive that is not plugged in) keeps its place.
+            if (m_instanceSet.contains(id) || !m_deleted.contains(id))
                 orderArr.append(QJsonValue(id));
         }
         toplevel.insert("customOrder", orderArr);
@@ -1101,9 +1122,17 @@ void InstanceList::saveGroupList()
         toplevel.insert("ungrouped", ungrouped);
     }
     QJsonDocument doc(toplevel);
-    auto res = FS::write(groupFileName, doc.toJson());
-    if (!res) {
-        qCritical() << "Failed to write instance group file :" << res.error();
+    const bool nothingToSay = m_instanceGroupIndex.isEmpty() && m_customOrder.isEmpty() && m_collapsedGroups.isEmpty();
+    if (nothingToSay && m_groupFile.state() == KeptFile::State::Missing) {
+        // An empty file here would hide the one an older launcher keeps in the instances folder.
+        m_groupsUnsaved = false;
+        return;
+    }
+    const QString why = m_groupFile.write(doc.toJson());
+    m_groupsUnsaved = !why.isEmpty();
+    if (m_groupsUnsaved) {
+        qCritical() << "Failed to write instance group file, trying again later:" << why;
+        m_groupRetry.start(5000);
     } else {
         qDebug() << "Group list saved.";
     }
@@ -1113,53 +1142,74 @@ void InstanceList::loadGroupList()
 {
     qDebug() << "Will load group list now.";
 
-    QString groupFileName = QDir::current().filePath("instgroups.json");
+    m_groupFile = KeptFile(QDir::current().filePath("instgroups.json"), tr("It could not be read, so instances show without their groups."));
+    m_groupsLoaded = true;
 
     m_instanceGroupIndex.clear();
     m_groupDataCache.clear();
     m_collapsedGroups.clear();
+    m_customOrder.clear();
+    rebuildCustomOrderRank();
 
-    bool migratingLegacyGroups = false;
-
-    // If there's no group file, try the legacy location.
-    if (!QFileInfo::exists(groupFileName)) {
-        QString legacyGroupFileName = FS::PathCombine(primaryDir(), "instgroups.json");
-        if (!QFileInfo::exists(legacyGroupFileName)) {
-            return;
-        }
-        qInfo() << "Migrating instance groups from legacy location" << legacyGroupFileName;
-        groupFileName = legacyGroupFileName;
-        migratingLegacyGroups = true;
-    }
-
-    auto res = FS::read(groupFileName);
-    if (!res) {
-        qCritical() << "Failed to read instance group file :" << res.error();
+    if (const auto data = m_groupFile.read()) {
+        if (!takeInGroups(*data))
+            m_groupFile.damaged();
+        else
+            qDebug() << "Group list loaded.";
         return;
     }
-    const auto& jsonData = res.value();
+    if (m_groupFile.state() == KeptFile::State::Unreadable) {
+        SetAside::waiting(m_groupFile.path(), tr("Your groups are in it. Another program may have it open; Portal keeps trying."));
+        m_groupRetry.start(2000);
+        return;
+    }
 
+    // If there's no group file, try the legacy location.
+    KeptFile legacy(FS::PathCombine(primaryDir(), "instgroups.json"));
+    if (const auto data = legacy.read(); data && takeInGroups(*data)) {
+        qInfo() << "Migrating instance groups from legacy location" << legacy.path();
+        saveGroupList();
+    }
+}
+
+// A file that could not be read, or a change that could not be saved.
+void InstanceList::retryGroups()
+{
+    if (m_groupsUnsaved) {
+        saveGroupList();
+        return;
+    }
+    if (!m_groupFile.tryAgain([this](const QByteArray& data) { return takeInGroups(data); })) {
+        m_groupRetry.start(5000);
+        return;
+    }
+    if (count() > 0)
+        emit dataChanged(index(0), index(count() - 1), { GroupRole });
+    emit instancesChanged();
+}
+
+// Puts what the file says under what is here already: an instance that was given a group meanwhile keeps that one.
+// False when the file is not a list of groups.
+bool InstanceList::takeInGroups(const QByteArray& jsonData)
+{
     auto jsonDoc = Json::requireObject(jsonData);
 
     // if the json was bad or its root wasn't an object, fail
     if (!jsonDoc) {
         qCritical() << QString("Failed to parse instance group file: %1").arg(jsonDoc.error()).toUtf8();
-        // The next change to a group writes this file again, so the damaged one is kept first.
-        SetAside::keep(groupFileName, tr("It could not be read, so instances show without their groups."));
-        return;
+        return false;
     }
 
     const auto& rootObj = jsonDoc.value();
 
     // Make sure the format version matches, otherwise fail.
     if (rootObj.value("formatVersion").toVariant().toInt() != g_GROUP_FILE_FORMAT_VERSION) {
-        return;
+        return false;
     }
 
     // drag-to-arrange order; optional, parsed before the groups so a broken
     // groups object cannot wipe it
-    m_customOrder.clear();
-    QSet<QString> orderSeen;
+    QSet<QString> orderSeen(m_customOrder.begin(), m_customOrder.end());
     for (auto value : rootObj.value("customOrder").toArray()) {
         const QString id = value.toString();
         if (!id.isEmpty() && !orderSeen.contains(id)) {
@@ -1172,7 +1222,7 @@ void InstanceList::loadGroupList()
     // Get the groups. if it's not an object, fail
     if (!rootObj.value("groups").isObject()) {
         qWarning() << "Invalid group list JSON: 'groups' should be an object.";
-        return;
+        return false;
     }
 
     QJsonObject groupMapping = rootObj.value("groups").toObject();
@@ -1201,11 +1251,15 @@ void InstanceList::loadGroupList()
         }
 
         auto icon = groupObj.value("icon").toString("");
-        m_groupDataCache[groupName].iconKey = icon;
+        if (auto& known = m_groupDataCache[groupName]; known.iconKey.isEmpty())
+            known.iconKey = icon;
 
         QJsonArray instancesArray = groupObj.value("instances").toArray();
         for (auto value : instancesArray) {
-            m_instanceGroupIndex[value.toString()] = groupName;
+            const QString id = value.toString();
+            if (m_instanceGroupIndex.contains(id))
+                continue;
+            m_instanceGroupIndex[id] = groupName;
             increaseGroupCount(groupName);
         }
     }
@@ -1218,12 +1272,7 @@ void InstanceList::loadGroupList()
         // empty string represents ungrouped "group"
         m_collapsedGroups.insert("");
     }
-    m_groupsLoaded = true;
-    qDebug() << "Group list loaded.";
-
-    if (migratingLegacyGroups) {
-        saveGroupList();
-    }
+    return true;
 }
 
 // Something in an instance folder changed (an instance added, removed or renamed by
