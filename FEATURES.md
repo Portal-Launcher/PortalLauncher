@@ -138,13 +138,13 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Notifications
 
-**What you get.** One bell. News about the same thing is one line that changes, not ten. What needs somebody is on top, what is only good to know waits below, and nothing speaks up during a game: afterwards one line says what happened. What was seen or put away does not come back, also after a restart.
+**What you get.** One bell. News about the same thing is one line that changes, not ten. What needs somebody is on top, what is only good to know waits below, and nothing speaks up during a game: afterwards one line says what happened. What was seen or put away does not come back, also after a restart. While Portal is not in front a message goes to the desktop, also on Linux desktops that have no icons beside the clock.
 
 **For other code.** `Portal::NoticeCentre`, or `Notices.post({...})` in QML; how is at the top of `launcher/ui/shell/NoticesBackend.h`. Group by what the person would do about it, and say nothing as long as it is not known.
 
 **Where.** The bell at the top.
 
-**Take it out.** `launcher/notices/`, `launcher/ui/shell/NoticesBackend.*`, `launcher/qml/Portal/shell/NoticeSources.qml`, `NotificationsPopover.qml`, `tests/NoticeBook_test.cpp`, and the bell in `TopBar.qml`.
+**Take it out.** `launcher/notices/`, `launcher/ui/shell/NoticesBackend.*`, `launcher/qml/Portal/shell/NoticeSources.qml`, `NotificationsPopover.qml`, `tests/NoticeBook_test.cpp`, `tests/DesktopNote_test.cpp`, and the bell in `TopBar.qml`. `launcher/ui/shell/DesktopNote.*` stays as long as `TogetherBackend.cpp` uses it.
 
 ## The launcher in the look of Discover
 

@@ -12,9 +12,9 @@
 #include "KeptFile.h"
 #include "notices/NoticeBook.h"
 
-class QSystemTrayIcon;
-
 namespace Portal {
+
+class DesktopNote;
 
 // The bell: everything that waits for the player, from whichever part of Portal. In QML it is `Notices`.
 //
@@ -98,8 +98,10 @@ class NoticeCentre : public QObject {
     QTimer m_speak;
     QTimer m_save;
     QTimer m_end;
-    QSystemTrayIcon* m_tray = nullptr;
-    QString m_trayKey;
+    void showHere(const Notices::Saying& saying);
+
+    DesktopNote* m_note = nullptr;
+    Notices::Saying m_said;  // on the desktop
     bool m_labAway = false;
 };
 
