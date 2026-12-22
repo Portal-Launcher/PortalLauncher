@@ -73,9 +73,6 @@ Nothing merges below 9.
 | Installer program | `installer-host` | `installer/host/`, `installer/apply/`, `.github/workflows/web-installer.yml` | `PortalUpdate.exe`, the small helper that ships in the launcher and applies its updates, with a tiny native window the design team specifies. And the Windows program: window, WebView2, the bridge, install and uninstall registration, shortcuts, the command line, the fallback without WebView2, the CI build and its size budget. |
 | Launcher | `launcher-updates` | `launcher/updater/`, `launcher/ui/shell/`, `launcher/qml/Portal/` | Updates in the launcher: the check, the background fetch, the notice in Notifications, the switch in Settings and in the notice, and handing over to the installer. |
 
-They meet in `portal-installer`. The integration lead merges each part when it is ready, runs the whole together,
-and merges `portal-installer` into `main` for a release (2.2.0).
-
 ## Files of a release: the manifest
 
 Every release publishes `portal-files.json` beside the zip. CI writes it from the zip it just made.
@@ -126,8 +123,7 @@ Files in neither manifest are never touched: a user's own files in the folder, `
 
 C++23, no Qt, so the installer stays small and the launcher can use it as it is. On Windows it uses WinHTTP,
 BCrypt for SHA-256 and zlib for inflate. The header is `libraries/portal-update/include/portal/update.h`. The
-API is below; the engine team may refine names and fields, but publishes the header on `update-engine` first
-and tells the lead.
+API is below; names and fields may be refined; the header is the one that counts.
 
 ```cpp
 namespace portal::update {
