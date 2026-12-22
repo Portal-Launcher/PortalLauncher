@@ -164,3 +164,49 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 **Files.** `launcher/qml/Portal/home/`, `library/`, `stats/`, `settings/`, `wardrobe/SkinDetails.qml`, `instance/InstanceHero.qml`, `instance/InstanceOverviewTab.qml`. Shared: `controls/Scenes.qml`, `controls/scenes/`, `controls/InstanceArt.qml`, `controls/PackIcon.qml`, `controls/SectionHeading.qml`, `controls/Dialog.qml`. The full pictures: `launcher/ui/shell/InstancePackArt.*`.
 
 **Take it out.** Each page has commits of its own, named after it ("Statistics…", "Settings:…", "Wardrobe:…", "Instance page:…", "Dialogs:…"): revert those, newest first. Home and Library go together with "Whole launcher: Home and Library…". For the covers alone, change `Scenes.qml` and `scenes/`; every page asks that one file.
+
+## Discover's front page
+
+**What you get.** Discover opens on a page that is new every day: five projects at the top with their own pictures, what is rising (grew at least twice as fast as others its size), what goes with a pack you play, collections with a line on why each one is in there, what is new and already loved, and quiet favorites. A section with nothing to say is left out. Everything knows what you have: installed, update waiting, queued. The page is there at once from what was saved, also offline.
+
+**Where.** Discover, below the search, until you search or filter. The search is as it was.
+
+**Files.** `launcher/discover/FrontPicks.*`, `FrontPlan.*`, `launcher/ui/shell/StorefrontBackend.*`, `launcher/qml/Portal/discover/store/`. Service: `src/shelf.ts`, `src/rising.ts`. Website: the admin page's Discover tab, `src/js/_shelf.js`.
+
+**Take it out.** Remove those files and `StorePage` in `DiscoverPage.qml`; Discover then opens on its list of results. Without the service only "Rising", ratings and what the owner chose are missing; the rest is worked out on the PC.
+
+## Whole lists, collections and creators' pages
+
+**What you get.** "See all" opens a section as a page. A collection opens with all it holds. A maker's name, on the front page or a project's page, opens everything they made.
+
+**Where.** `store/StorePlace.qml`.
+
+**Take it out.** Remove `StorePlace.qml`, `StorePerson.qml` and `openPlace` in `DiscoverPage.qml`. Needs the front page for sections and collections; a creator's page works without it.
+
+## Following creators
+
+**What you get.** Follow whoever makes what you like. Their next release is on the front page and in your notifications. Nobody is told, no account is needed, and with a Portal account the list is on all your PCs.
+
+**Where.** The Follow button on a creator's page and beside the maker on a project's page.
+
+**Files.** `launcher/ui/shell/CreatorsBackend.*`, `store/StoreFollow.qml`, `store/StoreReleases.qml`, `store/StoreCreator.qml`.
+
+**Take it out.** Remove those files and their lines in `ShellWindow.cpp`. The front page then has no releases.
+
+## Ratings and reviews
+
+**What you get.** Loved it, Liked it or Not for me, up to three words, and a text. One answer for each person and project, after half an hour of play, for everyone, friends or nobody. "8 in 10 recommend it" from ten answers on. Reviews by friends and followed people come first, and what they loved is on the front page. A maker answers each review once. Three reports hide a text until the owner has looked.
+
+**Where.** The Reviews tab on a project's page, and "What did you think of it?" in an instance's menu.
+
+**Files.** `launcher/discover/ReviewWords.*`, `launcher/ui/shell/ReviewsBackend.*`, `launcher/qml/Portal/discover/reviews/`. Service: `src/reviews.ts`, `migrations/0008_discover.sql`. Website: Reviews and Makers in the admin page's Discover tab.
+
+**Take it out.** Remove those files, the Reviews tab in `DiscoverProject.qml` and `openReview` in `InstancePage.qml`. The front page loses its row from people you know and the ratings.
+
+## Goes well with it
+
+**What you get.** Under a project's description, others that share the mods that make it what it is, or that packs with it also carry.
+
+**Where.** `store/StoreRelated.qml`, `StorefrontBackend::related`.
+
+**Take it out.** Remove `StoreRelated.qml` and its two uses in the description files.

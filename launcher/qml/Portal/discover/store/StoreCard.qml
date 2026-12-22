@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../../friends"
 import ".."
 import "../DiscoverUtil.js" as Util
 
@@ -8,6 +9,7 @@ import "../DiscoverUtil.js" as Util
 StoreItem {
     id: card
 
+    readonly property var people: entry && entry.people ? entry.people : []
     readonly property real artHeight: Math.round(width * 9 / 16)
     // Also asked before any card exists, so the row knows its height from the start.
     implicitHeight: artHeight + 78
@@ -58,9 +60,30 @@ StoreItem {
         text: card.hit ? card.hit.title : ""
         role: "title"
     }
-    Label {
+    // Who loved it or plays it, when it is here because of them.
+    Row {
+        id: faces
         y: card.artHeight + 33
-        width: parent.width
+        spacing: -7
+
+        Repeater {
+            model: card.people.slice(0, 3)
+
+            FriendAvatar {
+                required property var modelData
+
+                size: 22
+                name: modelData.name
+                minecraftUuid: modelData.id
+            }
+        }
+    }
+    Label {
+        readonly property real beside: card.people.length > 0 ? faces.width + 8 : 0
+
+        x: beside
+        y: card.artHeight + 33 + (beside > 0 && lineCount < 2 ? 2 : 0)
+        width: parent.width - beside
         text: card.why !== "" ? card.why : card.hit ? card.hit.summary : ""
         role: "small"
         color: Theme.textMuted
