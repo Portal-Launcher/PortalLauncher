@@ -36,7 +36,7 @@ SettingsSection {
                 searchName: qsTr("Signed-in accounts")
                 description: renewing ? qsTr("Signing in again. The code is just below.")
                            : modelData.checking ? qsTr("Checking the sign-in with Microsoft.")
-                           : expired ? qsTr("Microsoft wants you to sign in again before you can play with this account.")
+                           : expired ? qsTr("Sign in again before you can play with this account.")
                            : qsTr("%1 account").arg(modelData.kind)
                 keywords: "account microsoft minecraft sign in out default order move up down refresh check " + modelData.kind
                 answers: qsTr("sign out; log out; remove an account; switch account")
@@ -170,11 +170,24 @@ SettingsSection {
                 onClicked: Accounts.beginSignIn("")
             }
 
-            notes: SettingsNote {
-                visible: Accounts.count === 0 && Accounts.signInState === "idle"
-                tone: "warning"
-                text: qsTr("You need an account that owns Minecraft before you can play.")
-            }
+            notes: [
+                SettingsNote {
+                    visible: Accounts.count === 0 && Accounts.signInState === "idle"
+                    tone: "warning"
+                    text: qsTr("You need an account that owns Minecraft before you can play.")
+                },
+                SettingsNote {
+                    objectName: "signInKeeping"
+                    readonly property string kept: Accounts.signInKeeping
+                    tone: kept === "unopened" ? "warning" : "plain"
+                    iconName: kept === "unopened" ? "triangle-alert" : kept === "sealed" ? "shield-check" : "info"
+                    text: kept === "sealed" ? qsTr("Your sign-ins are sealed by Windows. Only your own Windows user on this PC can open them.")
+                        : kept === "unopened" ? qsTr("Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.")
+                        : kept === "unsealed" ? qsTr("Your sign-ins are kept in Portal's folder on this PC. Windows has not sealed all of them yet, and Portal tries again by itself.")
+                        : kept === "portable" ? qsTr("This Portal is portable, so your sign-ins travel with its folder. Whoever has the folder can use them.")
+                        : qsTr("Your sign-ins are kept in a file that only your own user on this computer can read.")
+                }
+            ]
         }
 
         // The sign-in itself, while one is going on: first the wait for Microsoft's

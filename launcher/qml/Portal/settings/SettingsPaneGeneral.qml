@@ -341,6 +341,12 @@ SettingsSection {
                 text: qsTr("Choose another version\u2026")
                 onClicked: PortalUpdate.chooseVersion()
             }
+
+            // An older Portal does not know the sealed file, and finds the accounts without their sign-ins.
+            notes: SettingsNote {
+                visible: Accounts.count > 0 && (Accounts.signInKeeping === "sealed" || Accounts.signInKeeping === "unopened")
+                text: qsTr("An older Portal asks you to sign in again. The sign-ins you have now stay here for when you come back to this version.")
+            }
         }
 
         SettingRow {
