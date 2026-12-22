@@ -53,7 +53,7 @@ Item {
         onTriggered: {
             Together.mentioned()
             App.toastAction("info", qsTr("You're on Portal as %1").arg(Together.name),
-                            qsTr("Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. Settings, Portal account, switches it off."),
+                            qsTr("Your Portal account is your Minecraft account. Friends add you by your Minecraft name, and you add them by theirs. You can switch it off in Settings, under Account."),
                             qsTr("Find friends"), "together.look")
         }
     }

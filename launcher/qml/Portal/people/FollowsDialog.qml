@@ -66,7 +66,7 @@ Dialog {
 
                 PersonCard {
                     x: 6
-                    width: Math.min(implicitWidth, row.width - let.width - 24)
+                    width: Math.min(implicitWidth, row.width - remove.width - 24)
                     anchors.verticalCenter: parent.verticalCenter
                     ground: Theme.raised
                     uuid: row.modelData.id
@@ -77,7 +77,7 @@ Dialog {
                     onOpened: follows.close()
                 }
                 Button {
-                    id: let
+                    id: remove
                     objectName: "followsLet-" + row.index
                     anchors.right: parent.right
                     anchors.rightMargin: 12

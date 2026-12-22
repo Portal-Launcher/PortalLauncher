@@ -91,12 +91,15 @@ Column {
             id: inner
             width: parent.width
 
+            // By where it stands and not by its place among the children: rows a list adds later come last there, and
+            // being moved up tells nobody.
             readonly property Item firstShown: {
+                let first = null
                 for (const child of children) {
-                    if (child.isSettingRow && child.shown)
-                        return child
+                    if (child.isSettingRow && child.shown && (first === null || child.y < first.y))
+                        first = child
                 }
-                return null
+                return first
             }
         }
     }
