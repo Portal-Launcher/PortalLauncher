@@ -125,6 +125,12 @@ class InstanceWorlds : public QObject {
     void reload();
     void apply(const QList<QPair<QString, WorldEntry::Facts>>& worlds, const QList<QPair<QString, WorldEntry::Facts>>& gone);
     WorldEntry* entryFor(QObject* object) const;
+    // What is being done to a world goes with the world, not with the page that asked: leaving the instance and coming
+    // back, or a second page, shows the same and starts nothing beside it. On the interface thread only.
+    static void setBusy(const QString& saves, const QString& folder, const QString& what);
+    static QString busyWith(const QString& saves, const QString& folder);
+    // Every world folder the game could read, whether or not it was made by it.
+    bool holds(const QString& folder) const;
     void work(WorldEntry* world, const QString& what, const QString& failed, std::function<QString()> job, std::function<void()> after = {});
 
     QPointer<InstanceItem> m_item;
