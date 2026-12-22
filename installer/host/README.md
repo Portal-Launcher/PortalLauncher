@@ -162,10 +162,13 @@ or in HKLM for a folder only an administrator may change. It runs
 `<install>\.portal-update\PortalUpdate-recover.exe --recover <install>` at the next sign-in should the swap be cut
 off, which settles it as the installer would: a copy kept in the install, never in %TEMP%, which no swap replaces
 and no sweep removes while an update is cut off there. A clean finish removes the entry and the copy; a recovery
-that cannot finish arms itself again. The installer settles a cut-off update at every start too, in every place an
+that cannot finish arms itself again, 3 times at most (`PortalUpdate-recover.count`, beside the copy), and then
+leaves it to the next start of the installer or PortalUpdate. The HKLM entry, under UAC, has not been run in CI: the
+runners have UAC off. The installer settles a cut-off update at every start too, in every place an
 install may be (the folder it runs from included), and removes a recovery copy left where none is cut off.
 
-When the installer cannot put its copy in the install folder, the uninstall entry keeps the commands it had while
+As administrator, it puts no copy into, and removes none from, a folder a standard user may change (the engine's
+`othersCanChange` guard): the next run as that user does it. When the installer cannot put its copy in the install folder, the uninstall entry keeps the commands it had while
 their program is there, or else runs the copy that ran, unless that one is in Downloads or a temp folder: then the
 entry has no commands until the next run of the installer puts its copy in the folder and completes it.
 

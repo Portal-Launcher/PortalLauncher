@@ -15,6 +15,16 @@
 #include <sstream>
 #include <thread>
 
+// The engine's guard (libraries/portal-update/src/win.h, private to the engine, whose json.h would clash with ours),
+// declared here as it is there: the first folder, of `dir` and those above it, that someone other than SYSTEM, the
+// administrators or TrustedInstaller may change when this process is elevated; empty when none, or not elevated.
+namespace portal::update::win {
+std::filesystem::path othersCanChange(const std::filesystem::path& dir,
+                                      const std::vector<std::string>& paths,
+                                      const std::vector<std::wstring>& trees,
+                                      int asIf);
+}  // namespace portal::update::win
+
 namespace installer {
 
 namespace {
@@ -449,6 +459,12 @@ void completeSelfCopy(const fs::path& prefer)
     std::optional<Installed> i = findInstalled(prefer);
     if (!i || i->byNsis || fileExists(i->dir / kInstallerExe))
         return;
+    // Outside the engine, so with the engine's guard: elevated, nothing is copied into, or removed from, a folder a
+    // standard user may change (a junction and an object-manager link there would aim the copy at a system file).
+    if (runningElevated() && (!adminOnlyPlace(i->dir) || !up::win::othersCanChange(i->dir, {}, {}, 0).empty())) {
+        logLine(L"the install has no copy of the installer, and this run, as administrator, leaves it to its owner");
+        return;
+    }
     logLine(L"the install has no copy of the installer: putting one in " + i->dir.native());
     installSelf(i->dir);
     if (fileExists(i->dir / kInstallerExe))
@@ -624,13 +640,17 @@ FolderCheck checkFolder(const fs::path& chosen, uint64_t needBytes)
         out.why = "readonly";
         return out;
     }
+    if (!made.empty())
+        SetFileAttributesW(made.c_str(), FILE_ATTRIBUTE_HIDDEN);  // should a scanner hold it past the removal below
     fs::path into = made.empty() ? probe : made;
     Handle test(CreateFileW((into / name).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_HIDDEN | FILE_FLAG_DELETE_ON_CLOSE,
                             nullptr));
     bool wrote = static_cast<bool>(test);
     test.reset();
-    if (!made.empty())
+    if (!made.empty() && !RemoveDirectoryW(made.c_str())) {
+        Sleep(200);  // an antivirus that looked at the new folder may hold it a moment
         RemoveDirectoryW(made.c_str());
+    }
     if (!wrote) {
         out.why = "readonly";
         return out;
