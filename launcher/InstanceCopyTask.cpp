@@ -5,6 +5,7 @@
 #include "FileSystem.h"
 #include "Filter.h"
 #include "NullInstance.h"
+#include "crashfix/ModHold.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
@@ -37,6 +38,10 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
 
 void InstanceCopyTask::executeTask()
 {
+    if (const QString held = ModHold::unsettled(m_origInstance); !held.isEmpty()) {
+        emitFailed(held);
+        return;
+    }
     setStatus(tr("Copying instance %1").arg(m_origInstance->name()));
 
     m_copyFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this] {
@@ -133,6 +138,8 @@ void InstanceCopyTask::copyFinished()
     // original's share: it would show as shared, push or pull the original's
     // files on launch, and "Stop sharing" on it would delete the real share.
     ModrinthShared::Attachment::remove(m_stagingPath);
+    // Nor does it go on with the original's half-done search for a broken mod.
+    QFile::remove(ModHold::journalOf(m_stagingPath));
 
     // FIXME: shouldn't this be able to report errors?
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(m_stagingPath, "instance.cfg"));

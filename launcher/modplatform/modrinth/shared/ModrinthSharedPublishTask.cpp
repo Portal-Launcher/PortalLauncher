@@ -19,6 +19,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "crashfix/ModHold.h"
 #include "icons/IconList.h"
 #include "ModrinthSharedApi.h"
 #include "archive/ArchiveWriter.h"
@@ -159,6 +160,11 @@ void ModrinthSharedPublishTask::executeTask()
     setAbortable(true);
     if (!m_instance) {
         emitFailed(tr("Only Minecraft instances can be shared."));
+        return;
+    }
+    // Half a pack, switched off by a search for a broken mod, must never reach anybody: friends would lose the other half.
+    if (const QString held = ModHold::unsettled(m_instance); !held.isEmpty()) {
+        emitFailed(held);
         return;
     }
     if (!ModrinthShared::isSignedIn()) {

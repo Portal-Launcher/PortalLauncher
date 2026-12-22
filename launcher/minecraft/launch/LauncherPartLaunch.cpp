@@ -40,6 +40,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "crashfix/ModHold.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
@@ -52,7 +53,8 @@ LauncherPartLaunch::LauncherPartLaunch(LaunchTask* parent)
     : LaunchStep(parent)
     , m_process(parent->instance()->getJavaVersion().defaultsToUtf8() ? QStringConverter::Utf8 : QStringConverter::System)
 {
-    if (parent->instance()->settings()->get("CloseAfterLaunch").toBool()) {
+    // Not for a test of the search for a broken mod: the search needs its window to say how the test went.
+    if (parent->instance()->settings()->get("CloseAfterLaunch").toBool() && !ModHold::live(parent->instance()->instanceRoot())) {
         static const QRegularExpression s_settingUser(".*Setting user.+", QRegularExpression::CaseInsensitiveOption);
         std::shared_ptr<QMetaObject::Connection> connection{ new QMetaObject::Connection };
         *connection =

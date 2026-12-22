@@ -24,6 +24,7 @@
 #include "LaunchController.h"
 #include "LaunchMode.h"
 #include "ShellApp.h"
+#include "crashfix/ModHold.h"
 #include "discover/DiscoverMatch.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/auth/AccountList.h"
@@ -193,7 +194,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
     // Started by the update that was chosen on the way here: it is not offered again.
     const bool packChecked = target.value(QStringLiteral("packChecked")).toBool();
     // A test of the search for a broken mod: half a pack must never be pulled over or pushed to friends.
-    const bool test = target.value(QStringLiteral("test")).toBool();
+    // Or mods that such a search left off and that cannot go back on: the start then stops and says which.
+    const bool test = target.value(QStringLiteral("test")).toBool() || !ModHold::unsettled(item->instance()).isEmpty();
 
     QPointer<InstanceItem> guard(item);
     QPointer<Library> self(this);

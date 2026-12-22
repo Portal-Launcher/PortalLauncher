@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "ModHold.h"
+
+#include <QCoreApplication>
+#include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QSaveFile>
+#include <QSet>
+
+#include "BaseInstance.h"
+#include "CrashHunt.h"
+
+namespace ModHold {
+
+namespace {
+
+// Only used from the interface thread.
+QSet<QString>& searches()
+{
+    static QSet<QString> open;
+    return open;
+}
+
+QString key(const QString& instanceRoot)
+{
+    return QDir::cleanPath(instanceRoot);
+}
+
+}  // namespace
+
+QString journalOf(const QString& instanceRoot)
+{
+    return QDir(instanceRoot).filePath(QStringLiteral(".portal-hunt.json"));
+}
+
+QJsonObject read(const QString& instanceRoot)
+{
+    QFile file(journalOf(instanceRoot));
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    return QJsonDocument::fromJson(file.readAll()).object();
+}
+
+bool write(const QString& instanceRoot, const QJsonObject& journal)
+{
+    QSaveFile file(journalOf(instanceRoot));
+    if (!file.open(QIODevice::WriteOnly))
+        return false;
+    file.write(QJsonDocument(journal).toJson(QJsonDocument::Indented));
+    return file.commit();
+}
+
+QStringList offIn(const QJsonObject& journal)
+{
+    if (!journal.value(QStringLiteral("applied")).toBool())
+        return {};
+    QStringList files;
+    if (journal.contains(QStringLiteral("off"))) {
+        for (const QJsonValue& file : journal.value(QStringLiteral("off")).toArray())
+            files.append(file.toString());
+        return files;
+    }
+    // Written by Portal 2.2 or older, which did not say which ones: every mod it searched among was on when it began.
+    const CrashHunt::State state = CrashHunt::fromJson(journal.value(QStringLiteral("state")).toObject());
+    for (const CrashHunt::Mod& mod : state.mods)
+        files.append(mod.file);
+    return files;
+}
+
+bool held(const QString& instanceRoot)
+{
+    return read(instanceRoot).value(QStringLiteral("applied")).toBool();
+}
+
+Released release(const QString& instanceRoot, const QString& modsDir)
+{
+    Released out;
+    QJsonObject journal = read(instanceRoot);
+    if (!journal.value(QStringLiteral("applied")).toBool())
+        return out;
+    const QDir dir(modsDir);
+    for (const QString& file : offIn(journal)) {
+        const QString on = dir.filePath(file);
+        const QString off = on + QStringLiteral(".disabled");
+        // Already on, or gone: nothing to put back.
+        if (QFile::exists(on) || !QFile::exists(off))
+            continue;
+        // The rename the folder model makes when a mod is switched on; nothing is written into the jar.
+        if (QFile::rename(off, on))
+            out.back++;
+        else
+            out.stuck.append(file);
+    }
+    journal.insert(QStringLiteral("applied"), !out.stuck.isEmpty());
+    journal.insert(QStringLiteral("off"), QJsonArray::fromStringList(out.stuck));
+    if (!write(instanceRoot, journal))
+        qWarning() << "What a search for a broken mod had switched off is back, but that could not be written down in" << instanceRoot;
+    return out;
+}
+
+bool live(const QString& instanceRoot)
+{
+    return searches().contains(key(instanceRoot));
+}
+
+void setLive(const QString& instanceRoot, bool on)
+{
+    if (on)
+        searches().insert(key(instanceRoot));
+    else
+        searches().remove(key(instanceRoot));
+}
+
+Answer settle(const QString& instanceRoot, const QString& modsDir, bool gameRunning, QStringList* stuck)
+{
+    if (live(instanceRoot))
+        return Answer::Search;
+    if (!held(instanceRoot))
+        return Answer::Free;
+    if (gameRunning)
+        return Answer::Busy;
+    const Released released = release(instanceRoot, modsDir);
+    if (released.back > 0)
+        qInfo() << "Put back" << released.back << "mods a search for a broken mod had left switched off in" << instanceRoot;
+    if (released.stuck.isEmpty())
+        return Answer::Free;
+    qWarning() << "Still switched off by a search for a broken mod:" << released.stuck;
+    if (stuck)
+        *stuck = released.stuck;
+    return Answer::Stuck;
+}
+
+QString reason(Answer answer, const QStringList& stuck)
+{
+    switch (answer) {
+        case Answer::Free:
+            return {};
+        case Answer::Search:
+            return QCoreApplication::translate("ModHold", "The search for the broken mod is still open and has some mods switched off. Finish or stop it first.");
+        case Answer::Busy:
+            return QCoreApplication::translate("ModHold", "The search for the broken mod has some mods switched off. Close the game first.");
+        case Answer::Stuck:
+            return stuck.size() == 1
+                       ? QCoreApplication::translate("ModHold", "A search for a broken mod had switched %1 off, and it could not be switched back on. "
+                                                                "Close whatever has the file open, then try again.")
+                             .arg(stuck.first())
+                       : QCoreApplication::translate("ModHold", "A search for a broken mod had switched %1 mods off, and they could not be switched back "
+                                                                "on (%2). Close whatever has the files open, then try again.")
+                             .arg(stuck.size())
+                             .arg(stuck.mid(0, 3).join(QStringLiteral(", ")));
+    }
+    return {};
+}
+
+QString unsettled(const BaseInstance* instance)
+{
+    QStringList stuck;
+    const Answer answer = settle(instance->instanceRoot(), instance->modsRoot(), instance->isRunning(), &stuck);
+    return reason(answer, stuck);
+}
+
+}  // namespace ModHold

@@ -29,6 +29,7 @@
 #include "ShellStore.h"
 #include "Version.h"
 #include "crashfix/CrashLadder.h"
+#include "crashfix/ModHold.h"
 #include "crashfix/RunStage.h"
 #include "java/JavaInstall.h"
 #include "java/JavaInstallList.h"
@@ -183,6 +184,14 @@ InstanceHealth::InstanceHealth(QObject* parent) : QObject(parent), m_hunt(new In
             const QString now = QString::number(QDateTime::currentMSecsSinceEpoch());
             const QString from = m_huntWasLive ? now : m_item->library()->store()->value(key).toString().section(QLatin1Char('|'), 0, 0);
             m_item->library()->store()->setValue(key, from + QLatin1Char('|') + (m_huntWasLive ? QStringLiteral("0") : now));
+            m_huntUpAt = 0;
+        }
+        // And when each test's game came up, for a launcher that is closed before the search ends.
+        if (m_huntWasLive && m_hunt->upAt() > m_huntUpAt && m_item && m_item->library()) {
+            m_huntUpAt = m_hunt->upAt();
+            const QString key = QStringLiteral("huntWindow:") + m_item->instanceId();
+            const QString from = m_item->library()->store()->value(key).toString().section(QLatin1Char('|'), 0, 0);
+            m_item->library()->store()->setValue(key, from + QStringLiteral("|0|") + QString::number(static_cast<qint64>(m_huntUpAt)));
         }
         emit huntChanged();
         // A search left half way is one of the ways out; one that ends changes nothing else.
@@ -400,7 +409,11 @@ void InstanceHealth::readCrash()
     const double launched = m_item->lastPlayed();
     const QStringList window = m_item->library() ? m_item->library()->store()->value(QStringLiteral("huntWindow:") + m_item->instanceId()).toString().split(QLatin1Char('|')) : QStringList();
     const double quietFrom = window.value(0).toDouble();
-    const double quietTo = window.value(1).toDouble();
+    double quietTo = window.value(1).toDouble();
+    // The launcher was closed during that search, so nothing wrote down its end. It was over by the first start that
+    // was not one of its tests.
+    if (quietFrom > 0 && quietTo <= 0 && !ModHold::live(m_item->instance()->instanceRoot()) && launched > window.value(2).toDouble() + 10000)
+        quietTo = launched - 5001;
     QPointer<InstanceHealth> self(this);
     (void)QtConcurrent::run([self, root, launched, generation, quietFrom, quietTo] {
         const Raw raw = readLastRun(root, launched, quietFrom, quietTo);
