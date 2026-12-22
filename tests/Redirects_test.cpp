@@ -183,6 +183,27 @@ class RedirectsTest : public QObject {
         QCOMPARE(over.count(), 1);
     }
 
+    void onlyTheWebIsAsked_data()
+    {
+        QTest::addColumn<QUrl>("url");
+        QTest::newRow("a file here") << QUrl::fromLocalFile(QCoreApplication::applicationFilePath());
+        QTest::newRow("a file on another computer") << QUrl("file://portal.invalid/share/mod.jar");
+        QTest::newRow("one of the program's own") << QUrl("qrc:/x");
+        QTest::newRow("data") << QUrl("data:text/plain,hello");
+        QTest::newRow("nothing") << QUrl();
+    }
+
+    void onlyTheWebIsAsked()
+    {
+        QFETCH(QUrl, url);
+        Net::NetworkAccess network;
+        const auto reply = get(network, QNetworkRequest(url));
+        QVERIFY(reply->isFinished());
+        QVERIFY(reply->error() != QNetworkReply::NoError);
+        QVERIFY(!reply->errorString().isEmpty());
+        QCOMPARE(reply->readAll(), QByteArray());
+    }
+
     void withoutOneItGoesAnywhere()
     {
         Server home, other;

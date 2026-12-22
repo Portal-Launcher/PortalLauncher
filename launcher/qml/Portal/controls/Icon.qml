@@ -12,6 +12,7 @@ Text {
     width: size
     height: size
     text: IconMap.glyph(name)
+    textFormat: Text.PlainText
     color: Theme.textMuted
     font.family: Theme.fontIcons
     font.pixelSize: size

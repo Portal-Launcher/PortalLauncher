@@ -243,6 +243,7 @@ SettingsSection {
                         objectName: "signInCode"
                         anchors.centerIn: parent
                         text: Accounts.signInCode
+                        textFormat: Text.PlainText
                         color: Theme.text
                         font.family: Theme.fontMono
                         font.pixelSize: 22

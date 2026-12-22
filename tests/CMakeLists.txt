@@ -328,6 +328,8 @@ ecm_add_test(ModrinthSignIn_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSIO
     TEST_NAME ModrinthSignIn)
 ecm_add_test(CleanHtml_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CleanHtml)
+# It reads the pages' sources for texts that could be taken for HTML.
+target_compile_definitions(CleanHtml PRIVATE QML_SOURCE_DIR="${CMAKE_SOURCE_DIR}/launcher/qml")
 
 ecm_add_test(InstanceCfgRules_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME InstanceCfgRules)

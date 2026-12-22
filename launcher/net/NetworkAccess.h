@@ -11,6 +11,8 @@
 #include <algorithm>
 #include <array>
 
+#include "WebAddress.h"
+
 /// What a request says about who is asking stays with the server it was meant for. Qt follows a redirect with every
 /// header the request had, wherever it leads. And it goes over a secure connection or not at all.
 namespace Net {
@@ -76,7 +78,8 @@ class NotSentReply : public QNetworkReply {
     qint64 readData(char*, qint64) override { return -1; }
 };
 
-/// The launcher's own: such a request follows redirects on the same server only, and a sign-in is not sent in the open.
+/// The launcher's own: only the web is asked for anything, a request that says who asks follows redirects on the same
+/// server only, and a sign-in is not sent in the open.
 class NetworkAccess : public QNetworkAccessManager {
    public:
     using QNetworkAccessManager::QNetworkAccessManager;
@@ -84,6 +87,11 @@ class NetworkAccess : public QNetworkAccessManager {
    protected:
     QNetworkReply* createRequest(Operation op, const QNetworkRequest& original, QIODevice* data) override
     {
+        // Qt would open a file as well, also one on somebody else's computer, and an address can come from a pack.
+        if (!isWebAddress(original.url())) {
+            qWarning() << "Not fetching an address that is not on the web:" << original.url().scheme();
+            return new NotSentReply(op, original, QCoreApplication::translate("Net::NetworkAccess", "This address does not lead to the web, so nothing was fetched."), this);
+        }
         if (carriesSignIn(original) && !safeForSignIn(original.url())) {
             const QString host = original.url().host();
             qWarning() << "Not sending a sign-in without a secure connection to" << host;

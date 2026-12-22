@@ -36,6 +36,7 @@
 
 #include <QLabel>
 #include <QMessageBox>
+#include <QRegularExpression>
 #include <QScrollBar>
 #include <QTextCursor>
 #include <QTextDocument>
@@ -44,6 +45,8 @@
 #include "InfoFrame.h"
 #include "ui_InfoFrame.h"
 
+#include "DesktopServices.h"
+#include "WebAddress.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
 void setupLinkToolTip(QLabel* label)
@@ -69,6 +72,15 @@ InfoFrame::InfoFrame(QWidget* parent) : QFrame(parent), ui(new Ui::InfoFrame)
     setupLinkToolTip(ui->licenseLabel);
     setupLinkToolTip(ui->issueTrackerLabel);
     updateHiddenState();
+
+    connect(ui->nameLabel, &QLabel::linkActivated, this, [](const QString& link) { DesktopServices::openWeb(QUrl(link)); });
+    connect(ui->issueTrackerLabel, &QLabel::linkActivated, this, [](const QString& link) { DesktopServices::openWeb(QUrl(link)); });
+    connect(ui->descriptionLabel, &QLabel::linkActivated, this, &InfoFrame::descriptionEllipsisHandler);
+    connect(ui->licenseLabel, &QLabel::linkActivated, this, &InfoFrame::licenseEllipsisHandler);
+    for (QLabel* label : { ui->nameLabel, ui->descriptionLabel, ui->licenseLabel, ui->issueTrackerLabel }) {
+        label->setTextFormat(Qt::RichText);
+        label->setOpenExternalLinks(false);
+    }
 }
 
 InfoFrame::~InfoFrame()
@@ -78,21 +90,9 @@ InfoFrame::~InfoFrame()
 
 void InfoFrame::updateWithMod(Mod& m)
 {
-    QString text = "";
-    QString name = "";
-    QString link = m.homepage();
-    if (m.name().isEmpty())
-        name = m.internalId();
-    else
-        name = renderColorCodes(m.name());
-
-    if (link.isEmpty())
-        text = name;
-    else {
-        text = "<a href=\"" + QUrl(link).toEncoded() + "\">" + name + "</a>";
-    }
+    QString text = linkTo(m.homepage(), renderColorCodes(m.name().isEmpty() ? m.internalId() : m.name()));
     if (!m.authors().isEmpty())
-        text += " by " + m.authors().join(", ");
+        text += " by " + m.authors().join(", ").toHtmlEscaped();
 
     setName(text);
 
@@ -115,19 +115,11 @@ void InfoFrame::updateWithMod(Mod& m)
     if (!licenses.empty()) {
         for (auto l : licenses) {
             if (!licenseText.isEmpty()) {
-                licenseText += "\n";  // add newline between licenses
+                licenseText += "<br>";  // a line for each
             }
-            if (!l.name.isEmpty()) {
-                if (l.url.isEmpty()) {
-                    licenseText += l.name;
-                } else {
-                    licenseText += "<a href=\"" + l.url + "\">" + l.name + "</a>";
-                }
-            } else if (!l.url.isEmpty()) {
-                licenseText += "<a href=\"" + l.url + "\">" + l.url + "</a>";
-            }
+            licenseText += linkTo(l.url, (l.name.isEmpty() ? l.url : l.name).toHtmlEscaped());
             if (!l.description.isEmpty() && l.description != l.name) {
-                licenseText += " " + l.description;
+                licenseText += " " + l.description.toHtmlEscaped();
             }
         }
     }
@@ -140,22 +132,24 @@ void InfoFrame::updateWithMod(Mod& m)
     QString issueTracker = "";
     if (!m.issueTracker().isEmpty()) {
         issueTracker += tr("Report issues to: ");
-        issueTracker += "<a href=\"" + m.issueTracker() + "\">" + m.issueTracker() + "</a>";
+        issueTracker += linkTo(m.issueTracker(), m.issueTracker().toHtmlEscaped());
     }
     setIssueTracker(issueTracker);
 }
 
 void InfoFrame::updateWithResource(const Resource& resource)
 {
-    const QString homepage = resource.homepage();
-    auto name = renderColorCodes(resource.name());
-
-    if (!homepage.isEmpty())
-        setName("<a href=\"" + homepage + "\">" + name + "</a>");
-    else
-        setName(name);
+    setName(linkTo(resource.homepage(), renderColorCodes(resource.name())));
 
     setImage();
+}
+
+QString InfoFrame::linkTo(const QString& address, const QString& html)
+{
+    const QUrl url(address.trimmed());
+    if (!isWebAddress(url))
+        return html;
+    return "<a href=\"" + QString::fromUtf8(url.toEncoded()).toHtmlEscaped() + "\">" + html + "</a>";
 }
 
 QString InfoFrame::renderColorCodes(QString input)
@@ -200,10 +194,10 @@ QString InfoFrame::renderColorCodes(QString input)
                     html += QString("</%1>").arg(tags.takeLast());
                 }
             } else {  // pass unknown codes through
-                html += QString("§%1").arg(code);
+                html += QString("§%1").arg(QString(code).toHtmlEscaped());
             }
         } else {
-            html += *it;
+            html += QString(*it).toHtmlEscaped();
         }
         it++;
     }
@@ -218,14 +212,7 @@ QString InfoFrame::renderColorCodes(QString input)
 
 void InfoFrame::updateWithDataPack(DataPack& data_pack)
 {
-    QString name = renderColorCodes(data_pack.name());
-
-    const QString homepage = data_pack.homepage();
-    if (!homepage.isEmpty()) {
-        name = "<a href=\"" + homepage + "\">" + name + "</a>";
-    }
-
-    setName(name);
+    setName(linkTo(data_pack.homepage(), renderColorCodes(data_pack.name())));
     setDescription(renderColorCodes(data_pack.description()));
 
     const auto pixmap = data_pack.icon({ 64, 64 });
@@ -239,14 +226,7 @@ void InfoFrame::updateWithDataPack(DataPack& data_pack)
 
 void InfoFrame::updateWithTexturePack(TexturePack& texture_pack)
 {
-    QString name = renderColorCodes(texture_pack.name());
-
-    const QString homepage = texture_pack.homepage();
-    if (!homepage.isEmpty()) {
-        name = "<a href=\"" + homepage + "\">" + name + "</a>";
-    }
-
-    setName(name);
+    setName(linkTo(texture_pack.homepage(), renderColorCodes(texture_pack.name())));
     setDescription(renderColorCodes(texture_pack.description()));
 
     const auto pixmap = texture_pack.icon({ 64, 64 });
@@ -289,97 +269,43 @@ void InfoFrame::setName(QString text)
     updateHiddenState();
 }
 
+QString InfoFrame::shortened(const QString& html, QString& whole)
+{
+    // Counted and cut as text, so no tag is ever cut in two.
+    constexpr int most = 290;
+    QTextDocument doc;
+    doc.setHtml(html.trimmed());
+    if (doc.characterCount() <= most)
+        return html.trimmed();
+    whole = html;
+    QTextCursor cursor(&doc);
+    cursor.movePosition(QTextCursor::End);
+    cursor.setPosition(most, QTextCursor::KeepAnchor);
+    cursor.removeSelectedText();
+    cursor.insertHtml("<a href=\"#mod_desc\">...</a>");
+    return doc.toHtml();
+}
+
 void InfoFrame::setDescription(QString text)
 {
-    if (text.isEmpty()) {
-        ui->descriptionLabel->setHidden(true);
-        updateHiddenState();
+    ui->descriptionLabel->setHidden(text.isEmpty());
+    updateHiddenState();
+    if (text.isEmpty())
         return;
-    } else {
-        ui->descriptionLabel->setHidden(false);
-        updateHiddenState();
-    }
     ui->descriptionLabel->setToolTip("");
-    QString intermediatetext = text.trimmed();
-    bool prev(false);
-    QChar rem('\n');
-    QString finaltext;
-    finaltext.reserve(intermediatetext.size());
-    for (const QChar& c : intermediatetext) {
-        if (c == rem && prev) {
-            continue;
-        }
-        prev = c == rem;
-        finaltext += c;
-    }
-    QString labeltext;
-    labeltext.reserve(300);
-
-    // elide rich text by getting characters without formatting
-    const int maxCharacterElide = 290;
-    QTextDocument doc;
-    doc.setHtml(text);
-
-    if (doc.characterCount() > maxCharacterElide) {
-        ui->descriptionLabel->setOpenExternalLinks(false);
-        ui->descriptionLabel->setTextFormat(Qt::TextFormat::RichText);  // This allows injecting HTML here.
-        m_description = text;
-
-        // move the cursor to the character elide, doesn't see html
-        QTextCursor cursor(&doc);
-        cursor.movePosition(QTextCursor::End);
-        cursor.setPosition(maxCharacterElide, QTextCursor::KeepAnchor);
-        cursor.removeSelectedText();
-
-        // insert the post fix at the cursor
-        cursor.insertHtml("<a href=\"#mod_desc\">...</a>");
-
-        labeltext.append(doc.toHtml());
-        connect(ui->descriptionLabel, &QLabel::linkActivated, this, &InfoFrame::descriptionEllipsisHandler);
-    } else {
-        ui->descriptionLabel->setTextFormat(Qt::TextFormat::AutoText);
-        labeltext.append(finaltext);
-    }
-    ui->descriptionLabel->setText(labeltext);
+    // more than one empty line says no more than one does
+    static const QRegularExpression emptyLines("(?:<br>\\s*){3,}");
+    ui->descriptionLabel->setText(shortened(text.replace(emptyLines, "<br><br>"), m_description));
 }
 
 void InfoFrame::setLicense(QString text)
 {
-    if (text.isEmpty()) {
-        ui->licenseLabel->setHidden(true);
-        updateHiddenState();
+    ui->licenseLabel->setHidden(text.isEmpty());
+    updateHiddenState();
+    if (text.isEmpty())
         return;
-    } else {
-        ui->licenseLabel->setHidden(false);
-        updateHiddenState();
-    }
     ui->licenseLabel->setToolTip("");
-    QString intermediatetext = text.trimmed();
-    bool prev(false);
-    QChar rem('\n');
-    QString finaltext;
-    finaltext.reserve(intermediatetext.size());
-    for (const QChar& c : intermediatetext) {
-        if (c == rem && prev) {
-            continue;
-        }
-        prev = c == rem;
-        finaltext += c;
-    }
-    QString labeltext;
-    labeltext.reserve(300);
-    if (finaltext.length() > 290) {
-        ui->licenseLabel->setOpenExternalLinks(false);
-        ui->licenseLabel->setTextFormat(Qt::TextFormat::RichText);
-        m_license = text;
-        // This allows injecting HTML here.
-        labeltext.append("<html><body>" + finaltext.left(287) + "<a href=\"#mod_desc\">...</a></body></html>");
-        connect(ui->licenseLabel, &QLabel::linkActivated, this, &InfoFrame::licenseEllipsisHandler);
-    } else {
-        ui->licenseLabel->setTextFormat(Qt::TextFormat::AutoText);
-        labeltext.append(finaltext);
-    }
-    ui->licenseLabel->setText(labeltext);
+    ui->licenseLabel->setText(shortened(text, m_license));
 }
 
 void InfoFrame::setIssueTracker(QString text)
@@ -403,10 +329,15 @@ void InfoFrame::setImage(QPixmap img)
     }
 }
 
-void InfoFrame::descriptionEllipsisHandler([[maybe_unused]] QString link)
+void InfoFrame::descriptionEllipsisHandler(QString link)
 {
+    if (link != "#mod_desc") {
+        DesktopServices::openWeb(QUrl(link));
+        return;
+    }
     if (!m_current_box) {
         m_current_box = CustomMessageBox::selectable(this, "", m_description);
+        m_current_box->setTextFormat(Qt::RichText);
         connect(m_current_box, &QMessageBox::finished, this, &InfoFrame::boxClosed);
         m_current_box->show();
     } else {
@@ -414,10 +345,15 @@ void InfoFrame::descriptionEllipsisHandler([[maybe_unused]] QString link)
     }
 }
 
-void InfoFrame::licenseEllipsisHandler([[maybe_unused]] QString link)
+void InfoFrame::licenseEllipsisHandler(QString link)
 {
+    if (link != "#mod_desc") {
+        DesktopServices::openWeb(QUrl(link));
+        return;
+    }
     if (!m_current_box) {
         m_current_box = CustomMessageBox::selectable(this, "", m_license);
+        m_current_box->setTextFormat(Qt::RichText);
         connect(m_current_box, &QMessageBox::finished, this, &InfoFrame::boxClosed);
         m_current_box->show();
     } else {
