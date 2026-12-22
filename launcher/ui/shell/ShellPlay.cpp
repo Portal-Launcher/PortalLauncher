@@ -530,12 +530,9 @@ bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
     if (files.isEmpty())
         return true;
     const int count = static_cast<int>(files.size());
-    return askInPlace(packName, count == 1 ? tr("Put in 1 file nobody has checked?") : tr("Put in %1 files nobody has checked?").arg(count),
-                      count == 1 ? tr("This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only "
-                                    "put it in if you trust where the pack came from.")
-                               : tr("This pack brings %1 files that did not come from Modrinth or CurseForge, so neither site has checked "
-                                    "them. Only put them in if you trust where the pack came from.")
-                                     .arg(count),
+    return askInPlace(packName, tr("Put in %Ln files nobody has checked?", "", count),
+                      tr("This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked "
+                         "them. Only put them in if you trust where the pack came from.", "", count),
                       files);
 }
 
@@ -632,8 +629,8 @@ void Library::stageAsk(QObject* object, const QString& what)
         hooks.mods.look = [] { return new WorkerTask([](WorkerTask::Job&) { return Result<>{}; }); };
         hooks.mods.question = [what] {
             if (what == QLatin1String("modsMany"))
-                return PlayRun::ModQuestion{ tr("%1 things would stop the game before it opens").arg(4),
-                                             tr("Portal can put %1 of them right by itself.").arg(3),
+                return PlayRun::ModQuestion{ tr("%Ln things would stop the game before it opens", "", 4),
+                                             tr("Portal can put %Ln of them right by itself.", "", 3),
                                              { QStringLiteral("Fabric API is missing, for Sodium Extra, Litematica and 6 more"), QStringLiteral("MaLiLib is switched off, and Litematica can't run without it"),
                                                QStringLiteral("Cloth Config 11.1.118 is too old for Better Statistics Screen"), QStringLiteral("Old Combat Mod is not made for Minecraft 1.21.1") },
                                              { QString(), QString(), QString(), tr("Portal found no version that fits. Turn it off to play without it.") },

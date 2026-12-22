@@ -38,8 +38,8 @@ Item {
         if (stuck)
             return qsTr("%1 needs files").arg(stuck.title)
         if (Discover.failedCount > 0)
-            return Discover.failedCount === 1 ? qsTr("1 job in the queue did not go through") : qsTr("%1 jobs in the queue did not go through").arg(Discover.failedCount)
-        return Discover.doneCount === 1 ? qsTr("1 install finished") : qsTr("%1 installs finished").arg(Discover.doneCount)
+            return qsTr("%Ln jobs in the queue did not go through", "", Discover.failedCount)
+        return qsTr("%Ln installs finished", "", Discover.doneCount)
     }
     readonly property string detail: {
         if (working) {
@@ -50,13 +50,13 @@ Item {
             if (working.kind === "modUpdate" && working.secondsLeft >= 0 && !working.paused)
                 bits.push(working.secondsLeft < 60 ? qsTr("about %1 s left").arg(Math.max(1, working.secondsLeft)) : qsTr("about %1 min left").arg(Math.ceil(working.secondsLeft / 60)))
             if (waiting > 0)
-                bits.push(waiting === 1 ? qsTr("1 more waiting") : qsTr("%1 more waiting").arg(waiting))
+                bits.push(qsTr("%Ln more waiting", "", waiting))
             return bits.join("  /  ")
         }
         if (stuck && Discover.activeCount === 0)
             return qsTr("Download them in your browser to carry on")
         if (Discover.failedCount > 0 && Discover.doneCount > 0)
-            return Discover.doneCount === 1 ? qsTr("1 other finished") : qsTr("%1 others finished").arg(Discover.doneCount)
+            return qsTr("%Ln others finished", "", Discover.doneCount)
         return ""
     }
 
@@ -305,7 +305,7 @@ Item {
                         return entry.done ? qsTr("Back on %1").arg(j.versionNumber) : qsTr("Back to %1").arg(j.versionNumber)
                     if (entry.blocked) {
                         const left = j.manual.filter(f => !f.optional && f.state === "needed").length
-                        return left === 1 ? qsTr("1 file to download by hand") : qsTr("%1 files to download by hand").arg(left)
+                        return qsTr("%Ln files to download by hand", "", left)
                     }
                     if (entry.done && j.missing.length > 0)
                         return qsTr("Added to %1. Still needs %2").arg(where).arg(Util.names(j.missing))

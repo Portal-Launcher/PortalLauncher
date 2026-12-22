@@ -2,7 +2,6 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "Social.js" as Social
-import "../Format.js" as Format
 
 // A pack you joined, from the member's side. When the owner pushed an update
 // it shows their note and exactly what changes before anything is applied,
@@ -403,7 +402,7 @@ Dialog {
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
-                                text: dialog.pack ? Format.count(dialog.pack.members.length, qsTr("1 person in this pack"), qsTr("%1 people in this pack")) : ""
+                                text: dialog.pack ? qsTr("%Ln people in this pack", "", dialog.pack.members.length) : ""
                                 role: "small"
                                 color: Theme.textMuted
                                 anchors.verticalCenter: parent.verticalCenter
@@ -496,7 +495,7 @@ Dialog {
                         }
                         Label {
                             width: parent.width - 23
-                            text: dialog.files.length > 0 ? Format.count(dialog.files.length, qsTr("1 file is not from Modrinth. You are asked before it goes in."), qsTr("%1 files are not from Modrinth. You are asked before they go in."))
+                            text: dialog.files.length > 0 ? qsTr("%Ln files are not from Modrinth. You are asked about them next.", "", dialog.files.length)
                                  : qsTr("The owner's settings come along. You are asked before any of them change.")
                             role: "small"
                             color: Theme.textMuted
@@ -732,7 +731,7 @@ Dialog {
                         visible: lines.length > 0
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
-                        text: lines.slice(0, 4).concat(lines.length > 4 ? [qsTr("and %1 more").arg(lines.length - 4)] : []).join("\n")
+                        text: lines.slice(0, 4).concat(lines.length > 4 ? [qsTr("and %Ln more", "", lines.length - 4)] : []).join("\n")
                         role: "small"
                         color: Theme.textDim
                         wrapMode: Text.WordWrap

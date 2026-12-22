@@ -635,8 +635,7 @@ void Library::fetchGameFiles(InstanceItem* item, bool repair, bool quiet)
         if (ok && repair)
             say(QStringLiteral("success"), replaced > 0 ? tr("%1 is repaired").arg(name) : tr("Nothing to repair"),
                 replaced == 0   ? tr("Every game file of %1 is in one piece.").arg(name)
-                : replaced == 1 ? tr("1 file was missing or damaged and has been downloaded again.")
-                                : tr("%1 files were missing or damaged and have been downloaded again.").arg(replaced));
+                : tr("%Ln files were missing or damaged and have been downloaded again.", "", replaced));
         else if (ok)
             say(QStringLiteral("success"), tr("%1 is ready to play").arg(name), tr("Every game file it needs is on this PC."));
         else

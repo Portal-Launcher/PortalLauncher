@@ -12,7 +12,7 @@ namespace Discovery {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("Discover", text);
 }
@@ -32,7 +32,7 @@ QString listed(const QStringList& names)
 {
     if (names.size() <= 1)
         return names.value(0);
-    return names.mid(0, names.size() - 1).join(QStringLiteral(", ")) + tr(" and ") + names.constLast();
+    return names.mid(0, names.size() - 1).join(QStringLiteral(", ")) + say(QT_TRANSLATE_NOOP("Discover", " and ")) + names.constLast();
 }
 
 bool usesLoader(const QString& type)
@@ -140,7 +140,7 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
     Fit fit;
     if (type == QLatin1String("modpack")) {
         fit.ok = false;
-        fit.reason = tr("Modpacks install as their own instance");
+        fit.reason = say(QT_TRANSLATE_NOOP("Discover", "Modpacks install as their own instance"));
         return fit;
     }
     const bool hasVersion = gameVersions.contains(target.mcVersion);
@@ -148,15 +148,15 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
         if (hasVersion)
             return fit;
         fit.ok = false;
-        fit.reason = tr("No %1 version").arg(target.mcVersion);
+        fit.reason = say(QT_TRANSLATE_NOOP("Discover", "No %1 version")).arg(target.mcVersion);
         if (!gameVersions.isEmpty())
-            fit.detail = tr("Newest is for %1").arg(gameVersions.constFirst());
+            fit.detail = say(QT_TRANSLATE_NOOP("Discover", "Newest is for %1")).arg(gameVersions.constFirst());
         return fit;
     }
     if (target.isVanilla()) {
         fit.ok = false;
-        fit.reason = tr("Vanilla can't load mods");
-        fit.detail = tr("Add a mod loader to the instance first");
+        fit.reason = say(QT_TRANSLATE_NOOP("Discover", "Vanilla can't load mods"));
+        fit.detail = say(QT_TRANSLATE_NOOP("Discover", "Add a mod loader to the instance first"));
         return fit;
     }
     const QStringList usable = usableLoaders(target.loader);
@@ -169,16 +169,16 @@ Fit projectFits(const QString& type, const QStringList& gameVersions, const QStr
         for (const QString& loader : loaders)
             names.append(loaderName(loader));
         fit.ok = false;
-        fit.reason = tr("No %1 build").arg(shown);
-        fit.detail = tr("%1 only").arg(listed(names));
+        fit.reason = say(QT_TRANSLATE_NOOP("Discover", "No %1 build")).arg(shown);
+        fit.detail = say(QT_TRANSLATE_NOOP("Discover", "%1 only")).arg(listed(names));
         return fit;
     }
     if (hasVersion)
         return fit;
     fit.ok = false;
-    fit.reason = tr("No %1 build for %2").arg(shown, target.mcVersion);
+    fit.reason = say(QT_TRANSLATE_NOOP("Discover", "No %1 build for %2")).arg(shown, target.mcVersion);
     if (!gameVersions.isEmpty())
-        fit.detail = tr("Newest is for %1").arg(gameVersions.constFirst());
+        fit.detail = say(QT_TRANSLATE_NOOP("Discover", "Newest is for %1")).arg(gameVersions.constFirst());
     return fit;
 }
 

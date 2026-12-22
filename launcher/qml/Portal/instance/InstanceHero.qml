@@ -303,7 +303,7 @@ Item {
                 }
                 Label {
                     id: freshLabel
-                    text: Format.count(fresh.count, qsTr("1 advancement in the last 7 days"), qsTr("%1 advancements in the last 7 days"))
+                    text: qsTr("%Ln advancements in the last 7 days", "", fresh.count)
                     role: "meta"
                     color: fresh.hovered ? hero.ink : hero.inkMuted
                     font.underline: fresh.hovered
@@ -334,7 +334,7 @@ Item {
             return []
         const parts = []
         if (inst.loader !== "Vanilla" || inst.modCount > 0)
-            parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+            parts.push(qsTr("%Ln mods", "", inst.modCount))
         parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : qsTr("Not played yet"))
         if (inst.lastPlayed > 0 && !inst.running)
             parts.push(qsTr("Last played %1").arg(Format.ago(inst.lastPlayed)))

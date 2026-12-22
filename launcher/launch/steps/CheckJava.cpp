@@ -64,7 +64,7 @@ void CheckJava::executeTask()
                              .arg(javaPathSetting),
                          MessageLevel::Warning);
         }
-        emitFailed(QString("Java path is not valid."));
+        emitFailed(tr("Java path is not valid."));
         return;
     } else {
         emit logLine("Java path is:\n  " + m_javaPath, MessageLevel::Launcher);
@@ -117,7 +117,7 @@ void CheckJava::checkJavaFinished(const JavaChecker::Result& result)
             emit logLine(QString("Could not start java:"), MessageLevel::Error);
             emit logLines(result.errorLog.split('\n'), MessageLevel::Error);
             emit logLine(QString("\nCheck your Java settings."), MessageLevel::Launcher);
-            emitFailed(QString("Could not start java!"));
+            emitFailed(tr("Could not start java!"));
             return;
         }
         case JavaChecker::Result::Validity::ReturnedInvalidData: {
