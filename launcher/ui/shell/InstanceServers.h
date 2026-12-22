@@ -95,7 +95,8 @@ class InstanceServers : public QObject {
     QObject* instance() const;
     void setInstance(QObject* instance);
     // The folder of the game whose list this is. setInstance does this; a test has no instance.
-    void look(const QString& gameRoot);
+    // `instanceRoot` is the instance's own folder: once that is gone nothing is saved, or it would come back with only the list.
+    void look(const QString& gameRoot, const QString& instanceRoot = {});
     QVariantList all() const { return m_all; }
     bool pinging() const { return m_pinger.busy(); }
     bool active() const { return m_active; }
@@ -135,6 +136,7 @@ class InstanceServers : public QObject {
 
     QPointer<InstanceItem> m_item;
     QString m_path;
+    QString m_root;
     QVariantList m_all;
     QFileSystemWatcher m_watcher;
     QTimer m_reload;
