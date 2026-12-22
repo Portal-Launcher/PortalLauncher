@@ -43,9 +43,10 @@ jobs:
     uses: $/.github/workflows/build.yml
     permissions:
       contents: read
-      # Required for Azure Trusted Signing
+      # for its own test of taking the files
+      actions: read
+      # Both for the Windows job alone (build.yml): Azure Trusted Signing, and the vcpkg binary cache
       id-token: write
-      # Required for vcpkg binary cache
       packages: write
     with:
       build-type: Release
@@ -61,20 +62,36 @@ jobs:
     environment: Manifest
     permissions:
       contents: write
+      # to take the build's files by id
+      actions: read
       # Both required by actions/attest-build-provenance
       id-token: write
       attestations: write
     runs-on: ubuntu-slim
-    outputs:
-      upload_url: ${{ steps.create_release.outputs.upload_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
         with:
           submodules: "true"
           path: "PortalLauncher-source"
-      - name: Download artifacts
-        uses: actions/download-artifact@v8.0.2
+      # Exactly the files each platform's build job says it made, by id and SHA-256. Whatever else the run holds under
+      # any name is not looked at.
+      - name: Take the files the builds made
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINUX: ${{ needs.build_release.outputs.linux-files }}
+          WINDOWS: ${{ needs.build_release.outputs.windows-files }}
+          MACOS: ${{ needs.build_release.outputs.macos-files }}
+          # To send a release out without one on purpose, set this repository variable: "linux", "macos" or both
+          WITHOUT: ${{ vars.PORTAL_RELEASE_WITHOUT || '' }}
+        run: |
+          take() { python3 PortalLauncher-source/.github/scripts/release-files.py "$@"; }
+          # Windows is the one platform a release cannot go without
+          take "$WINDOWS" zip=taken/zip setup=taken/setup symbols=taken/symbols
+          case " $WITHOUT " in *" linux "*) echo "::notice::This release goes out without Linux" ;;
+            *) take "$LINUX" appimage=taken/appimage zsync=taken/zsync ;; esac
+          case " $WITHOUT " in *" macos "*) echo "::notice::This release goes out without macOS" ;;
+            *) take "$MACOS" dmg=taken/dmg ;; esac
       - name: Grab and store version
         run: |
           tag_name=$(echo ${{ github.ref }} | grep -oE "[^/]+$")
@@ -89,41 +106,27 @@ jobs:
           # Everything else the build makes (portable variants, source tarball)
           # stays a CI artifact.
           # A platform the build left out this time is simply not in the release.
-          for f in PortalLauncher-*.AppImage/PortalLauncher-*-x86_64.AppImage; do
-            if [ -e "$f" ]; then mv "$f" PortalLauncher-Linux-x86_64.AppImage; fi
-          done
-          for f in PortalLauncher-*.AppImage.zsync/PortalLauncher-*-x86_64.AppImage.zsync; do
-            if [ -e "$f" ]; then mv "$f" PortalLauncher-Linux-x86_64.AppImage.zsync; fi
-          done
-          if [ -e PortalLauncher-Linux-x86_64.AppImage ] && [ ! -e PortalLauncher-Linux-x86_64.AppImage.zsync ]; then
-            echo "::error::The AppImage came without its .zsync: installed AppImages could not update to this release"
-            exit 1
+          if [ -d taken/appimage ]; then
+            mv taken/appimage/PortalLauncher-Linux-x86_64.AppImage PortalLauncher-Linux-x86_64.AppImage
+            # without it, installed AppImages could not update to this release
+            mv taken/zsync/PortalLauncher-Linux-x86_64.AppImage.zsync PortalLauncher-Linux-x86_64.AppImage.zsync
           fi
-          for f in PortalLauncher-macOS*/PortalLauncher.dmg; do
-            if [ -e "$f" ]; then mv "$f" PortalLauncher-macOS-${{ env.VERSION }}.dmg; fi
-          done
+          if [ -d taken/dmg ]; then
+            mv taken/dmg/PortalLauncher.dmg PortalLauncher-macOS-${{ env.VERSION }}.dmg
+          fi
 
           # Naming rules the in-app updater depends on (validReleaseArtifacts in
           # PrismUpdater.cpp): the zip is only offered as an update when its
           # name contains the build artifact ("Windows-MSVC"). The installer is
           # named WITHOUT it on purpose, so the updater can never pick the
           # Setup.exe when it means to unpack a zip.
-          for d in PortalLauncher-Windows-MSVC*; do
-            cd "${d}" || continue
-            INST="$(echo -n ${d} | grep -o Setup || true)"
-            PORT="$(echo -n ${d} | grep -o Portable || true)"
-            if [ -n "${PORT}" ]; then cd ..; continue; fi
-            test -z "${INST}" || mv PortalLauncher-Setup.exe ../PortalLauncher-Setup-${{ env.VERSION }}.exe
-            test -n "${INST}" || zip -r -9 "../PortalLauncher-Windows-MSVC-${{ env.VERSION }}.zip" *
-            cd ..
-          done
+          mv taken/setup/PortalLauncher-Setup.exe PortalLauncher-Setup-${{ env.VERSION }}.exe
+          (cd taken/zip && zip -r -9 "../../PortalLauncher-Windows-MSVC-${{ env.VERSION }}.zip" *)
 
           # The symbol files: never installed, only read by tools/read-crash.ps1 to turn a crash report's
           # addresses into functions and lines. The name leaves out "Windows-MSVC" on purpose, so the
           # in-app updater can never take it for the update zip.
-          for d in PortalLauncher-Symbols-*; do
-            if [ -d "$d" ]; then (cd "$d" && zip -r -9 "../PortalLauncher-Symbols-${{ env.VERSION }}.zip" .); fi
-          done
+          (cd taken/symbols && zip -r -9 "../../PortalLauncher-Symbols-${{ env.VERSION }}.zip" .)
 
       - name: Check the update archives are safe to ship
         run: python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/check-update-archives.py
@@ -212,16 +215,53 @@ jobs:
           python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/write-release-body.py "$VERSION" "$REPO" checksums.txt > release-body.md
           cat release-body.md
 
+      # GitHub's own program, so that nobody else's runs where a release can be written. Run again after a failure, it
+      # goes on with the draft that is there; a release that is out already is never touched.
       - name: Create release
         id: create_release
-        uses: softprops/action-gh-release@v3.0.5
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tag_name: ${{ github.ref }}
-          name: Portal Launcher ${{ env.VERSION }}
-          body_path: release-body.md
-          draft: true
-          # a tag with a suffix (2.3.0-beta.1) is a pre-release: never offered on the stable channel
-          prerelease: ${{ contains(env.VERSION, '-') }}
-          fail_on_unmatched_files: true
-          files: ${{ steps.checksums.outputs.files }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FILES: ${{ steps.checksums.outputs.files }}
+        run: |
+          mapfile -t files < <(printf '%s\n' "$FILES" | sed '/^$/d')
+          bash "PortalLauncher-$VERSION/.github/scripts/draft-release.sh" "$VERSION" release-body.md "${files[@]}"
+
+      # A draft keeps its tag only until something edits it through the REST API without "tag_name": GitHub then
+      # takes the tag off, and publishing the draft makes a new tag named after it (untagged-...), at the release's
+      # commit. That is what 2.0.0 and 2.2.0 went out with. So the draft is checked here, and the run's summary says
+      # how to publish it with its tag.
+      - name: The draft carries its tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.create_release.outputs.id }}
+        run: |
+          python3 - "$ID" "$VERSION" << 'EOF'
+          import json, os, sys, urllib.request
+          release_id, version = sys.argv[1:3]
+          api = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}"
+          headers = {"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"}
+          release = json.load(urllib.request.urlopen(urllib.request.Request(f"{api}/releases/{release_id}", headers=headers)))
+          if release["tag_name"] != version or release["draft"] is not True:
+              sys.exit(f"::error::Release {release_id} should be a draft of {version}; its tag is "
+                       f"{release['tag_name']!r} and draft is {release['draft']}. Fix it before publishing: "
+                       f"gh api -X PATCH repos/{os.environ['GITHUB_REPOSITORY']}/releases/{release_id} -f tag_name={version}")
+          target = json.load(urllib.request.urlopen(urllib.request.Request(f"{api}/git/ref/tags/{version}", headers=headers)))["object"]
+          if target["type"] == "tag":  # an annotated tag: the commit it names
+              target = json.load(urllib.request.urlopen(urllib.request.Request(target["url"], headers=headers)))["object"]
+          if target["sha"] != os.environ["GITHUB_SHA"]:
+              sys.exit(f"::error::The tag {version} is at {target['sha']}, not at the commit this run built, {os.environ['GITHUB_SHA']}")
+          print(f"Release {release_id} is a draft of {version}, whose tag is at the commit this run built.")
+          EOF
+          {
+            echo "### $VERSION is a draft, with its tag"
+            echo
+            echo "Publish it with its tag:"
+            echo
+            echo '```'
+            echo "gh release edit $VERSION --repo $GITHUB_REPOSITORY --draft=false"
+            echo '```'
+            echo
+            echo "Any other edit of the draft through the REST API (\`gh api -X PATCH .../releases/$ID\`) must send \`tag_name=$VERSION\` with it. Without it, GitHub takes the tag off the draft, and publishing then makes a new tag named \`untagged-...\`. \`gh release edit\` always sends it."
+          } >> "$GITHUB_STEP_SUMMARY"
+
