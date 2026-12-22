@@ -10,6 +10,8 @@ Item {
     property var change: ({})
     property bool pickable: false
     property bool picked: true
+    // On the way back to an earlier version.
+    property bool back: false
     // One word at the end: what became of it.
     property string outcome: ""
     property color outcomeInk: Theme.textDim
@@ -51,7 +53,7 @@ Item {
 
         Icon {
             anchors.centerIn: parent
-            name: row.added ? "plus" : row.removed ? "minus" : "arrow-up"
+            name: row.added ? "plus" : row.removed ? "minus" : row.back ? "arrow-down" : "arrow-up"
             size: 12
             color: row.tone
         }
