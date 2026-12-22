@@ -1919,8 +1919,13 @@ void Friends::lab(const QVariantMap& c)
         if (auto* feed = qobject_cast<RecordedPresence*>(m_presence))
             feed->send(c.value(QStringLiteral("message")).toString());
     } else if (what == QLatin1String("failing")) {
-        if (auto* api = recorded())
-            api->setFailing(c.value(QStringLiteral("value")).toBool());
+        if (auto* api = recorded()) {
+            // The next push loses its connection once so many files are up.
+            if (c.contains(QStringLiteral("upload")))
+                api->setFailUploadAt(c.value(QStringLiteral("upload")).toInt());
+            else
+                api->setFailing(c.value(QStringLiteral("value")).toBool());
+        }
     } else if (what == QLatin1String("invite")) {
         if (auto* api = recorded()) {
             api->addInvite(c.value(QStringLiteral("pack"), QStringLiteral("p-new")).toString(), c.value(QStringLiteral("name"), QStringLiteral("Cobblemon with the crew")).toString());
