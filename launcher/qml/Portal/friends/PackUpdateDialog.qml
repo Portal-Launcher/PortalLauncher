@@ -151,7 +151,8 @@ Dialog {
                     anchors.top: parent.top
                     anchors.bottom: crashShare.top
                     anchors.bottomMargin: 12
-                    width: parent.width
+                    // The scroll bar has its place in the dialog's padding, so the rows end where the buttons do.
+                    width: parent.width + 12
                     clip: true
                     contentHeight: reviewColumn.height
                     boundsBehavior: Flickable.StopAtBounds
