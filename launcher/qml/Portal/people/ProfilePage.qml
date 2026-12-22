@@ -222,6 +222,14 @@ FocusScope {
         capeFile: page.capeOn.length > 0 && People.revision >= 0 ? People.cape(page.capeOn)
                 : page.facts.pins && page.facts.pins.cape && People.revision >= 0 ? People.cape(page.facts.pins.cape) : ""
         capePicked: page.capeOn.length > 0
+        free: page.narrow
+    }
+    // A light this soft has fewer shades than it is wide, and shows them as rings. This breaks them up; it is too fine to see.
+    ShaderEffect {
+        anchors.fill: parent
+        property real amount: 0.014
+        property vector2d size: Qt.vector2d(width, height)
+        fragmentShader: "../shaders/grain.frag.qsb"
     }
 
     // ---- Top bar
@@ -231,6 +239,14 @@ FocusScope {
         width: parent.width
         height: 60
         z: 3
+
+        // In a narrow window the page goes on under it.
+        Rectangle {
+            anchors.fill: parent
+            visible: opacity > 0
+            opacity: page.narrow ? Math.max(0, Math.min(1, (side.contentY - 200) / 60)) : 0
+            color: Theme.window
+        }
 
         Button {
             id: back
