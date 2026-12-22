@@ -144,6 +144,12 @@ set(NET_SOURCES
     net/RawHeaderProxy.h
     net/ApiHeaderProxy.h
     net/ApiRequest.h
+    net/Online.cpp
+    net/Online.h
+    net/LineCheck.cpp
+    net/LineCheck.h
+    net/SpeedLimit.cpp
+    net/SpeedLimit.h
     net/Request.cpp
     net/Request.h
     net/RPCSink.h
@@ -1895,6 +1901,8 @@ set(LAUNCHER_SOURCES
     diag/CrashGuard.h
     diag/CrashReport.cpp
     diag/CrashReport.h
+    ui/shell/ConnectionBackend.cpp
+    ui/shell/ConnectionBackend.h
     ui/shell/DiagnosticsBackend.cpp
     ui/shell/DiagnosticsBackend.h
     ui/shell/InstanceHunt.cpp
@@ -2431,7 +2439,7 @@ if(WIN32 OR (UNIX AND APPLE))
     if(WIN32)
         # Qt Sql pulls in every database driver plugin; only SQLite is used (Modrinth App import).
         # --qmldir makes windeployqt read the interface's QML and ship only the QML modules it imports.
-        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/qml\" --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
+        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/qml\" --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
     else()
         # The same for macdeployqt: the interface is compiled in, so the QML modules it imports
         # are only found by reading its source. They land in Contents/Resources/qml.

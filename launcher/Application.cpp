@@ -1014,6 +1014,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("NumberOfConcurrentDownloads", 6);
         m_settings->registerSetting("NetworkRetryLimit", 2);
         m_settings->registerSetting("RequestTimeout", 15);
+        // KiB a second for all downloads together, 0 for none; and when it holds: "always" or "playing".
+        m_settings->registerSetting("DownloadLimit", 0);
+        m_settings->registerSetting("DownloadLimitWhen", "always");
 
         QString defaultMonospace;
         int defaultSize = 11;
