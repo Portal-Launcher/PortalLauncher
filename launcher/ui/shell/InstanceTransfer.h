@@ -80,7 +80,9 @@ class InstanceTransfer : public QObject {
     // Whether a path (relative to the game folder, forward slashes) is left out of an export.
     // Logs, crash reports and caches always are; worlds, screenshots and the player's own settings by choice.
     static bool leftOut(const QString& relativePath, bool worlds, bool screenshots, bool settings);
-    // The same for a whole instance, with the path relative to the instance folder and `game` the game folder in it.
+    // Whether that path is one of the player's own settings, or a copy of them: servers.dat_old, or one that was damaged.
+    static bool isSettings(const QString& relativePath);
+    // The same as leftOut for a whole instance, with the path relative to the instance folder and `game` the game folder in it.
     static bool leftOutOfZip(const QString& relativePath, const QString& game, bool worlds, bool screenshots, bool settings);
     // The same for a pack, with the path relative to the game folder.
     static bool leftOutOfPack(const QString& relativePath, bool worlds, bool screenshots, bool settings);

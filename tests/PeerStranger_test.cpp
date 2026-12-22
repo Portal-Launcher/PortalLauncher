@@ -45,10 +45,28 @@ class PeerStrangerTest : public QObject {
                 tell({ { "candidates", QJsonArray{ one } } });
             });
         }
+        // As the host: the friend's launcher opens the first channel, and gets one back that nobody asked for.
+        void answer()
+        {
+            peer->onDataChannel([this](const Channel& channel) {
+                control = channel;
+                extra = peer->createDataChannel("portal");
+                extra->onOpen([this] {
+                    try {
+                        for (int i = 0; i < 50; i++)
+                            extra->send(std::string(16 * 1024, 'x'));
+                    } catch (const std::exception&) {
+                        // The friend has hung up already.
+                    }
+                });
+            });
+        }
         // Only once somebody listens to the host: its answer comes at once, from a thread of its own.
         void begin() { control = open(); }
         ~Stranger()
         {
+            if (extra)
+                extra->resetCallbacks();
             peer->resetCallbacks();
             peer->close();
         }
@@ -71,6 +89,7 @@ class PeerStrangerTest : public QObject {
         std::shared_ptr<rtc::PeerConnection> peer;
         std::shared_ptr<std::atomic<int>> opened = std::make_shared<std::atomic<int>>(0);
         Channel control;
+        Channel extra;
     };
 #endif
 
@@ -132,6 +151,28 @@ class PeerStrangerTest : public QObject {
         // First the stranger, whose library could still have a note for the host.
         stranger.reset();
         host->deleteLater();
+#endif
+    }
+
+    // And the other way round: the friend's side takes no channel from a host.
+    void aHostOpensNoChannel()
+    {
+#ifndef PORTAL_PEER_LINK
+        QSKIP("built without the connection library");
+#else
+        QPointer<PeerLink> guest = PeerLink::make(PeerLink::Side::Friend, {});
+        QSignalSpy told(guest, &PeerLink::told);
+        QSignalSpy ended(guest, &PeerLink::ended);
+        auto stranger = std::make_unique<Stranger>(guest);
+        stranger->answer();
+        connect(guest, &PeerLink::say, this, [&stranger](const QString& text) { stranger->hear(text); });
+        QMetaObject::invokeMethod(guest, &PeerLink::start, Qt::QueuedConnection);
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QCOMPARE(ended.at(0).at(0).toString(), QString("lost"));
+        QCOMPARE(told.size(), 0);
+        guest->disconnect(this);
+        stranger.reset();
+        guest->deleteLater();
 #endif
     }
 

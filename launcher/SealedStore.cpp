@@ -15,6 +15,7 @@
 
 #include <utility>
 
+#include "KeptFile.h"
 #include "SetAside.h"
 
 #ifdef Q_OS_WIN
@@ -371,6 +372,22 @@ bool SealedStore::forget(const QStringList& names)
         m_mine.remove(name);
         if (m_file.contains(name))
             m_forget.insert(name);
+    }
+    if (!names.isEmpty()) {
+        // Also out of the copies that were set aside. One that says nothing any more goes whole.
+        KeptFile::cleanCopies(m_path, [&names](const QByteArray& bytes) -> std::optional<QByteArray> {
+            QJsonObject root = QJsonDocument::fromJson(bytes).object();
+            QJsonObject entries = root.value(QLatin1String("entries")).toObject();
+            const qsizetype before = entries.size();
+            for (const QString& name : names)
+                entries.remove(name);
+            if (entries.isEmpty())
+                return std::nullopt;
+            if (entries.size() == before)
+                return bytes;
+            root.insert(QStringLiteral("entries"), entries);
+            return QJsonDocument(root).toJson();
+        });
     }
     return m_forget.isEmpty() || write({});
 }

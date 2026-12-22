@@ -222,6 +222,11 @@ Item {
     }
 
     Label {
+        id: kept
+
+        readonly property string size: card.world && card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " : ""
+        readonly property string backup: card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups")
+
         anchors.left: buttons.right
         anchors.leftMargin: 10
         anchors.right: more.left
@@ -239,8 +244,14 @@ Item {
                 return qsTr("Restoring")
             if (card.world.busy === "copy")
                 return qsTr("Copying")
-            const size = card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " : ""
-            return size + (card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups"))
+            // The size only where there is room for both: when it was backed up matters more.
+            return whole.advanceWidth < kept.width ? whole.text : kept.backup
+        }
+
+        TextMetrics {
+            id: whole
+            font: kept.font
+            text: kept.size + kept.backup
         }
     }
     IconButton {

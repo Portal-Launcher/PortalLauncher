@@ -108,16 +108,17 @@ void PackJoin::download(const QString& instanceId)
     BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
     if (!instance)
         return finish(false, tr("The instance is gone."));
-    Task* sync = m_api->updateTask(instance, -1, {});
-    // The invite was accepted before anybody could say what is in the pack. Files the owner uploaded, which
-    // nobody has checked, are asked about here like those of any other pack.
-    if (auto* live = qobject_cast<ModrinthSharedSyncTask*>(sync); live && m_trust) {
-        live->setAsker([this, trust = m_trust, name = m_name](const QStringList& files, int, const QStringList&, std::function<void(bool)> answer) {
+    // The invite was accepted before anybody could say what is in the pack. What nobody has checked, the owner's files
+    // and settings, is asked about here like that of any other pack.
+    ModrinthShared::PackAsker ask;
+    if (m_trust) {
+        ask = [this, trust = m_trust, name = m_name](const ModrinthShared::PackQuestion& question, std::function<void(bool)> answer) {
             emit progress(tr("Waiting for your answer"), 0.9);
             // Not from inside the task: the question waits in a loop of its own, and the task may end meanwhile.
-            QTimer::singleShot(0, this, [trust, name, files, answer] { answer(trust(name, files)); });
-        });
+            QTimer::singleShot(0, this, [trust, name, question, answer] { answer(trust(name, question)); });
+        };
     }
+    Task* sync = m_api->updateTask(instance, -1, std::move(ask));
     sync->setParent(this);
     m_task = sync;
     emit progress(tr("Getting the files"), 0.15);

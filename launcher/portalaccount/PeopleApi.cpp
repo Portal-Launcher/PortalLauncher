@@ -193,9 +193,9 @@ class PeopleApi : public SocialApi {
     void projects(QObject* ctx, const QStringList& projectIds, Callback cb) override { packs()->projects(ctx, projectIds, std::move(cb)); }
     void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override { packs()->versionFiles(ctx, sha1s, std::move(cb)); }
     Task* pushTask(BaseInstance* instance, const PortalSocial::PushOptions& options) override { return packs()->pushTask(instance, options); }
-    Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) override
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) override
     {
-        return packs()->updateTask(instance, confirmedVersion, confirmedFiles);
+        return packs()->updateTask(instance, confirmedVersion, std::move(ask));
     }
 
    private:

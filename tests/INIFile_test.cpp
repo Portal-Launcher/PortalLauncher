@@ -102,7 +102,33 @@ class IniFileTest : public QObject {
         QVERIFY(f2.loadFile(dir.filePath("settings.cfg")));
         QCOMPARE(f2.get("a", "NOT SET").toString(), QStringLiteral("kept"));
         // Nothing is left of putting it together.
-        QCOMPARE(QDir(dir.path()).entryList({ "portal-*" }, QDir::Files).size(), 0);
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), QStringList({ "block", "settings.cfg" }));
+    }
+
+    // It holds passwords for a moment, so it is made beside the file, and what a killed Portal left of it goes.
+    void whatWasLeftHalfWrittenGoes()
+    {
+        QTemporaryDir dir;
+        const auto left = [&dir](const QString& name, int secondsAgo) {
+            QFile file(dir.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("ProxyPass=secret\n");
+            QVERIFY(file.setFileTime(QDateTime::currentDateTime().addSecs(-secondsAgo), QFileDevice::FileModificationTime));
+        };
+        const QString id(32, QLatin1Char('a'));
+        const QString young(32, QLatin1Char('b'));
+        left("settings.cfg." + id + ".part", 3600);
+        left("settings.cfg." + young + ".part", 0);  // another Portal's, at this moment
+        left("other.cfg." + id + ".part", 3600);
+        left("settings.cfg.AbCdEf.part", 3600);
+        left("settings.cfg." + id + ".part.lock", 3600);
+        left("settings.cfg." + id + ".part.XyZabc", 3600);
+        left("settings.cfg.mine.part", 3600);
+        INIFile f;
+        f.set("a", "kept");
+        QVERIFY(f.saveFile(dir.filePath("settings.cfg")));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files),
+                 QStringList({ "other.cfg." + id + ".part", "settings.cfg", "settings.cfg." + young + ".part", "settings.cfg.mine.part" }));
     }
 
     void test_SaveLoadLists()

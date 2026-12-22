@@ -33,13 +33,28 @@ void sayOn(const QPointer<PeerLink>& link, const QList<QByteArray>& words)
 
 }  // namespace
 
-HostTalk::HostTalk(PeerLink* link, std::function<bool()> stillIn, QObject* parent) : QObject(parent), m_link(link), m_stillIn(std::move(stillIn))
+HostTalk::HostTalk(PeerLink* link, std::function<bool()> stillIn, QObject* parent, std::shared_ptr<Stay> stay)
+    : QObject(parent), m_link(link), m_stillIn(std::move(stillIn)), m_stay(stay ? std::move(stay) : std::make_shared<Stay>())
 {
-    // One stretch for all of it: a download that says "1 percent" for ever is not a way to keep the door open.
+    // One stretch for all of it, from the moment they were let in: neither a download that says "1 percent" for ever nor
+    // saying nothing is a way to keep the door open.
+    m_since.start();
     m_patience.setSingleShot(true);
-    m_patience.setInterval(kPatience);
     connect(&m_patience, &QTimer::timeout, this, &HostTalk::tookTooLong);
+    m_patience.start(static_cast<int>(std::clamp<qint64>(kPatience - m_stay->used, 0, kPatience)));
     connect(link, &PeerLink::told, this, &HostTalk::hear);
+}
+
+HostTalk::~HostTalk()
+{
+    over();
+}
+
+void HostTalk::over()
+{
+    m_patience.stop();
+    if (!std::exchange(m_over, true) && !m_arrived)
+        m_stay->used += m_since.elapsed();
 }
 
 void HostTalk::setWorld(const std::optional<WorldMods>& world, const QString& sharedPackId)
@@ -59,8 +74,6 @@ void HostTalk::say(const QList<QByteArray>& words)
 void HostTalk::hear(const QByteArray& words)
 {
     const FriendSays said = readFriend(words);
-    if ((said.kind == FriendSays::Kind::AskMods || said.kind == FriendSays::Kind::Getting) && !m_arrived && !m_patience.isActive())
-        m_patience.start();
     switch (said.kind) {
         case FriendSays::Kind::Bad:
             emit nonsense();
@@ -84,9 +97,10 @@ void HostTalk::hear(const QByteArray& words)
 
 void HostTalk::answer()
 {
-    if (!m_stillIn() || m_answers >= kAnswers)
+    if (!m_stillIn() || m_answers >= kAnswers || m_stay->answers >= kAnswersInAll)
         return;
     ++m_answers;
+    ++m_stay->answers;
     QList<QByteArray> words;
     if (m_world) {
         WorldMods world = *m_world;
@@ -116,6 +130,7 @@ void HostTalk::setGetting(int percent)
 void HostTalk::arrived()
 {
     m_arrived = true;
+    *m_stay = {};
     m_patience.stop();
     setGetting(100);
 }

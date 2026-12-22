@@ -27,4 +27,7 @@ class LauncherHost : public KeeperHost {
     QString m_driveOf;
 };
 
+// The permission for somebody's Google Drive goes from this PC with their account.
+void forgetDriveOf(const QString& account);
+
 }  // namespace PortalAccount

@@ -32,7 +32,7 @@ class WorldModsTest : public QObject {
 
     static QJsonObject modrinthFile(const WorldMod& mod)
     {
-        return { { "filename", "sodium-1.0.jar" }, { "url", "https://cdn.modrinth.com/data/AAAA/versions/BBBB/sodium-1.0.jar" }, { "hashes", QJsonObject{ { "sha1", mod.sha1 }, { "sha512", mod.sha512 } } } };
+        return { { "filename", "sodium-1.0.jar" }, { "url", "https://cdn.modrinth.com/data/AAAA/versions/BBBB/sodium-1.0.jar" }, { "size", 10 }, { "hashes", QJsonObject{ { "sha1", mod.sha1 }, { "sha512", mod.sha512 } } } };
     }
     static QByteArray modrinth(const WorldMod& mod, const QJsonObject& file, const QString& status = "listed")
     {
@@ -45,7 +45,7 @@ class WorldModsTest : public QObject {
     }
     static QByteArray curseforge(const QJsonObject& changes, const WorldMod& mod)
     {
-        QJsonObject file{ { "id", 5 }, { "modId", 6 }, { "displayName", "JEI 1" }, { "fileName", "jei-1.jar" }, { "fileStatus", 4 }, { "isAvailable", true },
+        QJsonObject file{ { "id", 5 }, { "modId", 6 }, { "displayName", "JEI 1" }, { "fileName", "jei-1.jar" }, { "fileStatus", 4 }, { "isAvailable", true }, { "fileLength", 10 },
                           { "downloadUrl", "https://edge.forgecdn.net/files/1/2/jei-1.jar" },
                           { "hashes", QJsonArray{ QJsonObject{ { "algo", 1 }, { "value", mod.sha1 } }, QJsonObject{ { "algo", 2 }, { "value", "00" } } } } };
         for (auto it = changes.begin(); it != changes.end(); ++it)
@@ -70,6 +70,7 @@ class WorldModsTest : public QObject {
         QCOMPARE(match.where, Where::Modrinth);
         QCOMPARE(match.version.hashType, "sha512");
         QCOMPARE(match.version.hash, mod.sha512);
+        QCOMPARE(match.version.fileSize, 10);
         // The site's name for it, never the friend's.
         QCOMPARE(match.version.fileName, "sodium-1.0.jar");
 
@@ -99,6 +100,10 @@ class WorldModsTest : public QObject {
         QVERIFY(with("url", QJsonValue()));
         QVERIFY(with("filename", "../a.jar"));
         QVERIFY(with("filename", "a.exe"));
+        // The size is the site's, and the friend's PC has to agree with it.
+        QVERIFY(with("size", 11));
+        QVERIFY(with("size", 0));
+        QVERIFY(with("size", QJsonValue()));
         QVERIFY(none(modrinth(mod, modrinthFile(mod), "draft")));
         QVERIFY(none(modrinth(mod, modrinthFile(mod), "unlisted")));
         QVERIFY(none("nonsense"));
@@ -134,6 +139,8 @@ class WorldModsTest : public QObject {
         QVERIFY(readCurseforgeFiles(curseforge({ { "hashes", QJsonArray{} } }, mod), only(mod)).isEmpty());
         QVERIFY(readCurseforgeFiles(curseforge({ { "fileStatus", 1 } }, mod), only(mod)).isEmpty());
         QVERIFY(readCurseforgeFiles(curseforge({ { "isAvailable", false } }, mod), only(mod)).isEmpty());
+        QVERIFY(readCurseforgeFiles(curseforge({ { "fileLength", 11 } }, mod), only(mod)).isEmpty());
+        QCOMPARE(found.value(mod.sha1).version.fileSize, 10);
         QVERIFY(readCurseforgeFiles(curseforge({ { "fileName", "..\\jei.jar" } }, mod), only(mod)).isEmpty());
     }
     void anAuthorWhoKeepsItOnCurseforgeIsRespected()

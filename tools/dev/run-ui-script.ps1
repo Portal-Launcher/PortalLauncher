@@ -98,7 +98,58 @@ try {
 } finally {
     $env:LOCALAPPDATA = $realLocal
 }
-if (-not $p.WaitForExit(($TimeoutSec + 30) * 1000)) {
+
+# A start that takes over 25 s with no window (a busy PC, little memory) makes StartupGuard ask whether to keep
+# waiting, and nobody is there to answer. Lab builds since 2026-12-22 don't ask; for the ones before, this run's own
+# questions are answered here: keep waiting, open the usual way, leave other Portals alone. Only this run's process
+# is looked at, never the person's Portal, and only once a run is slow, so a quick one costs nothing.
+function Reply-StartupBox([int]$ProcessId) {
+    if (-not ('PortalLab.Boxes' -as [type])) {
+        Add-Type -Namespace PortalLab -Name Boxes -UsingNamespace System.Text, System.Collections.Generic -MemberDefinition @'
+delegate bool Each(IntPtr w, IntPtr l);
+[DllImport("user32")] static extern bool EnumWindows(Each e, IntPtr l);
+[DllImport("user32")] static extern bool EnumChildWindows(IntPtr w, Each e, IntPtr l);
+[DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr w, out uint pid);
+[DllImport("user32", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr w, StringBuilder s, int n);
+[DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr w, uint m, IntPtr n, StringBuilder s, uint flags, uint ms, out IntPtr r);
+[DllImport("user32")] static extern IntPtr GetDlgItem(IntPtr w, int id);
+[DllImport("user32")] static extern bool PostMessage(IntPtr w, uint m, IntPtr wp, IntPtr lp);
+public static string[] Answer(int pid) {
+    var said = new List<string>();
+    EnumWindows((w, l) => {
+        uint owner; GetWindowThreadProcessId(w, out owner);
+        var kind = new StringBuilder(64); GetClassName(w, kind, 64);
+        if (owner != (uint)pid || kind.ToString() != "#32770") return true;
+        var all = new StringBuilder();
+        EnumChildWindows(w, (c, m) => {
+            var t = new StringBuilder(1000); IntPtr r;
+            SendMessageTimeout(c, 0x000D, (IntPtr)1000, t, 2, 500, out r);
+            all.Append(t).Append('\n');
+            return true;
+        }, IntPtr.Zero);
+        string text = all.ToString();
+        int id = text.Contains("is taking longer than usual to open") ? 6
+               : text.Contains("did not open last time") || text.Contains("is already open, but it is not answering") || text.Contains("Open it in safe mode?") ? 7
+               : text.Contains("stopped while it was opening") ? 2 : 0;
+        if (id != 0 && (id == 2 || GetDlgItem(w, id) != IntPtr.Zero)) {
+            PostMessage(w, 0x0111, (IntPtr)id, IntPtr.Zero);
+            foreach (var line in text.Split('\n')) if (line.Contains("Portal Launcher ")) { said.Add(line.Trim()); break; }
+        }
+        return true;
+    }, IntPtr.Zero);
+    return said.ToArray();
+}
+'@
+    }
+    foreach ($said in [PortalLab.Boxes]::Answer($ProcessId)) { "startup question answered by the run: $said" }
+}
+$clock = [Diagnostics.Stopwatch]::StartNew()
+$done = $p.WaitForExit([Math]::Min(20, $TimeoutSec + 30) * 1000)
+while (-not $done -and $clock.Elapsed.TotalSeconds -lt $TimeoutSec + 30) {
+    Reply-StartupBox $p.Id
+    $done = $p.WaitForExit(2000)
+}
+if (-not $done) {
     $p.Kill()
     'TIMEOUT'
 }

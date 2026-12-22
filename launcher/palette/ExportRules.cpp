@@ -19,8 +19,10 @@ bool under(const QString& path, const QString& folder)
 bool staysHere(const QString& path)
 {
     // This install's link to a shared pack: a copy that carried it would claim the same share. Then a search for a
-    // broken mod and an update that are not finished: both are about the files here.
-    return path == QLatin1String("shared-instance.json") || path == QLatin1String(".portal-hunt.json") || under(path, QStringLiteral(".portal-swap"))
+    // broken mod and an update that are not finished: both are about the files here. Then what was set beside the settings,
+    // or left of them: a zip gets settings made for it, and never these, which can hold the player's own.
+    return path.startsWith(QLatin1String("instance.cfg.")) || path == QLatin1String("shared-instance.json") ||
+           path == QLatin1String(".portal-hunt.json") || under(path, QStringLiteral(".portal-swap"))
            // Worlds kept going with friends: who may have a copy is up to their owner, not to whoever makes a zip.
            || under(path, QStringLiteral("shared-worlds"))
            // Which test version of a friend's pack this is.

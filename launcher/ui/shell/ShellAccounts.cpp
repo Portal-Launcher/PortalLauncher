@@ -15,6 +15,8 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSignInTask.h"
+#include "portalaccount/AccountStore.h"
+#include "portalaccount/Service.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -223,6 +225,13 @@ void Accounts::refreshEnded(const QString& accountId)
 
 // ---- Signing out
 
+namespace {
+QString portalId(const MinecraftAccountPtr& account)
+{
+    return account->profileId().remove(QLatin1Char('-')).toLower();
+}
+}  // namespace
+
 void Accounts::signOut(const QString& accountId)
 {
     const MinecraftAccountPtr account = byId(accountId);
@@ -233,6 +242,7 @@ void Accounts::signOut(const QString& accountId)
     SignedOut kept;
     kept.account = account;
     kept.wasDefault = list->defaultAccount() == account;
+    kept.portal = PortalAccount::Service::get()->box().notes(portalId(account));
     m_signedOut.insert(accountId, kept);
     // A check that only waited for its turn does not come any more. After Undo it can be asked for again.
     m_checking.remove(accountId);
@@ -250,6 +260,7 @@ void Accounts::restore(const QVariantMap& account, int index)
     AccountList* list = APPLICATION->accounts();
     const SignedOut kept = it.value();
     m_signedOut.erase(it);
+    PortalAccount::Service::get()->box().giveBack(portalId(kept.account), kept.portal);
     list->addAccount(kept.account);
     // It is added last; move it up to where it was.
     int row = rowOf(kept.account);

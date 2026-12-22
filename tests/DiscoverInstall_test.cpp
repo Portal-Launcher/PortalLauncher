@@ -3,6 +3,7 @@
  *  Files going into an instance: all of them with the notes of where they came from, or none. Every file here is on
  *  this PC already, so nothing is asked of a site.
  */
+#include <QCryptographicHash>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -18,6 +19,7 @@
 #include "discover/DiscoverInstall.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/mod/MetadataHandler.h"
+#include "net/SizeValidator.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "store/ContentSwap.h"
 
@@ -61,6 +63,8 @@ class DiscoverInstallTest : public QObject {
         }
         return out;
     }
+
+    static QString sha1Of(const QByteArray& bytes) { return QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex()); }
 
     // One file of a project, fetched by hand to the folder beside the instance.
     InstallStep step(const QString& project, const QString& version)
@@ -164,6 +168,66 @@ class DiscoverInstallTest : public QObject {
         // Asked for as something the instance does not have, it comes in switched on.
         QCOMPARE(install({ step("lantern", "3") }), QString());
         QCOMPARE(QDir(mods()).entryList(QDir::Files), QStringList{ "lantern-3.jar" });
+    }
+
+    // Following a friend's world: what the player put there makes room and is kept, what Portal put there goes.
+    void ownModsAreSwitchedOffAndNotRemoved()
+    {
+        QCOMPARE(install({ step("lantern", "1"), step("compass", "1") }), QString());
+        const QByteArray mine = bytesOf(mods() + "/lantern-1.jar");
+        InstallStep newer = step("lantern", "2");
+        newer.previousFile = "lantern-1.jar";
+        newer.switchOff = true;
+        InstallStep other = step("compass", "2");
+        other.previousFile = "compass-1.jar";
+        other.switchOff = true;
+        other.portalPut = { sha1Of(bytesOf(mods() + "/compass-1.jar")) };
+        QCOMPARE(install({ newer, other }), QString());
+        QCOMPARE(QDir(mods()).entryList(QDir::Files, QDir::Name), (QStringList{ "compass-2.jar", "lantern-1.jar.disabled", "lantern-2.jar" }));
+        QCOMPARE(bytesOf(mods() + "/lantern-1.jar.disabled"), mine);
+
+        // Under the very same name, and with an older copy that was switched off before.
+        jar(mods() + "/lantern-2.jar", "lantern", "2-by-hand");
+        const QByteArray byHand = bytesOf(mods() + "/lantern-2.jar");
+        jar(mods() + "/lantern-2.jar.disabled", "lantern", "2-older");
+        InstallStep same = step("lantern", "2");
+        same.previousFile = "lantern-2.jar";
+        same.switchOff = true;
+        QCOMPARE(install({ same }), QString());
+        QCOMPARE(bytesOf(mods() + "/lantern-2.jar"), bytesOf(same.local));
+        QCOMPARE(bytesOf(mods() + "/lantern-2 (2).jar.disabled"), byHand);
+        QVERIFY(QFile::exists(mods() + "/lantern-2.jar.disabled"));
+    }
+
+    // It was the right file when it was found among the downloads, and is another one by the time it goes in.
+    void aFileThatChangedInDownloadsStaysOut()
+    {
+        InstallStep one = step("lantern", "1");
+        one.version.hashType = "sha1";
+        one.version.hash = sha1Of(bytesOf(one.local));
+        QCOMPARE(install({ one }), QString());
+        const auto before = all();
+        InstallStep two = step("lantern", "2");
+        two.previousFile = "lantern-1.jar";
+        two.version.hashType = "sha1";
+        two.version.hash = sha1Of(bytesOf(two.local));
+        jar(two.local, "lantern", "swapped");
+        QVERIFY(!install({ two }).isEmpty());
+        QCOMPARE(all(), before);
+    }
+
+    void aDownloadStopsAtItsSize()
+    {
+        Net::SizeValidator size(10);
+        size.init();
+        size.write(QByteArray(10, 'a'));
+        QVERIFY(size.soFar().has_value());
+        QVERIFY(size.validate().has_value());
+        size.write("b");
+        QVERIFY(!size.soFar().has_value());
+        // Another try starts from nothing.
+        size.init();
+        QVERIFY(size.soFar().has_value());
     }
 
     // A friend's world needs one mod that is switched off here, and cannot have another that is on.

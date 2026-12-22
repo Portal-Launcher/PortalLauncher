@@ -25,7 +25,7 @@ class PackJoin : public QObject {
     PackJoin(PortalSocial::SocialApi* api, const QString& packId, const QString& name, const QString& linkId, QObject* parent = nullptr);
 
     // Asks whether files nobody has checked may go in: the pack's name and the files.
-    using Trust = std::function<bool(const QString& pack, const QStringList& files)>;
+    using Trust = std::function<bool(const QString& pack, const ModrinthShared::PackQuestion& question)>;
     void setTrust(Trust trust) { m_trust = std::move(trust); }
 
     void start();

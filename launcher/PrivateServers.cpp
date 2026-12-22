@@ -71,11 +71,11 @@ QString statisticsId(const QString& address)
     return QString::fromLatin1(QCryptographicHash::hash(text, QCryptographicHash::Sha256).toHex().left(24));
 }
 
-// The game's list, its own copy of the last one, and the copies takeOut() keeps.
+// The game's list and its own copy of the last one, the copies takeOut() keeps, and what is set beside any of them when
+// it is damaged or changed (servers.dat.bad, servers.dat.changed).
 bool isServerList(const QString& name)
 {
-    return name == QLatin1String("servers.dat") || name == QLatin1String("servers.dat_old") ||
-           (name.startsWith(QLatin1String("servers-")) && name.endsWith(QLatin1String(".dat")));
+    return name.startsWith(QLatin1String("servers.dat")) || (name.startsWith(QLatin1String("servers-")) && name.contains(QLatin1String(".dat")));
 }
 
 // Whether `host` stands in `path` as a name of its own: "Multiplayer_play.example.com/map.zip" for play.example.com,
@@ -386,7 +386,8 @@ Travel travel(const QString& path, const QString& file, QByteArray* instead, con
         return Travel::Instead;
     }
 
-    if (name == QLatin1String("options.txt")) {
+    // Also one that was set beside it (options.txt.changed).
+    if (name.startsWith(QLatin1String("options.txt"))) {
         const auto bytes = FS::read(file);
         if (!bytes)
             return Travel::AsItIs;
