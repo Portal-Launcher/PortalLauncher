@@ -108,6 +108,13 @@ QString toml(const QString& fileName, const QString& version)
 
 }  // namespace
 
+// Elsewhere on Windows only: to Linux and macOS a "C:" is a folder like any other, in the game's.
+#ifdef Q_OS_WIN
+static constexpr const char* kElsewhere = "C:/outside.txt";
+#else
+static constexpr const char* kElsewhere = "/C:/outside.txt";
+#endif
+
 class UpdatesTest : public QObject {
     Q_OBJECT
 
@@ -809,13 +816,6 @@ class UpdatesTest : public QObject {
     }
 
     // What an update of a pack takes away is read from notes in the instance.
-    // Elsewhere on Windows only: to Linux and macOS a "C:" is a folder like any other, in the game's.
-#ifdef Q_OS_WIN
-    static constexpr const char* kElsewhere = "C:/outside.txt";
-#else
-    static constexpr const char* kElsewhere = "/C:/outside.txt";
-#endif
-
     void aPackOnlyRemovesFilesOfItsInstance()
     {
         struct Removes : InstanceTask {
