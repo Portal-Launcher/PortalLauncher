@@ -8,7 +8,7 @@ Row {
     property var days: []
     property color ink: Theme.accent
     property real barWidth: 5
-    readonly property real top: days && days.length > 0 ? Math.max(1, ...days) : 1
+    readonly property real peak: days && days.length > 0 ? Math.max(1, ...days) : 1
 
     spacing: 3
     height: 26
@@ -27,7 +27,7 @@ Row {
             Rectangle {
                 anchors.bottom: parent.bottom
                 width: parent.width
-                height: Math.max(3, Math.round(parent.height * parent.modelData / line.top))
+                height: Math.max(3, Math.round(parent.height * parent.modelData / line.peak))
                 radius: 1.5
                 color: Theme.alpha(line.ink, 0.45 + 0.55 * (parent.index + 1) / line.days.length)
             }

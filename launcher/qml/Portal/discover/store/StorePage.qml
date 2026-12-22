@@ -105,6 +105,8 @@ ListView {
 
     onTypeChanged: Qt.callLater(positionViewAtBeginning)
 
+    // Room above the first section that scrolls away with it, so nothing is cut off short of the line above.
+    header: Item { width: 1; height: 24 }
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     spacing: 44

@@ -118,7 +118,7 @@ Item {
                     x: 18
                     y: 240
                     width: parent.width - 36
-                    text: qsTr("%n project(s)", "", panel.modelData.count)
+                    text: panel.modelData.count === 1 ? qsTr("1 project") : qsTr("%1 projects").arg(panel.modelData.count)
                     role: "small"
                     color: Theme.textDim
                 }

@@ -24,7 +24,7 @@ Item {
         const mine = w >= 820 ? Math.round(Math.max(230, Math.min(300, w * 0.22))) + 28 : 0
         const r = w - 40 - mine
         const n = Math.max(2, Math.min(5, Math.floor((r + gap) / (230 + gap))))
-        return 40 + 46 + 16 + Math.round(Math.floor((r - (n - 1) * gap) / n) * 9 / 16) + 78
+        return 40 + 46 + 16 + Math.round(Math.floor((r - (n - 1) * gap) / n) * 9 / 16) + 64
     }
 
     Rectangle {

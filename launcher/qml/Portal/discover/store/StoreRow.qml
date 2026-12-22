@@ -16,7 +16,7 @@ Item {
 
     function heightFor(w) {
         const n = Math.max(2, Math.min(6, Math.floor((w + gap) / (268 + gap))))
-        return 46 + 16 + Math.round(Math.floor((w - (n - 1) * gap) / n) * 9 / 16) + 78
+        return 46 + 16 + Math.round(Math.floor((w - (n - 1) * gap) / n) * 9 / 16) + 64
     }
 
     StoreHeading {
