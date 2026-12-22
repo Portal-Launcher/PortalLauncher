@@ -19,12 +19,18 @@ bool under(const QString& path, const QString& folder)
 
 bool staysHere(const QString& path)
 {
-    // This install's link to a shared pack: a copy that carried it would claim the same share. Then a search for a
-    // broken mod and an update that are not finished: both are about the files here. Then which world or server each
-    // screenshot was taken in, which is nobody else's business. Then what was set beside the settings, or left of them: a
-    // zip gets settings made for it, and never these, which can hold the player's own.
-    return path.startsWith(QLatin1String("instance.cfg.")) || path == QLatin1String("shared-instance.json") ||
-           path == QLatin1String(Shots::Book::kFile) || path == QLatin1String(".portal-hunt.json") || under(path, QStringLiteral(".portal-swap"));
+    // This install's link to a shared pack, and its notes on it: a copy that carried them would claim the same share. Then
+    // a search for a broken mod and an update that are not finished: both are about the files here. Then which world or
+    // server each screenshot was taken in, which is nobody else's business.
+    // One that was damaged is kept beside the new one, with the same things in it (name.bad, name.<date>.bad).
+    for (const char* note : { "shared-instance.json", "portal-share.json", ".portal-hunt.json", Shots::Book::kFile }) {
+        const QString name = QString::fromLatin1(note);
+        if (path.compare(name, Qt::CaseInsensitive) == 0 || path.startsWith(name + QLatin1Char('.'), Qt::CaseInsensitive))
+            return true;
+    }
+    // What was set beside the settings, or left of them: a zip gets settings made for it, and never these, which can hold
+    // the player's own.
+    return path.startsWith(QLatin1String("instance.cfg."), Qt::CaseInsensitive) || under(path, QStringLiteral(".portal-swap"));
 }
 
 bool isSettings(const QString& path)

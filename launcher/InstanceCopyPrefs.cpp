@@ -56,7 +56,7 @@ QString InstanceCopyPrefs::getSelectedFiltersAsRegex(const QStringList& addition
         QString all = MC_ROOT + filters.join("|" + MC_ROOT);
         // Portal's notes on the screenshots go with them. They lie beside the game folder.
         if (!copyScreenshots)
-            all += "|portal-shots[.]json";
+            all += "|portal-shots[.]json([.]|$)";
         return all;
     }
 
