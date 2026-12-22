@@ -92,6 +92,14 @@ QVariantList settle(const QList<Shelf>& shelves, const std::function<bool(const 
 // may show stays as the shelf says.
 Shelf again(const QVariantMap& section, Shelf shelf);
 
+// Whether two pages say the same: the same sections about the same things, in the same order. The counts beside them
+// move all day and make no new page.
+bool samePage(const QVariantList& one, const QVariantList& other);
+
+// The page without what is there because of these people. An entry with others in it goes too, since its words name
+// them; it is back without them when the page is next put up.
+QVariantList without(const QVariantList& sections, const QSet<QString>& people);
+
 // The one large picture and the four beside it: what somebody picked by hand first, then the best
 // of the other shelves in turn. Only things with a picture, and nothing the person already has. One that is here
 // because of an instance carries its `instanceId`: away from its shelf the reason would not say what it is about.

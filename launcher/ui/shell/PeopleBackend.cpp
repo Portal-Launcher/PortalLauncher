@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include "Application.h"
 #include "FriendsPlayers.h"
 #include "NoticesBackend.h"
 #include "ShellApp.h"
@@ -23,6 +24,7 @@
 #include "discover/DiscoverParse.h"
 #include "lifetime/LifeKeeper.h"
 #include "lifetime/Traits.h"
+#include "minecraft/auth/AccountList.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/PlayerLog.h"
 
@@ -83,7 +85,8 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
     connect(at, &Service::meChanged, this, &PeopleBackend::accountChanged);
     // Statistics were turned on or off, here or on another PC: what is said about who sees them turns with it.
     connect(at, &Service::meChanged, this, [this, at] {
-        if (m_life.isEmpty() || m_life.value(str("kept")).toBool() == (!available() || Lifetime::LifeKeeper::get()->sharing(at->id())))
+        const Lifetime::LifeKeeper* keeper = Lifetime::LifeKeeper::get();
+        if (m_life.isEmpty() || (m_life.value(str("kept")).toBool() == (!available() || keeper->sharing(at->id())) && m_life.value(str("tell")).toBool() == keeper->tellDue()))
             return;
         m_life.clear();
         emit lifeChanged();
@@ -133,6 +136,7 @@ void PeopleBackend::startOver()
     m_sending = 0;
     m_follows.clear();
     m_followsAsking = false;
+    m_capesTold.clear();
     emit mineChanged();
     emit followsChanged();
     emit comparesChanged();
@@ -445,10 +449,45 @@ void PeopleBackend::takeMine(const QVariantMap& body)
 {
     m_mineKept = body;
     m_mineKept.insert(str("state"), str("ready"));
+    nameCapes();
     showMine();
     m_views.clear();
     emit mineChanged();
     bump();
+}
+
+// What a cape is called is only known to those who own it: their account says. Shown on your own page at once, and told
+// to the service, which calls it that for everybody once three owners' accounts agree.
+void PeopleBackend::nameCapes()
+{
+    AccountList* accounts = APPLICATION->accounts();
+    const int row = accounts->findAccountByProfileId(m_account);
+    if (row < 0)
+        return;
+    QHash<QString, QString> called;
+    for (const ::Cape& cape : std::as_const(accounts->at(row)->accountData()->minecraftProfile.capes))
+        called.insert(cape.url.section(QLatin1Char('/'), -1), cape.alias);
+    QVariantMap profile = m_mineKept.value(str("profile")).toMap();
+    QVariantList capes = profile.value(str("capes")).toList();
+    QJsonObject told;
+    for (QVariant& one : capes) {
+        QVariantMap cape = one.toMap();
+        const QString hash = cape.value(str("hash")).toString();
+        const QString name = called.value(hash);
+        if (name.isEmpty() || !cape.value(str("name")).toString().isEmpty())
+            continue;
+        cape.insert(str("name"), name);
+        one = cape;
+        // Once in each run is plenty: the service counts each owner once.
+        if (!m_capesTold.contains(hash)) {
+            m_capesTold.insert(hash);
+            told.insert(hash, name);
+        }
+    }
+    profile.insert(str("capes"), capes);
+    m_mineKept.insert(str("profile"), profile);
+    if (!told.isEmpty())
+        service()->call(this, "PATCH", str("/people/me"), { { str("capeNames"), told } }, [](const Reply&) {});
 }
 
 void PeopleBackend::loadMine()
@@ -849,7 +888,12 @@ void PeopleBackend::readOwnFolder(bool on)
 
 void PeopleBackend::toldWhoSees()
 {
-    Lifetime::LifeKeeper::get()->setTold();
+    if (!available())
+        return;
+    service()->setPref(this, str("told"), true, [this](const Reply& reply) {
+        if (!reply.ok)
+            emit refused(reply.status == 0 ? tr("Portal did not answer, so nobody sees your page yet.") : reply.message);
+    });
 }
 
 #ifdef LAUNCHER_UI_DRIVER

@@ -148,7 +148,7 @@ Item {
                 review: parent.one
                 type: tab.hit ? tab.hit.type : "mod"
                 versions: tab.versions
-                maker: tab.page.maker === true && parent.one.audience === undefined
+                maker: (tab.page.makes || []).includes(parent.one.project) && parent.one.audience === undefined
                 onReportRequested: what => {
                     tab.reported = review
                     tab.reportedWhat = what
