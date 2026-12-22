@@ -362,6 +362,7 @@ Dialog {
                                 required property var modelData
                                 width: parent.width
                                 change: modelData
+                                back: true
                             }
                         }
                     }

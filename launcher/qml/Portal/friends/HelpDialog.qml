@@ -193,7 +193,7 @@ Dialog {
             Label {
                 visible: dialog.friends.length === 0 && dialog.letterId.length === 0
                 width: parent.width
-                text: qsTr("Add a friend on the Friends page first.")
+                text: qsTr("Help goes to a friend with a Portal account, and you have none yet. Add one on the Friends page.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
             }
