@@ -8,12 +8,15 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <functional>
 #include <memory>
 
+#include "InstanceCopyPrefs.h"
+#include "InstanceCopyTask.h"
 #include "InstanceList.h"
 #include "InstanceTask.h"
 #include "minecraft/FolderSwap.h"
@@ -22,6 +25,7 @@
 #include "minecraft/PlayersFiles.h"
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
+#include "SetAside.h"
 
 namespace {
 
@@ -276,6 +280,58 @@ class InstanceUpdateTest : public QObject {
         QVERIFY(!task->wasSuccessful());
         QCOMPARE(folders(), QStringList{ "pack" });
         QTRY_VERIFY_WITH_TIMEOUT(staged().isEmpty(), 10000);
+    }
+
+    // The game has the world open, and on Windows nobody else can read the lock then.
+    void aCopyLeavesTheLockOfAnOpenWorld_data()
+    {
+        QTest::addColumn<bool>("links");
+        QTest::newRow("copied") << false;
+        QTest::newRow("hard links") << true;
+    }
+    void aCopyLeavesTheLockOfAnOpenWorld()
+    {
+        QFETCH(bool, links);
+        put(root("pack") + "/minecraft/saves/Home/session.lock", "lock");
+        put(root("pack") + "/minecraft/saves/Home/data/my session.lock.txt", "a file of the player's");
+        InstanceCopyPrefs prefs;
+        prefs.linkRecursively = links;
+        prefs.useHardLinks = links;
+        prefs.dontLinkSaves = links;
+        auto* copy = new InstanceCopyTask(m_list->getInstanceById("pack"), prefs);
+        copy->setName("Copy");
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(copy));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+        const QString world = root("Copy") + "/minecraft/saves/Home";
+        QCOMPARE(bytesOf(world + "/level.dat"), QByteArray("my world"));
+        QVERIFY(QFileInfo::exists(world + "/data/my session.lock.txt"));
+        QVERIFY(!QFileInfo::exists(world + "/session.lock"));
+        QVERIFY(QFileInfo::exists(root("pack") + "/minecraft/saves/Home/session.lock"));
+    }
+
+    // The player went back from a newer Portal. Its groups are not damaged, and not to be lost either.
+    void groupsOfANewerPortalAreKept()
+    {
+        const QByteArray theirs = R"({"formatVersion":"9","groups":{"Modded":["pack"]}})";
+        const QString before = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(m_dir->path()));
+        const auto back = qScopeGuard([before] { QDir::setCurrent(before); });
+        put(m_dir->filePath("instgroups.json"), theirs);
+        SetAside::take();
+        InstanceList list(m_globals.get(), QStringList{ m_home });
+        QCOMPARE(list.loadList(), InstanceList::NoError);
+        QCOMPARE(bytesOf(m_dir->filePath("instgroups.json")), theirs);
+        const auto told = SetAside::take();
+        QCOMPARE(told.size(), 1);
+        QCOMPARE(told.first().what, SetAside::Kept::What::Newer);
+
+        list.setInstanceGroup("pack", "Mine");
+        QVERIFY(bytesOf(m_dir->filePath("instgroups.json")).contains("Mine"));
+        QCOMPARE(bytesOf(m_dir->filePath("instgroups.json.bad")), theirs);
+        QVERIFY(SetAside::take().isEmpty());
     }
 
 #ifdef Q_OS_WIN
