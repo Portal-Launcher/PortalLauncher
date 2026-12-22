@@ -179,6 +179,7 @@ void AccountSync::load(State& state)
     state.rev = note.value(QStringLiteral("rev")).toInt();
     state.unsent = note.value(QStringLiteral("unsent")).toBool();
     state.here = Kept::read(note);
+    state.held = note.value(QStringLiteral("held")).toObject();
     state.known = false;
     state.busy = false;
     state.again = false;
@@ -194,8 +195,10 @@ void AccountSync::load(State& state)
             const QJsonObject pc = state.source.read();
             QJsonObject own;
             for (auto it = state.here.values.begin(); it != state.here.values.end(); ++it) {
-                if (pc.contains(it.key()) && pc.value(it.key()) != it.value())
-                    own.insert(it.key(), it.value());
+                // where this PC did not follow the account, what it had instead
+                const QJsonValue had = state.held.contains(it.key()) ? state.held.value(it.key()) : it.value();
+                if (pc.contains(it.key()) && pc.value(it.key()) != had)
+                    own.insert(it.key(), had);
             }
             if (!own.isEmpty())
                 applyHere(state, own);
@@ -207,6 +210,7 @@ void AccountSync::load(State& state)
         // Switched on again: what is different here is how it was found, not a change to send. The account's copy
         // is read whether or not it moved, and wins wherever it has a value.
         state.fromAccount = false;
+        state.held = {};
         const QJsonObject pc = state.source.read();
         for (auto it = pc.begin(); it != pc.end(); ++it) {
             if (state.here.values.value(it.key()) != it.value() || !state.here.values.contains(it.key())) {
@@ -233,12 +237,23 @@ void AccountSync::save(const State& state)
     // Something here has not reached the account yet; kept, so a start that reads nothing still sends it.
     if (state.unsent)
         note.insert(QStringLiteral("unsent"), true);
+    if (!state.held.isEmpty())
+        note.insert(QStringLiteral("held"), state.held);
     m_service->box().setNote(m_account, QStringLiteral("sync:") + state.source.key, note);
 }
 
 bool AccountSync::look(State& state)
 {
-    return noteChanges(state.here, state.source.read(), static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+    QJsonObject now = state.source.read();
+    for (const QString& field : state.held.keys()) {
+        if (!now.contains(field))
+            continue;
+        if (now.value(field) == state.held.value(field))
+            now.insert(field, state.here.values.value(field));
+        else
+            state.held.remove(field);  // somebody chose something here since
+    }
+    return noteChanges(state.here, now, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
 }
 
 void AccountSync::touched(const QString& key)
@@ -262,11 +277,14 @@ void AccountSync::applyHere(State& state, const QJsonObject& changed)
     m_applying = true;
     state.source.apply(changed);
     m_applying = before;
-    // What applying turned into is what is here now; a source may round or refuse a value. Its time stays: it is
-    // still the change that was made elsewhere.
+    // A source may round or refuse a value. The account keeps what was chosen elsewhere, and this PC what it has.
     const QJsonObject now = state.source.read();
-    for (auto it = now.begin(); it != now.end(); ++it)
-        state.here.values.insert(it.key(), it.value());
+    for (auto it = now.begin(); it != now.end(); ++it) {
+        if (!state.here.values.contains(it.key()) || state.here.values.value(it.key()) == it.value())
+            state.held.remove(it.key());
+        else
+            state.held.insert(it.key(), it.value());
+    }
 }
 
 void AccountSync::take(State& state, int rev, const Kept& there)
@@ -347,9 +365,10 @@ void AccountSync::push(const QString& key)
         if (reply.ok) {
             now.rev = reply.body.value(QStringLiteral("rev")).toInt();
             now.tries = 0;
-            now.unsent = now.again;
+            // Changed while this was on its way: that is still to go, whatever happens to Portal before it does.
+            now.unsent = now.again || m_waiting.contains(key);
             save(now);
-            if (!now.again)
+            if (!now.unsent)
                 emit sent(key, true);
         } else if (reply.status == 409 && now.tries < 3 && wanted(now)) {
             // Another PC was first. Its copy and this one are put together and sent again.
