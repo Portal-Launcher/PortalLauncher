@@ -23,6 +23,8 @@ Item {
     readonly property bool level: display || (parent && parent.parent && parent.parent.large !== undefined ? parent.parent.large : true)
 
     visible: present
+    // What the name and the value need to be read whole; the band gives fewer facts a line when one needs more.
+    readonly property real needed: Math.ceil(Math.max(labelText.implicitWidth, valueText.x + valueText.implicitWidth)) + gap
     // Space to the next fact on the line; the grid gives the last one the same, past the column's edge.
     readonly property int gap: 28
 
@@ -46,6 +48,7 @@ Item {
         spacing: 5
 
         Label {
+            id: labelText
             width: parent.width
             text: fact.label
             // Sentence case, like the names over groups.
@@ -75,7 +78,7 @@ Item {
             color: Theme.textMuted
             wrapMode: fact.detailIsPath ? Text.NoWrap : Text.WordWrap
             elide: fact.detailIsPath ? Text.ElideMiddle : Text.ElideRight
-            maximumLineCount: 2
+            maximumLineCount: 3
             lineHeight: 1.25
         }
     }

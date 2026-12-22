@@ -11,6 +11,8 @@ Item {
     property color accent: Theme.accent
     // The line under all of them; off for tabs that stand under other tabs.
     property bool ruled: true
+    // Off where the words alone have to do: a small window, or a language with long ones.
+    property bool pictures: true
     property string current: tabs.length > 0 ? tabs[0].key : ""
     signal picked(string key)
 
@@ -118,7 +120,7 @@ Item {
                         spacing: 7
 
                         Icon {
-                            visible: !!tab.modelData.icon
+                            visible: bar.pictures && !!tab.modelData.icon
                             name: tab.modelData.icon || ""
                             size: 15
                             color: tab.selected ? Theme.text : Theme.textDim

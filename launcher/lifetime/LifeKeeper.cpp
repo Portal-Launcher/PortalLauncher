@@ -14,6 +14,7 @@
 #include <QSysInfo>
 #include <QtConcurrentRun>
 
+#include <algorithm>
 #include <utility>
 
 #include "Application.h"
@@ -42,6 +43,8 @@ const QString kOwnFolder = QStringLiteral("minecraft-folder");
 constexpr qint64 kDay = 24LL * 60 * 60 * 1000;
 // A profile is not a live feed: the account hears of new hours every third day at most.
 constexpr qint64 kTellEvery = 3 * kDay;
+// Turned down for now, a summary is offered again after this, in ms. The account takes one an hour from all PCs together.
+constexpr qint64 kTellAgain = 60 * 60 * 1000;
 // How old the account's copy may be when a card is made from it, in ms.
 constexpr qint64 kFreshFor = 60 * 60 * 1000;
 
@@ -849,6 +852,7 @@ void LifeKeeper::joinAccount()
         account->box().setNote(account->id(), QStringLiteral("life:told"), QJsonValue());
         // The page went with them, so what is played from now on is not "as it was".
         account->box().setNote(account->id(), QStringLiteral("card:sent"), QJsonValue());
+        m_cardThere = 0;
         dirty();
     };
     sync->add(life);
@@ -863,9 +867,15 @@ void LifeKeeper::joinAccount()
             PortalAccount::Later::get()->nudge();
             emit changed();
         }
-        // Switched off here or on another PC, the account dropped what the page showed: on again, it is sent again.
-        if (prefs.value(QStringLiteral("stats")) == QJsonValue(false) && account->box().note(account->id(), QStringLiteral("card:sent")).isObject())
+        // The account says itself whether its page has a summary, whoever took it away and wherever: statistics switched
+        // off and on, or an account deleted and made anew. What this PC sent before that is no longer there.
+        const QJsonValue there = account->me().value(QStringLiteral("card"));
+        m_cardThere = there.isDouble() ? static_cast<qint64>(there.toDouble()) : 0;
+        if ((prefs.value(QStringLiteral("stats")) == QJsonValue(false) || (there.isDouble() && m_cardThere == 0))
+            && !account->box().note(account->id(), QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject().isEmpty()) {
             account->box().setNote(account->id(), QStringLiteral("card:sent"), QJsonValue());
+            PortalAccount::Later::get()->nudge();
+        }
         const bool on = sharing(account->id());
         if (std::exchange(m_shared, on) == on)
             return;
@@ -881,8 +891,14 @@ void LifeKeeper::joinAccount()
     card.soon = [account](const QString& who) { return account->box().note(who, QStringLiteral("card:sent")).toObject().isEmpty(); };
     card.done = [account](const QString& who, const QJsonValue& sent, const QJsonValue& answer) {
         const QString error = answer.toObject().value(QStringLiteral("error")).toString();
-        if (PortalAccount::Later::notNow(error) || error == QLatin1String("stats_off"))
+        if (error == QLatin1String("stats_off"))
             return;
+        // Not now, as when another PC was a moment sooner: not again before the account can take one.
+        if (PortalAccount::Later::notNow(error)) {
+            account->box().setNote(who, QStringLiteral("card:sent"),
+                                   QJsonObject{ { QStringLiteral("at"), now() - kTellEvery + kTellAgain }, { QStringLiteral("card"), account->box().note(who, QStringLiteral("card:sent")).toObject().value(QStringLiteral("card")).toObject() } });
+            return;
+        }
         // One that was turned down is not what the page shows, and is tried again when the next is due.
         account->box().setNote(who, QStringLiteral("card:sent"),
                                QJsonObject{ { QStringLiteral("at"), now() }, { QStringLiteral("card"), error.isEmpty() ? sent : QJsonValue(QJsonObject()) } });
@@ -895,7 +911,8 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
     if (!sharing(account) || !told() || m_firstRead || plain(account) != player())
         return {};
     const QJsonObject last = PortalAccount::Service::get()->box().note(account, QStringLiteral("card:sent")).toObject();
-    const qint64 at = static_cast<qint64>(last.value(QStringLiteral("at")).toDouble());
+    // Another PC may have sent one since: it had this one's hours in it as well.
+    const qint64 at = std::max(static_cast<qint64>(last.value(QStringLiteral("at")).toDouble()), m_cardThere);
     if (now() >= at && now() - at < kTellEvery)
         return {};
     // Two PCs make this card in turn. Each makes it from what the account has of both, read just now, and not from what

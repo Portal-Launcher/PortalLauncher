@@ -15,6 +15,8 @@ Item {
         text: skeleton.title
         role: "hero"
         font.pixelSize: 46
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 28
         color: Theme.textDisabled
     }
 
