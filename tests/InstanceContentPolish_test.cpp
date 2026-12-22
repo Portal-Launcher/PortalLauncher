@@ -214,6 +214,24 @@ class InstanceContentPolishTest : public QObject {
         QCOMPARE(Facts::withResourcePackOrder(same, { "A.zip" }), same);
     }
 
+    // The file is the game's: what is not about the packs comes out as it went in, in whatever writing it is.
+    void theGamesOptionsKeepTheirBytes()
+    {
+        const QByteArray old = "lastServer:caf\xe9.example\nresourcePacks:[\"A.zip\"]\n";
+        const Facts::GameText latin(old);
+        QVERIFY(!latin.utf8);
+        const auto changed = latin.bytesOf(Facts::withResourcePackOrder(latin.text, { "B.zip" }));
+        QVERIFY(changed);
+        QCOMPARE(*changed, QByteArray("lastServer:caf\xe9.example\nresourcePacks:[\"B.zip\"]\n"));
+        // A name this file has no letters for is refused, not written as question marks.
+        QVERIFY(!latin.bytesOf(QStringLiteral("resourcePacks:[\"\u6728.zip\"]")));
+
+        const QByteArray now = QStringLiteral("lastServer:caf\u00e9.example\nresourcePacks:[\"file/A.zip\"]\n").toUtf8();
+        const Facts::GameText utf8(now);
+        QVERIFY(utf8.utf8);
+        QCOMPARE(*utf8.bytesOf(utf8.text), now);
+    }
+
     void shaderInUse()
     {
         QCOMPARE(Facts::irisShader(QStringLiteral("#Thu\nshaderPack=ComplementaryReimagined_r5.3.zip\nenableShaders=true\n")), QStringLiteral("ComplementaryReimagined_r5.3.zip"));
