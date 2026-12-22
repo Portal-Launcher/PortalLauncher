@@ -27,6 +27,8 @@ class Friends;
 class FriendsView : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
+    // Only people with this label; "*" for favourites, empty for everybody.
+    Q_PROPERTY(QString label READ label WRITE setLabel NOTIFY labelChanged)
     Q_PROPERTY(QVariantMap folded READ folded NOTIFY foldedChanged)
     Q_PROPERTY(QAbstractItemModel* rows READ rows CONSTANT)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -61,7 +63,10 @@ class FriendsView : public QAbstractListModel {
         ArtIdRole,
         PublicPackRole,
         IdleRole,
-        GoneRole
+        GoneRole,
+        NickRole,
+        FavoriteRole,
+        BellRole
     };
 
     // The one a QML-made view reads from.
@@ -72,6 +77,8 @@ class FriendsView : public QAbstractListModel {
 
     QString search() const { return m_search; }
     void setSearch(const QString& search);
+    QString label() const { return m_label; }
+    void setLabel(const QString& label);
     QVariantMap folded() const { return m_folded; }
     QAbstractItemModel* rows() { return this; }
     int count() const { return static_cast<int>(m_rows.size()); }
@@ -92,6 +99,7 @@ class FriendsView : public QAbstractListModel {
 
    signals:
     void searchChanged();
+    void labelChanged();
     void foldedChanged();
     void countChanged();
     void settledChanged();
@@ -106,6 +114,9 @@ class FriendsView : public QAbstractListModel {
         QString userId;
         QString name;
         QString avatar;
+        QString nick;
+        bool favorite = false;
+        bool bell = false;
         QString minecraftName;
         QString minecraftUuid;
         QString presence;
@@ -140,6 +151,7 @@ class FriendsView : public QAbstractListModel {
 
     QPointer<Friends> m_source;
     QString m_search;
+    QString m_label;
     QStringList m_words;
     QVariantMap m_folded;
     QList<Row> m_rows;

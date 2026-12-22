@@ -21,6 +21,8 @@ FocusScope {
     signal removeRequested(var friend)
     signal linkRequested(var friend)
     signal blockRequested(var friend)
+    signal bellRequested(var friend, bool on)
+    signal notesRequested(var friend)
 
     readonly property int gutter: 28
     // The friend as the list has them now; null once they are off it. Read through `all` so it follows changes.
@@ -296,6 +298,17 @@ FocusScope {
                 verticalAlignment: Text.AlignVCenter
                 Accessible.name: profile.title
             }
+            // What the player keeps about them. Theirs alone, so it is worded as theirs.
+            Label {
+                objectName: "profileNotes"
+                readonly property var parts: (profile.who.nick ? [qsTr("You call them %1").arg(profile.who.nick)] : []).concat(profile.who.labels || [])
+                visible: profile.onList && parts.length > 0
+                width: parent.width
+                height: visible ? 24 : 0
+                text: parts.join("  \u00b7  ")
+                role: "body"
+                color: Theme.textMuted
+            }
             Row {
                 width: parent.width
                 height: 24
@@ -378,6 +391,21 @@ FocusScope {
                     text: profile.preview && !profile.preview.current ? qsTr("Save this skin") : qsTr("Save their skin")
                     tip: qsTr("Adds it to your wardrobe under %1's name").arg(profile.minecraftName)
                     onClicked: profile.saveSkin()
+                }
+                IconButton {
+                    objectName: "profileFavorite"
+                    iconName: "star"
+                    active: profile.who.favorite === true
+                    tip: profile.who.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                    onClicked: Friends.notes.setFavorite(profile.userId, !profile.who.favorite)
+                }
+                IconButton {
+                    objectName: "profileBell"
+                    visible: profile.onPortal
+                    iconName: "bell"
+                    active: profile.who.bell === true
+                    tip: profile.who.bell ? qsTr("Stop telling me about their world") : qsTr("Tell me when I can join their world")
+                    onClicked: profile.bellRequested(profile.who, !profile.who.bell)
                 }
                 IconButton {
                     id: moreButton
@@ -700,6 +728,13 @@ FocusScope {
                 player.copy(player.dashedUuid)
                 App.toast("success", qsTr("Copied the UUID"), player.dashedUuid)
             }
+        }
+        MenuItem {
+            objectName: "profileNotesEdit"
+            enabled: profile.onList
+            text: qsTr("Name and labels...")
+            iconName: "tag"
+            onTriggered: profile.notesRequested(profile.who)
         }
         MenuItem {
             objectName: "profileRecheck"

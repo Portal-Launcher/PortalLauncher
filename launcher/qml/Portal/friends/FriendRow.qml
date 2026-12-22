@@ -73,13 +73,17 @@ Item {
     readonly property color backdrop: hot ? Theme.raised : Theme.window
     // The account behind them was deleted.
     property bool gone: false
+    // The player's own notes: what they call them, a favourite, and whether they hear about an open world.
+    property string nick: ""
+    property bool favorite: false
+    property bool bell: false
     readonly property string shownName: gone ? qsTr("Deleted account") : name
 
     implicitHeight: 56
 
     Accessible.role: Accessible.ListItem
-    Accessible.name: shownName
-    Accessible.description: statusLabel.text
+    Accessible.name: nick.length > 0 && !gone ? qsTr("%1, %2").arg(nick).arg(shownName) : shownName
+    Accessible.description: favorite ? qsTr("Favourite. %1").arg(statusLabel.text) : statusLabel.text
     Accessible.onPressAction: row.activated()
 
     onFlashAtChanged: {
@@ -158,9 +162,10 @@ Item {
         id: nameLabel
         x: 58
         y: 10
-        width: Math.max(40, actions.x - x - 12)
-        // Their Minecraft name beside the Modrinth one, unless it says the same thing twice.
-        text: row.minecraftName.length > 0 && row.minecraftName.toLowerCase() !== row.name.toLowerCase()
+        width: Math.min(implicitWidth, Math.max(40, actions.x - x - 12 - marks.width))
+        // What the player calls them first and who they are beside it. Else their Minecraft name beside the
+        // Modrinth one, unless it says the same thing twice.
+        text: row.nick.length > 0 && !row.gone ? row.nick + "  \u00b7  " + row.shownName : row.minecraftName.length > 0 && row.minecraftName.toLowerCase() !== row.name.toLowerCase()
               ? row.shownName + "  \u00b7  " + row.minecraftName : row.shownName
         role: "strong"
         font.weight: Font.DemiBold
@@ -168,10 +173,31 @@ Item {
     }
 
     Row {
+        id: marks
+        anchors.left: nameLabel.right
+        anchors.verticalCenter: nameLabel.verticalCenter
+        leftPadding: visibleChildren.length > 0 ? 7 : 0
+        spacing: 5
+
+        Icon {
+            visible: row.favorite
+            name: "star"
+            size: 12
+            color: Theme.accentText
+        }
+        Icon {
+            visible: row.bell
+            name: "bell"
+            size: 12
+            color: Theme.textDim
+        }
+    }
+
+    Row {
         id: statusRow
         x: 58
         y: 30
-        width: nameLabel.width
+        width: Math.max(40, actions.x - x - 12)
         spacing: 6
         clip: true
 

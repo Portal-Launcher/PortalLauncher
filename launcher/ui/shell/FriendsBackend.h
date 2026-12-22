@@ -32,6 +32,8 @@ class Window;
 // requests that wait for an answer, and the pack invites. Wraps the launcher's existing
 // Modrinth client through SocialApi. Minecraft identities come from confirmed profile
 // links and the running game's player list.
+class FriendNotes;
+
 class Friends : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool signedIn READ signedIn NOTIFY sessionChanged)
@@ -62,6 +64,8 @@ class Friends : public QObject {
     // { presenceSince, lastSeen, inviteSender, inviteDetails }
     Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY sessionChanged)
     // The page says when it is on screen. Friends' Minecraft profiles are only looked at then.
+    // What the player keeps about their friends for themselves: favourites, names, labels, whose world to hear about.
+    Q_PROPERTY(QObject* notes READ notes CONSTANT)
     Q_PROPERTY(bool pageShown READ pageShown WRITE setPageShown NOTIFY pageShownChanged)
 
    public:
@@ -88,6 +92,8 @@ class Friends : public QObject {
     QVariantMap me() const;
     QVariantList all() const { return m_all; }
     QVariantList recentPlayers() const;
+    // Leaves somebody met in a game out of the players met, with a way back.
+    Q_INVOKABLE void hidePlayer(const QString& uuid, const QString& name);
     Q_INVOKABLE void linkMinecraft(const QString& userId, const QString& username, const QString& observedUuid = QString());
     Q_INVOKABLE void unlinkMinecraft(const QString& userId);
     QVariantList online() const { return m_online; }
@@ -103,6 +109,7 @@ class Friends : public QObject {
     bool unreached() const;
     QVariantMap capabilities() const;
     bool pageShown() const { return m_pageShown; }
+    QObject* notes() const;
     void setPageShown(bool shown);
 
     // The person's entry, or null.
@@ -193,6 +200,8 @@ class Friends : public QObject {
     void linkFinished(const QString& userId, const QString& outcome);
     // A friend started a pack you can join, or an invite arrived.
     void startedPlaying(const QVariantMap& person);
+    // Somebody the player wanted to hear about has a world open that the player can come into, and had not before.
+    void worldOpened(const QVariantMap& person);
     void inviteReceived(QObject* invite);
     void linkReceived(const QString& kind, const QString& id);
     // A pasted invite was looked up: found, already, gone or offline (see FriendsLinks::inviteOutcome).
@@ -329,6 +338,9 @@ class Friends : public QObject {
     std::function<QString(const QString&)> m_serverOf;
     std::function<bool(const QString&, const QStringList&)> m_trustAsker;
     QTimer m_rebuildTimer;
+    FriendNotes* m_notes = nullptr;
+    // Whose world was open to the player the last time the list was put together.
+    QSet<QString> m_openWorlds;
     // How long presence changes are gathered before the list is made again: in front, and out of sight.
     static constexpr int kRebuildSoon = 150;
     static constexpr int kRebuildAway = 5000;

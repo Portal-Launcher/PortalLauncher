@@ -1695,6 +1695,8 @@ set(LAUNCHER_SOURCES
     ui/shell/FriendsLinks.h
     ui/shell/FriendsManifest.cpp
     ui/shell/FriendsManifest.h
+    ui/shell/FriendNotes.cpp
+    ui/shell/FriendNotes.h
     ui/shell/FriendsPackInvite.h
     ui/shell/FriendsSharing.cpp
     ui/shell/FriendsSharing.h
