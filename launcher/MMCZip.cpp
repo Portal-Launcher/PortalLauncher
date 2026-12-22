@@ -35,16 +35,16 @@
  */
 
 #include "MMCZip.h"
-#include <archive.h>
 #include "FileSystem.h"
+#include "SafeNames.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
+#include "archive/Unpack.h"
 #include "minecraft/mod/Mod.h"
 
 #include <QCoreApplication>
 #include <QDebug>
 #include <QFileInfo>
-#include <QUrl>
 #include <memory>
 
 namespace MMCZip {
@@ -166,153 +166,70 @@ Result<> createModdedJar(QString sourceJarPath, QString targetJarPath, const QLi
 }
 #endif
 
-// ours
-enum class Names { Cleaned, AsPacked };
+namespace {
 
-static Result<QStringList> extractSubDirNaming(ArchiveReader* zip, const QString& subdir, const QString& target, Names names)
+// An empty zip: only the end of one.
+bool isEmptyZip(const QString& archive)
 {
-    auto target_top_dir = QUrl::fromLocalFile(target);
-
-    QStringList extracted;
-
-    qDebug() << "Extracting subdir" << subdir << "from" << zip->getZipName() << "to" << target;
-    TRY(zip->collectFiles())
-
-    if (zip->getFiles().isEmpty()) {
-        qDebug() << "Extracting empty archives seems odd...";
-        return extracted;
-    }
-
-    auto extPtr = ArchiveWriter::createDiskWriter();
-    auto ext = extPtr.get();
-
-    // libarchive will not write through a symbolic link anywhere along the way
-    // (ARCHIVE_EXTRACT_SECURE_SYMLINKS), and the target itself is often reached through one:
-    // /var on macOS (where every temporary folder lives), /home on Fedora's atomic desktops, an
-    // instances folder linked to another drive. So files go under the target's real path, and
-    // only links inside what is being unpacked are refused. The list keeps the caller's spelling.
-    // Windows' writer does not walk the path this way.
-#ifdef Q_OS_WIN
-    const QString realTarget;
-#else
-    const QString realTarget = QFileInfo(target).canonicalFilePath();
-#endif
-    auto onDisk = [&realTarget, &target](const QString& path) {
-        if (realTarget.isEmpty())
-            return path;
-        QString inside = QDir(target).relativeFilePath(path);
-        if (inside == QLatin1String("."))
-            inside.clear();
-        QString out = inside.isEmpty() ? realTarget : realTarget + '/' + inside;
-        if (path.endsWith('/') && !out.endsWith('/'))
-            out += '/';
-        return out;
-    };
-    const QString diskRoot = realTarget.isEmpty() ? target : realTarget;
-
-    if (const auto result = zip->parse([names, &subdir, &target, &target_top_dir, ext, &extracted, &onDisk, &diskRoot](ArchiveReader::File* f) -> Result<> {
-            // The folder to take is named as the archive names it; only what is written to the disk is cleaned.
-            const QString file_name = f->filename();
-            if (!file_name.startsWith(subdir)) {
-                return f->skip();
-            }
-            const QString inside = file_name.mid(subdir.size());
-            auto relative_file_name = QDir::fromNativeSeparators(names == Names::Cleaned ? FS::RemoveInvalidPathChars(inside) : inside);
-            auto original_name = relative_file_name;
-
-            // Fix subdirs/files ending with a / getting transformed into absolute paths
-            if (relative_file_name.startsWith('/'))
-                relative_file_name = relative_file_name.mid(1);
-
-            // Fix weird "folders with a single file get squashed" thing
-            QString sub_path;
-            if (relative_file_name.contains('/') && !relative_file_name.endsWith('/')) {
-                sub_path = relative_file_name.section('/', 0, -2) + '/';
-                FS::ensureFolderPathExists(FS::PathCombine(target, sub_path));
-
-                relative_file_name = relative_file_name.split('/').last();
-            }
-            QString target_file_path;
-            if (relative_file_name.isEmpty()) {
-                target_file_path = target + '/';
-            } else {
-                target_file_path = FS::PathCombine(target_top_dir.toLocalFile(), sub_path, relative_file_name);
-                if (relative_file_name.endsWith('/') && !target_file_path.endsWith('/'))
-                    target_file_path += '/';
-            }
-
-            if (!target_top_dir.isParentOf(QUrl::fromLocalFile(target_file_path))) {
-                return std::unexpected{ QString("Extracting %1 was cancelled, because it was effectively outside of the target path %2")
-                                            .arg(relative_file_name, target) };
-            }
-
-            TRY(f->writeFile(ext, onDisk(target_file_path), QDir(diskRoot)))
-            extracted.append(target_file_path);
-
-            qDebug() << "Extracted file" << relative_file_name << "to" << target_file_path;
-            return {};
-        });
-        !result) {
-        FS::removeFiles(extracted);
-        return std::unexpected{ result.error() };
-    }
-
-    return extracted;
+    return QFileInfo(archive).size() == 22;
 }
 
-// ours
-static Result<QStringList> extractDirNaming(const QString& fileCompressed, const QString& dir, Names names)
+}  // namespace
+
+Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target, ArchiveRules::Source source)
 {
-    // check if this is a minimum size empty zip file...
-    QFileInfo fileInfo(fileCompressed);
-    if (fileInfo.size() == 22) {
+    UnpackJob job;
+    job.archive = zip->getZipName();
+    job.target = target;
+    job.subfolder = subdir;
+    job.source = source;
+    qDebug() << "Extracting subdir" << subdir << "from" << job.archive << "to" << target;
+    const auto done = unpack(job);
+    if (!done) {
+        return std::unexpected{ done.error() };
+    }
+    QStringList paths;
+    for (const QString& path : done->files) {
+        paths.append(FS::PathCombine(target, path));
+    }
+    return paths;
+}
+
+Result<QStringList> extractDir(QString fileCompressed, QString dir, ArchiveRules::Source source)
+{
+    return extractDir(fileCompressed, QString(), dir, source);
+}
+
+Result<QStringList> extractDir(QString fileCompressed, QString subdir, QString dir, ArchiveRules::Source source)
+{
+    if (isEmptyZip(fileCompressed)) {
         return QStringList();
     }
     ArchiveReader zip(fileCompressed);
-    return extractSubDirNaming(&zip, "", dir, names);
+    return extractSubDir(&zip, subdir, dir, source);
 }
 
-Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target)
+Result<> extractFile(QString fileCompressed, QString file, QString target, ArchiveRules::Source source)
 {
-    return extractSubDirNaming(zip, subdir, target, Names::Cleaned);
-}
-
-Result<QStringList> extractDir(QString fileCompressed, QString dir)
-{
-    return extractDirNaming(fileCompressed, dir, Names::Cleaned);
-}
-
-Result<QStringList> restoreDir(const QString& fileCompressed, const QString& dir)
-{
-    return extractDirNaming(fileCompressed, dir, Names::AsPacked);
-}
-
-// ours
-Result<QStringList> extractDir(QString fileCompressed, QString subdir, QString dir)
-{
-    // check if this is a minimum size empty zip file...
-    QFileInfo fileInfo(fileCompressed);
-    if (fileInfo.size() == 22) {
-        return QStringList();
-    }
-    ArchiveReader zip(fileCompressed);
-    return extractSubDir(&zip, subdir, dir);
-}
-
-// ours
-Result<> extractFile(QString fileCompressed, QString file, QString target)
-{
-    // check if this is a minimum size empty zip file...
-    QFileInfo fileInfo(fileCompressed);
-    if (fileInfo.size() == 22) {
+    if (isEmptyZip(fileCompressed)) {
         return {};
     }
-    ArchiveReader zip(fileCompressed);
-    TRY_INTO(const auto& f, zip.goToFile(file))
-    auto extPtr = ArchiveWriter::createDiskWriter();
-    auto ext = extPtr.get();
-
-    return f->writeFile(ext, target);
+    const QFileInfo place(target);
+    const QString wanted = SafeNames::inArchive(file).value_or(QString());
+    UnpackJob job;
+    job.archive = fileCompressed;
+    job.target = place.absolutePath();
+    job.source = source;
+    // Everything else stays in the archive, and the one file gets the name it is wanted under.
+    job.rename = [&wanted, &place](const QString& path) { return !wanted.isEmpty() && path == wanted ? place.fileName() : QString(); };
+    const auto done = unpack(job);
+    if (!done) {
+        return std::unexpected{ done.error() };
+    }
+    if (done->files.isEmpty()) {
+        return std::unexpected{ QObject::tr("%1 is not in this archive.").arg(QFileInfo(file).fileName()) };
+    }
+    return {};
 }
 
 bool collectFileListRecursively(const QString& rootDir, const QString& subDir, QFileInfoList* files, FilterFileFunction excludeFilter)

@@ -29,7 +29,10 @@
 #include "archive/ArchiveWriter.h"
 #include "minecraft/Component.h"
 #include "minecraft/MinecraftInstance.h"
+#include "PrivateServers.h"
+#include "SecretScan.h"
 #include "minecraft/PackProfile.h"
+#include "portalsocial/ShareNotes.h"
 #include "tools/PackSquash.h"
 
 namespace {
@@ -258,16 +261,22 @@ void ModrinthSharedPublishTask::begin()
     const bool configsShared = !configSpec.isEmpty() && configSpec != QLatin1String("none");
     // The optional-mods fingerprint busts the fast path when only optionality
     // changed, so a push still happens even though no file content did. The
-    // servers.dat stamp does the same for server list edits.
-    const QFileInfo serversInfo(FS::PathCombine(m_instance->gameRoot(), "servers.dat"));
-    const QString serversStamp = serversInfo.exists() ? QString::number(serversInfo.size()) + ':' +
-                                                            QString::number(serversInfo.lastModified().toMSecsSinceEpoch())
-                                                      : QString();
+    // servers do the same: the owner's list rides along, so friends land on the same servers and not just the same
+    // pack. Without the ones kept private, so keeping one private is a change as well.
+    m_sharedServers = PrivateServers::without(ServersDat::read(FS::PathCombine(m_instance->gameRoot(), "servers.dat")));
+    QCryptographicHash servers(QCryptographicHash::Sha1);
+    for (const ServersDat::Entry& server : m_sharedServers)
+        servers.addData((server.address + '\n' + server.name + '\n').toUtf8());
+    const QString serversStamp = m_sharedServers.isEmpty() ? QString() : QString::fromLatin1(servers.result().toHex());
     m_environment = m_gameVersion + '/' + m_loader + '/' + m_loaderVersion + '|' + configSpec + '|' +
                     optionalListsFingerprint() + '|' + serversStamp;
     // The list of changes, once friends look after the pack too: members have to hear which one it is.
     if (!m_attachment.crew.isEmpty())
         m_environment += '|' + m_attachment.crew;
+    m_letGo = PortalSocial::ShareNotes::load(m_instance->instanceRoot()).letGo;
+    // Only when there is something to say, so packs without it are not sent again for nothing.
+    if (!m_letGo.isEmpty())
+        m_environment += '|' + QString::fromLatin1(QCryptographicHash::hash(m_letGo.join('\n').toUtf8(), QCryptographicHash::Sha1).toHex());
     if (!m_force && m_hasAttachment && m_attachment.appliedVersion >= 0 && !m_attachment.quickFingerprint.isEmpty() &&
         m_environment == m_attachment.lastPushEnvironment &&
         ModrinthShared::quickContentFingerprint(m_instance->gameRoot(), configsShared) == m_attachment.quickFingerprint) {
@@ -278,6 +287,7 @@ void ModrinthSharedPublishTask::begin()
             setStatus(tr("Everything is already up to date."));
             m_pushed = false;
             m_pushedVersion = m_attachment.appliedVersion;
+            noteSent();
             emitSucceeded();
         });
         return;
@@ -299,10 +309,10 @@ void ModrinthSharedPublishTask::begin()
     const QString gameRoot = m_instance->gameRoot();
     const QString instanceRoot = m_instance->instanceRoot();
     const QString scanConfigSpec = m_attachment.configSpec;
-    watcher->setFuture(QtConcurrent::run([this, gameRoot, instanceRoot, scanConfigSpec, configsShared]() {
+    watcher->setFuture(QtConcurrent::run([this, gameRoot, instanceRoot, scanConfigSpec, configsShared, letGo = m_letGo]() {
         // Before the files are read: whatever changes from here on, also while they upload, is news for the next push.
         const QString fingerprint = ModrinthShared::quickContentFingerprint(gameRoot, configsShared);
-        ScanResult result = scanContent(gameRoot, instanceRoot, scanConfigSpec);
+        ScanResult result = scanContent(gameRoot, instanceRoot, scanConfigSpec, letGo);
         result.fingerprint = fingerprint;
         return result;
     }));
@@ -319,11 +329,11 @@ void ModrinthSharedPublishTask::afterScan(const ScanResult& scan)
     m_files = scan.files;
     m_configPaths = scan.configPaths;
     m_configHashLines = scan.configHashLines;
-    m_sharedServers = scan.servers;
     m_skippedDisabled = scan.skippedDisabled;
     m_unpacked = scan.unpacked;
     m_nested = scan.nested;
     m_configsLeft = scan.configsLeft;
+    m_held = scan.held;
 
     m_pendingHashes.clear();
     for (const auto& file : m_files)
@@ -337,7 +347,8 @@ void ModrinthSharedPublishTask::afterScan(const ScanResult& scan)
 
 ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(const QString& gameRoot,
                                                                              const QString& instanceRoot,
-                                                                             const QString& configSpec)
+                                                                             const QString& configSpec,
+                                                                             const QStringList& letGo)
 {
     // Runs on a worker thread: everything it needs arrived as value copies,
     // and the only task state it touches is the atomic abort flag.
@@ -411,6 +422,21 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
             result.configPaths = result.configPaths.mid(0, 4096);
         }
 
+        // What looks like a password or a key stays here until the owner says that it may go.
+        static SecretScan::Memory seen;
+        QList<SecretScan::File> toRead;
+        for (const auto& rel : std::as_const(result.configPaths)) {
+            if (!letGo.contains(rel))
+                toRead.append({ rel, FS::PathCombine(configRoot, rel) });
+        }
+        const SecretScan::Result secrets = SecretScan::scan(toRead, &m_aborted, &seen);
+        if (secrets.cancelled || m_aborted)
+            return result;
+        for (const auto& found : secrets.found) {
+            result.configPaths.removeAll(found.path);
+            result.held.append({ found.path, SecretScan::why(found) });
+        }
+
         // Hash the selected configs here too, so computeSignature() later is
         // pure string work instead of a second read of every config file.
         for (const auto& rel : result.configPaths) {
@@ -427,9 +453,6 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
     }
     hashCache.save();
 
-    // The owner's server list rides along so friends land on the same
-    // servers, not just the same pack.
-    result.servers = ServersDat::read(FS::PathCombine(gameRoot, "servers.dat"));
     return result;
 }
 
@@ -486,6 +509,7 @@ void ModrinthSharedPublishTask::afterClassify()
             setStatus(tr("Everything is already up to date."));
             m_pushed = false;
             m_pushedVersion = m_attachment.appliedVersion;
+            noteSent();
             emitSucceeded();
         });
         return;
@@ -737,6 +761,20 @@ bool ModrinthSharedPublishTask::save()
     return m_attachment.save(m_instance->instanceRoot());
 }
 
+void ModrinthSharedPublishTask::noteSent()
+{
+    PortalSocial::ShareNotes notes = PortalSocial::ShareNotes::load(m_instance->instanceRoot());
+    notes.sentServers(m_sharedServers, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+    if (m_held) {
+        for (const PortalSocial::HeldFile& file : std::as_const(*m_held)) {
+            if (std::none_of(notes.held.cbegin(), notes.held.cend(), [&file](const auto& known) { return known.path == file.path; }))
+                m_newlyHeld.append(file);
+        }
+        notes.held = *m_held;
+    }
+    notes.save(m_instance->instanceRoot());
+}
+
 void ModrinthSharedPublishTask::finish(int version)
 {
     m_attachment.appliedVersion = version;
@@ -749,6 +787,7 @@ void ModrinthSharedPublishTask::finish(int version)
         // but silence would hide that the next push will re-scan everything.
         qWarning() << "Could not persist the shared-instance state after pushing version" << version;
     }
+    noteSent();
     m_pushed = true;
     m_pushedVersion = version;
     setProgress(6, 6);
@@ -848,8 +887,22 @@ QString ModrinthSharedPublishTask::buildConfigBundleFile()
     MMCZip::ArchiveWriter writer(zipPath);
     if (!writer.open())
         return {};
+    // The game may have written one since they were looked through. What goes in is what was looked at.
+    const QHash<QString, QString> looked = [this] {
+        QHash<QString, QString> hashes;
+        for (const QString& line : m_configHashLines)
+            hashes.insert(line.section(':', 0, -2), line.section(':', -1));
+        return hashes;
+    }();
     for (const auto& rel : m_configPaths) {
-        if (!writer.addFile(FS::PathCombine(configRoot, rel), rel))
+        QFile file(FS::PathCombine(configRoot, rel));
+        if (!file.open(QIODevice::ReadOnly))
+            return {};
+        const QByteArray bytes = file.readAll();
+        if (QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex()) != looked.value(rel) && !m_letGo.contains(rel) &&
+            SecretScan::inText(rel, bytes))
+            continue;
+        if (!writer.addFile(rel, bytes))
             return {};
     }
     if (!writer.close())

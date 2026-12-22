@@ -12,6 +12,7 @@
 #include <QFutureWatcher>
 #include <QList>
 #include <QString>
+#include <QThreadPool>
 
 #include <launch/LaunchStep.h>
 
@@ -19,6 +20,7 @@
 #include <memory>
 
 #include "QObjectPtr.h"
+#include "minecraft/runtime/AgentJar.h"
 #include "minecraft/runtime/LoaderInjection.h"
 #include "minecraft/runtime/ModResolver.h"
 #include "net/NetJob.h"
@@ -43,6 +45,7 @@ class RuntimePrepare : public LaunchStep {
 
     void prepareJava();
     void prepareGpu();
+    void agentChecked();
     void prepareAgent();
     void prepareMods();
     void resolved();
@@ -52,6 +55,10 @@ class RuntimePrepare : public LaunchStep {
 
     std::shared_ptr<RuntimeLaunch> m_runtime;
     QFutureWatcher<Outcome> m_watcher;
+    QString m_agentJar;
+    QFutureWatcher<Runtime::AgentJar::State> m_agentCheck;
+    // a thread of its own: the shared ones may all be busy, and the game would wait for them
+    QThreadPool m_agentThread;
     shared_qobject_ptr<NetJob> m_job;
 
     // what the resolution was asked, kept until it answers

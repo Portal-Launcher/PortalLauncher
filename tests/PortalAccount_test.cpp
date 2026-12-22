@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -8,6 +9,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -32,6 +34,8 @@
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "GZip.h"
+#include "PrivateServers.h"
+#include "portalaccount/PrivatePlay.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "portalaccount/WorldTalk.h"
 #include "portalaccount/PlayerSignature.h"
@@ -1323,6 +1327,93 @@ class PortalAccountTest : public QObject {
         // An address is never a host.
         QVERIFY(!byFolder.value("server:d4e5").contains("host"));
         QVERIFY(!byFolder.contains("server:other"));
+    }
+
+    // A server that is kept private: a join without its name, its numbers not at all, also in what still waits.
+    void leavesOutServersKeptPrivate()
+    {
+        QTemporaryDir dir;
+        // The launcher's own list is kept in the folder the process works in.
+        const QString oldFolder = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(dir.path()));
+        PrivateServers::Store& hidden = PrivateServers::Store::get();
+        const auto putBack = qScopeGuard([&] {
+            hidden.set("home.example.org", false);
+            QDir::setCurrent(oldFolder);
+        });
+
+        const auto join = [](const char* kind, const char* host) {
+            QJsonObject one{ { "kind", kind } };
+            if (*host)
+                one.insert("host", host);
+            return one;
+        };
+        const QJsonObject session{ { "id", "a" },
+                                   { "seconds", 60 },
+                                   { "joins", QJsonArray{ join("server", "home.example.org"), join("server", ""), join("server", "mc.hypixel.net") } } };
+        const QJsonObject worlds{ { "w1", QJsonObject{ { "kind", "server" }, { "host", "home.example.org" } } },
+                                  { "w2", QJsonObject{ { "kind", "server" }, { "host", "mc.hypixel.net" } } },
+                                  { "w3", QJsonObject{ { "kind", "world" } } } };
+        QCOMPARE(PortalAccount::sessionsWithoutPrivate({ session }, hidden), QJsonArray{ session });
+        QCOMPARE(PortalAccount::worldsWithoutPrivate(worlds, hidden), worlds);
+
+        QVERIFY(hidden.set("home.example.org:25570", true) && hidden.set("home.example.org:25570", false));
+        QVERIFY(hidden.set("home.example.org", true));
+        const QJsonObject sent = PortalAccount::sessionsWithoutPrivate({ session }, hidden).at(0).toObject();
+        QCOMPARE(sent.value("joins").toArray(), (QJsonArray{ join("server", ""), join("server", "mc.hypixel.net") }));
+        QCOMPARE(sent.value("seconds").toInt(), 60);
+        QCOMPARE(PortalAccount::worldsWithoutPrivate(worlds, hidden).keys(), (QStringList{ "w2", "w3" }));
+
+        // What the agent kept: known by the host in the file, or by the hash of the address its name is made of.
+        const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
+        QVERIFY(QDir().mkpath(dir.filePath(".portal/stats")));
+        const auto write = [&](const QString& name, const QString& host) {
+            const QJsonObject file{ { "v", 1 }, { "kind", "server" }, { "uuid", uuid }, { "host", host }, { "at", 1 },
+                                    { "stats", QJsonObject{ { "minecraft:mined", QJsonObject{ { "minecraft:stone", 3 } } } } } };
+            QFile out(dir.filePath(".portal/stats/" + name));
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(QJsonDocument(file).toJson());
+        };
+        const QByteArray id = QCryptographicHash::hash("server home.example.org:25565", QCryptographicHash::Sha256).toHex().left(24);
+        write("server-" + QString::fromLatin1(id) + ".json", "");
+        write("server-a1b2c3.json", "home.example.org");
+        write("server-d4e5f6.json", "mc.hypixel.net");
+        const QJsonArray found = PortalAccount::serversPlayed(dir.path(), uuid, QDateTime::currentMSecsSinceEpoch() - 30000);
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found.at(0).toObject().value("host").toString(), QString("mc.hypixel.net"));
+
+        // While playing: the address itself, and the other name it leads to, which older games write to their log.
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        PortalAccount::PlayStats stats(&account, &later);
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+        QStringList resolved;
+        stats.setResolver([&resolved](const QString& host, QObject*, std::function<void(bool)> then) {
+            resolved.append(host);
+            then(true);
+        });
+        stats.setPrivateLookup([](const QString& name, QObject*, const std::function<void(bool)>& then) { then(name == "node7.example.net"); });
+        stats.started("one", game, dir.path());
+        PortalAccount::PlayStats::Launch launch;
+        launch.player = who;
+        stats.launched("one", launch);
+        stats.gameUp("one");
+        stats.gameLine("one", "[12:10:00] [Render thread/INFO]: Connecting to home.example.org, 25565");
+        stats.gameLine("one", "[12:11:00] [Render thread/INFO]: Connecting to node7.example.net, 25565");
+        stats.gameLine("one", "[12:12:00] [Render thread/INFO]: Connecting to mc.hypixel.net, 25565");
+        clock += 60 * 1000;
+        stats.stopped("one", false);
+        QTRY_COMPARE(account.box().note(who, "stats:waiting").toArray().size(), 1);
+        const QJsonObject played = account.box().note(who, "stats:waiting").toArray().at(0).toObject();
+        QCOMPARE(played.value("joins").toArray(), (QJsonArray{ join("server", ""), join("server", "mc.hypixel.net") }));
+        QVERIFY(!resolved.contains("home.example.org"));
     }
 
     // After the game: the worlds of the player the session was played as, and only what changed since the service
