@@ -89,6 +89,12 @@ Accounts::Accounts(App* app, QObject* parent) : QObject(parent), m_app(app)
     // An account refreshes in the background and can end up expired, or fine again.
     connect(list, &AccountList::listActivityChanged, this, &Accounts::changed);
     connect(ModrinthShared::SessionNotifier::get(), &ModrinthShared::SessionNotifier::sessionChanged, this, &Accounts::modrinthChanged);
+    if (m_app) {
+        connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
+            if (key == QLatin1String("accounts.modrinthSignOut"))
+                modrinthSignOut();
+        });
+    }
 }
 
 Accounts::~Accounts()
@@ -404,11 +410,22 @@ void Accounts::modrinthSignIn()
             m_app->toast(QStringLiteral("error"), tr("Could not sign in to Modrinth"), problem);
         task->deleteLater();
     };
-    connect(task, &Task::succeeded, this, [done] { done(QString()); });
+    connect(task, &Task::succeeded, this, [this, done] {
+        done(QString());
+        sayModrinthName(m_app);
+    });
     connect(task, &Task::aborted, this, [done] { done(QString()); });
     connect(task, &Task::failed, this, [done](const QString& reason) { done(reason); });
     emit modrinthChanged();
     task->start();
+}
+
+void Accounts::sayModrinthName(App* app)
+{
+    // The session came from the browser, so whose it is gets said, with a way out when it is somebody else's.
+    if (app && ModrinthShared::isSignedIn())
+        app->toastAction(QStringLiteral("success"), tr("Signed in to Modrinth as %1").arg(ModrinthShared::username()), QString(), tr("Sign out"),
+                         QStringLiteral("accounts.modrinthSignOut"));
 }
 
 void Accounts::modrinthCancelSignIn()

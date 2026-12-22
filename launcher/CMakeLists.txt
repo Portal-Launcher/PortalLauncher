@@ -666,6 +666,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthFriends.h
     modplatform/modrinth/shared/ModrinthJoinFlow.cpp
     modplatform/modrinth/shared/ModrinthJoinFlow.h
+    modplatform/modrinth/shared/ModrinthSignInAnswer.cpp
+    modplatform/modrinth/shared/ModrinthSignInAnswer.h
     modplatform/modrinth/shared/ModrinthSignInTask.cpp
     modplatform/modrinth/shared/ModrinthSignInTask.h
     updater/ForkUpdater.cpp
