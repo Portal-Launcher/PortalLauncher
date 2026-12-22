@@ -332,12 +332,36 @@ bool MapBook::recall(int dimension, const RegionFile& file, RegionLook* look)
     return true;
 }
 
+bool MapBook::sketch(int dimension, const RegionFile& file)
+{
+    // A file that is only a head has no land in it.
+    const qint64 land = file.size - 2 * SECTOR;
+    if (land <= 0)
+        return false;
+    Small one;
+    one.sketched = true;
+    one.land = QImage(32, 32, QImage::Format_ARGB32_Premultiplied);
+    one.land.fill(UNSEEN);
+    one.size.fill(step(shareOfSize(static_cast<quint32>(std::min<qint64>(land / CHUNKS, 0xffffffffLL)))));
+    one.lived.fill(255);
+    const Key key = keyOf(dimension, file.place.x, file.place.z);
+    const QMutexLocker locked(&m_lock);
+    if (m_small.contains(key))
+        return false;
+    m_small.insert(key, one);
+    return true;
+}
+
 bool MapBook::outline(int dimension, const RegionFile& file)
 {
     const Key key = keyOf(dimension, file.place.x, file.place.z);
+    const auto better = [this, key] {
+        const auto known = m_small.constFind(key);
+        return known != m_small.constEnd() && !known->sketched;
+    };
     {
         const QMutexLocker locked(&m_lock);
-        if (m_small.contains(key))
+        if (better())
             return false;
     }
     QFile region(file.path);
@@ -359,7 +383,7 @@ bool MapBook::outline(int dimension, const RegionFile& file)
     }
     const QMutexLocker locked(&m_lock);
     // It may have been read meanwhile.
-    if (m_small.contains(key))
+    if (better())
         return false;
     m_small.insert(key, one);
     return true;

@@ -3,6 +3,7 @@
 
 #include <QCryptographicHash>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QPointer>
@@ -202,17 +203,41 @@ void WorldScan::work()
         }
         if (shared->stop)
             return;
+        // The shape of all of it, from the list of files: a world of any size is on the map before the first file is opened.
+        QList<Work> sketched;
+        for (const Work& one : std::as_const(left)) {
+            if (book->sketch(one.dimension, one.file))
+                sketched.append(one);
+        }
+        if (!sketched.isEmpty()) {
+            QMetaObject::invokeMethod(
+                self.data(),
+                [self, sketched] {
+                    for (const Work& one : sketched) {
+                        if (!self)
+                            return;
+                        emit self->regionReady(one.dimension, one.file.place.x, one.file.place.z);
+                    }
+                },
+                Qt::QueuedConnection);
+        }
         if (left.isEmpty() || open) {
             QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
             return;
         }
         const auto outlines = [shared, book, left, say] {
-            for (qsizetype i = left.size() - 1; i >= 0 && !shared->stop; i--) {
+            QElapsedTimer clock;
+            clock.start();
+            int seen = 0;
+            for (qsizetype i = left.size() - 1; i >= 0 && !shared->stop; i--, seen++) {
+                // Where every file that is opened gets looked into first, this only holds the reading up.
+                if (clock.elapsed() > 1000 && seen < clock.elapsed() / 10)
+                    return;
                 if (book->outline(left.at(i).dimension, left.at(i).file))
                     say(left.at(i).dimension, left.at(i).file.place);
             }
         };
-        // The shape of the whole world comes while the first of it is drawn. With one thread it goes first.
+        // Its true edges and what each chunk weighs come while the first of it is drawn. With one thread they go first.
         const bool beside = pool->maxThreadCount() > 1;
         if (beside)
             pool->start(outlines);

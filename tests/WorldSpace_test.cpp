@@ -507,6 +507,41 @@ class WorldSpaceTest : public QObject {
         QVERIFY(!book.outline(0, regionFile(dir.filePath("region/r.5.5.mca"))));
     }
 
+    // The list of files alone puts a world on the map, and whatever is known later takes its place.
+    void shapeWithoutOpening()
+    {
+        QTemporaryDir cache;
+        MapBook book(cache.path());
+        RegionFile file;
+        file.place = { 0, 0 };
+        file.path = QStringLiteral("nowhere/r.0.0.mca");
+        file.size = 4096;
+        QVERIFY(!book.sketch(0, file));
+        file.size = 6 * 1024 * 1024;
+        QVERIFY(book.sketch(0, file));
+        QVERIFY(!book.sketch(0, file));
+        QCOMPARE(qAlpha(book.tile(0, Layer::Land, 0, 0, 0).pixel(200, 200)), 255);
+        QVERIFY(!book.tile(0, Layer::Size, 3, 0, 0).isNull());
+        // Its true edge comes over it.
+        QTemporaryDir dir;
+        const QString path = dir.filePath("region/r.0.0.mca");
+        writeRegion(path, { { 0, chunk("minecraft:sand", 2400) } });
+        QVERIFY(book.outline(0, regionFile(path)));
+        QCOMPARE(qAlpha(book.tile(0, Layer::Land, 0, 0, 0).pixel(200, 200)), 0);
+        QVERIFY(!book.sketch(0, regionFile(path)));
+    }
+
+    void wordsSizesLikeThePages()
+    {
+        QLocale::setDefault(QLocale::c());
+        QCOMPARE(sizeWord(134025216), QStringLiteral("134 MB"));
+        QCOMPARE(sizeWord(6100000000), QStringLiteral("6.1 GB"));
+        QCOMPARE(sizeWord(3400000), QStringLiteral("3.4 MB"));
+        QCOMPARE(sizeWord(55000), QStringLiteral("55 KB"));
+        QCOMPARE(sizeWord(1), QStringLiteral("1 KB"));
+        QCOMPARE(sizeWord(0), QStringLiteral("0 KB"));
+    }
+
     void scansAndTouchesNothing()
     {
         QTemporaryDir dir;

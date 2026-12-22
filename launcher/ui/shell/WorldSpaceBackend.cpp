@@ -508,7 +508,7 @@ void WorldSpaceView::tighten()
             [self, world, watch, done, name] {
                 packing().remove(world);
                 watch->deleteLater();
-                const QString size = QLocale().formattedDataSize(done.saved);
+                const QString size = WorldSpace::sizeWord(done.saved);
                 switch (done.end) {
                     case Packed::End::WorldOpen:
                         say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing was changed."));
@@ -585,7 +585,7 @@ void WorldSpaceView::farViewToBin()
                 if (out.open)
                     say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing more was moved."));
                 else if (out.refused)
-                    say(QStringLiteral("warning"), tr("The recycle bin did not take it"), out.bytes > 0 ? tr("%1 of it was moved. The rest is where it was: the bin may be too small for it.").arg(QLocale().formattedDataSize(out.bytes))
+                    say(QStringLiteral("warning"), tr("The recycle bin did not take it"), out.bytes > 0 ? tr("%1 of it was moved. The rest is where it was: the bin may be too small for it.").arg(WorldSpace::sizeWord(out.bytes))
                                                                                                              : tr("It is still where it was. The bin may be too small for it."));
                 else
                     say(QStringLiteral("success"), tr("Moved to the recycle bin"), tr("Empty the bin to get the space back."));
