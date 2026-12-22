@@ -1181,7 +1181,7 @@ FocusScope {
         Loader {
             id: frontLoader
             x: page.areaX
-            y: page.bodyTop + (savedLine.visible ? 40 : 0)
+            y: page.bodyTop + (savedLine.visible ? 16 : -24)
             width: page.width - x
             height: page.bodyHeight - y
             active: headerLoader.status === Loader.Ready
