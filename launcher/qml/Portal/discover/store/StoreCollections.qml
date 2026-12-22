@@ -13,7 +13,7 @@ Item {
     readonly property int across: Math.min(items.length, width >= 900 ? 3 : width >= 560 ? 2 : 1)
 
     function heightFor(w) {
-        return 62 + 268
+        return 62 + 278
     }
 
     StoreHeading {
@@ -40,7 +40,7 @@ Item {
                 readonly property color ink: shown.length > 0 && shown[0].hit.ink ? shown[0].hit.ink : Theme.inkPale
 
                 width: (collections.width - (collections.across - 1) * collections.gap) / collections.across
-                height: 268
+                height: 278
                 activeFocusOnTab: true
 
                 Accessible.role: Accessible.Button

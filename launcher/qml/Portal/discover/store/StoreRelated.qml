@@ -61,12 +61,12 @@ Item {
     StoreRail {
         id: rail
         y: 62
-        width: parent.width
+        width: parent.width + bleed * 2
         height: parent.height - y
         front: page
         items: related.answer.items
         spacing: 16
-        across: Math.max(2, Math.min(5, Math.floor((width + spacing) / (232 + spacing))))
-        cardWidth: Math.floor((width - (across - 1) * spacing) / across)
+        across: Math.max(2, Math.min(5, Math.floor((parent.width + spacing) / (232 + spacing))))
+        cardWidth: Math.floor((parent.width - (across - 1) * spacing) / across)
     }
 }
