@@ -876,7 +876,7 @@ FocusScope {
             x: 16
             y: page.topPad
             width: page.columnWidth
-            spacing: 44
+            spacing: 72
 
             // What the filter found, in place of a page header.
             Loader {

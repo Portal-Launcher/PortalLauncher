@@ -28,9 +28,9 @@ SettingsSection {
             display: false
             value: pane.accentIndex >= 0 ? Settings.accentChoices[pane.accentIndex].name : qsTr("Your own")
             art: Rectangle {
-                width: 22
+                width: 34
                 height: 22
-                radius: 11
+                radius: Theme.radiusSm
                 color: Theme.accent
             }
         }
