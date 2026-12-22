@@ -146,6 +146,8 @@ struct StorefrontBackend::Run {
     int waiting = 1;
     int answered = 0;
     QString problem;
+    // The owner chose what stands at the top.
+    bool picked = false;
     QHash<QString, QList<QVariantMap>> lists;
     // What could not be asked today: the names of `lists`, "because", "document", "picks" and "pictures".
     QSet<QString> missed;
@@ -1112,6 +1114,7 @@ void StorefrontBackend::finish(const RunPtr& run)
         first.form = QStringLiteral("lead");
         first.entries = Discovery::Front::lead(chosen, { rising, because, fresh, quiet, followed }, owned);
         first.most = 5;
+        run->picked = !chosen.isEmpty() && !first.entries.isEmpty() && first.entries.first().toMap().value(QStringLiteral("hit")) == chosen.first().toMap().value(QStringLiteral("hit"));
         if (*missed) {
             run->missed.insert(QStringLiteral("picks"));
             for (Shelf* shelf : { &collections, &maker, &first }) {
@@ -1157,7 +1160,7 @@ void StorefrontBackend::finishPictures(const RunPtr& run, Page page, QVariantLis
             keys.append(key);
     }
     if (keys.isEmpty()) {
-        publish(run, page);
+        firstInFrame(run, page);
         return;
     }
     QUrl url(Discovery::modrinthBase() + QStringLiteral("/projects"));
@@ -1209,8 +1212,54 @@ void StorefrontBackend::finishPictures(const RunPtr& run, Page page, QVariantLis
             section.insert(QStringLiteral("items"), items);
             value = section;
         }
-        publish(run, page);
+        firstInFrame(run, page);
     });
+}
+
+void StorefrontBackend::firstInFrame(const RunPtr& run, const Page& page)
+{
+    const QVariantMap top = page.sections.value(0).toMap();
+    const QVariantList items = top.value(QStringLiteral("items")).toList();
+    if (run->picked || items.size() < 2 || top.value(QStringLiteral("key")).toString() != QLatin1String("lead")) {
+        publish(run, page);
+        return;
+    }
+    QStringList covers;
+    for (const QVariant& item : items)
+        covers.append(item.toMap().value(QStringLiteral("hit")).toMap().value(QStringLiteral("cover")).toString());
+    const auto settled = [this, covers] { return std::all_of(covers.cbegin(), covers.cend(), [this](const QString& cover) { return look(cover).value(QStringLiteral("w")).toInt() != 0; }); };
+    const auto done = [this, run, page, top, items, covers] {
+        Page ordered = page;
+        for (qsizetype i = 0; i < covers.size(); i++) {
+            const QVariantMap fact = look(covers.at(i));
+            const double w = fact.value(QStringLiteral("w")).toDouble(), h = fact.value(QStringLiteral("h")).toDouble();
+            // The shapes that fill the frame in StoreArt.qml.
+            if (w < 200 || h <= 0 || w / h < 1.25 || w / h > 2.9)
+                continue;
+            QVariantList moved = items;
+            moved.move(i, 0);
+            QVariantMap section = top;
+            section.insert(QStringLiteral("items"), moved);
+            ordered.sections[0] = section;
+            break;
+        }
+        publish(run, ordered);
+    };
+    if (settled()) {
+        done();
+        return;
+    }
+    // They are small and on their way for this page in any case. A slow one is not waited for long.
+    auto* wait = new QTimer(this);
+    wait->setInterval(100);
+    connect(wait, &QTimer::timeout, this, [wait, settled, done, left = 25]() mutable {
+        if (!settled() && --left > 0)
+            return;
+        wait->stop();
+        wait->deleteLater();
+        done();
+    });
+    wait->start();
 }
 
 void StorefrontBackend::publish(const RunPtr& run, const Page& settled)

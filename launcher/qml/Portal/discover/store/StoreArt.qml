@@ -20,6 +20,8 @@ Item {
     // "card", "banner" or "hero": how the small world stands (see InstanceArt).
     property string layout: "card"
 
+    // Chosen by hand to stand here: it fills the frame, and what sticks out is cut.
+    property bool chosen: false
     // Only what is shown large asks for the full-size picture, which can be several megabytes.
     property bool full: false
 
@@ -30,7 +32,7 @@ Item {
     readonly property real shape: fact.h > 0 ? fact.w / fact.h : 0
     // Filling the frame may enlarge a picture a little and may cut a little off it; more than
     // that and it reads as a mistake.
-    readonly property bool fills: fact.w > 0 && fact.w >= width * 0.72 && shape >= 1.25 && shape <= 2.9
+    readonly property bool fills: fact.w > 0 && (chosen ? fact.w >= width * 0.5 : fact.w >= width * 0.72 && shape >= 1.25 && shape <= 2.9)
     readonly property bool framed: fact.w > 0 && !fills
     // -1 is a picture that could not be had.
     readonly property bool own: source === "" || fact.w < 0

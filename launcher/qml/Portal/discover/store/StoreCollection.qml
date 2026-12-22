@@ -44,6 +44,7 @@ Item {
         anchors.fill: parent
         hit: panel.picture
         full: true
+        chosen: panel.entry !== null && (panel.entry.cover || "") !== "" && !panel.lost
         hot: panel.hot
         decodeSize: Qt.size(1152, 648)
         scrim: 0.96

@@ -223,6 +223,14 @@ class DiscoverFrontTest : public QObject {
         // At the top of the page the reason would not say whose mods they are.
         for (const QVariant& one : lead({}, { back }, nothing))
             QCOMPARE(one.toMap().value("instanceId").toString(), QString("abc"));
+        // Nor which version it was found for.
+        Shelf fits;
+        fits.extra = { { "version", "1.21.1" }, { "loader", "fabric" } };
+        fits.entries = { entry(project("cccccccc", "Three", "cat")) };
+        const QVariantMap found = lead({}, { fits }, nothing).first().toMap();
+        QCOMPARE(found.value("version").toString(), QString("1.21.1"));
+        QCOMPARE(found.value("loader").toString(), QString("fabric"));
+        QVERIFY(!found.contains("instanceId"));
     }
 
     void collectionsTakeTurns()

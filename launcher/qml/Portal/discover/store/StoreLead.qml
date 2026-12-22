@@ -184,10 +184,13 @@ Item {
                         if (!h)
                             return ""
                         const said = []
-                        if (h.gameVersions.length > 0)
-                            said.push(h.gameVersions[0])
-                        if (h.loaders.length > 0)
-                            said.push(Discover.loaderLabel(h.loaders[0]))
+                        // Found for the version somebody plays: that is the one to say, not its newest.
+                        const found = lead.entry || {}
+                        const version = found.version || h.gameVersions[0], loader = found.loader || h.loaders[0]
+                        if (version)
+                            said.push(version)
+                        if (loader)
+                            said.push(Discover.loaderLabel(loader))
                         said.push(qsTr("by %1").arg(h.author))
                         return said.join("   ")
                     }
