@@ -131,7 +131,8 @@ Popover {
                 readonly property bool canPutAway: !heading && !fold && notice.act !== "answer"
                 readonly property bool current: ListView.isCurrentItem && list.activeFocus
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
-                readonly property string said: [String(notice.detail || ""), when].filter(t => t.length > 0).join(", ")
+                // The time goes to the next line in one piece.
+                readonly property string said: [String(notice.detail || ""), when.replace(/ /g, "\u00a0")].filter(t => t.length > 0).join(", ")
 
                 function press() {
                     if (heading)
