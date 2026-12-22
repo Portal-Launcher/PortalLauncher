@@ -217,6 +217,8 @@ void Accounts::signOut(const QString& accountId)
     kept.account = account;
     kept.wasDefault = list->defaultAccount() == account;
     m_signedOut.insert(accountId, kept);
+    // A check that only waited for its turn does not come any more. After Undo it can be asked for again.
+    m_checking.remove(accountId);
     list->removeAccount(list->index(rowOf(account)));
     // With the default gone the first account that is left takes over.
     if (kept.wasDefault && list->count() > 0 && !list->defaultAccount())

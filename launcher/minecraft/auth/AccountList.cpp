@@ -51,6 +51,7 @@
 #include "Json.h"
 
 #include <QDebug>
+#include <algorithm>
 
 #include <FileSystem.h>
 #include <QSaveFile>
@@ -143,6 +144,7 @@ void AccountList::addAccount(const MinecraftAccountPtr account)
             existingAccountPtr->disconnect(this);
             emit dataChanged(index(existingAccount), index(existingAccount, columnCount(QModelIndex()) - 1));
             onListChanged();
+            noticeActivity();
             return;
         }
     }
@@ -156,6 +158,7 @@ void AccountList::addAccount(const MinecraftAccountPtr account)
     endInsertRows();
 
     onListChanged();
+    noticeActivity();
 }
 
 void AccountList::removeAccount(QModelIndex index)
@@ -173,6 +176,7 @@ void AccountList::removeAccount(QModelIndex index)
         m_accounts.removeAt(index.row());
         endRemoveRows();
         onListChanged();
+        noticeActivity();
     }
 }
 
@@ -245,7 +249,7 @@ void AccountList::accountChanged()
     onListChanged();
 }
 
-void AccountList::accountActivityChanged(bool active)
+void AccountList::accountActivityChanged(bool)
 {
     MinecraftAccount* account = qobject_cast<MinecraftAccount*>(sender());
     bool found = false;
@@ -258,11 +262,7 @@ void AccountList::accountActivityChanged(bool active)
     }
     if (found) {
         emit listActivityChanged();
-        if (active) {
-            beginActivity();
-        } else {
-            endActivity();
-        }
+        noticeActivity();
     }
 }
 
@@ -665,6 +665,7 @@ void AccountList::tryNext()
                 }
                 m_currentTask = account->refresh();
                 if (m_currentTask) {
+                    m_currentAccount = account;
                     connect(m_currentTask.get(), &Task::succeeded, this, &AccountList::authSucceeded);
                     connect(m_currentTask.get(), &Task::failed, this, &AccountList::authFailed);
                     // Stopped by somebody who waited for the same check: the next ones still get their turn.
@@ -689,6 +690,7 @@ void AccountList::authSucceeded()
 {
     qDebug() << "RefreshSchedule: Background account refresh succeeded";
     m_currentTask.reset();
+    m_currentAccount.reset();
     m_nextTimer->start(1000 * 20);
 }
 
@@ -696,32 +698,23 @@ void AccountList::authFailed(QString reason)
 {
     qDebug() << "RefreshSchedule: Background account refresh failed:" << reason;
     m_currentTask.reset();
+    m_currentAccount.reset();
     m_nextTimer->start(1000 * 20);
 }
 
 bool AccountList::isActive() const
 {
-    return m_activityCount != 0;
+    return std::any_of(m_accounts.begin(), m_accounts.end(), [](const MinecraftAccountPtr& account) { return account->isActive(); });
 }
 
-void AccountList::beginActivity()
+void AccountList::noticeActivity()
 {
-    bool activating = m_activityCount == 0;
-    m_activityCount++;
-    if (activating) {
-        emit activityChanged(true);
-    }
-}
-
-void AccountList::endActivity()
-{
-    if (m_activityCount == 0) {
-        qWarning() << "Activity count would become below zero";
+    const bool active = isActive();
+    if (active == m_wasActive)
         return;
-    }
-    bool deactivating = m_activityCount == 1;
-    m_activityCount--;
-    if (deactivating) {
-        emit activityChanged(false);
-    }
+    m_wasActive = active;
+    emit activityChanged(active);
+    // One that was asked for while somebody else's check ran waits for nobody any more.
+    if (!active && !m_currentTask && !m_nextTimer->isActive() && !m_explicitRefreshes.isEmpty())
+        m_nextTimer->start(0);
 }
