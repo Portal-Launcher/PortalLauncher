@@ -8,7 +8,7 @@
 # and the icons. It never copies accounts, tokens, game files, worlds or mods
 # (-Content below is the one exception, and it is a small slice).
 # It writes a small portallauncher.cfg that keeps the setup wizard away, and an
-# accounts.json holding one made-up account with no tokens and a drawn skin
+# accounts.json holding one made-up account with no tokens and a skin of its own (art\player.png)
 # (without any account the launcher opens its sign-in wizard).
 #
 # -Count N adds N generated instances (names of all lengths, a few groups) for
@@ -883,40 +883,20 @@ Write-Text (Join-Path $Out 'portallauncher.cfg') (($cfg -join "`n") + "`n")
 # No update checks: the updater would open its own window.
 Write-Text (Join-Path $Out 'portallauncher_update.cfg') "[General]`nauto_check=false`nupdate_interval=86400`n"
 
-# A made-up skin, so the head the page shows for the signed in account is a real picture:
-# hair, a face and two eyes on the 8x8 square the launcher cuts the head from.
-function New-FixtureSkin {
-    Add-Type -AssemblyName System.Drawing
-    $bmp = New-Object Drawing.Bitmap 64, 64
-    $face = [Drawing.Color]::FromArgb(255, 226, 170, 128)
-    $hair = [Drawing.Color]::FromArgb(255, 74, 48, 30)
-    $eye = [Drawing.Color]::FromArgb(255, 58, 86, 160)
-    for ($y = 0; $y -lt 8; $y++) {
-        for ($x = 0; $x -lt 8; $x++) {
-            $c = if ($y -lt 2 -or ($y -lt 4 -and ($x -eq 0 -or $x -eq 7))) { $hair } else { $face }
-            $bmp.SetPixel(8 + $x, 8 + $y, $c)
-        }
-    }
-    $bmp.SetPixel(10, 12, $eye)
-    $bmp.SetPixel(13, 12, $eye)
-    $ms = New-Object IO.MemoryStream
-    $bmp.Save($ms, [Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-    return [Convert]::ToBase64String($ms.ToArray())
-}
-
 # One made-up account, no tokens, so the launcher sees a signed-in player.
 $account = [ordered]@{
     formatVersion = 3
     accounts      = @(
         [ordered]@{
             type        = 'MSA'
+            # A lab build takes this player's sign-in as good (AuthFlow.cpp); no other build knows the word.
+            'msa-client-id' = 'lab-player'
             active      = $true
             entitlement = [ordered]@{ ownsMinecraft = $true; canPlayMinecraft = $true }
             profile     = [ordered]@{
                 id    = '00000000000040008000000000000001'
-                name  = 'FixturePlayer'
-                skin  = [ordered]@{ id = 'fixture'; url = ''; variant = 'CLASSIC'; data = (New-FixtureSkin) }
+                name  = 'WrenHollow'
+                skin  = [ordered]@{ id = 'fixture'; url = ''; variant = 'CLASSIC'; data = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'art\player.png'))) }
                 capes = @()
             }
         }
