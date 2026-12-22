@@ -182,7 +182,7 @@ await pooled(plan, 8, async ([id, projectId]) => {
         ManagedPackName: quoted(p.title), ManagedPackVersionID: v.id, ManagedPackVersionName: quoted(v.version_number),
     })
     // The pack's own picture and words, already looked up (PackArt), so the first screen is whole.
-    const gallery = p.gallery.find(g => g.featured) || p.gallery[0]
+    const gallery = p.gallery.find(g => g.featured) || p.gallery.find(g => !/roadmap|changelog|discord|server|hosting/i.test(`${g.title} ${g.description}`)) || p.gallery[0]
     const url = gallery ? gallery.url : p.icon_url
     const body = gallery ? await fetched(url).catch(() => null) : icon
     const size = body && sizeOf(body)

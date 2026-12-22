@@ -121,7 +121,7 @@ object (0 to 1, default the middle).
 | --- | --- | --- |
 | `resize` | `w`, `h` | size of the window; pictures come out at the screen's scale |
 | `wait` | `ms` | |
-| `shot` | `name`, `now`, `ms` | `<name>.png` in the out folder. On a real-looking library it first waits until nothing on screen is loading (at most `ms`, 20 s), and notes `unsettled` in the results if something still was; `now` takes it at once, for a picture of the loading itself |
+| `shot` | `name`, `now`, `ms` | `<name>.png` in the out folder. On a real-looking library it first waits until nothing on screen is loading and the picture stands still (at most `ms`, 20 s), and notes `unsettled` in the results if something still was; `now` takes it at once, for a picture of the loading itself |
 | `call` | `cmd` and whatever it takes | a lab command, see below; the answer lands in `results.json` |
 | `until` | `call`, `key`, `ms` | repeats a lab command until its answer has `key` true |
 | `click`, `doubleclick`, `rightclick`, `move`, `press`, `release` | a target | |
