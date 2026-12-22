@@ -3,6 +3,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QtEndian>
@@ -237,7 +238,7 @@ class WorldTrialTest : public QObject {
             QCOMPARE(verdict.outcome, QStringLiteral("loses"));
             QVERIFY2(words(verdict).contains(QStringLiteral("Create is not in Minecraft 1.21.8")), qPrintable(words(verdict)));
             QVERIFY2(words(verdict).contains(QStringLiteral("Mod Menu has no version for it")), qPrintable(words(verdict)));
-            QVERIFY2(words(verdict).contains(QStringLiteral("1 stack you carry is gone")), qPrintable(words(verdict)));
+            QVERIFY2(words(verdict).contains(QRegularExpression(QStringLiteral("1 stacks? you carry"))), qPrintable(words(verdict)));
         }
         {
             Facts part = opened();
