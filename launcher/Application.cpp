@@ -51,6 +51,7 @@
 #include <cstdlib>
 #include <thread>
 #include "Json.h"
+#include "Leaving.h"
 #include "crashfix/ModHold.h"
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
@@ -312,11 +313,19 @@ QString logLine(QtMsgType type, const QMessageLogContext& context, const QString
     return line;
 }
 
+// QFile is not made for several threads at once.
+static std::mutex s_loggerMutex;
+static bool s_logClosed = false;
+
 /** This is used so that we can output to the log file in addition to the CLI. */
 void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
-    static std::mutex s_loggerMutex;
-    const std::lock_guard<std::mutex> lock(s_loggerMutex);  // synchronized, QFile logFile is not thread-safe
+    const std::lock_guard<std::mutex> lock(s_loggerMutex);
+    if (s_logClosed) {
+        if (type == QtFatalMsg)
+            CrashGuard::reportFatal(LogScrub::secrets(msg).toUtf8());
+        return;
+    }
 
     // Qt says this each time something asks for a window Windows will not make. See windowsKeepFailing.
     if (type == QtWarningMsg && msg.startsWith(QLatin1String("Failed to create platform window"))) {
@@ -1513,6 +1522,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
 
     connect(this, &Application::aboutToQuit, this, [this]() {
+        Leaving::begin();
+        StartupGuard::closing();
         // First, while the pack pictures it may ask about are still there.
         DiscordPresence::get()->shutdown();
         // The new interface has to be torn down while Qt can still deliver
@@ -1530,10 +1541,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             // save any remaining instance state
             m_instances->saveNow();
         }
-        if (logFile) {
+        // The log stays open: what goes wrong from here on has to be in it too.
+        if (logFile)
             logFile->flush();
-            logFile->close();
-        }
     });
 
     StartupGuard::stage("looking for Java and the game's libraries");
@@ -2011,11 +2021,18 @@ void Application::showFatalErrorMessage(const QString& title, const QString& con
 
 Application::~Application()
 {
+    // Background work uses the instances, the settings, the network and the log, so it ends before any of them goes.
+    Leaving::finishWork();
+    // A start that had nothing to show (a command it answered itself) went well too.
+    if (m_status == Application::Succeeded)
+        StartupGuard::settled();
     // The session ended the way a session ends: the next start has nothing to tell.
     if (logFile && !m_dataPath.isEmpty())
         CrashReport::end(FS::PathCombine(m_dataPath, "logs"));
-    // Shut down logger by setting the logger function to nothing
+    // Shut down logger by setting the logger function to nothing. A thread can be inside it, or wait to get in.
     qInstallMessageHandler(nullptr);
+    const std::lock_guard<std::mutex> lock(s_loggerMutex);
+    s_logClosed = true;
 }
 
 namespace {

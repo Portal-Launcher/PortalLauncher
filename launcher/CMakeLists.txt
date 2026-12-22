@@ -1822,6 +1822,8 @@ set(LAUNCHER_SOURCES
 # off, and logs that can leave the PC without the person in them.
 set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
+    Leaving.cpp
+    Leaving.h
     crashfix/CrashHunt.cpp
     crashfix/CrashHunt.h
     crashfix/CrashLadder.cpp

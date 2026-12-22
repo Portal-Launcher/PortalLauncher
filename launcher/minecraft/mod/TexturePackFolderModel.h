@@ -68,7 +68,10 @@ class TexturePackFolderModel : public ResourceFolderModel {
     QVariant headerData(int section, Qt::Orientation orientation, int role = Qt::DisplayRole) const override;
     int columnCount(const QModelIndex& parent) const override;
 
-    [[nodiscard]] Resource* createResource(const QFileInfo& file) override { return new TexturePack(file); }
+    [[nodiscard]] ResourceMaker resourceMaker() const override
+    {
+        return [](const QFileInfo& file) -> Resource* { return new TexturePack(file); };
+    }
     [[nodiscard]] Task* createParseTask(Resource& /*unused*/) override;
 
     bool supportsImage() const override { return true; }

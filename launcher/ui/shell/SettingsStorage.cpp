@@ -22,6 +22,7 @@
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "Leaving.h"
 #include "ShellApp.h"
 #include "ShellBin.h"
 #include "ShellLibrary.h"
@@ -127,6 +128,9 @@ void emptyFolder(const QString& path, const QStringList& keep = {})
 {
     const QDir dir(path);
     for (const QFileInfo& entry : dir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)) {
+        // What is left of a cache does no harm, and is cleared the next time.
+        if (Leaving::begun())
+            return;
         if (keep.contains(entry.fileName()))
             continue;
         if (entry.isDir() && !entry.isSymLink())
