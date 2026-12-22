@@ -284,7 +284,8 @@ FocusScope {
                         }
                         Row {
                             id: tools
-                            anchors.verticalCenter: parent.verticalCenter
+                            // On a picture it stands on one line with the other buttons.
+                            y: Math.round((parent.height - height) / (view.ofCollection ? 1 : 2))
                             spacing: 8
 
                             StoreFollow {
