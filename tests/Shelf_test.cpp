@@ -61,6 +61,9 @@ struct Pc {
     // An evening: the world as it is in `files`, on top of the one before.
     Kept evening(const QMap<QString, QByteArray>& files)
     {
+        // No world is without it.
+        if (!files.contains("level.dat") && !QFileInfo::exists(dir.path() + "/world/level.dat"))
+            put(dir.path() + "/world/level.dat", "a level");
         for (auto it = files.cbegin(); it != files.cend(); ++it)
             put(dir.path() + "/world/" + it.key(), it.value());
         SaveList about;
@@ -433,7 +436,7 @@ class ShelfTest : public QObject {
         // Somebody else has it whole, and it comes from there. The broken one is passed over.
         QCOMPARE(bob.gets(save, hers), QStringLiteral("lost"));
         const auto copied = bob.evening({ { "region/r.0.0.mca", noise(5, 900'000) } });
-        QCOMPARE(copied.list.files.first().pieces, save.list.files.first().pieces);
+        QCOMPARE(copied.list.files.last().pieces, save.list.files.last().pieces);
         QVERIFY(bob.puts(save, kBoth));
         QCOMPARE(mia.gets(save, hers + bob.placesOf(save)), QString());
     }

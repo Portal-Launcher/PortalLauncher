@@ -626,6 +626,12 @@ class WorldKeepTest : public QObject {
         QCOMPARE(parts->lastUuid, kAnn);
         QCOMPARE(*parts->last, playerFile(kAnn, 5));
         QVERIFY(parts->level.contains("GameType"));
+        // Portal's own way of writing an account, which has no dashes.
+        const auto plain = hostParts(levelWith(kAnn, 5), QString(kMia).remove('-'), playerFile(kMia, 7));
+        QVERIFY(plain);
+        QCOMPARE(plain->level, parts->level);
+        for (const QString& nobody : { QString(), QString("Mia"), QString(kMia).chopped(1), QString(kMia).replace(3, 1, "x"), QString(32, '0') })
+            QCOMPARE(hostParts(levelWith(kAnn, 5), nobody, std::nullopt).error(), HostTrouble::Unreadable);
         // And back again gives what it was.
         const auto back = hostParts(parts->level, kAnn, parts->last);
         QVERIFY(back);

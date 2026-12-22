@@ -158,6 +158,8 @@ void GoogleDrive::stopConnecting()
 void GoogleDrive::browserCame()
 {
     while (QTcpSocket* socket = m_server ? m_server->nextPendingConnection() : nullptr) {
+        // The page still has to reach the browser when the server is gone.
+        socket->setParent(this);
         connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
         QTimer::singleShot(10'000, socket, &QTcpSocket::abort);
         connect(socket, &QTcpSocket::readyRead, this, [this, socket] {

@@ -2611,7 +2611,8 @@ WorldHere Keeper::hereOf(const Room& room) const
     if (!room.drive || !room.drive->found)
         return here;
     const Drive& drive = *room.drive;
-    here.unclear = !drive.readable || drive.where == KeptWorld::Where::Unclear;
+    // Without its folder, what was put away of the evening still goes where it belongs.
+    here.unclear = !drive.readable || (drive.where == KeptWorld::Where::Unclear && !(drive.lost && !drive.waiting.isEmpty()));
     here.gone = drive.lost && drive.waiting.isEmpty();
     if (drive.newest) {
         here.number = drive.newest->list.number;
@@ -2621,7 +2622,7 @@ WorldHere Keeper::hereOf(const Room& room) const
     here.alone = drive.taken && drive.taken->alone;
     here.waiting = !drive.waiting.isEmpty() && !here.question;
     // Closed, and its evening isn't kept yet.
-    if (here.taken && !here.open && !room.starting && !here.waiting && !here.question && here.doing == WorldHere::Doing::Nothing)
+    if (here.taken && !here.open && !room.starting && !here.waiting && !here.question && !here.unclear && here.doing == WorldHere::Doing::Nothing)
         here.doing = WorldHere::Doing::Saving;
     return here;
 }
