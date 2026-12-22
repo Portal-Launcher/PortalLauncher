@@ -18,8 +18,9 @@ def vcpkg(url, body=None):
     name, file = url.split("/ports/")[1].split("/")
     if file == "portfile.cmake":
         return f'vcpkg_from_github(\n  OUT_SOURCE_PATH S\n  REPO "someone/{name}"\n  REF "v${{VERSION}}"\n)'
+    features = {name: {"dependencies": [name]} for name in ("bzip2", "lz4", "lzma", "lzo", "zstd")}
     deeper = {"libdatachannel": ["libjuice", {"name": "vcpkg-cmake", "host": True}]}.get(name, [])
-    return json.dumps({"name": name, "version": "1.2.3", "license": "MIT", "dependencies": deeper})
+    return json.dumps({"name": name, "version": "1.2.3", "license": "MIT", "dependencies": deeper, "features": features})
 
 
 class ListParts(unittest.TestCase):
@@ -33,6 +34,7 @@ class ListParts(unittest.TestCase):
     def test_what_a_part_brings_with_it_is_listed_and_the_build_s_tools_are_not(self):
         self.assertIn("openssl", self.named)
         self.assertIn("libjuice", self.named)
+        self.assertIn("lz4", self.named)
         self.assertNotIn("vcpkg-cmake", self.named)
         self.assertNotIn("ecm", self.named)
         self.assertRegex(self.named["Qt"]["version"], r"^\d+\.\d+\.\d+$")
