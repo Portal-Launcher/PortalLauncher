@@ -24,6 +24,7 @@
 #include "InstanceItem.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
+#include "SystemWords.h"
 #include "WorldMapImages.h"
 #include "minecraft/Library.h"
 #include "minecraft/MinecraftInstance.h"
@@ -372,7 +373,7 @@ void WorldSpaceView::find()
                                                           : tr("What far places look like, so that you see further than the game does. %1 draws it again as you travel.").arg(mod) },
                                 { "bytes", static_cast<double>(farBytes) },
                                 { "action", "farView" },
-                                { "button", tr("To the recycle bin") } });
+                                { "button", OnWindows ? tr("To the recycle bin") : tr("Move to the trash") } });
     }
     // Said once the whole world has been read, or the number would run up under the pointer.
     if (m_busy == QLatin1String("tighten") || (m_scan->finished() && gaps >= GAPS_MIN && gaps * GAPS_PART >= content.bytes && m_scan->facts().dataVersion >= LOCKS_SINCE &&
@@ -423,7 +424,7 @@ QVariantList WorldSpaceView::heavy(int dimension) const
                                 { "deep", one.deep * 16 },
                                 { "bytes", static_cast<double>(one.bytes) },
                                 { "why", why },
-                                { "where", !home ? tr("At %1").arg(at) : fromSpawn(x - home->x(), z - home->y()) + QStringLiteral("  ·  ") + at } });
+                                { "where", !home ? tr("At %1").arg(at) : tr("%1 (%2)").arg(fromSpawn(x - home->x(), z - home->y()), at) } });
     }
     return out;
 }
@@ -508,7 +509,7 @@ void WorldSpaceView::tighten()
             [self, world, watch, done, name] {
                 packing().remove(world);
                 watch->deleteLater();
-                const QString size = QLocale().formattedDataSize(done.saved);
+                const QString size = WorldSpace::sizeWord(done.saved);
                 switch (done.end) {
                     case Packed::End::WorldOpen:
                         say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing was changed."));
@@ -585,10 +586,10 @@ void WorldSpaceView::farViewToBin()
                 if (out.open)
                     say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing more was moved."));
                 else if (out.refused)
-                    say(QStringLiteral("warning"), tr("The recycle bin did not take it"), out.bytes > 0 ? tr("%1 of it was moved. The rest is where it was: the bin may be too small for it.").arg(QLocale().formattedDataSize(out.bytes))
-                                                                                                             : tr("It is still where it was. The bin may be too small for it."));
+                    say(QStringLiteral("warning"), OnWindows ? tr("The recycle bin did not take it") : tr("The trash did not take it"), out.bytes > 0 ? (OnWindows ? tr("%1 of it was moved. The rest is where it was: the bin may be too small for it.") : tr("%1 of it was moved. The rest is where it was.")).arg(WorldSpace::sizeWord(out.bytes))
+                                                                                                             : OnWindows ? tr("It is still where it was. The bin may be too small for it.") : tr("It is still where it was."));
                 else
-                    say(QStringLiteral("success"), tr("Moved to the recycle bin"), tr("Empty the bin to get the space back."));
+                    say(QStringLiteral("success"), OnWindows ? tr("Moved to the recycle bin") : tr("Moved to the trash"), OnWindows ? tr("Empty the bin to get the space back.") : tr("Empty the trash to get the space back."));
                 if (!self)
                     return;
                 self->m_busy.clear();

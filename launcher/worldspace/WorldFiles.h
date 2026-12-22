@@ -35,6 +35,9 @@ enum class Kind {
 };
 constexpr int KINDS = 9;
 
+// "31 MB", "6.1 GB": as the pages word a size.
+QString sizeWord(qint64 bytes);
+
 struct RegionFile {
     RegionPlace place;
     QString path;

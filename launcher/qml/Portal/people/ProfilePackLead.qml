@@ -3,8 +3,8 @@ import Portal
 import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 
-// The pack somebody plays most, by the picture its makers gave it. One without a picture is a row like the others:
-// `usable` says which.
+// The pack somebody plays most, by the picture its makers gave it, or in one of Portal's own scenes with the pack's
+// icon beside its name. One nobody knows any more is a row like the others: `usable` says which.
 Item {
     id: lead
 
@@ -16,8 +16,9 @@ Item {
     signal pinToggled()
 
     readonly property var about: pack.key && People.revision >= 0 ? People.pack(pack.key) : ({})
-    readonly property string picture: about.state === "ready" ? String(about.picture || "") : ""
-    readonly property bool usable: picture.length > 0
+    readonly property bool usable: about.state === "ready"
+    readonly property bool own: usable && String(about.picture || "").length === 0
+    readonly property string picture: !usable ? "" : own ? Scenes.picture(Scenes.suited(pack.key, about.title || "")) : String(about.picture)
     readonly property bool lit: hover.hovered || lead.activeFocus
 
     activeFocusOnTab: usable
@@ -64,11 +65,24 @@ Item {
         visible: lead.activeFocus
         ringRadius: Theme.radiusLg
     }
-    Column {
+    Cover {
+        id: mark
+        visible: lead.own && String(lead.about.icon || "").length > 0
         x: 20
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: 18
+        width: 44
+        height: 44
+        radius: Theme.radius
+        source: visible ? lead.about.icon : ""
+        placeholder: Theme.raised
+        decodeSize: Qt.size(88, 88)
+    }
+    Column {
+        x: mark.visible ? 76 : 20
+        anchors.bottom: parent.bottom
         anchors.bottomMargin: 16
-        width: parent.width * 0.62 - 20
+        width: parent.width * 0.62 - x
         spacing: 2
 
         Label {
@@ -87,24 +101,26 @@ Item {
             color: Theme.onArtMuted
         }
     }
-    Rectangle {
-        visible: lead.pinning
+    Loader {
+        active: lead.pinning
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 8
-        width: 32
-        height: 32
-        radius: Theme.radius
-        color: Theme.alpha(Theme.obsidian, 0.7)
+        sourceComponent: Rectangle {
+            width: 32
+            height: 32
+            radius: Theme.radius
+            color: Theme.alpha(Theme.obsidian, 0.7)
 
-        IconButton {
-            anchors.centerIn: parent
-            extent: 28
-            iconSize: 14
-            iconName: "pin"
-            active: lead.pinned
-            tip: lead.pinned ? qsTr("No longer first") : qsTr("Show it first")
-            onClicked: lead.pinToggled()
+            IconButton {
+                anchors.centerIn: parent
+                extent: 28
+                iconSize: 14
+                iconName: "pin"
+                active: lead.pinned
+                tip: lead.pinned ? qsTr("No longer first") : qsTr("Show it first")
+                onClicked: lead.pinToggled()
+            }
         }
     }
 }

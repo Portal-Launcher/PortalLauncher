@@ -23,13 +23,13 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QQmlEngine>
-#include <QSystemTrayIcon>
 #include <QTimer>
 #include <QUrl>
 
 #include <algorithm>
 
 #include "Application.h"
+#include "DesktopNote.h"
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
 #include "SettingsBackend.h"
@@ -169,6 +169,8 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(service, &Service::stateChanged, this, &Together::accountChanged);
     connect(service, &Service::lineChanged, this, &Together::accountChanged);
     connect(service, &Service::meChanged, this, &Together::accountChanged);
+    connect(service, &Service::shownChanged, this, &Together::shownChanged);
+    connect(this, &Together::accountChanged, this, &Together::shownChanged);
     connect(service, &Service::accountGone, this, [this] {
         if (mine())
             toast(str("info"), tr("Your Portal account was deleted"),
@@ -242,24 +244,18 @@ void Together::notice(const QString& title, const QString& detail, bool alsoWhil
     if (!alsoWhilePlaying && !APPLICATION->updatesAreAllowed())
         return;
     // While the launcher is in front its own notices are enough.
-    if (QGuiApplication::applicationState() == Qt::ApplicationActive || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+    if (QGuiApplication::applicationState() == Qt::ApplicationActive)
         return;
-    if (!m_tray) {
-        m_tray = new QSystemTrayIcon(QGuiApplication::windowIcon(), this);
-        connect(m_tray, &QSystemTrayIcon::messageClicked, this, [this] {
+    if (!m_note) {
+        m_note = new DesktopNote(this);
+        connect(m_note, &DesktopNote::pressed, this, [this] {
             if (m_window)
                 m_window->raise();
             if (m_app)
                 emit m_app->navigateRequested(str("friends"), {});
         });
-        // The icon is only there for as long as its message.
-        connect(qGuiApp, &QGuiApplication::applicationStateChanged, m_tray, [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive)
-                m_tray->hide();
-        });
     }
-    m_tray->show();
-    m_tray->showMessage(title, detail, QGuiApplication::windowIcon(), 20 * 1000);
+    m_note->show(title, detail);
 }
 
 // ---------------------------------------------------------------------------
@@ -360,6 +356,17 @@ QString Together::name() const
 QString Together::uuid() const
 {
     return available() ? PortalSocial::dashedUuid(Service::get()->id()) : QString();
+}
+
+QVariantMap Together::shown() const
+{
+    if (!online() || prefs().value(str("presence")).toString() == QLatin1String("nobody"))
+        return { { str("state"), str("offline") } };
+    const Service* service = Service::get();
+    const PortalAccount::Game game = service->playing();
+    if (game.valid() && APPLICATION->settings()->get("ShowWhatIPlay").toBool())
+        return { { str("state"), str("playing") }, { str("playing"), game.name } };
+    return { { str("state"), service->away() ? str("away") : str("online") } };
 }
 
 bool Together::online() const
@@ -500,20 +507,18 @@ void Together::startKeeping()
 
         // With every window closed (the game runs, the launcher waits behind it) somebody at the door is still said.
         connect(Worlds::get(), &Worlds::knocked, Service::get(), [](const QString&, const QString& who) {
-            if (!keeping().windows.isEmpty() || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
+            if (!keeping().windows.isEmpty())
                 return;
-            static QSystemTrayIcon* bell = nullptr;
-            if (!bell) {
-                bell = new QSystemTrayIcon(QGuiApplication::windowIcon(), Service::get());
-                connect(bell, &QSystemTrayIcon::messageClicked, Service::get(), [] {
-                    bell->hide();
+            static DesktopNote* note = nullptr;
+            if (!note) {
+                note = new DesktopNote(Service::get());
+                connect(note, &DesktopNote::pressed, Service::get(), [] {
+                    note->takeBack();
                     APPLICATION->showMainWindow();
                 });
             }
-            bell->show();
-            bell->showMessage(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."), QGuiApplication::windowIcon(),
-                              20 * 1000);
-            QTimer::singleShot(60 * 1000, bell, [] { bell->hide(); });
+            note->show(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
+            QTimer::singleShot(60 * 1000, note, [] { note->takeBack(); });
         });
     }
 }

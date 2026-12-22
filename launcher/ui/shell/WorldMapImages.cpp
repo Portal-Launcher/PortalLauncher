@@ -59,7 +59,6 @@ class Response : public QQuickImageResponse {
 WorldMapImages::WorldMapImages()
 {
     m_pool.setMaxThreadCount(std::clamp(QThread::idealThreadCount() / 2, 1, 4));
-    m_pool.setThreadPriority(QThread::LowPriority);
 }
 
 WorldMapImages::~WorldMapImages()

@@ -7,7 +7,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
-#include <QLocale>
 #include <QStorageInfo>
 #include <QThread>
 #include <QUuid>
@@ -354,7 +353,7 @@ void WorldTrial::copyFiles()
             }
             const QStorageInfo drive(copy);
             if (drive.isValid() && drive.bytesAvailable() < plan.bytes + ROOM) {
-                out.problem = WorldTrial::tr("The copy needs %1 and the drive has %2 left.").arg(QLocale().formattedDataSize(plan.bytes + ROOM), QLocale().formattedDataSize(drive.bytesAvailable()));
+                out.problem = WorldTrial::tr("The copy needs %1 and the drive has %2 left.").arg(WorldSpace::sizeWord(plan.bytes + ROOM), WorldSpace::sizeWord(drive.bytesAvailable()));
                 return out;
             }
             // Said twenty times on the way and not for every file.

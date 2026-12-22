@@ -14,6 +14,7 @@ Item {
     // How much of the stage's width they stand in.
     property real stand: width * 0.36
     property bool running: true
+    property bool wings: false         // what the two flew together is being looked at
 
     readonly property var skin: {
         if (uuid.length === 0 || Busts.revision < 0)
@@ -38,6 +39,9 @@ Item {
         source: figure.skin.file ?? ""
         slim: figure.skin.slim === true
         pose: "idle"
+        showElytra: figure.wings
+        elytraSpread: figure.wings
+        wingColor: Theme.mix(Theme.accent, Theme.inkPale, 0.62)
         turntable: false
         interactive: false
         lookEnabled: false
@@ -46,8 +50,11 @@ Item {
         floor: true
         insetTop: 6
         insetBottom: 0
-        insetLeft: figure.first ? 0 : figure.width - figure.stand
-        insetRight: figure.first ? figure.width - figure.stand : 0
+        // Open wings go out on the far side, and stay off the sums between the two.
+        property real spill: figure.wings ? 160 : 0
+        Behavior on spill { enabled: !Theme.reduceMotion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+        insetLeft: figure.first ? -spill : figure.width - figure.stand - spill / 8
+        insetRight: figure.first ? figure.width - figure.stand - spill / 8 : -spill
         // The light is between them.
         keyRight: figure.first
         yaw: figure.first ? 30 : -30

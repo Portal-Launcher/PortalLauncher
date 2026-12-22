@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
+#include <QLocale>
 
 #include <algorithm>
 #include <map>
@@ -140,6 +141,17 @@ Lock lockOf(const QString& world)
 #endif
 }
 
+QString sizeWord(qint64 bytes)
+{
+    const auto number = [](double value) { return QLocale().toString(value, 'f', value < 10 ? 1 : 0); };
+    const double size = static_cast<double>(bytes);
+    if (size >= 999.5e6)
+        return tr("%1 GB").arg(number(size / 1e9));
+    if (size >= 999.5e3)
+        return tr("%1 MB").arg(number(size / 1e6));
+    return tr("%1 KB").arg(QLocale().toString(std::max<qint64>(bytes > 0 ? 1 : 0, (bytes + 500) / 1000)));
+}
+
 Content contentOf(const QString& world, const std::atomic_bool* stop)
 {
     Content out;
@@ -161,9 +173,12 @@ Content contentOf(const QString& world, const std::atomic_bool* stop)
             continue;
         }
         const QFileInfo info = files.takeLast();
-        if (info.isSymLink() || info.isJunction())
+        if (info.isSymLink())
             continue;
         if (info.isDir()) {
+            // Asked of folders only: it can mean opening the thing, and a world has thousands of files.
+            if (info.isJunction())
+                continue;
             folders.append(info.filePath());
             continue;
         }
