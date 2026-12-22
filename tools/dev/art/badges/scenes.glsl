@@ -101,17 +101,16 @@ vec2 map_staff(vec3 p) {
 
 // ---- A first: a small picture whose pixels stand out by as much as each says (firsts.js).
 uniform sampler2D drawing;
-float stands(vec2 c) { if (c.x < 0. || c.y < 0. || c.x > 15. || c.y > 15.) return 0.; vec4 is = texelFetch(drawing, ivec2(c) + ivec2(16, 0), 0); return is.a < .5 ? 0. : is.r * 255. / 32.; }
 // One solid thing, not tiles: a pixel is only rounded off where the next one stands lower or is not there. The pixel
 // straight ahead is asked first, so that where two lie level each keeps its own colour.
 vec2 map_pixels(vec3 p) {
     const float S = .125; vec3 q = vec3(p.x, -p.y, p.z) / S + vec3(8., 8., 0.);
     vec2 cell = floor(q.xy); float d = 1.; at = vec4(0.);
     for (int i = 0; i < 9; i++) {
-        int k = (i + 4) % 9; vec2 c = cell + vec2(k % 3 - 1, k / 3 - 1); float high = stands(c); if (high == 0.) continue;
+        int k = (i + 4) % 9; vec2 c = cell + vec2(k % 3 - 1, k / 3 - 1); if (c.x < 0. || c.y < 0. || c.x > 15. || c.y > 15.) continue;
+        ivec4 is = ivec4(texelFetch(drawing, ivec2(c) + ivec2(16, 0), 0) * 255. + .5); if (is.a == 0) continue; float high = float(is.r) / 32.;
         vec2 lo = c, hi = c + 1.;
-        if (stands(c - vec2(1., 0.)) >= high) lo.x -= .15; if (stands(c + vec2(1., 0.)) >= high) hi.x += .15;
-        if (stands(c - vec2(0., 1.)) >= high) lo.y -= .15; if (stands(c + vec2(0., 1.)) >= high) hi.y += .15;
+        lo -= .15 * vec2(is.b & 1, is.b >> 2 & 1); hi += .15 * vec2(is.b >> 1 & 1, is.b >> 3 & 1);
         float b = box(q - vec3((lo + hi) * .5, 0.), vec3((hi - lo) * .5, high), .14);
         if (b < d - 1e-4) { d = b; at = vec4(c, 0., 0.); }
     }

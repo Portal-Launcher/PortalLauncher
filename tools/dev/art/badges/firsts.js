@@ -62,7 +62,9 @@ export const firsts = {
   ],
 
 };
-// Two pictures of 16 by 16 beside one another: the colours, and how far each pixel stands out and what it is made of.
+// Two pictures of 16 by 16 beside one another: the colours, and for each pixel how far it stands out, what it is made
+// of, and on which sides (1 left, 2 right, 4 above, 8 below) the next one stands as far out or farther, so that no edge
+// is rounded off there.
 export function pixels(shapes) {
   const out = new Uint8Array(32 * 16 * 4);
   const inside = (p, x, y) => { let on = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > y) !== (p[j + 1] > y) && x < (p[j] - p[i]) * (y - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) on = !on; return on; };
@@ -70,6 +72,11 @@ export function pixels(shapes) {
     const n = parseInt(c.slice(1), 16);
     out.set([n >> 16, n >> 8 & 255, n & 255, 255], (y * 32 + x) * 4);
     out.set([d * 32, m * 100, 0, 255], (y * 32 + x + 16) * 4);
+  }
+  const high = (x, y) => x < 0 || y < 0 || x > 15 || y > 15 ? 0 : out[(y * 32 + x + 16) * 4];
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const h = high(x, y);
+    if (h) out[(y * 32 + x + 16) * 4 + 2] = [[-1, 0], [1, 0], [0, -1], [0, 1]].reduce((sides, [dx, dy], i) => sides + (high(x + dx, y + dy) >= h ? 1 << i : 0), 0);
   }
   return out;
 }
