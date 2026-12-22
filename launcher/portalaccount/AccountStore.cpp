@@ -11,42 +11,10 @@
 
 #include <utility>
 
+#include "SealedStore.h"
 #include "SetAside.h"
 
-#ifdef Q_OS_WIN
-// clang-format off
-#include <windows.h>
-// The launcher is built with WIN32_LEAN_AND_MEAN, which leaves this out of windows.h.
-#include <wincrypt.h>
-#include <dpapi.h>
-// clang-format on
-#endif
-
 namespace PortalAccount {
-
-namespace {
-
-#ifdef Q_OS_WIN
-QByteArray run(QByteArray in, bool seal)
-{
-    DATA_BLOB from{ static_cast<DWORD>(in.size()), reinterpret_cast<BYTE*>(in.data()) };
-    DATA_BLOB to{};
-    const BOOL done = seal ? CryptProtectData(&from, L"Portal Launcher", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &to)
-                           : CryptUnprotectData(&from, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &to);
-    if (!done)
-        return {};
-    const QByteArray out(reinterpret_cast<const char*>(to.pbData), static_cast<qsizetype>(to.cbData));
-    LocalFree(to.pbData);
-    return out;
-}
-#else
-QByteArray run(QByteArray in, bool)
-{
-    return in;
-}
-#endif
-
-}  // namespace
 
 AccountStore::AccountStore(const QString& path)
     : m_file(path, QCoreApplication::translate("PortalAccount::AccountStore", "Your Portal sign-in was in it. It is made again by itself the next time you are online."))
@@ -88,13 +56,13 @@ QString AccountStore::token(const QString& profileId) const
 {
     lookAgain();
     const QString kept = m_all.value(profileId).toObject().value(QStringLiteral("token")).toString();
-    return kept.isEmpty() ? QString() : QString::fromUtf8(run(QByteArray::fromBase64(kept.toLatin1()), false));
+    return kept.isEmpty() ? QString() : QString::fromUtf8(Sealing::open(QByteArray::fromBase64(kept.toLatin1())).value_or(QByteArray()));
 }
 
 void AccountStore::setToken(const QString& profileId, const QString& token)
 {
     setNote(profileId, QStringLiteral("token"),
-            token.isEmpty() ? QJsonValue() : QJsonValue(QString::fromLatin1(run(token.toUtf8(), true).toBase64())));
+            token.isEmpty() ? QJsonValue() : QJsonValue(QString::fromLatin1(Sealing::seal(token.toUtf8()).value_or(QByteArray()).toBase64())));
     // A sign-in is not left waiting.
     flush();
 }

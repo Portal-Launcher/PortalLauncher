@@ -681,9 +681,17 @@ void PackInstallTask::extractConfigs()
     setStatus(tr("Extracting configs..."));
 
     QDir extractDir(m_stagingPath);
-    m_extractFuture = QtConcurrent::run(QThreadPool::globalInstance(), QOverload<QString, QString>::of(MMCZip::extractDir), m_archivePath,
-                                        extractDir.absolutePath() + "/minecraft");
-    connect(&m_extractFutureWatcher, &QFutureWatcher<QStringList>::finished, this, [this]() { downloadMods(); });
+    m_extractFuture =
+        QtConcurrent::run(QThreadPool::globalInstance(), [archive = m_archivePath, target = extractDir.absolutePath() + "/minecraft"] {
+            return MMCZip::extractDir(archive, target, ArchiveRules::Source::Stranger);
+        });
+    connect(&m_extractFutureWatcher, &QFutureWatcher<QStringList>::finished, this, [this]() {
+        if (const auto result = m_extractFuture.result(); !result) {
+            emitFailed(tr("Failed to extract configs: %1").arg(result.error()));
+            return;
+        }
+        downloadMods();
+    });
     connect(&m_extractFutureWatcher, &QFutureWatcher<QStringList>::canceled, this, [this]() { emitAborted(); });
     m_extractFutureWatcher.setFuture(m_extractFuture);
 }
@@ -967,7 +975,7 @@ Result<> PackInstallTask::extractMods(const QMap<QString, VersionMod>& toExtract
         }
 
         qDebug() << "Extracting " + mod.file + " to " + extractToDir;
-        TRY(MMCZip::extractDir(modPath, folderToExtract, extractToPath))
+        TRY(MMCZip::extractDir(modPath, folderToExtract, extractToPath, ArchiveRules::Source::Stranger))
     }
 
     for (auto iter = toDecomp.begin(); iter != toDecomp.end(); iter++) {
@@ -976,11 +984,11 @@ Result<> PackInstallTask::extractMods(const QMap<QString, VersionMod>& toExtract
         auto extractToDir = getDirForModType(mod.decompType, mod.decompType_raw);
 
         QDir extractDir(m_stagingPath);
-        auto extractToPath = FS::PathCombine(extractDir.absolutePath(), "minecraft", extractToDir, mod.decompFile);
+        const auto decompDir = FS::PathCombine(extractDir.absolutePath(), "minecraft", extractToDir);
 
-        TRY_INTO(auto fullPath, FS::getSafePathInRoot(extractToPath, mod.decompFile))
+        TRY_INTO(const auto extractToPath, FS::getSafePathInRoot(decompDir, mod.decompFile))
         qDebug() << "Extracting " + mod.decompFile + " to " + extractToDir;
-        TRY(MMCZip::extractFile(modPath, mod.decompFile, extractToPath))
+        TRY(MMCZip::extractFile(modPath, mod.decompFile, extractToPath, ArchiveRules::Source::Stranger))
     }
 
     for (auto iter = toCopy.begin(); iter != toCopy.end(); iter++) {

@@ -5,10 +5,10 @@
 #include <QStringList>
 
 // What has to come out of a log: sign-in tokens, the name of the person's account on this PC, the
-// player's account names and ids, and email addresses. What is left still says everything that
+// player's account names and ids, servers kept private and email addresses. What is left still says everything that
 // matters about a crash.
 //
-// There are two depths. hide() is for the log on screen and for what is copied from it: tokens,
+// There are two depths. hide() is for the log on screen, and what the new window copies from it: tokens,
 // session ids, email addresses and the user folder are gone, the player's own name is still there.
 // scrub() is for what leaves the PC and takes out the player too, and network addresses. Both can be
 // run over their own output without changing it again.
@@ -24,9 +24,12 @@ struct Known {
     QStringList secrets;
     // The person's home folder, for a home that is not where the system usually puts it.
     QStringList homes;
+    // The servers this person keeps private, without their port.
+    QStringList servers;
 };
 
-// What this PC says about who is using it: the account name, the PC's name and the home folder.
+// What this PC says about who is using it: the account name, the PC's name, the home folder and the
+// servers kept private.
 Known ofThisPc();
 
 // Only what can be used to act as the person: sign-in tokens, keys, cookies and passwords in addresses.

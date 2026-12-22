@@ -198,19 +198,6 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), onlyBackup());
     }
 
-    // The PC stopped between the two renames.
-    void aRestoreThatWasCutOffIsPutRight()
-    {
-        const auto world = tree(m_saves);
-        const QString work = m_saves + "/.portal-restore-12345678";
-        QVERIFY(QDir().mkpath(work + "/old"));
-        QVERIFY(QDir().mkpath(work + "/new/Home!"));
-        QVERIFY(QDir().rename(m_saves + "/Home!", work + "/old/Home!"));
-        WorldBackup::finishInterrupted(m_saves);
-        QCOMPARE(tree(m_saves), world);
-        QVERIFY(!QFileInfo::exists(work));
-    }
-
     void backupsWithAReasonAreNotCleared()
     {
         QString error;

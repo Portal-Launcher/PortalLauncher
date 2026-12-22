@@ -126,7 +126,7 @@ void PackSquash::optimize(QObject* ctx, const QString& zipPath, const QString& s
     }
 
     const QString extractDir = FS::PathCombine(tempDir->path(), "pack");
-    if (!MMCZip::extractDir(zipPath, extractDir)) {
+    if (!MMCZip::extractDir(zipPath, extractDir, ArchiveRules::Source::Stranger)) {
         qDebug() << "PackSquash: could not unpack" << zipPath << "- uploading it as is";
         callback(zipPath);
         return;

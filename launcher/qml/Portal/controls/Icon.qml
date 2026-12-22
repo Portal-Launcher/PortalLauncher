@@ -12,11 +12,11 @@ Text {
     width: size
     height: size
     text: IconMap.glyph(name)
+    textFormat: Text.PlainText
     color: Theme.textMuted
     font.family: Theme.fontIcons
     font.pixelSize: size
     horizontalAlignment: Text.AlignHCenter
     verticalAlignment: Text.AlignVCenter
-    textFormat: Text.PlainText
     renderType: Text.CurveRendering
 }

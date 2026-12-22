@@ -16,120 +16,66 @@
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "ExtractZipTask.h"
+#include <QElapsedTimer>
 #include <QtConcurrent>
-#include "FileSystem.h"
-#include "SafeNames.h"
-#include "archive/ArchiveReader.h"
-#include "archive/ArchiveWriter.h"
 
 namespace MMCZip {
 
 void ExtractZipTask::executeTask()
 {
+    m_stop = false;
+    connect(&m_zipWatcher, &QFutureWatcher<Result<Unpacked>>::finished, this, &ExtractZipTask::finish, Qt::UniqueConnection);
+    setStatus(tr("Extracting files..."));
     m_zipFuture = QtConcurrent::run(QThreadPool::globalInstance(), [this]() { return extractZip(); });
-    connect(&m_zipWatcher, &QFutureWatcher<Result<>>::finished, this, &ExtractZipTask::finish);
     m_zipWatcher.setFuture(m_zipFuture);
 }
 
-auto ExtractZipTask::extractZip() -> Result<>
+auto ExtractZipTask::extractZip() -> Result<Unpacked>
 {
-    auto target = m_outputDir.absolutePath();
-    auto target_top_dir = QUrl::fromLocalFile(target);
+    qDebug() << "Extracting subdir" << m_subdirectory << "from" << m_input << "to" << m_outputDir.absolutePath();
 
-    QStringList extracted;
-
-    qDebug() << "Extracting subdir" << m_subdirectory << "from" << m_input.getZipName() << "to" << target;
-    TRY(m_input.collectFiles())
-
-    if (m_input.getFiles().isEmpty()) {
-        logWarning(tr("Extracting empty archives seems odd..."));
-        return {};
-    }
-
-    auto extPtr = ArchiveWriter::createDiskWriter();
-    auto ext = extPtr.get();
-
-    setStatus("Extracting files...");
-    setProgress(0, m_input.getFiles().count());
-    auto fileName = m_input.getZipName();
-    if (const auto result = m_input.parse([this, &target, &target_top_dir, ext, &extracted](ArchiveReader::File* f) -> Result<> {
-            if (m_zipFuture.isCanceled())
-                return std::unexpected{ "Cancelled" };
-            setProgress(m_progress + 1, m_progressTotal);
-            QString file_name = f->filename();
-            if (!file_name.startsWith(m_subdirectory)) {
-                return f->skip();
-            }
-
-            auto relative_file_name = QDir::fromNativeSeparators(file_name.mid(m_subdirectory.size()));
-            auto original_name = relative_file_name;
-            setStatus("Unpacking: " + relative_file_name);
-
-            // The names are somebody else's: each part becomes one a file here can have, as a colon would name a
-            // part of another file. The slash some start with is no way to the top of the disk.
-            const auto inside = SafeNames::inArchive(relative_file_name);
-            if (!inside) {
-                return std::unexpected(tr("Extracting %1 was cancelled, because it was effectively outside of the target path %2")
-                                           .arg(original_name, target));
-            }
-            relative_file_name = *inside;
-
-            // Fix weird "folders with a single file get squashed" thing
-            QString sub_path;
-            if (relative_file_name.contains('/') && !relative_file_name.endsWith('/')) {
-                sub_path = relative_file_name.section('/', 0, -2) + '/';
-
-                relative_file_name = relative_file_name.split('/').last();
-            }
-
-            QString target_file_path;
-            if (relative_file_name.isEmpty()) {
-                target_file_path = target + '/';
-            } else {
-                target_file_path = FS::PathCombine(target_top_dir.toLocalFile(), sub_path, relative_file_name);
-                if (relative_file_name.endsWith('/') && !target_file_path.endsWith('/'))
-                    target_file_path += '/';
-            }
-
-            if (!target_top_dir.isParentOf(QUrl::fromLocalFile(target_file_path))) {
-                return std::unexpected(tr("Extracting %1 was cancelled, because it was effectively outside of the target path %2")
-                                           .arg(relative_file_name, target));
-            }
-            // only create the folder if is not outside
-            FS::ensureFilePathExists(target_file_path);
-
-            if (const auto writeResult = f->writeFile(ext, target_file_path, target); !writeResult) {
-                return std::unexpected(tr("Failed to extract file %1 to %2: %3").arg(original_name, target_file_path, writeResult.error()));
-            }
-            extracted.append(target_file_path);
-
-            qDebug() << "Extracted file" << relative_file_name << "to" << target_file_path;
-            return {};
-        });
-        !result) {
-        FS::removeFiles(extracted);
-        return std::unexpected{ result.error() };
-    }
-    return {};
+    UnpackJob job;
+    job.archive = m_input;
+    job.target = m_outputDir.absolutePath();
+    job.subfolder = m_subdirectory;
+    job.source = m_source;
+    // Thousands of small files a second: said as often as anybody can read it.
+    QElapsedTimer said;
+    job.step = [this, &said](qint64 done, qint64 total, const QString& path) {
+        if (total > 0 && (!said.isValid() || said.elapsed() >= 50 || done == total)) {
+            said.start();
+            setProgress(done, total);
+            if (!path.isEmpty())
+                setStatus(tr("Unpacking: %1").arg(path));
+        }
+        return !m_stop.load();
+    };
+    return unpack(job);
 }
 
 void ExtractZipTask::finish()
 {
-    if (m_zipFuture.isCanceled()) {
+    if (m_stop.load()) {
         emitAborted();
-    } else if (auto result = m_zipFuture.result(); !result) {
-        emitFailed(result.error());
-    } else {
-        emitSucceeded();
+        return;
     }
+    const auto result = m_zipFuture.result();
+    if (!result) {
+        emitFailed(result.error());
+        return;
+    }
+    if (result->files.isEmpty())
+        logWarning(tr("There was nothing to unpack in this archive."));
+    if (!result->leftOut.isEmpty())
+        logWarning(tr("Links to other places were left out: %1").arg(result->leftOut.join(QStringLiteral(", "))));
+    emitSucceeded();
 }
 
 bool ExtractZipTask::abort()
 {
     if (m_zipFuture.isRunning()) {
-        m_zipFuture.cancel();
-        // NOTE: Here we don't do `emitAborted()` because it will be done when `m_build_zip_future` actually cancels, which may not occur
-        // immediately.
+        // emitAborted() comes from finish(), once the work has really stopped and taken its files away.
+        m_stop = true;
         return true;
     }
     return false;

@@ -26,8 +26,14 @@ set(CORE_SOURCES
     MMCZip.cpp
     archive/ArchiveReader.cpp
     archive/ArchiveReader.h
+    archive/ArchiveRules.cpp
+    archive/ArchiveRules.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/Staging.cpp
+    archive/Staging.h
+    archive/Unpack.cpp
+    archive/Unpack.h
     archive/ExportTree.cpp
     archive/ExportTree.h
     archive/ExportToZipTask.cpp
@@ -49,6 +55,12 @@ set(CORE_SOURCES
     PlayStats.cpp
     InstanceCfgRules.h
     InstanceCfgRules.cpp
+    SecretScan.h
+    SecretScan.cpp
+    PrivateServers.h
+    PrivateServers.cpp
+    ExportSift.h
+    ExportSift.cpp
     InstanceImportTask.h
     InstanceImportTask.cpp
 
@@ -90,6 +102,10 @@ set(CORE_SOURCES
     KeptFile.cpp
     SetAside.h
     SetAside.cpp
+
+    # Sign-ins and keys, sealed for the Windows user
+    SealedStore.h
+    SealedStore.cpp
 
     Result.h
     Handle.h
@@ -443,6 +459,8 @@ set(RUNTIME_SOURCES
     minecraft/AgentWorld.h
     minecraft/RuntimeLaunch.cpp
     minecraft/RuntimeLaunch.h
+    minecraft/runtime/AgentJar.cpp
+    minecraft/runtime/AgentJar.h
     minecraft/runtime/Benchmark.cpp
     minecraft/runtime/Benchmark.h
     minecraft/runtime/BisectPlanner.cpp
@@ -787,10 +805,18 @@ set(PRISMUPDATER_SOURCES
     # Zip
     MMCZip.h
     MMCZip.cpp
+    SafeNames.h
+    SafeNames.cpp
     archive/ArchiveReader.cpp
     archive/ArchiveReader.h
+    archive/ArchiveRules.cpp
+    archive/ArchiveRules.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/Staging.cpp
+    archive/Staging.h
+    archive/Unpack.cpp
+    archive/Unpack.h
 
     # Time
     MMCTime.h
@@ -1033,6 +1059,8 @@ SET(LAUNCHER_SOURCES
     # log utils
     logs/AnonymizeLog.cpp
     logs/AnonymizeLog.h
+    logs/AnonymizeLogTask.cpp
+    logs/AnonymizeLogTask.h
 
     # GUI - windows
     ui/MainWindow.h
@@ -1154,6 +1182,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/InstallChoice.cpp
     portalaccount/PlaySession.h
     portalaccount/PlaySession.cpp
+    portalaccount/PrivatePlay.h
+    portalaccount/PrivatePlay.cpp
     portalaccount/PlayLedger.h
     portalaccount/PlayLedger.cpp
     portalaccount/StatsAgent.h
@@ -1343,6 +1373,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/CustomMessageBox.h
     ui/dialogs/ExportInstanceDialog.cpp
     ui/dialogs/ExportInstanceDialog.h
+    ui/dialogs/ExportSiftDialog.cpp
+    ui/dialogs/ExportSiftDialog.h
     ui/dialogs/ExportPackDialog.cpp
     ui/dialogs/ExportPackDialog.h
     ui/dialogs/ExportToModListDialog.cpp
@@ -1687,6 +1719,10 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceGoodSets.h
     ui/shell/InstanceGame.cpp
     ui/shell/InstanceGame.h
+    ui/shell/ServerCopies.cpp
+    ui/shell/ServerCopies.h
+    ui/shell/ExportSecrets.cpp
+    ui/shell/ExportSecrets.h
     ui/shell/InstanceExportFiles.cpp
     ui/shell/InstanceExportFiles.h
     ui/shell/InstanceTransfer.cpp
@@ -1995,6 +2031,8 @@ set(LAUNCHER_SOURCES
     crashfix/CrashHunt.h
     crashfix/CrashLadder.cpp
     crashfix/CrashLadder.h
+    crashfix/SecretShapes.cpp
+    crashfix/SecretShapes.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
     crashfix/ModHold.cpp
@@ -2178,6 +2216,9 @@ target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
 # PortalStatsAgentHash.h: the SHA-256 of the stats agent this build ships (libraries/portal-stats-agent)
 target_include_directories(Launcher_logic PRIVATE "${PORTAL_STATS_AGENT_HASH_DIR}")
 add_dependencies(Launcher_logic portal-stats-agent-hash)
+# PortalAgentHash.h: the same for the agent (libraries/portal-agent)
+target_include_directories(Launcher_logic PRIVATE "${PORTAL_AGENT_HASH_DIR}")
+add_dependencies(Launcher_logic portal-agent-hash)
 
 if(${Launcher_USE_PCH})
     target_precompile_headers(Launcher_logic PRIVATE ${PRECOMPILED_HEADERS})
@@ -2289,6 +2330,9 @@ if(TARGET LibDataChannel::LibDataChannel)
     target_link_libraries(Launcher_logic LibDataChannel::LibDataChannel)
     # Public: the class in PeerLink.h has more in it with the library.
     target_compile_definitions(Launcher_logic PUBLIC PORTAL_PEER_LINK)
+endif()
+if(Launcher_SOURCE_UPDATES)
+    target_compile_definitions(Launcher_logic PUBLIC PORTAL_SOURCE_UPDATES)
 endif()
 if(TARGET Qt6::WebEngineQuick)
     target_link_libraries(Launcher_logic Qt6::WebEngineQuick)
