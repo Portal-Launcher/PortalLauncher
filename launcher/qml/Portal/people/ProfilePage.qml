@@ -22,7 +22,10 @@ FocusScope {
     signal navigate(string to, var args)
 
     readonly property int gutter: 28
-    readonly property bool narrow: width < 860
+    readonly property bool narrow: width < 640
+    // To whole points of the screen: words that are drawn into a picture of their own first stay as sharp as they were.
+    readonly property real dots: Screen.devicePixelRatio > 0 ? Screen.devicePixelRatio : 1
+    function snap(v) { return Math.round(v * dots) / dots }
     readonly property bool own: personId === People.myId
     property bool editing: false
     property string seenAs: "self"     // on your own page: self, friend or everyone
@@ -58,6 +61,7 @@ FocusScope {
     readonly property string name: facts.name || (friend ? friend.name : "") || player.name || personName
     readonly property var badges: facts.badges || []
     readonly property var who: mine.who || ({})
+    readonly property string usual: audienceLead.usual
     readonly property bool stranger: !own && !isFriend || seenAs === "everyone"
     readonly property string comparing: People.compares.length >= 0 ? People.comparing(personId) : ""
 
@@ -254,7 +258,7 @@ FocusScope {
 
     ProfileFigureLit {
         id: figure
-        stand: page.narrow ? page.width : page.alone ? Math.round(page.width * 0.52) : Math.round(Math.max(330, Math.min(560, page.width * 0.4)))
+        stand: page.narrow ? page.width : page.alone ? Math.round(page.width * 0.52) : Math.round(Math.max(250, Math.min(560, page.width * (page.width < 860 ? 0.36 : 0.4))))
         width: page.narrow ? page.width : Math.min(page.width, Math.round(stand * 1.9))
         height: page.narrow ? 300 : page.height
         y: page.narrow ? 40 - Math.min(side.contentY, 340) : 0
@@ -273,7 +277,7 @@ FocusScope {
     // A light this soft has fewer shades than it is wide, and shows them as rings. This breaks them up; it is too fine to see.
     ShaderEffect {
         anchors.fill: parent
-        property real amount: 0.014
+        property real amount: Theme.dark ? 0.014 : 0.02
         property vector2d size: Qt.vector2d(width, height)
         fragmentShader: "../shaders/grain.frag.qsb"
     }
@@ -288,10 +292,15 @@ FocusScope {
 
         // In a narrow window the page goes on under it.
         Rectangle {
-            anchors.fill: parent
+            width: parent.width
+            height: parent.height + 28
             visible: opacity > 0
             opacity: page.narrow ? Math.max(0, Math.min(1, (side.contentY - 200) / 60)) : 0
-            color: Theme.window
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.window }
+                GradientStop { position: 0.68; color: Theme.window }
+                GradientStop { position: 1; color: Theme.alpha(Theme.window, 0) }
+            }
         }
 
         Button {
@@ -325,7 +334,7 @@ FocusScope {
                 options: [
                     { value: "self", label: qsTr("You") },
                     { value: "friend", label: qsTr("A friend") },
-                    { value: "everyone", label: qsTr("Anybody") }
+                    { value: "everyone", label: qsTr("Everyone") }
                 ]
                 onPicked: v => page.seenAs = v
             }
@@ -363,10 +372,10 @@ FocusScope {
     Flickable {
         id: side
         objectName: "personSide"
-        x: page.narrow ? page.gutter : page.alone ? Math.round(page.width * 0.5) : figure.stand + 12
+        x: page.snap(page.narrow ? page.gutter : page.alone ? page.width * 0.5 : figure.stand + 12)
         y: page.narrow ? 0 : bar.height
-        width: Math.max(0, page.width - x - page.gutter + 14)
-        height: page.height - y
+        width: page.snap(Math.max(0, page.width - x - page.gutter + 14))
+        height: page.snap(page.height - y)
         contentHeight: body.height + 48
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -381,6 +390,13 @@ FocusScope {
             maskSpreadAtMin: 1
         }
 
+        onHeightChanged: Qt.callLater(fill)
+        // A short page does not end half way down: the years take the room there is.
+        function fill() {
+            const spare = page.narrow || page.editing || page.loading ? 0 : height - 48 - (body.height - lifeLine.barsHeight)
+            lifeLine.barsHeight = Math.round(Math.max(112, Math.min(190, spare)))
+        }
+
         SmoothWheel { flickable: side }
         ScrollBar.vertical: ScrollBar {}
 
@@ -389,6 +405,7 @@ FocusScope {
             width: Math.min(860, side.width - 14)
             spacing: 0
             transform: Translate { y: Theme.reduceMotion ? 0 : (1 - page.reveal) * 14 }
+            onHeightChanged: Qt.callLater(side.fill)
 
             Item {
                 width: 1
@@ -467,7 +484,7 @@ FocusScope {
                     color: page.friend !== null && page.friend.presence === "playing" ? Theme.text : Theme.textMuted
                     text: {
                         if (page.own)
-                            return page.seenAs === "friend" ? qsTr("What a friend sees") : page.seenAs === "everyone" ? qsTr("What anybody on Portal sees") : ""
+                            return page.seenAs === "friend" ? qsTr("What a friend sees") : page.seenAs === "everyone" ? qsTr("What everyone on Portal sees") : ""
                         if (page.blocked)
                             return qsTr("You blocked them")
                         if (page.friend) {
@@ -732,6 +749,7 @@ FocusScope {
 
             // The one choice in front of the eight.
             ProfileAudience {
+                id: audienceLead
                 visible: page.editing
                 width: parent.width
                 page: page
@@ -764,7 +782,7 @@ FocusScope {
                     }
                     Label {
                         anchors.baseline: bigHours.baseline
-                        text: page.life && page.life.since > 0 ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
+                        text: page.life && page.life.since > 0 && page.split === null ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
                         role: "heading"
                         color: Theme.textMuted
                     }
@@ -773,7 +791,8 @@ FocusScope {
                     objectName: "lifeSplit"
                     visible: page.split !== null
                     width: parent.width
-                    text: page.split ? qsTr("%1 timed by Portal, %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before)) : ""
+                    text: !page.split ? "" : page.life.since > 0 ? qsTr("%1 with a date, since %3, and %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before)).arg(PeopleWords.month(page.life.since))
+                         : qsTr("%1 with a date and %2 from before or elsewhere").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.hours(page.split.before))
                     color: Theme.textMuted
                 }
                 Label {
@@ -794,6 +813,7 @@ FocusScope {
                     firsts: page.firsts
                     tone: page.tone
                     byMonth: page.stranger
+                    onHeldChanged: figure.wings = held === "elytra"
                 }
                 Item { width: 1; height: 14; visible: page.moreHours }
                 Button {
@@ -877,8 +897,23 @@ FocusScope {
                 title: qsTr("Packs")
                 part: "packs"
                 about: qsTr("which packs you play")
+                empty: page.packs.length === 0
+                note: empty ? qsTr("Any from Modrinth or CurseForge you have played for an hour") : ""
                 page: page
 
+                // The one they play most, or put first, by its picture.
+                ProfilePackLead {
+                    id: packLead
+                    visible: usable
+                    width: parent.width
+                    height: visible ? 128 : 0
+                    pack: page.packs.length > 0 ? page.packs[0] : ({})
+                    pinned: !!page.facts.pins && page.facts.pins.pack === pack.key
+                    pinning: page.editing
+                    onOpened: page.openPack(pack.key)
+                    onPinToggled: People.change({ pins: { pack: pinned ? "" : pack.key } })
+                }
+                Item { width: 1; height: 10; visible: packLead.visible && page.packs.length > 1 }
                 Grid {
                     id: packGrid
                     width: parent.width
@@ -887,7 +922,7 @@ FocusScope {
                     rowSpacing: 4
 
                     Repeater {
-                        model: page.packs.slice(0, 6)
+                        model: packLead.visible ? page.packs.slice(1, 7) : page.packs.slice(0, 6)
 
                         ProfilePack {
                             required property var modelData
@@ -899,12 +934,6 @@ FocusScope {
                             onPinToggled: People.change({ pins: { pack: pinned ? "" : modelData.key } })
                         }
                     }
-                }
-                Label {
-                    visible: page.packs.length === 0
-                    text: qsTr("Packs from Modrinth and CurseForge that you have played for an hour show here.")
-                    width: parent.width
-                    color: Theme.textDim
                 }
                 Item { width: 1; height: 36 }
             }
@@ -933,17 +962,9 @@ FocusScope {
                 title: qsTr("Friends in common")
                 part: "friends"
                 about: qsTr("friends you have in common")
+                empty: true
+                note: qsTr("Which of their own friends are yours too, never the rest")
                 page: page
-
-                Label {
-                    width: Math.min(parent.width, 640)
-                    text: qsTr("Somebody who looks at your profile sees which of their own friends are yours too, if those friends allow it. Nobody sees the rest of your list.")
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    lineHeight: 1.25
-                }
-                Item { width: 1; height: 36 }
             }
 
             // ---- Capes
@@ -954,6 +975,7 @@ FocusScope {
                 note: page.own && page.seenAs === "self" ? qsTr("Wear a cape once and it joins your profile") : ""
                 part: "capes"
                 about: qsTr("your capes")
+                empty: page.capes.length === 0
                 page: page
 
                 Flow {
@@ -1282,6 +1304,7 @@ FocusScope {
     }
     FollowsDialog {
         id: followsDialog
+        onChooseRequested: page.edit(true)
     }
     Dialog {
         id: nameMcDialog

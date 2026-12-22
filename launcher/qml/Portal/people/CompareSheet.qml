@@ -107,6 +107,13 @@ Dialog {
             }
         }
 
+        ShaderEffect {
+            anchors.fill: parent
+            property real amount: Theme.dark ? 0.014 : 0.02
+            property vector2d size: Qt.vector2d(width, height)
+            fragmentShader: "../shaders/grain.frag.qsb"
+        }
+
         // Together: one sum, never two numbers against each other.
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
