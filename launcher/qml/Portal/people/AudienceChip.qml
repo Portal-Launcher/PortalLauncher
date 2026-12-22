@@ -7,6 +7,7 @@ Button {
     id: chip
 
     property string audience: "friends"
+    property string usual: ""      // what most parts are set to: this one stands out only where it differs
     property string about          // what the part is called in a sentence: "your hours"
 
     signal picked(string audience)
@@ -18,6 +19,8 @@ Button {
     size: "sm"
     variant: "ghost"
     iconName: icons[audience] || "users"
+    trailingIconName: "chevron-down"
+    opacity: usual === audience && !hovered && !activeFocus && enabled ? 0.72 : 1
     text: words[audience] || ""
     tip: qsTr("Who sees %1").arg(about)
     Accessible.name: qsTr("Who sees %1: %2").arg(about).arg(text)

@@ -34,6 +34,8 @@ ProfileSection {
     title: qsTr("Names")
     part: "names"
     about: qsTr("your earlier names")
+    empty: count < 2
+    note: empty ? qsTr("New ones join from now on") : ""
 
     Repeater {
         model: section.all

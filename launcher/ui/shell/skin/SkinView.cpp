@@ -182,6 +182,18 @@ SkinView::~SkinView() = default;
 
 QQuickRhiItemRenderer* SkinView::createRenderer()
 {
+    // A new one starts with nothing on it. That is not only the first: a dialog that is opened again, or a window that was
+    // put away, gets a new one, and what the figure wears was handed to the one before.
+    if (m_wearing) {
+        m_pending.look = m_wearing;
+        m_pending.dissolve = false;
+        m_arrival = 1;
+    }
+    if (m_pending.cape.isNull())
+        dressBack();
+    m_pending.capeCrossFade = false;
+    m_capeFade = 1;
+    m_stale = true;
     return new SkinRenderer;
 }
 

@@ -73,7 +73,10 @@ Item {
         tabs: host.tabList
         current: host.type
         onPicked: key => {
-            host.type = key
+            if (host.place !== null)
+                host.navigate("discover", { type: key })
+            else
+                host.type = key
             current = Qt.binding(() => host.type)
         }
     }

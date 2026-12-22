@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QObject>
+#include <QSet>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+
+namespace PortalAccount {
+struct Reply;
+}
+
+namespace Portal {
+
+class Discover;
+class Library;
+class StorefrontBackend;
+class Window;
+
+// What players say about packs, mods and the rest, in QML as `Reviews`. The service decides who reads what; nothing
+// here hides anything. Projects go by the names Discover gives them ("AANobbMI", "cf:238222"), and the same project on
+// both sites is one: its reviews are read together, and a player has one answer for the two of them.
+//
+// A review is what the service sends: { id, project, kind, by, answer, tags, words, minutes, version, game, at, changed,
+// helpful, marked, audience, hidden, reply }. `answer` is 3 for loved it, 2 for liked it, 1 for not for me.
+class ReviewsBackend : public QObject {
+    Q_OBJECT
+    // Signed in to Portal: only then can reviews be read or written. The rating itself needs no account.
+    Q_PROPERTY(bool available READ available NOTIFY accountChanged)
+    // Goes up whenever something one of the functions answers may have changed.
+    Q_PROPERTY(int revision READ revision NOTIFY changed)
+    // The project whose reviews are on screen: { key, state, message, mine, reviews, more, loadingMore, answer, maker }.
+    // `state` is "off" (not signed in), "loading", "ready", "offline" or "failed".
+    Q_PROPERTY(QVariantMap page READ page NOTIFY pageChanged)
+    // An answer is on its way to the service.
+    Q_PROPERTY(bool sending READ sending NOTIFY pageChanged)
+
+   public:
+    // As much play as an answer needs, here and in the service.
+    static constexpr int kLeastMinutes = 30;
+
+    ReviewsBackend(Library* library, Discover* discover, StorefrontBackend* store, QObject* parent = nullptr);
+    static ReviewsBackend* of(Window* window);
+    // Somebody who has written a review hears of the maker's answer without opening Discover.
+    static void startFor(Window* window);
+
+    bool available() const;
+    int revision() const { return m_revision; }
+    QVariantMap page() const { return m_page; }
+    bool sending() const { return m_sending; }
+
+    // What everybody together thinks of it: { about, of10, lately? }, or nothing while too few have answered. Worked out
+    // once a day by the service and kept with Discover's front page.
+    Q_INVOKABLE QVariantMap rating(const QVariantMap& hit) const;
+    // How long it was played here: { minutes, left, version, game, instances }. `left` is what is missing before it can
+    // be rated. For a pack that is the time in it; for the rest, the time in instances that have it.
+    Q_INVOKABLE QVariantMap played(const QVariantMap& hit) const;
+    // The player's own review of it, or nothing.
+    Q_INVOKABLE QVariantMap mine(const QVariantMap& hit) const;
+
+    // Puts a project's reviews in `page`. Asked for again within a few minutes, the ones already here are shown.
+    Q_INVOKABLE void open(const QVariantMap& hit);
+    Q_INVOKABLE void close();
+    Q_INVOKABLE void retry();
+    // Only one of the three answers; 0 is all of them.
+    Q_INVOKABLE void show(int answer);
+    Q_INVOKABLE void more();
+
+    // { answer, tags, words, audience }. Time played, version and game are added here.
+    Q_INVOKABLE void write(const QVariantMap& hit, const QVariantMap& review);
+    Q_INVOKABLE void remove(const QVariantMap& review);
+    Q_INVOKABLE void helpful(const QVariantMap& review, bool on);
+    // `why` is rude, person, spam, untrue or other; `what` is words or reply.
+    Q_INVOKABLE void report(const QVariantMap& review, const QString& why, const QString& what = QStringLiteral("words"));
+    // The maker's answer; empty takes it away.
+    Q_INVOKABLE void answer(const QVariantMap& review, const QString& words);
+
+    // What somebody was in the middle of writing, kept while the launcher runs.
+    Q_INVOKABLE QVariantMap draft(const QString& key) const { return m_drafts.value(key); }
+    Q_INVOKABLE void setDraft(const QString& key, const QVariantMap& draft);
+
+    // Somebody's reviews, for their profile: { state, reviews } with each project's own { title, icon } as `hit`.
+    Q_INVOKABLE QVariantMap person(const QString& id);
+
+   signals:
+    void accountChanged();
+    void changed();
+    void pageChanged();
+    // The player's answer is kept (or taken away).
+    void written(const QVariantMap& review);
+    void removed();
+    void reported();
+    // Something could not be done; `code` is the service's word for why, `message` the sentence to show.
+    void refused(const QString& code, const QString& message);
+
+   private:
+    struct Shown {
+        QVariantMap page;
+        qint64 at = 0;
+    };
+    struct Person {
+        QString state;
+        QVariantList reviews;
+        qint64 at = 0;
+    };
+
+    void startOver();
+    void othersMoved();
+    void bump();
+    void fetch(bool more);
+    void loadMine(bool force = false);
+    void takeMine(const QVariantList& reviews);
+    void setMine(const QVariantMap& review);
+    void sayAnswers();
+    void loadCircle(const QString& type);
+    void putInPage(const QVariantMap& review);
+    void askMaker();
+    void refuse(const PortalAccount::Reply& reply);
+    QString problemOf(const PortalAccount::Reply& reply) const;
+    QStringList keysOf(const QVariantMap& hit) const;
+
+    Library* m_library;
+    Discover* m_discover;
+    StorefrontBackend* m_store;
+    QString m_account;
+    bool m_signedIn = false;
+    int m_revision = 0;
+    bool m_sending = false;
+    int m_round = 0;
+    QVariantMap m_hit;
+    QVariantMap m_page;
+    QHash<QString, Shown> m_kept;
+    QHash<QString, QVariantMap> m_mine;  // by the service's name for the project
+    bool m_mineKnown = false;
+    bool m_mineAsking = false;
+    QHash<QString, QVariantMap> m_drafts;
+    QHash<QString, Person> m_people;
+    // Who is a friend and who is blocked, as far as the answers kept here go.
+    QStringList m_circle;
+    // What the people somebody knows loved and play, by kind, for the front page.
+    QHash<QString, QVariantList> m_loved;
+    QHash<QString, qint64> m_circleAt;
+    QHash<QString, QVariantMap> m_hits;
+};
+
+}  // namespace Portal

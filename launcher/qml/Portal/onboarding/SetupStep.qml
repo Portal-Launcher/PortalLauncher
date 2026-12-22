@@ -45,7 +45,8 @@ FocusScope {
     readonly property real blockHeight: headHeight + bodyHeight
     readonly property bool scrolls: !bare && blockHeight > bandBottom - bandTop
     // Where the block starts in the scrolling strip, and in this step.
-    readonly property real titleLine: (bandBottom - bandTop) * 0.12
+    // Higher in a small window, where the tallest step has no more room than that above it.
+    readonly property real titleLine: (bandBottom - bandTop) * (bandBottom - bandTop < 640 ? 0.05 : 0.12)
     readonly property real blockTop: Math.round(edge + Math.max(0, Math.min(title.length > 0 ? titleLine : Infinity, (bandBottom - bandTop - blockHeight) / 2)))
     // Where the body starts in this step, for a body that may grow past its
     // natural height and needs to know how far down it can go.
