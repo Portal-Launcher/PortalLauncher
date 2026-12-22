@@ -37,6 +37,13 @@
 #include "portalaccount/StatsAgent.h"
 #include "portalsocial/SocialJson.h"
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
 using namespace PortalAccount;
 
 namespace {
@@ -483,6 +490,63 @@ class PortalAccountTest : public QObject {
 #endif
     }
 
+    // A damaged file is copied aside before it is written over.
+    void aDamagedFileIsKept()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        const QByteArray damaged = "{\"half\":{\"token\":\"abc";
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(damaged) == damaged.size());
+        file.close();
+        AccountStore box(path);
+        box.setToken(kAlice, QStringLiteral("alice-token"));
+        QCOMPARE(AccountStore(path).token(kAlice), QStringLiteral("alice-token"));
+        QByteArrayList others;
+        for (const QFileInfo& one : QDir(dir.path()).entryInfoList(QDir::Files)) {
+            QFile other(one.filePath());
+            QVERIFY(other.open(QIODevice::ReadOnly));
+            others.append(other.readAll());
+        }
+        QVERIFY(others.contains(damaged));
+    }
+
+    // One that cannot be read for a moment is not taken for an empty one: what was in it is there afterwards.
+    void aFileThatCannotBeReadIsNotWrittenOver()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        {
+            AccountStore box(path);
+            box.setToken(kAlice, QStringLiteral("alice-token"));
+            box.setToken(kBob, QStringLiteral("bob-token"));
+        }
+#ifdef Q_OS_WIN
+        const HANDLE held = CreateFileW(reinterpret_cast<const wchar_t*>(path.utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+#else
+        const auto before = QFile::permissions(path);
+        QVERIFY(QFile::setPermissions(path, {}));
+        if (QFile(path).open(QIODevice::ReadOnly))
+            QSKIP("nothing is out of reach for this user");
+#endif
+        AccountStore box(path);
+        QVERIFY(box.token(kAlice).isEmpty());
+        box.setToken(kBob, {});
+#ifdef Q_OS_WIN
+        CloseHandle(held);
+#else
+        QVERIFY(QFile::setPermissions(path, before));
+#endif
+        box.setNote(kBob, QStringLiteral("asked"), true);
+        box.flush();
+        const AccountStore again(path);
+        QCOMPARE(again.token(kAlice), QStringLiteral("alice-token"));
+        QVERIFY(again.token(kBob).isEmpty());
+        QCOMPARE(again.note(kBob, QStringLiteral("asked")), QJsonValue(true));
+        QCOMPARE(box.token(kAlice), QStringLiteral("alice-token"));
+    }
+
     // ---- people
 
     void followsTheLine()
@@ -558,6 +622,13 @@ class PortalAccountTest : public QObject {
         QVERIFY(!entries.at(1).accepted && entries.at(1).incoming);
         QCOMPARE(entries.at(1).sentAt, 2000);
         QVERIFY(!entries.at(2).accepted && !entries.at(2).incoming);
+        // Who the service still wants a yes for is told on, and saying nothing about it means none is needed.
+        QVERIFY(entries.at(0).confirmed);
+        People one;
+        one.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "confirmed", false } } } } });
+        const auto unsure = PortalSocial::parseFriendList(friendListJson(one, kAlice), kAlice);
+        QCOMPARE(unsure.size(), 1);
+        QVERIFY(!unsure.at(0).confirmed);
     }
 
     // ---- which instance joins
