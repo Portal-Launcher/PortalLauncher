@@ -22,6 +22,7 @@ FocusScope {
     property bool primaryShown: true
     property string secondaryLabel: ""
     property bool footer: true             // false when the step draws its own way forward
+    property bool question: false          // asks something with nothing chosen beforehand (see SetupFlow.settle)
     property bool bare: false              // no heading or margins: the body is the whole window
     // How tall the body wants to be, or -1 to take all the room there is.
     property real bodyNatural: -1

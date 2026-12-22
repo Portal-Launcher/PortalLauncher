@@ -22,7 +22,7 @@ namespace Discovery {
 
 namespace {
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("Discover", text);
 }
@@ -59,16 +59,16 @@ void addValidator(Net::Request* action, const ModPlatform::IndexedVersion& versi
 QString downloadProblem(const QString& title, int status, const QString& raw)
 {
     if (status == 403 || status == 404)
-        return tr("%1 is not available for download from here (error %2).").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 is not available for download from here (error %2).")).arg(title).arg(status);
     if (status == 429)
-        return tr("The download of %1 was refused because of too many requests. Try again in a minute.").arg(title);
+        return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 was refused because of too many requests. Try again in a minute.")).arg(title);
     if (status >= 500)
-        return tr("The server holding %1 had an error (%2). It usually clears up within minutes.").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "The server holding %1 had an error (%2). It usually clears up within minutes.")).arg(title).arg(status);
     if (raw.contains(QLatin1String("checksum"), Qt::CaseInsensitive) || raw.contains(QLatin1String("hash"), Qt::CaseInsensitive))
-        return tr("The download of %1 did not match its checksum, so it was thrown away.").arg(title);
+        return say(QT_TRANSLATE_NOOP("Discover", "The download of %1 did not match its checksum, so it was thrown away.")).arg(title);
     if (status == 0)
-        return tr("%1 could not be downloaded. Check your connection.").arg(title);
-    return tr("%1 could not be downloaded (error %2).").arg(title).arg(status);
+        return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded. Check your connection.")).arg(title);
+    return say(QT_TRANSLATE_NOOP("Discover", "%1 could not be downloaded (error %2).")).arg(title).arg(status);
 }
 
 QString freeInstanceName(const QString& wanted, const QStringList& taken)
