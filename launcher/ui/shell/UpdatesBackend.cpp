@@ -30,7 +30,9 @@
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
 #include "discover/DiscoverQuery.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -1859,12 +1861,20 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         m_app->toast(QStringLiteral("info"), tr("An update of %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
         return false;
     }
+    // The shared pack, an update of the whole instance and a copy being made use the same files.
+    const QString root = item->instance()->instanceRoot();
+    if (ModrinthShared::PackTurn::get()->busy(root) || FolderSwap::underWay(root) || FolderSwap::beingRead(root)) {
+        m_app->toast(QStringLiteral("info"), tr("Another change to %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
+        return false;
+    }
     const QString dir = QDir(runsDir(instanceId)).filePath(runId);
     std::optional<::Updates::Journal> journal = ::Updates::Journal::load(dir, homeOf(instanceId));
     if (!journal || journal->doneCount() == 0)
         return false;
     const ::Updates::Journal copy = *journal;
     auto* watcher = new QFutureWatcher<QPair<bool, QStringList>>(this);
+    // Nobody else changes them until this is over; the turn ends with the watcher.
+    ModrinthShared::PackTurn::get()->take(root, watcher, [] {});
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, runId, copy] {
         const auto result = watcher->result();
         watcher->deleteLater();
