@@ -1632,6 +1632,12 @@ SET(LAUNCHER_SOURCES
     store/FolderMove.h
     store/StoreFiles.cpp
     store/StoreFiles.h
+    care/GameLedger.cpp
+    care/GameLedger.h
+    care/Housekeeper.cpp
+    care/Housekeeper.h
+    care/TidyFiles.cpp
+    care/TidyFiles.h
     store/StoreGuard.cpp
     store/StoreGuard.h
     store/StoreTakeIn.cpp

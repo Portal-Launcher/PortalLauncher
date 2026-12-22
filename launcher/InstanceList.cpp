@@ -70,6 +70,7 @@
 #include "BaseInstance.h"
 #include "ExponentialSeries.h"
 #include "FileSystem.h"
+#include "care/Housekeeper.h"
 
 #include "InstanceTask.h"
 #include "InstanceCopyTask.h"
@@ -526,6 +527,7 @@ bool InstanceList::trashInstance(const InstanceId& id)
         return false;
     }
 
+    Care::Housekeeper::forget(inst->instanceRoot());
     qDebug() << "Instance" << id << "has been trashed by the launcher.";
     m_trashHistory.push({ id, inst->instanceRoot(), trashedLoc, cachedGroupId });
 
@@ -618,6 +620,7 @@ void InstanceList::deleteInstance(const InstanceId& id)
         qWarning() << "Deletion of instance" << id << "has not been completely successful...";
         return;
     }
+    Care::Housekeeper::forget(inst->instanceRoot());
 
     qDebug() << "Instance" << id << "has been deleted by the launcher.";
 
