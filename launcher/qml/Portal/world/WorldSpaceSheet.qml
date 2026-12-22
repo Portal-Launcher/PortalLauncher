@@ -62,7 +62,7 @@ T.Popup {
         if (kind === "rest")
             return Theme.textDim
         const tone = Theme.series[index % Theme.series.length]
-        return index < Theme.series.length ? tone : Theme.alpha(tone, 0.5)
+        return index < Theme.series.length ? tone : Qt.alpha(tone, 0.5)
     }
     // Hours are what people know; under one, minutes.
     function span(seconds) {
