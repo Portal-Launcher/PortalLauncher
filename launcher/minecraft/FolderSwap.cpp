@@ -436,18 +436,14 @@ bool beingRead(const QString& live)
 
 QString settle(const QString& live, bool* moved)
 {
-    const auto taken = [&live]() -> QString {
-        QMutexLocker lock(&s_lock);
-        return swaps().isEmpty() ? QString() : swaps().value(key(live));
-    };
-    if (const QString why = taken(); !why.isEmpty())
+    if (const QString why = claimedBy(live); !why.isEmpty())
         return why;
     const QString folder = QDir(live).filePath(QLatin1String(Folder));
     if (!QFileInfo::exists(folder))
         return {};
     // Two of these at once, or an update that starts meanwhile, would each move the other's files.
     if (!claim(live))
-        return taken();
+        return claimedBy(live);
     const auto freed = qScopeGuard([&live] { release(live); });
     if (QFileInfo::exists(own(live, "swap.json"))) {
         const QString why = putBackFrom(live, moved);
@@ -466,7 +462,13 @@ QString settle(const QString& live, bool* moved)
 
 bool unfinished(const QString& live)
 {
-    return underWay(live) || QFileInfo::exists(own(live, "swap.json"));
+    return QFileInfo::exists(own(live, "swap.json"));
+}
+
+QString claimedBy(const QString& live)
+{
+    QMutexLocker lock(&s_lock);
+    return swaps().value(key(live));
 }
 
 std::optional<QJsonObject> after(const QString& live)

@@ -26,6 +26,8 @@ QStringList offIn(const QJsonObject& journal);
 // Files are switched off by a search right now, or the journal is there and cannot be read, so they may be. One look at a
 // small file, nothing when there is none.
 bool held(const QString& instanceRoot);
+// False when the journal is there and cannot be read.
+bool readable(const QString& instanceRoot);
 
 struct Released {
     int back = 0;
