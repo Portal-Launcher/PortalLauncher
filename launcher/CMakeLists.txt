@@ -1075,6 +1075,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/PeopleApi.h
     portalaccount/PlayerSignature.cpp
     portalaccount/PlayerSignature.h
+    portalaccount/SameMods.cpp
+    portalaccount/SameMods.h
     portalaccount/Service.cpp
     portalaccount/Service.h
     portalaccount/AccountStore.cpp
