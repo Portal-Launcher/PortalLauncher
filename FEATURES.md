@@ -24,7 +24,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Lifetime hours
 
-**What you get.** All the Minecraft you ever played as one number, by year, with your firsts. An hour counts once, however often an instance was copied, restored or synced, and deleting an instance takes nothing away. What Portal can't be sure of, it asks.
+**What you get.** All the Minecraft you ever played as one number, by year (or by month in your first two years), with your firsts. An hour counts once, however often an instance was copied, restored or synced, and deleting an instance takes nothing away. A lost or older record on this PC is made whole from your Portal account, and never shrinks it. What Portal can't be sure of, it asks, in Statistics.
 
 **Where.** Statistics, and your profile.
 
@@ -36,7 +36,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks and not by whether you moved: reading a quest book is playing, a farm left running for an hour is not. Both count, and only you see the difference.
 
-**Where.** Under your lifetime hours, and beside Sessions on an instance's statistics.
+**Where.** Under your lifetime hours in Statistics, and beside Sessions on an instance's statistics.
 
 **Files.** `launcher/lifetime/Hands.*`.
 
@@ -54,13 +54,13 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Comparing with a friend
 
-**What you get.** Both say yes first, and either can stop. Then: what the two of you did together, and three things each is good at. Never a total, never a loser. For a pack you both play, the same for that pack.
+**What you get.** Both say yes first, and either can stop. Then the two of you stand on one floor, with what you did together between you and three things each is good at below. Never a total, never a loser. For a pack you both play, the same for that pack.
 
 **Where.** Compare on a friend's profile.
 
-**Files.** `people/CompareSheet.qml`, `people/Compare.js`. Service: `compares` in `src/circle.ts`.
+**Files.** `people/CompareSheet.qml`, `people/CompareFigure.qml`, `people/Compare.js`. Service: `compares` in `src/circle.ts`.
 
-**Take it out.** Remove those two files and the Compare button. Needs Profiles and Lifetime hours.
+**Take it out.** Remove those three files and the Compare button. Needs Profiles and Lifetime hours.
 
 ## Capes and names
 
