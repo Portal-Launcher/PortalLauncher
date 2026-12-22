@@ -220,6 +220,14 @@ Worlds::Worlds(QObject* parent) : QObject(parent)
         if (instanceId.isEmpty() || instanceId == m_here)
             keepChanged();
     });
+    connect(Keeper::get(), &Keeper::cannotTell, this, [this](const QString& instanceId) {
+        const QString key = QStringLiteral("which:") + instanceId;
+        if (instanceId != m_here || audience() == QLatin1String("off") || m_toldSharing.contains(key))
+            return;
+        m_toldSharing.append(key);
+        emit trouble(tr("Friends can't join yet"),
+                     tr("This may be a world that is shared with chosen people only, and Portal can't tell yet. It keeps looking, and friends can join as soon as it is sure."));
+    });
     // Goodbyes come before the links' thread stops, whichever of the two the program gets to first.
     connect(qApp, &QCoreApplication::aboutToQuit, this, &Worlds::quitting);
 }
@@ -361,6 +369,7 @@ void Worlds::gameStopped(const QString& instanceId)
     m_worlds.remove(instanceId);
     m_toldSharing.removeAll(instanceId);
     m_toldSharing.removeAll(QStringLiteral("elsewhere:") + instanceId);
+    m_toldSharing.removeAll(QStringLiteral("which:") + instanceId);
     worldChanged(instanceId);
     if (m_visit.instanceId == instanceId && (m_visit.step == Visit::Step::There || m_visit.step == Visit::Step::Starting))
         visitEnded();
@@ -490,7 +499,7 @@ void Worlds::show()
                 return;
             m_toldSharing.append(game);
             emit trouble(tr("Friends cannot join this world"),
-                         tr("\"Show friends what I play\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Privacy, "
+                         tr("\"What I am playing\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, "
                             "and friends can come in."));
         });
     } else if (closing) {

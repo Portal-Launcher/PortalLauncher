@@ -56,8 +56,18 @@ class Together : public QObject {
     // You, as your friends' list has you at this moment: { state: "offline", "online", "away" or "playing", playing }
     Q_PROPERTY(QVariantMap shown READ shown NOTIFY shownChanged)
     Q_PROPERTY(bool online READ online NOTIFY accountChanged)
-    // { requests: "everyone"|"nobody", presence, stats }, as the service keeps it.
+    // { requests: "everyone"|"nobody", presence, stats, help }, as the service keeps it.
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY accountChanged)
+    // "Help make Portal better": "yes", "no", or empty while nobody has answered. An answer nobody has been told of
+    // yet, given before the sign-in or with no connection, counts here at once.
+    Q_PROPERTY(QString helpAnswer READ helpAnswer NOTIFY accountChanged)
+    // False while the account's own answer has not been read, and true while one waits to reach the service.
+    Q_PROPERTY(bool helpKnown READ helpKnown NOTIFY accountChanged)
+    Q_PROPERTY(bool helpWaiting READ helpWaiting NOTIFY accountChanged)
+    // What Portal's service holds about this account, asked of it by lookUpHeld() and never remembered:
+    // [{ kind, what }], and "", "looking", "failed" or "known".
+    Q_PROPERTY(QVariantList held READ held NOTIFY heldChanged)
+    Q_PROPERTY(QString heldState READ heldState NOTIFY heldChanged)
     // Launcher settings that are about you, not this PC, are kept with the account.
     Q_PROPERTY(bool keepSettings READ keepSettings WRITE setKeepSettings NOTIFY accountChanged)
     // Your own instances kept with the account, to fetch on another PC:
@@ -125,6 +135,11 @@ class Together : public QObject {
     QVariantMap shown() const;
     bool online() const;
     QVariantMap prefs() const;
+    QString helpAnswer() const;
+    bool helpKnown() const;
+    bool helpWaiting() const;
+    QVariantList held() const { return m_held; }
+    QString heldState() const { return m_heldState; }
     QVariantMap modrinth() const;
     QVariantList waitingFor() const;
     QVariantList blocked() const;
@@ -142,7 +157,9 @@ class Together : public QObject {
 
     Q_INVOKABLE void retry();
     Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
-    // A use of one of the launcher's features, for the play statistics (PlayLedger). Nothing while they are off.
+    Q_INVOKABLE void answerHelp(bool on);
+    Q_INVOKABLE void lookUpHeld();
+    // A use of one of the launcher's features (PlayLedger). Nothing unless the player helps make Portal better.
     Q_INVOKABLE void used(const QString& name);
     // "Fix it" was used on the last crash of this instance.
     Q_INVOKABLE void fixTried(const QString& instanceId);
@@ -208,6 +225,7 @@ class Together : public QObject {
    signals:
     void accountChanged();
     void shownChanged();
+    void heldChanged();
     void peopleChanged();
     void worldChanged();
     void visitChanged();
@@ -242,6 +260,11 @@ class Together : public QObject {
     // `account`: who the save was started for.
     void packRead(const QString& instanceId, const QString& account, const QByteArray& index, QStringList left);
     void setPackBusy(const QString& what);
+    void setHeld(const QString& state, const QVariantList& held = {});
+    QVariantList m_held;
+    QString m_heldState;
+    // Which look is the newest: an answer to an older one, or for another account, is let go.
+    int m_heldTurn = 0;
     QString m_packBusy;
     // Saved packs taken off the account a moment ago, with the account they belong to: held back until Undo runs out.
     QHash<QString, QString> m_forgetting;

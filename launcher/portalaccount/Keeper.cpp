@@ -22,6 +22,7 @@
 #include "KeepLink.h"
 #include "KeptFile.h"
 #include "worldkeep/KeepTalk.h"
+#include "worldspace/Nbt.h"
 #include "worldspace/WorldFiles.h"
 
 Q_LOGGING_CATEGORY(keeperLog, "portal.keeper")
@@ -39,6 +40,8 @@ const QString kHere = QStringLiteral("here");
 constexpr qint64 kGentle = 512 * 1024;
 // How long the game may take from Play to the world. Then the world goes back, if nobody was in it.
 constexpr qint64 kStartWait = 15 * 60 * 1000;
+// So long somebody who pressed Play still waits for the game while the line is coming back.
+constexpr qint64 kWishHolds = 10 * 1000;
 constexpr int kMostGiving = 4;
 // Whoever played along is asked to open it again for this long after the host had to go.
 constexpr qint64 kHandOnFor = 20 * 60 * 1000;
@@ -636,6 +639,18 @@ void Keeper::settle(const RoomPtr& room)
         return look(room);
     if (!room->drive->found)
         return;
+    // Nothing lies among Minecraft's worlds any more, so nobody plays it. What was put away goes where it belongs.
+    if (room->drive->lost && !m_unknownOpen.contains(room->instanceId)) {
+        if (room->open || room->starting)
+            return;
+        if (room->over)
+            return ownEvening(room, {});
+        if (!room->drive->waiting.isEmpty()) {
+            if (room->question.isEmpty())
+                sendEvening(room);
+            return;
+        }
+    }
     if (!room->drive->readable || room->drive->where == KeptWorld::Where::Unclear) {
         // Another program may have the note open. Nothing is done until it can be read.
         room->looking = true;
@@ -732,6 +747,7 @@ void Keeper::look(const RoomPtr& room)
             out.waiting = kept->waiting();
             if (out.taken)
                 out.untouched = kept->untouched();
+            out.lost = kept->lost();
             for (const WorldKeep::Kept& one : kept->all()) {
                 out.marks.append(one.mark);
                 out.numbers.insert(one.mark, one.list.number);
@@ -788,11 +804,15 @@ bool Keeper::settleTaken(const RoomPtr& room)
     }
     if (!room->question.isEmpty() && !room->over)
         return true;
+    // A world is open there, and it may be this one: nothing of it is moved before that is known.
+    if (m_unknownOpen.contains(room->instanceId))
+        return true;
     if (room->over) {
         // Never opened: there is no evening in it, so it goes back beside the others.
         if (drive.untouched)
             putAway(room);
-        else if (drive.where == KeptWorld::Where::WithGame)
+        else
+            // Also when the game never had it: then nobody played in it, and only the note about it goes.
             ownEvening(room, {});
         return true;
     }
@@ -950,8 +970,9 @@ void Keeper::sendEvening(const RoomPtr& room)
                     room->looking = true;
                     if (!done.problem.isEmpty())
                         return later(room, done.problem);
-                    // The service noted this copy with it.
-                    room->saidHave = mark;
+                    // The others asked for it the moment the service had it, when it was still being put away here and nobody
+                    // could be given it. So they hear that it can be had now.
+                    room->saidHave.clear();
                     room->madeHere = mark;
                     write(room);
                     room->problem.clear();
@@ -970,18 +991,20 @@ void Keeper::ownEvening(const RoomPtr& room, const QString& why)
         room, WorldHere::Doing::Saving,
         [open = opener(room), name] {
             const auto kept = open();
-            return kept ? kept->giveUp(name) : tr("The instance isn't there any more.");
+            return kept ? kept->giveUp(name) : KeptWorld::GivenUp{ tr("The instance isn't there any more.") };
         },
-        [this, room, name, why, was = room->drive ? room->drive->where : KeptWorld::Where::WithGame](const QString& problem) {
+        [this, room, name, why](const KeptWorld::GivenUp& done) {
             room->looking = true;
-            if (!problem.isEmpty())
-                return later(room, problem);
+            if (!done.problem.isEmpty())
+                return later(room, done.problem);
             room->question.clear();
             room->damage.clear();
-            room->problem = why;
+            room->problem = done.unreadable ? tr("This evening could not be kept. Its folder is gone, and Portal's copy of it can't be read any more.") : why;
             room->failures = 0;
             write(room);
-            if (was == KeptWorld::Where::WithGame)
+            if (done.unreadable)
+                emit news(QStringLiteral("problem"), room->id, room->problem);
+            else if (done.own)
                 emit news(QStringLiteral("own"), room->id, name);
         });
 }
@@ -1080,6 +1103,11 @@ void Keeper::settleFree(const RoomPtr& room)
             touched();
         }
     } else if (room->wish != Wish::None) {
+        // The line is new, and what the service says is on its way. After a while nobody expects a game to open any more.
+        if (const qint64 left = room->wishedAt + kWishHolds - nowMs(); m_host->online() && m_available && left > 0)
+            return settleIn(left);
+        if (m_host->online() && m_available)
+            room->problem = tr("Portal didn't answer in time. Try again in a moment.");
         room->wish = Wish::None;
         touched();
     }
@@ -1253,7 +1281,8 @@ void Keeper::openIt(const RoomPtr& room, const KeptWorld::Taken& taken)
                     const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == room->instanceId; });
                     emit start(room->id, room->instanceId, QFileInfo(folder).fileName(), at != all.cend() && at->running);
                     QTimer::singleShot(kStartWait, this, [this, room, random] {
-                        if (room->starting && !room->open && room->drive && room->drive->taken && room->drive->taken->random == random) {
+                        // While it isn't seen which world is open, it may be this one.
+                        if (room->starting && !room->open && !m_unknownOpen.contains(room->instanceId) && room->drive && room->drive->taken && room->drive->taken->random == random) {
                             room->starting = false;
                             settleSoon();
                         }
@@ -1877,54 +1906,229 @@ void Keeper::setPaces()
 // ---------------------------------------------------------------------------
 // What the game does
 
+std::function<bool(const QString& world)> KeeperHost::opened() const
+{
+    return [](const QString& world) { return !WorldSpace::heldByPortal(world) && WorldSpace::lockOf(world) == WorldSpace::Lock::Held; };
+}
+
+namespace {
+
+// What a look at the game's worlds says: which shared one is open, or that it is another (known, and no name).
+struct Sight {
+    bool known = false;
+    QString world;
+};
+struct GivenWorld {
+    QString folder;
+    QDateTime given;  // to the game
+    QString save;     // the newest state of it that was put away
+};
+// A note about a world that may lie among these and isn't this player's to open: of another account on this PC, or of
+// a copy that can't be told for sure.
+struct Doubt {
+    QString note;
+    QString home;
+};
+struct Scene {
+    QHash<QString, GivenWorld> shared;
+    QList<Doubt> doubts;
+    QString worlds;
+    bool shows = true;  // this Minecraft holds what it has open
+};
+
+QString plainPath(const QString& folder)
+{
+    const QString real = QFileInfo(folder).canonicalFilePath();
+    return real.isEmpty() ? QDir::cleanPath(folder) : real;
+}
+
+QDateTime lockTime(const QString& world)
+{
+    const QFileInfo lock(world + QStringLiteral("/session.lock"));
+    return lock.exists() ? lock.lastModified() : QDateTime();
+}
+
+// Everybody's friends may come into an ordinary world, and only those its owner chose into a shared one. So "ordinary"
+// needs a sight of the other world that is open; not seeing a shared one open is no answer.
+Sight lookOnce(const Scene& scene, const std::function<bool(const QString& world)>& opened)
+{
+    const auto& shared = scene.shared;
+    for (auto it = shared.cbegin(); it != shared.cend(); ++it) {
+        if (scene.shows && opened(it->folder))
+            return { true, it.key() };
+    }
+    if (scene.worlds.isEmpty())
+        return {};
+    QSet<QString> notPlain;
+    for (const Doubt& one : scene.doubts) {
+        const KeptWorld kept(one.note, one.home, scene.worlds);
+        if (!kept.readable())
+            return {};
+        if (kept.taken() && !kept.playing().isEmpty())
+            notPlain.insert(plainPath(kept.playing()));
+    }
+    QSet<QString> ours;
+    // One that isn't where it was put was deleted, or has another name now and may be the one that is open. The land
+    // tells: two worlds from different seeds are not the same.
+    QList<qint64> away;
+    for (const GivenWorld& one : shared) {
+        ours.insert(plainPath(one.folder));
+        if (!QFileInfo::exists(one.folder + QStringLiteral("/level.dat"))) {
+            const WorldSpace::LevelFacts facts = one.save.isEmpty() ? WorldSpace::LevelFacts() : WorldSpace::readLevel(one.save);
+            away.append(facts.valid ? facts.seed : 0);
+        }
+    }
+    const auto isPlain = [&](const QString& world) {
+        if (notPlain.contains(plainPath(world)))
+            return false;
+        if (away.isEmpty())
+            return true;
+        const WorldSpace::LevelFacts facts = WorldSpace::readLevel(world);
+        return facts.valid && facts.seed != 0 && std::none_of(away.cbegin(), away.cend(), [&](qint64 seed) { return seed == 0 || seed == facts.seed; });
+    };
+    QStringList others;
+    const auto folders = QDir(scene.worlds).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden);
+    for (const QFileInfo& one : folders) {
+        if (!ours.contains(plainPath(one.filePath())))
+            others.append(one.filePath());
+    }
+    if (scene.shows) {
+        const auto at = std::find_if(others.cbegin(), others.cend(), opened);
+        return { at != others.cend() && isPlain(*at), {} };
+    }
+    // Older games hold nothing. They write the lock when they begin to open a world, which a big pack takes minutes for:
+    // the world with the newest one is the one that is open.
+    QString mine;
+    QDateTime newest;
+    QDateTime given;
+    bool allGiven = true;
+    for (auto it = shared.cbegin(); it != shared.cend(); ++it) {
+        if (const QDateTime at = lockTime(it->folder); at.isValid() && (!newest.isValid() || at > newest)) {
+            newest = at;
+            mine = it.key();
+        }
+        allGiven = allGiven && it->given.isValid();
+        if (!given.isValid() || it->given > given)
+            given = it->given;
+    }
+    QString other;
+    QDateTime another;
+    for (const QString& one : std::as_const(others)) {
+        if (const QDateTime at = lockTime(one); at.isValid() && (!another.isValid() || at > another)) {
+            another = at;
+            other = one;
+        }
+    }
+    if (newest.isValid() && (!another.isValid() || newest >= another))
+        return { true, mine };
+    // A time that is still to come was not written by this game.
+    const bool since = another.isValid() && (!given.isValid() || another > given) && another <= QDateTime::currentDateTime().addSecs(60);
+    return { allGiven && since && isPlain(other), {} };
+}
+
+}  // namespace
+
 void Keeper::worldEntered(const QString& instanceId)
 {
     m_entered.insert(instanceId);
-    struct Folder {
-        QString path;
-        bool shows = true;
-    };
-    QHash<QString, Folder> folders;
+    tellApart(instanceId, 0);
+    // Whoever plays hears why nobody comes in when it takes longer than anybody would wait for.
+    QTimer::singleShot(12'000, this, [this, instanceId] {
+        if (m_entered.contains(instanceId) && m_unknownOpen.contains(instanceId))
+            emit cannotTell(instanceId);
+    });
+}
+
+// `pause`: how long it waited since it looked the last time, 0 for the first.
+void Keeper::tellApart(const QString& instanceId, int pause)
+{
+    const auto all = m_host->instances();
+    const auto at = std::find_if(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& one) { return one.id == instanceId; });
+    const QString worlds = at == all.cend() ? QString() : at->game + QStringLiteral("/saves");
+    QString minecraft = m_host->gameOf(instanceId).minecraft;
+    QHash<QString, GivenWorld> shared;
+    QList<Doubt> doubts;
     bool looking = false;
     for (const RoomPtr& one : std::as_const(m_rooms)) {
-        if (one->instanceId != instanceId)
+        const bool withGame = one->drive && one->drive->taken && !one->drive->folder.isEmpty() && one->drive->where != KeptWorld::Where::Home;
+        const bool here = one->instanceId == instanceId || (withGame && !worlds.isEmpty() && plainPath(one->drive->folder).startsWith(plainPath(worlds) + QLatin1Char('/')));
+        // Its instance has another name now, and may be this one.
+        const bool lost = !here && !one->instanceId.isEmpty() && std::none_of(all.cbegin(), all.cend(), [&](const KeeperHost::Instance& any) { return any.id == one->instanceId; });
+        if (!here && !lost)
             continue;
-        if (one->drive && one->drive->taken && !one->drive->folder.isEmpty())
-            folders.insert(one->id, { one->drive->folder, !one->seen || showsLock(one->seen->game.minecraft) });
-        else if (!one->drive || one->starting)
+        if (lost && withGame && !QFileInfo::exists(one->drive->folder)) {
+            one->looking = true;
             looking = true;
+        } else if (withGame) {
+            const auto& save = one->drive->newest ? one->drive->newest : one->drive->evening;
+            shared.insert(one->id, { one->drive->folder, QFileInfo(noteOf(one->id)).lastModified(), save ? save->world() : QString() });
+            if (minecraft.isEmpty() && one->seen)
+                minecraft = one->seen->game.minecraft;
+        } else if (!one->drive || (one->drive->found && (one->starting || !one->drive->readable))) {
+            looking = true;
+        } else if (here && !one->drive->found && at != all.cend()) {
+            // Its instance is there and its copy wasn't found in it, which may be so for a moment only.
+            one->looking = true;
+            doubts.append({ noteOf(one->id), homeIn(at->root, one->id) });
+        }
     }
-    if (folders.isEmpty() && !looking) {
+    // Somebody else on this PC may have left an evening here that isn't put away yet.
+    if (const QString notes = m_host->notes(); !m_account.isEmpty() && at != all.cend()) {
+        const auto accounts = QFileInfo(notes).dir().entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QFileInfo& account : accounts) {
+            const bool own = account.fileName() == QFileInfo(notes).fileName();
+            const auto files = QDir(account.filePath()).entryInfoList({ QStringLiteral("*.json") }, QDir::Files);
+            for (const QFileInfo& file : files) {
+                const QString id = file.completeBaseName();
+                // One of this account that has no card, because what Portal keeps about it couldn't be read, counts as well.
+                if (isWorldId(id) && !(own && m_rooms.contains(id)) && QFileInfo::exists(homeIn(at->root, id)))
+                    doubts.append({ file.filePath(), homeIn(at->root, id) });
+            }
+        }
+    }
+    if (shared.isEmpty() && doubts.isEmpty() && !looking) {
         // It was asked before what is here, and now it is known: a world that isn't shared.
+        ++m_openRound[instanceId];
         if (m_unknownOpen.remove(instanceId))
             emit openChanged(instanceId);
         return;
     }
     const int round = ++m_openRound[instanceId];
+    const bool asked = m_unknownOpen.contains(instanceId);
     m_unknownOpen.insert(instanceId);
-    emit openChanged(instanceId);
+    if (!asked)
+        emit openChanged(instanceId);
     if (looking) {
         // What is on the drive isn't known yet; it is in a moment.
         settleSoon();
-        QTimer::singleShot(500, this, [this, instanceId, round] {
+        QTimer::singleShot(500, this, [this, instanceId, round, pause] {
             if (m_openRound.value(instanceId) == round)
-                worldEntered(instanceId);
+                tellApart(instanceId, pause);
         });
         return;
     }
-    auto* watcher = new QFutureWatcher<QString>(this);
-    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, round] {
+    auto* watcher = new QFutureWatcher<Sight>(this);
+    connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, round, pause, ids = shared.keys()] {
         watcher->deleteLater();
         if (m_openRound.value(instanceId) != round || m_stop->load())
             return;
-        const QString open = watcher->result();
+        const Sight seen = watcher->future().resultCount() > 0 ? watcher->result() : Sight();
+        if (!seen.known) {
+            const int next = std::clamp(pause * 2, 2000, 15'000);
+            QTimer::singleShot(next, this, [this, instanceId, round, next] {
+                if (m_openRound.value(instanceId) == round)
+                    tellApart(instanceId, next);
+            });
+            return;
+        }
         for (const RoomPtr& one : std::as_const(m_rooms)) {
-            if (one->instanceId != instanceId)
+            if (one->instanceId != instanceId && !ids.contains(one->id))
                 continue;
             // Another world is open, so this one isn't about to be: it goes back when it was never opened.
             one->starting = false;
-            if (one->id != open)
+            if (one->id != seen.world)
                 continue;
+            one->instanceId = instanceId;
             one->open = true;
             one->clean = one->stopped = one->crashed = false;
             one->problem.clear();
@@ -1935,21 +2139,16 @@ void Keeper::worldEntered(const QString& instanceId)
         emit openChanged(instanceId);
     });
     // Beside the queue: friends wait at the door, and another world may be being saved.
-    watcher->setFuture(QtConcurrent::run([folders, stop = m_stop] {
-        for (int i = 0; i < 40 && !stop->load(); i++) {
-            for (auto it = folders.cbegin(); it != folders.cend(); ++it) {
-                if (WorldSpace::lockOf(it->path) == WorldSpace::Lock::Held)
-                    return it.key();
-            }
-            // Older games hold nothing, and write the lock when they open the world.
-            for (auto it = folders.cbegin(); i > 4 && it != folders.cend(); ++it) {
-                const QFileInfo lock(it->path + QStringLiteral("/session.lock"));
-                if (!it->shows && lock.exists() && lock.lastModified().secsTo(QDateTime::currentDateTime()) < 60)
-                    return it.key();
-            }
-            QThread::msleep(i < 5 ? 100 : 250);
+    watcher->setFuture(QtConcurrent::run([scene = Scene{ shared, doubts, worlds, showsLock(minecraft) }, opened = m_host->opened(), stop = m_stop, tries = pause == 0 ? 40 : 1] {
+        Sight seen;
+        for (int i = 0; i < tries && !stop->load(); i++) {
+            seen = lookOnce(scene, opened);
+            if (seen.known)
+                break;
+            if (i + 1 < tries)
+                QThread::msleep(i < 5 ? 100 : 250);
         }
-        return QString();
+        return seen;
     }));
 }
 
@@ -2215,6 +2414,7 @@ void Keeper::play(const QString& world, bool other)
     if (!one || one->starting || one->open)
         return;
     one->wish = Wish::Play;
+    one->wishedAt = nowMs();
     one->other = other && one->seen && one->seen->mine();
     one->notBefore = 0;
     one->problem.clear();
@@ -2227,6 +2427,7 @@ void Keeper::playUnseen(const QString& world)
     if (!one || one->starting || one->open || !one->seen || !one->seen->mine())
         return;
     one->wish = m_host->online() ? Wish::Play : Wish::Unseen;
+    one->wishedAt = nowMs();
     one->notBefore = 0;
     one->problem.clear();
     settleSoon();
@@ -2290,6 +2491,7 @@ void Keeper::goBack(const QString& world, const QByteArray& mark)
     if (!one || !one->seen || !one->seen->mine())
         return;
     one->wish = Wish::Back;
+    one->wishedAt = nowMs();
     one->back = mark;
     one->notBefore = 0;
     settleSoon();
@@ -2352,8 +2554,45 @@ void Keeper::keepAsOwn(const QString& world)
 
 void Keeper::forget(const QString& world)
 {
-    if (const RoomPtr one = room(world); one && one->over && !one->busy && !one->looking && !one->open && !(one->drive && one->drive->taken))
-        remove(one);
+    const RoomPtr one = room(world);
+    if (!one || !one->over)
+        return;
+    if (one->busy || one->looking || one->open || (one->drive && one->drive->taken)) {
+        // What is under way is finished first; then this is asked again.
+        QTimer::singleShot(one->open ? 5000 : 400, this, [this, world] { forget(world); });
+        settleSoon();
+        return;
+    }
+    remove(one);
+}
+
+void Keeper::letGo(const QString& world)
+{
+    const RoomPtr one = room(world);
+    if (!one || one->busy || one->open || one->starting || one->over || !one->drive || !one->drive->taken || !one->drive->lost || !one->drive->waiting.isEmpty()
+        || m_unknownOpen.contains(one->instanceId))
+        return;
+    // Whoever waits for it hears that it was for nothing.
+    if (!one->drive->taken->alone)
+        one->asking = one->drive->taken->random;
+    write(one);
+    work(
+        one, WorldHere::Doing::Checking,
+        [open = opener(one)] {
+            const auto kept = open();
+            return kept && kept->lost() && kept->forgetTaking();
+        },
+        [this, one](bool ok) {
+            one->looking = true;
+            one->notBefore = 0;
+            if (ok) {
+                one->problem.clear();
+                return;
+            }
+            // It is there again, so it is out after all.
+            one->asking.clear();
+            write(one);
+        });
 }
 
 void Keeper::again(const QString& world)
@@ -2394,7 +2633,9 @@ WorldHere Keeper::hereOf(const Room& room) const
     if (!room.drive || !room.drive->found)
         return here;
     const Drive& drive = *room.drive;
-    here.unclear = !drive.readable || drive.where == KeptWorld::Where::Unclear;
+    // Without its folder, what was put away of the evening still goes where it belongs.
+    here.unclear = !drive.readable || (drive.where == KeptWorld::Where::Unclear && !(drive.lost && !drive.waiting.isEmpty()));
+    here.gone = drive.lost && drive.waiting.isEmpty();
     if (drive.newest) {
         here.number = drive.newest->list.number;
         here.mark = drive.newest->mark;
@@ -2403,7 +2644,7 @@ WorldHere Keeper::hereOf(const Room& room) const
     here.alone = drive.taken && drive.taken->alone;
     here.waiting = !drive.waiting.isEmpty() && !here.question;
     // Closed, and its evening isn't kept yet.
-    if (here.taken && !here.open && !room.starting && !here.waiting && !here.question && here.doing == WorldHere::Doing::Nothing)
+    if (here.taken && !here.open && !room.starting && !here.waiting && !here.question && !here.unclear && here.doing == WorldHere::Doing::Nothing)
         here.doing = WorldHere::Doing::Saving;
     return here;
 }

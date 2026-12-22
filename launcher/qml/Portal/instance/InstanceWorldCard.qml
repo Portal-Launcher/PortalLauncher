@@ -179,7 +179,7 @@ Item {
         x: figures.x + end + 12
         y: figures.y
         visible: figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width - 14
-        text: figures.ok ? Format.count(card.counted.recent, qsTr("1 new in the last 7 days"), qsTr("%1 new in the last 7 days")) : ""
+        text: figures.ok ? qsTr("%Ln new in the last 7 days", "", card.counted.recent) : ""
         role: "small"
         color: Theme.positive
     }

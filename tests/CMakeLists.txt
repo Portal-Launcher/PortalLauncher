@@ -477,3 +477,6 @@ discover_tests(
     TEST_ARGS "\\1"
 )
 ]]#
+
+ecm_add_test(Translations_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Translations)

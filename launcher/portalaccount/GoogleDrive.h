@@ -124,6 +124,8 @@ class GoogleDrive : public QObject {
     void changed();
 
    private:
+    bool googles(const QString& location) const;
+    void notThere(QObject* ctx, const Then& then);
     void setState(State state, const QString& problem = {});
     void keep();
     void browserCame();

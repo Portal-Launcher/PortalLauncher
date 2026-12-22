@@ -244,7 +244,7 @@ QString StringUtils::relativeTimeString(const QDateTime& past)
     }
     if (secs < 86400) {
         const qint64 hours = secs / 3600;
-        return hours == 1 ? QObject::tr("1 hour ago") : QObject::tr("%1 hours ago").arg(hours);
+        return QObject::tr("%Ln hours ago", "", hours);
     }
     if (days < 31) {
         return days == 1 ? QObject::tr("yesterday") : QObject::tr("%1 days ago").arg(days);

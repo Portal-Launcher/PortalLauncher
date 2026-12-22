@@ -397,8 +397,8 @@ Item {
             return undo
         let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))
         if (sharedFiles > 0)
-            text += " " + qsTr("%1 (%2) stay, since %3.").arg(Format.count(sharedFiles, qsTr("1 of its mods"), qsTr("%1 of its mods"))).arg(InstanceWords.bytes(sharedBytes))
-                    .arg(Format.count(others, qsTr("another instance uses them too"), qsTr("%1 other instances use them too")))
+            text += " " + qsTr("%1 (%2) stay, since %3.").arg(qsTr("%Ln of its mods", "", sharedFiles)).arg(InstanceWords.bytes(sharedBytes))
+                    .arg(qsTr("%Ln other instances use them too", "", others))
         return undo + " " + text
     }
 

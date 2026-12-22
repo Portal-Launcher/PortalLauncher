@@ -252,6 +252,12 @@ bool KeptWorld::forgetTaking()
     return write();
 }
 
+bool KeptWorld::lost() const
+{
+    // Without the folder of all the worlds nothing is said about one of them: it may be back in a moment.
+    return m_readable && m_taken && !m_folder.isEmpty() && QFileInfo(m_worlds).isDir() && !QFileInfo::exists(playing()) && !QFileInfo::exists(home(QStringLiteral("played/level.dat")));
+}
+
 bool KeptWorld::untouched() const
 {
     return m_taken && m_waiting.isEmpty() && !m_given.isEmpty() && where() == Where::WithGame && WorldSpace::lockOf(playing()) != WorldSpace::Lock::Held
@@ -330,7 +336,9 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
     if (!m_readable || !kept)
         return { tr("That state of the world isn't on this PC."), false };
     const Where place = where();
-    if (place == Where::Unclear)
+    // The evening is whole among the saves, so it counts without its folder.
+    const bool folderless = lost();
+    if (place == Where::Unclear && !folderless)
         return { tr("The folder of this world isn't where Portal left it."), false };
     bool playedOn = false;
     if (place == Where::WithGame) {
@@ -352,7 +360,9 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
         m_taken = Taken{ 0, {}, mark, kept->list.number, true };
     } else {
         // A state that was never played has not been in the folder at home.
-        if (!m_folder.isEmpty())
+        if (folderless)
+            m_same.clear();
+        else if (!m_folder.isEmpty())
             m_same = mark;
         m_taken.reset();
         m_folder.clear();
@@ -363,27 +373,46 @@ KeptWorld::PutAway KeptWorld::accepted(const QByteArray& mark)
     return { {}, playedOn };
 }
 
-QString KeptWorld::giveUp(const QString& name)
+KeptWorld::GivenUp KeptWorld::giveUp(const QString& name)
 {
     const Where place = where();
-    if (!m_taken || place == Where::Unclear)
-        return tr("The folder of this world isn't where Portal left it.");
-    if (place == Where::Home) {
-        // An earlier state that was to become the newest: there is no evening in it.
+    const bool folderless = lost();
+    if (!m_taken || (place == Where::Unclear && !folderless))
+        return { tr("The folder of this world isn't where Portal left it.") };
+    GivenUp out;
+    if (place == Where::Home || folderless) {
+        if (folderless && !m_waiting.isEmpty()) {
+            // What was put away of the evening is all there is of it.
+            const auto kept = save(m_waiting.constLast());
+            if (kept) {
+                if (const auto made = asOwnWorld(*kept, name); !made)
+                    return { made.error() };
+            }
+            out.own = kept.has_value();
+            out.unreadable = !kept;
+        } else if (!m_folder.isEmpty() && !m_waiting.isEmpty()) {
+            // Portal was cut off after the folder came home and before that was written down: the evening is in it.
+            if (const QString problem = letOut(home(QStringLiteral("played")), name); !problem.isEmpty())
+                return { problem };
+            out.own = true;
+        }
+        // Otherwise an earlier state that was to become the newest, or nothing: there is no evening in it.
+        if (folderless || out.own)
+            m_same.clear();
         m_taken.reset();
         m_folder.clear();
         m_past += m_waiting;
         m_waiting.clear();
-        return write() ? QString() : tr("Portal can't write its note about this world.");
+        if (!write())
+            out.problem = tr("Portal can't write its note about this world.");
+        return out;
     }
     if (WorldSpace::lockOf(playing()) == WorldSpace::Lock::Held)
-        return tr("The world is still open in Minecraft.");
+        return { tr("The world is still open in Minecraft.") };
     // It is among the player's worlds already, so it only gets another name and stops being the shared one.
-    const QString kept = m_worlds + QLatin1Char('/') + freeName(name);
-    const QString was = playing();
-    if (!moveFolder(was, kept))
-        return tr("The world can't be put away. Something has its folder open.");
-    nameWorld(kept, name);
+    if (const QString problem = letOut(playing(), name); !problem.isEmpty())
+        return { problem };
+    out.own = true;
     m_taken.reset();
     m_folder.clear();
     m_same.clear();
@@ -391,7 +420,19 @@ QString KeptWorld::giveUp(const QString& name)
     // Older states of the same evening, which the folder holds.
     m_past += m_waiting;
     m_waiting.clear();
-    return write() ? QString() : tr("Portal can't write its note about this world.");
+    if (!write())
+        out.problem = tr("Portal can't write its note about this world.");
+    return out;
+}
+
+// The folder itself becomes a world of the player's own.
+QString KeptWorld::letOut(const QString& folder, const QString& name)
+{
+    const QString to = m_worlds + QLatin1Char('/') + freeName(name);
+    if (!QDir().mkpath(m_worlds) || !moveFolder(folder, to))
+        return tr("The world can't be put away. Something has its folder open.");
+    nameWorld(to, name);
+    return {};
 }
 
 std::expected<QString, QString> KeptWorld::asOwnWorld(const Kept& save, const QString& name, const Watch& watch)

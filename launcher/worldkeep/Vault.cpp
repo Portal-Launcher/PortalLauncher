@@ -16,6 +16,8 @@
 
 #include <openssl/evp.h>
 
+#include "worldspace/Nbt.h"
+
 namespace WorldKeep {
 
 namespace {
@@ -340,11 +342,14 @@ std::optional<Cover> readCover(const QByteArray& worldKey, const QString& world,
     quint32 count = 0;
     QByteArray list;
     in >> what >> list >> count;
-    // The first four bytes say how long it gets.
-    if (in.status() != QDataStream::Ok || what != kCover || count > kMostPacks || list.size() < 4 || qFromBigEndian<quint32>(list.constData()) > static_cast<quint32>(kLongestList))
+    if (in.status() != QDataStream::Ok || what != kCover || count > kMostPacks || list.size() < 4)
+        return std::nullopt;
+    // The first four bytes say how long it gets, and nobody has to keep to that.
+    auto plainList = WorldSpace::inflated(QByteArrayView(list).sliced(4), kLongestList);
+    if (!plainList)
         return std::nullopt;
     Cover out;
-    out.list = qUncompress(list);
+    out.list = std::move(*plainList);
     if (markOf(out.list) != mark)
         return std::nullopt;
     const auto save = readList(out.list);
@@ -359,17 +364,21 @@ std::optional<Cover> readCover(const QByteArray& worldKey, const QString& world,
         QByteArray id;
         QByteArray resource;
         QByteArray hashes;
-        in >> id >> resource >> one.key >> hashes >> one.sizes;
+        quint32 told = 0;
+        in >> id >> resource >> one.key >> hashes >> told;
         one.id = QString::fromLatin1(id);
         one.resource = QString::fromLatin1(resource);
-        if (in.status() != QDataStream::Ok || !isPlaceId(one.id) || (!one.resource.isEmpty() && !isPlaceId(one.resource)) || one.key.size() != kKey || one.sizes.isEmpty()
-            || hashes.size() != one.sizes.size() * kMark)
+        if (in.status() != QDataStream::Ok || !isPlaceId(one.id) || (!one.resource.isEmpty() && !isPlaceId(one.resource)) || one.key.size() != kKey || told == 0
+            || hashes.size() != static_cast<qint64>(told) * kMark)
             return std::nullopt;
-        for (qsizetype at = 0; at < one.sizes.size(); at++) {
+        // There are as many as there are pieces, whatever the number before them says.
+        for (qsizetype at = 0; at < hashes.size() / kMark; at++) {
             const QByteArray hash = hashes.mid(at * kMark, kMark);
-            const int size = one.sizes.at(at);
-            if (size < 1 || size > kPiece)
+            qint32 size = 0;
+            in >> size;
+            if (in.status() != QDataStream::Ok || size < 1 || size > kPiece)
                 return std::nullopt;
+            one.sizes.append(size);
             if (const auto it = wanted.constFind(hash); it != wanted.cend() && *it == size)
                 wanted.erase(it);
             one.pieces.append(hash);

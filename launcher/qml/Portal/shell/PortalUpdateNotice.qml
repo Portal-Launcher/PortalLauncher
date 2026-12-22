@@ -38,7 +38,7 @@ Item {
                                     : phase === "fetching" ? qsTr("Getting Portal %1").arg(PortalUpdate.version)
                                     : qsTr("Portal %1 is out").arg(PortalUpdate.version)
     readonly property string body: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
-                                 : notIn ? PortalUpdate.repaired ? qsTr("Something went wrong half way, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
+                                 : notIn ? PortalUpdate.repaired ? qsTr("Something went wrong halfway, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
                                          : qsTr("It was undone, so nothing on this PC changed. You're still on %1.").arg(PortalUpdate.running)
                                  : phase === "failed" ? qsTr("Nothing on this PC was changed. %1").arg(PortalUpdate.error)
                                  : back ? qsTr("You stay on it until you choose to go back to updates.")

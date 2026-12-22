@@ -11,6 +11,7 @@
 #include <QUuid>
 
 #include <functional>
+#include <memory>
 #include <utility>
 #include <QDateTime>
 #include <QGuiApplication>
@@ -46,6 +47,7 @@
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/AccountSync.h"
+#include "portalaccount/HeldWords.h"
 #include "portalaccount/Later.h"
 #include "portalaccount/PlayLedger.h"
 #include "portalaccount/PlayStats.h"
@@ -185,6 +187,12 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(service, &Service::meChanged, this, &Together::accountChanged);
     connect(service, &Service::shownChanged, this, &Together::shownChanged);
     connect(this, &Together::accountChanged, this, &Together::shownChanged);
+    connect(PortalAccount::PlayStats::get(), &PortalAccount::PlayStats::helpChanged, this, &Together::accountChanged);
+    // What was looked up is of the account that asked, and as it was then.
+    connect(service, &Service::stateChanged, this, [this] {
+        if (!signedIn() && !m_heldState.isEmpty())
+            setHeld({});
+    });
     connect(service, &Service::accountGone, this, [this] {
         if (mine())
             toast(str("info"), tr("Your Portal account was deleted"),
@@ -896,6 +904,67 @@ void Together::setPref(const QString& key, const QVariant& value)
         if (!reply.ok)
             toast(str("error"), tr("That was not changed"), reply.message);
     });
+}
+
+QString Together::helpAnswer() const
+{
+    if (!available())
+        return {};
+    const QJsonValue answer = PortalAccount::PlayStats::get()->helpAnswer();
+    return !answer.isBool() ? QString() : answer.toBool() ? str("yes") : str("no");
+}
+
+bool Together::helpKnown() const
+{
+    return available() && PortalAccount::PlayStats::get()->helpKnown();
+}
+
+bool Together::helpWaiting() const
+{
+    return available() && PortalAccount::PlayStats::get()->helpWaiting();
+}
+
+void Together::answerHelp(bool on)
+{
+    if (available())
+        PortalAccount::PlayStats::get()->answerHelp(on);
+}
+
+void Together::setHeld(const QString& state, const QVariantList& held)
+{
+    ++m_heldTurn;
+    m_heldState = state;
+    m_held = held;
+    emit heldChanged();
+}
+
+void Together::lookUpHeld()
+{
+    if (!signedIn() || m_heldState == QLatin1String("looking"))
+        return;
+    setHeld(str("looking"), m_held);
+    struct Look {
+        QHash<QString, QJsonObject> found;
+        int left = 0;
+        bool failed = false;
+    };
+    auto look = std::make_shared<Look>();
+    // The same four places the website's own page asks.
+    const QStringList paths{ str("/friends"), str("/me/sessions"), str("/sync"), str("/stats") };
+    look->left = static_cast<int>(paths.size());
+    for (const QString& path : paths) {
+        Service::get()->call(this, "GET", path, {}, [this, look, path, turn = m_heldTurn](const Reply& reply) {
+            look->failed = look->failed || !reply.ok;
+            look->found.insert(path, reply.body);
+            if (--look->left > 0 || turn != m_heldTurn)
+                return;
+            if (look->failed)
+                setHeld(str("failed"));
+            else
+                setHeld(str("known"), PortalAccount::heldWords(Service::get()->me(), look->found.value(str("/friends")), look->found.value(str("/me/sessions")),
+                                                               look->found.value(str("/sync")), look->found.value(str("/stats"))));
+        });
+    }
 }
 
 void Together::used(const QString& name)

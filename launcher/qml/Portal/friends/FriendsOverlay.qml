@@ -154,7 +154,7 @@ Item {
             elide: Text.ElideNone
             color: Theme.textMuted
             lineHeight: 1.3
-            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Portal goes on by itself.")
+            text: Friends.signingIn ? qsTr("Finish the sign-in in your browser. Portal goes on by itself.")
                                     : qsTr("Your friends list and joining each other's worlds do not need it.")
         }
 

@@ -116,7 +116,7 @@ SettingsSection {
 
             notes: Label {
                 visible: Diagnostics.logCount > 0
-                text: qsTr("%1 kept, %2 in all").arg(Format.count(Diagnostics.logCount, qsTr("1 session"), qsTr("%1 sessions")))
+                text: qsTr("%1 kept, %2 in all").arg(qsTr("%Ln sessions", "", Diagnostics.logCount))
                                                .arg(SettingsText.bytes(Diagnostics.logBytes))
                 role: "small"
                 color: Theme.textDim

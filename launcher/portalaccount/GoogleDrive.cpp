@@ -11,6 +11,7 @@
 #include <QRandomGenerator>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimer>
 #include <QUrlQuery>
 
 #include <algorithm>
@@ -157,6 +158,8 @@ void GoogleDrive::stopConnecting()
 void GoogleDrive::browserCame()
 {
     while (QTcpSocket* socket = m_server ? m_server->nextPendingConnection() : nullptr) {
+        // The page still has to reach the browser when the server is gone.
+        socket->setParent(this);
         connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
         QTimer::singleShot(10'000, socket, &QTcpSocket::abort);
         connect(socket, &QTcpSocket::readyRead, this, [this, socket] {
@@ -511,16 +514,30 @@ void GoogleDrive::begin(QObject* ctx, const QString& name, const QString& folder
             return m_network->post(to, body);
         },
         [this, then](Answer answer) {
-            // It gets this player's token with every part, so it has to be Google's own.
-            const QUrl where(answer.location);
-            if (answer.ok() && (where.host() != m_project.api.host() || where.scheme() != m_project.api.scheme()))
+            if (answer.ok() && !googles(answer.location))
                 answer.trouble = Trouble::Away;
             then(answer);
         });
 }
 
+// It gets this player's token with every part, so it has to be Google's own, also when it comes from a note on the drive.
+bool GoogleDrive::googles(const QString& location) const
+{
+    const QUrl where(location);
+    return where.isValid() && where.scheme() == m_project.api.scheme() && where.authority() == m_project.api.authority();
+}
+
+// As if Google didn't know the upload any more: it begins again.
+void GoogleDrive::notThere(QObject* ctx, const Then& then)
+{
+    qCWarning(driveLog) << "an upload is said to go on somewhere else";
+    QTimer::singleShot(0, ctx, [then] { then(Answer{ .trouble = Trouble::Gone }); });
+}
+
 void GoogleDrive::part(QObject* ctx, const QString& location, const QByteArray& bytes, qint64 from, qint64 size, const Then& then)
 {
+    if (!googles(location))
+        return notThere(ctx, then);
     ask(ctx,
         [this, location, bytes, from, size](const QByteArray& token) {
             QNetworkRequest to = request(QUrl(location), token);
@@ -533,6 +550,8 @@ void GoogleDrive::part(QObject* ctx, const QString& location, const QByteArray& 
 
 void GoogleDrive::reached(QObject* ctx, const QString& location, qint64 size, const Then& then)
 {
+    if (!googles(location))
+        return notThere(ctx, then);
     ask(ctx,
         [this, location, size](const QByteArray& token) {
             QNetworkRequest to = request(QUrl(location), token);

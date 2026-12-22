@@ -113,7 +113,7 @@ Dialog {
     width: Math.min(940, parent ? parent.width - 48 : 940)
     title: {
         const n = rows.filter(o => o.counted).length
-        return n === 0 ? qsTr("Nothing waiting for %1").arg(instance ? instance.name : "") : Format.count(n, qsTr("1 update for %2"), qsTr("%1 updates for %2")).arg(instance ? instance.name : "")
+        return n === 0 ? qsTr("Nothing waiting for %1").arg(instance ? instance.name : "") : qsTr("%Ln updates for %2", "", n).arg(instance ? instance.name : "")
     }
     subtitle: {
         const s = review.state
@@ -473,15 +473,15 @@ Dialog {
                 const p = review.plan
                 if (review.chosenKeys.length === 0)
                     return qsTr("Nothing chosen yet. Pick the ones to update.")
-                const bits = [Format.count(review.chosenKeys.length, qsTr("1 chosen"), qsTr("%1 chosen")), review.sizeText(p.size)]
+                const bits = [qsTr("%Ln chosen", "", review.chosenKeys.length), review.sizeText(p.size)]
                 if (p.adds.length > 2)
                     bits.push(qsTr("brings in %1, %2 and %3 more").arg(p.adds[0].title).arg(p.adds[1].title).arg(p.adds.length - 2))
                 else if (p.adds.length > 0)
                     bits.push(qsTr("brings in %1").arg(p.adds.map(a => a.title).join(qsTr(" and "))))
                 if (p.drops.length > 0)
-                    bits.push(Format.count(p.drops.length, qsTr("1 no longer needed"), qsTr("%1 no longer needed")))
+                    bits.push(qsTr("%Ln no longer needed", "", p.drops.length))
                 if (p.risky > 0)
-                    bits.push(Format.count(p.risky, qsTr("1 worth a look first"), qsTr("%1 worth a look first")))
+                    bits.push(qsTr("%Ln worth a look first", "", p.risky))
                 return bits.filter(b => b.length > 0).join(", ")
             }
         }
@@ -505,7 +505,7 @@ Dialog {
             variant: "primary"
             iconName: "arrow-up"
             enabled: review.chosenKeys.length > 0
-            text: review.chosenKeys.length === 0 ? qsTr("Update") : review.chosenKeys.length === 1 ? qsTr("Update 1") : qsTr("Update %1").arg(review.chosenKeys.length)
+            text: review.chosenKeys.length === 0 ? qsTr("Update") : qsTr("Update %Ln", "", review.chosenKeys.length)
             onClicked: review.start()
         }
     ]

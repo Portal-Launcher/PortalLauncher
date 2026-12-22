@@ -211,7 +211,7 @@ std::expected<Kept, QString> send(const Kept& save, const KeptWorld& to)
 
 KeepTaker::Ask askFor(const Kept& save, const KeptWorld& to)
 {
-    return { save.list.world, save.list.number, save.mark, to.all(), to.incoming(), to.saves(), 1LL << 40 };
+    return { save.list.world, save.list.number, save.mark, to.all(), to.incoming(), to.saves(), {}, false, 1LL << 40 };
 }
 
 // The two talk until neither has anything to say, or `most` messages went over. False when one of them hung up.
@@ -331,6 +331,7 @@ class WorldKeepTest : public QObject {
     {
         QTest::addColumn<QString>("path");
         for (const char* path : { "../level.dat", "/etc/passwd", "C:/x.txt", "a/../b", "region\\r.0.0.mca", "CON", "data/aux.dat", "a.exe", "datapacks/run.bat", "LEVEL.DAT", "level.dat/a",
+                                  "a.library-ms", "a.searchConnector-ms", "data/b.settingcontent-ms", "a.jnlp", "a.py", "a.AppImage",
                                   "Region/r.0.0.mca/x", "session.lock", "Session.Lock", "a:b", "end.", "" })
             QTest::newRow(path) << QString::fromLatin1(path);
     }
@@ -524,6 +525,53 @@ class WorldKeepTest : public QObject {
         QCOMPARE(pc.kept().tidy({ one->save.mark }).removed, 0);
     }
 
+    void whatIsGivenUpAtHome()
+    {
+        Pc pc;
+        makeWorld(pc.worlds + "/Skyhold");
+        KeptWorld kept = pc.kept();
+        const auto one = kept.first(pc.worlds + "/Skyhold", about());
+        QVERIFY(one);
+        QVERIFY(kept.begin(pc.worlds + "/Skyhold", one->save.mark).problem.isEmpty());
+        QVERIFY(kept.open(taking(one->save.mark, 1), kAnn, "Skyhold").ok());
+        put(kept.playing() + "/region/r.1.0.mca", region(5, 'v'));
+        const auto two = kept.close(about(), false);
+        QVERIFY(two);
+        // The folder is home, and the power went before the note said so: this evening is somebody's.
+        QVERIFY(QDir().rename(kept.playing(), pc.home + "/played"));
+        KeptWorld after = pc.kept();
+        QCOMPARE(after.where(), KeptWorld::Where::Home);
+        // Even with its save gone bad: the folder is the evening.
+        QVERIFY(removeFolder(two->save.folder));
+        const auto mine = after.giveUp("Mine");
+        QCOMPARE(mine.problem, QString());
+        QVERIFY(mine.own);
+        QCOMPARE(get(pc.worlds + "/Mine/region/r.1.0.mca"), region(5, 'v'));
+        QVERIFY(!after.taken());
+        QVERIFY(after.waiting().isEmpty());
+        // Nobody played in an earlier state on its way to become the newest. The save it was made from stays.
+        QVERIFY(after.goBack(taking(one->save.mark, 1, 2), one->save, about()));
+        const auto another = after.giveUp("Another");
+        QCOMPARE(another.problem, QString());
+        QVERIFY(!another.own && !another.unreadable);
+        QVERIFY(!QFileInfo::exists(pc.worlds + "/Another"));
+        QVERIFY(!after.taken());
+        QVERIFY(after.save(one->save.mark));
+
+        // Folder and save both gone: that is said, and nobody is told of a world that isn't there.
+        QVERIFY(after.open(taking(one->save.mark, 1, 3), kAnn, "Skyhold").ok());
+        put(after.playing() + "/region/r.1.0.mca", region(5, 'u'));
+        const auto three = after.close(about(), false);
+        QVERIFY(three);
+        QVERIFY(removeFolder(after.playing()));
+        QVERIFY(removeFolder(three->save.folder));
+        QVERIFY(after.lost());
+        const auto nothing = after.giveUp("Nothing");
+        QCOMPARE(nothing.problem, QString());
+        QVERIFY(!nothing.own && nothing.unreadable);
+        QVERIFY(!QFileInfo::exists(pc.worlds + "/Nothing"));
+    }
+
     void openedAndNeverPlayedLeavesNothing()
     {
         Pc pc;
@@ -625,6 +673,12 @@ class WorldKeepTest : public QObject {
         QCOMPARE(parts->lastUuid, kAnn);
         QCOMPARE(*parts->last, playerFile(kAnn, 5));
         QVERIFY(parts->level.contains("GameType"));
+        // Portal's own way of writing an account, which has no dashes.
+        const auto plain = hostParts(levelWith(kAnn, 5), QString(kMia).remove('-'), playerFile(kMia, 7));
+        QVERIFY(plain);
+        QCOMPARE(plain->level, parts->level);
+        for (const QString& nobody : { QString(), QString("Mia"), QString(kMia).chopped(1), QString(kMia).replace(3, 1, "x"), QString(32, '0') })
+            QCOMPARE(hostParts(levelWith(kAnn, 5), nobody, std::nullopt).error(), HostTrouble::Unreadable);
         // And back again gives what it was.
         const auto back = hostParts(parts->level, kAnn, parts->last);
         QVERIFY(back);
