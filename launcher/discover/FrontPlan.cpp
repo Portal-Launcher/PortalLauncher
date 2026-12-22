@@ -184,11 +184,24 @@ QVariantList settle(const QList<Shelf>& shelves, const std::function<bool(const 
         if (kept.size() < shelf.least)
             continue;
         used.unite(mine);
+        QString reason = shelf.reason;
+        // One reason for all of them is said once, above them, and each has room for what it is.
+        const QVariantMap first = kept.isEmpty() ? QVariantMap() : kept.first().toMap();
+        const QString same = first.value(QStringLiteral("why")).toString();
+        if (kept.size() > 1 && !same.isEmpty() &&
+            std::all_of(kept.cbegin(), kept.cend(), [&same](const QVariant& entry) { return !hitOf(entry).isEmpty() && entry.toMap().value(QStringLiteral("why")).toString() == same; })) {
+            reason = first.value(QStringLiteral("together"), same).toString();
+            for (QVariant& entry : kept) {
+                QVariantMap row = entry.toMap();
+                row.insert(QStringLiteral("why"), QString());
+                entry = row;
+            }
+        }
         QVariantMap section = shelf.extra;
         section.insert(QStringLiteral("key"), shelf.key);
         section.insert(QStringLiteral("form"), shelf.form);
         section.insert(QStringLiteral("title"), shelf.title);
-        section.insert(QStringLiteral("reason"), shelf.reason);
+        section.insert(QStringLiteral("reason"), reason);
         section.insert(QStringLiteral("more"), shelf.more);
         section.insert(QStringLiteral("items"), kept);
         page.append(section);
