@@ -406,6 +406,14 @@ Dialog {
         width: parent.width
         spacing: 16
 
+        // The one thing here that still asks for something, so it leads.
+        TrialNote {
+            objectName: "trialLeft"
+            visible: view.left !== 0 && !sheet.applying
+            tone: "loss"
+            title: view.left < 0 ? qsTr("The mods did not come along") : view.left === 1 ? qsTr("1 mod did not come along") : qsTr("%1 mods did not come along").arg(view.left)
+            detail: qsTr("The instance is on the new version. Keep out of your worlds until the Updates tab has brought its mods there too. The backups are made.")
+        }
         Row {
             width: parent.width
             spacing: 14
@@ -463,58 +471,47 @@ Dialog {
         Label {
             width: parent.width
             role: "small"
-            color: view.result.stale ? Theme.warning : Theme.textDim
+            color: view.result.stale && view.left === 0 ? Theme.warning : Theme.textDim
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.3
             text: !sheet.hasResult ? ""
-                : view.result.stale ? qsTr("Tried on %1 %2. %3").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase()).arg(sheet.whyOver(view.result.over))
+                : view.result.stale && view.left === 0 ? qsTr("Tried on %1 %2. %3").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase()).arg(sheet.whyOver(view.result.over))
                 : qsTr("Tried on %1 %2.").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase())
         }
-        TrialNote {
-            objectName: "trialLeft"
-            visible: view.left !== 0 && !sheet.applying
-            tone: "loss"
-            title: view.left < 0 ? qsTr("The mods did not come along") : view.left === 1 ? qsTr("1 mod did not come along") : qsTr("%1 mods did not come along").arg(view.left)
-            detail: qsTr("The instance is on the new version. Keep out of your worlds until the Updates tab has brought its mods there too. The backups are made.")
-        }
-        Column {
-            visible: sheet.canApply || sheet.applying
-            width: parent.width
-            spacing: 8
+    }
 
-            Rectangle {
-                width: parent.width
-                height: 1
-                color: Theme.line
-            }
-            Label {
-                width: parent.width
-                text: sheet.others.length === 0 ? qsTr("Changing for real backs the world up first. There is no way back to %1 but that backup.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                    : sheet.others.length === 1 ? qsTr("Changing for real moves the whole instance, with the 1 other world in it. There is no way back to %1 but the backups.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                    : qsTr("Changing for real moves the whole instance, with the %1 other worlds in it. There is no way back to %2 but the backups.").arg(sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
-                color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                lineHeight: 1.3
-            }
-            Label {
-                objectName: "trialMods"
-                visible: text.length > 0
-                width: parent.width
-                text: String(view.result.packVersionId || "").length > 0 ? "" : sheet.modsWord(view.result)
-                color: Theme.textMuted
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-                lineHeight: 1.3
-            }
-            CheckBox {
-                visible: sheet.others.length > 0
-                enabled: !sheet.applying
-                checked: sheet.everyWorld
-                text: sheet.others.length === 1 ? qsTr("Back up the other world too") : qsTr("Back up the other %1 worlds too").arg(sheet.others.length)
-                onToggled: sheet.everyWorld = checked
-            }
+    foot: Column {
+        visible: (sheet.face === "result" || sheet.face === "apply") && (sheet.canApply || sheet.applying)
+        width: parent ? parent.width : 0
+        spacing: 8
+
+        Label {
+            width: parent.width
+            text: sheet.others.length === 0 ? qsTr("Changing for real backs the world up first. There is no way back to %1 but that backup.").arg(sheet.instance ? sheet.instance.mcVersion : "")
+                : sheet.others.length === 1 ? qsTr("Changing for real moves the whole instance, with the 1 other world in it. There is no way back to %1 but the backups.").arg(sheet.instance ? sheet.instance.mcVersion : "")
+                : qsTr("Changing for real moves the whole instance, with the %1 other worlds in it. There is no way back to %2 but the backups.").arg(sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.3
+        }
+        Label {
+            objectName: "trialMods"
+            visible: text.length > 0
+            width: parent.width
+            text: String(view.result.packVersionId || "").length > 0 ? "" : sheet.modsWord(view.result)
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.3
+        }
+        CheckBox {
+            visible: sheet.others.length > 0
+            enabled: !sheet.applying
+            checked: sheet.everyWorld
+            text: sheet.others.length === 1 ? qsTr("Back up the other world too") : qsTr("Back up the other %1 worlds too").arg(sheet.others.length)
+            onToggled: sheet.everyWorld = checked
         }
     }
 
