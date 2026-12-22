@@ -106,7 +106,8 @@ FocusScope {
                 id: leadLabel
                 visible: step.lead.length > 0
                 y: titleLabel.visible ? titleLabel.y + titleLabel.height + (step.compact ? 2 : 4) : 0
-                width: Math.min(parent.width, 660)
+                // Not so wide that its end reaches the bright side of the picture.
+                width: Math.min(parent.width, 540)
                 text: step.lead
                 role: "title"
                 font.weight: Font.Normal

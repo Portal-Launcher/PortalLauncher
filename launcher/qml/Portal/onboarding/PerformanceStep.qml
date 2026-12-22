@@ -135,11 +135,12 @@ SetupStep {
     // What this PC has, at the head of the panel: over the picture its small words were hard to read.
     Row {
         id: specs
-        readonly property real pad: step.specList.length > 0 ? (step.compact ? 12 : 20) : 0
+        readonly property real pad: step.specList.length > 0 ? (step.compact ? 16 : 22) : 0
         z: 1
-        x: 24
+        // Its icons and words stand on the same lines as those of the rows below.
+        x: 25
         y: pad
-        width: parent.width - 48
+        width: parent.width - 49
         spacing: 12
 
         Repeater {
@@ -153,7 +154,7 @@ SetupStep {
 
                 // the memory tile says little, so the two long names get the room
                 width: modelData.small ? Math.round((specs.width - 24) * 0.2) : Math.round((specs.width - 24) * 0.4)
-                height: Math.max(step.compact ? 50 : 58, specText.height + 8)
+                height: specText.height
 
                 Icon {
                     y: 3
@@ -163,8 +164,8 @@ SetupStep {
                 }
                 Column {
                     id: specText
-                    x: 32
-                    width: parent.width - 32
+                    x: 41
+                    width: parent.width - x
                     spacing: 2
 
                     Label {
@@ -204,7 +205,7 @@ SetupStep {
 
         Column {
             id: decisions
-            y: step.specList.length > 0 ? specs.pad + specs.height + (step.compact ? 6 : 12) : 0
+            y: step.specList.length > 0 ? specs.height + 2 * specs.pad : 0
             width: parent.width
 
             Decision {
