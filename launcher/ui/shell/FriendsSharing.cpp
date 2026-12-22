@@ -897,6 +897,13 @@ void Sharing::mintLink(const QString& instanceId, int days, int maxUses, std::fu
     });
 }
 
+namespace {
+QList<ServersDat::Entry> serversOf(const QString& gameRoot)
+{
+    return ServersDat::read(QDir(gameRoot).filePath(QStringLiteral("servers.dat")));
+}
+}  // namespace
+
 void Sharing::finishShare(const QString& instanceId)
 {
     BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
@@ -908,7 +915,7 @@ void Sharing::finishShare(const QString& instanceId)
     // Written down now, because nothing else remembers when the push went out or what was in it.
     ShareNotes notes = ShareNotes::load(instance->instanceRoot());
     notes.lastPushAt = nowMs();
-    notes.serversAt = m_jobStartedAt;
+    notes.sentServers(serversOf(instance->gameRoot()), m_jobStartedAt, PrivateServers::Store::get());
     if (const auto attachment = Attachment::load(instance->instanceRoot())) {
         if (auto* manifest = m_manifests.value(instanceId)) {
             notes.snapshot = snapshotOf(manifest->items());
@@ -989,12 +996,7 @@ QString Sharing::privateServerIn(QObject* object) const
     const BaseInstance* instance = APPLICATION->instances()->getInstanceById(pack->m_instanceId);
     if (!instance)
         return {};
-    for (const ServersDat::Entry& entry : ServersDat::read(QDir(instance->gameRoot()).filePath(QStringLiteral("servers.dat")))) {
-        // Sent since: it went without.
-        if (kept.contains(entry.address) && static_cast<double>(kept.since(entry.address)) >= pack->m_notes.serversAt)
-            return entry.name.trimmed().isEmpty() ? entry.address : entry.name;
-    }
-    return {};
+    return pack->m_notes.privateSince(serversOf(instance->gameRoot()), kept);
 }
 
 void Sharing::invite(QObject* object, const QStringList& userIds)
@@ -1161,7 +1163,8 @@ void Sharing::push(QObject* object, const QString&)
         if (!guard)
             return;
         ShareNotes notes = ShareNotes::load(guard->m_root);
-        notes.serversAt = startedAt;
+        if (const BaseInstance* instance = APPLICATION->instances()->getInstanceById(guard->m_instanceId))
+            notes.sentServers(serversOf(instance->gameRoot()), startedAt, PrivateServers::Store::get());
         const auto attachment = Attachment::load(guard->m_root);
         if (attachment && attachment->appliedVersion != guard->m_attachment.appliedVersion) {
             notes.lastPushAt = nowMs();

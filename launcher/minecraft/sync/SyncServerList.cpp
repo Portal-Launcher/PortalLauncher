@@ -22,7 +22,14 @@ QString addressKey(const ServersDat::Entry& entry)
 
 std::optional<QByteArray> ServersDatMerger::toShare(const QByteArray& file)
 {
-    const PrivateServers::Store& kept = PrivateServers::Store::get();
+    return toShare(file, PrivateServers::Store::get());
+}
+
+std::optional<QByteArray> ServersDatMerger::toShare(const QByteArray& file, const PrivateServers::Store& kept)
+{
+    // Which of them are private is not known, so the shared copy is left alone: an empty one would be handed on.
+    if (!kept.trouble().isEmpty())
+        return std::nullopt;
     if (kept.isEmpty())
         return file;
     return ServersDat::without(file, [&kept](const ServersDat::Entry& entry) { return kept.hides(entry.address); });

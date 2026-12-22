@@ -9,6 +9,8 @@
 
 #include "PrivateServers.h"
 #include "minecraft/ServersDat.h"
+#include "minecraft/sync/SyncServerList.h"
+#include "portalsocial/ShareNotes.h"
 
 using PrivateServers::Store;
 using PrivateServers::Travel;
@@ -260,6 +262,50 @@ class PrivateServersTest : public QObject {
         put(list, "garbage");
         QCOMPARE(PrivateServers::takeOut(list, "one.example.com", backups), -1);
         QCOMPARE(bytesOf(list), QByteArray("garbage"));
+    }
+
+    // What other instances get of a list: all but the private ones, and nothing new while nobody can say which they are.
+    void theSharedListGoesWithoutThem()
+    {
+        QTemporaryDir dir;
+        const QString list = dir.filePath("servers.dat");
+        QCOMPARE(ServersDat::mergeAppend(list, { { "One", "one.example.com" }, { "Home", "home.example.com" } }), 2);
+        const QByteArray file = bytesOf(list);
+        Store store(dir.filePath("p.json"));
+        QCOMPARE(Sync::ServersDatMerger::toShare(file, store), std::optional(file));
+        QVERIFY(store.set("home.example.com", true));
+        const std::optional<QByteArray> out = Sync::ServersDatMerger::toShare(file, store);
+        QVERIFY(out.has_value());
+        put(dir.filePath("out.dat"), *out);
+        QCOMPARE(addressesIn(dir.filePath("out.dat")), QStringList{ "one.example.com" });
+
+        put(dir.filePath("damaged.json"), "{\"servers\": [\"home.exa");
+        QVERIFY(!Sync::ServersDatMerger::toShare(file, Store(dir.filePath("damaged.json"))).has_value());
+    }
+
+    // Friends keep what they were sent, also when it is gone from this PC's own list since.
+    void whatFriendsStillHave()
+    {
+        QTemporaryDir dir;
+        Store store(dir.filePath("p.json"));
+        const QList<ServersDat::Entry> all{ { "One", "one.example.com" }, { "Home", "home.example.com" } };
+        PortalSocial::ShareNotes notes;
+        notes.sentServers(all, 1000, store);
+        QCOMPARE(notes.privateSince({}, store), QString());
+        QVERIFY(store.set("home.example.com", true));
+        notes = PortalSocial::ShareNotes::fromJson(notes.toJson());
+        QCOMPARE(notes.privateSince({}, store), QStringLiteral("Home"));
+        // The next one goes without it, and then nobody has it any more.
+        notes.sentServers(all, static_cast<double>(QDateTime::currentMSecsSinceEpoch()) + 60000, store);
+        notes = PortalSocial::ShareNotes::fromJson(notes.toJson());
+        QCOMPARE(notes.privateSince(all, store), QString());
+
+        // Notes from before they were written down go by this PC's list.
+        PortalSocial::ShareNotes older;
+        older.serversAt = 1000;
+        older = PortalSocial::ShareNotes::fromJson(older.toJson());
+        QCOMPARE(older.privateSince(all, store), QStringLiteral("Home"));
+        QCOMPARE(older.privateSince({}, store), QString());
     }
 };
 
