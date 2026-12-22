@@ -79,7 +79,8 @@ struct Shelf {
 };
 
 // The page: every project once, whichever section wanted it first; sections with too little
-// left are gone; the order stays the order given. A project that is on both sites counts as one.
+// left are gone; the order stays the order given. A reason that all of a section share is its own reason
+// (an entry's `together`, where it reads differently for several). A project that is on both sites counts as one.
 QVariantList settle(const QList<Shelf>& shelves, const std::function<bool(const QVariantMap& hit)>& have);
 
 // The one large picture and the four beside it: what somebody picked by hand first, then the best

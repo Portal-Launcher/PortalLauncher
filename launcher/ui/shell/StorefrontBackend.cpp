@@ -619,9 +619,11 @@ void StorefrontBackend::becausePacks(const RunPtr& run, const QStringList& marks
                 for (const QString& key : one.shares)
                     shared.append(names.value(key));
                 shared.sort();
-                const QString said = shared.size() == 2 ? tr("Shares %1 and %2").arg(shared.at(0), shared.at(1))
-                                                        : tr("Shares %1, %2 and %3").arg(shared.at(0), shared.at(1), shared.size() == 3 ? shared.at(2) : tr("%1 more").arg(shared.size() - 2));
-                run->because.append(entry(one.hit, said));
+                const QString what = shared.size() == 2 ? tr("%1 and %2").arg(shared.at(0), shared.at(1))
+                                                        : tr("%1, %2 and %3").arg(shared.at(0), shared.at(1), shared.size() == 3 ? shared.at(2) : tr("%1 more").arg(shared.size() - 2));
+                QVariantMap row = entry(one.hit, tr("Shares %1").arg(what));
+                row.insert(QStringLiteral("together"), tr("They share %1 with it").arg(what));
+                run->because.append(row);
             }
             run->becauseReason = tr("They carry the mods that make it what it is");
             step(run);

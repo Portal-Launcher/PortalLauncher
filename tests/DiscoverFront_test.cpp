@@ -82,6 +82,26 @@ class DiscoverFrontTest : public QObject {
         QCOMPARE(page.at(0).toMap().value("key").toString(), QString("after"));
     }
 
+    // What is true of all of them is said once, above them.
+    void oneReasonForAll()
+    {
+        const auto why = [](const QString& id, const QString& maker, const QString& text) {
+            QVariantMap row{ { "hit", project(id, id, maker) }, { "why", text } };
+            row.insert("together", "They share Create");
+            return QVariant(row);
+        };
+        Shelf shelf;
+        shelf.reason = "Its own";
+        shelf.entries = { why("aaaaaaaa", "ann", "Shares Create"), why("bbbbbbbb", "ben", "Shares Create") };
+        QVariantMap section = settle({ shelf }, nothing).at(0).toMap();
+        QCOMPARE(section.value("reason").toString(), QString("They share Create"));
+        QCOMPARE(section.value("items").toList().at(1).toMap().value("why").toString(), QString());
+        shelf.entries.append(why("cccccccc", "cat", "Shares Farms"));
+        section = settle({ shelf }, nothing).at(0).toMap();
+        QCOMPARE(section.value("reason").toString(), QString("Its own"));
+        QCOMPARE(section.value("items").toList().at(0).toMap().value("why").toString(), QString("Shares Create"));
+    }
+
     void oneMakerDoesNotFillARow()
     {
         Shelf shelf;

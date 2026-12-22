@@ -128,9 +128,11 @@ Item {
         radius: art.radius
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.9) }
-            GradientStop { position: 0.42; color: Theme.alpha(Theme.obsidian, 0.68) }
-            GradientStop { position: 0.82; color: Theme.alpha(Theme.obsidian, 0) }
+            // Firm as far as the words go: many of these pictures carry a title of their own.
+            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.94) }
+            GradientStop { position: 0.4; color: Theme.alpha(Theme.obsidian, 0.8) }
+            GradientStop { position: 0.6; color: Theme.alpha(Theme.obsidian, 0.42) }
+            GradientStop { position: 0.86; color: Theme.alpha(Theme.obsidian, 0) }
         }
     }
 }

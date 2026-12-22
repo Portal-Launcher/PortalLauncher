@@ -199,7 +199,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Where.** The Reviews tab on a project's page, and "What did you think of it?" in an instance's menu.
 
-**Files.** `launcher/discover/ReviewWords.*`, `launcher/ui/shell/ReviewsBackend.*`, `launcher/qml/Portal/discover/reviews/`. Service: `src/reviews.ts`, `migrations/0008_discover.sql`. Website: Reviews and Makers in the admin page's Discover tab.
+**Files.** `launcher/discover/ReviewWords.*`, `launcher/ui/shell/ReviewsBackend.*`, `launcher/qml/Portal/discover/reviews/`. Service: `src/reviews.ts`, `migrations/0009_discover.sql`. Website: Reviews and Makers in the admin page's Discover tab.
 
 **Take it out.** Remove those files, the Reviews tab in `DiscoverProject.qml` and `openReview` in `InstancePage.qml`. The front page loses its row from people you know and the ratings.
 

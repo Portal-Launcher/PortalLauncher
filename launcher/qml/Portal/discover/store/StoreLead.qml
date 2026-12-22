@@ -272,6 +272,7 @@ Item {
                     spacing: 3
 
                     Label {
+                        id: called
                         width: parent.width
                         text: pick.modelData.hit.title
                         role: "title"
@@ -285,7 +286,7 @@ Item {
                         role: "small"
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
-                        maximumLineCount: lead.beside ? 2 : 1
+                        maximumLineCount: lead.beside && called.lineCount < 2 ? 2 : 1
                     }
                 }
                 FocusRing {
