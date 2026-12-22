@@ -9,6 +9,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSettle.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 
 using namespace ModrinthShared;
 
@@ -221,6 +222,37 @@ class ModrinthSharedTest : public QObject {
         QCOMPARE(answer.configs[0].choice, ConfigChoice::Player);
         QCOMPARE(answer.configs[1].rel, QStringLiteral("deep/a.toml"));
         QCOMPARE(answer.configs[1].choice, ConfigChoice::Pack);
+    }
+
+    // Play pressed while the Friends page updates the pack.
+    void test_oneAtATimeOnAPack()
+    {
+        PackTurn* turn = PackTurn::get();
+        QStringList went;
+        auto* first = new QObject(this);
+        auto* second = new QObject(this);
+        auto* gone = new QObject(this);
+        QObject other;
+        QObject third;
+        QVERIFY(!turn->take("C:/packs/a", first, [&] { went << "first"; }));
+        QVERIFY(turn->busy("C:/packs/a/"));
+        QVERIFY(turn->take("C:/packs/a/", gone, [&] { went << "gone"; }));
+        QVERIFY(turn->take("C:/packs/a", second, [&] { went << "second"; }));
+        QVERIFY(turn->take("C:/packs/a", &third, [&] { went << "third"; }));
+        // another pack is nobody's business here
+        QVERIFY(!turn->take("C:/packs/b", &other, [&] { went << "other"; }));
+        delete gone;
+        QCOMPARE(went, (QStringList{ "first", "other" }));
+
+        turn->done(first);
+        QTRY_COMPARE(went, (QStringList{ "first", "other", "second" }));
+        // cancelled without a word
+        delete second;
+        QTRY_COMPARE(went, (QStringList{ "first", "other", "second", "third" }));
+        turn->done(&third);
+        turn->done(&other);
+        QTRY_VERIFY(!turn->busy("C:/packs/a"));
+        delete first;
     }
 
     void test_attachmentRejectsBadId()

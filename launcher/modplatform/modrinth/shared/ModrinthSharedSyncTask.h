@@ -73,11 +73,16 @@ class ModrinthSharedSyncTask : public Task {
         bool switchedOff = false;
     };
 
+    // Once nobody else works on this pack.
+    void begin();
+    void askLatest();
     void onLatestVersion(const QJsonObject& version);
     void resolveNextVersionChunk();
     void resolveProjects();
     void fetchShareMeta();
     void buildTargetsAndDownload();
+    // The files, by place in m_targets, that this PC does not have a copy of.
+    void download(const QList<int>& wanted);
     void afterDownloads();
     // Looks at what came and what is there, off the GUI thread, and then settled().
     void settle();
@@ -106,6 +111,7 @@ class ModrinthSharedSyncTask : public Task {
     Asker m_asker;
     // Waiting for the asker's answer; an abort meanwhile ends the task at once.
     bool m_askPending = false;
+    bool m_waitingTurn = false;
     bool m_updated = false;
     // The owner has a version this instance does not.
     bool m_newer = false;

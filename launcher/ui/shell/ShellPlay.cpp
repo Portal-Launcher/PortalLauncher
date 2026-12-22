@@ -32,6 +32,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "playflow/PlayRun.h"
 #include "settings/SettingsObject.h"
 #include "store/ContentSwap.h"
@@ -259,7 +260,9 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (!inst || test || scripted())
             return none;
         // An update the PC went off in the middle of is undone before anything is started, signed in or not.
-        ContentSwap::recover(inst->gameRoot());
+        // One that is running right now, from the Friends page, is no such thing: the task below waits for it.
+        if (!ModrinthShared::PackTurn::get()->busy(inst->instanceRoot()))
+            ContentSwap::recover(inst->gameRoot());
         if (!ModrinthShared::isSignedIn())
             return none;
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());

@@ -21,6 +21,7 @@
 #include "FileSystem.h"
 #include "icons/IconList.h"
 #include "ModrinthSharedApi.h"
+#include "ModrinthSharedTurn.h"
 #include "archive/ArchiveWriter.h"
 #include "minecraft/Component.h"
 #include "minecraft/MinecraftInstance.h"
@@ -140,6 +141,9 @@ bool ModrinthSharedPublishTask::abort()
     // continuation checks it on entry; aborted() is emitted from there so it
     // can never race a success or failure emission.
     m_aborted = true;
+    // nothing is on its way that would notice
+    if (m_waitingTurn)
+        bailIfAborted();
     return true;
 }
 
@@ -165,10 +169,31 @@ void ModrinthSharedPublishTask::executeTask()
         emitFailed(tr("You are not signed in to Modrinth."));
         return;
     }
-    ModrinthShared::refreshSessionIfNeeded(this);
+    auto* turn = ModrinthShared::PackTurn::get();
+    connect(this, &Task::finished, turn, [this, turn] { turn->done(this); });
+    m_waitingTurn = true;
+    if (turn->take(m_instance->instanceRoot(), this, [this] {
+            m_waitingTurn = false;
+            // Asked with the token a renewal ends, everything below would be turned away.
+            if (!bailIfAborted())
+                ModrinthShared::refreshSessionIfNeeded(this, [this] {
+                    if (!bailIfAborted())
+                        begin();
+                });
+        }))
+        setStatus(tr("Waiting for the update that is running already…"));
+}
 
+void ModrinthSharedPublishTask::begin()
+{
     auto existing = ModrinthShared::Attachment::load(m_instance->instanceRoot());
     m_hasAttachment = existing.has_value();
+    // Not to be able to read which pack this is does not mean that it is none. Going on would make a second pack,
+    // and friends would stay on the first one for good.
+    if (!m_hasAttachment && ModrinthShared::Attachment::unreadable(m_instance->instanceRoot())) {
+        emitFailed(tr("The file that says which shared pack this is could not be opened, so nothing was sent. Another program may be using it; try again in a moment."));
+        return;
+    }
     if (m_hasAttachment) {
         m_attachment = *existing;
         if (!m_attachment.isOwner()) {
@@ -235,7 +260,7 @@ void ModrinthSharedPublishTask::executeTask()
         const QString oldIconSha1 = m_attachment.iconSha1;
         uploadIconIfChanged([this, oldIconSha1]() {
             if (m_attachment.iconSha1 != oldIconSha1)
-                m_attachment.save(m_instance->instanceRoot());
+                save();
             setStatus(tr("Everything is already up to date."));
             m_pushed = false;
             m_pushedVersion = m_attachment.appliedVersion;
@@ -260,12 +285,23 @@ void ModrinthSharedPublishTask::executeTask()
     const QString gameRoot = m_instance->gameRoot();
     const QString instanceRoot = m_instance->instanceRoot();
     const QString scanConfigSpec = m_attachment.configSpec;
-    watcher->setFuture(QtConcurrent::run(
-        [this, gameRoot, instanceRoot, scanConfigSpec]() { return scanContent(gameRoot, instanceRoot, scanConfigSpec); }));
+    watcher->setFuture(QtConcurrent::run([this, gameRoot, instanceRoot, scanConfigSpec, configsShared]() {
+        // Before the files are read: whatever changes from here on, also while they upload, is news for the next push.
+        const QString fingerprint = ModrinthShared::quickContentFingerprint(gameRoot, configsShared);
+        ScanResult result = scanContent(gameRoot, instanceRoot, scanConfigSpec);
+        result.fingerprint = fingerprint;
+        return result;
+    }));
 }
 
 void ModrinthSharedPublishTask::afterScan(const ScanResult& scan)
 {
+    // Left out, it would be taken from every friend with the next update.
+    if (!scan.unreadable.isEmpty()) {
+        emitFailed(tr("%1 could not be read, so nothing was sent. Another program may be using it; try again in a moment.").arg(scan.unreadable));
+        return;
+    }
+    m_fingerprint = scan.fingerprint;
     m_files = scan.files;
     m_configPaths = scan.configPaths;
     m_configHashLines = scan.configHashLines;
@@ -312,8 +348,14 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
             file.type = folderType.type;
             file.size = info.size();
             file.sha1 = hashCache.sha1For(QString::fromUtf8(folderType.folder) + '/' + name, info);
-            if (!file.sha1.isEmpty())
-                result.files.append(file);
+            if (file.sha1.isEmpty()) {
+                // deleted since the folder was listed, or there and closed to us
+                if (!QFile::exists(file.absPath))
+                    continue;
+                result.unreadable = name;
+                return result;
+            }
+            result.files.append(file);
         }
     }
 
@@ -357,7 +399,12 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
             if (m_aborted)
                 return result;
             const QFileInfo info(FS::PathCombine(configRoot, rel));
-            result.configHashLines.append(rel + ':' + hashCache.sha1For("config/" + rel, info));
+            const QString sha1 = hashCache.sha1For("config/" + rel, info);
+            if (sha1.isEmpty() && info.exists()) {
+                result.unreadable = "config/" + rel;
+                return result;
+            }
+            result.configHashLines.append(rel + ':' + sha1);
         }
     }
     hashCache.save();
@@ -415,10 +462,9 @@ void ModrinthSharedPublishTask::afterClassify()
     if (!m_force && m_hasAttachment && m_signature == m_attachment.lastPushSignature && m_attachment.appliedVersion >= 0) {
         // Content unchanged - but the icon may still have changed.
         uploadIconIfChanged([this]() {
-            m_attachment.quickFingerprint =
-                ModrinthShared::quickContentFingerprint(m_instance->gameRoot(), !m_configPaths.isEmpty());
+            m_attachment.quickFingerprint = m_fingerprint;
             m_attachment.lastPushEnvironment = m_environment;
-            m_attachment.save(m_instance->instanceRoot());
+            save();
             setStatus(tr("Everything is already up to date."));
             m_pushed = false;
             m_pushedVersion = m_attachment.appliedVersion;
@@ -444,16 +490,19 @@ void ModrinthSharedPublishTask::ensureRemoteInstance(std::function<void()> next)
     }
     setStatus(tr("Creating the shared instance on Modrinth…"));
     ModrinthShared::createRemoteInstance(this, m_instance->name(), [this, next](const ModrinthShared::Response& res) {
+        auto obj = res.json.object();
+        QString id = obj.value("id").toString();
+        if (id.isEmpty())
+            id = obj.value("instance_id").toString();
+        // Cancelled while it was being made: an empty pack nobody can see from here is not left behind.
+        if (m_aborted && res.ok && !id.isEmpty())
+            ModrinthShared::deleteRemoteInstance(qApp, id, [](const ModrinthShared::Response&) {});
         if (bailIfAborted())
             return;
         if (!res.ok) {
             emitFailed(res.error);
             return;
         }
-        auto obj = res.json.object();
-        QString id = obj.value("id").toString();
-        if (id.isEmpty())
-            id = obj.value("instance_id").toString();
         if (id.isEmpty()) {
             emitFailed(tr("The shared-instances service returned no instance id."));
             return;
@@ -658,14 +707,23 @@ void ModrinthSharedPublishTask::uploadIconIfChanged(std::function<void()> next)
     });
 }
 
+// A push takes minutes. What the person chose about the pack meanwhile is newer than the copy this started with.
+bool ModrinthSharedPublishTask::save()
+{
+    if (const auto now = ModrinthShared::Attachment::load(m_instance->instanceRoot()); now && now->id == m_attachment.id) {
+        m_attachment.lastInviteLink = now->lastInviteLink;
+        m_attachment.autoPush = now->autoPush;
+    }
+    return m_attachment.save(m_instance->instanceRoot());
+}
+
 void ModrinthSharedPublishTask::finish(int version)
 {
     m_attachment.appliedVersion = version;
     m_attachment.lastPushSignature = m_signature;
-    m_attachment.quickFingerprint =
-        ModrinthShared::quickContentFingerprint(m_instance->gameRoot(), !m_configPaths.isEmpty());
+    m_attachment.quickFingerprint = m_fingerprint;
     m_attachment.lastPushEnvironment = m_environment;
-    if (!m_attachment.save(m_instance->instanceRoot())) {
+    if (!save()) {
         // The push itself landed; failing the whole task would be misleading,
         // but silence would hide that the next push will re-scan everything.
         qWarning() << "Could not persist the shared-instance state after pushing version" << version;

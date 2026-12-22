@@ -74,6 +74,8 @@ class Attachment {
 
     static QString filePath(const QString& instanceRoot);
     static std::optional<Attachment> load(const QString& instanceRoot);
+    /** There is a file, and it cannot be opened right now: not the same as not being shared. */
+    static bool unreadable(const QString& instanceRoot);
     bool save(const QString& instanceRoot) const;
     static void remove(const QString& instanceRoot);
 };

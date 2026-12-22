@@ -60,6 +60,8 @@ class ModrinthSharedPublishTask : public Task {
         QStringList configHashLines;  // "rel:sha1" per selected config file
         QList<ServersDat::Entry> servers;  // the owner's multiplayer server list
         int skippedDisabled = 0;
+        QString fingerprint;  // of the folders as they were before the first file was read
+        QString unreadable;   // a file that is there and could not be read
     };
 
     /** True when the user aborted; emits aborted() exactly once. Call at the
@@ -67,6 +69,8 @@ class ModrinthSharedPublishTask : public Task {
     bool bailIfAborted();
     /** Worker-thread body: everything it needs arrives as value copies. */
     ScanResult scanContent(const QString& gameRoot, const QString& instanceRoot, const QString& configSpec);
+    // Once nobody else works on this pack.
+    void begin();
     void afterScan(const ScanResult& scan);
     void classifyNextChunk();
     void afterClassify();
@@ -76,6 +80,7 @@ class ModrinthSharedPublishTask : public Task {
     void startOneUpload(const QJsonObject& upload);
     void uploadIconIfChanged(std::function<void()> next);
     void finish(int version);
+    bool save();
 
     QString computeSignature() const;
     QString buildConfigBundleFile();
@@ -109,6 +114,8 @@ class ModrinthSharedPublishTask : public Task {
 
     std::atomic_bool m_aborted{ false };
     bool m_abortEmitted = false;
+    bool m_waitingTurn = false;
+    QString m_fingerprint;
     std::unique_ptr<QTemporaryDir> m_configTempDir;  // holds the config bundle during upload
 
     QJsonArray m_uploads;  // external_files from the createVersion response

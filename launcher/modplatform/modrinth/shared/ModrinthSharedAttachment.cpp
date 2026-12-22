@@ -101,6 +101,12 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
     return att;
 }
 
+bool Attachment::unreadable(const QString& instanceRoot)
+{
+    QFile file(filePath(instanceRoot));
+    return file.exists() && !file.open(QIODevice::ReadOnly);
+}
+
 bool Attachment::save(const QString& instanceRoot) const
 {
     QJsonObject obj;

@@ -223,6 +223,7 @@ class Friends : public QObject {
     void applyInvites(const QJsonDocument& doc);
     void reportFailure(const QString& what, const QString& detail);
     void handleUnauthorized();
+    void sessionOver();
     void finishAdd(const QString& username, const QString& outcome, const QString& detail = QString());
     void toast(const QString& kind, const QString& title, const QString& detail = QString());
     bool entriesDiffer() const;
@@ -280,7 +281,6 @@ class Friends : public QObject {
     bool m_adding = false;
     bool m_signingIn = false;
     bool m_manualRefresh = false;
-    bool m_retriedSession = false;
     QPointer<ModrinthSignInTask> m_signInTask;
     QVariantList m_pendingLinks;
     // An invite link that arrived while signed out; opened once there is a session.
