@@ -252,7 +252,7 @@ void LifeKeeper::watch()
         connect(instance, &BaseInstance::minecraftRunningChanged, this, &LifeKeeper::gameChanged, Qt::UniqueConnection);
         // Copied, imported or put back since the last look, or another one in the folder of one that was deleted. That
         // is said at once: what is played in it now is not the other's.
-        const SettingsObject* settings = instance->settings();
+        SettingsObject* settings = instance->settings();
         if (m_ledger.knows(instance->id(), settings->get("uuid").toString(), settings->get("LifetimeOrigin").toString()))
             continue;
         m_signatures.removeIf([prefix = QString(instance->id() + QLatin1Char('|'))](const QHash<QString, QString>::iterator& it) { return it.key().startsWith(prefix); });
