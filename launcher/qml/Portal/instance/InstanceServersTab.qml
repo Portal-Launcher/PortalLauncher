@@ -41,8 +41,9 @@ FocusScope {
             host.offerJoined("servers", many => many === 1 ? qsTr("Removed %1").arg(name) : qsTr("Removed %1 servers").arg(many), () => from.putBack(token))
     }
 
-    // What was photographed on each server, by the address it goes by in the log. An older game writes the port it was led
-    // to even when the address has none: that is the server's own when nothing else is on that address.
+    // What was photographed on each server, by the address it goes by in the log. Before 1.17 the game wrote the port it was
+    // led to even when the address has none: that is the server's own when nothing else is on that address.
+    readonly property bool writesLedPort: /^1\.([0-9]|1[0-6])(\D|$)/.test(inst ? inst.mcVersion : "")
     readonly property var shots: host.detail.screenshots
     readonly property var pictures: {
         const byKey = {}
@@ -53,7 +54,7 @@ FocusScope {
         const out = {}
         for (let i = 0; i < keys.length; i++) {
             let place = byKey[keys[i]]
-            if (!place) {
+            if (!place && writesLedPort) {
                 const led = Object.keys(byKey).filter(k => k.startsWith(keys[i] + ":"))
                 if (led.length === 1 && !keys.some(k => k.startsWith(keys[i] + ":")))
                     place = byKey[led[0]]
