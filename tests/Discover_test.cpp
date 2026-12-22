@@ -5,8 +5,10 @@
 #include <QRandomGenerator>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
 #include <QUrlQuery>
 
+#include "discover/DiscoverFetch.h"
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverMatch.h"
 #include "discover/DiscoverParse.h"
@@ -428,6 +430,42 @@ class DiscoverTest : public QObject {
         QVERIFY(!parsed.row.value("changelog").toString().contains("<img"));
         QCOMPARE(parsed.indexed.fileName, QString("sodium.jar"));
         QCOMPARE(parsed.indexed.hashType, QString("sha512"));
+    }
+
+    // A mod can name one build of what it needs, and some name only the build and not whose it is.
+    void aNeedKeepsTheBuildItNames()
+    {
+        const QByteArray body = R"({"id":"ver1","project_id":"AANobbMI","name":"A","version_number":"1","version_type":"release","game_versions":["1.21.1"],"loaders":["fabric"],"date_published":"2026-08-01T10:00:00.000Z",
+            "dependencies":[{"project_id":"P7dR8mSH","version_id":"build1","dependency_type":"required"},{"project_id":null,"version_id":"build2","dependency_type":"required"},
+            {"project_id":null,"version_id":null,"file_name":"by-hand.jar","dependency_type":"required"}],
+            "files":[{"url":"https://cdn.modrinth.com/data/AANobbMI/versions/ver1/a.jar","filename":"a.jar","primary":true,"size":1,"hashes":{"sha1":"aa","sha512":"bb"}}]})";
+        const QVariantList needs = modrinthVersion(QJsonDocument::fromJson(body).object()).row.value("dependencies").toList();
+        QCOMPARE(needs.size(), 2);
+        QCOMPARE(needs.at(0).toMap().value("projectId").toString(), QString("P7dR8mSH"));
+        QCOMPARE(needs.at(0).toMap().value("versionId").toString(), QString("build1"));
+        QVERIFY(needs.at(1).toMap().value("projectId").toString().isEmpty());
+        QCOMPARE(needs.at(1).toMap().value("versionId").toString(), QString("build2"));
+        QCOMPARE(QUrl::fromPercentEncoding(idList({ "build1", "build2" }).toLatin1()), QString(R"(["build1","build2"])"));
+    }
+
+    // One project can be a mod and a data pack at once.
+    void whatIsNeededIsWhatTheAskerCanUse()
+    {
+        QCOMPARE(kindOfNeed("mod", { "fabric" }, "mod", "fabric"), QString("mod"));
+        QCOMPARE(kindOfNeed("mod", { "datapack" }, "mod", "fabric"), QString("datapack"));
+        QCOMPARE(kindOfNeed("mod", { "datapack", "fabric" }, "mod", "fabric"), QString("mod"));
+        QCOMPARE(kindOfNeed("mod", { "datapack", "fabric" }, "datapack", "fabric"), QString("datapack"));
+        QCOMPARE(kindOfNeed("mod", { "datapack", "fabric" }, "mod", ""), QString("datapack"));
+        QCOMPARE(kindOfNeed("resourcepack", { "minecraft" }, "mod", "fabric"), QString("resourcepack"));
+    }
+
+    // What a friend's launcher says about the pack it plays, and nothing that is not one.
+    void aPackIsKnownByItsWord()
+    {
+        QCOMPARE(packKey("modrinth:AANobbMI:ver1"), projectKey("modrinth", "AANobbMI"));
+        QCOMPARE(packKey("flame:12345"), projectKey("curseforge", "12345"));
+        for (const char* odd : { "", "modrinth:", "modrinth:../x", "flame:abc", "https://modrinth.com/modpack/x", "modrinth:a/b", "MODRINTH:abc" })
+            QVERIFY2(packKey(odd).isEmpty(), odd);
     }
 
     void richDescriptionRetainsAuthorLayoutAndAnimation()

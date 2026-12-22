@@ -26,6 +26,8 @@ class DiscoverJob : public QObject {
     Q_PROPERTY(QString versionNumber READ versionNumber NOTIFY changed)
     Q_PROPERTY(QString fromVersion READ fromVersion NOTIFY changed)
     Q_PROPERTY(QStringList alsoInstalls READ alsoInstalls NOTIFY changed)
+    // What it cannot run without and has no build for this instance.
+    Q_PROPERTY(QStringList missing READ missing NOTIFY changed)
     Q_PROPERTY(QString phase READ phase NOTIFY phaseChanged)
     Q_PROPERTY(QString stage READ stage NOTIFY changed)
     Q_PROPERTY(double progress READ progress NOTIFY changed)
@@ -64,6 +66,7 @@ class DiscoverJob : public QObject {
     QString versionNumber() const { return m_versionNumber; }
     QString fromVersion() const { return m_fromVersion; }
     QStringList alsoInstalls() const { return m_alsoInstalls; }
+    QStringList missing() const { return m_missing; }
     QString phase() const { return m_phase; }
     QString stage() const { return m_stage; }
     double progress() const { return m_progress; }
@@ -168,6 +171,11 @@ class DiscoverJob : public QObject {
         m_alsoInstalls = titles;
         emit changed();
     }
+    void setMissing(const QStringList& titles)
+    {
+        m_missing = titles;
+        emit changed();
+    }
     void setPhase(const QString& phase)
     {
         if (m_phase == phase)
@@ -233,6 +241,7 @@ class DiscoverJob : public QObject {
     QString m_versionNumber;
     QString m_fromVersion;
     QStringList m_alsoInstalls;
+    QStringList m_missing;
     QString m_phase = QStringLiteral("queued");
     QString m_stage;
     double m_progress = 0;

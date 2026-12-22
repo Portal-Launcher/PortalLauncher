@@ -510,9 +510,11 @@ ParsedVersion modrinthVersion(const QJsonObject& object)
     for (const QJsonValue& value : object.value(QStringLiteral("dependencies")).toArray()) {
         const QJsonObject dependency = value.toObject();
         const QString project = text(dependency, "project_id");
-        if (project.isEmpty())
+        // An author can name one exact build, and then the project is sometimes left out.
+        const QString version = text(dependency, "version_id");
+        if (project.isEmpty() && version.isEmpty())
             continue;
-        dependencies.append(QVariantMap{ { "projectId", project }, { "title", QString() }, { "kind", text(dependency, "dependency_type") } });
+        dependencies.append(QVariantMap{ { "projectId", project }, { "versionId", version }, { "title", QString() }, { "kind", text(dependency, "dependency_type") } });
     }
 
     // A list asked for without changelogs has none to turn into a page, a thousand times over.

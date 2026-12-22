@@ -73,6 +73,8 @@ class Service : public Account {
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
     bool online() const { return m_lineReady; }
+    // The live line was tried and did not open. It is tried again by itself.
+    bool unreached() const { return signedIn() && !m_lineReady && m_lineFailures > 0; }
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
     const QJsonObject& me() const override { return m_me; }
     // `then` belongs to the service itself; nothing outside hands one in.
@@ -129,6 +131,8 @@ class Service : public Account {
     // `list`: people came or went, not only what they do.
     void peopleChanged(bool list);
     void lineChanged();
+    // It would not open, or closed before it was up.
+    void lineFailed();
     // "Show friends what I play" was switched, and the service has been told.
     void sharingSaid();
     // The account was deleted somewhere else. It is switched off here and not made again by itself.
@@ -170,6 +174,12 @@ class Service : public Account {
     void moreRequests(const QJsonValue& before, int page = 0);
     void setState(State state, const QString& problem = {});
     void forget();
+    // Somebody signed out of their Minecraft account on this PC, so nothing here speaks for them any more.
+    void accountLeft(const QString& profileId);
+    // Sign-ins of accounts that are not on this PC any more, from before signing out ended them.
+    void dropStrangers();
+    // Has the service forget a sign-in that is not used here again.
+    void endSession(const QString& token);
     void checkIn(const QJsonObject& signedProfile = {});
     void sendCheckIn(const QJsonObject& signedProfile, const QString& today);
 

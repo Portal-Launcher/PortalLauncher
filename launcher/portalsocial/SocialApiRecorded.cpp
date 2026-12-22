@@ -322,6 +322,11 @@ void RecordedApi::instanceInfo(QObject* ctx, const QString& packId, Callback cb)
     reply(ctx, cb, ok(QJsonDocument(info)), QStringLiteral("instanceInfo"));
 }
 
+void RecordedApi::shareMeta(QObject* ctx, const QString& url, Callback cb)
+{
+    reply(ctx, cb, failed(404, url), QStringLiteral("shareMeta"));
+}
+
 void RecordedApi::createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb)
 {
     if (!m_packs.contains(packId)) {
@@ -629,7 +634,7 @@ class RecordedPush : public Task {
 // to the owner's newest version and lists what that version holds. No file is downloaded.
 class RecordedUpdate : public Task {
    public:
-    RecordedUpdate(RecordedApi* api, BaseInstance* instance) : m_api(api), m_instance(instance)
+    RecordedUpdate(RecordedApi* api, BaseInstance* instance, ModrinthShared::PackAsker ask) : m_api(api), m_instance(instance), m_ask(std::move(ask))
     {
         m_timer.setInterval(api->taskStepMs());
         connect(&m_timer, &QTimer::timeout, this, &RecordedUpdate::step);
@@ -638,6 +643,11 @@ class RecordedUpdate : public Task {
     bool abort() override
     {
         m_aborted = true;
+        // Nothing ticks while it waits for the answer.
+        if (!m_timer.isActive() && isRunning()) {
+            m_answered = true;
+            emitAborted();
+        }
         return true;
     }
 
@@ -679,10 +689,35 @@ class RecordedUpdate : public Task {
             setProgress(m_tick, ticks);
         } else {
             m_timer.stop();
-            finish();
+            askFirst();
             return;
         }
         m_tick++;
+    }
+
+    void askFirst()
+    {
+        ModrinthShared::PackQuestion question;
+        for (const QJsonValue& value : m_version.value(QStringLiteral("external_files")).toArray()) {
+            const QJsonObject file = value.toObject();
+            const QString name = file.value(QStringLiteral("file_name")).toString();
+            if (file.value(QStringLiteral("file_type")).toString() == QLatin1String("configs"))
+                question.settings = 3;
+            else if (name != QLatin1String(ModrinthShared::SHARE_META_FILE_NAME))
+                question.files.append(name);
+        }
+        if (!m_ask || question.nothing())
+            return finish();
+        m_ask(question, [self = QPointer<RecordedUpdate>(this)](bool take) {
+            if (!self || self->m_answered)
+                return;
+            self->m_answered = true;
+            if (take)
+                return self->finish();
+            self->m_attachment.declinedVersion = self->m_version.value(QStringLiteral("version")).toInt();
+            self->m_attachment.save(self->m_instance->instanceRoot());
+            self->emitFailed(QStringLiteral("The update was left out."));
+        });
     }
 
     void finish()
@@ -723,6 +758,8 @@ class RecordedUpdate : public Task {
     QJsonObject m_version;
     QTimer m_timer;
     int m_tick = 0;
+    ModrinthShared::PackAsker m_ask;
+    bool m_answered = false;
     bool m_aborted = false;
 };
 
@@ -734,10 +771,10 @@ Task* RecordedApi::pushTask(BaseInstance* instance, const PushOptions& options)
     return new RecordedPush(this, instance, options);
 }
 
-Task* RecordedApi::updateTask(BaseInstance* instance, bool)
+Task* RecordedApi::updateTask(BaseInstance* instance, int, ModrinthShared::PackAsker ask)
 {
     m_calls[QStringLiteral("updateTask")]++;
-    return new RecordedUpdate(this, instance);
+    return new RecordedUpdate(this, instance, std::move(ask));
 }
 
 RecordedPresence::RecordedPresence(const RecordedApi* api, QObject* parent) : PresenceFeed(parent), m_script(api->presenceScript()) {}

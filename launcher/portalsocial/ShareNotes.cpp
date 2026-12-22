@@ -6,7 +6,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
+
+#include "KeptFile.h"
 
 #include "PrivateServers.h"
 
@@ -61,6 +62,14 @@ QByteArray ShareNotes::toJson() const
             sent.append(QJsonObject{ { "name", entry.name }, { "address", entry.address } });
         root.insert(QStringLiteral("servers"), sent);
     }
+    if (!held.isEmpty()) {
+        QJsonArray stayed;
+        for (const HeldFile& file : held)
+            stayed.append(QJsonObject{ { "path", file.path }, { "why", file.why } });
+        root.insert(QStringLiteral("held"), stayed);
+    }
+    if (!letGo.isEmpty())
+        root.insert(QStringLiteral("letGo"), QJsonArray::fromStringList(letGo));
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
@@ -82,6 +91,12 @@ ShareNotes ShareNotes::fromJson(const QByteArray& json)
         if (!entry.address.isEmpty())
             notes.servers.append(entry);
     }
+    for (const QJsonValue& value : root.value(QStringLiteral("held")).toArray()) {
+        if (const QString path = value[QStringLiteral("path")].toString(); !path.isEmpty())
+            notes.held.append({ path, value[QStringLiteral("why")].toString() });
+    }
+    for (const QJsonValue& value : root.value(QStringLiteral("letGo")).toArray())
+        notes.letGo.append(value.toString());
     notes.snapshotVersion = root.value(QStringLiteral("snapshotVersion")).toInt(-1);
     for (const QJsonValue& value : root.value(QStringLiteral("snapshot")).toArray()) {
         const QJsonObject object = value.toObject();
@@ -101,19 +116,19 @@ ShareNotes ShareNotes::fromJson(const QByteArray& json)
 
 ShareNotes ShareNotes::load(const QString& instanceRoot)
 {
-    QFile file(filePath(instanceRoot));
-    if (!file.open(QIODevice::ReadOnly))
-        return {};
-    return fromJson(file.readAll());
+    auto state = KeptFile::State::NotRead;
+    const auto bytes = KeptFile::bytesOf(filePath(instanceRoot), &state);
+    ShareNotes notes = bytes ? fromJson(*bytes) : ShareNotes();
+    notes.unread = state == KeptFile::State::Unreadable;
+    return notes;
 }
 
 bool ShareNotes::save(const QString& instanceRoot) const
 {
-    QSaveFile file(filePath(instanceRoot));
-    if (!file.open(QIODevice::WriteOnly))
+    // These are not what the file says, only what was learned since: the file is worth more.
+    if (unread)
         return false;
-    file.write(toJson());
-    return file.commit();
+    return KeptFile::save(filePath(instanceRoot), toJson()).isEmpty();
 }
 
 void ShareNotes::remove(const QString& instanceRoot)

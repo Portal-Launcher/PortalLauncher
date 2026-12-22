@@ -83,6 +83,8 @@ class AccountList : public QAbstractListModel {
 
     void addAccount(MinecraftAccountPtr account);
     void removeAccount(QModelIndex index);
+    //! Whether the file said who is on the list. False while it cannot be read, and when it was damaged or not there.
+    bool wasRead() const { return m_wasRead; }
     void moveAccount(QModelIndex index, int delta);
     int findAccountByProfileId(const QString& profileId) const;
     MinecraftAccountPtr getAccountByProfileName(const QString& profileName) const;
@@ -125,17 +127,19 @@ class AccountList : public QAbstractListModel {
 
     bool isActive() const;
 
-   protected:
-    void beginActivity();
-    void endActivity();
-
    private:
-    uint32_t m_activityCount = 0;
+    // Asked of the accounts in the list, not counted: one that leaves the list while it is being checked takes its
+    // activity with it.
+    void noticeActivity();
+    bool m_wasActive = false;
+
    signals:
     void listChanged();
     void listActivityChanged();
     void defaultAccountChanged();
     void activityChanged(bool active);
+    //! This account is about to be taken off the list. Its id is still in use at that moment.
+    void accountLeaving(const QString& profileId);
     //! The list file opened after all, by itself: its accounts can be refreshed, as they are after a start.
     void listReadLate();
     //! signInsSealed() says something else now.
@@ -169,6 +173,9 @@ class AccountList : public QAbstractListModel {
     QTimer* m_refreshTimer;
     QTimer* m_nextTimer;
     shared_qobject_ptr<AuthFlow> m_currentTask;
+    // Whose check that is. The check writes into the account, so the account stays for as long as it runs, also when
+    // it was signed out or replaced meanwhile.
+    MinecraftAccountPtr m_currentAccount;
 
     /*!
      * Called whenever the list changes.
@@ -216,7 +223,13 @@ class AccountList : public QAbstractListModel {
     bool m_plainSignIns = false;
     //! Entries whose accounts are gone. They go once the list is saved without them.
     QSet<QString> m_gone;
+    //! Accounts taken off while the list could not be read: it still has them, and they do not come back with it.
+    QSet<QString> m_removed;
+    //! Takes these accounts out of the copies of the list that were set aside.
+    void cleanCopies(const QSet<QString>& accounts) const;
 
+    //! The list was read from its file, so who is not on it has no account here.
+    bool m_wasRead = false;
     KeptFile m_file;
     //! Reads a list that could not be read and saves one that could not be saved.
     QTimer m_retry;

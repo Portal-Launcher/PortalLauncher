@@ -71,9 +71,10 @@ struct Journal {
     QString indexDir() const;
     QString newDir() const;
     bool save() const;
-    // Reads the run in `dir` as one of `home`'s, with every path in it brought back to that instance. Nothing when it
-    // cannot be read; nothing, and `foreign` set, when it speaks of files anywhere else.
-    static std::optional<Journal> load(const QString& dir, const Home& home, bool* foreign = nullptr);
+    // Reads the run in `dir` as one of `home`'s, with every path in it brought back to that instance. Nothing when
+    // there is none, or when it cannot be used: held by another program, damaged, from a newer Portal, or about files
+    // anywhere else. `leave` then says that something is there, which nobody may throw away.
+    static std::optional<Journal> load(const QString& dir, const Home& home, bool* leave = nullptr);
     int doneCount() const;
     int unfinishedCount() const;
 };

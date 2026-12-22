@@ -12,6 +12,8 @@ Item {
     property string image: ""
     property real size: 36
     property string presence: ""       // "", "online", "playing", "offline"
+    // Portal is open and nobody is at it: the dot is a ring, told apart without its colour.
+    property bool away: false
     property color ringColor: Theme.window
     property string minecraftUuid: ""
     property bool bust: false
@@ -79,8 +81,17 @@ Item {
         width: Math.max(10, Math.round(root.size * 0.3))
         height: width
         radius: width / 2
-        color: Theme.positive
+        color: root.away ? Theme.textDim : Theme.positive
         border.width: 2
         border.color: root.ringColor
+
+        Rectangle {
+            visible: root.away
+            anchors.centerIn: parent
+            width: Math.round((parent.width - 4) * 0.45)
+            height: width
+            radius: width / 2
+            color: root.ringColor
+        }
     }
 }
