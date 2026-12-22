@@ -298,7 +298,9 @@ Item {
 
     function back() {
         if (person !== null) {
-            closePerson()
+            // From the comparison to the profile it was opened on, and from there to the page.
+            if (!personHost.item || !personHost.item.leaveCompare())
+                closePerson()
             return
         }
         if (trailIndex <= 0)

@@ -190,7 +190,7 @@ FocusScope {
     function probe() {
         return { person: personId, name: name, state: state_, shown: shown, own: own, friend: isFriend, editing: editing, seenAs: seenAs,
                  badges: badges.map(b => b.id), traits: traits.length, packs: packs.length, capes: capes.length, names: names.length,
-                 light: String(keyLight), narrow: narrow, height: Math.round(side.contentHeight) }
+                 light: String(keyLight), narrow: narrow, compare: versusHost.item ? versusHost.item.probe() : null, height: Math.round(side.contentHeight) }
     }
 
     Connections {
@@ -206,6 +206,7 @@ FocusScope {
         seenAs = "self"
         capeOn = ""
         skinOn = null
+        versus = false
         side.contentY = 0
         // As it is now, when it was looked at before.
         if (personId === People.myId && mine.state && mine.state !== "loading")
@@ -272,6 +273,7 @@ FocusScope {
 
     ProfileFigureLit {
         id: figure
+        visible: !page.versus
         stand: page.narrow ? page.width : page.alone ? Math.round(page.width * 0.52) : Math.round(Math.max(250, Math.min(560, page.width * (page.width < 860 ? 0.36 : 0.4))))
         width: page.narrow ? page.width : Math.min(page.width, Math.round(stand * 1.9))
         height: page.narrow ? 300 : page.height
@@ -303,6 +305,7 @@ FocusScope {
         width: parent.width
         height: 60
         z: 3
+        visible: !page.versus
 
         // In a narrow window the page goes on under it.
         Rectangle {
@@ -386,6 +389,7 @@ FocusScope {
     Flickable {
         id: side
         objectName: "personSide"
+        visible: !page.versus
         x: page.snap(page.narrow ? page.gutter : page.alone ? page.width * 0.5 : figure.stand + 12)
         y: page.narrow ? 0 : bar.height
         width: page.snap(Math.max(0, page.width - x - page.gutter + 14))
@@ -1112,7 +1116,7 @@ FocusScope {
 
     function compare() {
         if (comparing === "on")
-            compareStage.build().show()
+            versus = true
         else if (comparing === "asks")
             compareQuestion.open()
         else if (comparing === "asked")
@@ -1256,7 +1260,7 @@ FocusScope {
             id: compareAsk
             objectName: "compareAsk"
             title: page.comparing === "asks" ? qsTr("Compare with %1?").arg(page.name) : qsTr("Ask %1 to compare?").arg(page.name)
-            subtitle: qsTr("You both see what each of you is best at and what you did together, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.")
+            subtitle: qsTr("You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.")
             actions: [
                 Button {
                     text: page.comparing === "asks" ? qsTr("No") : qsTr("Cancel")
@@ -1302,7 +1306,7 @@ FocusScope {
                     onClicked: {
                         People.compare(page.personId, page.name, false)
                         stopDialog.close()
-                        compareStage.close()
+                        page.leaveCompare()
                     }
                 }
             ]
@@ -1474,13 +1478,30 @@ FocusScope {
             ]
         }
     }
-    LazyDialog {
-        id: compareStage
-        dialog: CompareSheet {
-            id: compareDialog
+
+    // ---- The two of you, one against the other, in place of the profile
+
+    property bool versus: false
+    // Back, from wherever it is pressed, is back to the profile first. Says whether there was something to leave.
+    function leaveCompare() {
+        if (!versus)
+            return false
+        versus = false
+        page.forceActiveFocus()
+        return true
+    }
+    Loader {
+        id: versusHost
+        objectName: "compareHost"
+        anchors.fill: parent
+        z: 4
+        active: page.versus
+        sourceComponent: CompareView {
             page: here
             them: page.name
+            onCloseRequested: page.leaveCompare()
         }
+        onLoaded: item.arrive(Pad.active || back.activeFocus)
     }
 
     Connections {
