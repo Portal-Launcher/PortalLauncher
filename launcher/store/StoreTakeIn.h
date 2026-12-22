@@ -178,6 +178,8 @@ struct Check {
     // Of those, the ones put right, and the ones that could not be.
     QStringList repaired;
     QStringList lost;
+    // Nobody could be asked for these, because there was no connection. They are not lost: a later check fetches them.
+    QStringList waiting;
     // And the ones somebody was writing into, which are left alone.
     QStringList busy;
     // Somebody had changed the file. With one instance using it, it is that instance's own now. With more, the others get

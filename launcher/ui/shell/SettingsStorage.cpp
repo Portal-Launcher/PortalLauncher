@@ -32,6 +32,7 @@
 #include "archive/Staging.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/sync/SyncService.h"
+#include "net/Online.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/StorageMath.h"
 #include "care/Housekeeper.h"
@@ -641,6 +642,11 @@ void Storage::clearCaches(const QStringList& keys, const QString& announce)
         m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then clear these."));
         return;
     }
+    // What nobody can fetch again stays, whoever asks.
+    if (Net::Online::silent() && usedByInstalls) {
+        say(QStringLiteral("info"), tr("Not without a connection"), tr("What is in there could not be downloaded again now, and games may need it to start."));
+        return;
+    }
     const auto cancel = m_cancel;
     const Places in = placesFor(instancePairs());
     const QPointer<Storage> self(this);
@@ -747,17 +753,21 @@ QVariantMap Storage::fileCheck() const
     if (!m_keeper || !m_keeper->hasCheck())
         return out;
     const auto& check = m_keeper->lastCheck();
-    QStringList lost;
-    for (const QString& sha1 : check.lost) {
-        const QStringList names = check.where.value(sha1);
-        lost.append(names.isEmpty() ? sha1.left(12) : QFileInfo(names.first()).fileName());
-    }
+    const auto namesOf = [&check](const QStringList& all) {
+        QStringList out;
+        for (const QString& sha1 : all) {
+            const QStringList names = check.where.value(sha1);
+            out.append(names.isEmpty() ? sha1.left(12) : QFileInfo(names.first()).fileName());
+        }
+        return out;
+    };
     out.insert("done", true);
     out.insert("entries", check.entries);
     out.insert("bytes", static_cast<double>(check.bytes));
     out.insert("damaged", static_cast<int>(check.damaged.size()));
     out.insert("repaired", static_cast<int>(check.repaired.size()));
-    out.insert("lost", lost);
+    out.insert("lost", namesOf(check.lost));
+    out.insert("waiting", namesOf(check.waiting));
     out.insert("released", check.released);
     QStringList kept;
     for (const auto& [name, path] : check.kept)
