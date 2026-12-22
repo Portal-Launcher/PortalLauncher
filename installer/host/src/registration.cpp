@@ -389,7 +389,7 @@ void registerInstall(const Registration& r)
         RegKey old = RegKey::open(kUninstallKey);
         fs::path had = programOf(old.string(L"QuietUninstallString").value_or(old.string(L"UninstallString").value_or(L"")));
         old = RegKey();
-        if (!had.empty() && fileExists(had)) {
+        if (!had.empty() && fileExists(had) && !transientPlace(had)) {
             commands = Commands::Kept;
             logLine(L"no installer in the folder: the uninstall entry keeps " + had.native());
         } else if (!transientPlace(selfPath())) {

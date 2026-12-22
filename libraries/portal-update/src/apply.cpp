@@ -500,12 +500,33 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
         return failure(codes::stagingBad, "The downloaded update is damaged. It will be downloaded again.", true,
                        std::to_string(damaged.size()) + " files, first " + damaged.front());
     }
-    for (const auto& keep : plan.keep) {
+    // A file kept as it is must be the one the plan checked: the same size and the same time it was last written. A
+    // time that alone moved is hashed again, and the file is still kept when it is the target's: on FAT32 and exFAT,
+    // which keep local time, a change to or from daylight saving moves every file's time by an hour.
+    std::vector<IndexEntry> kept = plan.keep;
+    std::unordered_map<std::string, const FileEntry*> targetByKey;
+    for (auto& keep : kept) {
         uint64_t size = 0, time = 0;
-        // a file kept as it is must be the one the plan checked: the same size and the same time it was last written
-        if (!win::stat(under(s.installDir, keep.path), size, time) || size != keep.size || time != keep.mtime)
+        const fs::path path = under(s.installDir, keep.path);
+        const auto changed = [&] {
             return failure(codes::stagingBad, "Portal changed since this update was downloaded. It will be downloaded again.", true,
                            keep.path);
+        };
+        if (!win::stat(path, size, time) || size != keep.size)
+            return changed();
+        if (time == keep.mtime)
+            continue;
+        if (targetByKey.empty()) {
+            for (const auto& f : target.files)
+                targetByKey.emplace(f.key, &f);
+        }
+        const auto wanted = targetByKey.find(pathKey(keep.path));
+        if (wanted == targetByKey.end() || stop.stop_requested())
+            return stop.stop_requested() ? failure(codes::cancelled, "Stopped. Nothing was changed.") : changed();
+        const FileHash again = hashFile(path, false);
+        if (!again.ok || again.size != wanted->second->size || again.sha != wanted->second->sha)
+            return changed();
+        keep.mtime = again.mtime;  // so the next plan knows it by its time again
     }
     report(Phase::Verifying, totalBytes, totalBytes, 0, {}, true);
 
@@ -551,7 +572,7 @@ std::expected<void, Error> applyStaged(EngineState& s, const fs::path& staging, 
     next.installedAt = win::utcNow();
     next.by = s.options.by;
     next.channel = s.options.channel;
-    next.index = plan.keep;
+    next.index = kept;
     for (size_t k = 0; k < plan.fetch.size(); ++k)
         next.index.push_back({ target.files[plan.fetch[k]].path, hashes[k].size, hashes[k].mtime });
     const std::string nextText = installStateJson(next);
