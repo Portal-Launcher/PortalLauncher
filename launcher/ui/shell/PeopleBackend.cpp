@@ -390,7 +390,22 @@ QVariantMap PeopleBackend::comparison(const QString& id)
     const auto known = m_comparisons.constFind(plain);
     if (known == m_comparisons.cend() || (!known->asking && now() - known->asked > kFreshMs))
         ask(m_comparisons, plain, str("/compares/") + plain);
-    return show(m_comparisons.value(plain), {});
+    QVariantMap out = show(m_comparisons.value(plain), {});
+    // Your side is on this PC, so it does not wait until the service has it. Only what you let friends see, as there.
+    QVariantMap me = out.value(str("me")).toMap();
+    if (!me.isEmpty() && !me.contains(str("at")) && m_mine.value(str("state")).toString() == QLatin1String("ready")) {
+        const QVariantMap who = m_mine.value(str("who")).toMap();
+        const auto seen = [&who](const char* part) { return who.value(QLatin1String(part)).toString() != QLatin1String("nobody"); };
+        const QVariantMap card = Lifetime::LifeKeeper::get()->ownCard().toVariantMap();
+        for (const char* part : { "hours", "stats" }) {
+            if (seen(part) && card.contains(QLatin1String(part)))
+                me.insert(QLatin1String(part), card.value(QLatin1String(part)));
+        }
+        if (seen("packs") && seen("hours") && seen("stats") && card.contains(str("packs")))
+            me.insert(str("packs"), card.value(str("packs")));
+        out.insert(str("me"), me);
+    }
+    return out;
 }
 
 // A friend who asks waits for an answer, so it is on the bell until there is one.

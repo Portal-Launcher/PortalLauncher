@@ -88,8 +88,11 @@ Item {
         // The head is where the name is. The floor may run out of the window on the left: the player is what counts.
         insetTop: lit.free ? 70 : 78
         insetBottom: lit.free ? 30 : 14
-        insetLeft: lit.free ? 0 : -110
-        insetRight: lit.width - lit.stand - (lit.free ? 0 : 110)
+        insetLeft: -spill
+        insetRight: lit.width - lit.stand - spill
+        // Wings are the player too: open, they stay off the words.
+        property real spill: lit.free ? 0 : lit.wings ? -4 : 110
+        Behavior on spill { enabled: !Theme.reduceMotion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
         // The words are on their right, and so is the light: it is on the face.
         keyRight: true
         yaw: 26
