@@ -238,7 +238,12 @@ class DiscoverFrontTest : public QObject {
                 QVERIFY2(one.cover.startsWith("image://discover/"), qPrintable(one.id));
         }
         // The owner's own stay where the owner put them.
-        const QJsonObject document = json(R"({"kinds":{"mod":{"collections":[{"id":"ours","title":"Ours","cover":"https://cdn.modrinth.com/data/a/images/b.png","items":[{"site":"modrinth","id":"BBBBBBBB"}]}]}}})");
+        const QJsonObject ours{ { "id", "ours" },
+                                { "title", "Ours" },
+                                { "cover", "https://cdn.modrinth.com/data/a/images/b.png" },
+                                { "items", QJsonArray{ QJsonObject{ { "site", "modrinth" }, { "id", "BBBBBBBB" } } } } };
+        const QJsonObject kind{ { "collections", QJsonArray{ ours } } };
+        const QJsonObject document{ { "kinds", QJsonObject{ { "mod", kind } } } };
         for (int i = 0; i < 4; i++) {
             const Collection top = picksFor("mod", document, day.addDays(i)).collections.at(0);
             QCOMPARE(top.id, QString("ours"));
