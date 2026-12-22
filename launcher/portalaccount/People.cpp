@@ -115,6 +115,17 @@ void People::reset(const QJsonObject& all)
     for (const auto& value : all.value(QStringLiteral("invites")).toArray())
         if (const Invite invite = readInvite(value.toObject()); offered(invite))
             m_invites.append(invite);
+    for (const auto& value : all.value(QStringLiteral("compares")).toArray()) {
+        const QJsonObject entry = value.toObject();
+        setComparing({ text(entry, "id"), text(entry, "name"), text(entry, "state") });
+    }
+}
+
+void People::setComparing(const Comparing& one)
+{
+    dropById(m_comparing, one.id);
+    if (!one.id.isEmpty() && (one.state == QLatin1String("on") || one.state == QLatin1String("asked") || one.state == QLatin1String("asks")))
+        m_comparing.append(one);
 }
 
 bool People::more(const QJsonArray& incoming)
@@ -158,6 +169,7 @@ People::Change People::apply(const QJsonObject& message)
     }
     if (kind == QLatin1String("friend.gone")) {
         m_invites.removeIf([&](const Invite& invite) { return invite.from == id; });
+        dropById(m_comparing, id);
         m_whereKnown = false;
         return dropById(m_friends, id) ? Change::List : Change::None;
     }
@@ -176,6 +188,11 @@ People::Change People::apply(const QJsonObject& message)
         m_invites.removeIf([&](const Invite& old) { return old.from == invite.from; });
         m_invites.prepend(invite);
         return Change::List;
+    }
+    // it does not change the list of friends; whoever shows it listens for the message itself
+    if (kind == QLatin1String("compare")) {
+        setComparing({ id, text(message, "name"), text(message, "state") });
+        return Change::None;
     }
     // taken back by whoever sent it, or (said by this launcher to itself) answered
     if (kind == QLatin1String("invite.gone") || kind == QLatin1String("invite.done"))

@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QObject>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+
+#include <functional>
+
+namespace PortalAccount {
+struct Reply;
+}
+
+namespace Portal {
+
+class App;
+class Window;
+
+// What players show of themselves, in QML as `People`. The service decides who sees what and leaves out what this
+// player may not see, so nothing here hides anything: what is not in an answer was not sent.
+//
+// To show a person anywhere: PersonCard, with their Minecraft id. To open their profile: People.open(id, name). It
+// lies over whatever page is showing and gives the keyboard back when it closes.
+//
+// Answers are kept for ten minutes and only in memory: what somebody took off their profile is gone from here with
+// the next look, and with the launcher at the latest.
+class PeopleBackend : public QObject {
+    Q_OBJECT
+    // Signed in to Portal: only then is there anything to ask.
+    Q_PROPERTY(bool available READ available NOTIFY accountChanged)
+    Q_PROPERTY(QString myId READ myId NOTIFY accountChanged)
+    Q_PROPERTY(QString myName READ myName NOTIFY accountChanged)
+    // Goes up whenever something person(), pack() or cape() answers may have changed.
+    Q_PROPERTY(int revision READ revision NOTIFY changed)
+    // Your own: { state, profile, who: { part: audience }, public, words, wordsHidden, muted, pins, fresh, saving }.
+    Q_PROPERTY(QVariantMap mine READ mine NOTIFY mineChanged)
+    // Whom you follow and who follows you: { state, following: [...], followers: [...], fresh }.
+    Q_PROPERTY(QVariantMap follows READ follows NOTIFY followsChanged)
+    // Friends you compare with, asked, or who ask: [{ id, name, state: "on" | "asked" | "asks" }].
+    Q_PROPERTY(QVariantList compares READ compares NOTIFY comparesChanged)
+
+   public:
+    PeopleBackend(App* app, QObject* parent);
+    static PeopleBackend* of(Window* window);
+
+    bool available() const;
+    QString myId() const;
+    QString myName() const;
+    int revision() const { return m_revision; }
+    QVariantMap mine() const { return m_mine; }
+    QVariantMap follows() const { return m_follows; }
+    QVariantList compares() const;
+
+    // Lays a profile over the page. `name` is shown until the profile says it.
+    Q_INVOKABLE void open(const QString& id, const QString& name = {});
+    // { state: "off" | "loading" | "ready" | "offline" | "failed", at, message, profile }. Asks for it when it is not
+    // here or older than ten minutes; what is known stays while it is asked again. Read `revision` beside it.
+    Q_INVOKABLE QVariantMap person(const QString& id);
+    // Asks again now.
+    Q_INVOKABLE void refresh(const QString& id);
+
+    Q_INVOKABLE void follow(const QString& id, const QString& name, bool on);
+    // Takes somebody off your followers.
+    Q_INVOKABLE void dropFollower(const QString& id);
+    // `seen`: the list is on screen, so the new ones are no longer new the next time.
+    Q_INVOKABLE void loadFollows(bool seen);
+
+    // Asks a friend to compare, or says yes to their asking; off says no, takes it back or ends it.
+    Q_INVOKABLE void compare(const QString& id, const QString& name, bool on);
+    // "", "asked", "asks" or "on".
+    Q_INVOKABLE QString comparing(const QString& id) const;
+    // { state, me, them } for somebody you compare with.
+    Q_INVOKABLE QVariantMap comparison(const QString& id);
+
+    Q_INVOKABLE void report(const QString& id, const QString& why);
+
+    Q_INVOKABLE void loadMine();
+    // Any of { who, words, pins, capeNames, forgetName }. Shown at once, and put back when the service says no.
+    Q_INVOKABLE void change(const QVariantMap& change);
+    // Your profile as a "friend" or "everyone" gets it, asked of the service: { state, profile }.
+    Q_INVOKABLE QVariantMap seenAs(const QString& who);
+
+    // What a site calls a pack: { title, icon, state }. Looked up together, once a run.
+    Q_INVOKABLE QVariantMap pack(const QString& key);
+    // The picture of a cape by the name Mojang's texture host gave it; empty until it is here.
+    Q_INVOKABLE QUrl cape(const QString& hash);
+
+#ifdef LAUNCHER_UI_DRIVER
+    // Scripted runs: { person: id, profile, state } stands in for an answer; { mine: {...} } for your own.
+    Q_INVOKABLE void lab(const QVariantMap& command);
+#endif
+
+    static constexpr qint64 kFreshMs = 10 * 60 * 1000;
+    // Past this many the ones looked at longest ago are let go.
+    static constexpr int kKept = 200;
+
+   signals:
+    void accountChanged();
+    void changed();
+    void mineChanged();
+    void followsChanged();
+    void comparesChanged();
+    void openRequested(const QString& id, const QString& name);
+    // Your words or a choice could not be saved; `message` says why.
+    void refused(const QString& message);
+
+   private:
+    struct Answer {
+        QString state;
+        QString message;
+        qint64 at = 0;
+        qint64 asked = 0;
+        bool asking = false;
+        QVariantMap body;
+    };
+    using Answers = QHash<QString, Answer>;
+
+    void startOver();
+    void bump();
+    QVariantMap show(const Answer& answer, const QString& part) const;
+    void ask(Answers& into, const QString& key, const QString& path);
+    void say(const QString& kind, const QString& title, const QString& detail = {});
+    void sayProblem(const QString& title, const PortalAccount::Reply& reply);
+    void takeMine(const QVariantMap& body);
+    void lookUpPacks();
+    void noticeAsking();
+
+    App* m_app;
+    QString m_account;
+    int m_revision = 0;
+    bool m_bumping = false;
+    Answers m_people;
+    Answers m_comparisons;
+    Answers m_views;
+    QVariantMap m_mine;
+    QVariantMap m_mineKept;
+    int m_saving = 0;
+    QVariantMap m_follows;
+    bool m_followsAsking = false;
+    QHash<QString, QVariantMap> m_packs;
+    QStringList m_packsWanted;
+    QTimer m_packsSoon;
+    QHash<QString, QUrl> m_capes;
+    QSet<QString> m_capesAsked;
+};
+
+}  // namespace Portal
