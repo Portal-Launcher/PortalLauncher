@@ -305,20 +305,20 @@ FocusScope {
 
         footer: Item {
             width: list.width
-            height: direct.height + 28
+            height: direct.height + 44
 
             function enter() {
                 directAddress.forceActiveFocus(Qt.TabFocusReason)
                 list.positionViewAtEnd()
             }
 
-            Panel {
+            Item {
                 id: direct
                 objectName: "directConnect"
                 x: tab.host.gutter
-                y: 20
+                y: 36
                 width: tab.host.usable
-                height: narrow ? 128 : 82
+                height: narrow ? 112 : 56
 
                 readonly property bool narrow: width < 720
                 readonly property bool valid: directAddress.text.trim().length > 0 && directAddress.text.trim().indexOf(" ") < 0
@@ -333,14 +333,12 @@ FocusScope {
                 Accessible.name: qsTr("Join by address")
 
                 Column {
-                    x: 18
-                    y: 16
-                    width: direct.narrow ? parent.width - 36 : parent.width - 36 - 360
+                    width: direct.narrow ? parent.width : parent.width - 380
                     spacing: 3
 
                     Label {
                         text: qsTr("Join by address")
-                        role: "title"
+                        role: "heading"
                     }
                     Label {
                         width: parent.width
@@ -352,14 +350,14 @@ FocusScope {
                     }
                 }
                 Row {
-                    x: direct.narrow ? 18 : parent.width - width - 18
-                    y: direct.narrow ? 78 : 24
+                    x: direct.narrow ? 0 : parent.width - width
+                    y: direct.narrow ? 68 : 8
                     spacing: 8
 
                     TextField {
                         id: directAddress
                         objectName: "directAddress"
-                        width: direct.narrow ? Math.min(260, direct.width - 36 - 100) : 250
+                        width: direct.narrow ? Math.min(260, direct.width - 100) : 250
                         iconName: "link"
                         placeholderText: qsTr("play.example.net")
                         invalid: text.length > 0 && !direct.valid
@@ -399,7 +397,7 @@ FocusScope {
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
             text: tab.servers.all.length === 0 ? qsTr("No servers")
-                : Format.count(tab.servers.all.length, qsTr("1 server"), qsTr("%1 servers")) + "  /  "
+                : Format.count(tab.servers.all.length, qsTr("1 server"), qsTr("%1 servers")) + ", "
                   // Once they have answered, asking again now and then is done quietly.
                   + (tab.known < tab.servers.all.length ? qsTr("pinging") : qsTr("%1 online").arg(tab.servers.all.filter(s => s.status === "online").length))
             color: Theme.textMuted

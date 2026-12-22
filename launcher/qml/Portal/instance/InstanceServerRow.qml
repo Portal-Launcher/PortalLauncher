@@ -186,6 +186,7 @@ Item {
                 anchors.fill: parent
                 radius: Theme.radiusSm
                 source: row.place ? row.place.last.thumbnail : ""
+                placeholder: row.hot ? Theme.hover : Theme.raised
                 decodeSize: Qt.size(384, 216)
                 zoom: pictureHover.hovered ? Theme.artZoom : 1
 
