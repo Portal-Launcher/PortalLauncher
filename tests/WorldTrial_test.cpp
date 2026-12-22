@@ -247,16 +247,63 @@ class WorldTrialTest : public QObject {
             QVERIFY2(words(verdict).contains(QStringLiteral("Shaft")), qPrintable(words(verdict)));
         }
         {
-            // Left out of the test because only a person may download it: that is no loss, and no all-clear.
+            // The world is built with it and it was not in the test: that is no loss, and never an all-clear.
             Facts held = opened();
             held.has = {};
-            held.byHand = { QStringLiteral("Create") };
-            held.byHandFiles = { QStringLiteral("create-1.jar") };
+            held.byHand = { { QStringLiteral("Create"), QStringLiteral("create-1.jar"), QStringLiteral("https://example.org/create") } };
             held.after.carried.remove("create:wrench");
             const Verdict verdict = judge(held);
-            QCOMPARE(verdict.outcome, QStringLiteral("works"));
-            QVERIFY2(!tones(verdict).contains(QStringLiteral("good")) || !words(verdict).contains(QStringLiteral("Every block")), qPrintable(words(verdict)));
-            QVERIFY2(words(verdict).contains(QStringLiteral("Create was left out of the test")), qPrintable(words(verdict)));
+            QCOMPARE(verdict.outcome, QStringLiteral("part"));
+            QVERIFY2(!tones(verdict).contains(QStringLiteral("loss")), qPrintable(words(verdict)));
+            QVERIFY2(!words(verdict).contains(QStringLiteral("Every block")), qPrintable(words(verdict)));
+            QCOMPARE(verdict.lines.constFirst().tone, QStringLiteral("fetch"));
+            QVERIFY2(verdict.lines.constFirst().detail.contains(QStringLiteral("Cogwheel")), qPrintable(words(verdict)));
+            QCOMPARE(verdict.lines.constFirst().page, QStringLiteral("https://example.org/create"));
+            QCOMPARE(Verdict::fromJson(verdict.toJson()).toJson(), verdict.toJson());
+            // Another mod's recipe for it is not the mod.
+            held.has.spaces = { { "create", QStringLiteral("addon-2.jar") } };
+            held.titles.insert(QStringLiteral("addon-2.jar"), QStringLiteral("Addon"));
+            QCOMPARE(judge(held).outcome, QStringLiteral("part"));
+        }
+        {
+            // The same mod, and nothing of it in the world.
+            Facts held = opened();
+            held.world.blocks = {};
+            held.world.things = {};
+            held.world.carried = { { "minecraft:stone", 3 } };
+            held.after.carried = held.world.carried;
+            held.has = {};
+            held.byHand = { { QStringLiteral("Create"), QStringLiteral("create-1.jar"), {} } };
+            QCOMPARE(judge(held).outcome, QStringLiteral("works"));
+            QVERIFY2(words(judge(held)).contains(QStringLiteral("found nothing from it")), qPrintable(words(judge(held))));
+            held.world.unread = 1;
+            QVERIFY2(!words(judge(held)).contains(QStringLiteral("found nothing from it")), qPrintable(words(judge(held))));
+        }
+        {
+            // Land of a mod without a block of its own in it, and a creature: both are the mod's.
+            Facts land = opened();
+            land.world.blocks = {};
+            land.world.things = {};
+            land.world.carried = {};
+            land.after.carried = {};
+            land.has = {};
+            land.without = { QStringLiteral("Create") };
+            QCOMPARE(judge(land).outcome, QStringLiteral("works"));
+            land.world.places = { { "create:rusty_woods", 30 } };
+            QCOMPARE(judge(land).outcome, QStringLiteral("loses"));
+            QVERIFY2(words(judge(land)).contains(QStringLiteral("Rusty woods")), qPrintable(words(judge(land))));
+            land.world.places = {};
+            land.world.creatures = { { "create:contraption", 2 } };
+            land.has.spaces = { { "create", QStringLiteral("addon-2.jar") } };
+            land.titles.insert(QStringLiteral("addon-2.jar"), QStringLiteral("Addon"));
+            QCOMPARE(judge(land).outcome, QStringLiteral("loses"));
+        }
+        {
+            // Nobody knows whose it is, so nobody says it was lost before or that all of it survives.
+            Facts odd = opened();
+            odd.world.blocks.insert("mystery:stone", 4);
+            QVERIFY2(!words(judge(odd)).contains(QStringLiteral("Every block")), qPrintable(words(judge(odd))));
+            QVERIFY2(words(judge(odd)).contains(QStringLiteral("Mystery")), qPrintable(words(judge(odd))));
         }
         {
             Facts land = opened();
@@ -296,6 +343,23 @@ class WorldTrialTest : public QObject {
         land.string("Name", "create:cogwheel");
         land.end();
         land.end();
+        land.tag(Nbt::Compound, "biomes");
+        land.tag(Nbt::List, "palette");
+        land.out.append(static_cast<char>(Nbt::String));
+        land.big(qint32(2));
+        land.text("minecraft:plains");
+        land.text("create:rusty_woods");
+        land.end();
+        land.end();
+        land.tag(Nbt::Compound, "structures");
+        land.tag(Nbt::Compound, "starts");
+        land.tag(Nbt::Compound, "create:mine");
+        land.string("id", "create:mine");
+        land.end();
+        land.tag(Nbt::Compound, "minecraft:village_plains");
+        land.string("id", "INVALID");
+        land.end();
+        land.end();
         land.end();
         land.list("block_entities", 1);
         land.string("id", "create:vault");
@@ -314,6 +378,7 @@ class WorldTrialTest : public QObject {
         QVERIFY(WorldSpace::addChunk(land.out, &ids));
         QCOMPARE(ids.blocks, (QHash<QByteArray, int>{ { "create:shaft", 1 }, { "create:cogwheel", 1 } }));
         QCOMPARE(ids.things, (QHash<QByteArray, int>{ { "create:wrench", 1 } }));
+        QCOMPARE(ids.places, (QHash<QByteArray, int>{ { "create:rusty_woods", 1 }, { "create:mine", 1 } }));
 
         Tags player;
         player.list("Inventory", 1);
@@ -332,9 +397,13 @@ class WorldTrialTest : public QObject {
     {
         const QTemporaryDir dir;
         const QByteArray library = jar({ { "assets/flywheel/blockstates/wheel.json", "{}" } });
-        write(dir.filePath("create.jar"), jar({ { "assets/create/blockstates/shaft.json", "{}" }, { "assets/create/models/item/wrench.json", "{}" }, { "META-INF/jarjar/flywheel.jar", library } }));
+        write(dir.filePath("create.jar"), jar({ { "assets/create/blockstates/shaft.json", "{}" }, { "assets/create/models/item/wrench.json", "{}" }, { "data/create/worldgen/biome/rusty_woods.json", "{}" }, { "META-INF/jarjar/flywheel.jar", library } }));
         write(dir.filePath("broken.jar"), QByteArrayLiteral("this is no jar"));
-        const KnownIds known = WorldSpace::idsIn({ dir.filePath("create.jar"), dir.filePath("broken.jar") });
+        // Read first, and with a recipe in the other one's name.
+        write(dir.filePath("addon.jar"), jar({ { "data/create/recipes/gear.json", "{}" } }));
+        const KnownIds known = WorldSpace::idsIn({ dir.filePath("addon.jar"), dir.filePath("create.jar"), dir.filePath("broken.jar") });
+        QCOMPARE(known.spaces.value("create"), QStringLiteral("create.jar"));
+        QVERIFY(known.places.contains("create:rusty_woods"));
         QCOMPARE(known.blocks, (QSet<QByteArray>{ "create:shaft", "flywheel:wheel" }));
         QVERIFY(known.things.contains("create:wrench"));
         QCOMPARE(known.spaces.value("flywheel"), QStringLiteral("create.jar"));

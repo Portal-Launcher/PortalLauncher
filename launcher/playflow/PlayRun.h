@@ -118,6 +118,8 @@ class PlayRun : public QObject {
     void pushTrouble(const QString& reason);
     // "Update and play" was chosen for a managed pack.
     void packUpdateWanted();
+    // "Bring them" was chosen for the mods an instance waits for after its version changed.
+    void worldModsWanted();
 
    private:
     void next();

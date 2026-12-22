@@ -15,6 +15,8 @@
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
 #include "discover/DiscoverQuery.h"
+#include "modplatform/helpers/HashUtils.h"
+#include "net/ContentCache.h"
 #include "store/StoreFiles.h"
 #include "updates/UpdateScan.h"
 
@@ -75,11 +77,68 @@ QList<Updates::Have> lookAt(const QString& folder, const QSet<QString>& only)
     return out;
 }
 
+// The file with these bytes among what the player downloaded, whatever the browser called it. Taken over by a copy in
+// `keep`: the shared store would otherwise make the player's own file its own.
+bool takeOver(const Discovery::InstallStep& step, const QFileInfoList& downloads, const QString& keep)
+{
+    const QString kind = step.version.hashType;
+    const QString hash = step.version.hash;
+    if (kind.isEmpty() || hash.isEmpty())
+        return false;
+    if (!ContentCache::find(kind, hash).isEmpty())
+        return true;
+    const QString mine = QDir(keep).filePath(step.version.fileName);
+    const auto right = [&](const QString& path) { return Hashing::hash(path, Hashing::algorithmFromString(kind)).compare(hash, Qt::CaseInsensitive) == 0; };
+    if (!QFileInfo(mine).isFile() || !right(mine)) {
+        QFile::remove(mine);
+        QString found;
+        // "create-6.0.6.jar" may be "create-6.0.6 (1).jar" there. The start of the name spares reading everything.
+        const QString start = QFileInfo(step.version.fileName).completeBaseName().left(4);
+        for (const QFileInfo& file : downloads) {
+            if (file.fileName().startsWith(start, Qt::CaseInsensitive) && right(file.filePath())) {
+                found = file.filePath();
+                break;
+            }
+        }
+        if (found.isEmpty() || !QDir().mkpath(keep) || !StoreFiles::copyInto(found, mine))
+            return false;
+    }
+    ContentCache::store(kind, hash, mine);
+    return !ContentCache::find(kind, hash).isEmpty();
+}
+
+// Where a person gets it.
+QString pageOf(const Discovery::InstallStep& step)
+{
+    if (step.pack.provider != ModPlatform::ResourceProvider::FLAME)
+        return QStringLiteral("https://modrinth.com/mod/%1/version/%2").arg(step.pack.slug, step.version.fileId.toString());
+    // Its number in place of its name leads to the project, from where the file is one step.
+    bool number = false;
+    (void)step.pack.slug.toULongLong(&number);
+    return number ? QStringLiteral("https://www.curseforge.com/projects/%1").arg(step.pack.slug)
+                  : QStringLiteral("https://www.curseforge.com/minecraft/mc-mods/%1/files/%2").arg(step.pack.slug, step.version.fileId.toString());
+}
+
 }  // namespace
 
 TrialMods::TrialMods(QString folder, Discovery::Target target, QStringList channels, QObject* parent)
     : QObject(parent), m_folder(std::move(folder)), m_target(std::move(target)), m_channels(std::move(channels))
 {}
+
+QString TrialMods::lost(const QJsonArray& taken, const QString& keep)
+{
+    for (const QJsonValue& value : taken) {
+        const QJsonObject one = value.toObject();
+        const QJsonObject raw = one.value(QStringLiteral("raw")).toObject();
+        if (one.value(QStringLiteral("site")).toString() != QLatin1String("curseforge") || !Updates::flameBuild(raw).browserOnly())
+            continue;
+        Discovery::InstallStep step;
+        step.version = Discovery::curseforgeVersion(raw).indexed;
+        if (!takeOver(step, {}, keep))
+            return one.value(QStringLiteral("title")).toString();
+    }
+    return {};
+}
 
 void TrialMods::start()
 {
@@ -204,14 +263,6 @@ void TrialMods::take(const Updates::Build& build, const Updates::Have* instead, 
     m_out.titles.insert(build.fileName, title);
     for (const QString& key : build.requiredKeys())
         m_wanted.insert(key);
-    if (build.browserOnly()) {
-        m_out.byHand.append(title);
-        if (instead) {
-            m_out.byHandFiles.insert(instead->fileName);
-            m_out.off.append(QJsonObject{ { "file", instead->fileName }, { "title", title } });
-        }
-        return;
-    }
     QJsonObject raw = build.raw;
     raw.remove(QStringLiteral("changelog"));
     m_out.taken.append(QJsonObject{ { "key", build.key },
@@ -231,6 +282,8 @@ void TrialMods::take(const Updates::Build& build, const Updates::Have* instead, 
     step.pack.name = title;
     step.pack.slug = instead && !instead->slug.isEmpty() ? instead->slug : Discovery::rawIdOfKey(build.key);
     step.version = flame ? Discovery::curseforgeVersion(build.raw).indexed : Discovery::modrinthVersion(build.raw).indexed;
+    if (build.browserOnly())
+        step.version.downloadUrl.clear();
     step.folder = m_folder;
     step.indexDir = QDir(m_folder).filePath(QStringLiteral(".index"));
     step.title = title;
@@ -334,7 +387,7 @@ void TrialMods::names()
             ids.append(m_current.value(have.key).key);
     }
     if (ids.isEmpty()) {
-        fetch();
+        byHandFirst();
         return;
     }
     const QString url = Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(ids).toJson(QJsonDocument::Compact))));
@@ -353,12 +406,74 @@ void TrialMods::names()
                 if (title == old)
                     title = better;
             }
-            for (QStringList* list : { &m_out.without, &m_out.byHand })
-                list->replaceInStrings(QRegularExpression(QLatin1Char('^') + QRegularExpression::escape(old) + QLatin1Char('$')), better);
+            for (Discovery::InstallStep& step : m_steps) {
+                if (step.title == old)
+                    step.title = better;
+            }
+            for (QJsonArray* list : { &m_out.taken, &m_out.off }) {
+                for (QJsonValueRef one : *list) {
+                    QJsonObject row = one.toObject();
+                    if (row.value(QStringLiteral("title")).toString() != old)
+                        continue;
+                    row.insert(QStringLiteral("title"), better);
+                    one = row;
+                }
+            }
+            m_out.without.replaceInStrings(QRegularExpression(QLatin1Char('^') + QRegularExpression::escape(old) + QLatin1Char('$')), better);
         }
         // Only the names are missing when this did not work.
-        fetch();
+        byHandFirst();
     });
+}
+
+// Not in the copy after all.
+void TrialMods::leaveOut(const Discovery::InstallStep& step)
+{
+    m_out.byHand.append({ step.title, step.previousFile, pageOf(step) });
+    if (!step.previousFile.isEmpty())
+        m_out.off.append(QJsonObject{ { "file", step.previousFile }, { "title", step.title } });
+    (step.previousFile.isEmpty() ? m_out.added : m_out.changed)--;
+    for (qsizetype i = m_out.taken.size() - 1; i >= 0; i--) {
+        if (m_out.taken.at(i).toObject().value(QStringLiteral("file")).toString() == step.version.fileName)
+            m_out.taken.removeAt(i);
+    }
+}
+
+// Some files only a person may download. What the player has got already is in the downloads.
+void TrialMods::byHandFirst()
+{
+    QList<Discovery::InstallStep> steps;
+    for (const Discovery::InstallStep& step : std::as_const(m_steps)) {
+        // CurseForge can also refuse a file it gave an address for.
+        if (step.version.downloadUrl.isEmpty() || step.pack.provider == ModPlatform::ResourceProvider::FLAME)
+            steps.append(step);
+    }
+    if (steps.isEmpty()) {
+        fetch();
+        return;
+    }
+    Discovery::offThread<QSet<QString>>(this,
+        [steps, from = m_downloads, keep = m_keep] {
+            const QFileInfoList downloads = from.isEmpty() ? QFileInfoList() : QDir(from).entryInfoList({ QStringLiteral("*.jar") }, QDir::Files | QDir::Readable, QDir::Time);
+            QSet<QString> found;
+            for (const Discovery::InstallStep& step : steps) {
+                if (takeOver(step, downloads, keep))
+                    found.insert(step.version.fileName);
+            }
+            return found;
+        },
+        [this](const QSet<QString>& found) {
+            if (m_ended)
+                return;
+            for (qsizetype i = m_steps.size() - 1; i >= 0; i--) {
+                const Discovery::InstallStep step = m_steps.at(i);
+                if (!step.version.downloadUrl.isEmpty() || found.contains(step.version.fileName))
+                    continue;
+                leaveOut(step);
+                m_steps.removeAt(i);
+            }
+            fetch();
+        });
 }
 
 void TrialMods::fetch()
@@ -381,16 +496,7 @@ void TrialMods::fetch()
                 end(reason);
                 return;
             }
-            const Discovery::InstallStep& step = files->steps().at(failure.step);
-            m_out.byHand.append(step.title);
-            if (!step.previousFile.isEmpty()) {
-                m_out.byHandFiles.insert(step.previousFile);
-                m_out.off.append(QJsonObject{ { "file", step.previousFile }, { "title", step.title } });
-            }
-            for (qsizetype i = m_out.taken.size() - 1; i >= 0; i--) {
-                if (m_out.taken.at(i).toObject().value(QStringLiteral("file")).toString() == step.version.fileName)
-                    m_out.taken.removeAt(i);
-            }
+            leaveOut(files->steps().at(failure.step));
         }
         end(files->failures().isEmpty() ? reason : QString());
     });
