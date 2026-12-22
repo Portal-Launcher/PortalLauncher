@@ -28,7 +28,7 @@ esac > /tmp/install.log 2>&1 || { echo "INSTALL FAILED"; tail -20 /tmp/install.l
 echo "glibc: $(ldd --version 2>&1 | head -1)"
 useradd -m player
 for f in /app/system/bin/portallauncher /app/system/bin/QtWebEngineProcess; do
-  [ -f $f ] && LC_ALL=C /lib64/ld-linux-x86-64.so.2 --list $f 2>&1 | grep -E "not found|system/lib/libQt6Core" | sed "s#^#$(basename $f) with the libraries of the system: #"
+  [ -f $f ] && LC_ALL=C /lib64/ld-linux-x86-64.so.2 --list $f 2>&1 | grep -E "not found|libQt6Core" | sed "s#^#$(basename $f) with the libraries of the system: #"
 done
 su player -c "cd /tmp && RUNNER_TEMP=/tmp LIBGL_DEBUG=verbose xvfb-run -a -s \"-screen 0 1600x1000x24\" bash /repo/.github/scripts/smoke-packaged-app.sh /app/AppRun"
 '
