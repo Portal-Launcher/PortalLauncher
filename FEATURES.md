@@ -145,3 +145,45 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 **Where.** The bell at the top.
 
 **Take it out.** `launcher/notices/`, `launcher/ui/shell/NoticesBackend.*`, `launcher/qml/Portal/shell/NoticeSources.qml`, `NotificationsPopover.qml`, `tests/NoticeBook_test.cpp`, and the bell in `TopBar.qml`.
+
+## Worlds that friends keep going together
+
+**What you get.** A world that does not depend on one PC. Its owner picks who may play it and who may also carry it on. Whoever opens it first that evening has it, everybody else joins them, and when they stop, the others get the new save, straight from PC to PC. Exactly one PC has it at a time, also when one loses power in the middle: then nobody goes on by themselves until somebody decides to, and what the lost PC built comes back as a world of its own. Every evening can be gone back to.
+
+**What it needs.** Two PCs that are on at the same time to hand a save over. Portal keeps no world, so somebody who plays while everybody else is off gives the evening on once one of them is on together with them.
+
+**Where.** An instance, Worlds, the menu of a world, "Keep it going together"; the Friends page, "Worlds you keep going".
+
+**Files.** `launcher/worldkeep/`, `launcher/portalaccount/Keep*`, `SharedWorld.*`, `launcher/ui/shell/SharedWorlds.*`, `launcher/qml/Portal/friends/SharedWorld*.qml`, `WorldWords.js`. Service: `src/keeps.ts`.
+
+**Take it out.** Remove those files, the section in `FriendsPage.qml`, the cards and the menu entry in `InstanceWorldsTab.qml`, and `worldsAtStake` in `ShellLibrary`. Worlds already shared stay on every PC that has a copy, as ordinary worlds.
+
+## Looking after a pack together
+
+**What you get.** The owner of a shared pack lets friends suggest changes. They change the pack in their own instance and send what is different, with a line why. The owner takes all of it or single mods, Portal fetches exactly those files from Modrinth, checks that the pack still starts, and makes the version. When two people changed the same mod, it says so before anything is taken. Every version says who changed what.
+
+**What it can't do.** Modrinth takes a version from the owner only, so nothing goes out while the owner is away. Files that are not on Modrinth can only be added by the owner.
+
+**Where.** A shared pack, "Look after it together"; the bell when something waits.
+
+**Files.** `launcher/portalsocial/PackChanges.*`, `launcher/ui/shell/PackCrew.*`, `launcher/qml/Portal/friends/PackCrewDialog.qml`, `PackChange*.qml`. Service: `src/packs.ts`.
+
+**Take it out.** Remove those files and the buttons in `SharedPackCard.qml`, `ShareManageView.qml` and `PackUpdateDialog.qml`. Test versions and help from a friend go too.
+
+## Test versions of a pack
+
+**What you get.** A mod tried beside the pack: an instance of its own, with your settings and without your worlds, that only those get who press "Try it". When it works, its changes become one suggestion for the pack.
+
+**Where.** A shared pack, "Look after it together", Tests; the page of the test instance says what it is and what is new in it.
+
+**Take it out.** Remove the Tests tab in `PackCrewDialog.qml`, `TestAddDialog.qml` and the row "test" in `InstanceOverviewTab.qml`. Test instances stay as ordinary instances. Needs "Looking after a pack together".
+
+## Help from a friend
+
+**What you get.** When a pack crashes or runs badly, a friend can look at it from their own launcher. You see every line they will read, and take out what you like. Portal compares it with how the pack runs for them, names the likely cause, and they send back what to change. Each change waits for your press and can be undone. No log, no file names and no folders are ever sent.
+
+**Where.** The crash on an instance's page, "Ask a friend"; the menu of an instance; "Offer help" beside somebody who looks after a pack with you.
+
+**Files.** `launcher/portalsocial/HelpReport.*`, `launcher/ui/shell/HelpDesk.*`, `launcher/qml/Portal/friends/HelpDialog.qml`. Service: the calls for help in `src/packs.ts`.
+
+**Take it out.** Remove those files, `helpRequested` in `ShareFlow.qml` and the three places above.
