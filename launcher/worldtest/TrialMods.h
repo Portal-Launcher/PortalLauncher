@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QList>
+#include <QObject>
+#include <QSet>
+#include <QString>
+#include <QStringList>
+
+#include <functional>
+
+#include "discover/DiscoverFetch.h"
+#include "discover/DiscoverInstall.h"
+#include "discover/DiscoverMatch.h"
+#include "updates/UpdateFacts.h"
+
+namespace WorldTest {
+
+// Brings the mods in the copy to the version that is tried, the way updating them in Portal would: the newest build that
+// fits, what it needs besides, and nothing for a mod that has none.
+class TrialMods : public QObject {
+    Q_OBJECT
+
+   public:
+    // `folder` is the copy's mods folder. With `only`, just these files are looked at: the rest came with the new pack.
+    TrialMods(QString folder, Discovery::Target target, QStringList channels, QObject* parent = nullptr);
+    void setOnly(const QSet<QString>& files) { m_only = files; }
+    void start();
+    void stop();
+
+    struct Outcome {
+        QHash<QString, QString> titles;  // file name -> the mod's name, of the old files and the new ones
+        QStringList without;             // no build for this version
+        QStringList byHand;              // there is one, but only a person may download it
+        QStringList unsure;              // files neither site knows; left as they are
+        QSet<QString> byHandFiles;       // the old files of those
+        int changed = 0;
+        int added = 0;
+    };
+    const Outcome& outcome() const { return m_out; }
+
+   signals:
+    void progressed(double done);
+    // Empty when it went well; else why not, in a sentence.
+    void finished(const QString& problem);
+
+   private:
+    void ask();
+    void part(const Discovery::Reply& reply, const std::function<void(const QByteArray&)>& read);
+    void settle();
+    void needs(int depth);
+    void names();
+    void fetch();
+    void end(const QString& problem);
+    void take(const Updates::Build& build, const Updates::Have* instead, const QString& title);
+
+    QString m_folder;
+    Discovery::Target m_target;
+    QStringList m_channels;
+    QSet<QString> m_only;
+    QList<Updates::Have> m_haves;
+    QSet<QString> m_here;  // projects that are in the copy or will be
+    QHash<QString, Updates::Build> m_current;
+    QHash<QString, Updates::Build> m_newest;
+    QHash<QString, QString> m_flameNewest;
+    QHash<QString, QString> m_projectNames;
+    QSet<QString> m_wanted;
+    QList<Discovery::InstallStep> m_steps;
+    Outcome m_out;
+    Task::Ptr m_files;
+    int m_pending = 0;
+    std::function<void()> m_next;
+    bool m_ended = false;
+};
+
+}  // namespace WorldTest

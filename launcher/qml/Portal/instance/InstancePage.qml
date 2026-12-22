@@ -148,6 +148,17 @@ Item {
             ShareFlow.share(instance, view || "")
     }
 
+    // A world whose trial is to be shown. The worlds tab takes it once it has its list. Pages are told
+    // their arguments again each time they come up, so the same ones count once.
+    property string trialWanted: ""
+    property var trialFrom: null
+    function takeTrial(folder, from) {
+        if (from === trialFrom)
+            return
+        trialFrom = from
+        trialWanted = folder
+    }
+
     // Home's crash row sends the way out it offered. The files may still be being read here, so it is taken
     // once the same way is on offer, and only once for one visit (the shell hands the page its arguments again
     // whenever the library changes).

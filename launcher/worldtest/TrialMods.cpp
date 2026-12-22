@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "TrialMods.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QRegularExpression>
+#include <QUrl>
+
+#include <utility>
+
+#include "discover/DiscoverFetch.h"
+#include "discover/DiscoverParse.h"
+#include "discover/DiscoverQuery.h"
+#include "store/StoreFiles.h"
+#include "updates/UpdateScan.h"
+
+namespace WorldTest {
+
+namespace {
+
+constexpr int DEEP = 4;  // a library of a library of a library
+
+const QString LOOSE = QStringLiteral("file:");
+
+QUrl address(const QString& text)
+{
+    return QUrl::fromEncoded(text.toUtf8());
+}
+
+bool isFlame(const QString& key)
+{
+    return Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+}
+
+QString plainTitle(const QString& fileName)
+{
+    QString name = QFileInfo(fileName).completeBaseName();
+    // "create-1.21.1-6.0.6" -> "create": up to the first part that starts with a number
+    const QStringList parts = name.split(QLatin1Char('-'));
+    QStringList words;
+    for (const QString& part : parts) {
+        if (!words.isEmpty() && !part.isEmpty() && part.at(0).isDigit())
+            break;
+        words.append(part);
+    }
+    return words.join(QLatin1Char('-'));
+}
+
+// What the index speaks for, and the files nobody wrote down, by what is in them.
+QList<Updates::Have> lookAt(const QString& folder, const QSet<QString>& only)
+{
+    QList<Updates::Have> out;
+    QSet<QString> known;
+    const Updates::Scanned scan = Updates::scanPlaces({ { QStringLiteral("mod"), folder } });
+    for (const Updates::Have& have : scan.haves) {
+        known.insert(have.fileName);
+        if (!have.disabled)
+            out.append(have);
+    }
+    for (const QFileInfo& info : QDir(folder).entryInfoList({ QStringLiteral("*.jar") }, QDir::Files)) {
+        if (known.contains(info.fileName()) || (!only.isEmpty() && !only.contains(info.fileName())))
+            continue;
+        Updates::Have have;
+        have.key = LOOSE + info.fileName();
+        have.fileName = info.fileName();
+        have.hash = StoreFiles::sha1Of(info.filePath());
+        have.hashFormat = QStringLiteral("sha1");
+        have.title = plainTitle(info.fileName());
+        out.append(have);
+    }
+    return out;
+}
+
+}  // namespace
+
+TrialMods::TrialMods(QString folder, Discovery::Target target, QStringList channels, QObject* parent)
+    : QObject(parent), m_folder(std::move(folder)), m_target(std::move(target)), m_channels(std::move(channels))
+{}
+
+void TrialMods::start()
+{
+    // Without a loader nothing in the folder is read.
+    if (m_target.isVanilla()) {
+        QMetaObject::invokeMethod(this, [this] { end({}); }, Qt::QueuedConnection);
+        return;
+    }
+    Discovery::offThread<QList<Updates::Have>>(this, [folder = m_folder, only = m_only] { return lookAt(folder, only); }, [this](const QList<Updates::Have>& haves) {
+        if (m_ended)
+            return;
+        m_haves = haves;
+        for (const Updates::Have& have : m_haves)
+            m_here.insert(have.key);
+        emit progressed(0.1);
+        ask();
+    });
+}
+
+void TrialMods::stop()
+{
+    m_ended = true;
+    if (m_files)
+        m_files->abort();
+}
+
+void TrialMods::end(const QString& problem)
+{
+    if (m_ended)
+        return;
+    m_ended = true;
+    emit finished(problem);
+}
+
+// One answer of a round. The last one goes on to what comes next.
+void TrialMods::part(const Discovery::Reply& reply, const std::function<void(const QByteArray&)>& read)
+{
+    if (m_ended)
+        return;
+    if (!reply.ok) {
+        end(reply.problem == QLatin1String("offline")       ? tr("There is no connection to the mod sites.")
+            : reply.problem == QLatin1String("rateLimited") ? tr("The mod sites ask to be left alone for a while. Try again in a few minutes.")
+                                                            : tr("The mod sites do not answer right now."));
+        return;
+    }
+    read(reply.body);
+    if (--m_pending == 0)
+        m_next();
+}
+
+void TrialMods::ask()
+{
+    // In a pack's copy, its own mods are right as they are.
+    QList<Updates::Have> asked;
+    for (const Updates::Have& have : std::as_const(m_haves)) {
+        if (m_only.isEmpty() || m_only.contains(have.fileName))
+            asked.append(have);
+    }
+    m_haves = asked;
+    const QList<Updates::Ask> modrinth = Updates::modrinthAsks(m_haves, m_target, m_channels);
+    const QList<Updates::Ask> flame = Updates::flameModAsks(m_haves);
+    m_next = [this] {
+        QStringList files;
+        for (const Updates::Have& have : std::as_const(m_haves)) {
+            if (!isFlame(have.key))
+                continue;
+            files.append(have.versionId);
+            if (m_flameNewest.contains(have.key))
+                files.append(m_flameNewest.value(have.key));
+        }
+        const QList<Updates::Ask> asks = Updates::flameFileAsks(files);
+        m_next = [this] { settle(); };
+        m_pending = static_cast<int>(asks.size());
+        if (asks.isEmpty()) {
+            settle();
+            return;
+        }
+        for (const Updates::Ask& ask : asks) {
+            Discovery::fetchPost(this, address(Discovery::curseforgeBase() + ask.path), ask.body, [this](const Discovery::Reply& reply) {
+                part(reply, [this](const QByteArray& body) {
+                    for (const Updates::Build& build : Updates::parseFlameFiles(body)) {
+                        for (const Updates::Have& have : std::as_const(m_haves)) {
+                            if (have.key != build.key)
+                                continue;
+                            if (build.id == have.versionId)
+                                m_current.insert(have.key, build);
+                            if (build.id == m_flameNewest.value(have.key))
+                                m_newest.insert(have.key, build);
+                        }
+                    }
+                });
+            });
+        }
+    };
+    m_pending = static_cast<int>(modrinth.size() + flame.size());
+    if (m_pending == 0) {
+        m_next();
+        return;
+    }
+    for (const Updates::Ask& ask : modrinth) {
+        const bool current = ask.kind == QLatin1String("current");
+        Discovery::fetchPost(this, address(Discovery::modrinthBase() + ask.path), ask.body, [this, current](const Discovery::Reply& reply) {
+            part(reply, [this, current](const QByteArray& body) {
+                const QHash<QString, Updates::Build> found = Updates::parseModrinthByHash(body);
+                for (const Updates::Have& have : std::as_const(m_haves)) {
+                    if (const auto build = found.constFind(have.hash); build != found.constEnd() && !have.hash.isEmpty())
+                        (current ? m_current : m_newest).insert(have.key, *build);
+                }
+            });
+        });
+    }
+    for (const Updates::Ask& ask : flame) {
+        Discovery::fetchPost(this, address(Discovery::curseforgeBase() + ask.path), ask.body, [this](const Discovery::Reply& reply) {
+            part(reply, [this](const QByteArray& body) { m_flameNewest.insert(Updates::flameNewest(body, m_target, m_channels)); });
+        });
+    }
+}
+
+void TrialMods::take(const Updates::Build& build, const Updates::Have* instead, const QString& title)
+{
+    m_here.insert(build.key);
+    m_out.titles.insert(build.fileName, title);
+    for (const QString& key : build.requiredKeys())
+        m_wanted.insert(key);
+    if (build.browserOnly()) {
+        m_out.byHand.append(title);
+        if (instead)
+            m_out.byHandFiles.insert(instead->fileName);
+        return;
+    }
+    Discovery::InstallStep step;
+    const bool flame = build.site == QLatin1String("curseforge");
+    step.pack.provider = flame ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
+    step.pack.addonId = Discovery::rawIdOfKey(build.key);
+    step.pack.name = title;
+    step.pack.slug = instead && !instead->slug.isEmpty() ? instead->slug : Discovery::rawIdOfKey(build.key);
+    step.version = flame ? Discovery::curseforgeVersion(build.raw).indexed : Discovery::modrinthVersion(build.raw).indexed;
+    step.folder = m_folder;
+    step.indexDir = QDir(m_folder).filePath(QStringLiteral(".index"));
+    step.title = title;
+    step.dependency = instead == nullptr;
+    step.previousFile = instead ? instead->fileName : QString();
+    m_steps.append(step);
+    (instead ? m_out.changed : m_out.added)++;
+}
+
+void TrialMods::settle()
+{
+    emit progressed(0.3);
+    const QDir folder(m_folder);
+    for (const Updates::Have& have : std::as_const(m_haves)) {
+        const Updates::Build newest = m_newest.value(have.key);
+        const Updates::Build current = m_current.value(have.key);
+        const bool loose = have.key.startsWith(LOOSE);
+        if (current.valid())
+            m_here.insert(current.key);
+        m_out.titles.insert(have.fileName, have.title.isEmpty() ? plainTitle(have.fileName) : have.title);
+        const QString title = m_out.titles.value(have.fileName);
+        if (newest.valid()) {
+            if (newest.id == have.versionId || (!newest.hash.isEmpty() && newest.hash == have.hash) || newest.fileName == have.fileName) {
+                for (const QString& key : newest.requiredKeys())
+                    m_wanted.insert(key);
+                continue;
+            }
+            take(newest, &have, title);
+        } else if (loose && !current.valid()) {
+            m_out.unsure.append(title);
+            continue;
+        } else if (current.valid() && Discovery::versionFits(QStringLiteral("mod"), current.gameVersions, current.loaders, m_target)) {
+            continue;
+        } else {
+            m_out.without.append(title);
+        }
+        // This is the copy: the player's own file is where it was.
+        QFile::remove(folder.filePath(have.fileName));
+    }
+    needs(0);
+}
+
+void TrialMods::needs(int depth)
+{
+    QStringList missing;
+    for (const QString& key : std::as_const(m_wanted)) {
+        if (!m_here.contains(key))
+            missing.append(key);
+    }
+    m_wanted.clear();
+    if (missing.isEmpty() || depth >= DEEP) {
+        names();
+        return;
+    }
+    m_pending = static_cast<int>(missing.size());
+    m_next = [this, depth] { needs(depth + 1); };
+    for (const QString& key : std::as_const(missing)) {
+        m_here.insert(key);
+        const bool flame = isFlame(key);
+        QString url;
+        if (flame) {
+            url = Discovery::curseforgeBase() + QStringLiteral("/mods/%1/files?pageSize=50&gameVersion=%2").arg(Discovery::rawIdOfKey(key), m_target.mcVersion);
+            if (const int loader = Discovery::curseforgeLoaderId(m_target.loader); loader > 0)
+                url += QStringLiteral("&modLoaderType=%1").arg(loader);
+        } else {
+            QStringList loaders{ m_target.loader };
+            if (m_target.loader == QLatin1String("quilt"))
+                loaders.append(QStringLiteral("fabric"));
+            const auto list = [](const QStringList& of) { return QString::fromLatin1(QUrl::toPercentEncoding(QStringLiteral("[\"%1\"]").arg(of.join(QStringLiteral("\",\""))))); };
+            url = Discovery::modrinthBase() + QStringLiteral("/project/%1/version?game_versions=%2&loaders=%3").arg(key, list({ Discovery::modrinthGameVersion(m_target.mcVersion) }), list(loaders));
+        }
+        Discovery::fetch(this, address(url), [this, flame](const Discovery::Reply& reply) {
+            part(reply, [this, flame](const QByteArray& body) {
+                const QJsonDocument document = QJsonDocument::fromJson(body);
+                const QJsonArray list = flame ? document.object().value(QStringLiteral("data")).toArray() : document.array();
+                Updates::Build best;
+                for (const QJsonValue& value : list) {
+                    const Updates::Build build = flame ? Updates::flameBuild(value.toObject()) : Updates::modrinthBuild(value.toObject());
+                    if (!build.valid() || !build.listed() || !Updates::accepts(m_channels, build.channel))
+                        continue;
+                    // Releases before betas, then the newest.
+                    if (!best.valid() || (build.channel == QLatin1String("release") && best.channel != QLatin1String("release"))
+                        || (build.channel == best.channel && build.published > best.published))
+                        best = build;
+                }
+                if (best.valid())
+                    take(best, nullptr, plainTitle(best.fileName));
+            });
+        });
+    }
+}
+
+// Files nobody wrote down go by their file's name until Modrinth says what they are called.
+void TrialMods::names()
+{
+    emit progressed(0.4);
+    QJsonArray ids;
+    for (const Updates::Have& have : std::as_const(m_haves)) {
+        if (have.key.startsWith(LOOSE) && m_current.contains(have.key))
+            ids.append(m_current.value(have.key).key);
+    }
+    if (ids.isEmpty()) {
+        fetch();
+        return;
+    }
+    const QString url = Discovery::modrinthBase() + QStringLiteral("/projects?ids=") + QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(ids).toJson(QJsonDocument::Compact))));
+    Discovery::fetch(this, address(url), [this](const Discovery::Reply& reply) {
+        if (m_ended)
+            return;
+        QHash<QString, QString> called;
+        for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array())
+            called.insert(value.toObject().value(QStringLiteral("id")).toString(), value.toObject().value(QStringLiteral("title")).toString());
+        for (const Updates::Have& have : std::as_const(m_haves)) {
+            const QString better = called.value(m_current.value(have.key).key);
+            if (!have.key.startsWith(LOOSE) || better.isEmpty())
+                continue;
+            const QString old = m_out.titles.value(have.fileName);
+            for (QString& title : m_out.titles) {
+                if (title == old)
+                    title = better;
+            }
+            for (QStringList* list : { &m_out.without, &m_out.byHand })
+                list->replaceInStrings(QRegularExpression(QLatin1Char('^') + QRegularExpression::escape(old) + QLatin1Char('$')), better);
+        }
+        // Only the names are missing when this did not work.
+        fetch();
+    });
+}
+
+void TrialMods::fetch()
+{
+    if (m_steps.isEmpty()) {
+        end({});
+        return;
+    }
+    auto* files = new Discovery::FilesTask(m_steps, m_target.mcVersion, m_target.loader);
+    m_files.reset(files);
+    connect(files, &Task::progress, this, [this](qint64 current, qint64 total) {
+        if (total > 0)
+            emit progressed(0.4 + 0.6 * static_cast<double>(current) / static_cast<double>(total));
+    });
+    connect(files, &Task::succeeded, this, [this] { end({}); });
+    connect(files, &Task::failed, this, [this, files](const QString& reason) {
+        // An author can keep a file away from launchers. That is for a person to fetch, and no failure.
+        for (const Discovery::FilesTask::Failure& failure : files->failures()) {
+            if (failure.step < 0 || (failure.status != 403 && failure.status != 404)) {
+                end(reason);
+                return;
+            }
+            const Discovery::InstallStep& step = files->steps().at(failure.step);
+            m_out.byHand.append(step.title);
+            if (!step.previousFile.isEmpty())
+                m_out.byHandFiles.insert(step.previousFile);
+        }
+        end(files->failures().isEmpty() ? reason : QString());
+    });
+    files->start();
+}
+
+}  // namespace WorldTest

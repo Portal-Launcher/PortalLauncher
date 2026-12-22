@@ -1,0 +1,303 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "TrialVerdict.h"
+
+#include <QCoreApplication>
+#include <QJsonArray>
+#include <QLocale>
+#include <QMap>
+
+#include <algorithm>
+
+namespace WorldTest {
+
+namespace {
+
+QString tr(const char* text)
+{
+    return QCoreApplication::translate("WorldTest", text);
+}
+
+QString number(int n)
+{
+    return QLocale().toString(n);
+}
+
+QByteArray spaceOf(const QByteArray& id)
+{
+    return id.left(id.indexOf(':'));
+}
+
+QString plain(const QByteArray& id)
+{
+    QString name = QString::fromUtf8(id.mid(id.indexOf(':') + 1)).section(QLatin1Char('/'), -1).replace(QLatin1Char('_'), QLatin1Char(' '));
+    if (!name.isEmpty())
+        name[0] = name.at(0).toUpper();
+    return name;
+}
+
+// "A, B, C and 12 more"
+QString some(QStringList names, qsizetype most = 4)
+{
+    names.removeDuplicates();
+    if (names.size() > most) {
+        const qsizetype rest = names.size() - most + 1;
+        return tr("%1 and %2 more").arg(names.mid(0, most - 1).join(QStringLiteral(", ")), number(static_cast<int>(rest)));
+    }
+    if (names.size() < 2)
+        return names.join(QString());
+    return tr("%1 and %2").arg(names.mid(0, names.size() - 1).join(QStringLiteral(", ")), names.last());
+}
+
+struct Loss {
+    QList<QPair<int, QByteArray>> blocks;  // the most used first
+    QList<QPair<int, QByteArray>> things;
+    QList<QPair<int, QByteArray>> creatures;
+    bool whole = false;  // the mod is not there at all
+
+    bool nothing() const { return blocks.isEmpty() && things.isEmpty() && creatures.isEmpty(); }
+    int weight() const { return (blocks.isEmpty() ? 0 : blocks.first().first) * 10 + static_cast<int>(things.size() + creatures.size()); }
+};
+
+QStringList names(QList<QPair<int, QByteArray>> list)
+{
+    std::sort(list.begin(), list.end(), [](const auto& a, const auto& b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+    QStringList out;
+    for (const auto& one : list)
+        out.append(plain(one.second));
+    return out;
+}
+
+int all(const QHash<QByteArray, int>& counted, const QSet<QByteArray>& but)
+{
+    int sum = 0;
+    for (auto it = counted.constBegin(); it != counted.constEnd(); ++it)
+        sum += but.contains(spaceOf(it.key())) ? 0 : it.value();
+    return sum;
+}
+
+}  // namespace
+
+QString spaceName(const QByteArray& space)
+{
+    QStringList words = QString::fromUtf8(space).split(QLatin1Char('_'), Qt::SkipEmptyParts);
+    for (QString& word : words)
+        word[0] = word.at(0).toUpper();
+    return words.join(QLatin1Char(' '));
+}
+
+Verdict judge(const Facts& facts)
+{
+    Verdict out;
+    const auto titleOf = [&facts](const QByteArray& space) {
+        const QString file = facts.has.spaces.value(space, facts.had.spaces.value(space));
+        return facts.titles.value(file, spaceName(space));
+    };
+    // Mods that could not be put into the copy: what is missing without them says nothing.
+    QSet<QByteArray> held;
+    for (auto it = facts.had.spaces.constBegin(); it != facts.had.spaces.constEnd(); ++it) {
+        if (facts.byHandFiles.contains(it.value()))
+            held.insert(it.key());
+    }
+    // A mod whose file could not be read may bring anything.
+    const bool certain = facts.has.unread.isEmpty();
+
+    // ---- What the whole world has in it against what the new mods know
+    QMap<QByteArray, Loss> losses;
+    QStringList strangers;
+    const auto weigh = [&](const QHash<QByteArray, int>& there, const auto& knows, auto list) {
+        for (auto it = there.constBegin(); it != there.constEnd(); ++it) {
+            const QByteArray space = spaceOf(it.key());
+            if (held.contains(space))
+                continue;
+            if (facts.has.spaces.contains(space)) {
+                // It was known before and is not now. One that had no picture before either is told by nothing.
+                if (knows(facts.has, it.key()) || !knows(facts.had, it.key()))
+                    continue;
+                (losses[space].*list).append({ it.value(), it.key() });
+            } else if (facts.had.spaces.contains(space)) {
+                (losses[space].*list).append({ it.value(), it.key() });
+                losses[space].whole = true;
+            } else {
+                strangers.append(spaceName(space));
+            }
+        }
+    };
+    const auto knowsBlock = [](const WorldSpace::KnownIds& known, const QByteArray& id) { return known.blocks.contains(id); };
+    const auto knowsThing = [](const WorldSpace::KnownIds& known, const QByteArray& id) { return known.things.contains(id) || known.blocks.contains(id); };
+    // Creatures have no picture under their name in a jar: only a mod that is gone altogether says anything about them.
+    const auto knowsNoCreature = [](const WorldSpace::KnownIds&, const QByteArray&) { return true; };
+    weigh(facts.world.blocks, knowsBlock, &Loss::blocks);
+    weigh(facts.world.things, knowsThing, &Loss::things);
+    weigh(facts.world.creatures, knowsNoCreature, &Loss::creatures);
+
+    QList<QByteArray> order = losses.keys();
+    std::sort(order.begin(), order.end(), [&losses](const QByteArray& a, const QByteArray& b) { return losses.value(a).weight() > losses.value(b).weight(); });
+    for (const QByteArray& space : std::as_const(order)) {
+        const Loss& loss = losses[space];
+        QStringList parts;
+        if (!loss.blocks.isEmpty()) {
+            const int most = std::max_element(loss.blocks.cbegin(), loss.blocks.cend())->first;
+            parts.append(loss.blocks.size() == 1 ? tr("%1, in %2 chunks").arg(plain(loss.blocks.first().second), number(most))
+                                                 : tr("%1 kinds of blocks, in %2 chunks or more").arg(number(static_cast<int>(loss.blocks.size())), number(most)));
+        }
+        if (!loss.things.isEmpty())
+            parts.append(tr("in chests: %1").arg(some(names(loss.things), 3)));
+        if (!loss.creatures.isEmpty())
+            parts.append(tr("creatures: %1").arg(some(names(loss.creatures), 3)));
+        const QString title = titleOf(space);
+        out.lines.append({ QStringLiteral("loss"),
+                           loss.whole ? tr("%1 is not in %2").arg(title, facts.version) : tr("%1 no longer has some of what is in your world").arg(title),
+                           loss.whole ? tr("%1. All of it would be gone, and its blocks leave holes.").arg(parts.join(QStringLiteral("; ")))
+                                      : tr("%1: %2.").arg(parts.join(QStringLiteral("; ")), some(names(loss.blocks + loss.things))) });
+    }
+    if (order.isEmpty() && held.isEmpty() && facts.world.whole && certain && facts.world.chunks > 0)
+        out.lines.append({ QStringLiteral("good"), tr("Every block has a place in it"),
+                           tr("Portal read all %1 chunks of your world and compared them with the mods for this version.").arg(number(facts.world.chunks)) });
+
+    // Mods that go although nothing of theirs is in the world: a map, a menu. Worth knowing, no loss to it.
+    QStringList alsoGone;
+    for (const QString& mod : facts.without) {
+        const bool told = std::any_of(order.cbegin(), order.cend(), [&](const QByteArray& space) { return titleOf(space) == mod; });
+        if (!told)
+            alsoGone.append(mod);
+    }
+    if (!alsoGone.isEmpty())
+        out.lines.append({ QStringLiteral("note"),
+                           alsoGone.size() == 1 ? tr("%1 has no version for it").arg(alsoGone.first()) : tr("%1 mods have no version for it").arg(number(static_cast<int>(alsoGone.size()))),
+                           alsoGone.size() == 1 ? tr("Nothing of it is in your world, so the world does not lose anything.")
+                                                : tr("%1. Nothing of theirs is in your world, so it does not lose anything.").arg(some(alsoGone)) });
+
+    // ---- What the game did with the copy
+    const bool entered = facts.end == Facts::End::Entered;
+    bool lost = !order.isEmpty();
+    if (entered) {
+        if (!facts.saved)
+            out.lines.append({ QStringLiteral("unknown"), tr("The game did not finish saving"), tr("So what you carry and the land could not be compared afterwards.") });
+        if (facts.saved) {
+            const int before = all(facts.world.carried, held);
+            const int after = all(facts.after.carried, held);
+            QStringList missing;
+            for (auto it = facts.world.carried.constBegin(); it != facts.world.carried.constEnd(); ++it) {
+                // Minecraft renames its own things now and then, so for those only the number says something.
+                if (spaceOf(it.key()) != "minecraft" && !held.contains(spaceOf(it.key())) && !facts.after.carried.contains(it.key()))
+                    missing.append(plain(it.key()));
+            }
+            missing.sort();
+            if (facts.after.unread > 0) {
+                out.lines.append({ QStringLiteral("unknown"), tr("What you carry could not be compared"), tr("The game's own file about you could not be read afterwards.") });
+            } else if (!missing.isEmpty() || after < before) {
+                lost = true;
+                out.lines.append({ QStringLiteral("loss"),
+                                   before - after == 1 ? tr("1 stack you carry is gone") : before > after ? tr("%1 of the %2 stacks you carry are gone").arg(number(before - after), number(before)) : tr("Some of what you carry is gone"),
+                                   missing.isEmpty() ? tr("The game did not say which.") : some(missing, 6) + QLatin1Char('.') });
+            } else if (before > 0) {
+                out.lines.append({ QStringLiteral("good"), tr("You still have everything you carry"), tr("All %1 stacks, your armor and your ender chest included.").arg(number(before)) });
+            }
+        }
+        if (facts.saved && facts.vanished > 0) {
+            lost = true;
+            out.lines.append({ QStringLiteral("loss"), facts.vanished == 1 ? tr("The game threw 1 chunk away") : tr("The game threw %1 chunks away").arg(number(facts.vanished)),
+                               tr("They were in the copy before it was opened and not after. Minecraft would build new land there.") });
+        } else if (facts.log.badLand() > 0) {
+            lost = true;
+            out.lines.append({ QStringLiteral("loss"), tr("The game had trouble with some of the land"),
+                               facts.log.badLand() == 1 ? tr("It said so once while the copy was open.") : tr("It said so %1 times while the copy was open.").arg(number(facts.log.badLand())) });
+        }
+        QStringList said;
+        for (auto it = facts.log.unknown().constBegin(); it != facts.log.unknown().constEnd(); ++it) {
+            if (!losses.contains(spaceOf(it.key())) && !held.contains(spaceOf(it.key())))
+                said.append(plain(it.key()));
+        }
+        said.sort();
+        if (!said.isEmpty()) {
+            lost = true;
+            out.lines.append({ QStringLiteral("loss"), tr("The game did not know some of what it found"), some(said, 6) + QLatin1Char('.') });
+        }
+    }
+
+    // ---- What nobody can tell
+    if (entered && facts.world.chunks > 0) {
+        out.lines.append({ QStringLiteral("unknown"),
+                           facts.saved && facts.visited > 0 ? tr("The game itself opened %1 of %2 chunks").arg(number(std::min(facts.visited, facts.world.chunks)), number(facts.world.chunks))
+                                                            : tr("The game itself opened only the land around you"),
+                           tr("How machines, farms and other mods behave after a while, nobody knows until you play there.") });
+    }
+    if (!strangers.isEmpty()) {
+        strangers.removeDuplicates();
+        strangers.sort();
+        out.lines.append({ QStringLiteral("unknown"), tr("Some blocks belong to no mod you have"), tr("They are from %1, and are lost already without this change.").arg(some(strangers)) });
+    }
+    if (!certain)
+        out.lines.append({ QStringLiteral("unknown"), tr("Some mod files could not be read"), some(facts.has.unread) + QLatin1Char('.') });
+    if (!facts.byHand.isEmpty())
+        out.lines.append({ QStringLiteral("unknown"),
+                           facts.byHand.size() == 1 ? tr("%1 was left out of the test").arg(facts.byHand.first()) : tr("%1 mods were left out of the test").arg(number(static_cast<int>(facts.byHand.size()))),
+                           facts.byHand.size() == 1 ? tr("It has a version for this, but its author lets only people download it. What is of it in your world was not checked.")
+                                                    : tr("%1. They have a version for this, but their authors let only people download it. What is of them in your world was not checked.").arg(some(facts.byHand)) });
+    if (!facts.unsure.isEmpty())
+        out.lines.append({ QStringLiteral("unknown"),
+                           facts.unsure.size() == 1 ? tr("Nobody says whether %1 fits this version").arg(facts.unsure.first()) : tr("Nobody says whether %1 mods fit this version").arg(number(static_cast<int>(facts.unsure.size()))),
+                           facts.unsure.size() == 1 ? tr("Neither Modrinth nor CurseForge knows the file. It was tried as it is.") : tr("%1. They were tried as they are.").arg(some(facts.unsure)) });
+    if (facts.world.unread > 0)
+        out.lines.append({ QStringLiteral("unknown"),
+                           facts.world.unread == 1 ? tr("1 chunk or file of your world could not be read") : tr("%1 chunks or files of your world could not be read").arg(number(facts.world.unread)),
+                           tr("They were damaged before. What is in them is not part of this.") });
+
+    // ---- The answer
+    switch (facts.end) {
+        case Facts::End::Entered:
+            out.outcome = lost ? QStringLiteral("loses") : QStringLiteral("works");
+            out.title = lost ? tr("It opens, but not all of it survives") : tr("Your world opens in %1").arg(facts.version);
+            out.detail = lost ? tr("The copy opened in %1. This is what would be gone.").arg(facts.version) : tr("Nothing Portal can check is lost.");
+            break;
+        case Facts::End::Crashed:
+            out.outcome = QStringLiteral("fails");
+            out.title = facts.log.entered() ? tr("It opens, and then the game stops") : tr("%1 stops before you are in the world").arg(facts.version);
+            out.detail = facts.crash.isEmpty() ? tr("The game closed without saying why.") : facts.crashWhy.isEmpty() ? facts.crash : facts.crash + QStringLiteral(". ") + facts.crashWhy;
+            break;
+        case Facts::End::Asked:
+            out.outcome = QStringLiteral("unsure");
+            out.title = tr("Minecraft waited for an answer");
+            out.detail = tr("It came up, but did not open the copy by itself. It may have asked something in its window.");
+            break;
+        case Facts::End::Closed:
+            out.outcome = QStringLiteral("unsure");
+            out.title = tr("The game was closed too early");
+            out.detail = tr("It was not in the world yet, so only the comparison with the mods says anything.");
+            break;
+        case Facts::End::NotAble:
+            out.outcome = lost ? QStringLiteral("loses") : QStringLiteral("unsure");
+            out.title = lost ? tr("Not all of it would survive") : tr("Nothing speaks against it so far");
+            out.detail = tr("%1 cannot be told to open a world by itself, so Portal compared your world with the mods and did not start the game.").arg(facts.version);
+            break;
+        case Facts::End::NeverUp:
+            out.outcome = QStringLiteral("unsure");
+            out.title = tr("It took too long");
+            out.detail = tr("The game had not come up when Portal stopped waiting.");
+            break;
+    }
+    return out;
+}
+
+QJsonObject Verdict::toJson() const
+{
+    QJsonArray list;
+    for (const Line& line : lines)
+        list.append(QJsonObject{ { "tone", line.tone }, { "title", line.title }, { "detail", line.detail } });
+    return { { "outcome", outcome }, { "title", title }, { "detail", detail }, { "lines", list } };
+}
+
+Verdict Verdict::fromJson(const QJsonObject& json)
+{
+    Verdict out;
+    out.outcome = json.value("outcome").toString();
+    out.title = json.value("title").toString();
+    out.detail = json.value("detail").toString();
+    for (const auto& value : json.value("lines").toArray()) {
+        const QJsonObject line = value.toObject();
+        out.lines.append({ line.value("tone").toString(), line.value("title").toString(), line.value("detail").toString() });
+    }
+    return out;
+}
+
+}  // namespace WorldTest
