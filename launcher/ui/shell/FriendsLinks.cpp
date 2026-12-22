@@ -3,6 +3,8 @@
 
 #include <QRegularExpression>
 
+#include <algorithm>
+
 #include "BuildConfig.h"
 #include "FriendsBackend.h"
 #include "PlayWayIn.h"
@@ -98,6 +100,14 @@ QString requestOutcome(bool ok, int status)
     if (status == 429)
         return QStringLiteral("limited");
     return QStringLiteral("offline");
+}
+
+bool alreadyFriends(const QVariantList& friends, const QString& name)
+{
+    return std::any_of(friends.begin(), friends.end(), [&](const QVariant& one) {
+        const QVariantMap person = one.toMap();
+        return person.value(QStringLiteral("name")).toString().compare(name, Qt::CaseInsensitive) == 0 && person.value(QStringLiteral("confirmed"), true).toBool();
+    });
 }
 
 }  // namespace Portal::FriendsLinks

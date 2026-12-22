@@ -6,6 +6,7 @@
 #include "archive/ExtractZipTask.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QMetaObject>
 #include <QThreadPool>
 
@@ -53,9 +54,14 @@ void InstallWorldTask::executeTask()
             }
 
             self->m_extractTask =
-                makeShared<MMCZip::ExtractZipTask>(args.sourceFile.absoluteFilePath(), QDir(finalPath), world.containerOffsetPath());
+                makeShared<MMCZip::ExtractZipTask>(args.sourceFile.absoluteFilePath(), QDir(finalPath), world.containerOffsetPath(),
+                                                   ArchiveRules::Source::Stranger);
             connect(self->m_extractTask.get(), &Task::progress, self, &InstallWorldTask::setProgress);
-            connect(self->m_extractTask.get(), &Task::failed, self, &InstallWorldTask::emitFailed);
+            connect(self->m_extractTask.get(), &Task::failed, self, [self, finalPath](const QString& reason) {
+                // only the empty folder that kept the name
+                QDir().rmdir(finalPath);
+                self->emitFailed(reason);
+            });
             connect(self->m_extractTask.get(), &Task::succeeded, self, [self, worlds = args.worlds]() {
                 if (worlds) {
                     worlds->update();

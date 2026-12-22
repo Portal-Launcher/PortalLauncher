@@ -104,6 +104,11 @@ class PlayStats : public QObject {
     {
         m_resolve = std::move(resolve);
     }
+    // Whether a name leads to a server that is kept private (see behindPrivate).
+    void setPrivateLookup(std::function<void(const QString& name, QObject* context, const std::function<void(bool hidden)>&)> lookup)
+    {
+        m_behindPrivate = std::move(lookup);
+    }
     PlayLedger* ledger() const { return m_ledger; }
 
     // The hook for Portal's statistics agent, where the launch puts together the game's Java arguments: the
@@ -178,6 +183,7 @@ class PlayStats : public QObject {
     std::function<bool(const QString&)> m_isFriend;
     std::function<bool()> m_agentAllowed;
     std::function<void(const QString&, QObject*, std::function<void(bool)>)> m_resolve;
+    std::function<void(const QString&, QObject*, const std::function<void(bool)>&)> m_behindPrivate;
     QHash<QString, Running> m_running;
     QTimer m_marks;
     bool m_counting = false;

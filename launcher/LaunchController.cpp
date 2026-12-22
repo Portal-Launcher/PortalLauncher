@@ -203,16 +203,16 @@ LaunchDecision LaunchController::decideLaunchMode()
     QString reauthReason;
     switch (state) {
         case AccountState::Errored:
-            reauthReason = tr("An error occurred while refreshing '%1'").arg(accountToCheck->profileName());
+            reauthReason = tr("The sign-in for %1 could not be checked.").arg(accountToCheck->profileName());
             break;
         case AccountState::Expired:
-            reauthReason = tr("'%1' has expired and needs to be reauthenticated").arg(accountToCheck->profileName());
+            reauthReason = tr("The sign-in for %1 has run out.").arg(accountToCheck->profileName());
             break;
         case AccountState::Disabled:
-            reauthReason = tr("The launcher's client identification has changed");
+            reauthReason = tr("The sign-in for %1 was made for another launcher.").arg(accountToCheck->profileName());
             break;
         case AccountState::Gone:
-            reauthReason = tr("'%1' no longer exists on the servers").arg(accountToCheck->profileName());
+            reauthReason = tr("Microsoft does not know %1 any more.").arg(accountToCheck->profileName());
             break;
         default:
             m_actualLaunchMode =
@@ -254,10 +254,10 @@ LaunchDecision LaunchController::decideQuietly()
             m_actualLaunchMode = LaunchMode::Offline;
             return LaunchDecision::Continue;
         case AccountState::Expired:
-            m_quietReason = tr("'%1' has expired and needs to be reauthenticated").arg(m_accountToUse->profileName());
+            m_quietReason = tr("The sign-in for %1 has run out. Sign in again to play.").arg(m_accountToUse->profileName());
             return LaunchDecision::Abort;
         case AccountState::Disabled:
-            m_quietReason = tr("The launcher's client identification has changed; sign in again");
+            m_quietReason = tr("The sign-in for %1 was made for another launcher. Sign in again to play.").arg(m_accountToUse->profileName());
             return LaunchDecision::Abort;
         case AccountState::Gone:
             m_quietReason = tr("'%1' no longer exists on the servers; sign in with another account").arg(m_accountToUse->profileName());
@@ -416,10 +416,11 @@ void LaunchController::login()
 
 bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account, const QString& reason)
 {
-    auto button = QMessageBox::warning(
-        m_parentWidget, tr("Account refresh failed"), tr("%1. Do you want to reauthenticate this account?").arg(reason),
-        QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No, QMessageBox::StandardButton::Yes);
-    if (button == QMessageBox::StandardButton::Yes) {
+    QMessageBox box(QMessageBox::Warning, tr("Sign in again"), tr("%1 Sign in again to play.").arg(reason), QMessageBox::Cancel, m_parentWidget);
+    auto* signIn = box.addButton(tr("Sign in again"), QMessageBox::AcceptRole);
+    box.setDefaultButton(signIn);
+    box.exec();
+    if (box.clickedButton() == signIn) {
         auto* accounts = APPLICATION->accounts();
         const bool isDefault = accounts->defaultAccount() == account;
         if (account->accountType() == AccountType::MSA) {

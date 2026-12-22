@@ -67,7 +67,9 @@ void Technic::SingleZipPackInstallTask::downloadSucceeded()
     // open the zip and find relevant files in it
     m_packZip.reset(new MMCZip::ArchiveReader(m_archivePath));
     m_extractFuture =
-        QtConcurrent::run(QThreadPool::globalInstance(), MMCZip::extractSubDir, m_packZip.get(), QString(""), extractDir.absolutePath());
+        QtConcurrent::run(QThreadPool::globalInstance(), [zip = m_packZip.get(), target = extractDir.absolutePath()] {
+            return MMCZip::extractSubDir(zip, QString(), target, ArchiveRules::Source::Stranger);
+        });
     connect(&m_extractFutureWatcher, &QFutureWatcher<QStringList>::finished, this, &Technic::SingleZipPackInstallTask::extractFinished);
     connect(&m_extractFutureWatcher, &QFutureWatcher<QStringList>::canceled, this, &Technic::SingleZipPackInstallTask::extractAborted);
     m_extractFutureWatcher.setFuture(m_extractFuture);

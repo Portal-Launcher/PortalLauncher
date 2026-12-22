@@ -25,7 +25,9 @@
 #include "archive/ArchiveWriter.h"
 #include "minecraft/Component.h"
 #include "minecraft/MinecraftInstance.h"
+#include "PrivateServers.h"
 #include "minecraft/PackProfile.h"
+#include "portalsocial/ShareNotes.h"
 #include "tools/PackSquash.h"
 
 namespace {
@@ -228,11 +230,13 @@ void ModrinthSharedPublishTask::executeTask()
     const bool configsShared = !configSpec.isEmpty() && configSpec != QLatin1String("none");
     // The optional-mods fingerprint busts the fast path when only optionality
     // changed, so a push still happens even though no file content did. The
-    // servers.dat stamp does the same for server list edits.
-    const QFileInfo serversInfo(FS::PathCombine(m_instance->gameRoot(), "servers.dat"));
-    const QString serversStamp = serversInfo.exists() ? QString::number(serversInfo.size()) + ':' +
-                                                            QString::number(serversInfo.lastModified().toMSecsSinceEpoch())
-                                                      : QString();
+    // servers do the same: the owner's list rides along, so friends land on the same servers and not just the same
+    // pack. Without the ones kept private, so keeping one private is a change as well.
+    m_sharedServers = PrivateServers::without(ServersDat::read(FS::PathCombine(m_instance->gameRoot(), "servers.dat")));
+    QCryptographicHash servers(QCryptographicHash::Sha1);
+    for (const ServersDat::Entry& server : m_sharedServers)
+        servers.addData((server.address + '\n' + server.name + '\n').toUtf8());
+    const QString serversStamp = m_sharedServers.isEmpty() ? QString() : QString::fromLatin1(servers.result().toHex());
     m_environment = m_gameVersion + '/' + m_loader + '/' + m_loaderVersion + '|' + configSpec + '|' +
                     optionalListsFingerprint() + '|' + serversStamp;
     if (!m_force && m_hasAttachment && m_attachment.appliedVersion >= 0 && !m_attachment.quickFingerprint.isEmpty() &&
@@ -245,6 +249,7 @@ void ModrinthSharedPublishTask::executeTask()
             setStatus(tr("Everything is already up to date."));
             m_pushed = false;
             m_pushedVersion = m_attachment.appliedVersion;
+            noteServers();
             emitSucceeded();
         });
         return;
@@ -275,7 +280,6 @@ void ModrinthSharedPublishTask::afterScan(const ScanResult& scan)
     m_files = scan.files;
     m_configPaths = scan.configPaths;
     m_configHashLines = scan.configHashLines;
-    m_sharedServers = scan.servers;
     m_skippedDisabled = scan.skippedDisabled;
 
     m_pendingHashes.clear();
@@ -368,9 +372,6 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
     }
     hashCache.save();
 
-    // The owner's server list rides along so friends land on the same
-    // servers, not just the same pack.
-    result.servers = ServersDat::read(FS::PathCombine(gameRoot, "servers.dat"));
     return result;
 }
 
@@ -428,6 +429,7 @@ void ModrinthSharedPublishTask::afterClassify()
             setStatus(tr("Everything is already up to date."));
             m_pushed = false;
             m_pushedVersion = m_attachment.appliedVersion;
+            noteServers();
             emitSucceeded();
         });
         return;
@@ -664,6 +666,13 @@ void ModrinthSharedPublishTask::uploadIconIfChanged(std::function<void()> next)
     });
 }
 
+void ModrinthSharedPublishTask::noteServers()
+{
+    PortalSocial::ShareNotes notes = PortalSocial::ShareNotes::load(m_instance->instanceRoot());
+    notes.sentServers(m_sharedServers, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+    notes.save(m_instance->instanceRoot());
+}
+
 void ModrinthSharedPublishTask::finish(int version)
 {
     m_attachment.appliedVersion = version;
@@ -676,6 +685,7 @@ void ModrinthSharedPublishTask::finish(int version)
         // but silence would hide that the next push will re-scan everything.
         qWarning() << "Could not persist the shared-instance state after pushing version" << version;
     }
+    noteServers();
     m_pushed = true;
     m_pushedVersion = version;
     setProgress(6, 6);

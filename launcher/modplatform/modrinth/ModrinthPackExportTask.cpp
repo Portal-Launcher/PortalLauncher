@@ -276,6 +276,8 @@ void ModrinthPackExportTask::buildZip()
 
     auto zipTask = makeShared<MMCZip::ExportToZipTask>(output, gameRoot, files, "overrides/", true);
     zipTask->addExtraFile("modrinth.index.json", generateIndex());
+    for (auto it = m_instead.cbegin(); it != m_instead.cend(); ++it)
+        zipTask->addExtraFile("overrides/" + it.key(), it.value());
 
     zipTask->setExcludeFiles(resolvedFiles.keys());
 

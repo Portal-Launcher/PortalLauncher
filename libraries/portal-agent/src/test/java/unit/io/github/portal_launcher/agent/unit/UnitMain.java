@@ -941,6 +941,28 @@ public final class UnitMain {
         }
         check("world: its end is told", "world closed".equals(visit.leave()));
 
+        // a mod can enter the next world while the one before is still being saved
+        visit = new Visit(false, false, false);
+        visit.enter();
+        final java.util.concurrent.CountDownLatch saved = new java.util.concurrent.CountDownLatch(1);
+        Thread next = new Thread("Server thread") {
+            @Override public void run() {
+                try {
+                    saved.await();
+                } catch (InterruptedException e) {
+                    // done
+                }
+            }
+        };
+        next.setDaemon(true);
+        visit.world.made(new FakeWorld());
+        next.start();
+        String first = visit.in.readLine();
+        check("world: the one before ends when the next is entered", "world closed".equals(first), String.valueOf(first));
+        check("world: and then the next one is told", "world closed".equals(first) && "world open".equals(visit.in.readLine()));
+        saved.countDown();
+        visit.leave();
+
         // the player opened it to the network with Open to LAN: left alone, and not used
         visit = new Visit(false, false, false);
         visit.enter();

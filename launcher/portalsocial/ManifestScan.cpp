@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QSet>
 
+#include "PrivateServers.h"
 #include "minecraft/ServersDat.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 
@@ -102,7 +103,7 @@ ScanResult scanGameRoot(const QString& gameRoot, const std::atomic_bool* abort)
         }
     }
 
-    result.servers = static_cast<int>(ServersDat::read(QDir(gameRoot).filePath(QStringLiteral("servers.dat"))).size());
+    result.servers = static_cast<int>(PrivateServers::without(ServersDat::read(QDir(gameRoot).filePath(QStringLiteral("servers.dat")))).size());
     return result;
 }
 

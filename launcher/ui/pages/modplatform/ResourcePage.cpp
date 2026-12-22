@@ -38,6 +38,7 @@
  */
 
 #include "ResourcePage.h"
+#include "DesktopServices.h"
 #include "modplatform/ModIndex.h"
 #include "ui_ResourcePage.h"
 
@@ -567,7 +568,7 @@ void ResourcePage::openUrl(QUrl url)
     }
 
     // open in the user's web browser
-    QDesktopServices::openUrl(url);
+    DesktopServices::openWeb(url);
 }
 
 void ResourcePage::openProject(const QVariant& projectID)

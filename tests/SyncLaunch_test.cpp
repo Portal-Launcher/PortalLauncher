@@ -14,12 +14,14 @@
 
 #include <QDir>
 #include <QFile>
+#include <QScopeGuard>
 #include <QSignalSpy>
 
 #include <algorithm>
 #include <functional>
 #include <memory>
 
+#include "PrivateServers.h"
 #include "minecraft/ServersDat.h"
 #include "minecraft/sync/SyncLaunchStep.h"
 #include "minecraft/sync/SyncService.h"
@@ -531,6 +533,52 @@ class SyncLaunchTest : public QObject {
         QVERIFY(!during.ran);
         QCOMPARE(during.lines.size(), 1);
         QVERIFY(during.lines.first().warning);
+    }
+
+    // A server that is kept private stays in the one list it is in, also when the shared copy already had it.
+    void aServerKeptPrivateIsNotSharedBetweenInstances()
+    {
+        Fixture f;
+        f.turnOn();
+        const Participant a = f.instance(QStringLiteral("a"));
+        const Participant b = f.instance(QStringLiteral("b"));
+        const QString serversA = Rig::path(a, QStringLiteral("servers.dat"));
+        const QString serversB = Rig::path(b, QStringLiteral("servers.dat"));
+        QCOMPARE(ServersDat::mergeAppend(serversA, { { QStringLiteral("First"), QStringLiteral("play.example.org") } }), 1);
+        QCOMPARE(ServersDat::mergeAppend(serversB, { { QStringLiteral("Mine"), QStringLiteral("mine.example.org") } }), 1);
+
+        // The launcher's own list is kept in the folder the process works in.
+        const QString oldFolder = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(f.rig.dir.path()));
+        PrivateServers::Store& kept = PrivateServers::Store::get();
+        const auto putBack = qScopeGuard([&] {
+            kept.set(QStringLiteral("home.example.org"), false);
+            kept.set(QStringLiteral("late.example.org"), false);
+            QDir::setCurrent(oldFolder);
+        });
+        QVERIFY(kept.set(QStringLiteral("home.example.org"), true));
+
+        f.service->beforeLaunch(toFacts(a));
+        f.service->beforeLaunch(toFacts(b));
+        QCOMPARE(ServersDat::mergeAppend(serversA, { { QStringLiteral("Home"), QStringLiteral("home.example.org") },
+                                                     { QStringLiteral("Late"), QStringLiteral("late.example.org") },
+                                                     { QStringLiteral("Third"), QStringLiteral("third.example.org") } }),
+                 3);
+        f.service->afterExit(toFacts(a));
+        // Made private after the list was already shared.
+        QVERIFY(kept.set(QStringLiteral("late.example.org"), true));
+        f.service->beforeLaunch(toFacts(b));
+
+        const auto addresses = [](const QString& file) {
+            QStringList out;
+            for (const ServersDat::Entry& entry : ServersDat::read(file))
+                out.append(entry.address);
+            return out;
+        };
+        QCOMPARE(addresses(serversB), (QStringList{ QStringLiteral("mine.example.org"), QStringLiteral("play.example.org"),
+                                                    QStringLiteral("third.example.org") }));
+        // Nothing went out of the instance they are in.
+        QCOMPARE(addresses(serversA).size(), 4);
     }
 
     void serverListsAreMergedWithoutLosingAnything()

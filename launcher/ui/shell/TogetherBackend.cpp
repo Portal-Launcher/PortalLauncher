@@ -1165,6 +1165,7 @@ void Together::block(const QString& userId, const QString& name)
     if (!signedIn())
         return;
     Worlds::get()->sendAway(userId);
+    Worlds::get()->parted(userId);
     Service::get()->call(this, "PUT", str("/blocks/") + userId, {}, [this, name](const Reply& reply) {
         Service::get()->refreshPeople();
         if (reply.ok)
@@ -1190,13 +1191,22 @@ QString Together::audience() const
 
 void Together::setAudience(const QString& audience)
 {
-    if (available() && audience != Worlds::audience())
-        Worlds::setAudience(audience);
+    if (!available() || audience == Worlds::audience())
+        return;
+    // Friends come in without another question from here on, so this is the moment to say what that means.
+    if (audience == QLatin1String("friends") && !toldDirect([this, audience] { setAudience(audience); }))
+        return;
+    Worlds::setAudience(audience);
 }
 
 bool Together::hosting() const
 {
     return available() && Worlds::get()->hosting();
+}
+
+bool Together::worldsShut() const
+{
+    return available() && !Worlds::get()->canOpen();
 }
 
 QString Together::hostingInstance() const
@@ -1226,7 +1236,7 @@ QVariantList Together::knocks() const
         return out;
     for (const Worlds::Knock& one : Worlds::get()->knocks())
         out.append(QVariantMap{ { str("id"), one.id }, { str("who"), one.who }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.who) },
-                                { str("at"), static_cast<double>(one.at) }, { str("expires"), static_cast<double>(one.expires) } });
+                                { str("at"), static_cast<double>(one.at) }, { str("expires"), static_cast<double>(one.expires) }, { str("first"), one.first } });
     return out;
 }
 
@@ -1268,7 +1278,8 @@ void Together::sendAway(const QString& userId)
 
 void Together::inviteToWorld(const QString& userId, const QString& name)
 {
-    if (!hosting())
+    // They come straight in when they accept: what a direct line means is said before the invite goes out.
+    if (!hosting() || !toldDirect([this, userId, name] { inviteToWorld(userId, name); }))
         return;
     Worlds::get()->invite(userId);
     toast(str("success"), tr("Invited %1").arg(name), tr("They come straight in when they accept."));

@@ -11,6 +11,8 @@
 #include <functional>
 #include <numeric>
 
+#include "SafeNames.h"
+
 namespace CrashHunt {
 
 namespace {
@@ -409,13 +411,16 @@ State fromJson(const QJsonObject& json)
         mod.version = o.value(QStringLiteral("version")).toString();
         for (const QJsonValue& need : o.value(QStringLiteral("needs")).toArray())
             mod.needs.append(need.toString());
-        if (!mod.file.isEmpty())
+        // The names are used to switch files in the mods folder on and off, so each is a file in there and nothing else.
+        if (SafeNames::isPlain(mod.file))
             state.mods.append(mod);
     }
     for (const QJsonValue& v : json.value(QStringLiteral("units")).toArray()) {
         QStringList unit;
-        for (const QJsonValue& f : v.toArray())
-            unit.append(f.toString());
+        for (const QJsonValue& f : v.toArray()) {
+            if (SafeNames::isPlain(f.toString()))
+                unit.append(f.toString());
+        }
         state.units.append(unit);
     }
     state.fixed = intsFrom(json.value(QStringLiteral("fixed")));

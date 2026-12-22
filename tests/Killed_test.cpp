@@ -232,8 +232,12 @@ class KilledTest : public QObject {
                 return;
             // What the list of worlds does before it reads them.
             const auto there = [&dir] {
-                WorldBackup::finishInterrupted(dir.filePath("saves"));
-                return QDir(dir.filePath("saves")).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot);
+                const QDir saves(dir.filePath("saves"));
+                WorldBackup::settle(saves.path());
+                QStringList found = saves.entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot);
+                // One without a plan has nothing in it that is needed, and goes a minute later: another Portal may have just made it.
+                found.removeIf([&saves](const QString& name) { return name.startsWith(".portal-unpack-") && !saves.exists(name + "/plan.json"); });
+                return found;
             };
             QTRY_COMPARE(there(), QStringList{ "Home" });
             QVERIFY(worlds.contains(treeOf(home)));

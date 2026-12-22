@@ -5,7 +5,8 @@ import "../Format.js" as Format
 
 // Everything about playing in each other's worlds that is going on right now,
 // newest need first: a friend asking to come in, the way into a friend's
-// world, invites, and your own world with who is in it. Empty, it takes no room.
+// world, invites, and your own world with who is in it, or why it cannot be
+// opened. Empty, it takes no room.
 Column {
     id: panel
 
@@ -21,7 +22,7 @@ Column {
     readonly property bool showVisit: step.length > 0 && !(floating && step === "there")
     // Over another page an invite that was put aside waits under the bell; on the Friends page every one shows.
     readonly property var invites: floating ? Together.invites.filter(v => ShareFlow.setAside.indexOf(v.id) < 0) : Together.invites
-    readonly property bool any: showVisit || Together.knocks.length > 0 || invites.length > 0 || (showWorld && Together.hosting)
+    readonly property bool any: showVisit || Together.knocks.length > 0 || invites.length > 0 || (showWorld && (Together.hosting || Together.worldsShut))
     // One violet button at a time: whoever is waiting on you first, then a way in that failed, then the newest invite.
     readonly property string lead: Together.knocks.length > 0 ? "knock" : step === "failed" ? "visit" : invites.length > 0 ? "invite" : ""
 
@@ -89,7 +90,8 @@ Column {
             who: modelData.name
             uuid: modelData.uuid || ""
             title: qsTr("%1 wants to join your world").arg(modelData.name)
-            detail: qsTr("They come into the world you are playing now. You can send them away at any time.")
+            detail: modelData.first ? qsTr("You have not added them on this PC, so Portal asks you once. Let in, they come in without asking from then on.")
+                                    : qsTr("They come into the world you are playing now. You can send them away at any time.")
             // Counted to when both PCs end the question, so the bar runs out when the answer stops counting.
             timeLeft: modelData.expires > modelData.at ? (modelData.expires - panel.now) / (modelData.expires - modelData.at)
                                                        : 1 - (panel.now - modelData.at) / panel.knockLife
@@ -265,7 +267,7 @@ Column {
 
         title: here === 0 ? place : here === 1 ? qsTr("%1, with 1 friend in it").arg(place) : qsTr("%1, with %2 friends in it").arg(place).arg(here)
         detail: Together.audience === "off" ? qsTr("Nobody can join. Friends do not see that it could be joined, and nobody can ask.")
-              : Together.audience === "friends" ? qsTr("Friends come in without asking. It opens for the first one who does.")
+              : Together.audience === "friends" ? qsTr("Friends you added on this PC come in without asking. Anybody else on your list asks once.")
               : qsTr("Friends can ask to come in, and you answer each time.")
 
         extra: [
@@ -345,5 +347,31 @@ Column {
                 elide: Text.ElideNone
             }
         ]
+    }
+
+    // The game had to start without the part that opens a world. Nothing is broken for the person but this.
+    TogetherCard {
+        id: shut
+        objectName: "worldsShutCard"
+        visible: panel.showWorld && Together.worldsShut
+        width: panel.width
+        iconName: "globe"
+
+        readonly property bool playing: PortalUpdate.game !== "none"
+
+        title: qsTr("Friends can't come into your worlds right now")
+        detail: qsTr("The file of Portal that opens a world to friends is missing or was changed, so your game starts without it. Your worlds are fine, and you can still join friends.")
+                + " " + (!PortalUpdate.installer ? qsTr("Install Portal again to bring it back.")
+                         : playing ? qsTr("When you are done playing, close Minecraft and repair Portal to bring it back.")
+                         : qsTr("Repairing Portal brings it back. Portal closes while it works."))
+
+        Button {
+            objectName: "worldsShutRepair"
+            visible: PortalUpdate.installer
+            enabled: !shut.playing
+            size: "sm"
+            text: qsTr("Repair Portal")
+            onClicked: PortalUpdate.repair()
+        }
     }
 }

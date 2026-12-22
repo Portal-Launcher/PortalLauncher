@@ -26,8 +26,14 @@ set(CORE_SOURCES
     MMCZip.cpp
     archive/ArchiveReader.cpp
     archive/ArchiveReader.h
+    archive/ArchiveRules.cpp
+    archive/ArchiveRules.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/Staging.cpp
+    archive/Staging.h
+    archive/Unpack.cpp
+    archive/Unpack.h
     archive/ExportTree.cpp
     archive/ExportTree.h
     archive/ExportToZipTask.cpp
@@ -49,6 +55,12 @@ set(CORE_SOURCES
     PlayStats.cpp
     InstanceCfgRules.h
     InstanceCfgRules.cpp
+    SecretScan.h
+    SecretScan.cpp
+    PrivateServers.h
+    PrivateServers.cpp
+    ExportSift.h
+    ExportSift.cpp
     InstanceImportTask.h
     InstanceImportTask.cpp
 
@@ -72,11 +84,28 @@ set(CORE_SOURCES
     FileSystem.h
     FileSystem.cpp
 
+    # Pages that strangers wrote, for Qt's own text
+    WebAddress.h
+    CleanHtml.h
+    CleanHtml.cpp
+
+    # File names and folders that somebody else wrote down
+    SafeNames.h
+    SafeNames.cpp
+
+    # Portal starting itself again
+    Restart.h
+    Restart.cpp
+
     # Damaged settings files are copied aside before anything writes over them
     KeptFile.h
     KeptFile.cpp
     SetAside.h
     SetAside.cpp
+
+    # Sign-ins and keys, sealed for the Windows user
+    SealedStore.h
+    SealedStore.cpp
 
     Result.h
     Handle.h
@@ -143,6 +172,7 @@ set(NET_SOURCES
     net/HeaderProxy.h
     net/RawHeaderProxy.h
     net/ApiHeaderProxy.h
+    net/NetworkAccess.h
     net/ApiRequest.h
     net/Online.cpp
     net/Online.h
@@ -429,6 +459,8 @@ set(RUNTIME_SOURCES
     minecraft/AgentWorld.h
     minecraft/RuntimeLaunch.cpp
     minecraft/RuntimeLaunch.h
+    minecraft/runtime/AgentJar.cpp
+    minecraft/runtime/AgentJar.h
     minecraft/runtime/Benchmark.cpp
     minecraft/runtime/Benchmark.h
     minecraft/runtime/BisectPlanner.cpp
@@ -674,6 +706,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthFriends.h
     modplatform/modrinth/shared/ModrinthJoinFlow.cpp
     modplatform/modrinth/shared/ModrinthJoinFlow.h
+    modplatform/modrinth/shared/ModrinthSignInAnswer.cpp
+    modplatform/modrinth/shared/ModrinthSignInAnswer.h
     modplatform/modrinth/shared/ModrinthSignInTask.cpp
     modplatform/modrinth/shared/ModrinthSignInTask.h
     updater/ForkUpdater.cpp
@@ -732,6 +766,7 @@ set(LINKEXE_SOURCES
     Result.h
     StringUtils.h
     StringUtils.cpp
+    WebAddress.h
     DesktopServices.h
     DesktopServices.cpp
 )
@@ -764,10 +799,18 @@ set(PRISMUPDATER_SOURCES
     # Zip
     MMCZip.h
     MMCZip.cpp
+    SafeNames.h
+    SafeNames.cpp
     archive/ArchiveReader.cpp
     archive/ArchiveReader.h
+    archive/ArchiveRules.cpp
+    archive/ArchiveRules.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/Staging.cpp
+    archive/Staging.h
+    archive/Unpack.cpp
+    archive/Unpack.h
 
     # Time
     MMCTime.h
@@ -789,8 +832,14 @@ set(PRISMUPDATER_SOURCES
     net/Sink.h
     net/Validator.h
     net/HeaderProxy.h
+    net/NetworkAccess.h
     net/RawHeaderProxy.h
 
+    WebAddress.h
+    CleanHtml.h
+    CleanHtml.cpp
+    ui/widgets/PageTextView.h
+    ui/widgets/PageTextView.cpp
     ui/dialogs/ProgressDialog.cpp
     ui/dialogs/ProgressDialog.h
     ui/widgets/SubTaskProgressBar.h
@@ -1004,6 +1053,8 @@ SET(LAUNCHER_SOURCES
     # log utils
     logs/AnonymizeLog.cpp
     logs/AnonymizeLog.h
+    logs/AnonymizeLogTask.cpp
+    logs/AnonymizeLogTask.h
 
     # GUI - windows
     ui/MainWindow.h
@@ -1098,6 +1149,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/AccountStore.h
     portalaccount/Later.cpp
     portalaccount/Later.h
+    portalaccount/WorldDoor.cpp
+    portalaccount/WorldDoor.h
     portalaccount/Worlds.cpp
     portalaccount/Account.h
     portalaccount/Account.cpp
@@ -1109,6 +1162,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/InstallChoice.cpp
     portalaccount/PlaySession.h
     portalaccount/PlaySession.cpp
+    portalaccount/PrivatePlay.h
+    portalaccount/PrivatePlay.cpp
     portalaccount/PlayLedger.h
     portalaccount/PlayLedger.cpp
     portalaccount/StatsAgent.h
@@ -1298,6 +1353,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/CustomMessageBox.h
     ui/dialogs/ExportInstanceDialog.cpp
     ui/dialogs/ExportInstanceDialog.h
+    ui/dialogs/ExportSiftDialog.cpp
+    ui/dialogs/ExportSiftDialog.h
     ui/dialogs/ExportPackDialog.cpp
     ui/dialogs/ExportPackDialog.h
     ui/dialogs/ExportToModListDialog.cpp
@@ -1442,6 +1499,8 @@ SET(LAUNCHER_SOURCES
     ui/widgets/PageContainer.cpp
     ui/widgets/PageContainer.h
     ui/widgets/PageContainer_p.h
+    ui/widgets/PageTextView.h
+    ui/widgets/PageTextView.cpp
     ui/widgets/ProjectDescriptionPage.h
     ui/widgets/ProjectDescriptionPage.cpp
     ui/widgets/VariableSizedImageObject.h
@@ -1625,6 +1684,10 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceGoodSets.h
     ui/shell/InstanceGame.cpp
     ui/shell/InstanceGame.h
+    ui/shell/ServerCopies.cpp
+    ui/shell/ServerCopies.h
+    ui/shell/ExportSecrets.cpp
+    ui/shell/ExportSecrets.h
     ui/shell/InstanceExportFiles.cpp
     ui/shell/InstanceExportFiles.h
     ui/shell/InstanceTransfer.cpp
@@ -1849,6 +1912,8 @@ set(LAUNCHER_SOURCES
     crashfix/CrashHunt.h
     crashfix/CrashLadder.cpp
     crashfix/CrashLadder.h
+    crashfix/SecretShapes.cpp
+    crashfix/SecretShapes.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
     crashfix/ModHold.cpp
@@ -2018,6 +2083,9 @@ target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
 # PortalStatsAgentHash.h: the SHA-256 of the stats agent this build ships (libraries/portal-stats-agent)
 target_include_directories(Launcher_logic PRIVATE "${PORTAL_STATS_AGENT_HASH_DIR}")
 add_dependencies(Launcher_logic portal-stats-agent-hash)
+# PortalAgentHash.h: the same for the agent (libraries/portal-agent)
+target_include_directories(Launcher_logic PRIVATE "${PORTAL_AGENT_HASH_DIR}")
+add_dependencies(Launcher_logic portal-agent-hash)
 
 if(${Launcher_USE_PCH})
     target_precompile_headers(Launcher_logic PRIVATE ${PRECOMPILED_HEADERS})
@@ -2129,6 +2197,9 @@ if(TARGET LibDataChannel::LibDataChannel)
     target_link_libraries(Launcher_logic LibDataChannel::LibDataChannel)
     # Public: the class in PeerLink.h has more in it with the library.
     target_compile_definitions(Launcher_logic PUBLIC PORTAL_PEER_LINK)
+endif()
+if(Launcher_SOURCE_UPDATES)
+    target_compile_definitions(Launcher_logic PUBLIC PORTAL_SOURCE_UPDATES)
 endif()
 if(TARGET Qt6::WebEngineQuick)
     target_link_libraries(Launcher_logic Qt6::WebEngineQuick)
@@ -2251,6 +2322,10 @@ if(Launcher_BUILD_UPDATER)
         target_link_libraries(prism_updater_logic PkgConfig::libarchive)
     else()
         target_link_libraries(prism_updater_logic LibArchive::LibArchive)
+    endif()
+    # What says that a download is Portal's
+    if(TARGET portal_update)
+        target_link_libraries(prism_updater_logic portal_update)
     endif()
 
     add_executable("${Launcher_Name}_updater" WIN32 updater/prismupdater/updater_main.cpp)

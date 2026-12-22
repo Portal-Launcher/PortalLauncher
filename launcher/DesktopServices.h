@@ -43,6 +43,12 @@ bool run(const QString& application, const QStringList& args, const QString& wor
 bool openUrl(const QUrl& url);
 
 /**
+ * Open a web page in the browser. Any other address is not opened, whatever it is, and the answer is false: this is for
+ * links that somebody else wrote. A folder of ours goes through openPath.
+ */
+bool openWeb(const QUrl& url);
+
+/**
  * Determine whether the launcher is running in a Flatpak environment
  */
 bool isFlatpak();

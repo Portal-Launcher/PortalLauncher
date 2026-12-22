@@ -30,6 +30,10 @@ class AccountStore {
     void flush();
 
    private:
+    // Reads the file into m_all, or leaves m_held set when it is there and could not be read.
+    void read();
+    // Whether the file may be written: one that could not be read is read again first, and never written over.
+    bool mayWrite();
     void saveSoon();
     // The planned write: put into words here, written on a worker so the window never waits for the disk.
     void flushAside();
@@ -37,6 +41,10 @@ class AccountStore {
 
     QString m_path;
     QJsonObject m_all;
+    // The file is there and could not be read, such as while another program held it. What was changed since is kept
+    // here by account and key (null: taken away), and goes on top of the file once it can be read.
+    bool m_held = false;
+    QJsonObject m_since;
     bool m_dirty = false;
     bool m_planned = false;
     // Gone with the box, so a write planned for later knows not to happen.

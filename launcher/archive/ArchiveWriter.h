@@ -38,8 +38,6 @@ class ArchiveWriter {
     Result<> addFile(const QString& fileDest, const QByteArray& data);
     Result<> addFile(ArchiveReader::File* f);
 
-    static std::unique_ptr<archive, void (*)(archive*)> createDiskWriter();
-
    private:
     struct archive* m_archive = nullptr;
     QString m_filename;

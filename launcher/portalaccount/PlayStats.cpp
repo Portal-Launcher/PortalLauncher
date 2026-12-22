@@ -29,6 +29,8 @@
 #include "LaunchController.h"
 #include "Later.h"
 #include "PlayLedger.h"
+#include "PrivatePlay.h"
+#include "PrivateServers.h"
 #include "Service.h"
 #include "StatsAgent.h"
 #include "crashfix/CrashLadder.h"
@@ -636,6 +638,11 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
             entry.insert(QStringLiteral("advancements"), newest);
         // A host only by a public name, never an address.
         const QString host = publicName(kept.value(QStringLiteral("host")).toString());
+        // Nothing at all of a server that is kept private.
+        const PrivateServers::Store& hidden = PrivateServers::Store::get();
+        if (parts.captured(1) == QLatin1String("server") &&
+            (hidden.hidesStatistics(parts.captured(2)) || (!host.isEmpty() && hidden.hidesHost(host))))
+            continue;
         if (!host.isEmpty() && parts.captured(1) == QLatin1String("server"))
             entry.insert(QStringLiteral("host"), host);
         out.append(entry);
@@ -691,6 +698,7 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
                  std::none_of(addresses.cbegin(), addresses.cend(), [](const QHostAddress& one) { return privateAddress(one); }));
         });
     };
+    m_behindPrivate = behindPrivate;
     m_ledger = new PlayLedger(account, later, [this](const QString& who) { return wanted(who); }, this);
     // Whether statistics are on is remembered each time the service says; the round itself is planned by Later.
     connect(m_service, &Account::meChanged, this, [this] {
@@ -939,7 +947,8 @@ void PlayStats::gameLine(const QString& instanceId, const QString& line)
         return;
     }
     const QString name = publicName(address);
-    if (name.isEmpty()) {
+    // One that is kept private is a server without a name as well.
+    if (name.isEmpty() || PrivateServers::Store::get().hidesHost(name)) {
         place(QStringLiteral("server"));
         return;
     }
@@ -949,14 +958,20 @@ void PlayStats::gameLine(const QString& instanceId, const QString& line)
     // A public name: kept by name once the addresses it leads to are known to be public too, as a server otherwise.
     run.asked.insert(name);
     const QString id = run.id;
-    m_resolve(name, this, [this, instanceId, id, name](bool reachable) {
+    const auto keep = [this, instanceId, id, name](bool named) {
         const auto still = m_running.find(instanceId);
         if (still == m_running.end() || still->id != id)
             return;
         QList<Join>& joins = still->session.joins;
-        const Join join{ QStringLiteral("server"), reachable ? name : QString() };
+        const Join join{ QStringLiteral("server"), named ? name : QString() };
         if (!joins.contains(join) && joins.size() < kJoinsAtMost)
             joins.append(join);
+    };
+    m_resolve(name, this, [this, name, keep](bool reachable) {
+        if (reachable)
+            m_behindPrivate(name, this, [keep](bool hidden) { keep(!hidden); });
+        else
+            keep(false);
     });
 }
 
@@ -1276,7 +1291,7 @@ void PlayStats::addSections()
     plays.take = [this](const QString& account) -> QJsonValue {
         if (m_full || !wanted(account))
             return {};
-        const QJsonArray all = m_service->box().note(account, waitingNote()).toArray();
+        const QJsonArray all = sessionsWithoutPrivate(m_service->box().note(account, waitingNote()).toArray(), PrivateServers::Store::get());
         QJsonArray now;
         for (qsizetype i = 0; i < all.size() && i < kPlaysAtOnce; ++i)
             now.append(all.at(i));
@@ -1316,7 +1331,10 @@ void PlayStats::addSections()
     worlds.take = [this](const QString& account) -> QJsonValue {
         if (m_full || !wanted(account))
             return {};
-        const QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
+        const QJsonObject waiting = m_service->box().note(account, worldsNote()).toObject();
+        const QJsonObject kept = worldsWithoutPrivate(waiting, PrivateServers::Store::get());
+        if (kept.size() != waiting.size())
+            m_service->box().setNote(account, worldsNote(), kept);
         QJsonArray now;
         // The service takes 4 MB in one round; a world's numbers can be large, so a round carries up to 2 MB of them.
         // A world too big for what is left waits for the next round, and the smaller ones after it still go.

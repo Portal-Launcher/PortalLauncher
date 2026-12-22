@@ -20,6 +20,7 @@
 #include "Application.h"
 #include "FileSystem.h"
 #include "discover/DiscoverParse.h"
+#include "WebAddress.h"
 
 namespace Portal {
 
@@ -54,7 +55,8 @@ class DiscoverImageProvider::Fetcher : public QObject {
     // done(true) when the file is on disk.
     void get(const QString& url, const QString& path, std::function<void(bool)> done)
     {
-        if (m_leaving || m_failed.value(url) > QDateTime::currentMSecsSinceEpoch()) {
+        // The address is what a site said, and Qt would open a file with it as well.
+        if (m_leaving || !isWebAddress(QUrl(url)) || m_failed.value(url) > QDateTime::currentMSecsSinceEpoch()) {
             done(false);
             return;
         }
