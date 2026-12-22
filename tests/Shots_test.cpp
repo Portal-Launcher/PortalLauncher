@@ -280,6 +280,23 @@ class ShotsTest : public QObject {
         QCOMPARE(other.kept(kOne).place.kind, Place::Kind::None);
     }
 
+    void theChosenPictureStaysWithItsWorld()
+    {
+        QTemporaryDir dir;
+        {
+            Book book(dir.path());
+            book.pictured("Home", "42", "sub/" + kOne);
+            book.pictured("Island", "7", kTwo);
+            book.pictured("Island", "7", {});
+            QVERIFY(book.save().isEmpty());
+        }
+        Book book(dir.path());
+        book.load();
+        QCOMPARE(book.pictureOf("Home", "42"), QString("sub/" + kOne));
+        QVERIFY(book.pictureOf("Home", "43").isEmpty());
+        QVERIFY(book.pictureOf("Island", "7").isEmpty());
+    }
+
     void aWorldThatTookTheFolderIsAnotherOne()
     {
         QTemporaryDir dir;

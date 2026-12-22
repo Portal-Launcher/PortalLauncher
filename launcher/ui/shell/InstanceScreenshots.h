@@ -34,6 +34,8 @@ class InstanceScreenshots : public QObject {
     // Where the pictures were taken: { key, kind (world, server, friend, realms), name, folder, count, last }, the place
     // with the newest picture first. A picture whose place is not certain is in none of them.
     Q_PROPERTY(QVariantList places READ places NOTIFY allChanged)
+    // folder -> the picture the player chose for that world here, small; empty when that picture is gone since.
+    Q_PROPERTY(QVariantMap worldPictures READ worldPictures NOTIFY allChanged)
     // shotId -> true for each favorite. Apart from `all`, so that a star does not make the list anew.
     Q_PROPERTY(QVariantMap favorites READ favorites NOTIFY favoritesChanged)
 
@@ -49,6 +51,11 @@ class InstanceScreenshots : public QObject {
     bool loading() const { return m_loading; }
     QVariantList places() const { return m_places; }
     QVariantMap favorites() const { return m_favorites; }
+    QVariantMap worldPictures() const { return m_worldPictures; }
+
+    // A game has closed. Its log says where the new pictures were taken, and the next game writes over it, so it is read
+    // now and not only when somebody opens the page.
+    static void afterGame(const QString& instanceRoot, const QString& gameRoot);
 
     // The key a world or a server has in `places`.
     Q_INVOKABLE static QString worldKey(const QString& folder);
@@ -129,6 +136,7 @@ class InstanceScreenshots : public QObject {
     QVariantList m_all;
     QVariantList m_places;
     QVariantMap m_favorites;
+    QVariantMap m_worldPictures;
     bool m_loading = false;
     QFileSystemWatcher m_watcher;
     QTimer m_timer;
@@ -152,6 +160,11 @@ class InstanceScreenshots : public QObject {
     struct Picture {
         QString worldDir;
         QByteArray before;
+        QString root;
+        QString folder;
+        QString seed;
+        // What was chosen before, by its id.
+        QString chosen;
     };
     QHash<int, Picture> m_pictures;
     int m_lastToken = 0;

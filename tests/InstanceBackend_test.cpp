@@ -497,6 +497,35 @@ class InstanceBackendTest : public QObject {
         QCOMPARE(ServerPingTask::sampleOf({ { "players", QJsonObject{ { "sample", crowd } } } }).size(), 12);
     }
 
+    void aGameThatClosedSaysWhereItsPicturesAre()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath("instance");
+        const QString game = root + "/minecraft";
+        const auto put = [](const QString& path, const QByteArray& data) {
+            QFile file(path);
+            return QDir().mkpath(QFileInfo(path).absolutePath()) && file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
+        };
+        QVERIFY(put(game + "/screenshots/2026-10-02_14.31.52.png", "x"));
+        const QByteArray log =
+            "[14:30:00] [Render thread/INFO]: Connecting to play.example.net, 25565\n"
+            "[14:30:05] [Render thread/INFO]: [CHAT] Welcome\n"
+            "[14:31:52] [Render thread/INFO]: [CHAT] Saved screenshot as 2026-10-02_14.31.52.png\n";
+        QVERIFY(put(game + "/logs/latest.log", log));
+        InstanceScreenshots::afterGame(root, game);
+        QTRY_VERIFY(QFile::exists(root + "/" + Shots::Book::kFile));
+        // The next game has written over the log, and the picture still knows.
+        QVERIFY(put(game + "/logs/latest.log", "[15:00:00] [Render thread/INFO]: Hello\n"));
+        Shots::Book book(root);
+        book.load();
+        QCOMPARE(book.kept("2026-10-02_14.31.52.png").place.name, QString("play.example.net"));
+        // A deleted instance does not come back for it.
+        QVERIFY(QDir(root).removeRecursively());
+        InstanceScreenshots::afterGame(root, game);
+        QTest::qWait(200);
+        QVERIFY(!QDir(root).exists());
+    }
+
     void aScreenshotKnowsItsServer()
     {
         QTemporaryDir dir;

@@ -98,6 +98,11 @@ bool Book::take(const QByteArray& data)
         }
         m_former.insert(it.key(), names);
     }
+    const QJsonObject chosen = root.value("worldPictures").toObject();
+    for (auto it = chosen.begin(); it != chosen.end(); ++it) {
+        if (!m_chosen.contains(it.key()))
+            m_chosen.insert(it.key(), { it->toObject().value("seed").toString(), it->toObject().value("picture").toString() });
+    }
     const QJsonObject met = root.value("worlds").toObject();
     for (auto it = met.begin(); it != met.end(); ++it) {
         for (const QJsonValue& seed : it->toArray())
@@ -211,6 +216,18 @@ void Book::renamed(const QString& folder, const QString& formerName, qint64 when
         m_former[folder].append({ formerName, when });
 }
 
+void Book::pictured(const QString& folder, const QString& seed, const QString& path)
+{
+    m_chosen.insert(folder, { seed, path });
+}
+
+QString Book::pictureOf(const QString& folder, const QString& seed) const
+{
+    // Another world has that folder by now.
+    const Chosen chosen = m_chosen.value(folder);
+    return chosen.seed == seed ? chosen.path : QString();
+}
+
 void Book::forget(const QStringList& paths)
 {
     star(paths, false);
@@ -250,13 +267,18 @@ QString Book::save()
             names.append(QJsonObject{ { "name", one.name }, { "until", one.until } });
         former.insert(it.key(), names);
     }
+    QJsonObject chosen;
+    for (auto it = m_chosen.cbegin(); it != m_chosen.cend(); ++it) {
+        if (!it->path.isEmpty())
+            chosen.insert(it.key(), QJsonObject{ { "seed", it->seed }, { "picture", it->path } });
+    }
     QJsonObject met;
     for (auto it = m_met.cbegin(); it != m_met.cend(); ++it) {
         QStringList seeds(it->cbegin(), it->cend());
         seeds.sort();
         met.insert(it.key(), QJsonArray::fromStringList(seeds));
     }
-    const QJsonObject root{ { "formatVersion", kFormat }, { "favorites", QJsonArray::fromStringList(starred) }, { "places", places }, { "logs", logs }, { "formerNames", former }, { "worlds", met } };
+    const QJsonObject root{ { "formatVersion", kFormat }, { "favorites", QJsonArray::fromStringList(starred) }, { "places", places }, { "logs", logs }, { "formerNames", former }, { "worlds", met }, { "worldPictures", chosen } };
     const QString why = m_file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
     if (why.isEmpty())
         m_unstarred.clear();
