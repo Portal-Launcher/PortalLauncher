@@ -61,6 +61,8 @@ class StorefrontBackend : public QObject {
     Q_INVOKABLE void retry();
     // { type, made, sections: [{ key, form, title, reason, more, items, … }] }
     Q_INVOKABLE QVariantMap page(const QString& type) const;
+    // Moves when what page() gives for this kind does, and only then, so a page is not taken again for nothing.
+    Q_INVOKABLE int stampOf(const QString& type) const { return m_stamps.value(type); }
     // Everything a section was chosen from, for the page behind its "See all".
     Q_INVOKABLE QVariantMap whole(const QString& type, const QString& key) const;
     // What to look at after this project: { state, title, reason, items }. For a pack, packs that share the mods that
@@ -134,6 +136,8 @@ class StorefrontBackend : public QObject {
     QString m_problem;
     QHash<QString, Page> m_pages;
     QHash<QString, QVariantList> m_shown;
+    QHash<QString, int> m_stamps;
+    int m_lastStamp = 0;
     QHash<QString, Page> m_next;
     QHash<QString, RunPtr> m_runs;
     QHash<QString, bool> m_stale;

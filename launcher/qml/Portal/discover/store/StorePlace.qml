@@ -68,7 +68,8 @@ FocusScope {
     function load() {
         only = ""
         order = "known"
-        if (ofCreator)
+        // Asked of `place` itself: what is worked out from it may still be about the page before.
+        if (place.kind === "creator")
             Creators.open(place.creator)
         else
             Storefront.load(type)
@@ -117,7 +118,7 @@ FocusScope {
 
         header: Item {
             width: grid.width
-            height: head.height + 26
+            height: head.y + head.height + 24
 
             Column {
                 id: head

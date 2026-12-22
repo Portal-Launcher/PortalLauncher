@@ -114,6 +114,12 @@ class DiscoverFrontTest : public QObject {
         fresh.entries = { entry(project("cccccccc", "Three", "cat")), entry(project("eeeeeeee", "Four", "eve")) };
         const QVariantList five = lead({ entry(project("pppppppp", "Chosen", "pam")) }, { rising, fresh }, nothing);
         QCOMPARE(ids(five), QStringList({ "pppppppp", "aaaaaaaa", "cccccccc", "eeeeeeee" }));
+        // One that came from a shelf saying it for all of them says it for itself up here.
+        rising.reason = "Fits 2 of your instances";
+        QVariantMap silent = entry(project("aaaaaaaa", "One", "ann"));
+        silent.insert("why", QString());
+        rising.entries = { silent };
+        QCOMPARE(lead({}, { rising }, nothing).at(0).toMap().value("why").toString(), QString("Fits 2 of your instances"));
     }
 
     void newAndLoved()

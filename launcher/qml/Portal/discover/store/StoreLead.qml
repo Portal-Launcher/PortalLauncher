@@ -85,7 +85,7 @@ Item {
             card: stage.state_
             hot: stage.hot
             inset: 20
-            labelled: true
+            starred: false
         }
 
         Column {
@@ -139,7 +139,8 @@ Item {
                 font.weight: Font.Normal
                 color: Theme.onArtMuted
                 wrapMode: Text.WordWrap
-                maximumLineCount: 3
+                maximumLineCount: title.lineCount > 1 && stage.height < 440 ? 2 : 3
+                elide: Text.ElideRight
                 lineHeight: 1.25
             }
             Item { width: 1; height: 20 }
@@ -152,6 +153,28 @@ Item {
                     strong: true
                     size: "lg"
                     onActed: stage.act()
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: action.height
+                    height: action.height
+                    radius: Theme.radius
+                    color: Theme.artTag
+
+                    FavoriteStar {
+                        anchors.fill: parent
+                        glyphSize: 18
+                        onArt: true
+                        hit: stage.hit
+                    }
+                }
+                DiscoverSourceMark {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: stage.hit ? stage.hit.source : ""
+                    alsoOn: stage.hit ? stage.hit.alsoOn : ""
+                    size: 15
+                    labelled: true
+                    labelColor: Theme.onArtMuted
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
