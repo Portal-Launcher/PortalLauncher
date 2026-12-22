@@ -2314,13 +2314,6 @@ Are you sure?</numerusform>
             <numerusform>%Ln things waiting</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln new</source>
-        <translation>
-            <numerusform>%Ln new</numerusform>
-            <numerusform>%Ln new</numerusform>
-        </translation>
-    </message>
 </context>
 <context>
     <name>WardrobePage</name>
