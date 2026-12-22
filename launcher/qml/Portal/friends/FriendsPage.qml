@@ -935,6 +935,7 @@ Item {
                     count: slot.count
                     folded: slot.folded
                     current: slot.current
+                    live: slot.section === "playing"
                     onToggled: {
                         list.currentIndex = slot.index
                         view.setFolded(slot.section, !slot.folded)

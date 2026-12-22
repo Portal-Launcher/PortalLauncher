@@ -9,6 +9,7 @@ Item {
     property int count: 0
     property bool folded: false
     property bool current: false
+    property bool live: false
     // Requests is a heading only; the friend sections fold.
     property bool foldable: true
     property string glyph: ""
@@ -50,6 +51,14 @@ Item {
             Behavior on rotation {
                 NumberAnimation { duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
             }
+        }
+        Rectangle {
+            visible: header.live
+            width: 6
+            height: 6
+            radius: 3
+            color: Theme.magenta
+            anchors.verticalCenter: parent.verticalCenter
         }
         Label {
             text: header.title

@@ -310,6 +310,7 @@ Column {
                             minecraftUuid: guest.modelData.uuid || ""
                             bust: (guest.modelData.uuid || "").length > 0
                             presence: guest.modelData.here ? "playing" : ""
+                            ringColor: Theme.surface
                         }
                         Label {
                             x: 36
