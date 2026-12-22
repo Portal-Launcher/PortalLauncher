@@ -13,7 +13,7 @@ Item {
     // How much of the stage's width they stand in.
     property real stand: width * 0.36
     property bool running: true
-    property real top: 6               // how far down their head is
+    property real headroom: 6               // how far down their head is
     property real strength: 1          // of their light: whoever leads has more of it
     property string act: ""            // what they do for the number that is looked at: a pose, or "wings"
     readonly property bool wings: act === "wings"
@@ -62,7 +62,7 @@ Item {
         paused: Theme.reduceMotion || !figure.running || !Window.active
         restAfter: 4000
         floor: true
-        insetTop: figure.top
+        insetTop: figure.headroom
         insetBottom: 8
         // Open wings go out behind them; they stay where they stand, over their name.
         readonly property real spill: figure.wings ? 10 : 0

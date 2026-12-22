@@ -142,7 +142,7 @@ FocusScope {
         id: mineFigure
         width: Math.min(view.width, Math.round(view.side * 1.7))
         height: view.stageHeight
-        top: view.low ? 60 : 176
+        headroom: view.low ? 60 : 176
         stand: view.side + (view.low ? 0 : 14)
         uuid: People.myId
         name: People.myName
@@ -155,7 +155,7 @@ FocusScope {
         x: view.width - width
         width: mineFigure.width
         height: view.stageHeight
-        top: mineFigure.top
+        headroom: mineFigure.headroom
         stand: mineFigure.stand
         uuid: view.page ? view.page.personId : ""
         name: view.them
@@ -267,7 +267,7 @@ FocusScope {
     // ---- The duel
 
     Item {
-        id: top
+        id: headline
         x: view.low ? view.side : (view.width - width) / 2
         y: 66
         width: view.low ? view.width - 2 * view.side : view.mid
@@ -400,7 +400,7 @@ FocusScope {
         id: list
         objectName: "compareList"
         x: Math.round((view.width - width) / 2)
-        y: view.low ? view.stageHeight + 56 : top.y + top.height + 6
+        y: view.low ? view.stageHeight + 56 : headline.y + headline.height + 6
         width: view.mid + 24
         height: Math.max(0, view.height - y)
         contentHeight: tape.height + 32

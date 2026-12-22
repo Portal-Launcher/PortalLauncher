@@ -56,10 +56,20 @@ function part(side, pack) {
 function said(n, way, each, full) {
     if (n === null)
         return ""
+    // By the hour a way can be shorter than a kilometre.
+    if (way && each && n > 0 && n < 100000)
+        return qsTr("%1 m").arg(PeopleWords.whole(n / 100))
     const about = way ? n / 100000 : n
     const digits = about === 0 || about >= 10 ? 0 : each && about < 1 ? 2 : each || way ? 1 : 0
-    const number = !full && about >= 1e6 ? PeopleWords.short(about) : about.toLocaleString(Qt.locale(), "f", digits)
+    const number = !full && about >= 1e6 ? PeopleWords.short(about) : trimmed(about, digits)
     return way ? qsTr("%1 km").arg(number) : number
+}
+
+// Without noughts at the end that say nothing: 0.5, not 0.50.
+function trimmed(n, digits) {
+    for (let round = Math.round(n * Math.pow(10, digits)); digits > 0 && round % 10 === 0; round /= 10)
+        digits--
+    return n.toLocaleString(Qt.locale(), "f", digits)
 }
 
 // Who has more: "me", "them", or "" when it is as good as even or only one of the two is shown.
@@ -101,15 +111,15 @@ function chapters(me, them, pack, each) {
     const out = []
     if (a.seconds !== null || b.seconds !== null)
         out.push({ name: "", rows: [row("hours", pack ? qsTr("Hours in this pack") : qsTr("Hours of Minecraft"), a.seconds, b.seconds, { kind: "hours" })] })
-    const of = (side, key) => side.stats === null ? null : each ? (side.stats[key] || 0) / (took(side, key) / 3600) : side.stats[key] || 0
     // Building is counted in creative as well, and by that time.
     const took = (side, key) => key === "placed" ? side.built : side.counted
+    const of = (side, key) => side.stats === null ? null : each ? (side.stats[key] || 0) / (took(side, key) / 3600) : side.stats[key] || 0
     for (const group of groups) {
         const rows = group.keys.filter(key => (a.stats && a.stats[key] > 0) || (b.stats && b.stats[key] > 0))
             .filter(key => !each || (took(a, key) >= 3600 && took(b, key) >= 3600))
             .map(key => row(key, qsTr(counts[key].name), of(a, key), of(b, key), { way: counts[key].of === "far", act: counts[key].act || "", even: counts[key].even === true, each: each }))
             // Next to nothing for both is not worth a row.
-            .filter(r => !each || r.mineFull !== r.theirsFull || r.most >= 0.01)
+            .filter(r => !each || r.most >= (r.way ? 1000 : 0.05))
         if (rows.length > 0)
             out.push({ name: qsTr(group.name), rows: rows })
     }
@@ -193,6 +203,8 @@ function sentence(r, name) {
     const high = Math.max(r.me, r.them)
     const low = Math.min(r.me, r.them)
     const my = r.me > r.them
+    if (low <= 0 && r.year)
+        return my ? qsTr("Only you that year.") : qsTr("Only %1 that year.").arg(name)
     if (low <= 0)
         return my ? qsTr("Only you so far.") : qsTr("Only %1 so far.").arg(name)
     const ratio = high / low
@@ -214,7 +226,7 @@ function gap(r) {
     if (!r.lead)
         return ""
     const about = PeopleWords.trait(r.key, Math.abs(r.me - r.them))
-    return about && about.like ? qsTr("Between you: %1").arg(about.like) : ""
+    return about && about.like ? qsTr("Between you: %1").arg(about.like.replace(/^(A|From|More) /, first => first.toLowerCase())) : ""
 }
 
 // What the page opens on: something the two can act out, and of those the one an hour of theirs differs in most.
@@ -223,7 +235,7 @@ function opening(all) {
     let most = 0
     for (const chapter of all) {
         for (const r of chapter.rows) {
-            const by = r.act && r.act !== "jump" ? Math.abs(lean(r)) + (r.act === "wings" ? 0.2 : 0) : 0
+            const by = r.act && r.act !== "jump" && r.lead && Math.min(r.me, r.them) > 0 ? Math.abs(lean(r)) + (r.act === "wings" ? 0.2 : 0) : 0
             if (by > most) {
                 most = by
                 best = r
