@@ -1149,6 +1149,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/McResolver.h
     ui/pages/instance/ServerPingTask.cpp
     ui/pages/instance/ServerPingTask.h
+    ui/pages/instance/ServerPinger.cpp
+    ui/pages/instance/ServerPinger.h
 
     # GUI - global settings pages
     ui/pages/global/AccountListPage.cpp

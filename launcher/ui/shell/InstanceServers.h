@@ -10,7 +10,7 @@
 
 #include <optional>
 
-#include "tasks/ConcurrentTask.h"
+#include "ui/pages/instance/ServerPinger.h"
 
 namespace Portal {
 
@@ -58,6 +58,8 @@ class ServerEntry : public QObject {
     void setPinging();
     void setOnline(const QString& motd, const QString& version, int players, int maxPlayers, int ping);
     void setUnreachable();
+    // It has said something, or was found not to answer, since it is on this page.
+    bool known() const { return m_status != QLatin1String("pinging"); }
 
    signals:
     void changed();
@@ -90,7 +92,7 @@ class InstanceServers : public QObject {
     QObject* instance() const;
     void setInstance(QObject* instance);
     QVariantList all() const { return m_all; }
-    bool pinging() const { return m_pinging; }
+    bool pinging() const { return m_pinger.busy(); }
     bool active() const { return m_active; }
     void setActive(bool on);
 
@@ -113,26 +115,18 @@ class InstanceServers : public QObject {
     void load();
     bool save();
     void ping(ServerEntry* server);
-    void finishPinging();
-    void stopPinging();
-    void flushBatch();
+    void pingUnknown();
+    ServerEntry* rowOf(const QString& id) const;
     QList<ServerEntry*> entries() const;
 
     QPointer<InstanceItem> m_item;
     QVariantList m_all;
     QFileSystemWatcher m_watcher;
     QTimer m_reload;
-    bool m_pinging = false;
     bool m_active = false;
-    bool m_asked = false;
-    int m_outstanding = 0;
-    // Pings answer only for the round they were asked in.
-    int m_round = 0;
     int m_serial = 0;
     qint64 m_savedAt = 0;
-    ConcurrentTask::Ptr m_query;
-    QList<Task::Ptr> m_batch;
-    QTimer m_flush;
+    ServerPinger m_pinger;
 };
 
 }  // namespace Portal
