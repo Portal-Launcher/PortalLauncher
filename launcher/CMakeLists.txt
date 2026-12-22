@@ -1032,6 +1032,8 @@ SET(LAUNCHER_SOURCES
     # log utils
     logs/AnonymizeLog.cpp
     logs/AnonymizeLog.h
+    logs/AnonymizeLogTask.cpp
+    logs/AnonymizeLogTask.h
 
     # GUI - windows
     ui/MainWindow.h

@@ -8,7 +8,7 @@
 // player's account names and ids, servers kept private and email addresses. What is left still says everything that
 // matters about a crash.
 //
-// There are two depths. hide() is for the log on screen and for what is copied from it: tokens,
+// There are two depths. hide() is for the log on screen, and what the new window copies from it: tokens,
 // session ids, email addresses and the user folder are gone, the player's own name is still there.
 // scrub() is for what leaves the PC and takes out the player too, and network addresses. Both can be
 // run over their own output without changing it again.

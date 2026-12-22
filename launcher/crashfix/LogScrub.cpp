@@ -73,6 +73,8 @@ const QList<Rule>& tokenRules()
         // As a property and in an address, also with a word in front ("play_session=").
         { QRegularExpression(QStringLiteral("((?<![A-Za-z0-9])(?:[A-Za-z0-9]{1,40}[_-])?session\\\\*\"?\\s*=\\s*+\\\\*+\"?+)") + no + value, kAnyCase),
           QStringLiteral("\\1<token>") },
+        // What a sign-in with a code waits for.
+        { QRegularExpression(QStringLiteral("(\\bdevice_code\\\\*\"?\\s*[:=]\\s*+\\\\*+\"?+)") + no + value, kAnyCase), QStringLiteral("\\1<token>") },
         // The session of older versions: token, then the player's id.
         { QRegularExpression(QStringLiteral("\\btoken:[A-Za-z0-9._-]{8,}+:[0-9a-fA-F-]{32,36}")), QStringLiteral("<token>") },
         { QRegularExpression(QStringLiteral("(\\b(?:Authorization|X-[A-Za-z-]{0,40}(?:Token|Key|Session))\\\\*\"?\\s*:\\s*+\\\\*+\"?+)(?!<)[^\\r\\n\"\\\\]+"), kAnyCase),
@@ -238,6 +240,7 @@ QString secrets(const QString& input)
         QLatin1String("mra_"),   QLatin1String("mrp_"),    QLatin1String("mro_"),          QLatin1String("$2"),
         QLatin1String("@"),      QLatin1String("xuid"),    QLatin1String("clientid"),      QLatin1String("gate="),
         QLatin1String("world="), QLatin1String("ticket"),  QLatin1String("secret"),        QLatin1String("webhooks/"),
+        QLatin1String("device_code"),
     };
     bool suspicious = input.size() >= 120 && (input.contains(QLatin1String("Ew")) || input.contains(QLatin1String("EW")));
     for (const QLatin1String& needle : needles) {

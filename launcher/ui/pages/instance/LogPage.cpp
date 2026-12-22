@@ -338,7 +338,7 @@ void LogPage::on_btnCopy_clicked()
     if (!m_model)
         return;
     m_model->append(MessageLevel::Launcher, QString("Clipboard copy at: %1").arg(QDateTime::currentDateTime().toString(Qt::RFC2822Date)));
-    GuiUtil::setClipboardText(m_model->toPlainText());
+    GuiUtil::copyLog(m_model->toPlainText(), this);
 }
 
 void LogPage::on_btnClear_clicked()

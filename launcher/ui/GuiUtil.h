@@ -9,7 +9,9 @@
 namespace GuiUtil {
 Result<std::optional<QString>> uploadPaste(const QString& name, const QFileInfo& filePath, QWidget* parentWidget);
 Result<std::optional<QString>> uploadPaste(const QString& name, const QString& data, QWidget* parentWidget);
-void setClipboardText(QString text);
+// Puts a log on the clipboard, without what names the person or could be signed in with. False when they stopped it;
+// the clipboard is as it was then.
+bool copyLog(const QString& log, QWidget* parentWidget);
 QStringList browseForFiles(const QString& context,
                            const QString& caption,
                            const QString& filter,
