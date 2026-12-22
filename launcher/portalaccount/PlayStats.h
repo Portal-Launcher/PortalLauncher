@@ -117,7 +117,8 @@ class PlayStats : public QObject {
     void setAgentAllowed(std::function<bool()> allowed) { m_agentAllowed = std::move(allowed); }
 
    public:
-    // Whether statistics are on for this account.
+    // Whether this account has statistics switched on. Asked of the service when it has answered, and
+    // remembered on this PC, so a session played with no connection is kept for later like any other.
     bool wanted(const QString& account) const;
 
    public slots:
@@ -125,8 +126,6 @@ class PlayStats : public QObject {
     void gameChanged(bool up);
 
    private:
-    // Whether this account has statistics switched on. Asked of the service when it has answered, and
-    // remembered on this PC, so a session played with no connection is kept for later like any other.
     void noteChoice();
     // Statistics were turned off while installing: the account is told so (InstallChoice.h).
     void turnOffForInstall();
