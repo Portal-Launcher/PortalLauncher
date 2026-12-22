@@ -38,6 +38,7 @@
 
 #include <QFileInfo>
 #include <QSortFilterProxyModel>
+#include <functional>
 #include "SeparatorPrefixTree.h"
 
 class FileIgnoreProxy : public QSortFilterProxyModel {
@@ -71,6 +72,8 @@ class FileIgnoreProxy : public QSortFilterProxyModel {
     inline SeparatorPrefixTree<'/'>& ignoreFilesWithPath() { return m_ignoreFilePaths; }
 
     bool filterFile(const QFileInfo& fileName) const;
+    // The same question as something of its own: what is ticked now, for a worker and for after this is gone.
+    std::function<bool(const QFileInfo&)> filter() const;
 
     void loadBlockedPathsFromFile(const QString& fileName);
 

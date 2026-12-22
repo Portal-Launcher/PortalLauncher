@@ -259,6 +259,15 @@ SettingsSection {
             settingKey: "showPlaying"
             dim: !Settings.showOnline
         }
+
+        SettingsToggleRow {
+            visible: Together.available && Together.canJoinWorlds
+            label: qsTr("Which mods my world runs")
+            description: qsTr("Only for a friend you let into your world: their Portal compares its mods with theirs and can get the missing ones. It sees each mod's file name and version. Off, they have to find out what is missing themselves.")
+            keywords: "friends world join mods list file names compare same share missing"
+            store: Settings
+            settingKey: "tellWorldMods"
+        }
     }
 
     SettingsGroup {
@@ -280,11 +289,14 @@ SettingsSection {
             // With a Portal account the play statistics are on until they are turned off (Settings, Account).
             readonly property bool account: Together.available && Together.enabled && Together.signedIn
             readonly property bool counting: account && Together.prefs.stats !== false
-            label: counting ? qsTr("Your play statistics are kept with your Portal account") : qsTr("Portal collects no usage statistics")
+            // Asked for on its own, and off until it is answered with a yes.
+            readonly property bool helping: account && Together.helpAnswer === "yes"
+            readonly property string help: helping ? " " + qsTr("You help make Portal better, so it also sends which Portal features you use, what kind of PC you have and what crashed.") : ""
+            label: counting ? qsTr("Your play statistics are kept with your Portal account") : helping ? qsTr("You help make Portal better") : qsTr("Portal collects no usage statistics")
             description: counting
-                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, the counts Minecraft keeps in your worlds and on servers, which Portal features you use and what kind of PC you have. You and Portal's admin can see them. You can turn them off or remove them in Settings, under Account.")
+                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal's admin can see them. You can turn them off or remove them in Settings, under Account.") + help
                 : account
-                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so how you play and use Portal is not recorded.")
+                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so what you play is not recorded.") + help
                 : qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.")
             keywords: "privacy telemetry analytics data tracking statistics"
             iconName: "shield-check"

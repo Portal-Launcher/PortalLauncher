@@ -17,10 +17,13 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "DesktopServices.h"
+#include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "ShellLibrary.h"
+#include "WebAddress.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/ShortcutUtils.h"
 #include "minecraft/WorldList.h"
 #include "portalsettings/HelpPages.h"
 #include "ui/MainWindow.h"
@@ -44,6 +47,12 @@ App::~App()
 QString App::version() const
 {
     return BuildConfig.printableVersionString();
+}
+
+void App::put(QObject* object, const QString& property, const QVariant& value) const
+{
+    if (object)
+        object->setProperty(property.toUtf8().constData(), value);
 }
 
 QString App::helpUrl(const QString& article) const
@@ -77,14 +86,34 @@ void App::toastAction(const QString& kind, const QString& title, const QString& 
 
 void App::openExternal(const QString& url)
 {
+    // Many of these were written by strangers, on a mod's page or inside its file. Only web pages open from here.
+    if (!isWebAddress(QUrl(url))) {
+        toast(QStringLiteral("warning"), tr("This link was not opened"), tr("It does not lead to a web page: %1").arg(url.left(200)));
+        return;
+    }
     emit externalRequested(url);
     if (m_headless)
         return;
     // No browser set, or the system refused: the link is not lost, it is put where it can be pasted.
-    if (!DesktopServices::openUrl(QUrl(url))) {
+    if (!DesktopServices::openWeb(QUrl(url))) {
         QGuiApplication::clipboard()->setText(url);
         toast(QStringLiteral("warning"), tr("Your browser did not open"), tr("The link is on your clipboard. Paste it into a browser: %1").arg(url));
     }
+}
+
+void App::openFolder(const QString& path)
+{
+    const QFileInfo folder(path);
+    if (!folder.isDir()) {
+        toast(QStringLiteral("warning"), tr("This folder is not there right now"), path);
+        return;
+    }
+    if (m_headless) {
+        qInfo() << "Scripted run, not opening" << path;
+        return;
+    }
+    if (!DesktopServices::openPath(folder))
+        toast(QStringLiteral("warning"), tr("The folder did not open"), path);
 }
 
 // The old main window is never shown in this mode, but it still owns the
@@ -100,6 +129,31 @@ void App::runOnMainWindow(const char* slot, const QString& instanceId)
     if (!instanceId.isEmpty())
         QMetaObject::invokeMethod(legacy, "instanceSelectRequest", Qt::DirectConnection, Q_ARG(QString, instanceId));
     QMetaObject::invokeMethod(legacy, slot, Qt::QueuedConnection);
+}
+
+void App::makeShortcut(const QVariantMap& entry)
+{
+    BaseInstance* instance = APPLICATION->instances()->getInstanceById(entry.value(QStringLiteral("instanceId")).toString());
+    if (!instance)
+        return;
+    const QString kind = entry.value(QStringLiteral("kind")).toString();
+    const QString place = entry.value(QStringLiteral("name")).toString();
+    QStringList args;
+    if (kind == QLatin1String("world"))
+        args = { QStringLiteral("--world"), entry.value(QStringLiteral("folder")).toString() };
+    else if (kind == QLatin1String("server"))
+        args = { QStringLiteral("--server"), entry.value(QStringLiteral("address")).toString() };
+    const QString name = args.isEmpty() ? instance->name() : tr("%1 in %2", "a shortcut: the world or server, and the instance").arg(place, instance->name());
+    const QString desktop = FS::getDesktopDir();
+    if (m_headless || desktop.isEmpty()) {
+        qInfo() << "No shortcut made to" << name;
+        return;
+    }
+    const ShortcutUtils::Shortcut shortcut{ instance, name, args.isEmpty() ? tr("instance") : kind == QLatin1String("world") ? tr("world") : tr("server"),
+                                            nullptr, args, QString(), ShortcutTarget::Desktop };
+    // It says itself what went wrong.
+    if (ShortcutUtils::createInstanceShortcut(shortcut, QDir(desktop).filePath(FS::RemoveInvalidFilenameChars(name))))
+        toast(QStringLiteral("success"), tr("Shortcut on your desktop"), args.isEmpty() ? tr("It starts %1.").arg(instance->name()) : tr("It starts %1 and goes straight to %2.").arg(instance->name(), place));
 }
 
 void App::openLegacy(const QString& what, const QString& arg)

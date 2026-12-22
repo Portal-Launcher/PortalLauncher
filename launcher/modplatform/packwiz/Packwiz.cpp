@@ -29,6 +29,7 @@
 #include <string>
 
 #include "FileSystem.h"
+#include "SafeNames.h"
 #include "StringUtils.h"
 
 #include "Version.h"
@@ -301,6 +302,11 @@ auto V1::getIndexForMod(const QDir& indexDir, const QString& slug) -> Mod
     {  // Basic info
         mod.name = stringEntry(table, "name");
         mod.filename = stringEntry(table, "filename");
+        // It names a file beside the metadata, which is renamed and removed by it.
+        if (!mod.filename.isEmpty() && !SafeNames::isPlain(mod.filename)) {
+            qWarning() << "The metadata" << normalizedFname << "names no file of its folder:" << mod.filename;
+            return {};
+        }
         mod.side = ModPlatform::SideType::fromString(stringEntry(table, "side"));
         mod.releaseType = ModPlatform::IndexedVersionType::fromString(table["x-prismlauncher-release-type"].value_or(""));
         mod.lockUpdate = table["x-prismlauncher-lock-update"].value_or(false);

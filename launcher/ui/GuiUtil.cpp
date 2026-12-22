@@ -44,14 +44,18 @@
 #include <QStandardPaths>
 #include <QtSystemDetection>
 #include <expected>
+#include <functional>
+#include <optional>
 #include <utility>
 
 #include "FileSystem.h"
 #include "logs/AnonymizeLog.h"
+#include "logs/AnonymizeLogTask.h"
 #include "net/NetJob.h"
 #include "net/PasteUpload.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/ProgressDialog.h"
+#include "ui/shell/InstanceLogUpload.h"
 
 #include <BuildConfig.h>
 #include <DesktopServices.h>
@@ -80,6 +84,24 @@ QString truncateLogForMclogs(const QString& logContent)
         return truncatedLog;
     }
     return logContent;
+}
+
+// The log as it may leave this PC. A long one is done on a worker behind a progress dialog; nothing when that was stopped.
+std::optional<QString> readyToLeave(const QString& log, QWidget* parentWidget, const std::function<QString(const QString&)>& first = {})
+{
+    const LogScrub::Known known = Portal::LogUpload::known();
+    if (log.size() < AnonymizeLogTask::WorthAWorker) {
+        QString text = first ? first(log) : log;
+        anonymizeLog(text, known);
+        return text;
+    }
+    AnonymizeLogTask task(log, known, first);
+    ProgressDialog dialog(parentWidget);
+    dialog.showSkipButton(QObject::tr("Cancel"));
+    if (dialog.execWithTask(&task) != QDialog::Accepted) {
+        return std::nullopt;
+    }
+    return task.result();
 }
 }  // namespace
 
@@ -139,14 +161,15 @@ Result<std::optional<QString>> GuiUtil::uploadPaste(const QString& name, const Q
         shouldTruncate = truncateResponse == QMessageBox::Yes;
     }
 
-    QString textToUpload = data;
-    if (shouldTruncate) {
-        textToUpload = truncateLogForMclogs(data);
+    std::optional<QString> textToUpload =
+        readyToLeave(data, parentWidget, shouldTruncate ? std::function<QString(const QString&)>(truncateLogForMclogs) : std::function<QString(const QString&)>());
+    if (!textToUpload) {
+        return {};
     }
 
     auto job = NetJob::Ptr(new NetJob("Log Upload", APPLICATION->network()));
 
-    auto [pasteJob, pasteLink] = pasteType.make(std::move(textToUpload), baseURL);
+    auto [pasteJob, pasteLink] = pasteType.make(std::move(*textToUpload), baseURL);
     job->addNetAction(pasteJob);
     QObject::connect(job.get(), &Task::failed, parentWidget, [parentWidget](const QString& reason) {
         CustomMessageBox::selectable(parentWidget, QObject::tr("Failed to upload logs!"), reason, QMessageBox::Critical)->show();
@@ -154,12 +177,13 @@ Result<std::optional<QString>> GuiUtil::uploadPaste(const QString& name, const Q
 
     if (dialog.execWithTask(job.get()) == QDialog::Accepted) {
         if (pasteLink->isEmpty()) {
-            CustomMessageBox::selectable(parentWidget, QObject::tr("Failed to upload logs!"), "The upload link is empty",
+            CustomMessageBox::selectable(parentWidget, QObject::tr("Failed to upload logs!"), QObject::tr("The upload link is empty"),
                                          QMessageBox::Critical)
                 ->show();
-            return std::unexpected("The upload link is empty");
+            return std::unexpected(QObject::tr("The upload link is empty"));
         }
-        setClipboardText(*pasteLink);
+        // As it is: a link with something taken out of it leads nowhere.
+        QApplication::clipboard()->setText(*pasteLink);
         CustomMessageBox::selectable(
             parentWidget, QObject::tr("Upload finished"),
             QObject::tr("The <a href=\"%1\">link to the uploaded log</a> has been placed in your clipboard.").arg(*pasteLink),
@@ -170,10 +194,14 @@ Result<std::optional<QString>> GuiUtil::uploadPaste(const QString& name, const Q
     return {};
 }
 
-void GuiUtil::setClipboardText(QString text)
+bool GuiUtil::copyLog(const QString& log, QWidget* parentWidget)
 {
-    anonymizeLog(text);
-    QApplication::clipboard()->setText(text);
+    const std::optional<QString> text = readyToLeave(log, parentWidget);
+    if (!text) {
+        return false;
+    }
+    QApplication::clipboard()->setText(*text);
+    return true;
 }
 
 namespace {

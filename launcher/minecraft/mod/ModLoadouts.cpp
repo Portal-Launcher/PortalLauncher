@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ModLoadouts.h"
 
-#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 
 #include "FileSystem.h"
 
@@ -16,19 +14,33 @@ QString ModLoadouts::filePath(const QString& instanceRoot)
 
 void ModLoadouts::setInstanceRoot(const QString& instanceRoot)
 {
-    m_path = filePath(instanceRoot);
+    m_file = KeptFile(filePath(instanceRoot), QObject::tr("It could not be read, so the saved mod sets are not there."));
 }
 
 bool ModLoadouts::load()
 {
     m_enabledKeysByName.clear();
     m_knownKeysByName.clear();
-    QFile file(m_path);
-    if (!file.open(QIODevice::ReadOnly))
+    const auto data = m_file.read();
+    if (!data)
         return false;
-    const auto root = QJsonDocument::fromJson(file.readAll()).object();
+    if (parse(*data))
+        return true;
+    m_file.damaged();
+    return false;
+}
+
+// Under what is here already.
+bool ModLoadouts::parse(const QByteArray& data)
+{
+    const auto doc = QJsonDocument::fromJson(data);
+    if (!doc.isObject())
+        return false;
+    const auto root = doc.object();
     const auto loadouts = root.value("loadouts").toObject();
     for (auto it = loadouts.constBegin(); it != loadouts.constEnd(); ++it) {
+        if (m_enabledKeysByName.contains(it.key()))
+            continue;
         const auto obj = it.value().toObject();
         QSet<QString> enabled;
         for (const auto& value : obj.value("enabled").toArray())
@@ -42,8 +54,10 @@ bool ModLoadouts::load()
     return true;
 }
 
-bool ModLoadouts::save() const
+bool ModLoadouts::save()
 {
+    if (!m_file.ready([this](const QByteArray& data) { return parse(data); }))
+        return false;
     QJsonObject loadouts;
     for (auto it = m_enabledKeysByName.constBegin(); it != m_enabledKeysByName.constEnd(); ++it) {
         QJsonObject obj;
@@ -58,11 +72,7 @@ bool ModLoadouts::save() const
     QJsonObject root;
     root["format"] = 1;
     root["loadouts"] = loadouts;
-    QSaveFile file(m_path);
-    if (!file.open(QIODevice::WriteOnly))
-        return false;
-    file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
-    return file.commit();
+    return m_file.write(QJsonDocument(root).toJson(QJsonDocument::Indented)).isEmpty();
 }
 
 QStringList ModLoadouts::loadoutNames() const

@@ -156,6 +156,19 @@ class PackStateTest : public QObject {
         QVERIFY(diffAgainstRemote(sized, remote(2, {}, { external("x.jar", -1) }), {}, {}).empty());
     }
 
+    // The owner sent another jar under the same name, and it happens to be exactly as big.
+    void another_upload_of_the_same_size_is_a_change()
+    {
+        ManagedFile here = managed("mods/x.jar", "external", 500);
+        here.link = QStringLiteral("https://cdn.modrinth.com/a/x.jar");
+        ExternalFile same = external("x.jar", 500);
+        same.url = QStringLiteral("https://cdn.modrinth.com/a/x.jar?signed=1");
+        QVERIFY(diffAgainstRemote({ here }, remote(2, {}, { same }), {}, {}).empty());
+        ExternalFile other = same;
+        other.url = QStringLiteral("https://cdn.modrinth.com/b/x.jar?signed=2");
+        QCOMPARE(diffAgainstRemote({ here }, remote(2, {}, { other }), {}, {}).updated.size(), 1);
+    }
+
     void lists_are_sorted_by_name()
     {
         const QHash<QString, VersionFacts> facts = { { "a", version("a", "Pa", "1") }, { "b", version("b", "Pb", "1") }, { "c", version("c", "Pc", "1") } };
@@ -278,6 +291,7 @@ class PackStateTest : public QObject {
         notes.linkDays = 3;
         notes.linkMaxUses = 5;
         notes.lastPushAt = 2000;
+        notes.serversAt = 1500;
         notes.snapshotVersion = 4;
         SnapshotFile file;
         file.rel = QStringLiteral("mods/sodium.jar");
@@ -289,11 +303,18 @@ class PackStateTest : public QObject {
         file.version = QStringLiteral("0.6.9");
         notes.snapshot = { file };
 
+        notes.held = { { "voicechat/client.toml", "What looks like a password on line 12" } };
+        notes.letGo = { "discord.json" };
         const ShareNotes back = ShareNotes::fromJson(notes.toJson());
+        QCOMPARE(back.held.size(), 1);
+        QCOMPARE(back.held.first().path, notes.held.first().path);
+        QCOMPARE(back.held.first().why, notes.held.first().why);
+        QCOMPARE(back.letGo, notes.letGo);
         QCOMPARE(back.link, notes.link);
         QCOMPARE(back.linkDays, 3);
         QCOMPARE(back.linkMaxUses, 5);
         QCOMPARE(back.lastPushAt, 2000.0);
+        QCOMPARE(back.serversAt, 1500.0);
         QCOMPARE(back.snapshotVersion, 4);
         QCOMPARE(back.snapshot.size(), 1);
         QCOMPARE(back.snapshot.first().projectId, QStringLiteral("p1"));

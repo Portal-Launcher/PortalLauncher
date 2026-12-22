@@ -212,7 +212,7 @@ FocusScope {
             variant: "ghost"
             iconName: "x"
             text: qsTr("Close")
-            tip: qsTr("Back to the results (Esc)")
+            tip: qsTr("Back to the results")
             onClicked: view.host.closeProject()
         }
         Label {
@@ -620,7 +620,7 @@ FocusScope {
                 spacing: 5
                 anchors.verticalCenter: parent.verticalCenter
                 Icon { name: "boxes"; size: 13; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
-                Label { text: Format.count(view.contents.count, qsTr("1 project inside"), qsTr("%1 projects inside")); role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
+                Label { text: qsTr("%Ln projects inside", "", view.contents.count); role: "meta"; color: identity.inkSoft; anchors.verticalCenter: parent.verticalCenter }
             }
         }
     }

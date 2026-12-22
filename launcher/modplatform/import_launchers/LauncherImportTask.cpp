@@ -120,6 +120,9 @@ void LauncherImportTask::finishMultiMC()
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(m_stagingPath, "instance.cfg"));
     NullInstance instance(m_globalSettings, std::move(instanceSettings), m_stagingPath);
     instance.setName(name());
+    // The one it was copied from is still there, with its own shortcuts. They are not this one's to delete.
+    instance.regenerateUuid();
+    instance.setShortcuts({});
     if (m_instIcon != "default")
         instance.setIconKey(m_instIcon);
     emitSucceeded();

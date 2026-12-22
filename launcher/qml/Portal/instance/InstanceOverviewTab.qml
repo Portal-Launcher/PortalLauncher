@@ -14,6 +14,8 @@ Item {
     property var host: null
     readonly property var inst: host.instance
     readonly property var detail: host.detail
+    // Set by the page: rows come once the tab is finished, and leave before it does (see InstancePage).
+    property bool built: false
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
 
     readonly property int gap: 40
@@ -240,7 +242,8 @@ Item {
                                 return qsTr("Could not check for updates. %1").arg(s.problemText) + again
                             }
                             if (s.state === "ready" && s.checkedAt > 0)
-                                return tab.pendingUpdates.length > 0 ? qsTr("Checked for updates %1").arg(Format.ago(s.checkedAt).toLowerCase())
+                                // Files from neither site were not looked for, so nothing is claimed about them.
+                                return tab.pendingUpdates.length > 0 || s.untracked > 0 ? qsTr("Checked for updates %1").arg(Format.ago(s.checkedAt).toLowerCase())
                                                                      : qsTr("Every mod is up to date, checked %1").arg(Format.ago(s.checkedAt).toLowerCase())
                             return s.everyHours > 0 ? qsTr("Mods are checked for updates every %1 hours").arg(s.everyHours)
                                                     : qsTr("Mods are checked for updates only when you ask")
@@ -342,9 +345,20 @@ Item {
                                         tab.detail.health.cancelJava()
                                     else if (problem.crashed)
                                         tab.host.runCrashAction(tab.crashWay)
+                                    else if (problem.modelData.kind === "hunt")
+                                        tab.host.resumeHunt()
                                     else
                                         tab.detail.health.fix(problem.modelData.problemId)
                                 }
+                            },
+                            Button {
+                                objectName: "dropHunt"
+                                visible: problem.modelData.kind === "hunt"
+                                variant: "ghost"
+                                size: "sm"
+                                text: qsTr("Drop it")
+                                tip: qsTr("Forgets the answers so far. Your mods stay as they are.")
+                                onClicked: tab.detail.health.forgetHunt()
                             },
                             // The rest, the same list the Logs tab has, without leaving the page.
                             Button {
@@ -408,12 +422,12 @@ Item {
                     }
 
                     Repeater {
-                        model: tab.packProblems
+                        model: tab.built ? tab.packProblems : null
                         ProblemRow {}
                     }
 
                     Repeater {
-                        model: tab.otherProblems
+                        model: tab.built ? tab.otherProblems : null
                         ProblemRow {}
                     }
 
@@ -474,18 +488,15 @@ Item {
                         first: tab.rowKeys[0] === "modUpdates"
                         iconName: "arrow-up"
                         tone: tab.host.tint
-                        title: Format.count(tab.pendingUpdates.length, qsTr("1 mod update"), qsTr("%1 mod updates"))
-                        detail: tab.heldUpdates > 0 ? Format.count(tab.heldUpdates, qsTr("Update all leaves the one mod held at its version."), qsTr("Update all leaves the %1 mods held at their versions."))
+                        title: qsTr("%Ln mod updates", "", tab.pendingUpdates.length)
+                        detail: tab.heldUpdates > 0 ? qsTr("Update all leaves the %Ln mods held at their versions.", "", tab.heldUpdates)
                                                     : ""
                         actions: [
                             Button {
                                 variant: "ghost"
                                 size: "sm"
                                 text: qsTr("Review")
-                                onClicked: {
-                                    tab.host.openTab("content")
-                                    Qt.callLater(() => tab.host.currentTab.reviewUpdates(""))
-                                }
+                                onClicked: tab.host.openTab("content", content => content.reviewUpdates(""))
                             },
                             Button {
                                 objectName: "updateAll"
@@ -498,7 +509,7 @@ Item {
                         ]
 
                         Repeater {
-                            model: tab.pendingUpdates.slice(0, 3)
+                            model: tab.built ? tab.pendingUpdates.slice(0, 3) : null
 
                             Item {
                                 id: pending
@@ -621,7 +632,7 @@ Item {
                         width: parent.width
 
                         Repeater {
-                            model: tab.detail.worlds.all.slice(0, 4)
+                            model: tab.built ? tab.detail.worlds.all.slice(0, 4) : null
 
                             Item {
                                 id: worldRow
@@ -805,7 +816,7 @@ Item {
                     height: shots.cellHeight * 2 + 8
 
                     Repeater {
-                        model: shots.mosaic ? tab.shotList.slice(0, shots.placed) : []
+                        model: tab.built && shots.mosaic ? tab.shotList.slice(0, shots.placed) : []
 
                         Shot {
                             readonly property int place: index - 1
@@ -825,7 +836,7 @@ Item {
                     spacing: 8
 
                     Repeater {
-                        model: shots.mosaic ? [] : tab.shotList.slice(0, strip.fit)
+                        model: !tab.built || shots.mosaic ? [] : tab.shotList.slice(0, strip.fit)
 
                         Shot {
                             width: strip.thumbWidth
@@ -957,18 +968,18 @@ Item {
                     const counts = tab.detail.content.counts
                     const parts = []
                     if (counts.mod > 0) {
-                        parts.push(Format.count(counts.mod, qsTr("1 mod"), qsTr("%1 mods")))
+                        parts.push(qsTr("%Ln mods", "", counts.mod))
                         // The one thing about them the banner's count does not say.
                         const off = counts.mod - tab.detail.content.enabledCount
                         if (off > 0)
                             parts.push(qsTr("%1 switched off").arg(off))
                     }
                     if (counts.resourcepack > 0)
-                        parts.push(Format.count(counts.resourcepack, qsTr("1 resource pack"), qsTr("%1 resource packs")))
+                        parts.push(qsTr("%Ln resource packs", "", counts.resourcepack))
                     if (counts.shaderpack > 0)
-                        parts.push(Format.count(counts.shaderpack, qsTr("1 shader"), qsTr("%1 shaders")))
+                        parts.push(qsTr("%Ln shaders", "", counts.shaderpack))
                     if (counts.datapack > 0)
-                        parts.push(Format.count(counts.datapack, qsTr("1 data pack"), qsTr("%1 data packs")))
+                        parts.push(qsTr("%Ln data packs", "", counts.datapack))
                     return parts.join(", ")
                 }
 
@@ -996,7 +1007,7 @@ Item {
                             const s = tab.sharing
                             if (!s.shared)
                                 return qsTr("Only on this PC")
-                            const people = facts.hasMembers ? Format.count(s.members.length, qsTr("1 person"), qsTr("%1 people")) : ""
+                            const people = facts.hasMembers ? qsTr("%Ln people", "", s.members.length) : ""
                             if (s.role === "owner")
                                 return people.length > 0 ? qsTr("Yours, with %1").arg(people) : qsTr("Yours")
                             return s.ownerName.length > 0 ? qsTr("%1's pack").arg(s.ownerName) : qsTr("Joined")

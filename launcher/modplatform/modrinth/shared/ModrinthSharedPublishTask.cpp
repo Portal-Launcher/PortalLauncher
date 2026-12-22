@@ -17,14 +17,22 @@
 #include <QSaveFile>
 #include <QtConcurrent>
 
+#include <algorithm>
+
 #include "Application.h"
 #include "FileSystem.h"
+#include "minecraft/InstanceReady.h"
 #include "icons/IconList.h"
 #include "ModrinthSharedApi.h"
+#include "ModrinthSharedSettle.h"
+#include "ModrinthSharedTurn.h"
 #include "archive/ArchiveWriter.h"
 #include "minecraft/Component.h"
 #include "minecraft/MinecraftInstance.h"
+#include "PrivateServers.h"
+#include "SecretScan.h"
 #include "minecraft/PackProfile.h"
+#include "portalsocial/ShareNotes.h"
 #include "tools/PackSquash.h"
 
 namespace {
@@ -40,9 +48,6 @@ const FolderType FOLDER_TYPES[] = {
     { "shaderpacks", "shader", ".zip" },
     { "datapacks", "datapack", ".zip" },
 };
-
-const QStringList CONFIG_EXTENSIONS = { "json", "json5", "jsonc", "yml",  "yaml",       "css", "toml",
-                                        "txt",  "ini",   "cfg",   "conf", "properties", "xml", "nbt" };
 
 QString hashFileSha1(const QString& path)
 {
@@ -140,6 +145,9 @@ bool ModrinthSharedPublishTask::abort()
     // continuation checks it on entry; aborted() is emitted from there so it
     // can never race a success or failure emission.
     m_aborted = true;
+    // nothing is on its way that would notice
+    if (m_waitingTurn)
+        bailIfAborted();
     return true;
 }
 
@@ -161,14 +169,48 @@ void ModrinthSharedPublishTask::executeTask()
         emitFailed(tr("Only Minecraft instances can be shared."));
         return;
     }
+    // Half a pack, switched off by a search for a broken mod, must never reach anybody: friends would lose the other half.
+    if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
+        emitFailed(held);
+        return;
+    }
     if (!ModrinthShared::isSignedIn()) {
         emitFailed(tr("You are not signed in to Modrinth."));
         return;
     }
-    ModrinthShared::refreshSessionIfNeeded(this);
+    auto* turn = ModrinthShared::PackTurn::get();
+    connect(this, &Task::finished, this, [this] { m_reading.reset(); });
+    connect(this, &Task::finished, turn, [this, turn] { turn->done(this); });
+    m_waitingTurn = true;
+    if (turn->take(m_instance->instanceRoot(), this, [this] {
+            m_waitingTurn = false;
+            // Asked with the token a renewal ends, everything below would be turned away.
+            if (!bailIfAborted())
+                ModrinthShared::refreshSessionIfNeeded(this, [this] {
+                    if (!bailIfAborted())
+                        begin();
+                });
+        }))
+        setStatus(tr("Waiting for the update that is running already…"));
+}
 
+void ModrinthSharedPublishTask::begin()
+{
+    // Asked again: this may have waited for an update that was cut off. Held from here and not before, as what this
+    // waited for would have waited for this.
+    if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
+        emitFailed(held);
+        return;
+    }
+    m_reading = std::make_unique<FolderSwap::Reading>(m_instance->instanceRoot());
     auto existing = ModrinthShared::Attachment::load(m_instance->instanceRoot());
     m_hasAttachment = existing.has_value();
+    // Not to be able to read which pack this is does not mean that it is none. Going on would make a second pack,
+    // and friends would stay on the first one for good.
+    if (!m_hasAttachment && ModrinthShared::Attachment::unreadable(m_instance->instanceRoot())) {
+        emitFailed(tr("The file that says which shared pack this is could not be read, so nothing was sent. Try again in a moment; if it stays that way, the Friends page has a way out."));
+        return;
+    }
     if (m_hasAttachment) {
         m_attachment = *existing;
         if (!m_attachment.isOwner()) {
@@ -222,23 +264,30 @@ void ModrinthSharedPublishTask::executeTask()
     const bool configsShared = !configSpec.isEmpty() && configSpec != QLatin1String("none");
     // The optional-mods fingerprint busts the fast path when only optionality
     // changed, so a push still happens even though no file content did. The
-    // servers.dat stamp does the same for server list edits.
-    const QFileInfo serversInfo(FS::PathCombine(m_instance->gameRoot(), "servers.dat"));
-    const QString serversStamp = serversInfo.exists() ? QString::number(serversInfo.size()) + ':' +
-                                                            QString::number(serversInfo.lastModified().toMSecsSinceEpoch())
-                                                      : QString();
+    // servers do the same: the owner's list rides along, so friends land on the same servers and not just the same
+    // pack. Without the ones kept private, so keeping one private is a change as well.
+    m_sharedServers = PrivateServers::without(ServersDat::read(FS::PathCombine(m_instance->gameRoot(), "servers.dat")));
+    QCryptographicHash servers(QCryptographicHash::Sha1);
+    for (const ServersDat::Entry& server : m_sharedServers)
+        servers.addData((server.address + '\n' + server.name + '\n').toUtf8());
+    const QString serversStamp = m_sharedServers.isEmpty() ? QString() : QString::fromLatin1(servers.result().toHex());
     m_environment = m_gameVersion + '/' + m_loader + '/' + m_loaderVersion + '|' + configSpec + '|' +
                     optionalListsFingerprint() + '|' + serversStamp;
+    m_letGo = PortalSocial::ShareNotes::load(m_instance->instanceRoot()).letGo;
+    // Only when there is something to say, so packs without it are not sent again for nothing.
+    if (!m_letGo.isEmpty())
+        m_environment += '|' + QString::fromLatin1(QCryptographicHash::hash(m_letGo.join('\n').toUtf8(), QCryptographicHash::Sha1).toHex());
     if (!m_force && m_hasAttachment && m_attachment.appliedVersion >= 0 && !m_attachment.quickFingerprint.isEmpty() &&
         m_environment == m_attachment.lastPushEnvironment &&
         ModrinthShared::quickContentFingerprint(m_instance->gameRoot(), configsShared) == m_attachment.quickFingerprint) {
         const QString oldIconSha1 = m_attachment.iconSha1;
         uploadIconIfChanged([this, oldIconSha1]() {
             if (m_attachment.iconSha1 != oldIconSha1)
-                m_attachment.save(m_instance->instanceRoot());
+                save();
             setStatus(tr("Everything is already up to date."));
             m_pushed = false;
             m_pushedVersion = m_attachment.appliedVersion;
+            noteSent();
             emitSucceeded();
         });
         return;
@@ -260,17 +309,31 @@ void ModrinthSharedPublishTask::executeTask()
     const QString gameRoot = m_instance->gameRoot();
     const QString instanceRoot = m_instance->instanceRoot();
     const QString scanConfigSpec = m_attachment.configSpec;
-    watcher->setFuture(QtConcurrent::run(
-        [this, gameRoot, instanceRoot, scanConfigSpec]() { return scanContent(gameRoot, instanceRoot, scanConfigSpec); }));
+    watcher->setFuture(QtConcurrent::run([this, gameRoot, instanceRoot, scanConfigSpec, configsShared, letGo = m_letGo]() {
+        // Before the files are read: whatever changes from here on, also while they upload, is news for the next push.
+        const QString fingerprint = ModrinthShared::quickContentFingerprint(gameRoot, configsShared);
+        ScanResult result = scanContent(gameRoot, instanceRoot, scanConfigSpec, letGo);
+        result.fingerprint = fingerprint;
+        return result;
+    }));
 }
 
 void ModrinthSharedPublishTask::afterScan(const ScanResult& scan)
 {
+    // Left out, it would be taken from every friend with the next update.
+    if (!scan.unreadable.isEmpty()) {
+        emitFailed(tr("%1 could not be read, so nothing was sent. Another program may be using it; try again in a moment.").arg(scan.unreadable));
+        return;
+    }
+    m_fingerprint = scan.fingerprint;
     m_files = scan.files;
     m_configPaths = scan.configPaths;
     m_configHashLines = scan.configHashLines;
-    m_sharedServers = scan.servers;
     m_skippedDisabled = scan.skippedDisabled;
+    m_unpacked = scan.unpacked;
+    m_nested = scan.nested;
+    m_configsLeft = scan.configsLeft;
+    m_held = scan.held;
 
     m_pendingHashes.clear();
     for (const auto& file : m_files)
@@ -284,7 +347,8 @@ void ModrinthSharedPublishTask::afterScan(const ScanResult& scan)
 
 ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(const QString& gameRoot,
                                                                              const QString& instanceRoot,
-                                                                             const QString& configSpec)
+                                                                             const QString& configSpec,
+                                                                             const QStringList& letGo)
 {
     // Runs on a worker thread: everything it needs arrived as value copies,
     // and the only task state it touches is the atomic abort flag.
@@ -312,8 +376,21 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
             file.type = folderType.type;
             file.size = info.size();
             file.sha1 = hashCache.sha1For(QString::fromUtf8(folderType.folder) + '/' + name, info);
-            if (!file.sha1.isEmpty())
-                result.files.append(file);
+            if (file.sha1.isEmpty()) {
+                // deleted since the folder was listed, or there and closed to us
+                if (!QFile::exists(file.absPath))
+                    continue;
+                result.unreadable = name;
+                return result;
+            }
+            result.files.append(file);
+        }
+        for (const auto& info : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+            const QString inside = info.absoluteFilePath();
+            if (QLatin1String(folderType.folder) == QLatin1String("mods"))
+                result.nested += static_cast<int>(QDir(inside).entryList({ "*.jar" }, QDir::Files).size());
+            else if (QFile::exists(inside + "/pack.mcmeta") || QDir(inside + "/shaders").exists())
+                result.unpacked++;
         }
     }
 
@@ -321,35 +398,44 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
     const QString& spec = configSpec;
     if (!spec.isEmpty() && spec != QLatin1String("none")) {
         const QString configRoot = FS::PathCombine(gameRoot, "config");
-        QStringList allConfigs;
+        const QStringList prefixes = spec == QLatin1String("all") ? QStringList() : spec.split(',', Qt::SkipEmptyParts);
+        const auto chosen = [&](const QString& rel) {
+            return spec == QLatin1String("all") || std::any_of(prefixes.cbegin(), prefixes.cend(), [&rel](const QString& prefix) {
+                       return !prefix.trimmed().isEmpty() && rel.startsWith(prefix.trimmed(), Qt::CaseInsensitive);
+                   });
+        };
         QDirIterator it(configRoot, QDir::Files, QDirIterator::Subdirectories);
         while (it.hasNext()) {
             it.next();
             const auto info = it.fileInfo();
-            if (!CONFIG_EXTENSIONS.contains(info.suffix().toLower()))
+            const QString rel = QDir(configRoot).relativeFilePath(info.absoluteFilePath()).replace('\\', '/');
+            if (!chosen(rel))
                 continue;
-            if (info.size() > 16 * 1024 * 1024)
-                continue;
-            QString rel = QDir(configRoot).relativeFilePath(info.absoluteFilePath());
-            allConfigs.append(rel.replace('\\', '/'));
+            if (ModrinthShared::isSettingsFile(rel) && info.size() <= 16 * 1024 * 1024)
+                result.configPaths.append(rel);
+            else
+                result.configsLeft++;
         }
-        allConfigs.sort();
-        if (spec == QLatin1String("all")) {
-            result.configPaths = allConfigs;
-        } else {
-            const QStringList prefixes = spec.split(',', Qt::SkipEmptyParts);
-            for (const auto& rel : allConfigs) {
-                for (auto prefix : prefixes) {
-                    prefix = prefix.trimmed();
-                    if (!prefix.isEmpty() && rel.startsWith(prefix, Qt::CaseInsensitive)) {
-                        result.configPaths.append(rel);
-                        break;
-                    }
-                }
-            }
-        }
-        if (result.configPaths.size() > 4096)
+        result.configPaths.sort();
+        if (result.configPaths.size() > 4096) {
+            result.configsLeft += static_cast<int>(result.configPaths.size()) - 4096;
             result.configPaths = result.configPaths.mid(0, 4096);
+        }
+
+        // What looks like a password or a key stays here until the owner says that it may go.
+        static SecretScan::Memory seen;
+        QList<SecretScan::File> toRead;
+        for (const auto& rel : std::as_const(result.configPaths)) {
+            if (!letGo.contains(rel))
+                toRead.append({ rel, FS::PathCombine(configRoot, rel) });
+        }
+        const SecretScan::Result secrets = SecretScan::scan(toRead, &m_aborted, &seen);
+        if (secrets.cancelled || m_aborted)
+            return result;
+        for (const auto& found : secrets.found) {
+            result.configPaths.removeAll(found.path);
+            result.held.append({ found.path, SecretScan::why(found) });
+        }
 
         // Hash the selected configs here too, so computeSignature() later is
         // pure string work instead of a second read of every config file.
@@ -357,14 +443,16 @@ ModrinthSharedPublishTask::ScanResult ModrinthSharedPublishTask::scanContent(con
             if (m_aborted)
                 return result;
             const QFileInfo info(FS::PathCombine(configRoot, rel));
-            result.configHashLines.append(rel + ':' + hashCache.sha1For("config/" + rel, info));
+            const QString sha1 = hashCache.sha1For("config/" + rel, info);
+            if (sha1.isEmpty() && info.exists()) {
+                result.unreadable = "config/" + rel;
+                return result;
+            }
+            result.configHashLines.append(rel + ':' + sha1);
         }
     }
     hashCache.save();
 
-    // The owner's server list rides along so friends land on the same
-    // servers, not just the same pack.
-    result.servers = ServersDat::read(FS::PathCombine(gameRoot, "servers.dat"));
     return result;
 }
 
@@ -415,13 +503,13 @@ void ModrinthSharedPublishTask::afterClassify()
     if (!m_force && m_hasAttachment && m_signature == m_attachment.lastPushSignature && m_attachment.appliedVersion >= 0) {
         // Content unchanged - but the icon may still have changed.
         uploadIconIfChanged([this]() {
-            m_attachment.quickFingerprint =
-                ModrinthShared::quickContentFingerprint(m_instance->gameRoot(), !m_configPaths.isEmpty());
+            m_attachment.quickFingerprint = m_fingerprint;
             m_attachment.lastPushEnvironment = m_environment;
-            m_attachment.save(m_instance->instanceRoot());
+            save();
             setStatus(tr("Everything is already up to date."));
             m_pushed = false;
             m_pushedVersion = m_attachment.appliedVersion;
+            noteSent();
             emitSucceeded();
         });
         return;
@@ -444,16 +532,19 @@ void ModrinthSharedPublishTask::ensureRemoteInstance(std::function<void()> next)
     }
     setStatus(tr("Creating the shared instance on Modrinth…"));
     ModrinthShared::createRemoteInstance(this, m_instance->name(), [this, next](const ModrinthShared::Response& res) {
+        auto obj = res.json.object();
+        QString id = obj.value("id").toString();
+        if (id.isEmpty())
+            id = obj.value("instance_id").toString();
+        // Cancelled while it was being made: an empty pack nobody can see from here is not left behind.
+        if (m_aborted && res.ok && !id.isEmpty())
+            ModrinthShared::deleteRemoteInstance(qApp, id, [](const ModrinthShared::Response&) {});
         if (bailIfAborted())
             return;
         if (!res.ok) {
             emitFailed(res.error);
             return;
         }
-        auto obj = res.json.object();
-        QString id = obj.value("id").toString();
-        if (id.isEmpty())
-            id = obj.value("instance_id").toString();
         if (id.isEmpty()) {
             emitFailed(tr("The shared-instances service returned no instance id."));
             return;
@@ -491,7 +582,7 @@ void ModrinthSharedPublishTask::createRemoteVersion()
         obj["file_type"] = "configs";
         externalData.append(obj);
     }
-    if (!m_attachment.optionalProjects.isEmpty() || !m_attachment.optionalFiles.isEmpty() || !m_sharedServers.isEmpty()) {
+    if (!m_attachment.optionalProjects.isEmpty() || !m_attachment.optionalFiles.isEmpty() || !m_sharedServers.isEmpty() || !m_externalFiles.isEmpty()) {
         QJsonObject obj;
         obj["file_name"] = ModrinthShared::SHARE_META_FILE_NAME;
         obj["file_type"] = "mod";
@@ -658,23 +749,59 @@ void ModrinthSharedPublishTask::uploadIconIfChanged(std::function<void()> next)
     });
 }
 
+// A push takes minutes. What the person chose about the pack meanwhile is newer than the copy this started with.
+bool ModrinthSharedPublishTask::save()
+{
+    if (const auto now = ModrinthShared::Attachment::load(m_instance->instanceRoot()); now && now->id == m_attachment.id) {
+        m_attachment.lastInviteLink = now->lastInviteLink;
+        m_attachment.autoPush = now->autoPush;
+    }
+    return m_attachment.save(m_instance->instanceRoot());
+}
+
+void ModrinthSharedPublishTask::noteSent()
+{
+    PortalSocial::ShareNotes notes = PortalSocial::ShareNotes::load(m_instance->instanceRoot());
+    notes.sentServers(m_sharedServers, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+    if (m_held) {
+        for (const PortalSocial::HeldFile& file : std::as_const(*m_held)) {
+            if (std::none_of(notes.held.cbegin(), notes.held.cend(), [&file](const auto& known) { return known.path == file.path; }))
+                m_newlyHeld.append(file);
+        }
+        notes.held = *m_held;
+    }
+    notes.save(m_instance->instanceRoot());
+}
+
 void ModrinthSharedPublishTask::finish(int version)
 {
     m_attachment.appliedVersion = version;
     m_attachment.lastPushSignature = m_signature;
-    m_attachment.quickFingerprint =
-        ModrinthShared::quickContentFingerprint(m_instance->gameRoot(), !m_configPaths.isEmpty());
+    m_attachment.quickFingerprint = m_fingerprint;
     m_attachment.lastPushEnvironment = m_environment;
-    if (!m_attachment.save(m_instance->instanceRoot())) {
+    if (!save()) {
         // The push itself landed; failing the whole task would be misleading,
         // but silence would hide that the next push will re-scan everything.
         qWarning() << "Could not persist the shared-instance state after pushing version" << version;
     }
+    noteSent();
     m_pushed = true;
     m_pushedVersion = version;
     setProgress(6, 6);
     setStatus(tr("Pushed version %1.").arg(version));
     emitSucceeded();
+}
+
+QStringList ModrinthSharedPublishTask::leftOut() const
+{
+    QStringList out;
+    if (m_nested > 0)
+        out.append(tr("%Ln mods in folders inside the mods folder", "", m_nested));
+    if (m_unpacked > 0)
+        out.append(tr("%Ln resource packs or shaders that are folders, not zip files", "", m_unpacked));
+    if (m_configsLeft > 0)
+        out.append(tr("%Ln config files that are too big or not settings files", "", m_configsLeft));
+    return out;
 }
 
 QString ModrinthSharedPublishTask::computeSignature() const
@@ -730,6 +857,14 @@ QByteArray ModrinthSharedPublishTask::buildShareMetaBytes() const
         servers.append(serverObj);
     }
     root["servers"] = servers;
+    // Everything is uploaded anew with every version. With this, a friend's Portal knows the files it has. Not for
+    // what is made smaller on its way up: those are other bytes.
+    QJsonObject hashes;
+    for (const auto& file : m_externalFiles) {
+        if (!(PackSquash::canOptimize(file.type) && PackSquash::isAvailable()))
+            hashes[file.type + '/' + file.fileName] = file.sha1;
+    }
+    root["hashes"] = hashes;
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
@@ -745,8 +880,22 @@ QString ModrinthSharedPublishTask::buildConfigBundleFile()
     MMCZip::ArchiveWriter writer(zipPath);
     if (!writer.open())
         return {};
+    // The game may have written one since they were looked through. What goes in is what was looked at.
+    const QHash<QString, QString> looked = [this] {
+        QHash<QString, QString> hashes;
+        for (const QString& line : m_configHashLines)
+            hashes.insert(line.section(':', 0, -2), line.section(':', -1));
+        return hashes;
+    }();
     for (const auto& rel : m_configPaths) {
-        if (!writer.addFile(FS::PathCombine(configRoot, rel), rel))
+        QFile file(FS::PathCombine(configRoot, rel));
+        if (!file.open(QIODevice::ReadOnly))
+            return {};
+        const QByteArray bytes = file.readAll();
+        if (QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex()) != looked.value(rel) && !m_letGo.contains(rel) &&
+            SecretScan::inText(rel, bytes))
+            continue;
+        if (!writer.addFile(rel, bytes))
             return {};
     }
     if (!writer.close())

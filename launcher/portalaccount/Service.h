@@ -76,6 +76,8 @@ class Service : public Account {
     QString name() const { return m_name; }
     // The live line is up. While it is down nobody is called online.
     bool online() const { return m_lineReady; }
+    // The live line was tried and did not open. It is tried again by itself.
+    bool unreached() const { return signedIn() && !m_lineReady && m_lineFailures > 0; }
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
     const QJsonObject& me() const override { return m_me; }
     // `then` belongs to the service itself; nothing outside hands one in.
@@ -88,6 +90,10 @@ class Service : public Account {
     const QJsonObject& revs() const override { return m_revs; }
     // The answer never comes once `ctx` is gone, as with call().
     void setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& then = {});
+    // What setPref sends, for an account that says `prefs`.
+    static QJsonObject prefChange(const QString& key, const QJsonValue& value, const QJsonObject& prefs);
+    // Several choices at once, sent as they are.
+    void setPrefs(QObject* ctx, const QJsonObject& body, const Callback& then = {});
 
     const People& people() const { return m_people; }
     // Asks for the whole list again. The line keeps it current; this is for after a change made here.
@@ -134,6 +140,8 @@ class Service : public Account {
     void lineChanged();
     // What friends see of the person may be another thing now.
     void shownChanged();
+    // It would not open, or closed before it was up.
+    void lineFailed();
     // "Show friends what I play" was switched, and the service has been told.
     void sharingSaid();
     // The account was deleted somewhere else. It is switched off here and not made again by itself.
@@ -175,6 +183,12 @@ class Service : public Account {
     void moreRequests(const QJsonValue& before, int page = 0);
     void setState(State state, const QString& problem = {});
     void forget();
+    // Somebody signed out of their Minecraft account on this PC, so nothing here speaks for them any more.
+    void accountLeft(const QString& profileId);
+    // Sign-ins of accounts that are not on this PC any more, from before signing out ended them.
+    void dropStrangers();
+    // Has the service forget a sign-in that is not used here again.
+    void endSession(const QString& token);
     void checkIn(const QJsonObject& signedProfile = {});
     void sendCheckIn(const QJsonObject& signedProfile, const QString& today);
 

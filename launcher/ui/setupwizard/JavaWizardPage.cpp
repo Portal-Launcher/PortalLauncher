@@ -68,6 +68,8 @@ bool JavaWizardPage::validatePage()
             // Memory
             auto s = APPLICATION->settings();
             s->set("MinMemAlloc", m_java_widget->minHeapSize());
+            if (s->get("MaxMemAlloc").toInt() != m_java_widget->maxHeapSize())
+                s->set("MemoryByPortal", 0);
             s->set("MaxMemAlloc", m_java_widget->maxHeapSize());
             return true;
         }

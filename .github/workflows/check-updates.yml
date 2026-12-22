@@ -11,12 +11,25 @@ name: Check updates from a release
 #
 #   gh workflow run check-updates.yml -f tag=2.2.0
 #
-# add-to-release.yml runs it after attaching files, and a pull request that changes it runs it on the newest
-# release. It changes nothing.
+# add-to-release.yml runs it after attaching files, and a change to it, or to the programs it fetches
+# (.github/tools.txt, fetch-tool.py), runs it on the newest release, in a pull request and once on main. So does any edit of a published release on GitHub, on that release: the notes carry the checksums the
+# updater installs by, and an edit that drops them (as 2.2.0's did on 2026-12-21) leaves every older Portal unable to
+# update. The installer pre-release, drafts, and releases before 2.2.0 (no portal-files.json yet) are not checked.
+# It changes nothing.
 on:
   pull_request:
     paths:
       - .github/workflows/check-updates.yml
+      - .github/scripts/fetch-tool.py
+      - .github/tools.txt
+  push:
+    branches: [ main ]
+    paths:
+      - .github/workflows/check-updates.yml
+      - .github/scripts/fetch-tool.py
+      - .github/tools.txt
+  release:
+    types: [ edited ]
   workflow_dispatch:
     inputs:
       tag:
@@ -33,23 +46,45 @@ permissions: {}
 
 jobs:
   check:
-    name: Updates from ${{ inputs.tag || 'the newest release' }}
+    name: Updates from ${{ inputs.tag || github.event.release.tag_name || 'the newest release' }}
+    if: github.event_name != 'release' || (!github.event.release.draft && !github.event.release.prerelease)
     runs-on: ubuntu-latest
     permissions:
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag }}
+      # the release's own text never reaches a command line: its tag comes in through the environment
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          path: source
+
       - name: Which release
+        id: which
         run: |
           if [ -z "$TAG" ]; then
             TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
             echo "TAG=$TAG" >> "$GITHUB_ENV"
           fi
+          if [ "$GITHUB_EVENT_NAME" = release ]; then
+            # an edited release is checked only if it is one these checks are for: x.y.z, 2.2.0 or newer
+            if ! [[ "$TAG" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+              echo "::notice::$TAG is not a stable release tag: not checked"
+              echo "skip=1" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$(printf '%s\n' 2.2.0 "$TAG" | sort -V | head -n 1)" != 2.2.0 ]; then
+              echo "::notice::$TAG is older than 2.2.0, before these checks: not checked"
+              echo "skip=1" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
           echo "Checking $TAG"
 
       - name: What Windows updates from matches the release
+        if: steps.which.outputs.skip != '1'
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern portal-latest.txt
           cat portal-latest.txt
@@ -65,17 +100,26 @@ jobs:
           zip=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | select(.name | test("Windows-MSVC.*\\.zip$")) | "\(.name) \(.digest)"')
           name=${zip% *}
           sum=${zip#* sha256:}
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -qxE "sha256 $name $sum" ||
-            { echo "::error::The release notes do not carry $name's checksum $sum"; exit 1; }
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body | tr -d '\r' > body.md
+          # the hidden line every Portal reads (launcher/updater/ReleaseChecksum.h); 2.2.0 and older read nothing else
+          grep -qxE "sha256 $name $sum" body.md ||
+            { echo "::error::The release notes do not carry $name's checksum $sum on its hidden line, so Portal 2.2.0 and older cannot update to $TAG"; exit 1; }
+          # and the list people see, where there is one: Portal after 2.2.0 refuses a release whose two disagree
+          if grep -qE '^\s*[-*]\s+`' body.md; then
+            other=$(grep -E "^\s*[-*]\s+\`$name\`:" body.md | grep -vxE "\s*[-*]\s+\`$name\`:\s+\`$sum\`\s*" || true)
+            [ -z "$other" ] || { echo "::error::The release notes' visible list gives $name another checksum than $sum: $other"; exit 1; }
+          fi
           echo "Windows: the installer and the update zip are what the release lists."
 
       - name: The Mac app's update download is there
+        if: steps.which.outputs.skip != '1'
         run: |
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/PortalLauncher-macOS-$TAG.dmg"
           curl -fsSL --range 0-0 -o /dev/null "$url"
           echo "$url answers"
 
       - name: An older AppImage updates itself to the published one
+        if: steps.which.outputs.skip != '1'
         run: |
           latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           if [ "$latest" != "$TAG" ]; then
@@ -107,8 +151,7 @@ jobs:
           # that share an address once they have asked too often. A person's own computer is not turned away like
           # that, so here the same update is made with zsync2, the library inside AppImageUpdate, from the
           # .zsync's own address.
-          gh release download --repo AppImageCommunity/AppImageUpdate --pattern "appimageupdatetool-x86_64.AppImage" --output tool.AppImage
-          chmod +x tool.AppImage
+          python3 source/.github/scripts/fetch-tool.py appimageupdatetool-x86_64 tool.AppImage
           status=0
           APPIMAGE_EXTRACT_AND_RUN=1 ./tool.AppImage --overwrite old/PortalLauncher-Linux-x86_64.AppImage > tool.log 2>&1 || status=$?
           cat tool.log
@@ -116,10 +159,7 @@ jobs:
             how="AppImageUpdate"
           elif grep -q "GitHub API request failed: HTTP status 403" tool.log; then
             echo "::notice::GitHub's API turned this runner away; making the same update with zsync2"
-            url=$(gh api repos/AppImageCommunity/zsync2/releases --jq '[.[].assets[] | select(.name | test("^zsync2-.*x86_64\\.AppImage$")) | .browser_download_url][0]')
-            [ -n "$url" ] && [ "$url" != null ] || { echo "::error::No zsync2 AppImage found"; exit 1; }
-            curl -fsSL -o zsync2.AppImage "$url"
-            chmod +x zsync2.AppImage
+            python3 source/.github/scripts/fetch-tool.py zsync2-x86_64 zsync2.AppImage
             (cd old && APPIMAGE_EXTRACT_AND_RUN=1 ../zsync2.AppImage -i PortalLauncher-Linux-x86_64.AppImage -o updated.AppImage \
               "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$zsync")
             mv old/updated.AppImage old/PortalLauncher-Linux-x86_64.AppImage

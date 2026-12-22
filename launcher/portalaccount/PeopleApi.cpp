@@ -16,6 +16,7 @@
 
 #include "Application.h"
 #include "Service.h"
+#include "Worlds.h"
 
 namespace PortalAccount {
 
@@ -62,31 +63,51 @@ Service::Callback then(const SocialApi::Callback& cb)
     };
 }
 
+// Adding or accepting somebody in this launcher is also what lets them into a world that is open to friends.
+Service::Callback thenMet(const SocialApi::Callback& cb, const QString& id, const QString& name = {})
+{
+    return [cb, id, name](const Reply& reply) {
+        if (reply.ok && !id.isEmpty())
+            Worlds::get()->met(id);
+        else if (reply.ok)
+            Worlds::get()->metByName(name);
+        if (reply.ok)
+            Service::get()->refreshPeople();
+        if (cb)
+            cb(fromReply(reply));
+    };
+}
+
 class PeopleApi : public SocialApi {
    public:
     bool signedIn() const override { return Service::get()->signedIn(); }
     QString userId() const override { return Service::get()->id(); }
     QString username() const override { return Service::get()->name(); }
 
-    void friendList(QObject* ctx, Callback cb) override { answerSoon(ctx, cb, friendListJson(Service::get()->people(), userId())); }
+    // Not heard from the service yet is no answer, which is something else than an empty list.
+    void friendList(QObject* ctx, Callback cb) override
+    {
+        const People& people = Service::get()->people();
+        answerSoon(ctx, cb, friendListJson(people, userId()), people.loaded() ? 200 : 0);
+    }
 
     void addFriend(QObject* ctx, const QString& userIdOrName, Callback cb) override
     {
         Service* service = Service::get();
         const auto& waiting = service->people().incoming();
         if (std::any_of(waiting.begin(), waiting.end(), [&](const Request& one) { return one.id == userIdOrName; })) {
-            service->call(ctx, "POST", QStringLiteral("/friends/requests/%1/accept").arg(userIdOrName), {}, then(cb));
+            service->call(ctx, "POST", QStringLiteral("/friends/requests/%1/accept").arg(userIdOrName), {}, thenMet(cb, userIdOrName));
             return;
         }
         if (!isId(userIdOrName)) {
-            service->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("name"), userIdOrName } }, then(cb));
+            service->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("name"), userIdOrName } }, thenMet(cb, QString(), userIdOrName));
             return;
         }
         // By ID the service wants Mojang's own word for who that is: the signed profile, fetched here.
         QNetworkRequest request(QUrl(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(userIdOrName)));
         request.setTransferTimeout(15 * 1000);
         QNetworkReply* reply = APPLICATION->network()->get(request);
-        QObject::connect(reply, &QNetworkReply::finished, ctx ? ctx : qApp, [reply, ctx, cb, asker = service->id()] {
+        QObject::connect(reply, &QNetworkReply::finished, ctx ? ctx : qApp, [reply, ctx, cb, userIdOrName, asker = service->id()] {
             reply->deleteLater();
             // Another account was switched to while Mojang answered: the request was this one's to send, not theirs.
             if (Service::get()->id() != asker || !Service::get()->signedIn()) {
@@ -113,7 +134,7 @@ class PeopleApi : public SocialApi {
                 }
                 return;
             }
-            Service::get()->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("profile"), signedProfile } }, then(cb));
+            Service::get()->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("profile"), signedProfile } }, thenMet(cb, userIdOrName));
         });
     }
 
@@ -121,6 +142,7 @@ class PeopleApi : public SocialApi {
     {
         Service* service = Service::get();
         const QString path = service->people().find(userId) ? QStringLiteral("/friends/") : QStringLiteral("/friends/requests/");
+        Worlds::get()->parted(userId);
         service->call(ctx, "DELETE", path + userId, {}, then(cb));
     }
 
@@ -132,7 +154,7 @@ class PeopleApi : public SocialApi {
             // Portal only passes on names Mojang vouched for, so a request to somebody it has not looked up yet has none.
             QString name = id == service->id() ? service->name() : service->nameFor(id);
             if (name.isEmpty())
-                name = QCoreApplication::translate("PortalAccount", "Minecraft player");
+                name = QCoreApplication::translate("PortalAccount", "Minecraft player %1").arg(id.right(4));
             if (!name.isEmpty())
                 out.append(QJsonObject{ { QStringLiteral("id"), id }, { QStringLiteral("username"), name } });
         }
@@ -165,12 +187,16 @@ class PeopleApi : public SocialApi {
     }
     void acceptPendingInvite(QObject* ctx, const QString& packId, Callback cb) override { packs()->acceptPendingInvite(ctx, packId, std::move(cb)); }
     void declinePendingInvite(QObject* ctx, const QString& packId, Callback cb) override { packs()->declinePendingInvite(ctx, packId, std::move(cb)); }
+    void shareMeta(QObject* ctx, const QString& url, Callback cb) override { packs()->shareMeta(ctx, url, std::move(cb)); }
     void deletePack(QObject* ctx, const QString& packId, Callback cb) override { packs()->deletePack(ctx, packId, std::move(cb)); }
     void versions(QObject* ctx, const QStringList& versionIds, Callback cb) override { packs()->versions(ctx, versionIds, std::move(cb)); }
     void projects(QObject* ctx, const QStringList& projectIds, Callback cb) override { packs()->projects(ctx, projectIds, std::move(cb)); }
     void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override { packs()->versionFiles(ctx, sha1s, std::move(cb)); }
     Task* pushTask(BaseInstance* instance, const PortalSocial::PushOptions& options) override { return packs()->pushTask(instance, options); }
-    Task* updateTask(BaseInstance* instance, bool confirmed) override { return packs()->updateTask(instance, confirmed); }
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) override
+    {
+        return packs()->updateTask(instance, confirmedVersion, std::move(ask));
+    }
 
    private:
     static SocialApi* packs() { return PortalSocial::liveApi(); }
@@ -217,14 +243,15 @@ class PeoplePresence : public PortalSocial::PresenceFeed {
 QJsonDocument friendListJson(const People& people, const QString& me)
 {
     QJsonArray out;
-    const auto add = [&](const QString& to, const QString& from, bool accepted, qint64 when) {
+    const auto add = [&](const QString& to, const QString& from, bool accepted, qint64 when, bool confirmed = true) {
         out.append(QJsonObject{ { QStringLiteral("id"), to },
                                 { QStringLiteral("friend_id"), from },
                                 { QStringLiteral("accepted"), accepted },
-                                { QStringLiteral("created"), QDateTime::fromMSecsSinceEpoch(when).toUTC().toString(Qt::ISODateWithMs) } });
+                                { QStringLiteral("created"), QDateTime::fromMSecsSinceEpoch(when).toUTC().toString(Qt::ISODateWithMs) },
+                                { QStringLiteral("confirmed"), confirmed } });
     };
     for (const Person& person : people.friends())
-        add(me, person.id, true, person.friendsSince);
+        add(me, person.id, true, person.friendsSince, person.confirmed);
     for (const Request& one : people.incoming())
         add(me, one.id, false, one.created);
     for (const Request& one : people.outgoing())

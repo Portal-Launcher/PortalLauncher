@@ -31,6 +31,7 @@
 #include <memory>
 #include "Application.h"
 #include "Json.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/ModIndex.h"
@@ -50,6 +51,12 @@ FlamePackExportTask::FlamePackExportTask(FlamePackExportOptions&& options)
 
 void FlamePackExportTask::executeTask()
 {
+    if (const QString held = InstanceReady::unsettled(m_options.instance); !held.isEmpty()) {
+        emitFailed(held);
+        return;
+    }
+    m_reading = std::make_unique<FolderSwap::Reading>(m_options.instance->instanceRoot());
+    connect(this, &Task::finished, this, [this] { m_reading.reset(); });
     setStatus(tr("Searching for files..."));
     setProgress(0, 5);
     // The manifest's game version and loader come from the component list, which nothing may have read yet.
@@ -346,6 +353,8 @@ void FlamePackExportTask::buildZip()
     auto zipTask = makeShared<MMCZip::ExportToZipTask>(m_options.output, m_gameRoot, m_files, "overrides/", true);
     zipTask->addExtraFile("manifest.json", generateIndex());
     zipTask->addExtraFile("modlist.html", generateHTML());
+    for (auto it = m_options.instead.cbegin(); it != m_options.instead.cend(); ++it)
+        zipTask->addExtraFile("overrides/" + it.key(), it.value());
 
     QStringList exclude;
     std::transform(resolvedFiles.keyBegin(), resolvedFiles.keyEnd(), std::back_insert_iterator(exclude),

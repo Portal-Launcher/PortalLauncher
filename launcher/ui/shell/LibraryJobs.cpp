@@ -6,24 +6,26 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QStandardPaths>
-#include <QtConcurrentRun>
 
 #include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DesktopServices.h"
+#include "ExportSecrets.h"
 #include "FileSystem.h"
 #include "InstanceExportFiles.h"
 #include "InstanceItem.h"
-#include "MMCZip.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
+#include "ShellNotice.h"
 #include "archive/ExportToZipTask.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
+#include "minecraft/InstanceReady.h"
 #include "palette/ExportRules.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -80,7 +82,7 @@ QString filesKey(const BaseInstance* instance, const QString& format)
 }  // namespace
 
 LibraryJobs::LibraryJobs(Library* library, App* app, QObject* parent)
-    : QObject(parent), m_files(new InstanceExportFiles(this)), m_library(library), m_app(app)
+    : QObject(parent), m_files(new InstanceExportFiles(this)), m_secrets(new ExportSecrets(this)), m_library(library), m_app(app)
 {}
 
 QObject* LibraryJobs::files() const
@@ -88,8 +90,14 @@ QObject* LibraryJobs::files() const
     return m_files;
 }
 
+QObject* LibraryJobs::secrets() const
+{
+    return m_secrets;
+}
+
 void LibraryJobs::forgetFiles()
 {
+    m_secrets->forget();
     if (m_filesFor.isEmpty())
         return;
     m_filesFor.clear();
@@ -128,6 +136,54 @@ QSet<QString> LibraryJobs::unticked(const BaseInstance* instance, const QString&
     for (const QString& path : m_files->leftOut())
         out.insert(prefix + path);
     return out;
+}
+
+ExportSift::Ask LibraryJobs::askFor(const BaseInstance* instance, const QVariantMap& spec) const
+{
+    const Export::Rules rules = rulesOf(spec);
+    const bool zip = rules.format == QLatin1String("zip");
+    ExportSift::Ask ask;
+    ask.root = zip ? instance->instanceRoot() : instance->gameRoot();
+    ask.excluded = filterFor(instance, rules, unticked(instance, rules.format));
+    // Written anew for the export, with only the settings that travel.
+    if (zip)
+        ask.made = { QStringLiteral("instance.cfg") };
+    ask.included = m_secrets->included();
+    return ask;
+}
+
+void LibraryJobs::lookForSecrets(QObject* object, const QVariantMap& spec)
+{
+    if (BaseInstance* instance = instanceOf(object); instance && !m_exporting)
+        m_secrets->look(askFor(instance, spec));
+}
+
+void LibraryJobs::sift(const ExportSift::Ask& ask, BaseInstance* instance, const QString& name, std::function<void(const ExportSift::Answer& answer)> then)
+{
+    auto* task = new ExportSift::SiftTask(ask, m_secrets->memory());
+    task->setParent(this);
+    m_task = task;
+    setStage(tr("Looking for private files"), -1);
+    // Its library can lose the instance meanwhile.
+    connect(task, &Task::finished, this, [this, task, name, id = instance->id(), instance, then = std::move(then)] {
+        const bool ok = task->wasSuccessful();
+        const ExportSift::Answer answer = task->takeAnswer();
+        task->deleteLater();
+        m_task = nullptr;
+        if (ok && answer.listed && m_library->itemFor(id) && m_library->itemFor(id)->instance() == instance && m_secrets->agrees(answer)) {
+            then(answer);
+            return;
+        }
+        finish();
+        if (!ok)
+            // Stopped by the person: there is nothing to say.
+            emit exportFailed(name, QString());
+        else if (!answer.listed || !m_library->itemFor(id))
+            emit exportFailed(name, tr("The instance's files could not be read."));
+        else
+            emit exportUndecided();
+    });
+    task->start();
 }
 
 QVariantMap LibraryJobs::exportDefaults(QObject* object) const
@@ -233,13 +289,18 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         emit exportFailed(name, tr("No file was chosen."));
         return;
     }
+    if (const QString held = InstanceReady::unsettled(instance); !held.isEmpty()) {
+        emit exportFailed(name, held);
+        return;
+    }
+    // Nothing exchanges the files of this instance from the first look at them until the file is made.
+    const auto reading = std::make_shared<FolderSwap::Reading>(instance->instanceRoot());
 
     m_exporting = true;
-    m_cancelled = false;
     emit exportChanged();
     setStage(tr("Looking through the files"), -1);
 
-    const MMCZip::FilterFileFunction filter = filterFor(instance, rules, unticked(instance, rules.format));
+    const ExportSift::Ask ask = askFor(instance, spec);
     auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
     if (rules.format != QLatin1String("zip")) {
         if (!minecraft) {
@@ -255,30 +316,38 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         settings->set("ExportVersion", version);
         settings->set("ExportOptionalFiles", optional);
 
-        Task* task = nullptr;
-        if (rules.format == QLatin1String("mrpack")) {
-            const QString summary = spec.value(QStringLiteral("summary")).toString();
+        const bool modrinth = rules.format == QLatin1String("mrpack");
+        const QString summary = spec.value(QStringLiteral("summary")).toString();
+        const QString author = spec.value(QStringLiteral("author")).toString();
+        if (modrinth)
             settings->set("ExportSummary", summary);
-            task = new ModrinthPackExportTask(name, version, summary, optional, minecraft, output, filter);
-        } else {
-            const QString author = spec.value(QStringLiteral("author")).toString();
+        else
             settings->set("ExportAuthor", author);
-            FlamePackExportOptions options{};
-            options.name = name;
-            options.version = version;
-            options.author = author;
-            options.optionalFiles = optional;
-            options.instance = minecraft;
-            options.output = output;
-            options.filter = filter;
-            options.recommendedRAM = 0;
-            task = new FlamePackExportTask(std::move(options));
-        }
-        run(task, name, output);
+        sift(ask, instance, name, [this, reading, ask, modrinth, name, version, summary, author, optional, minecraft, output](const ExportSift::Answer& answer) {
+            Task* task = nullptr;
+            if (modrinth) {
+                auto* pack = new ModrinthPackExportTask(name, version, summary, optional, minecraft, output, answer.filter(ask));
+                pack->setInstead(answer.instead);
+                task = pack;
+            } else {
+                FlamePackExportOptions options{};
+                options.name = name;
+                options.version = version;
+                options.author = author;
+                options.optionalFiles = optional;
+                options.instance = minecraft;
+                options.output = output;
+                options.filter = answer.filter(ask);
+                options.recommendedRAM = 0;
+                options.instead = answer.instead;
+                task = new FlamePackExportTask(std::move(options));
+            }
+            run(task, name, output, ExportSecrets::stayed(answer));
+        });
         return;
     }
 
-    // The whole instance. Listing a big one takes a while, so that part is done off the main thread.
+    // The whole instance.
     SaveIcon(instance);
     const QString root = instance->instanceRoot();
     const std::optional<QHash<QString, QByteArray>> made = InstanceExportFiles::statsFiles(instance, spec.value(QStringLiteral("playtime"), true).toBool());
@@ -287,37 +356,19 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         emit exportFailed(name, tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(name));
         return;
     }
-    const QHash<QString, QByteArray> stats = *made;
-    QPointer<LibraryJobs> self(this);
-    (void)QtConcurrent::run([self, root, filter, stats, name, output] {
-        QFileInfoList files;
-        const bool ok = MMCZip::collectFileListRecursively(root, nullptr, &files, filter);
-        QMetaObject::invokeMethod(
-            qApp,
-            [self, root, files, ok, stats, name, output] {
-                if (!self)
-                    return;
-                if (self->m_cancelled) {
-                    self->finish();
-                    emit self->exportFailed(name, QString());
-                    return;
-                }
-                if (!ok) {
-                    self->finish();
-                    emit self->exportFailed(name, tr("The instance's files could not be read."));
-                    return;
-                }
-                auto* task = new MMCZip::ExportToZipTask(output, root, files, QString(), true);
-                task->setExcludeFiles(stats.keys());
-                for (auto it = stats.begin(); it != stats.end(); ++it)
-                    task->addExtraFile(it.key(), it.value());
-                self->run(task, name, output);
-            },
-            Qt::QueuedConnection);
+    sift(ask, instance, name, [this, reading, root, stats = *made, name, output](const ExportSift::Answer& answer) {
+        auto* task = new MMCZip::ExportToZipTask(output, root, answer.files, QString(), true);
+        task->keepUntilDone(reading);
+        task->setExcludeFiles(stats.keys());
+        for (auto it = stats.begin(); it != stats.end(); ++it)
+            task->addExtraFile(it.key(), it.value());
+        for (auto it = answer.instead.begin(); it != answer.instead.end(); ++it)
+            task->addExtraFile(it.key(), it.value());
+        run(task, name, output, ExportSecrets::stayed(answer));
     });
 }
 
-void LibraryJobs::run(Task* task, const QString& name, const QString& output)
+void LibraryJobs::run(Task* task, const QString& name, const QString& output, const QString& stayed)
 {
     task->setParent(this);
     m_task = task;
@@ -328,9 +379,11 @@ void LibraryJobs::run(Task* task, const QString& name, const QString& output)
         if (!text.isEmpty())
             setStage(text, m_progress);
     });
-    connect(task, &Task::succeeded, this, [this, name, output] {
+    connect(task, &Task::succeeded, this, [this, name, output, stayed] {
         finish();
         emit exported(name, QDir::toNativeSeparators(output));
+        if (!stayed.isEmpty())
+            say(QStringLiteral("info"), tr("Left out of %1").arg(name), stayed);
     });
     connect(task, &Task::failed, this, [this, name](const QString& reason) {
         finish();
@@ -357,10 +410,7 @@ void LibraryJobs::run(Task* task, const QString& name, const QString& output)
 
 void LibraryJobs::cancelExport()
 {
-    if (!m_exporting)
-        return;
-    m_cancelled = true;
-    if (m_task)
+    if (m_exporting && m_task)
         m_task->abort();
 }
 

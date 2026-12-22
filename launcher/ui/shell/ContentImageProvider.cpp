@@ -260,6 +260,7 @@ QImage ContentImageProvider::requestImage(const QString& id, QSize* size, const 
                 bytes = file.readAll();
         } else {
             MMCZip::ArchiveReader zip(path);
+            zip.takeWhatIsThere();
             bytes = zip.readFile(entry).value_or(QByteArray());
         }
         if (!bytes.isEmpty()) {

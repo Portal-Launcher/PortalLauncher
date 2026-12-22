@@ -37,4 +37,9 @@
 
 #include <QString>
 
-void anonymizeLog(QString& log);
+#include "crashfix/LogScrub.h"
+
+// Takes out of a log what names the person, their PC and their servers, and everything somebody else could sign in
+// with (see LogScrub::scrub). For a log that is copied or uploaded. Can be run on any thread; a long log takes a moment,
+// so the window leaves it to AnonymizeLogTask.
+void anonymizeLog(QString& log, const LogScrub::Known& known = LogScrub::ofThisPc());

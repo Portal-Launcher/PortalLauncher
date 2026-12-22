@@ -15,7 +15,6 @@
 #include "crashfix/LogScrub.h"
 #include "crashfix/RunStage.h"
 #include "logs/CrashAnalyzer.h"
-#include "ui/shell/InstanceHunt.h"
 
 using namespace CrashHunt;
 
@@ -403,31 +402,6 @@ class CrashRepairTest : public QObject {
         broken.insert(QStringLiteral("hi"), 999);
         QCOMPARE(fromJson(broken).phase, Phase::Mixed);
         QCOMPARE(fromJson(QJsonObject()).phase, Phase::Mixed);
-    }
-
-    void aSearchLeftWhileItsTestRanStillPutsTheFilesBack()
-    {
-        // Another instance was opened while the test game ran: nothing could move, and the journal says so.
-        QTemporaryDir root;
-        QVERIFY(root.isValid());
-        QVERIFY(QDir(root.path()).mkpath(QStringLiteral("mods")));
-        const QDir mods(QDir(root.path()).filePath(QStringLiteral("mods")));
-        const QList<Mod> all = pack(4);
-        for (int i = 0; i < all.size(); i++) {
-            QFile file(mods.filePath(all.at(i).file + (i < 2 ? QStringLiteral(".disabled") : QString())));
-            QVERIFY(file.open(QIODevice::WriteOnly));
-        }
-        QFile journal(Portal::InstanceHunt::journalOf(root.path()));
-        QVERIFY(journal.open(QIODevice::WriteOnly));
-        journal.write(QJsonDocument(QJsonObject{ { "formatVersion", 1 }, { "applied", true }, { "state", toJson(begin(all)) } }).toJson());
-        journal.close();
-
-        QVERIFY(Portal::InstanceHunt::switched(root.path()));
-        QCOMPARE(Portal::InstanceHunt::restore(root.path(), mods.path()), 2);
-        QVERIFY(!Portal::InstanceHunt::switched(root.path()));
-        for (const Mod& mod : all)
-            QVERIFY(QFile::exists(mods.filePath(mod.file)));
-        QCOMPARE(Portal::InstanceHunt::restore(root.path(), mods.path()), 0);
     }
 
     // ---- How far a run got ----------------------------------------------------

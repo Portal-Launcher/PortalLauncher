@@ -12,6 +12,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "BuildConfig.h"
+#include "PrivateServers.h"
 #include "discord/DiscordLink.h"
 #include "minecraft/Component.h"
 #include "minecraft/MinecraftInstance.h"
@@ -305,7 +306,9 @@ PortalDiscord::Game DiscordPresence::gameFor(const Running& running) const
     // What is hidden is not even looked at.
     if (game.hidden)
         return game;
-    game.name = instance->name();
+    game.name = PrivateServers::nameWithout(instance->name());
+    if (game.name.isEmpty())
+        game.name = QStringLiteral("Minecraft");
     game.playedSeconds = running.playedSeconds;
     if (auto* minecraft = qobject_cast<MinecraftInstance*>(instance)) {
         PackProfile* profile = minecraft->getPackProfile();
@@ -316,7 +319,7 @@ PortalDiscord::Game DiscordPresence::gameFor(const Running& running) const
     }
     if (instance->isManagedPack()) {
         const Pack known = pack(instance->getManagedPackType(), instance->getManagedPackID());
-        game.packTitle = known.title.isEmpty() ? instance->getManagedPackName() : known.title;
+        game.packTitle = known.title.isEmpty() ? PrivateServers::nameWithout(instance->getManagedPackName()) : known.title;
         game.packIcon = known.icon;
         game.packPage = known.page;
     }

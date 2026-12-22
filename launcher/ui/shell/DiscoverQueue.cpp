@@ -16,6 +16,8 @@
 #include <QSet>
 #include <QtConcurrent>
 
+#include <utility>
+
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DiscoverImageProvider.h"
@@ -31,6 +33,10 @@
 #include "discover/DiscoverFetch.h"
 #include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
+#include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/Online.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "portalaccount/PlayLedger.h"
@@ -38,6 +44,8 @@
 namespace Portal {
 
 namespace {
+
+using Discovery::idList;
 
 QUrl apiUrl(const QString& text)
 {
@@ -90,8 +98,6 @@ struct Discover::Run {
     QString type;
     Discovery::Target target;
     QString folder;
-    // For "update all": the projects and the build each one goes to.
-    QList<QPair<QString, QString>> updates;
 
     QList<Resolved> parts;
     QSet<QString> named;
@@ -121,14 +127,25 @@ struct Discover::Run {
     // Work done elsewhere (a run of mod updates); empty for the queue's own installs.
     External external;
 
-    // Many favorites into one instance: the projects asked for, what kind each part is (its
-    // dependencies take its kind), which one named each dependency, and what was left out or
-    // went in as a beta, for the message the job ends with.
-    QStringList many;
+    // What each part is, which decides the folder it goes in, and which of the projects asked for needs it.
     QHash<QString, QString> kinds;
     QHash<QString, QString> neededBy;
+    // Many favorites into one instance: the projects asked for, and what was left out or went in as
+    // a beta, for the message the job ends with.
+    QStringList many;
+    // Asked for by a start that waits for it and says itself how it went.
+    bool forPlay = false;
+    // Settled by whoever asked: nothing is looked up, these go in.
+    bool isGiven = false;
+    QList<Discovery::InstallStep> given;
+    QList<int> givenByHand;
+    QList<Discovery::FilesTask::Wake> rest;
     QStringList leftOut;
     QStringList betas;
+    // Needed, there already and switched off.
+    QList<Discovery::FilesTask::Wake> wake;
+    // Something needed is a mod, and nothing here loads mods.
+    bool noLoader = false;
 };
 
 // ---- the list ----
@@ -283,6 +300,33 @@ QObject* Discover::installMany(const QStringList& keys, const QString& instanceI
     return job;
 }
 
+void Discover::markForPlay(const std::shared_ptr<Run>& run)
+{
+    run->forPlay = true;
+}
+
+QObject* Discover::addGiven(const QList<Discovery::InstallStep>& steps, const QList<int>& byHand, const QList<Discovery::FilesTask::Wake>& rest, const QString& instanceId, const QString& title)
+{
+    if (!m_library->itemFor(instanceId))
+        return nullptr;
+    const QString batch = QStringLiteral("given:%1").arg(instanceId);
+    DiscoverJob* job = makeJob(batch, QStringLiteral("install"), instanceId, title, QStringLiteral("mod"));
+    auto run = std::make_shared<Run>();
+    run->job = job;
+    run->key = batch;
+    run->instanceId = instanceId;
+    run->type = QStringLiteral("mod");
+    run->isGiven = true;
+    run->given = steps;
+    run->givenByHand = byHand;
+    run->rest = rest;
+    run->forPlay = true;
+    m_runs.insert(job, run);
+    changed();
+    pump();
+    return job;
+}
+
 QObject* Discover::updatePack(const QString& projectId, const QString& versionId)
 {
     const InstanceItem* item = packInstance(projectId);
@@ -396,6 +440,10 @@ void Discover::pump()
         // Only one modpack is built at a time; the launcher's tasks for it are not made to overlap.
         if (job->type() == QLatin1String("modpack") && m_packRun)
             continue;
+        // Nor while a pack from a file goes in: its questions would be answered here. Library::creatingChanged comes
+        // when it is done.
+        if (job->type() == QLatin1String("modpack") && Discovery::Prompts::active() && Discovery::Prompts::active() != this)
+            continue;
         // It would only fail. It keeps its place and starts by itself once the connection is back.
         if (Discovery::pointless()) {
             job->setWaitingFor(QStringLiteral("internet"));
@@ -470,6 +518,10 @@ void Discover::failJob(DiscoverJob* job, const QString& reason)
         pump();
         return;
     }
+    if (const auto run = runOf(job); run && run->forPlay) {
+        pump();
+        return;
+    }
     const QString headline = job->kind() == QLatin1String("update")     ? tr("%1 did not update").arg(job->title())
                              : job->kind() == QLatin1String("rollback") ? tr("%1 did not go back").arg(job->title())
                                                                          : tr("%1 did not install").arg(job->title());
@@ -492,6 +544,10 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     }
     if (job->kind() == QLatin1String("install"))
         PortalAccount::PlayLedger::count(QStringLiteral("discover.install"));
+    if (const auto asked = runOf(job); asked && asked->forPlay) {
+        pump();
+        return;
+    }
     const QString where = job->instanceName();
     QString title = tr("%1 installed").arg(job->title());
     QString detail = where.isEmpty() ? QString() : tr("Added to %1").arg(where);
@@ -506,7 +562,20 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
     } else if (!job->alsoInstalls().isEmpty()) {
         detail = tr("Added to %1, with %2").arg(where, job->alsoInstalls().join(QStringLiteral(", ")));
     }
-    if (const std::shared_ptr<Run> run = runOf(job); run && !run->many.isEmpty()) {
+    const std::shared_ptr<Run> run = runOf(job);
+    const QString missing = job->missing().join(QStringLiteral(", "));
+    const QString woken = run && run->files ? run->files->woken().join(QStringLiteral(", ")) : QString();
+    const bool noLoader = run && run->noLoader;
+    if (job->kind() == QLatin1String("install") && (!missing.isEmpty() || !woken.isEmpty())) {
+        QStringList lines{ detail + QLatin1Char('.') };
+        if (!woken.isEmpty())
+            lines.append(tr("Switched on %1, which it needs.").arg(woken));
+        if (!missing.isEmpty())
+            lines.append(noLoader ? tr("It also needs %1, and nothing in this instance loads mods. Add a mod loader on the instance's page first.").arg(missing)
+                                  : tr("It also needs %1, which has nothing that fits this instance.").arg(missing));
+        detail = lines.join(QLatin1Char(' '));
+    }
+    if (run && !run->many.isEmpty()) {
         // Favorites in one go: what went in, what came with them, and what did not, in one message.
         int added = 0;
         for (const Resolved& part : std::as_const(run->parts))
@@ -514,20 +583,25 @@ void Discover::finishJob(DiscoverJob* job, const QString& stage)
         title = added == 0 ? tr("Nothing new for %1").arg(where) : added == 1 ? tr("1 favorite added to %1").arg(where) : tr("%1 favorites added to %2").arg(added).arg(where);
         QStringList lines;
         if (added == 0)
-            lines.append(tr("Everything was there already."));
+            lines.append(run->leftOut.isEmpty() ? tr("Everything was there already.") : tr("The others were there already."));
         if (!job->alsoInstalls().isEmpty())
             lines.append(tr("With %1, which they need.").arg(job->alsoInstalls().join(QStringLiteral(", "))));
+        if (!woken.isEmpty())
+            lines.append(tr("Switched on %1, which they need.").arg(woken));
         if (!run->leftOut.isEmpty())
             lines.append(tr("Left out, with no build for it: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
         if (!run->betas.isEmpty())
             lines.append(run->betas.size() == 1 ? tr("%1 is a beta, the only build there is.").arg(run->betas.constFirst())
                                                 : tr("%1 are betas, the only builds there are.").arg(run->betas.join(QStringLiteral(", "))));
+        if (!missing.isEmpty())
+            lines.append(tr("Some of them also need %1, which has nothing that fits this instance.").arg(missing));
         detail = lines.join(QLatin1Char(' '));
     }
+    const QString tone = missing.isEmpty() ? QStringLiteral("success") : QStringLiteral("warning");
     if (job->instanceId().isEmpty())
-        m_app->toast(QStringLiteral("success"), title, detail);
+        m_app->toast(tone, title, detail);
     else
-        m_app->toastAction(QStringLiteral("success"), title, detail, tr("Open instance"), QStringLiteral("discover.open:") + job->instanceId());
+        m_app->toastAction(tone, title, detail, tr("Open instance"), QStringLiteral("discover.open:") + job->instanceId());
     pump();
 }
 
@@ -542,6 +616,17 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
         return;
     }
     run->target = targetOf(item);
+    if (run->isGiven) {
+        run->steps = run->given;
+        run->blocked.clear();
+        for (const int at : std::as_const(run->givenByHand))
+            run->blocked.insert(at, QString());
+        if (run->blocked.isEmpty())
+            startFiles(run);
+        else
+            blockJob(run);
+        return;
+    }
     run->folder = folderFor(item, run->type);
     const bool many = !run->many.isEmpty();
     if (run->folder.isEmpty() && !many) {
@@ -556,14 +641,31 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
     run->neededBy.clear();
     run->leftOut.clear();
     run->betas.clear();
+    run->wake.clear();
+    run->noLoader = false;
+    job->setMissing({});
     job->setStage(tr("Resolving"));
     job->setProgress(0.05);
+    // What is there is looked at again first: something may have been taken out or put in by hand since,
+    // and that decides what else has to come along.
+    whenRead(run->instanceId, [this, run] {
+        if (!run->cancelled)
+            resolveAsked(run);
+    });
+}
 
-    QList<QPair<QString, QString>> roots = run->updates;
-    const bool updatesOnly = !roots.isEmpty();
+void Discover::resolveAsked(const std::shared_ptr<Run>& run)
+{
+    DiscoverJob* job = run->job;
+    const InstanceItem* item = m_library->itemFor(run->instanceId);
+    if (!item) {
+        failJob(job, tr("The instance this was going into is no longer in the library."));
+        return;
+    }
+    const bool many = !run->many.isEmpty();
+    QList<QPair<QString, QString>> roots;
     if (many) {
-        // Looked at again now rather than when the plan was made: something may have come in since,
-        // from this queue or by hand, and a second copy of a mod is what a player least wants.
+        // Looked at now rather than when the plan was made: a second copy of a mod is what a player least wants.
         const Content& have = contentFor(run->instanceId);
         for (const QString& key : std::as_const(run->many)) {
             if (installedOf(have, key))
@@ -576,21 +678,26 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
             run->kinds.insert(key, type);
             roots.append({ key, QString() });
         }
+        if (run->leftOut.size() == run->many.size()) {
+            failJob(job, tr("None of them can go into this instance: %1.").arg(run->leftOut.join(QStringLiteral(", "))));
+            return;
+        }
         if (roots.isEmpty()) {
             finishJob(job, tr("Already there"));
             return;
         }
-    } else if (roots.isEmpty()) {
+    } else {
+        run->kinds.insert(run->key, run->type);
         roots.append({ run->key, run->versionId });
     }
     for (const auto& root : std::as_const(roots))
         run->named.insert(root.first);
     run->pending = static_cast<int>(roots.size());
     for (const auto& root : std::as_const(roots)) {
-        resolveOne(run, root.first, root.second, many ? run->kinds.value(root.first) : run->type, run->target, [this, run, updatesOnly, many](const Resolved& resolved) {
+        resolveOne(run, root.first, root.second, run->kinds.value(root.first), run->target, [this, run, many](const Resolved& resolved) {
             if (run->cancelled)
                 return;
-            if (!resolved.ok && many) {
+            if (!resolved.ok && many && !resolved.unreached) {
                 // One favorite with no build for this instance does not hold up the rest.
                 run->leftOut.append(titleOf(resolved.key).isEmpty() ? resolved.key : titleOf(resolved.key));
             } else if (!resolved.ok) {
@@ -598,9 +705,7 @@ void Discover::startResource(const std::shared_ptr<Run>& run)
                     run->failure = resolved.error;
             } else {
                 run->parts.append(resolved);
-                // An update keeps to the mod itself; what it needs was settled when it was first installed.
-                if (!updatesOnly)
-                    resolveNeeds(run, resolved);
+                resolveNeeds(run, resolved);
             }
             if (--run->pending == 0)
                 resolveSettled(run);
@@ -623,7 +728,7 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
     const QString site = sourceName(Discovery::sourceOfKey(key));
 
     // Second half: the project itself.
-    auto withPack = [this, run, key, flame, raw, site, done](Resolved resolved) {
+    auto withPack = [this, run, key, type, flame, raw, site, done](Resolved resolved) {
         if (m_projects.value(key).packKnown || m_hits.contains(key)) {
             resolved.pack = m_projects.value(key).packKnown ? m_projects.value(key).pack : packFrom(m_hits.value(key));
             resolved.title = resolved.pack.name;
@@ -632,17 +737,18 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             return;
         }
         const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw : Discovery::modrinthBase() + QStringLiteral("/project/") + raw;
-        Discovery::fetch(this, apiUrl(url), [this, run, key, flame, site, done, resolved](const Discovery::Reply& reply) mutable {
+        Discovery::fetch(this, apiUrl(url), [this, run, key, type, flame, site, done, resolved](const Discovery::Reply& reply) mutable {
             if (run->cancelled)
                 return;
             const QJsonObject root = QJsonDocument::fromJson(reply.body).object();
             const QJsonObject project = flame ? root.value(QStringLiteral("data")).toObject() : root;
             if (!reply.ok || project.isEmpty()) {
                 resolved.error = problemText(reply.problem, site);
+                resolved.unreached = reply.problem != QLatin1String("notFound");
                 done(resolved);
                 return;
             }
-            QVariantMap hit = flame ? Discovery::curseforgeProject(project, run->type) : Discovery::modrinthProject(project, run->type);
+            QVariantMap hit = flame ? Discovery::curseforgeProject(project, type) : Discovery::modrinthProject(project, type);
             hit.insert(QStringLiteral("id"), key);
             remember(hit);
             resolved.pack = packFrom(hit);
@@ -697,8 +803,9 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
 
     QUrl url;
     if (!versionId.isEmpty()) {
-        url = apiUrl(flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files/") + versionId
-                           : Discovery::modrinthBase() + QStringLiteral("/version/") + versionId);
+        const QString id = QString::fromLatin1(QUrl::toPercentEncoding(versionId));
+        url = apiUrl(flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files/") + id
+                           : Discovery::modrinthBase() + QStringLiteral("/version/") + id);
     } else {
         url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, scope) : Discovery::modrinthVersionsUrl(Discovery::modrinthBase(), raw, scope);
     }
@@ -709,6 +816,7 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
             Resolved resolved;
             resolved.key = key;
             resolved.error = problemText(reply.problem, site);
+            resolved.unreached = reply.problem != QLatin1String("notFound");
             done(resolved);
             return;
         }
@@ -733,6 +841,73 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
     });
 }
 
+// The same for something another project needs. It is not always what that one is: a resource pack can
+// need a mod, and a mod belongs with the mods, in a build for this loader.
+void Discover::resolveNeed(const std::shared_ptr<Run>& run, const QString& key, const QString& versionId, const QString& neededBy, std::function<void(const Resolved&)> done)
+{
+    auto go = [this, run, key, versionId, done](const QString& kind) {
+        run->kinds.insert(key, kind);
+        if (Discovery::usesLoader(kind) && run->target.loader.isEmpty()) {
+            // Nothing loads a mod here, so there is no build to look for.
+            Resolved resolved;
+            resolved.key = key;
+            resolved.error = tr("This instance has no mod loader.");
+            run->noLoader = true;
+            done(resolved);
+            return;
+        }
+        if (versionId.isEmpty()) {
+            resolveOne(run, key, QString(), kind, run->target, done);
+            return;
+        }
+        // The build its author named, as long as it is to be had and made for this game. Else the newest that is.
+        resolveOne(run, key, versionId, kind, run->target, [this, run, key, kind, done](const Resolved& resolved) {
+            if (resolved.unreached || (resolved.ok && Discovery::pickVersion(QVariantList{ QVariant(resolved.version.row) }, kind, run->target) == 0))
+                done(resolved);
+            else
+                resolveOne(run, key, QString(), kind, run->target, done);
+        });
+    };
+    const bool flame = Discovery::sourceOfKey(key) == QLatin1String("curseforge");
+    const QString askerKind = run->kinds.value(neededBy);
+    // A Modrinth project can be a mod and a data pack at once, and what is remembered of it is only the shelf it was
+    // seen on. A mod asked for by a mod is settled; for anything else the project itself says what it has.
+    const QString seenAs = m_hits.contains(key) ? typeOf(key) : QString();
+    const bool either = !flame && (seenAs == QLatin1String("datapack") || (seenAs == QLatin1String("mod") && (run->target.loader.isEmpty() || askerKind == QLatin1String("datapack"))));
+    if (!seenAs.isEmpty() && !either) {
+        go(seenAs);
+        return;
+    }
+    const QString raw = Discovery::rawIdOfKey(key);
+    const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw : Discovery::modrinthBase() + QStringLiteral("/project/") + raw;
+    Discovery::fetch(this, apiUrl(url), [this, run, key, askerKind, flame, go, done](const Discovery::Reply& reply) {
+        if (run->cancelled)
+            return;
+        const QJsonObject root = QJsonDocument::fromJson(reply.body).object();
+        const QJsonObject project = flame ? root.value(QStringLiteral("data")).toObject() : root;
+        if (!reply.ok || project.isEmpty()) {
+            Resolved resolved;
+            resolved.key = key;
+            resolved.error = problemText(reply.problem, sourceName(Discovery::sourceOfKey(key)));
+            resolved.unreached = reply.problem != QLatin1String("notFound");
+            done(resolved);
+            return;
+        }
+        QVariantMap hit = flame ? Discovery::curseforgeProject(project, askerKind) : Discovery::modrinthProject(project, Discovery::modrinthProjectType(project));
+        hit.insert(QStringLiteral("id"), key);
+        if (!m_hits.contains(key))
+            remember(hit);
+        if (flame) {
+            go(typeOf(key));
+            return;
+        }
+        QStringList loaders;
+        for (const QJsonValue& value : project.value(QStringLiteral("loaders")).toArray())
+            loaders.append(value.toString());
+        go(Discovery::kindOfNeed(Discovery::modrinthProjectType(project), loaders, askerKind, run->target.loader));
+    });
+}
+
 // Queues up what a build says it cannot run without, unless the instance has it
 // or the install already includes it.
 void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& from)
@@ -741,43 +916,90 @@ void Discover::resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& fro
     const bool flame = Discovery::sourceOfKey(from.key) == QLatin1String("curseforge");
     const ModPlatform::ResourceProvider provider = flame ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
     const bool quilt = run->target.loader == QLatin1String("quilt");
+    QStringList unnamed;
     for (const QVariant& entry : from.version.row.value(QStringLiteral("dependencies")).toList()) {
         const QVariantMap dependency = entry.toMap();
         if (dependency.value(QStringLiteral("kind")).toString() != QLatin1String("required"))
             continue;
         QString key = dependency.value(QStringLiteral("projectId")).toString();
+        QString versionId = dependency.value(QStringLiteral("versionId")).toString();
+        if (key.isEmpty() && !versionId.isEmpty())
+            unnamed.append(versionId);
         // The launcher's own rule: on Quilt the Fabric API is its Quilt twin, and the other way round on Fabric.
         if (quilt || run->target.loader == QLatin1String("fabric")) {
             const QString raw = Discovery::rawIdOfKey(key);
             for (const ModPlatform::OverrideDep& over : ModPlatform::getOverrideDeps()) {
-                if (over.provider == provider && raw == (quilt ? over.fabric : over.quilt))
-                    key = Discovery::projectKey(Discovery::sourceOfKey(key), quilt ? over.quilt : over.fabric);
+                if (over.provider != provider || raw != (quilt ? over.fabric : over.quilt))
+                    continue;
+                versionId.clear();
+                key = Discovery::projectKey(Discovery::sourceOfKey(key), quilt ? over.quilt : over.fabric);
             }
         }
-        if (key.isEmpty() || run->named.contains(key) || installedOf(content, key))
+        if (key.isEmpty() || run->named.contains(key))
             continue;
+        if (const Discovery::Installed* have = installedOf(content, key)) {
+            // There, but switched off: the game would stop at that just as if it were not.
+            if (have->off) {
+                run->named.insert(key);
+                const QString name = titleOf(key);
+                run->wake.append({ folderFor(m_library->itemFor(run->instanceId), have->type), have->fileName, name.isEmpty() ? QFileInfo(have->fileName).completeBaseName() : name });
+            }
+            continue;
+        }
         run->named.insert(key);
         run->pending++;
-        // What a favorite needs goes where the favorite goes.
-        const QString kind = run->kinds.value(from.key, run->type);
-        if (!run->many.isEmpty()) {
-            run->kinds.insert(key, kind);
-            run->neededBy.insert(key, run->neededBy.value(from.key, from.key));
-        }
-        resolveOne(run, key, QString(), kind, run->target, [this, run](const Resolved& resolved) {
+        run->neededBy.insert(key, run->neededBy.value(from.key, from.key));
+        const QString said = dependency.value(QStringLiteral("title")).toString();
+        resolveNeed(run, key, versionId, from.key, [this, run, said, asker = from.title](const Resolved& resolved) {
             if (run->cancelled)
                 return;
             if (resolved.ok) {
                 run->parts.append(resolved);
                 resolveNeeds(run, resolved);
             } else {
-                // The same as the launcher's own installer: a dependency with no fitting build is left out.
-                qWarning() << "Discover: leaving out a dependency," << resolved.key << resolved.error;
+                const QString name = !titleOf(resolved.key).isEmpty() ? titleOf(resolved.key) : !said.isEmpty() ? said : tr("something its page does not name");
+                if (resolved.unreached) {
+                    // It may well be there. Without it the game would not start, so nothing goes in until it can be had.
+                    if (run->failure.isEmpty())
+                        run->failure = tr("%1 needs %2. %3").arg(asker, name, resolved.error);
+                } else {
+                    // There is no build of it to be had. The rest goes in, and the job says what it lacks.
+                    qWarning() << "Discover: leaving out a dependency," << resolved.key << resolved.error;
+                    run->job->setMissing(run->job->missing() + QStringList{ name });
+                }
             }
             if (--run->pending == 0)
                 resolveSettled(run);
         });
     }
+    if (!unnamed.isEmpty())
+        nameNeeds(run, from, unnamed);
+}
+
+void Discover::nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, const QStringList& versionIds)
+{
+    run->pending++;
+    Discovery::fetch(this, apiUrl(Discovery::modrinthBase() + QStringLiteral("/versions?ids=") + idList(versionIds.mid(0, 100))), [this, run, from](const Discovery::Reply& reply) {
+        if (run->cancelled)
+            return;
+        if (!reply.ok && run->failure.isEmpty()) {
+            run->failure = problemText(reply.problem, sourceName(QStringLiteral("modrinth")));
+        } else {
+            // The same once more, with only what was found. What is gone from the site has no name to tell the player.
+            QVariantList named;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                const QJsonObject version = value.toObject();
+                const QString project = version.value(QStringLiteral("project_id")).toString();
+                if (!project.isEmpty())
+                    named.append(QVariantMap{ { "projectId", project }, { "versionId", version.value(QStringLiteral("id")).toString() }, { "title", QString() }, { "kind", "required" } });
+            }
+            Resolved again = from;
+            again.version.row.insert(QStringLiteral("dependencies"), named);
+            resolveNeeds(run, again);
+        }
+        if (--run->pending == 0)
+            resolveSettled(run);
+    });
 }
 
 void Discover::resolveSettled(const std::shared_ptr<Run>& run)
@@ -793,12 +1015,11 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
             failJob(job, run->failure.isEmpty() ? tr("Nothing to install was found.") : run->failure);
         return;
     }
-    const bool updatesOnly = !run->updates.isEmpty();
     const InstanceItem* target = m_library->itemFor(run->instanceId);
     QStringList also;
     run->steps.clear();
     for (const Resolved& part : std::as_const(run->parts)) {
-        const bool dependency = many ? !run->many.contains(part.key) : !updatesOnly && part.key != run->key;
+        const bool dependency = many ? !run->many.contains(part.key) : part.key != run->key;
         if (dependency)
             also.append(part.title);
         else if (many && part.version.row.value(QStringLiteral("channel")).toString() != QLatin1String("release"))
@@ -806,12 +1027,13 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
         Discovery::InstallStep step;
         step.pack = part.pack;
         step.version = part.version.indexed;
-        step.folder = many ? folderFor(target, run->kinds.value(part.key, run->type)) : run->folder;
+        step.folder = folderFor(target, run->kinds.value(part.key));
         step.indexDir = QDir(step.folder).filePath(QStringLiteral(".index"));
         step.title = part.title;
         step.dependency = dependency;
-        step.dependentOn = dependency ? Discovery::rawIdOfKey(many ? run->neededBy.value(part.key) : run->key) : QString();
-        if (const auto* have = contentFor(run->instanceId).set.find(part.key)) {
+        step.dependentOn = dependency ? Discovery::rawIdOfKey(run->neededBy.value(part.key)) : QString();
+        // Also by its number on the other site: the search shows the two as one project.
+        if (const auto* have = installedOf(contentFor(run->instanceId), part.key)) {
             step.previousFile = have->fileName;
             step.userUpdated = have->versionId != step.version.fileId.toString();
             const auto* item = m_library->itemFor(run->instanceId);
@@ -834,7 +1056,7 @@ void Discover::resolveSettled(const std::shared_ptr<Run>& run)
             }
         }
         run->steps.append(step);
-        if (!dependency && !updatesOnly && !many)
+        if (!dependency && !many)
             job->setVersion(part.version.row.value(QStringLiteral("id")).toString(), part.version.row.value(QStringLiteral("number")).toString());
     }
     job->setAlsoInstalls(also);
@@ -870,14 +1092,21 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
     }
     auto done = [this, run] {
         DiscoverJob* job = run->job;
+        if (run->files && !run->files->alreadyThere().isEmpty()) {
+            // Said as it turned out: the instance had these from the other site.
+            QStringList also = job->alsoInstalls();
+            for (const QString& title : run->files->alreadyThere())
+                also.removeOne(title);
+            job->setAlsoInstalls(also);
+        }
         ensureContent(run->instanceId, true);
         // What the instance has changed; the counts of waiting updates follow without asking the sites again.
         if (UpdatesBackend* updates = UpdatesBackend::active())
             updates->refreshLocal(run->instanceId);
         m_allScannedAt = 0;
-        finishJob(job, run->updates.isEmpty() ? tr("Installed") : tr("Updated"));
+        finishJob(job, tr("Installed"));
     };
-    if (steps.isEmpty()) {
+    if (steps.isEmpty() && run->rest.isEmpty()) {
         done();
         return;
     }
@@ -885,10 +1114,32 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
     job->setProgress(0.15);
     run->files.reset(new Discovery::FilesTask(steps, run->target.mcVersion, run->target.loader));
     Discovery::FilesTask* task = run->files.get();
+    const InstanceItem* item = m_library->itemFor(run->instanceId);
+    task->setWake(run->wake);
+    task->setRest(run->rest);
+    if (!item) {
+        failJob(job, tr("The instance this was going into is no longer in the library."));
+        return;
+    }
+    if (auto* instance = dynamic_cast<MinecraftInstance*>(item->instance())) {
+        // What was cut off earlier is put right first, with the list of what the instance is made of.
+        // A new version of the whole pack that goes in right now is waited for by the task itself.
+        if (!FolderSwap::underWay(instance->instanceRoot())) {
+            if (const QString half = InstanceReady::whole(instance); !half.isEmpty()) {
+                failJob(job, half);
+                return;
+            }
+        }
+        task->setInstance(instance->instanceRoot(), instance->gameRoot());
+    }
     connect(task, &Task::progress, this, [run, job](qint64 current, qint64 total) {
         // A cancelled job is gone; its task may still say a last word.
         if (!run->cancelled && total > 0)
             job->setProgress(0.15 + 0.75 * static_cast<double>(current) / static_cast<double>(total));
+    });
+    connect(task, &Task::status, this, [run, job](const QString& status) {
+        if (!run->cancelled && !status.isEmpty())
+            job->setStage(status);
     });
     connect(task, &Task::succeeded, this, [run, job, done] {
         if (run->cancelled)
@@ -940,6 +1191,11 @@ void Discover::blockJob(const std::shared_ptr<Run>& run)
                                        { "optional", mod.disabled }, { "url", mod.websiteUrl }, { "state", QStringLiteral("needed") } });
         }
     } else {
+        // The page of a needed mod is a mod's page, whatever it was that needs it.
+        const auto kindOf = [&run](const Discovery::InstallStep& step) {
+            const QString source = step.pack.provider == ModPlatform::ResourceProvider::FLAME ? QStringLiteral("curseforge") : QStringLiteral("modrinth");
+            return run->kinds.value(Discovery::projectKey(source, step.pack.addonId.toString()), run->type);
+        };
         for (auto it = run->blocked.constBegin(); it != run->blocked.constEnd(); ++it) {
             const Discovery::InstallStep& step = run->steps.at(it.key());
             const bool flame = step.pack.provider == ModPlatform::ResourceProvider::FLAME;
@@ -953,7 +1209,7 @@ void Discover::blockJob(const std::shared_ptr<Run>& run)
                                        { "title", step.title },
                                        { "size", size },
                                        { "optional", false },
-                                       { "url", filePage(flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), run->type, step.pack.slug, step.version.fileId.toString()) },
+                                       { "url", filePage(flame ? QStringLiteral("curseforge") : QStringLiteral("modrinth"), kindOf(step), step.pack.slug, step.version.fileId.toString()) },
                                        { "state", QStringLiteral("needed") } });
         }
     }
@@ -961,7 +1217,9 @@ void Discover::blockJob(const std::shared_ptr<Run>& run)
     job->setStage(tr("Waiting for files"));
     job->setPhase(QStringLiteral("blocked"));
     changed();
-    emit manualDownloadNeeded(job);
+    // Whoever asked for these shows them itself.
+    if (!(run->isGiven && run->forPlay))
+        emit manualDownloadNeeded(job);
     m_downloadsTimer.start();
     checkDownloads();
     // The queue does not wait with it.
@@ -1113,28 +1371,19 @@ void Discover::resumeIfReady(const std::shared_ptr<Run>& run)
     pump();
 }
 
-// Moves the files that were fetched by hand into the instance, with a record
-// each, then downloads whatever else the install has.
+// Hands on the files that were fetched by hand, and downloads whatever else the install has.
 void Discover::placeFound(const std::shared_ptr<Run>& run)
 {
     DiscoverJob* job = run->job;
     job->setStage(tr("Installing"));
-    for (auto it = run->blocked.constBegin(); it != run->blocked.constEnd(); ++it) {
-        if (it.value().isEmpty())
+    // Skipped ones stay out; the others go in with the rest, all at once.
+    for (auto it = run->blocked.begin(); it != run->blocked.end();) {
+        if (it.value().isEmpty()) {
+            ++it;
             continue;
-        const Discovery::InstallStep& step = run->steps.at(it.key());
-        if (!FS::ensureFolderPathExists(step.folder)) {
-            failJob(job, tr("The folder %1 could not be created.").arg(step.folder));
-            return;
         }
-        const QString target = QDir(step.folder).filePath(step.version.fileName);
-        QFile::remove(target);
-        // A copy, not a move: the download belongs to the person who made it.
-        if (!QFile::copy(it.value(), target)) {
-            failJob(job, tr("%1 could not be copied into the instance.").arg(step.version.fileName));
-            return;
-        }
-        Discovery::writeIndexEntry(step);
+        run->steps[it.key()].local = it.value();
+        it = run->blocked.erase(it);
     }
     startFiles(run);
 }

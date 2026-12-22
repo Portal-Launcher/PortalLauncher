@@ -20,7 +20,7 @@ Dialog {
         if (!j)
             return qsTr("Updates")
         if (j.phase === "done")
-            return j.doneFiles === 1 ? qsTr("1 mod updated") : qsTr("%1 mods updated").arg(j.doneFiles)
+            return qsTr("%Ln mods updated", "", j.doneFiles)
         if (j.phase === "failed")
             return j.doneFiles > 0 ? qsTr("%1 updated, %2 did not").arg(j.doneFiles).arg(j.failedFiles) : qsTr("Nothing was updated")
         if (j.phase === "blocked")
@@ -31,7 +31,7 @@ Dialog {
             return qsTr("Waiting for the internet")
         if (j.paused)
             return qsTr("Paused")
-        return j.files.length === 1 ? qsTr("Updating 1 mod") : qsTr("Updating %1 mods").arg(j.files.length)
+        return qsTr("Updating %Ln mods", "", j.files.length)
     }
     subtitle: {
         const j = job

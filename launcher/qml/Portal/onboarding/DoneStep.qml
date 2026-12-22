@@ -17,7 +17,7 @@ SetupStep {
             parts.push(qsTr("Signed in as %1.").arg(Setup.account.name))
         const bringing = Setup.importer
         if (bringing.importState === "done" && bringing.importResult && bringing.importResult.imported > 0)
-            parts.push(Format.count(bringing.importResult.imported, qsTr("1 instance imported."), qsTr("%1 instances imported.")))
+            parts.push(qsTr("%Ln instances imported.", "", bringing.importResult.imported))
         else if (bringing.importState === "running")
             parts.push(qsTr("Your instances are still coming in."))
         if (Setup.firstPlayed && Setup.first)

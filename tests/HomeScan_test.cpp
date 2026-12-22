@@ -16,6 +16,7 @@
 
 #include "GZip.h"
 #include "home/HomeScan.h"
+#include "minecraft/World.h"
 
 using namespace Portal::Home;
 
@@ -37,13 +38,21 @@ QByteArray serialize(nbt::tag_compound& root)
 }
 
 // A world folder with a level.dat the way the game writes one.
-void makeWorld(const QString& saves, const QString& folder, const QString& name, qint64 lastPlayed, int gameType, bool hardcore = false)
+void makeWorld(const QString& saves, const QString& folder, const QString& name, qint64 lastPlayed, int gameType, bool hardcore = false, bool since26 = false)
 {
     nbt::tag_compound data;
     data.put("LevelName", name.toStdString());
     data.put("LastPlayed", static_cast<int64_t>(lastPlayed));
     data.put("GameType", static_cast<int32_t>(gameType));
-    data.put("hardcore", static_cast<int8_t>(hardcore ? 1 : 0));
+    if (since26) {
+        nbt::tag_compound difficulty;
+        difficulty.put("difficulty", std::string("hard"));
+        difficulty.put("hardcore", static_cast<int8_t>(hardcore ? 1 : 0));
+        data.put("difficulty_settings", std::move(difficulty));
+    } else {
+        data.put("Difficulty", static_cast<int8_t>(3));
+        data.put("hardcore", static_cast<int8_t>(hardcore ? 1 : 0));
+    }
     nbt::tag_compound root;
     root.put("Data", std::move(data));
     QByteArray zipped;
@@ -143,6 +152,15 @@ class HomeScanTest : public QObject {
         QCOMPARE(scan.worlds[1].gameMode, QString("creative"));
         QCOMPARE(scan.worlds[2].gameMode, QString("adventure"));
         QCOMPARE(scan.worlds[3].gameMode, QString("hardcore"));
+        makeWorld(saves, "e", "Hardcore since 26.1", base + 5000, 0, true, true);
+        for (const char* folder : { "d", "e" }) {
+            World world(QFileInfo(saves + "/" + folder));
+            world.loadMetadata();
+            QVERIFY(world.hardcore());
+            QCOMPARE(world.difficulty(), QString("hard"));
+            QVERIFY(!world.cheats());
+        }
+        QCOMPARE(scanInstance(dir.path()).worlds[0].gameMode, QString("hardcore"));
     }
 
     void aWorldIconIsReportedOnlyWhenThereIsOne()

@@ -14,7 +14,9 @@ SettingsSection {
     readonly property bool runtimeTunes: Runtime.available === true && Runtime.enabled === true && Runtime.tuneJava === true
 
     readonly property int total: Settings.systemMemoryMb
-    readonly property int leftover: total - Settings.memoryMb
+    // Follows the handle while the memory slider is dragged.
+    readonly property int memoryMb: memorySlider.shownMb
+    readonly property int leftover: total - memoryMb
     // Every instance that keeps any value of its own, once each.
     readonly property int ownInstances: {
         const seen = {}
@@ -31,7 +33,7 @@ SettingsSection {
     facts: SettingsFacts {
         SettingsFact {
             label: qsTr("Memory")
-            value: SettingsText.memory(Settings.memoryMb)
+            value: SettingsText.memory(pane.memoryMb)
             detail: pane.total > 0 ? qsTr("of %1 on this PC").arg(SettingsText.memory(pane.total)) : ""
             meter: Rectangle {
                 visible: pane.total > 0
@@ -41,7 +43,7 @@ SettingsSection {
                 color: Theme.hover
 
                 Rectangle {
-                    width: Math.min(1, Settings.memoryMb / Math.max(1, pane.total)) * parent.width
+                    width: Math.min(1, pane.memoryMb / Math.max(1, pane.total)) * parent.width
                     height: parent.height
                     radius: parent.radius
                     color: Theme.accent
@@ -88,13 +90,14 @@ SettingsSection {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: SettingsText.memory(Settings.memoryMb)
+                text: SettingsText.memory(pane.memoryMb)
                 role: "heading"
                 tabular: true
             }
 
             below: [
                 SettingsMemorySlider {
+                    id: memorySlider
                     name: memoryRow.label
                     valueMb: Settings.memoryMb
                     totalMb: Settings.systemMemoryMb
@@ -103,12 +106,12 @@ SettingsSection {
                     onMoved: mb => Settings.memoryMb = mb
                 },
                 SettingsNote {
-                    tone: Settings.memoryMb < Settings.memoryFloorMb || pane.leftover < pane.total * 0.25 ? "warning" : "plain"
+                    tone: pane.memoryMb < Settings.memoryFloorMb || pane.leftover < pane.total * 0.25 ? "warning" : "plain"
                     iconName: tone === "warning" ? "triangle-alert" : "memory-stick"
-                    text: Settings.memoryMb < Settings.memoryFloorMb ? qsTr("Most modpacks will not start with less than %1.").arg(SettingsText.memory(Settings.memoryFloorMb))
+                    text: pane.memoryMb < Settings.memoryFloorMb ? qsTr("Most modpacks will not start with less than %1.").arg(SettingsText.memory(Settings.memoryFloorMb))
                         : pane.leftover < pane.total * 0.25 ? qsTr("This leaves only %1 for Windows and everything else. The game can stutter when the PC runs out.").arg(SettingsText.memory(pane.leftover))
-                        : Settings.memoryMb > Settings.recommendedMaxMb ? qsTr("More than most packs need. This PC has %1, so there is room.").arg(SettingsText.memory(pane.total))
-                        : Settings.memoryMb < Settings.recommendedMinMb ? qsTr("Fine for vanilla and light packs. This PC has %1.").arg(SettingsText.memory(pane.total))
+                        : pane.memoryMb > Settings.recommendedMaxMb ? qsTr("More than most packs need. This PC has %1, so there is room.").arg(SettingsText.memory(pane.total))
+                        : pane.memoryMb < Settings.recommendedMinMb ? qsTr("Fine for vanilla and light packs. This PC has %1.").arg(SettingsText.memory(pane.total))
                         : qsTr("A good fit for most modpacks. This PC has %1.").arg(SettingsText.memory(pane.total))
                 },
                 SettingsOverrides {

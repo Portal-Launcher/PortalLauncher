@@ -301,10 +301,9 @@ void WorldTrialView::backUp(const QStringList& folders)
     m_left = 0;
     m_backingUp = true;
     emit changed();
-    const int keep = instance->settings()->get(QStringLiteral("WorldBackupKeep")).toInt();
     Discovery::offThread<QString>(
         this,
-        [root = instance->instanceRoot(), saves = instance->worldDir(), folders, keep] {
+        [root = instance->instanceRoot(), saves = instance->worldDir(), folders] {
             const QString open = tr("%1 is open in Minecraft. Close it first.");
             for (const QString& folder : folders) {
                 const QString world = QDir(saves).filePath(folder);
@@ -313,7 +312,7 @@ void WorldTrialView::backUp(const QStringList& folders)
                     return tr("%1 has a folder that leads somewhere else (%2), and a backup would be without it.").arg(folder, QFileInfo(link).fileName());
                 if (WorldSpace::lockOf(world) == WorldSpace::Lock::Held)
                     return open.arg(folder);
-                if (const QString problem = InstanceWorlds::backUpAs(root, world, QStringLiteral("update"), keep); !problem.isEmpty())
+                if (const QString problem = InstanceWorlds::backUpAs(root, world, QStringLiteral("update")); !problem.isEmpty())
                     return InstanceWorlds::plainReason(problem);
                 if (WorldSpace::lockOf(world) == WorldSpace::Lock::Held)
                     return open.arg(folder);

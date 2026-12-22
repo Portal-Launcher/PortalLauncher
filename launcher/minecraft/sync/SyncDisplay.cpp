@@ -169,14 +169,14 @@ struct NamedKey {
 };
 
 const NamedKey kNamedKeys[] = {
-    { "left.shift", "Left Shift" },
-    { "right.shift", "Right Shift" },
-    { "left.control", "Left Ctrl" },
-    { "right.control", "Right Ctrl" },
-    { "left.alt", "Left Alt" },
-    { "right.alt", "Right Alt" },
-    { "left.win", "Left Windows" },
-    { "right.win", "Right Windows" },
+    { "left.shift", QT_TRANSLATE_NOOP("Sync::Display", "Left Shift") },
+    { "right.shift", QT_TRANSLATE_NOOP("Sync::Display", "Right Shift") },
+    { "left.control", QT_TRANSLATE_NOOP("Sync::Display", "Left Ctrl") },
+    { "right.control", QT_TRANSLATE_NOOP("Sync::Display", "Right Ctrl") },
+    { "left.alt", QT_TRANSLATE_NOOP("Sync::Display", "Left Alt") },
+    { "right.alt", QT_TRANSLATE_NOOP("Sync::Display", "Right Alt") },
+    { "left.win", QT_TRANSLATE_NOOP("Sync::Display", "Left Windows") },
+    { "right.win", QT_TRANSLATE_NOOP("Sync::Display", "Right Windows") },
     { "grave.accent", "`" },
     { "minus", "-" },
     { "equal", "=" },
@@ -188,12 +188,12 @@ const NamedKey kNamedKeys[] = {
     { "comma", "," },
     { "period", "." },
     { "slash", "/" },
-    { "keypad.add", "Keypad +" },
-    { "keypad.subtract", "Keypad -" },
-    { "keypad.multiply", "Keypad *" },
-    { "keypad.divide", "Keypad /" },
-    { "keypad.decimal", "Keypad ." },
-    { "keypad.equal", "Keypad =" },
+    { "keypad.add", QT_TRANSLATE_NOOP("Sync::Display", "Keypad +") },
+    { "keypad.subtract", QT_TRANSLATE_NOOP("Sync::Display", "Keypad -") },
+    { "keypad.multiply", QT_TRANSLATE_NOOP("Sync::Display", "Keypad *") },
+    { "keypad.divide", QT_TRANSLATE_NOOP("Sync::Display", "Keypad /") },
+    { "keypad.decimal", QT_TRANSLATE_NOOP("Sync::Display", "Keypad .") },
+    { "keypad.equal", QT_TRANSLATE_NOOP("Sync::Display", "Keypad =") },
 };
 
 // LWJGL 2 key codes, which are what options.txt holds up to 1.12
@@ -203,7 +203,7 @@ struct LegacyKey {
 };
 
 const LegacyKey kLegacyKeys[] = {
-    { 1, "Escape" },
+    { 1, QT_TRANSLATE_NOOP("Sync::Display", "Escape") },
     { 2, "1" },
     { 3, "2" },
     { 4, "3" },
@@ -216,8 +216,8 @@ const LegacyKey kLegacyKeys[] = {
     { 11, "0" },
     { 12, "-" },
     { 13, "=" },
-    { 14, "Backspace" },
-    { 15, "Tab" },
+    { 14, QT_TRANSLATE_NOOP("Sync::Display", "Backspace") },
+    { 15, QT_TRANSLATE_NOOP("Sync::Display", "Tab") },
     { 16, "Q" },
     { 17, "W" },
     { 18, "E" },
@@ -230,8 +230,8 @@ const LegacyKey kLegacyKeys[] = {
     { 25, "P" },
     { 26, "[" },
     { 27, "]" },
-    { 28, "Enter" },
-    { 29, "Left Ctrl" },
+    { 28, QT_TRANSLATE_NOOP("Sync::Display", "Enter") },
+    { 29, QT_TRANSLATE_NOOP("Sync::Display", "Left Ctrl") },
     { 30, "A" },
     { 31, "S" },
     { 32, "D" },
@@ -244,7 +244,7 @@ const LegacyKey kLegacyKeys[] = {
     { 39, ";" },
     { 40, "'" },
     { 41, "`" },
-    { 42, "Left Shift" },
+    { 42, QT_TRANSLATE_NOOP("Sync::Display", "Left Shift") },
     { 43, "\\" },
     { 44, "Z" },
     { 45, "X" },
@@ -256,11 +256,11 @@ const LegacyKey kLegacyKeys[] = {
     { 51, "," },
     { 52, "." },
     { 53, "/" },
-    { 54, "Right Shift" },
-    { 55, "Keypad *" },
-    { 56, "Left Alt" },
-    { 57, "Space" },
-    { 58, "Caps Lock" },
+    { 54, QT_TRANSLATE_NOOP("Sync::Display", "Right Shift") },
+    { 55, QT_TRANSLATE_NOOP("Sync::Display", "Keypad *") },
+    { 56, QT_TRANSLATE_NOOP("Sync::Display", "Left Alt") },
+    { 57, QT_TRANSLATE_NOOP("Sync::Display", "Space") },
+    { 58, QT_TRANSLATE_NOOP("Sync::Display", "Caps Lock") },
     { 59, "F1" },
     { 60, "F2" },
     { 61, "F3" },
@@ -271,58 +271,58 @@ const LegacyKey kLegacyKeys[] = {
     { 66, "F8" },
     { 67, "F9" },
     { 68, "F10" },
-    { 69, "Num Lock" },
-    { 70, "Scroll Lock" },
-    { 71, "Keypad 7" },
-    { 72, "Keypad 8" },
-    { 73, "Keypad 9" },
-    { 74, "Keypad -" },
-    { 75, "Keypad 4" },
-    { 76, "Keypad 5" },
-    { 77, "Keypad 6" },
-    { 78, "Keypad +" },
-    { 79, "Keypad 1" },
-    { 80, "Keypad 2" },
-    { 81, "Keypad 3" },
-    { 82, "Keypad 0" },
-    { 83, "Keypad ." },
+    { 69, QT_TRANSLATE_NOOP("Sync::Display", "Num Lock") },
+    { 70, QT_TRANSLATE_NOOP("Sync::Display", "Scroll Lock") },
+    { 71, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 7") },
+    { 72, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 8") },
+    { 73, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 9") },
+    { 74, QT_TRANSLATE_NOOP("Sync::Display", "Keypad -") },
+    { 75, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 4") },
+    { 76, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 5") },
+    { 77, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 6") },
+    { 78, QT_TRANSLATE_NOOP("Sync::Display", "Keypad +") },
+    { 79, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 1") },
+    { 80, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 2") },
+    { 81, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 3") },
+    { 82, QT_TRANSLATE_NOOP("Sync::Display", "Keypad 0") },
+    { 83, QT_TRANSLATE_NOOP("Sync::Display", "Keypad .") },
     { 87, "F11" },
     { 88, "F12" },
     { 100, "F13" },
     { 101, "F14" },
     { 102, "F15" },
-    { 141, "Keypad =" },
-    { 156, "Keypad Enter" },
-    { 157, "Right Ctrl" },
-    { 181, "Keypad /" },
-    { 183, "Print Screen" },
-    { 184, "Right Alt" },
-    { 197, "Pause" },
-    { 199, "Home" },
-    { 200, "Up" },
-    { 201, "Page Up" },
-    { 203, "Left" },
-    { 205, "Right" },
-    { 207, "End" },
-    { 208, "Down" },
-    { 209, "Page Down" },
-    { 210, "Insert" },
-    { 211, "Delete" },
-    { 219, "Left Windows" },
-    { 220, "Right Windows" },
+    { 141, QT_TRANSLATE_NOOP("Sync::Display", "Keypad =") },
+    { 156, QT_TRANSLATE_NOOP("Sync::Display", "Keypad Enter") },
+    { 157, QT_TRANSLATE_NOOP("Sync::Display", "Right Ctrl") },
+    { 181, QT_TRANSLATE_NOOP("Sync::Display", "Keypad /") },
+    { 183, QT_TRANSLATE_NOOP("Sync::Display", "Print Screen") },
+    { 184, QT_TRANSLATE_NOOP("Sync::Display", "Right Alt") },
+    { 197, QT_TRANSLATE_NOOP("Sync::Display", "Pause") },
+    { 199, QT_TRANSLATE_NOOP("Sync::Display", "Home") },
+    { 200, QT_TRANSLATE_NOOP("Sync::Display", "Up") },
+    { 201, QT_TRANSLATE_NOOP("Sync::Display", "Page Up") },
+    { 203, QT_TRANSLATE_NOOP("Sync::Display", "Left") },
+    { 205, QT_TRANSLATE_NOOP("Sync::Display", "Right") },
+    { 207, QT_TRANSLATE_NOOP("Sync::Display", "End") },
+    { 208, QT_TRANSLATE_NOOP("Sync::Display", "Down") },
+    { 209, QT_TRANSLATE_NOOP("Sync::Display", "Page Down") },
+    { 210, QT_TRANSLATE_NOOP("Sync::Display", "Insert") },
+    { 211, QT_TRANSLATE_NOOP("Sync::Display", "Delete") },
+    { 219, QT_TRANSLATE_NOOP("Sync::Display", "Left Windows") },
+    { 220, QT_TRANSLATE_NOOP("Sync::Display", "Right Windows") },
 };
 
 QString mouseButton(int number)
 {
     switch (number) {
         case 1:
-            return QStringLiteral("Left Mouse Button");
+            return translated(QT_TRANSLATE_NOOP("Sync::Display", "Left Mouse Button"));
         case 2:
-            return QStringLiteral("Right Mouse Button");
+            return translated(QT_TRANSLATE_NOOP("Sync::Display", "Right Mouse Button"));
         case 3:
-            return QStringLiteral("Middle Mouse Button");
+            return translated(QT_TRANSLATE_NOOP("Sync::Display", "Middle Mouse Button"));
         default:
-            return QStringLiteral("Mouse %1").arg(number);
+            return translated(QT_TRANSLATE_NOOP("Sync::Display", "Mouse %1")).arg(number);
     }
 }
 
@@ -338,7 +338,7 @@ QString baseKeyName(const QString& base)
             return mouseButton(code + 101);
         for (const LegacyKey& key : kLegacyKeys) {
             if (key.code == code)
-                return QString::fromLatin1(key.name);
+                return translated(key.name);
         }
         return base;
     }
@@ -352,7 +352,7 @@ QString baseKeyName(const QString& base)
             return QObject::tr("Not bound");
         for (const NamedKey& key : kNamedKeys) {
             if (id == QLatin1String(key.id))
-                return QString::fromLatin1(key.name);
+                return translated(key.name);
         }
         return id.isEmpty() ? base : titleCase(id);
     }
@@ -377,11 +377,11 @@ QString modifierName(const QString& modifier)
 {
     const QString upper = modifier.trimmed().toUpper();
     if (upper == QLatin1String("CONTROL"))
-        return QStringLiteral("Ctrl");
+        return translated(QT_TRANSLATE_NOOP("Sync::Display", "Ctrl"));
     if (upper == QLatin1String("SHIFT"))
-        return QStringLiteral("Shift");
+        return translated(QT_TRANSLATE_NOOP("Sync::Display", "Shift"));
     if (upper == QLatin1String("ALT"))
-        return QStringLiteral("Alt");
+        return translated(QT_TRANSLATE_NOOP("Sync::Display", "Alt"));
     return QString();  // NONE, and anything we have not heard of, adds nothing
 }
 
@@ -459,30 +459,30 @@ struct LanguageName {
 };
 
 const LanguageName kLanguages[] = {
-    { "en_us", "English (US)" },
-    { "en_gb", "English (UK)" },
-    { "de_de", "German" },
-    { "fr_fr", "French" },
-    { "es_es", "Spanish (Spain)" },
-    { "es_mx", "Spanish (Mexico)" },
-    { "it_it", "Italian" },
-    { "pt_br", "Portuguese (Brazil)" },
-    { "pt_pt", "Portuguese (Portugal)" },
-    { "ru_ru", "Russian" },
-    { "ja_jp", "Japanese" },
-    { "ko_kr", "Korean" },
-    { "zh_cn", "Chinese (Simplified)" },
-    { "zh_tw", "Chinese (Traditional)" },
-    { "nl_nl", "Dutch" },
-    { "pl_pl", "Polish" },
-    { "sv_se", "Swedish" },
-    { "tr_tr", "Turkish" },
-    { "uk_ua", "Ukrainian" },
-    { "cs_cz", "Czech" },
-    { "fi_fi", "Finnish" },
-    { "da_dk", "Danish" },
-    { "nb_no", "Norwegian" },
-    { "hu_hu", "Hungarian" },
+    { "en_us", QT_TRANSLATE_NOOP("Sync::Display", "English (US)") },
+    { "en_gb", QT_TRANSLATE_NOOP("Sync::Display", "English (UK)") },
+    { "de_de", QT_TRANSLATE_NOOP("Sync::Display", "German") },
+    { "fr_fr", QT_TRANSLATE_NOOP("Sync::Display", "French") },
+    { "es_es", QT_TRANSLATE_NOOP("Sync::Display", "Spanish (Spain)") },
+    { "es_mx", QT_TRANSLATE_NOOP("Sync::Display", "Spanish (Mexico)") },
+    { "it_it", QT_TRANSLATE_NOOP("Sync::Display", "Italian") },
+    { "pt_br", QT_TRANSLATE_NOOP("Sync::Display", "Portuguese (Brazil)") },
+    { "pt_pt", QT_TRANSLATE_NOOP("Sync::Display", "Portuguese (Portugal)") },
+    { "ru_ru", QT_TRANSLATE_NOOP("Sync::Display", "Russian") },
+    { "ja_jp", QT_TRANSLATE_NOOP("Sync::Display", "Japanese") },
+    { "ko_kr", QT_TRANSLATE_NOOP("Sync::Display", "Korean") },
+    { "zh_cn", QT_TRANSLATE_NOOP("Sync::Display", "Chinese (Simplified)") },
+    { "zh_tw", QT_TRANSLATE_NOOP("Sync::Display", "Chinese (Traditional)") },
+    { "nl_nl", QT_TRANSLATE_NOOP("Sync::Display", "Dutch") },
+    { "pl_pl", QT_TRANSLATE_NOOP("Sync::Display", "Polish") },
+    { "sv_se", QT_TRANSLATE_NOOP("Sync::Display", "Swedish") },
+    { "tr_tr", QT_TRANSLATE_NOOP("Sync::Display", "Turkish") },
+    { "uk_ua", QT_TRANSLATE_NOOP("Sync::Display", "Ukrainian") },
+    { "cs_cz", QT_TRANSLATE_NOOP("Sync::Display", "Czech") },
+    { "fi_fi", QT_TRANSLATE_NOOP("Sync::Display", "Finnish") },
+    { "da_dk", QT_TRANSLATE_NOOP("Sync::Display", "Danish") },
+    { "nb_no", QT_TRANSLATE_NOOP("Sync::Display", "Norwegian") },
+    { "hu_hu", QT_TRANSLATE_NOOP("Sync::Display", "Hungarian") },
 };
 
 QString packList(const QString& value)
@@ -507,11 +507,6 @@ QString packList(const QString& value)
     if (entries.size() > Shown)
         text += QObject::tr(" and %1 more").arg(entries.size() - Shown);
     return text;
-}
-
-QString plural(int count, const QString& one, const QString& many)
-{
-    return QStringLiteral("%1 %2").arg(count).arg(count == 1 ? one : many);
 }
 
 }  // namespace
@@ -671,7 +666,7 @@ QString friendlyValue(const QString& key, const QString& value)
         const QString code = text.toLower();
         for (const LanguageName& language : kLanguages) {
             if (code == QLatin1String(language.code))
-                return QString::fromLatin1(language.name);
+                return translated(language.name);
         }
         return text;
     } else if (key == QLatin1String("resourcePacks")) {
@@ -707,7 +702,7 @@ QString describe(const Change& change)
     if (change.key.isEmpty()) {
         const QString name = categoryInfo(change.category).name;
         if (change.additions > 0)
-            return QObject::tr("%1: %2 added").arg(name, plural(change.additions, QObject::tr("server"), QObject::tr("servers")));
+            return QObject::tr("%1: %2 added").arg(name, QObject::tr("%Ln servers", "", change.additions));
         return QObject::tr("%1: updated").arg(name);
     }
     return QObject::tr("%1: %2 to %3")

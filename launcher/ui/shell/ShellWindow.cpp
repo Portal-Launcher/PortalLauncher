@@ -26,7 +26,6 @@
 #include "InstanceContent.h"
 #include "InstanceDetail.h"
 #include "InstanceGoodSets.h"
-#include "InstanceHunt.h"
 #include "InstanceItem.h"
 #include "InstancePackNotes.h"
 #include "LibraryView.h"
@@ -55,6 +54,7 @@
 #include "SettingsJavaGet.h"
 #include "PortalUpdate.h"
 #include "SettingsSourceUpdate.h"
+#include "JoinMods.h"
 #include "TogetherBackend.h"
 #include "SyncedFolders.h"
 #include "ThemeShare.h"
@@ -167,6 +167,7 @@ void registerBackend()
     qmlRegisterSingletonType<Connection>(uri, 1, 0, "Connection", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Connection::of(Window::active())); });
     qmlRegisterSingletonType<Diagnostics>(uri, 1, 0, "Diagnostics", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Diagnostics::of(Window::active())); });
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
+    qmlRegisterSingletonType<JoinMods>(uri, 1, 0, "JoinMods", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JoinMods::of(Window::active())); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
     qmlRegisterSingletonType<CreatorsBackend>(uri, 1, 0, "Creators", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(CreatorsBackend::of(Window::active())); });
@@ -190,6 +191,8 @@ Window::Window(QObject* parent) : QObject(parent) {}
 
 Window::~Window()
 {
+    if (m_discoverImages)
+        m_discoverImages->leave();
     // The engine's objects reference the backend, so it goes first.
     delete m_engine;
     m_engine = nullptr;
@@ -239,8 +242,6 @@ bool Window::load()
     PortalUpdate::of(this);
     // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
     new GoodSetRecorder(m_library, this);
-    // Puts back any search for a broken mod the launcher was closed in the middle of.
-    new HuntKeeper(m_library, this);
     // Says so when instances are in a folder a cloud client keeps in sync, and moves them out of it.
     auto* synced = new SyncedFolders(m_app, m_library, m_store, this);
     connect(m_settings, &Settings::instanceFolderAdded, synced, &SyncedFolders::look);
@@ -280,7 +281,8 @@ bool Window::load()
     m_engine->addImageProvider(QStringLiteral("face"), new FaceImageProvider);
     m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
     SkinKit::registerProviders(m_engine);
-    m_engine->addImageProvider(QStringLiteral("discover"), new DiscoverImageProvider);
+    m_discoverImages = new DiscoverImageProvider;
+    m_engine->addImageProvider(QStringLiteral("discover"), m_discoverImages);
     m_engine->addImageProvider(QStringLiteral("worldmap"), new WorldMapImages);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
@@ -406,7 +408,12 @@ void Window::deliverNotices()
             const QFileInfo file(kept.file);
             const QString detail = kept.copy.isEmpty() ? kept.why
                                                        : tr("%1 The file as it was is kept next to it as %2.").arg(kept.why, QFileInfo(kept.copy).fileName());
-            m_app->toastAction(QStringLiteral("warning"), tr("%1 was damaged").arg(file.fileName()), detail, tr("Open the folder"),
+            const QString title = kept.what == SetAside::Kept::What::Unreadable ? tr("%1 cannot be read")
+                                  : kept.what == SetAside::Kept::What::NotSaved ? tr("%1 cannot be saved")
+                                  : kept.what == SetAside::Kept::What::Newer    ? tr("%1 is from a newer Portal")
+                                                                                : tr("%1 was damaged");
+            m_app->toastAction(QStringLiteral("warning"), title.arg(file.fileName()), detail,
+                               tr("Open the folder"),
                                QStringLiteral("setaside.folder:") + file.absolutePath());
         }
     };
@@ -414,9 +421,14 @@ void Window::deliverNotices()
     connect(SetAside::notifier(), &SetAside::Notifier::kept, this, show);
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
         if (key.startsWith(QLatin1String("setaside.folder:")))
-            m_app->openExternal(QUrl::fromLocalFile(key.mid(int(qstrlen("setaside.folder:")))).toString());
+            m_app->openFolder(key.mid(int(qstrlen("setaside.folder:"))));
     });
     QTimer::singleShot(900, this, show);
+}
+
+void Window::say(const QString& kind, const QString& title, const QString& detail)
+{
+    QTimer::singleShot(m_framed ? 0 : 900, this, [this, kind, title, detail] { m_app->toast(kind, title, detail); });
 }
 
 void Window::restoreGeometry()

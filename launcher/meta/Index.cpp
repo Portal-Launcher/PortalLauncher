@@ -155,11 +155,7 @@ Task::Ptr Index::loadVersion(const QString& uid, const QString& version, Net::Mo
 
 Version::Ptr Index::getLoadedVersion(const QString& uid, const QString& version)
 {
-    QEventLoop ev;
-    auto task = loadVersion(uid, version);
-    connect(task.get(), &Task::finished, &ev, &QEventLoop::quit);
-    task->start();
-    ev.exec();
+    loadVersion(uid, version)->startAndWait();
     return get(uid, version);
 }
 }  // namespace Meta

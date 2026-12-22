@@ -94,7 +94,9 @@ CreateShortcutDialog::CreateShortcutDialog(MinecraftInstance* instance, QWidget*
             // Entry name: World Name [Game Mode] - Last Played: DateTime
             QString entry_name = tr("%1 [%2] - Last Played: %3")
                                      .arg(world.name(), world.gameType().toTranslatedString(), world.lastPlayed().toString(Qt::ISODate));
-            ui->worldSelectionBox->addItem(entry_name, world.name());
+            // The game opens a world by its folder, which keeps its name when the world is renamed.
+            ui->worldSelectionBox->addItem(entry_name, world.folderName());
+            ui->worldSelectionBox->setItemData(ui->worldSelectionBox->count() - 1, world.name(), Qt::UserRole + 1);
         }
     }
 
@@ -175,7 +177,7 @@ void CreateShortcutDialog::stateChanged()
     QString result = m_instance->name();
     if (ui->targetCheckbox->isChecked()) {
         if (ui->worldTarget->isChecked())
-            result = tr("%1 - %2").arg(result, ui->worldSelectionBox->currentData().toString());
+            result = tr("%1 - %2").arg(result, ui->worldSelectionBox->currentData(Qt::UserRole + 1).toString());
         else if (ui->serverTarget->isChecked())
             result = tr("%1 - Server %2").arg(result, ui->serverAddressBox->text());
     }

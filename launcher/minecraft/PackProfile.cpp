@@ -286,6 +286,10 @@ QString PackProfile::patchFilePathForUid(const QString& uid) const
 
 bool PackProfile::save_internal()
 {
+    if (d->m_instance->currentStatus() == BaseInstance::Status::Gone) {
+        d->dirty = false;
+        return true;
+    }
     qDebug() << d->m_instance->name() << "|" << "Component list save performed now";
     auto filename = componentsFilePath();
     if (savePackProfile(filename, d->components)) {
@@ -353,6 +357,29 @@ Result<> PackProfile::reload(Net::Mode netmode)
     }
     resolve(netmode);
     return {};
+}
+
+void PackProfile::changedOnDisk()
+{
+    if (!d->loaded) {
+        return;
+    }
+    if (d->m_updateTask) {
+        disconnect(d->m_updateTask.get(), &ComponentUpdateTask::aborted, nullptr, nullptr);
+        d->m_updateTask->abort();
+        d->m_updateTask.reset();
+    }
+    // What was going to be saved belongs to the list that is gone.
+    d->m_saveTimer.stop();
+    d->dirty = false;
+    invalidateLaunchProfile();
+    if (auto result = load(); !result) {
+        // Never saved over what is there now, and read again by whoever needs it.
+        qWarning() << d->m_instance->name() << "|" << "The new component list could not be read:" << result.error();
+        d->loaded = false;
+        return;
+    }
+    resolve(Net::Mode::Offline);
 }
 
 bool PackProfile::isLoaded() const

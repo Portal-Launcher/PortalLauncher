@@ -18,7 +18,7 @@
  */
 
 #include "ModrinthPackIndex.h"
-#include "FileSystem.h"
+#include "SafeNames.h"
 
 #include <algorithm>
 
@@ -375,7 +375,7 @@ Result<ModPlatform::IndexedVersion> Modrinth::loadIndexedPackVersion(const QJson
     if (parent.contains("url")) {
         TRY_INTO(file.downloadUrl, Json::requireString(parent, "url"))
         TRY_INTO(file.fileName, Json::requireString(parent, "filename"))
-        file.fileName = FS::RemoveInvalidPathChars(file.fileName);
+        file.fileName = SafeNames::plain(file.fileName);
         TRY_INTO(const auto& primary, Json::requireBoolean(parent, "primary"))
         file.isPreferred = primary || (files.count() == 1);
         auto hashList = Json::requireObject(parent, "hashes");

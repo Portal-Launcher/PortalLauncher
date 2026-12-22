@@ -347,6 +347,27 @@ class GpuPreferenceTest : public QObject {
         QVERIFY(pref.programsSetByPortal().isEmpty());
     }
 
+    // ---- decided at each launch
+
+    void aLaunchThatDoesNotWantItPutsBackWhatWasThere()
+    {
+        MemoryRegistry registry;
+        QTemporaryDir dir;
+        GpuPreference pref(registry, dir.filePath(QStringLiteral("gpu.json")));
+        StaticAdapters laptop({ adapter("Intel Iris Xe", Intel, 128), adapter("NVIDIA GeForce RTX 3060", Nvidia, 6144) });
+        QVERIFY(pref.decide(laptop, otherExe, true, true).changed);
+        // Another Java now, while the first game still runs: what that one was started with stays.
+        QVERIFY(pref.decide(laptop, javaw, true, false).changed);
+        QCOMPARE(pref.programsSetByPortal().size(), qsizetype(2));
+        // Alone again, and switched off: nothing of Portal's is left.
+        QVERIFY(pref.decide(laptop, javaw, false, true).changed);
+        QVERIFY(pref.programsSetByPortal().isEmpty());
+        QCOMPARE(registry.valueCount(), 0);
+        // Asked again there is nothing to do, and that is no fault.
+        const auto again = pref.decide(laptop, javaw, false, true);
+        QVERIFY(again.ok && !again.changed);
+    }
+
     // ---- several programs, several runs
 
     void programsAreIndependent()

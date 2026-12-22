@@ -6,9 +6,10 @@
 #include <QNetworkAccessManager>
 #include <QObject>
 #include <QQuickAsyncImageProvider>
-#include <QThread>
 
 #include <functional>
+
+#include "Leaving.h"
 
 namespace Portal {
 
@@ -23,6 +24,10 @@ class DiscoverImageProvider : public QQuickAsyncImageProvider {
 
     QQuickImageResponse* requestImageResponse(const QString& id, const QSize& requestedSize) override;
 
+    // Before the engine goes: downloads end now, and nothing answers after this. A picture still on its way keeps
+    // the provider itself alive, so this cannot be left to the destructor.
+    void leave();
+
     // Where the pictures are kept.
     static QString cacheFolder();
     static QString fileFor(const QString& url);
@@ -30,8 +35,9 @@ class DiscoverImageProvider : public QQuickAsyncImageProvider {
     class Fetcher;
 
    private:
-    QThread m_thread;
+    Leaving::Thread m_thread;
     Fetcher* m_fetcher = nullptr;
+    bool m_threadEnded = false;
     QString m_userAgent;
 };
 

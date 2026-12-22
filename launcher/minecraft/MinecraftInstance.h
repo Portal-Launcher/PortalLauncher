@@ -64,6 +64,8 @@ class MinecraftInstance : public BaseInstance {
     MinecraftInstance(SettingsObject* globalSettings, std::unique_ptr<SettingsObject> settings, const QString& rootDir);
     virtual ~MinecraftInstance();
     virtual void saveNow() override;
+    // The component list on disk was replaced by an update, or by one that was undone.
+    void componentsChangedOnDisk();
 
     void loadSpecificSettings() override;
 

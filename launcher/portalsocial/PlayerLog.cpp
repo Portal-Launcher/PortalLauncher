@@ -10,11 +10,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QTimeZone>
 #include <QUrl>
 
 #include <algorithm>
+
+#include "KeptFile.h"
 
 namespace PortalSocial {
 
@@ -263,16 +264,16 @@ PlayerLog::Loaded PlayerLog::load()
     m_readOnly = false;
     m_dirty = false;
     m_seeded = false;
-    QFile file(filePath());
-    if (!file.exists())
+    auto state = KeptFile::State::NotRead;
+    const auto data = KeptFile::bytesOf(filePath(), &state);
+    if (state == KeptFile::State::Missing)
         return Loaded::Fresh;
-    QByteArray data;
-    const bool readable = file.open(QIODevice::ReadOnly);
-    if (readable)
-        data = file.readAll();
-    file.close();
+    if (!data) {
+        m_readOnly = true;
+        return Loaded::Busy;
+    }
     int format = 0;
-    const bool parsed = readable && parse(data, &format);
+    const bool parsed = parse(*data, &format);
     if (format > FormatVersion) {
         // A newer Portal knows what it wrote; this one only looks.
         m_readOnly = true;
@@ -447,13 +448,7 @@ bool PlayerLog::save()
     if (!m_dirty)
         return true;
     QDir().mkpath(m_folder);
-    QSaveFile file(filePath());
-    const QByteArray data = serialize();
-    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size()) {
-        file.cancelWriting();
-        return false;
-    }
-    if (!file.commit())
+    if (!KeptFile::save(filePath(), serialize()).isEmpty())
         return false;
     m_dirty = false;
     return true;

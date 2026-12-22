@@ -14,11 +14,15 @@ T.Popup {
     property alias foot: footColumn.data
     property bool dismissable: true
 
+    // The window's room. A dialog is made before it has a window, and for that moment there is no parent to ask.
+    readonly property real roomWide: parent ? parent.width : 1280
+    readonly property real roomHigh: parent ? parent.height : 800
+
     parent: T.Overlay.overlay
-    x: Math.round((parent.width - width) / 2)
-    y: Math.round((parent.height - height) / 2)
-    width: Math.min(480, parent.width - 48)
-    implicitHeight: Math.min(layout.implicitHeight, parent.height - 48)
+    x: Math.round((roomWide - width) / 2)
+    y: Math.round((roomHigh - height) / 2)
+    width: Math.min(480, roomWide - 48)
+    implicitHeight: Math.min(layout.implicitHeight, roomHigh - 48)
     modal: true
     focus: true
     padding: 0
@@ -102,7 +106,7 @@ T.Popup {
             bottomPadding: 24
 
             // The room the body has once the title and the buttons are in place.
-            readonly property real bodyRoom: Math.max(120, dialog.parent.height - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - footBlock.height - actionGap.height - actionRow.height)
+            readonly property real bodyRoom: Math.max(120, dialog.roomHigh - 48 - topPadding - bottomPadding - titleBlock.height - bodyGap.height - footBlock.height - actionGap.height - actionRow.height)
 
             Item {
                 id: titleBlock
@@ -148,7 +152,7 @@ T.Popup {
             Item {
                 id: bodyGap
                 width: 1
-                height: bodyColumn.children.length > 0 ? 20 : 0
+                height: bodyColumn.height > 0 ? 20 : 0
             }
 
             // A body taller than the window scrolls; the title and the buttons stay put.
@@ -205,12 +209,19 @@ T.Popup {
                 height: actionRow.children.length > 0 ? 22 : 0
             }
 
-            Row {
+            // One line, and another below it when the words are long or the window is narrow.
+            Flow {
                 id: actionRow
+                readonly property real oneLine: {
+                    let wide = 0
+                    for (const one of children)
+                        wide += one.visible ? one.width + (wide > 0 ? spacing : 0) : 0
+                    return wide
+                }
                 anchors.right: parent.right
                 anchors.rightMargin: 28
+                width: Math.min(Math.ceil(oneLine), parent.width - 56)
                 spacing: 8
-                layoutDirection: Qt.LeftToRight
             }
         }
     }
