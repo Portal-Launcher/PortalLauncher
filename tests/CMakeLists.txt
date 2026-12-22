@@ -74,6 +74,8 @@ ecm_add_test(UpdateTagFilter_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSI
 
 ecm_add_test(DesktopIntegration_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME DesktopIntegration)
+target_compile_definitions(DesktopIntegration PRIVATE
+    PORTAL_DESKTOP_FILE="${CMAKE_SOURCE_DIR}/program_info/io.github.portal_launcher.PortalLauncher.desktop.in")
 
 ecm_add_test(UpdateManifest_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME UpdateManifest)
@@ -410,6 +412,11 @@ target_compile_definitions(StatsAgent PRIVATE PORTAL_STATS_AGENT_JAR="${PORTAL_S
 ecm_add_test(AgentJar_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME AgentJar)
 target_compile_definitions(AgentJar PRIVATE PORTAL_AGENT_JAR="${PORTAL_AGENT_SHIPPED_JAR}")
+
+if (UNIX)
+    ecm_add_test(UnixLaunch_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+        TEST_NAME UnixLaunch)
+endif()
 
 if (LINUX)
     ecm_add_test(LinuxJoysticks_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
