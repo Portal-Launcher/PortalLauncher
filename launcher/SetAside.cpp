@@ -53,12 +53,21 @@ QString keep(const QString& path, const QString& why)
             return {};
         g_done.insert(key);
         copy = copyAside(path);
-        g_kept.append({ key, copy, why });
+        g_kept.append({ .file = key, .copy = copy, .why = why });
     }
     qWarning().noquote() << "Settings file" << key << "could not be read whole (" << why << ")."
                          << (copy.isEmpty() ? QStringLiteral("No copy could be kept.") : QStringLiteral("A copy is kept as ") + copy);
     QMetaObject::invokeMethod(notifier(), &Notifier::kept, Qt::QueuedConnection);
     return copy;
+}
+
+void unopened(const QString& path, const QString& why)
+{
+    {
+        QMutexLocker lock(&g_lock);
+        g_kept.append({ .file = QFileInfo(path).absoluteFilePath(), .copy = {}, .why = why, .closed = true });
+    }
+    QMetaObject::invokeMethod(notifier(), &Notifier::kept, Qt::QueuedConnection);
 }
 
 QList<Kept> take()

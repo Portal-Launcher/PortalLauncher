@@ -25,6 +25,7 @@
 #include "ShellApp.h"
 #include "ShellBin.h"
 #include "ShellLibrary.h"
+#include "archive/Staging.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/StorageMath.h"
 #include "store/StoreKeeper.h"
@@ -732,6 +733,17 @@ void Storage::measureDelete(const QString& instanceId)
 void Storage::reloadArchives()
 {
     m_archives = PortalSettings::listArchives(PortalSettings::archiveFolder(APPLICATION->dataRoot()));
+    // A restore that was cut off leaves gigabytes nobody would find.
+    QSet<QString> folders;
+    for (const auto& info : std::as_const(m_archives))
+        folders.insert(info.instancesDir);
+    folders.remove(QString());
+    if (!folders.isEmpty()) {
+        (void)QtConcurrent::run([folders] {
+            for (const QString& folder : folders)
+                MMCZip::Staging::settle(folder);
+        });
+    }
     emit archivesChanged();
     emit measured();
 }

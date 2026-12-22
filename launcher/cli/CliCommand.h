@@ -46,6 +46,8 @@ struct Command {
     QStringList leaveOut;
     bool playtime = true;
     bool overwrite = false;
+    // Files that may hold something private go in too.
+    bool includePrivate = false;
 
     // Import
     QString name;

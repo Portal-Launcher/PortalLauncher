@@ -36,7 +36,15 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep);
 
 /** Restore a backup zip over the world it came from. The current state is
- *  zipped first (if it changed), so a restore is itself undoable. */
+ *  zipped first (if it changed), so a restore is itself undoable. The backup is
+ *  unpacked beside the world and takes its place once it is whole: whatever
+ *  goes wrong before that, the world is still there as it was. */
 bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const QString& worldFolderName, const QString& zipPath, QString* error = nullptr);
+
+/** A restore that was cut off, by a crash or a power cut, between taking the
+ *  world out and putting the backup in, is finished here. Quick when there is
+ *  nothing to do; otherwise it can take a while, so off the GUI thread. */
+void settle(const QString& worldsDir);
+bool needsSettling(const QString& worldsDir);
 
 }  // namespace WorldBackup

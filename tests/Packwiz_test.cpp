@@ -56,6 +56,30 @@ class PackwizTest : public QObject {
         QCOMPARE(metadata.modId(), "kYq5qkSL");
     }
 
+    void theFileIsOneOfItsFolder_data()
+    {
+        QTest::addColumn<QString>("filename");
+        QTest::addColumn<bool>("read");
+        QTest::newRow("a mod") << "a.jar" << true;
+        QTest::newRow("above") << "../../a.jar" << false;
+        QTest::newRow("a whole path") << "/a.jar" << false;
+        QTest::newRow("a folder in it") << "b/a.jar" << false;
+    }
+
+    void theFileIsOneOfItsFolder()
+    {
+        QFETCH(QString, filename);
+        QFETCH(bool, read);
+        QTemporaryDir dir;
+        QFile file(dir.filePath("a.pw.toml"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("name = \"A\"\nfilename = \"" + filename.toUtf8() +
+                   "\"\nside = \"both\"\n[download]\nmode = \"url\"\nurl = \"https://cdn.modrinth.com/a.jar\"\nhash-format = \"sha512\"\nhash = "
+                   "\"00\"\n[update.modrinth]\nmod-id = \"kYq5qkSL\"\nversion = \"ug2qKTPR\"\n");
+        file.close();
+        QCOMPARE(Packwiz::V1::getIndexForMod(QDir(dir.path()), "a").isValid(), read);
+    }
+
     void loadFromFile_Curseforge()
     {
         QString source = QFINDTESTDATA("testdata/Packwiz");

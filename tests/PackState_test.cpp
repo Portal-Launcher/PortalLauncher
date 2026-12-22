@@ -278,6 +278,7 @@ class PackStateTest : public QObject {
         notes.linkDays = 3;
         notes.linkMaxUses = 5;
         notes.lastPushAt = 2000;
+        notes.serversAt = 1500;
         notes.snapshotVersion = 4;
         SnapshotFile file;
         file.rel = QStringLiteral("mods/sodium.jar");
@@ -294,6 +295,7 @@ class PackStateTest : public QObject {
         QCOMPARE(back.linkDays, 3);
         QCOMPARE(back.linkMaxUses, 5);
         QCOMPARE(back.lastPushAt, 2000.0);
+        QCOMPARE(back.serversAt, 1500.0);
         QCOMPARE(back.snapshotVersion, 4);
         QCOMPARE(back.snapshot.size(), 1);
         QCOMPARE(back.snapshot.first().projectId, QStringLiteral("p1"));

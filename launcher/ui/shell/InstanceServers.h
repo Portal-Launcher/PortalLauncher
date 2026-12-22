@@ -4,6 +4,7 @@
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QPointer>
+#include <QStringList>
 #include <QTimer>
 #include <QUrl>
 #include <QVariantList>
@@ -29,6 +30,8 @@ class ServerEntry : public QObject {
     Q_PROPERTY(int players READ players NOTIFY changed)
     Q_PROPERTY(int maxPlayers READ maxPlayers NOTIFY changed)
     Q_PROPERTY(int ping READ ping NOTIFY changed)
+    // Kept out of everything that leaves this PC or this instance (see PrivateServers).
+    Q_PROPERTY(bool keptPrivate READ keptPrivate NOTIFY changed)
 
    public:
     // What servers.dat holds, kept as it was so saving loses nothing.
@@ -52,6 +55,7 @@ class ServerEntry : public QObject {
     int players() const { return m_players; }
     int maxPlayers() const { return m_max; }
     int ping() const { return m_ping; }
+    bool keptPrivate() const;
     const Stored& stored() const { return m_stored; }
 
     void setStored(const Stored& stored);
@@ -83,6 +87,8 @@ class InstanceServers : public QObject {
     Q_PROPERTY(bool pinging READ pinging NOTIFY pingingChanged)
     // The list is read at once; the servers are only asked once the page shows them.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+    // Why it is not known which servers are kept private, in words. Empty when all is well.
+    Q_PROPERTY(QString privacyTrouble READ privacyTrouble NOTIFY privacyChanged)
 
    public:
     explicit InstanceServers(QObject* parent = nullptr);
@@ -102,11 +108,24 @@ class InstanceServers : public QObject {
     Q_INVOKABLE void join(QObject* server);
     Q_INVOKABLE void joinAddress(const QString& address);
 
+    QString privacyTrouble() const;
+    // Keeps an address private, or no longer. False when that could not be written down; the person has been told.
+    // When it is on, other instances are looked through for the same server: `copiesFound` names them, if any.
+    Q_INVOKABLE bool keepPrivate(const QString& address, bool on);
+    // Whether an address, as it is typed in the editor, is kept private already.
+    Q_INVOKABLE bool isKeptPrivate(const QString& address) const;
+    // Takes the address out of the lists of these instances, each with a copy first.
+    Q_INVOKABLE void takeOutCopies(const QString& address, const QStringList& instanceIds);
+    Q_INVOKABLE void checkPrivacy();
+
    signals:
     void instanceChanged();
     void allChanged();
     void pingingChanged();
     void activeChanged();
+    void privacyChanged();
+    // instances: [{ id, name, running }]
+    void copiesFound(const QString& address, const QVariantList& instances);
 
    private:
     QString path() const;

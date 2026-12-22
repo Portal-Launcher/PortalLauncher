@@ -17,6 +17,7 @@ class LogScrubTest : public QObject {
         known.people = { "Ann Lee", "LAPTOP-ANN" };
         known.secrets = { "0", "opaqueSecretValue123" };
         known.homes = { "D:/Profiles/annlee" };
+        known.servers = { "home.example.com", "localhost" };
         return known;
     }
 
@@ -33,6 +34,7 @@ class LogScrubTest : public QObject {
         row("argument with equals", "--accessToken=abc123 --version", "--accessToken=<token> --version");
         row("already censored", "--accessToken <ACCESS TOKEN> --version 1", "--accessToken <ACCESS TOKEN> --version 1");
         row("old session", "--session token:aaaaaaaabbbb:0a1b2c3d4e5f60718293a4b5c6d7e8f9 x", "--session <token> x");
+        row("sign-in code", "\"device_code\" :  \"Zq7xxxxxxxxxxxx\"", "\"device_code\" :  \"<token>\"");
         row("session id", "(Session ID is token:aaaaaaaabbbb:0a1b2c3d4e5f60718293a4b5c6d7e8f9)", "(Session ID is <token>)");
         row("no session", "Session ID is not valid", "Session ID is not valid");
         row("json", R"({"accessToken":"abc","x":1})", R"({"accessToken":"<token>","x":1})");
@@ -46,8 +48,18 @@ class LogScrubTest : public QObject {
         row("xbox", "XBL3.0 x=123;abc", "XBL3.0 x=<token>");
         row("cookie", "Set-Cookie: sid=abc; path=/", "Set-Cookie: <token>");
         row("item called cookie", "minecraft:cookie: no model", "minecraft:cookie: no model");
+        row("session value", "GET /x?session=abc123&y=1", "GET /x?session=<token>&y=1");
+        row("session property", "play_session=abc123; x", "play_session=<token>; x");
+        row("session as a word", "session = null", "session = null");
+        row("other word", "obsession=abc123", "obsession=abc123");
+        row("private server", "Connecting to Home.Example.com., 25565", "Connecting to <server>., 25565");
+        row("private server and where it is", "x home.example.com/203.0.113.7:25565 y", "x <server>:25565 y");
+        row("private server looked up", "SRV _minecraft._tcp.home.example.com failed", "SRV <server> failed");
+        row("another server", "to myhome.example.com and home.example.com.net", "to myhome.example.com and home.example.com.net");
+        row("this PC", "Connecting to localhost, 25565", "Connecting to localhost, 25565");
         row("jwt", "id eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3 x", "id <token> x");
         row("github key", "key ghp_abcdefghijklmnopqrstuvwxyz0123456789", "key <token>");
+        row("webhook", ("post https://discord" + QByteArray(".com/api/web") + "hooks/123456789012345678/" + QByteArray(60, 'a')).constData(), "post <token>");
         row("proxy password", "http://me:secret@proxy.example:80/", "http://me:<token>@proxy.example:80/");
         row("token of an account", "value opaqueSecretValue123 seen", "value <token> seen");
         row("offline token is no secret", "took 0 ms, 100 left", "took 0 ms, 100 left");
@@ -207,6 +219,17 @@ class LogScrubTest : public QObject {
             LogScrub::scrub(line, known);
             QVERIFY2(timer.elapsed() < 4000, qPrintable(line.left(20) + QString::number(timer.elapsed())));
         }
+    }
+
+    // It has no word in it that gives it away, so the quick look has to see its shape.
+    void aBotsTokenIsHidden()
+    {
+        // put together here, so that nothing in this file looks like one
+        const QString token = QStringLiteral("M") + QString(11, 'T') + "4" + QString(11, 'z') + '.' + QString(6, 'G') + '.' + QString(38, 'k');
+        QCOMPARE(LogScrub::secrets("[bridge] starting with " + token + " now"), QStringLiteral("[bridge] starting with <token> now"));
+        QCOMPARE(LogScrub::hide("[bridge] starting with " + token, {}), QStringLiteral("[bridge] starting with <token>"));
+        const QString plain = QStringLiteral("at net.minecraft.client.renderer.chunk.ChunkRenderDispatcher.upload(ChunkRenderDispatcher.java:42)");
+        QCOMPARE(LogScrub::secrets(plain), plain);
     }
 };
 

@@ -107,6 +107,18 @@ add_custom_target(portal-agent ALL DEPENDS "${PORTAL_AGENT_JAR}")
 
 install(FILES "${PORTAL_AGENT_JAR}" DESTINATION "${JARS_DEST_DIR}")
 
+# What the launcher checks the jar against before it adds it to a game: the SHA-256 of exactly this build's jar.
+set(PORTAL_AGENT_HASH "${CMAKE_BINARY_DIR}/portal-agent/PortalAgentHash.h")
+add_custom_command(
+    OUTPUT "${PORTAL_AGENT_HASH}"
+    COMMAND ${CMAKE_COMMAND} -D "JAR=${PORTAL_AGENT_JAR}" -D "OUT=${PORTAL_AGENT_HASH}" -P "${CMAKE_CURRENT_SOURCE_DIR}/hash.cmake"
+    DEPENDS portal-agent "${PORTAL_AGENT_JAR}" "${CMAKE_CURRENT_SOURCE_DIR}/hash.cmake"
+    COMMENT "Writing the agent's SHA-256 for the launcher"
+    VERBATIM)
+add_custom_target(portal-agent-hash ALL DEPENDS "${PORTAL_AGENT_HASH}")
+set(PORTAL_AGENT_HASH_DIR "${CMAKE_BINARY_DIR}/portal-agent" CACHE INTERNAL "where PortalAgentHash.h is written")
+set(PORTAL_AGENT_SHIPPED_JAR "${PORTAL_AGENT_JAR}" CACHE INTERNAL "the agent this build ships")
+
 # The checks that need no launcher and no game: option parsing, the class changes run through the JVM's
 # verifier, and a whole visit to a world over a local socket. test.cmd runs more, on several Java versions.
 if(BUILD_TESTING)

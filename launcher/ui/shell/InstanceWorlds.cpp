@@ -8,7 +8,6 @@
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QRegularExpression>
-#include <QSet>
 #include <QStandardPaths>
 #include <QUrl>
 #include <QtConcurrentRun>
@@ -105,6 +104,8 @@ QVariantList backupsOf(const QString& root, const QString& folder)
 // Runs on a worker thread.
 QList<Found> scanSaves(const QString& saves, const QString& root)
 {
+    // A restore that was cut off is put right before anybody sees the list.
+    WorldBackup::settle(saves);
     QList<Found> out;
     const QDir dir(saves);
     for (const QFileInfo& entry : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -539,6 +540,8 @@ void InstanceWorlds::importFrom(const QVariantList& files)
     (void)QtConcurrent::run([self, paths, saves] {
         QStringList done;
         QStringList refused;
+        // Worlds that could not be unpacked, with why.
+        QList<QPair<QString, QString>> failed;
         for (const QString& path : paths) {
             World world{ QFileInfo(path) };
             // The name and where the world sits inside a zip are only known once it has been read.
@@ -547,26 +550,16 @@ void InstanceWorlds::importFrom(const QVariantList& files)
                 refused.append(QFileInfo(path).fileName());
                 continue;
             }
-            // What install() answers is not to be trusted for a zip, so the saves folder is asked instead:
-            // a world came in when there is a folder with a level.dat that was not there before.
-            auto worldsIn = [&saves] {
-                QSet<QString> names;
-                for (const QString& name : QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-                    if (QFile::exists(QDir(saves).filePath(name + QStringLiteral("/level.dat"))))
-                        names.insert(name);
-                }
-                return names;
-            };
-            const QSet<QString> before = worldsIn();
-            world.install(saves);
-            if (worldsIn() != before)
-                done.append(world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name());
+            const QString name = world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name();
+            QString why;
+            if (world.install(saves, {}, &why))
+                done.append(name);
             else
-                refused.append(QFileInfo(path).fileName());
+                failed.append({ name, why });
         }
         QMetaObject::invokeMethod(
             qApp,
-            [self, done, refused] {
+            [self, done, refused, failed] {
                 if (!self)
                     return;
                 self->m_importing--;
@@ -575,6 +568,9 @@ void InstanceWorlds::importFrom(const QVariantList& files)
                     self->reload();
                     say(QStringLiteral("success"), done.size() == 1 ? tr("Imported %1").arg(done.first()) : tr("Imported %1 worlds").arg(done.size()));
                 }
+                for (const auto& [name, why] : failed)
+                    say(QStringLiteral("error"), tr("%1 was not imported").arg(name),
+                        why.isEmpty() ? tr("The world could not be copied into the instance. Look whether the disk is full, then try again.") : why);
                 if (!refused.isEmpty())
                     say(QStringLiteral("error"),
                         refused.size() == 1 ? tr("%1 is not a world").arg(refused.first()) : tr("%1 files are not worlds").arg(refused.size()),

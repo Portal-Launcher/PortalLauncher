@@ -48,6 +48,8 @@
  * List of available Mojang accounts.
  * This should be loaded in the background by Prism Launcher on startup.
  */
+class SealedStore;
+
 class AccountList : public QAbstractListModel {
     Q_OBJECT
    public:
@@ -96,6 +98,20 @@ class AccountList : public QAbstractListModel {
      */
     void setListFilePath(QString path, bool autosave = false);
 
+    /*!
+     * Keeps the sign-ins sealed in `store` instead of in the list file. Set before loadList().
+     * A sign-in that is in the list file already stays there until settleSealed(), and one that cannot be
+     * sealed stays there for good. To the rest of the program an account is the same either way.
+     */
+    void setSealed(SealedStore* store) { m_sealed = store; }
+    /*!
+     * Portal has opened, so nobody goes back to the version before because of this one: what is still in the list
+     * file moves over. Sign-ins that could not be opened are tried once more.
+     */
+    void settleSealed();
+    //! Whether the list file is without any sign-in.
+    bool signInsSealed() const { return m_sealed && !m_plainSignIns; }
+
     bool loadList();
     bool loadV3(QJsonObject& root);
     bool saveList();
@@ -117,6 +133,10 @@ class AccountList : public QAbstractListModel {
     void listActivityChanged();
     void defaultAccountChanged();
     void activityChanged(bool active);
+    //! The list file opened after all, by itself: its accounts can be refreshed, as they are after a start.
+    void listReadLate();
+    //! signInsSealed() says something else now.
+    void signInsSealedChanged();
 
    public slots:
     /**
@@ -171,4 +191,26 @@ class AccountList : public QAbstractListModel {
      * Ignored if m_listFilePath is blank.
      */
     bool m_autosave = false;
+
+   private:
+    //! Puts the sign-in that counts into `account`, from its own fields or from the sealed ones. Returns the sealed
+    //! bytes when they could not be opened and nothing else is there.
+    QByteArray openSignIn(QJsonObject& account);
+    //! An account without a sign-in says so from the start, instead of asking Microsoft first.
+    static void needsSignIn(AccountData* data);
+    void setPlainSignIns(bool plain);
+    //! Reads the list if that did not work before. False while it still does not: then nothing may be written either.
+    bool readLate();
+
+    SealedStore* m_sealed = nullptr;
+    bool m_settled = false;
+    //! Something was read from the other place than the one it is kept in from now on.
+    bool m_toMove = false;
+    bool m_plainSignIns = false;
+    //! The list file is there and could not be opened, by a virus scanner or a backup say. What is in it is not known.
+    bool m_unread = false;
+    int m_tries = 0;
+    QTimer* m_lateTimer = nullptr;
+    //! Entries whose accounts are gone. They go once the list is saved without them.
+    QSet<QString> m_gone;
 };

@@ -3,6 +3,7 @@
 #include <QDir>
 
 #include "Application.h"
+#include "SafeNames.h"
 #include "discover/DiscoverPrompts.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/MinecraftLoadAndCheck.h"
@@ -122,7 +123,10 @@ ShouldDeleteSaves askIfShouldDeleteSaves(QWidget* parent)
 
 void InstanceTask::scheduleToDelete(QWidget* parent, const QDir& dir, const QString& path, bool checkDisabled)
 {
-    if (path.isEmpty()) {
+    // The path is from notes in the instance, which can have come out of somebody's zip.
+    if (!SafeNames::isPlainPath(QDir::cleanPath(path))) {
+        if (!path.isEmpty())
+            qWarning() << "Not removing" << path << "which is not a file in the instance";
         return;
     }
     if (path.startsWith("saves/")) {

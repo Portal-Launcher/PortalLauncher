@@ -7,10 +7,14 @@
 #include <QStringList>
 #include <QVariantMap>
 
+#include "ExportSift.h"
 #include "tasks/Task.h"
+
+class MinecraftInstance;
 
 namespace Portal {
 
+class ExportSecrets;
 class InstanceExportFiles;
 class InstanceItem;
 class Library;
@@ -31,6 +35,8 @@ class InstanceTransfer : public QObject {
     Q_PROPERTY(bool curseForgeAllowed READ curseForgeAllowed NOTIFY instanceChanged)
     // The files an export would take, to tick one by one. Empty until lookAtFiles().
     Q_PROPERTY(QObject* files READ files CONSTANT)
+    // What of it may hold something private (ExportSecrets). Empty until lookForSecrets().
+    Q_PROPERTY(QObject* secrets READ secrets CONSTANT)
 
    public:
     explicit InstanceTransfer(QObject* parent = nullptr);
@@ -43,6 +49,7 @@ class InstanceTransfer : public QObject {
     QVariantMap exportDefaults() const;
     bool curseForgeAllowed() const;
     QObject* files() const;
+    QObject* secrets() const;
 
     // A name no instance has yet: "Name (copy)", "Name (copy 2)", ...
     Q_INVOKABLE QString copyName() const;
@@ -54,10 +61,14 @@ class InstanceTransfer : public QObject {
     Q_INVOKABLE void chooseFile(const QString& format);
     // format: "zip" (the whole instance, for another PC), "mrpack" (Modrinth), "curseforge".
     // options: { name, version, summary, author, worlds, screenshots, settings, playtime, optionalFiles }.
-    // What was unticked in `files` stays out too, when they were looked at for this format.
-    // Ends in `exported` with the file, or `failed`.
+    // What was unticked in `files` stays out too, when they were looked at for this format, and so does what `secrets`
+    // names and was not included there.
+    // Ends in `exported` with the file and a sentence about what stayed here, in `failed`, or in `undecided` with
+    // nothing written: something private turned up that the page has not shown yet.
     Q_INVOKABLE void exportTo(const QString& format, const QString& file, const QVariantMap& options);
     Q_INVOKABLE void lookAtFiles(const QString& format);
+    // Looks for something private in what an export with these choices would take.
+    Q_INVOKABLE void lookForSecrets(const QString& format, const QVariantMap& options);
     // Forgets the files and what was ticked.
     Q_INVOKABLE void forgetFiles();
     Q_INVOKABLE void cancel();
@@ -82,16 +93,21 @@ class InstanceTransfer : public QObject {
     void progressChanged();
     void fileChosen(const QString& format, const QString& file);
     void copied(QObject* instance);
-    void exported(const QString& file);
+    void exported(const QString& file, const QString& stayed);
+    void undecided();
     void failed(const QString& reason);
 
    private:
+    ExportSift::Ask askFor(MinecraftInstance* instance, const QString& format, const QVariantMap& options) const;
+    // The last look before writing. `then` runs when there is nothing left to ask.
+    void sift(const ExportSift::Ask& ask, std::function<void(const ExportSift::Answer& answer)> then);
     void run(const QString& what, Task* task, std::function<void(bool ok, const QString& reason)> then);
     void handOverCopy(QPointer<Library> library, const QString& id, int tries);
     void setBusy(const QString& busy);
 
     QPointer<InstanceItem> m_item;
     InstanceExportFiles* m_files;
+    ExportSecrets* m_secrets;
     QString m_filesFormat;
     QPointer<Task> m_task;
     QString m_busy;

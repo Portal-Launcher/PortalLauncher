@@ -280,6 +280,9 @@ ecm_add_test(Favorites_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 ecm_add_test(CrashJava_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashJava)
 
+ecm_add_test(Restart_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Restart)
+
 ecm_add_test(ModrinthSharedJoin_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ModrinthSharedJoin)
 
@@ -298,6 +301,16 @@ ecm_add_test(GameFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
     TEST_NAME GameFiles)
 ecm_add_test(ResumableSink_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ResumableSink)
+# With the updater's copy of the requests, which run without the whole launcher around them.
+if(Launcher_BUILD_UPDATER)
+    set(REDIRECTS_LOGIC prism_updater_logic)
+else()
+    set(REDIRECTS_LOGIC Launcher_logic)
+endif()
+ecm_add_test(Redirects_test.cpp LINK_LIBRARIES ${REDIRECTS_LOGIC} Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Redirects)
+ecm_add_test(SealedStore_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SealedStore)
 ecm_add_test(JavaCare_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME JavaCare)
 ecm_add_test(CloudFolders_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
@@ -306,8 +319,17 @@ ecm_add_test(FolderMove_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MA
     TEST_NAME FolderMove)
 ecm_add_test(LogScrub_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME LogScrub)
+ecm_add_test(AnonymizeLog_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME AnonymizeLog)
 ecm_add_test(CrashReport_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashReport)
+
+ecm_add_test(ModrinthSignIn_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ModrinthSignIn)
+ecm_add_test(CleanHtml_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME CleanHtml)
+# It reads the pages' sources for texts that could be taken for HTML.
+target_compile_definitions(CleanHtml PRIVATE QML_SOURCE_DIR="${CMAKE_SOURCE_DIR}/launcher/qml")
 
 ecm_add_test(InstanceCfgRules_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME InstanceCfgRules)
@@ -321,6 +343,15 @@ ecm_add_test(GameOptions_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_M
 ecm_add_test(ExportFiles_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ExportFiles)
 
+ecm_add_test(SecretScan_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SecretScan)
+
+ecm_add_test(PrivateServers_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME PrivateServers)
+
+ecm_add_test(ExportSift_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ExportSift)
+
 ecm_add_test(Cli_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Cli)
 
@@ -331,6 +362,14 @@ ecm_add_test(StatsAgent_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MA
     TEST_NAME StatsAgent)
 # It checks the jar this build made against the SHA-256 the launcher was built with.
 target_compile_definitions(StatsAgent PRIVATE PORTAL_STATS_AGENT_JAR="${PORTAL_STATS_AGENT_JAR}")
+ecm_add_test(AgentJar_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME AgentJar)
+target_compile_definitions(AgentJar PRIVATE PORTAL_AGENT_JAR="${PORTAL_AGENT_SHIPPED_JAR}")
+
+ecm_add_test(ArchiveRules_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME ArchiveRules)
+ecm_add_test(Unpack_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Unpack)
 
 #[[
 # TODO(@getchoo): Use this when we can use CMake 4.4 as our minimum version....one day

@@ -39,6 +39,11 @@ inputs:
     description: Private key for signing Sparkle updates
     required: false
 
+outputs:
+  files:
+    description: The files a release takes from here, each with its artifact's id and SHA-256, as JSON
+    value: ${{ steps.files.outputs.files }}
+
 runs:
   using: composite
 
@@ -204,6 +209,7 @@ runs:
         path: PortalLauncher.zip
 
     - name: Upload disk image
+      id: upload-dmg
       uses: actions/upload-artifact@v7.0.2
       with:
         name: PortalLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}.dmg
@@ -221,3 +227,14 @@ runs:
         hdiutil detach "$mount"
         codesign --verify --deep --strict "$app"
         bash .github/scripts/smoke-packaged-app.sh "$app/Contents/MacOS/portallauncher"
+
+    # Which uploads are this job's own, for release-files.py: an artifact's name can be taken by any job of a run, its
+    # id and SHA-256 cannot
+    - name: Name the files a release takes
+      id: files
+      shell: bash
+      env:
+        DMG_ID: ${{ steps.upload-dmg.outputs.artifact-id }}
+        DMG_DIGEST: ${{ steps.upload-dmg.outputs.artifact-digest }}
+      run: |
+        printf 'files={"dmg":{"id":"%s","digest":"%s"}}\n' "$DMG_ID" "$DMG_DIGEST" >> "$GITHUB_OUTPUT"

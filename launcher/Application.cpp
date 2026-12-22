@@ -42,6 +42,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "Restart.h"
 
 #include "DesktopIntegration.h"
 #include "DataMigrationTask.h"
@@ -54,6 +55,7 @@
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
+#include "net/NetworkAccess.h"
 #include "net/PasteUpload.h"
 #include "tasks/Task.h"
 #include "tools/GenericProfiler.h"
@@ -164,6 +166,7 @@
 #include "cli/CliWork.h"
 #include "settings/InstanceDirList.h"
 #include "store/FolderMove.h"
+#include "SealedStore.h"
 #include "settings/Setting.h"
 
 #include "meta/Index.h"
@@ -462,6 +465,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { "classic", "Use the classic main window for this run" },
           { "safe-mode", "Open with simpler graphics and without friends, play statistics and Discord, for a start that would not open" },
           { "after-crash", "Started again by a start that went down while opening (it offers safe mode)" },
+          { Restart::kOption, "Started again by a Portal that is closing; waits until that process has ended", "process" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
           { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
     // Has to be positional for some OS to handle that properly
@@ -994,6 +998,14 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // is what Portal 2.0.1 and earlier wrote, the others are for PolyMC/MultiMC.
         m_settings.reset(
             new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+        // Sign-ins and keys go in a sealed file beside the settings, where Windows can seal them. A portable copy is
+        // meant for other PCs, so it keeps them in its own files, and only opens what an installed Portal sealed.
+        if (const QString sealed = SealedStore::fileName(); !sealed.isEmpty()) {
+            m_sealed = std::make_unique<SealedStore>(
+                QDir::current().absoluteFilePath(sealed),
+                SealedStore::Sealer{ .seal = isPortable() ? SealedStore::Turn() : SealedStore::Turn(&Sealing::seal), .open = &Sealing::open });
+            static_cast<INISettingsObject*>(m_settings.get())->setSealed(m_sealed.get(), { "ModrinthToken", "FlameKeyOverride", "ProxyPass" });
+        }
         // The updater's own settings were renamed along with the binary
         if (!QFileInfo::exists("portallauncher_update.cfg") && QFileInfo::exists("prismlauncher_update.cfg")) {
             QFile::copy("prismlauncher_update.cfg", "portallauncher_update.cfg");
@@ -1363,7 +1375,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     StartupGuard::stage("setting up its network");
     // initialize network access and proxy setup
     {
-        m_network.reset(new QNetworkAccessManager());
+        m_network.reset(new Net::NetworkAccess());
         QString proxyTypeStr = settings()->get("ProxyType").toString();
         QString addr = settings()->get("ProxyAddr").toString();
         int port = settings()->get("ProxyPort").value<qint16>();
@@ -1463,6 +1475,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_accounts.reset(new AccountList(this));
         qInfo() << "Loading accounts...";
         m_accounts->setListFilePath("accounts.json", true);
+        m_accounts->setSealed(m_sealed.get());
+        connect(m_accounts.get(), &AccountList::listReadLate, m_accounts.get(), &AccountList::fillQueue);
         m_accounts->loadList();
         m_accounts->fillQueue();
         qInfo() << "<> Accounts loaded.";
@@ -1920,7 +1934,7 @@ void Application::performMainStartupAction()
             launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch);
 
             if (!m_showMainWindow) {
-                StartupGuard::settled();  // a game started from a shortcut: no window is wanted
+                reachedOpen();  // a game started from a shortcut: no window is wanted
                 return;
             }
         }
@@ -1930,7 +1944,7 @@ void Application::performMainStartupAction()
         if (inst) {
             qDebug() << "<> Showing window of instance " << m_instanceIdToShowWindowOf;
             showInstanceWindow(inst);
-            StartupGuard::settled();
+            reachedOpen();
             return;
         }
     }
@@ -1991,6 +2005,37 @@ void Application::showFatalErrorMessage(const QString& title, const QString& con
     StartupGuard::settled();
     auto* dialog = CustomMessageBox::selectable(nullptr, title, content, QMessageBox::Critical);
     dialog->exec();
+}
+
+void Application::reachedOpen()
+{
+    StartupGuard::settled();
+    if (std::exchange(m_opened, true))
+        return;
+    // Not in the first moments of the window, which has enough to do.
+    QTimer::singleShot(3000, this, &Application::settleSignIns);
+}
+
+void Application::settleSignIns()
+{
+    if (!m_sealed)
+        return;
+    m_sealed->tryAgain();
+    static_cast<INISettingsObject*>(m_settings.get())->settleSealed();
+    m_accounts->settleSealed();
+    emit m_accounts->signInsSealedChanged();
+}
+
+QString Application::signInKeeping() const
+{
+    if (isPortable())
+        return QStringLiteral("portable");
+    if (!Sealing::works())
+        return QStringLiteral("file");
+    const auto* settings = static_cast<const INISettingsObject*>(m_settings.get());
+    if (settings->anyClosed())
+        return QStringLiteral("unopened");
+    return m_sealed && settings->allSealed() && m_accounts->signInsSealed() ? QStringLiteral("sealed") : QStringLiteral("unsealed");
 }
 
 Application::~Application()
@@ -2600,13 +2645,13 @@ MainWindow* Application::showMainWindow(bool minimized)
             // frame, or a moment later when no frame is drawn (the window started minimized).
             connect(m_shell, &Portal::Window::ready, m_instances.get(), &InstanceList::releaseLoading);
             // The first frame drawn is what says Portal opened.
-            connect(m_shell, &Portal::Window::ready, this, [] { StartupGuard::settled(); });
+            connect(m_shell, &Portal::Window::ready, this, &Application::reachedOpen);
             StartupGuard::stage("drawing its window");
             QTimer::singleShot(1200, m_instances.get(), &InstanceList::releaseLoading);
             m_shell->show(minimized);
             // Started minimized, it draws no frame until it is brought up: it opened all the same.
             if (minimized)
-                StartupGuard::settled();
+                reachedOpen();
             m_openWindows++;
             return m_mainWindow;
         }
@@ -2627,7 +2672,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_mainWindow->restoreState(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowState").toString().toUtf8()));
         m_mainWindow->restoreGeometry(QByteArray::fromBase64(APPLICATION->settings()->get("MainWindowGeometry").toString().toUtf8()));
         m_mainWindow->show();
-        StartupGuard::settled();
+        reachedOpen();
         m_mainWindow->checkInstancePathForProblems();
         m_openWindows++;
         return m_mainWindow;
@@ -2646,7 +2691,7 @@ MainWindow* Application::showMainWindow(bool minimized)
         } else {
             m_mainWindow->show();
         }
-        StartupGuard::settled();
+        reachedOpen();
 
         m_mainWindow->checkInstancePathForProblems();
         connect(this, &Application::updateAllowedChanged, m_mainWindow, &MainWindow::updatesAllowedChanged);
@@ -2984,6 +3029,7 @@ bool Application::handleDataMigration(const QString& currentData,
         filters.append(equals(BuildConfig.LAUNCHER_CONFIGFILE));  // it's possible that we already used that directory before
         filters.append(startsWith("logs/"));
         filters.append(equals("accounts.json"));
+        filters.append(startsWith("sealed-"));  // the sign-ins that go with it
         filters.append(startsWith("accounts/"));
         filters.append(startsWith("assets/"));
         filters.append(startsWith("icons/"));

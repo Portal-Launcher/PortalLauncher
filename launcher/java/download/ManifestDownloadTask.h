@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <QJsonObject>
 #include <QList>
 #include <QUrl>
 #include "minecraft/update/GameFiles.h"
@@ -33,6 +34,9 @@ class ManifestDownloadTask : public Task {
    public:
     ManifestDownloadTask(QUrl url, QString final_path, QString checksumType = "", QString checksumHash = "");
     virtual ~ManifestDownloadTask() = default;
+
+    // The first entry of a build's file list that would be put outside the build's own folder, or empty.
+    static QString strayEntry(const QJsonObject& files);
 
     bool canAbort() const override { return true; }
     void executeTask() override;

@@ -197,13 +197,13 @@ QString MSAStep::describe()
 void MSAStep::perform()
 {
     if (m_silent) {
-        if (m_data->msaClientID != m_clientId) {
-            emit finished(AccountTaskState::STATE_DISABLED,
-                          tr("Microsoft user authentication failed - client identification has changed."));
+        // First: without a sign-in, which launcher made it does not matter.
+        if (m_data->msaToken.refresh_token.isEmpty()) {
+            emit finished(AccountTaskState::STATE_FAILED_HARD, tr("There is no sign-in saved for this account. Sign in again to use it."));
             return;
         }
-        if (m_data->msaToken.refresh_token.isEmpty()) {
-            emit finished(AccountTaskState::STATE_DISABLED, tr("Microsoft user authentication failed - refresh token is empty."));
+        if (m_data->msaClientID != m_clientId) {
+            emit finished(AccountTaskState::STATE_DISABLED, tr("This sign-in was made for another launcher. Sign in again to use it here."));
             return;
         }
         m_oauth2.setRefreshToken(m_data->msaToken.refresh_token);

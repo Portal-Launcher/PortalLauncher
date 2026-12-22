@@ -31,6 +31,11 @@ inputs:
     description: Trusted Signing certificate profile name
     required: false
 
+outputs:
+  files:
+    description: The files a release takes from here, each with its artifact's id and SHA-256, as JSON
+    value: ${{ steps.files.outputs.files }}
+
 runs:
   using: composite
 
@@ -122,6 +127,8 @@ runs:
       uses: azure/artifact-signing-action@v2.0.0
       with:
         endpoint: https://eus.codesigning.azure.net/
+        # its tools are fetched each time: a cache is something other jobs of this repository can write to
+        cache-dependencies: false
         trusted-signing-account-name: ${{ inputs.azure-signing-account }}
         certificate-profile-name: ${{ inputs.azure-cert-profile }}
         files-folder: ${{ github.workspace }}\install\
@@ -197,6 +204,8 @@ runs:
       uses: azure/artifact-signing-action@v2.0.0
       with:
         endpoint: https://eus.codesigning.azure.net/
+        # its tools are fetched each time: a cache is something other jobs of this repository can write to
+        cache-dependencies: false
         trusted-signing-account-name: ${{ inputs.azure-signing-account }}
         certificate-profile-name: ${{ inputs.azure-cert-profile }}
 
@@ -220,6 +229,7 @@ runs:
         exclude-interactive-browser-credential: true
 
     - name: Upload binary zip
+      id: upload-zip
       uses: actions/upload-artifact@v7.0.2
       with:
         name: PortalLauncher-${{ inputs.artifact-name }}-${{ inputs.version }}-${{ inputs.build-type }}
@@ -233,6 +243,7 @@ runs:
 
     # Named without "Windows-MSVC", so neither the release step nor the in-app updater takes it for the update zip
     - name: Upload symbol files
+      id: upload-symbols
       if: ${{ inputs.msystem == '' && inputs.build-type == 'Release' }}
       uses: actions/upload-artifact@v7.0.2
       with:
@@ -241,7 +252,23 @@ runs:
         if-no-files-found: error
 
     - name: Upload installer
+      id: upload-setup
       uses: actions/upload-artifact@v7.0.2
       with:
         name: PortalLauncher-${{ inputs.artifact-name }}-Setup-${{ inputs.version }}-${{ inputs.build-type }}
         path: PortalLauncher-Setup.exe
+
+    # Which uploads are this job's own, for release-files.py: an artifact's name can be taken by any job of a run, its
+    # id and SHA-256 cannot
+    - name: Name the files a release takes
+      id: files
+      shell: bash
+      env:
+        ZIP_ID: ${{ steps.upload-zip.outputs.artifact-id }}
+        ZIP_DIGEST: ${{ steps.upload-zip.outputs.artifact-digest }}
+        SETUP_ID: ${{ steps.upload-setup.outputs.artifact-id }}
+        SETUP_DIGEST: ${{ steps.upload-setup.outputs.artifact-digest }}
+        SYMBOLS_ID: ${{ steps.upload-symbols.outputs.artifact-id }}
+        SYMBOLS_DIGEST: ${{ steps.upload-symbols.outputs.artifact-digest }}
+      run: |
+        printf 'files={"zip":{"id":"%s","digest":"%s"},"setup":{"id":"%s","digest":"%s"},"symbols":{"id":"%s","digest":"%s"}}\n' "$ZIP_ID" "$ZIP_DIGEST" "$SETUP_ID" "$SETUP_DIGEST" "$SYMBOLS_ID" "$SYMBOLS_DIGEST" >> "$GITHUB_OUTPUT"

@@ -375,7 +375,7 @@ void Window::deliverNotices()
             const QFileInfo file(kept.file);
             const QString detail = kept.copy.isEmpty() ? kept.why
                                                        : tr("%1 The file as it was is kept next to it as %2.").arg(kept.why, QFileInfo(kept.copy).fileName());
-            m_app->toastAction(QStringLiteral("warning"), tr("%1 was damaged").arg(file.fileName()), detail, tr("Open the folder"),
+            m_app->toastAction(QStringLiteral("warning"), (kept.closed ? tr("%1 could not be opened") : tr("%1 was damaged")).arg(file.fileName()), detail, tr("Open the folder"),
                                QStringLiteral("setaside.folder:") + file.absolutePath());
         }
     };
@@ -383,7 +383,7 @@ void Window::deliverNotices()
     connect(SetAside::notifier(), &SetAside::Notifier::kept, this, show);
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
         if (key.startsWith(QLatin1String("setaside.folder:")))
-            m_app->openExternal(QUrl::fromLocalFile(key.mid(int(qstrlen("setaside.folder:")))).toString());
+            m_app->openFolder(key.mid(int(qstrlen("setaside.folder:"))));
     });
     QTimer::singleShot(900, this, show);
 }

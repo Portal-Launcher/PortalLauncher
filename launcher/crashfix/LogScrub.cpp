@@ -4,8 +4,12 @@
 #include <QDir>
 #include <QHostAddress>
 #include <QRegularExpression>
+#include <QSysInfo>
 
 #include <functional>
+
+#include "PrivateServers.h"
+#include "SecretShapes.h"
 
 namespace LogScrub {
 
@@ -54,7 +58,7 @@ const QList<Rule>& tokenRules()
 {
     static const QString no = QStringLiteral("(?!<|(?:null|none|not|true|false|missing|invalid|expired)\\b)");
     static const QString value = QStringLiteral("[^\"\\\\\\s,;}&)\\]]+");
-    static const QList<Rule> rules = {
+    static const QList<Rule> named = {
         // On the command line, and in a launch line spelled with commas.
         { QRegularExpression(QStringLiteral("(--(?:accessToken|refreshToken|clientToken|session|sessionId)[ ,=]++)(?!<)[^\\s,\\]]+"),
                              kAnyCase),
@@ -66,6 +70,11 @@ const QList<Rule>& tokenRules()
           QStringLiteral("\\1<token>") },
         { QRegularExpression(QStringLiteral("(\\bsession[_ -]?id\\\\*\"?\\s*(?:\\bis\\b|[:=])\\s*+\\\\*+\"?+)") + no + value, kAnyCase),
           QStringLiteral("\\1<token>") },
+        // As a property and in an address, also with a word in front ("play_session=").
+        { QRegularExpression(QStringLiteral("((?<![A-Za-z0-9])(?:[A-Za-z0-9]{1,40}[_-])?session\\\\*\"?\\s*=\\s*+\\\\*+\"?+)") + no + value, kAnyCase),
+          QStringLiteral("\\1<token>") },
+        // What a sign-in with a code waits for.
+        { QRegularExpression(QStringLiteral("(\\bdevice_code\\\\*\"?\\s*[:=]\\s*+\\\\*+\"?+)") + no + value, kAnyCase), QStringLiteral("\\1<token>") },
         // The session of older versions: token, then the player's id.
         { QRegularExpression(QStringLiteral("\\btoken:[A-Za-z0-9._-]{8,}+:[0-9a-fA-F-]{32,36}")), QStringLiteral("<token>") },
         { QRegularExpression(QStringLiteral("(\\b(?:Authorization|X-[A-Za-z-]{0,40}(?:Token|Key|Session))\\\\*\"?\\s*:\\s*+\\\\*+\"?+)(?!<)[^\\r\\n\"\\\\]+"), kAnyCase),
@@ -74,16 +83,11 @@ const QList<Rule>& tokenRules()
           QStringLiteral("\\1<token>") },
         { QRegularExpression(QStringLiteral("(\\bBearer\\s+)[A-Za-z0-9._~+/=-]{8,}+"), kAnyCase), QStringLiteral("\\1<token>") },
         { QRegularExpression(QStringLiteral("\\bXBL3\\.0 x=[^\\s\"',<]+")), QStringLiteral("XBL3.0 x=<token>") },
-        // Tokens that can be told by their shape: a JWT, Microsoft's two, and the keys of GitHub, Modrinth and CurseForge.
-        { QRegularExpression(QStringLiteral("eyJ[A-Za-z0-9_-]{8,}+\\.[A-Za-z0-9_-]{8,}+(?:\\.[A-Za-z0-9_-]*+)*")),
-          QStringLiteral("<token>") },
-        { QRegularExpression(QStringLiteral("(?<![A-Za-z0-9+/])E[wW][A-Za-z0-9+/]{120,}+={0,2}")), QStringLiteral("<token>") },
-        { QRegularExpression(QStringLiteral("\\bM\\.[CR]\\d{2,4}_[A-Za-z0-9.!*$_-]{20,}+")), QStringLiteral("<token>") },
-        { QRegularExpression(QStringLiteral("\\b(?:gh[pousr]_[A-Za-z0-9]{20,}+|github_pat_\\w{20,}+|mr[apo]_[A-Za-z0-9]{20,}+)")),
-          QStringLiteral("<token>") },
-        { QRegularExpression(QStringLiteral("\\$2[aby]\\$10\\$[./A-Za-z0-9]{50,}+")), QStringLiteral("<token>") },
-        // A name and password in front of an address.
-        { QRegularExpression(QStringLiteral("(://[^\\s/:@<]++:)[^\\s/@<]++@")), QStringLiteral("\\1<token>@") },
+    };
+    static const QList<Rule> rest = {
+        { SecretShapes::webhook(), QStringLiteral("<token>") },
+        { SecretShapes::discordBot(), QStringLiteral("<token>") },
+        { SecretShapes::passwordInAddress(), QStringLiteral("\\1<token>@") },
         { QRegularExpression(QStringLiteral("(--(?:xuid|clientId)[ ,=]++)(?!<)[^\\s,\\]]+"), kAnyCase), QStringLiteral("\\1<id>") },
         // The keys the launcher gives Portal's agent in the game, in the launch line.
         { QRegularExpression(QStringLiteral("(\\b(?:gate|world)=)[0-9A-Fa-f]{32}(?![0-9A-Fa-f])")), QStringLiteral("\\1<token>") },
@@ -94,6 +98,14 @@ const QList<Rule>& tokenRules()
                              kAnyCase),
           QStringLiteral("\\1<token>") },
     };
+    // Those that are told by their name first, then those told by their shape: each keeps the more exact mark.
+    static const QList<Rule> rules = [] {
+        QList<Rule> all = named;
+        for (const QRegularExpression& shape : SecretShapes::tokens())
+            all.append(Rule{ shape, QStringLiteral("<token>") });
+        all.append(rest);
+        return all;
+    }();
     return rules;
 }
 
@@ -179,6 +191,21 @@ void hideHome(QString& text, const QString& home)
     text.replace(re, QStringLiteral("\\1<user>"));
 }
 
+// A server the person keeps private, in every way a log writes it: "play.example.com", "play.example.com., 25565",
+// "play.example.com/203.0.113.7:25565" and the question for its real address.
+void hideServer(QString& text, const QString& host)
+{
+    const QString plain = host.trimmed();
+    // This PC to itself, and a word too short to be told from any other, name nobody.
+    if (plain.size() < 4 || plain.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0 || plain == QLatin1String("127.0.0.1") ||
+        plain == QLatin1String("0.0.0.0"))
+        return;
+    const QRegularExpression re(QStringLiteral("(?<![A-Za-z0-9_.-])(?:_minecraft\\._tcp\\.)?") + QRegularExpression::escape(plain) +
+                                    QStringLiteral("(?![A-Za-z0-9_-])(?!\\.[A-Za-z0-9_-])(?:\\.?/(?:[0-9]{1,3}\\.){3}[0-9]{1,3})?"),
+                                kAnyCase);
+    text.replace(re, QStringLiteral("<server>"));
+}
+
 }  // namespace
 
 Known ofThisPc()
@@ -189,9 +216,32 @@ Known ofThisPc()
         if (!value.isEmpty() && !known.people.contains(value))
             known.people.append(value);
     }
+#ifndef Q_OS_WIN
+    // Linux and macOS set no variable for the PC's name. A log has it whole ("anns-mac.local") or without the ending.
+    const QString machine = QSysInfo::machineHostName();
+    for (const QString& name : { machine, machine.section(QLatin1Char('.'), 0, 0) }) {
+        if (!name.isEmpty() && name.compare(QLatin1String("localhost"), Qt::CaseInsensitive) != 0 && !known.people.contains(name))
+            known.people.append(name);
+    }
+#endif
     known.homes = { QDir::homePath() };
+    known.servers = PrivateServers::hosts();
     return known;
 }
+
+namespace {
+// A Discord bot's token has no word in it to look for, only its two dots six letters apart.
+bool dotsOfABot(const QString& input)
+{
+    if (input.size() < 58)
+        return false;
+    for (qsizetype at = input.indexOf(QLatin1Char('.'), 23); at >= 0 && at + 7 < input.size(); at = input.indexOf(QLatin1Char('.'), at + 1)) {
+        if (input.at(at + 7) == QLatin1Char('.'))
+            return true;
+    }
+    return false;
+}
+}  // namespace
 
 QString secrets(const QString& input)
 {
@@ -204,7 +254,8 @@ QString secrets(const QString& input)
         QLatin1String("ghu_"),   QLatin1String("ghs_"),    QLatin1String("ghr_"),          QLatin1String("github_pat_"),
         QLatin1String("mra_"),   QLatin1String("mrp_"),    QLatin1String("mro_"),          QLatin1String("$2"),
         QLatin1String("@"),      QLatin1String("xuid"),    QLatin1String("clientid"),      QLatin1String("gate="),
-        QLatin1String("world="), QLatin1String("ticket"),  QLatin1String("secret"),
+        QLatin1String("world="), QLatin1String("ticket"),  QLatin1String("secret"),        QLatin1String("webhooks/"),
+        QLatin1String("device_code"),
     };
     bool suspicious = input.size() >= 120 && (input.contains(QLatin1String("Ew")) || input.contains(QLatin1String("EW")));
     for (const QLatin1String& needle : needles) {
@@ -212,7 +263,7 @@ QString secrets(const QString& input)
             break;
         suspicious = input.contains(needle, Qt::CaseInsensitive);
     }
-    if (!suspicious)
+    if (!suspicious && !dotsOfABot(input))
         return input;
     QString text = input;
     for (const Rule& rule : tokenRules())
@@ -230,6 +281,8 @@ QString hide(const QString& input, const Known& known)
     }
     for (const Rule& rule : tokenRules())
         text.replace(rule.find, rule.with);
+    for (const QString& server : known.servers)
+        hideServer(text, server);
     for (const QString& home : known.homes)
         hideHome(text, home);
     for (const Rule& rule : homeRules())

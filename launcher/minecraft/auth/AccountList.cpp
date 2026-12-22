@@ -45,9 +45,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
+#include "SealedStore.h"
 #include "SetAside.h"
 #include <QTextStream>
 #include <QTimer>
+#include <QUuid>
 #include "Json.h"
 
 #include <QDebug>
@@ -55,7 +57,59 @@
 #include <FileSystem.h>
 #include <QSaveFile>
 
+#include <utility>
+
 enum AccountListVersion { MojangMSA = 3 };
+
+namespace {
+
+// Everything of an account that proves who it is. The rest (name, skin, what it owns) stays readable in the list.
+const QStringList kSignInFields = { QStringLiteral("msa"), QStringLiteral("utoken"), QStringLiteral("xrp-mc"), QStringLiteral("ygg") };
+
+QJsonObject takeSignIn(QJsonObject& account)
+{
+    QJsonObject out;
+    for (const QString& field : kSignInFields) {
+        const QJsonValue value = account.take(field);
+        if (!value.isUndefined())
+            out.insert(field, value);
+    }
+    return out;
+}
+
+void putSignIn(QJsonObject& account, const QJsonObject& signIn)
+{
+    for (auto field = signIn.constBegin(); field != signIn.constEnd(); ++field)
+        account.insert(field.key(), field.value());
+}
+
+bool canRenew(const QJsonObject& signIn)
+{
+    return !signIn.value(QLatin1String("msa")).toObject().value(QLatin1String("refresh_token")).toString().isEmpty();
+}
+
+// Both can be there: Portal stopped while it was moving one, or an older Portal signed in since. Any that can still be
+// renewed beats one that cannot, and then the newer one counts.
+bool plainCounts(const QJsonObject& plain, const QJsonObject& sealed)
+{
+    if (canRenew(plain) != canRenew(sealed))
+        return canRenew(plain);
+    const auto issued = [](const QJsonObject& signIn) { return signIn.value(QLatin1String("msa")).toObject().value(QLatin1String("iat")).toDouble(); };
+    return !plain.isEmpty() && issued(plain) >= issued(sealed);
+}
+
+QString entryName(const QString& profileId, const QString& sealedAs)
+{
+    const QString name = profileId.isEmpty() ? sealedAs : profileId;
+    return name.isEmpty() ? QString() : QStringLiteral("account:") + name;
+}
+
+QString entryName(const AccountData* data)
+{
+    return data->type == AccountType::MSA ? entryName(data->profileId(), data->sealedAs) : QString();
+}
+
+}  // namespace
 
 AccountList::AccountList(QObject* parent) : QAbstractListModel(parent)
 {
@@ -144,12 +198,15 @@ void AccountList::removeAccount(QModelIndex index)
 {
     int row = index.row();
     if (index.isValid() && row >= 0 && row < m_accounts.size()) {
-        auto& account = m_accounts[row];
+        // its own hold on it: saving can read accounts in that were out of reach before
+        const MinecraftAccountPtr account = m_accounts[row];
         if (account == m_defaultAccount) {
             m_defaultAccount = nullptr;
             onDefaultAccountChanged();
         }
         account->disconnect(this);
+        if (const QString name = entryName(account->accountData()); m_sealed && !name.isEmpty())
+            m_gone.insert(name);
 
         beginRemoveRows(QModelIndex(), row, row);
         m_accounts.removeAt(index.row());
@@ -437,11 +494,31 @@ bool AccountList::loadList()
     QFile file(m_listFilePath);
 
     // Try to open the file and fail if we can't.
-    // TODO: We should probably report this error to the user.
     if (!file.open(QIODevice::ReadOnly)) {
         qCritical() << QString("Failed to read the account list file %1 (%2).").arg(m_listFilePath).arg(file.errorString()).toUtf8();
+        // One that is there is asked for again until it opens, and nothing is written over it before.
+        m_unread = QFileInfo(m_listFilePath).isFile();
+        if (m_unread) {
+            if (!m_lateTimer) {
+                m_lateTimer = new QTimer(this);
+                m_lateTimer->setSingleShot(true);
+                connect(m_lateTimer, &QTimer::timeout, this, [this] {
+                    if (!m_unread)
+                        return;
+                    if (readLate())
+                        emit listReadLate();
+                    else if (++m_tries == 3)
+                        SetAside::unopened(m_listFilePath, tr("Your accounts are safe in it, and Portal keeps trying. Until it opens, a new sign-in "
+                                                              "lasts only while Portal is open. Another program may be using it, or your PC "
+                                                              "does not let Portal read it."));
+                });
+            }
+            // a scanner is done in seconds; what takes longer is not asked every few of them
+            m_lateTimer->start(m_tries < 20 ? 3000 : 60000);
+        }
         return false;
     }
+    m_unread = false;
 
     // Read the file and close it.
     QByteArray jsonData = file.readAll();
@@ -478,8 +555,11 @@ bool AccountList::loadV3(QJsonObject& root)
     QJsonArray accounts = root.value("accounts").toArray();
     for (QJsonValue accountVal : accounts) {
         QJsonObject accountObj = accountVal.toObject();
+        const QByteArray unopened = openSignIn(accountObj);
         MinecraftAccountPtr account = MinecraftAccount::loadFromJsonV3(accountObj);
         if (account.get() != nullptr) {
+            account->accountData()->unopened = unopened;
+            needsSignIn(account->accountData());
             auto profileId = account->profileId();
             if (profileId.size()) {
                 if (findAccountByProfileId(profileId) != -1) {
@@ -489,7 +569,8 @@ bool AccountList::loadV3(QJsonObject& root)
             connect(account.get(), &MinecraftAccount::changed, this, &AccountList::accountChanged);
             connect(account.get(), &MinecraftAccount::activityChanged, this, &AccountList::accountActivityChanged);
             m_accounts.append(account);
-            if (accountObj.value("active").toBool(false)) {
+            // Whoever signed in while the list could not be read has chosen since.
+            if (accountObj.value("active").toBool(false) && !m_defaultAccount) {
                 m_defaultAccount = account;
             }
         } else {
@@ -500,10 +581,106 @@ bool AccountList::loadV3(QJsonObject& root)
     return true;
 }
 
+bool AccountList::readLate()
+{
+    if (!m_unread)
+        return true;
+    const bool more = !m_accounts.isEmpty();
+    loadList();
+    if (m_unread)
+        return false;
+    qInfo() << "The account list could be read after all.";
+    emit listChanged();
+    emit defaultAccountChanged();
+    if (m_autosave && (more || (m_settled && m_toMove)))
+        saveList();
+    return true;
+}
+
+QByteArray AccountList::openSignIn(QJsonObject& account)
+{
+    if (!m_sealed || account.value(QLatin1String("type")).toString() != QLatin1String("MSA"))
+        return {};
+    const QJsonObject plain = takeSignIn(account);
+    QJsonObject signIn = plain;
+    QByteArray unopened;
+    const QString name = entryName(account.value(QLatin1String("profile")).toObject().value(QLatin1String("id")).toString(),
+                                   account.value(QLatin1String("sealed-as")).toString());
+    const SealedStore::Entry entry = m_sealed->find(name);
+    if (entry.state == SealedStore::State::Open) {
+        const QJsonObject sealed = QJsonDocument::fromJson(entry.value).object();
+        if (!plainCounts(plain, sealed)) {
+            signIn = sealed;
+            m_toMove = m_toMove || !m_sealed->seals();
+        }
+    } else if (entry.state == SealedStore::State::Closed && !canRenew(plain)) {
+        unopened = m_sealed->sealedBytes(name);
+    }
+    if (!plain.isEmpty()) {
+        m_plainSignIns = true;
+        m_toMove = m_toMove || m_sealed->seals();
+    }
+    putSignIn(account, signIn);
+    return unopened;
+}
+
+void AccountList::needsSignIn(AccountData* data)
+{
+    if (data->type != AccountType::MSA || !data->msaToken.refresh_token.isEmpty() || AuthFlow::labPlayer(data))
+        return;
+    data->validity_ = Validity::None;
+    data->accountState = AccountState::Expired;
+    data->errorString = tr("There is no sign-in saved for this account. Sign in again to use it.");
+}
+
+void AccountList::setPlainSignIns(bool plain)
+{
+    if (std::exchange(m_plainSignIns, plain) != plain)
+        emit signInsSealedChanged();
+}
+
+void AccountList::settleSealed()
+{
+    if (!m_sealed || m_settled)
+        return;
+    m_settled = true;
+    bool found = false;
+    for (const MinecraftAccountPtr& account : std::as_const(m_accounts)) {
+        AccountData* data = account->accountData();
+        if (data->type != AccountType::MSA || data->accountState != AccountState::Expired || !data->msaToken.refresh_token.isEmpty())
+            continue;
+        const SealedStore::Entry entry = m_sealed->find(entryName(data));
+        const QJsonObject signIn = QJsonDocument::fromJson(entry.value).object();
+        if (entry.state != SealedStore::State::Open || !canRenew(signIn))
+            continue;
+        QJsonObject whole = data->saveState();
+        putSignIn(whole, signIn);
+        data->resumeStateFromV3(whole);
+        data->unopened.clear();
+        data->errorString.clear();
+        data->accountState = AccountState::Unchecked;
+        queueRefresh(account->internalId());
+        m_toMove = m_toMove || !m_sealed->seals();
+        found = true;
+    }
+    if (m_toMove)
+        saveList();
+    if (found) {
+        emit listChanged();
+        if (!m_currentTask)
+            tryNext();
+    }
+}
+
 bool AccountList::saveList()
 {
     if (m_listFilePath.isEmpty()) {
         qCritical() << "Can't save Mojang account list. No file path given and no default set.";
+        return false;
+    }
+
+    if (!readLate()) {
+        qWarning() << "The account list could not be read, so it is not written over.";
         return false;
     }
 
@@ -528,13 +705,53 @@ bool AccountList::saveList()
 
     // Build a list of accounts.
     qDebug() << "Building account array.";
-    QJsonArray accounts;
-    for (MinecraftAccountPtr account : m_accounts) {
-        QJsonObject accountObj = account->saveToJson();
-        if (m_defaultAccount == account) {
-            accountObj["active"] = true;
+    struct Row {
+        QJsonObject account;
+        QJsonObject signIn;
+        QString name;
+    };
+    QList<Row> rows;
+    QList<SealedStore::Item> items;
+    QSet<QString> used;
+    for (const MinecraftAccountPtr& account : std::as_const(m_accounts)) {
+        AccountData* data = account->accountData();
+        if (m_sealed && data->type == AccountType::MSA) {
+            if (data->profileId().isEmpty() && data->sealedAs.isEmpty()) {
+                data->sealedAs = QStringLiteral("new-") + QUuid::createUuid().toString(QUuid::Id128);
+            } else if (!data->profileId().isEmpty() && !data->sealedAs.isEmpty()) {
+                // It has a Minecraft profile by now, and is kept under that.
+                m_gone.insert(entryName(QString(), data->sealedAs));
+                data->sealedAs.clear();
+            }
         }
-        accounts.append(accountObj);
+        Row row;
+        row.account = account->saveToJson();
+        if (m_defaultAccount == account) {
+            row.account["active"] = true;
+        }
+        if (m_sealed && data->type == AccountType::MSA) {
+            row.name = entryName(data);
+            row.signIn = takeSignIn(row.account);
+            used.insert(row.name);
+            if (!data->unopened.isEmpty() && !canRenew(row.signIn)) {
+                items.append(SealedStore::Item{ .name = row.name, .value = {}, .replaces = {}, .sealed = data->unopened });
+            } else if (!row.signIn.isEmpty() && (m_settled || m_sealed->find(row.name).state == SealedStore::State::Open)) {
+                items.append(SealedStore::Item{ .name = row.name, .value = QJsonDocument(row.signIn).toJson(QJsonDocument::Compact) });
+            }
+        }
+        rows.append(row);
+    }
+
+    // First the sealed file, then the list without what is safely in there. Whatever is not stays in the list.
+    const QSet<QString> sealed = m_sealed ? m_sealed->keep(items) : QSet<QString>();
+    bool plain = false;
+    QJsonArray accounts;
+    for (Row& row : rows) {
+        if (!row.signIn.isEmpty() && !sealed.contains(row.name)) {
+            putSignIn(row.account, row.signIn);
+            plain = true;
+        }
+        accounts.append(row.account);
     }
 
     // Insert the account list into the root object.
@@ -559,6 +776,13 @@ bool AccountList::saveList()
     file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser);
     if (file.commit()) {
         qDebug() << "Saved account list to" << m_listFilePath;
+        if (m_sealed) {
+            m_toMove = plain && m_sealed->seals();
+            m_gone.subtract(used);
+            m_sealed->forget(QStringList(m_gone.cbegin(), m_gone.cend()));
+            m_gone.clear();
+            setPlainSignIns(plain);
+        }
         return true;
     } else {
         qDebug() << "Failed to save accounts to" << m_listFilePath << "error:" << file.errorString();

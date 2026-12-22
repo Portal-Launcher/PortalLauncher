@@ -38,6 +38,7 @@
  */
 
 #include "Request.h"
+#include "NetworkAccess.h"
 
 #include <QDateTime>
 #include <QFileInfo>
@@ -132,6 +133,12 @@ void Request::executeTask()
         return;
 #endif
     }
+    if (!std::exchange(m_following, false) && !m_home.isEmpty()) {
+        m_url = m_home;
+        m_home.clear();
+        m_redirectCount = 0;
+        m_leftHome = false;
+    }
     if (getState() == Task::State::AbortedByUser) {
         qCWarning(m_logCat) << getUid().toString() << "Attempt to start an aborted Request:" << m_url.toString();
         emitAborted();
@@ -163,7 +170,14 @@ void Request::executeTask()
 #endif
     request.setHeader(QNetworkRequest::UserAgentHeader, userAgent.toUtf8());
     for (auto& headerProxy : m_headerProxies) {
-        headerProxy->writeHeaders(request);
+        if (!m_leftHome || headerProxy->looksAtHost())
+            headerProxy->writeHeaders(request);
+    }
+    // A redirect takes every header along, so one that says who asks is followed here, with the headers chosen again
+    // for where it leads. What is sent rather than fetched stays on its server.
+    if (!m_home.isEmpty() || saysWhoAsks(request)) {
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, m_httpMethod == HttpMethod::Get ? QNetworkRequest::ManualRedirectPolicy
+                                                                                                       : QNetworkRequest::SameOriginRedirectPolicy);
     }
 
 #ifdef LAUNCHER_APPLICATION
@@ -290,6 +304,9 @@ void Request::sslErrors(const QList<QSslError>& errors)
 
 auto Request::handleRedirect() -> bool
 {
+    // A new thing that was made is said with the same header, and is no redirect.
+    if (const int status = replyStatusCode(); status < 300 || status >= 400)
+        return false;
     QUrl redirect = m_reply->header(QNetworkRequest::LocationHeader).toUrl();
     if (!redirect.isValid()) {
         if (!m_reply->hasRawHeader("Location")) {
@@ -336,7 +353,24 @@ auto Request::handleRedirect() -> bool
         qCDebug(m_logCat) << getUid().toString() << "Location header:" << redirect;
     }
 
-    m_url = QUrl(redirect.toString());
+    redirect = m_reply->url().resolved(redirect);
+    // Qt followed it as far as it stays on its server; what is sent goes no further.
+    if (m_httpMethod != HttpMethod::Get) {
+        qCWarning(m_logCat) << getUid().toString() << "Not sending on to" << redirect;
+        m_state = State::Failed;
+        m_sinkProblem = tr("%1 sent this on to another server, so it was stopped. Try again later.").arg(m_url.host());
+        return false;
+    }
+    if (m_url.scheme() == QLatin1String("https") && redirect.scheme() != QLatin1String("https")) {
+        qCWarning(m_logCat) << getUid().toString() << "Not following a redirect without a secure connection:" << redirect;
+        m_sink->abort();
+        emitFailed(tr("%1 sent the download on without a secure connection, so it was stopped. Try again later.").arg(m_url.host()));
+        return true;
+    }
+    if (m_home.isEmpty())
+        m_home = m_url;
+    m_leftHome = m_leftHome || !sameOrigin(m_url, redirect);
+    m_url = redirect;
     qCDebug(m_logCat) << getUid().toString() << "Following redirect to" << m_url.toString();
     if (++m_redirectCount > 10) {
         qCWarning(m_logCat) << getUid().toString() << "Too many redirects for" << m_url.toString();
@@ -344,6 +378,10 @@ auto Request::handleRedirect() -> bool
         emitFailed(tr("Too many redirects"));
         return true;
     }
+    // This runs while the answer is telling that it finished, so it goes only once that is through.
+    m_reply->disconnect(this);
+    m_reply.release()->deleteLater();
+    m_following = true;
     executeTask();
 
     return true;
@@ -454,6 +492,11 @@ bool Request::beginSink()
 void Request::downloadReadyRead()
 {
     if (m_state == State::Running) {
+        // The page that comes with a redirect is not what was asked for.
+        if (const int status = replyStatusCode(); status >= 300 && status < 400 && m_reply->hasRawHeader("Location")) {
+            m_reply->readAll();
+            return;
+        }
         if (!beginSink()) {
             m_state = Task::State::Failed;
             qCCritical(m_logCat) << getUid().toString() << "Cannot use the answer:" << m_sinkProblem;

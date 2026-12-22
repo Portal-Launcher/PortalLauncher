@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -8,6 +9,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPointer>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -19,6 +21,7 @@
 #include <algorithm>
 
 #include "minecraft/AgentWorld.h"
+#include "portalaccount/WorldDoor.h"
 #include "portalaccount/Account.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
@@ -31,11 +34,20 @@
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "GZip.h"
+#include "PrivateServers.h"
+#include "portalaccount/PrivatePlay.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "portalaccount/PlayerSignature.h"
 #include "portalaccount/AccountStore.h"
 #include "portalaccount/StatsAgent.h"
 #include "portalsocial/SocialJson.h"
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using namespace PortalAccount;
 
@@ -483,6 +495,63 @@ class PortalAccountTest : public QObject {
 #endif
     }
 
+    // A damaged file is copied aside before it is written over.
+    void aDamagedFileIsKept()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        const QByteArray damaged = "{\"half\":{\"token\":\"abc";
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(damaged) == damaged.size());
+        file.close();
+        AccountStore box(path);
+        box.setToken(kAlice, QStringLiteral("alice-token"));
+        QCOMPARE(AccountStore(path).token(kAlice), QStringLiteral("alice-token"));
+        QByteArrayList others;
+        for (const QFileInfo& one : QDir(dir.path()).entryInfoList(QDir::Files)) {
+            QFile other(one.filePath());
+            QVERIFY(other.open(QIODevice::ReadOnly));
+            others.append(other.readAll());
+        }
+        QVERIFY(others.contains(damaged));
+    }
+
+    // One that cannot be read for a moment is not taken for an empty one: what was in it is there afterwards.
+    void aFileThatCannotBeReadIsNotWrittenOver()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        {
+            AccountStore box(path);
+            box.setToken(kAlice, QStringLiteral("alice-token"));
+            box.setToken(kBob, QStringLiteral("bob-token"));
+        }
+#ifdef Q_OS_WIN
+        const HANDLE held = CreateFileW(reinterpret_cast<const wchar_t*>(path.utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+#else
+        const auto before = QFile::permissions(path);
+        QVERIFY(QFile::setPermissions(path, {}));
+        if (QFile(path).open(QIODevice::ReadOnly))
+            QSKIP("nothing is out of reach for this user");
+#endif
+        AccountStore box(path);
+        QVERIFY(box.token(kAlice).isEmpty());
+        box.setToken(kBob, {});
+#ifdef Q_OS_WIN
+        CloseHandle(held);
+#else
+        QVERIFY(QFile::setPermissions(path, before));
+#endif
+        box.setNote(kBob, QStringLiteral("asked"), true);
+        box.flush();
+        const AccountStore again(path);
+        QCOMPARE(again.token(kAlice), QStringLiteral("alice-token"));
+        QVERIFY(again.token(kBob).isEmpty());
+        QCOMPARE(again.note(kBob, QStringLiteral("asked")), QJsonValue(true));
+        QCOMPARE(box.token(kAlice), QStringLiteral("alice-token"));
+    }
+
     // ---- people
 
     void followsTheLine()
@@ -558,6 +627,13 @@ class PortalAccountTest : public QObject {
         QVERIFY(!entries.at(1).accepted && entries.at(1).incoming);
         QCOMPARE(entries.at(1).sentAt, 2000);
         QVERIFY(!entries.at(2).accepted && !entries.at(2).incoming);
+        // Who the service still wants a yes for is told on, and saying nothing about it means none is needed.
+        QVERIFY(entries.at(0).confirmed);
+        People one;
+        one.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "confirmed", false } } } } });
+        const auto unsure = PortalSocial::parseFriendList(friendListJson(one, kAlice), kAlice);
+        QCOMPARE(unsure.size(), 1);
+        QVERIFY(!unsure.at(0).confirmed);
     }
 
     // ---- which instance joins
@@ -590,7 +666,125 @@ class PortalAccountTest : public QObject {
         QVERIFY(matchInstance(Game(), { here("a", "Old", "", "", "") }).id.isEmpty());
     }
 
+    // ---- who comes into the world here
+
+    static People listOf(const QStringList& ids, const QJsonArray& outgoing = {})
+    {
+        QJsonArray friends;
+        for (const QString& id : ids)
+            friends.append(QJsonObject{ { "id", id }, { "name", id }, { "state", "offline" } });
+        People out;
+        out.reset({ { "friends", friends }, { "outgoing", outgoing } });
+        return out;
+    }
+
+    // Everybody who was on the list when this began to be kept is known; who comes onto it later is not, until the
+    // person at this PC adds them, accepts them or lets them in.
+    void aFriendNobodyAddedHereAsksFirst()
+    {
+        WorldDoor door = WorldDoor::read(QJsonValue(), listOf({ "ann", "bob" }));
+        QVERIFY(door.straightIn("ann", "friends"));
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob" })), QString("friends"));
+        // kept, and read again: the list has grown by somebody this PC knows nothing of
+        door = WorldDoor::read(door.json(), listOf({ "ann", "bob", "cat" }));
+        QVERIFY(door.straightIn("bob", "friends"));
+        QVERIFY(!door.straightIn("cat", "friends"));
+        // so the service lets everybody ask, or she could not
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob", "cat" })), QString("ask"));
+        door.meet("cat");
+        QVERIFY(door.straightIn("cat", "friends"));
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob", "cat" })), QString("friends"));
+        // taken off the list here, and on it again
+        door.forget("cat");
+        QVERIFY(!door.straightIn("cat", "friends"));
+        // a first sign-in on this PC knows nobody
+        QVERIFY(!WorldDoor::read(QJsonObject(), listOf({ "ann" })).straightIn("ann", "friends"));
+        // and the other two audiences are what they were
+        QVERIFY(!door.straightIn("ann", "ask"));
+        QVERIFY(!door.straightIn("ann", "off"));
+        QCOMPARE(door.told("off", listOf({ "dan" })), QString("off"));
+        QCOMPARE(door.told("ask", listOf({ "ann" })), QString("ask"));
+    }
+
+    // With nothing kept, the list speaks: a friend the service says nobody confirmed in a launcher still asks, and one
+    // it says nothing about (as before it kept this) is known.
+    void aLostNoteDoesNotMakeEverybodyKnown()
+    {
+        People list;
+        list.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "confirmed", true } },
+                                              QJsonObject{ { "id", "bob" }, { "name", "bob" }, { "confirmed", false } },
+                                              QJsonObject{ { "id", "cat" }, { "name", "cat" } } } } });
+        const WorldDoor door = WorldDoor::read(QJsonValue(), list);
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(!door.straightIn("bob", "friends"));
+        QVERIFY(door.straightIn("cat", "friends"));
+        QCOMPARE(door.told("friends", list), QString("ask"));
+    }
+
+    void somebodyAddedByNameIsKnownOnceTheListSaysWho()
+    {
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.asked(" Dan ");
+        door = WorldDoor::read(door.json(), People());
+        const People waiting = listOf({ "eve" }, { QJsonObject{ { "id", "d1" }, { "name", "dan" }, { "created", 1 } } });
+        QVERIFY(door.recognise(waiting));
+        QVERIFY(!door.recognise(waiting));
+        QVERIFY(door.straightIn("d1", "friends"));
+        QVERIFY(!door.straightIn("eve", "friends"));
+    }
+
+    void sentAwayLastsUntilTheWorldIsLeft()
+    {
+        const People list = listOf({ "ann", "bob" });
+        WorldDoor door = WorldDoor::read(QJsonValue(), list);
+        door.sendAway("ann");
+        QVERIFY(!door.straightIn("ann", "friends"));
+        QVERIFY(door.straightIn("bob", "friends"));
+        QCOMPARE(door.told("friends", list), QString("ask"));
+        // asked in again, or let in when they ask
+        door.welcome("ann");
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(door.straightIn("ann", "ask"));
+        door.sendAway("ann");
+        QVERIFY(!door.straightIn("ann", "ask"));
+        door.newWorld();
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(!door.straightIn("ann", "ask"));
+        // the service may want a yes to them in particular too
+        People strict;
+        strict.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "state", "offline" }, { "confirmed", false } } } } });
+        QCOMPARE(door.told("friends", strict), QString("ask"));
+    }
+
     // ---- the world in the game
+
+    // A mod can enter a world while the one before is still being saved. The two are never taken for one.
+    void theNextWorldEndsTheOneBefore()
+    {
+        QTemporaryDir keys;
+        AgentWorld world;
+        QString error;
+        QVERIFY2(world.listen(keys.path(), &error), qPrintable(error));
+        const QStringList options = world.agentOptions().split(QLatin1Char(','));
+        QFile keyFile(options.at(0).section(QLatin1Char('='), 1));
+        QVERIFY(keyFile.open(QIODevice::ReadOnly));
+        const QByteArray token = keyFile.readAll();
+        keyFile.close();
+        QList<bool> said;
+        connect(&world, &AgentWorld::playingChanged, this, [&] { said.append(world.playing()); });
+        QTcpSocket game;
+        game.connectToHost(QHostAddress::LocalHost, options.at(1).section(QLatin1Char('='), 1).toUShort());
+        QVERIFY(game.waitForConnected());
+        game.write("hello " + token + "\nworld open\n");
+        QTRY_COMPARE(said, QList<bool>{ true });
+        world.open();
+        QTRY_VERIFY(game.canReadLine());
+        game.write("port 54321\n");
+        QTRY_COMPARE(world.port(), 54321);
+        game.write("world open\n");
+        QTRY_COMPARE(said, (QList<bool>{ true, false, true }));
+        QCOMPARE(world.port(), 0);
+    }
 
     void opensTheWorldOnlyForItsOwnGame()
     {
@@ -1013,6 +1207,93 @@ class PortalAccountTest : public QObject {
         // An address is never a host.
         QVERIFY(!byFolder.value("server:d4e5").contains("host"));
         QVERIFY(!byFolder.contains("server:other"));
+    }
+
+    // A server that is kept private: a join without its name, its numbers not at all, also in what still waits.
+    void leavesOutServersKeptPrivate()
+    {
+        QTemporaryDir dir;
+        // The launcher's own list is kept in the folder the process works in.
+        const QString oldFolder = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(dir.path()));
+        PrivateServers::Store& hidden = PrivateServers::Store::get();
+        const auto putBack = qScopeGuard([&] {
+            hidden.set("home.example.org", false);
+            QDir::setCurrent(oldFolder);
+        });
+
+        const auto join = [](const char* kind, const char* host) {
+            QJsonObject one{ { "kind", kind } };
+            if (*host)
+                one.insert("host", host);
+            return one;
+        };
+        const QJsonObject session{ { "id", "a" },
+                                   { "seconds", 60 },
+                                   { "joins", QJsonArray{ join("server", "home.example.org"), join("server", ""), join("server", "mc.hypixel.net") } } };
+        const QJsonObject worlds{ { "w1", QJsonObject{ { "kind", "server" }, { "host", "home.example.org" } } },
+                                  { "w2", QJsonObject{ { "kind", "server" }, { "host", "mc.hypixel.net" } } },
+                                  { "w3", QJsonObject{ { "kind", "world" } } } };
+        QCOMPARE(PortalAccount::sessionsWithoutPrivate({ session }, hidden), QJsonArray{ session });
+        QCOMPARE(PortalAccount::worldsWithoutPrivate(worlds, hidden), worlds);
+
+        QVERIFY(hidden.set("home.example.org:25570", true) && hidden.set("home.example.org:25570", false));
+        QVERIFY(hidden.set("home.example.org", true));
+        const QJsonObject sent = PortalAccount::sessionsWithoutPrivate({ session }, hidden).at(0).toObject();
+        QCOMPARE(sent.value("joins").toArray(), (QJsonArray{ join("server", ""), join("server", "mc.hypixel.net") }));
+        QCOMPARE(sent.value("seconds").toInt(), 60);
+        QCOMPARE(PortalAccount::worldsWithoutPrivate(worlds, hidden).keys(), (QStringList{ "w2", "w3" }));
+
+        // What the agent kept: known by the host in the file, or by the hash of the address its name is made of.
+        const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
+        QVERIFY(QDir().mkpath(dir.filePath(".portal/stats")));
+        const auto write = [&](const QString& name, const QString& host) {
+            const QJsonObject file{ { "v", 1 }, { "kind", "server" }, { "uuid", uuid }, { "host", host }, { "at", 1 },
+                                    { "stats", QJsonObject{ { "minecraft:mined", QJsonObject{ { "minecraft:stone", 3 } } } } } };
+            QFile out(dir.filePath(".portal/stats/" + name));
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            out.write(QJsonDocument(file).toJson());
+        };
+        const QByteArray id = QCryptographicHash::hash("server home.example.org:25565", QCryptographicHash::Sha256).toHex().left(24);
+        write("server-" + QString::fromLatin1(id) + ".json", "");
+        write("server-a1b2c3.json", "home.example.org");
+        write("server-d4e5f6.json", "mc.hypixel.net");
+        const QJsonArray found = PortalAccount::serversPlayed(dir.path(), uuid, QDateTime::currentMSecsSinceEpoch() - 30000);
+        QCOMPARE(found.size(), 1);
+        QCOMPARE(found.at(0).toObject().value("host").toString(), QString("mc.hypixel.net"));
+
+        // While playing: the address itself, and the other name it leads to, which older games write to their log.
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        FakeAccount account(dir.filePath("box.json"));
+        account.box().setNote(who, "stats:on", true);
+        account.offlineAs(who);
+        PortalAccount::Later later(&account);
+        PortalAccount::PlayStats stats(&account, &later);
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+        QStringList resolved;
+        stats.setResolver([&resolved](const QString& host, QObject*, std::function<void(bool)> then) {
+            resolved.append(host);
+            then(true);
+        });
+        stats.setPrivateLookup([](const QString& name, QObject*, const std::function<void(bool)>& then) { then(name == "node7.example.net"); });
+        stats.started("one", game, dir.path());
+        PortalAccount::PlayStats::Launch launch;
+        launch.player = who;
+        stats.launched("one", launch);
+        stats.gameUp("one");
+        stats.gameLine("one", "[12:10:00] [Render thread/INFO]: Connecting to home.example.org, 25565");
+        stats.gameLine("one", "[12:11:00] [Render thread/INFO]: Connecting to node7.example.net, 25565");
+        stats.gameLine("one", "[12:12:00] [Render thread/INFO]: Connecting to mc.hypixel.net, 25565");
+        clock += 60 * 1000;
+        stats.stopped("one", false);
+        QTRY_COMPARE(account.box().note(who, "stats:waiting").toArray().size(), 1);
+        const QJsonObject played = account.box().note(who, "stats:waiting").toArray().at(0).toObject();
+        QCOMPARE(played.value("joins").toArray(), (QJsonArray{ join("server", ""), join("server", "mc.hypixel.net") }));
+        QVERIFY(!resolved.contains("home.example.org"));
     }
 
     // After the game: the worlds of the player the session was played as, and only what changed since the service

@@ -370,7 +370,7 @@ void OtherLogsPage::on_btnPaste_clicked()
 
 void OtherLogsPage::on_btnCopy_clicked()
 {
-    GuiUtil::setClipboardText(ui->text->toPlainText());
+    GuiUtil::copyLog(ui->text->toPlainText(), this);
 }
 
 void OtherLogsPage::on_btnBottom_clicked()

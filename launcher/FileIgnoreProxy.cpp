@@ -40,6 +40,7 @@
 #include <QFileSystemModel>
 #include <QSortFilterProxyModel>
 #include <QStack>
+#include <algorithm>
 #include "FileSystem.h"
 #include "SeparatorPrefixTree.h"
 #include "StringUtils.h"
@@ -279,6 +280,17 @@ bool FileIgnoreProxy::ignoreFile(QFileInfo fileInfo) const
 bool FileIgnoreProxy::filterFile(const QFileInfo& file) const
 {
     return m_blocked.covers(relPath(file.absoluteFilePath())) || ignoreFile(file);
+}
+
+std::function<bool(const QFileInfo&)> FileIgnoreProxy::filter() const
+{
+    return [root = QDir(m_root), blocked = m_blocked, names = m_ignoreFiles, suffixes = m_ignoreFilesSuffixes,
+            paths = m_ignoreFilePaths](const QFileInfo& file) {
+        const QString path = root.relativeFilePath(file.absoluteFilePath());
+        const QString name = file.fileName();
+        return blocked.covers(path) || names.contains(name) || paths.covers(path) ||
+               std::any_of(suffixes.cbegin(), suffixes.cend(), [&name](const QString& suffix) { return name.endsWith(suffix); });
+    };
 }
 
 void FileIgnoreProxy::loadBlockedPathsFromFile(const QString& fileName)

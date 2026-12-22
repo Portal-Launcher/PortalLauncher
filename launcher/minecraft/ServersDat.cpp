@@ -18,13 +18,9 @@ namespace ServersDat {
 
 namespace {
 
-std::unique_ptr<nbt::tag_compound> parseFile(const QString& path)
+std::unique_ptr<nbt::tag_compound> parse(const QByteArray& input)
 {
     try {
-        const auto read = FS::read(path);
-        if (!read)
-            return nullptr;
-        const QByteArray& input = *read;
         std::istringstream in(std::string(input.constData(), input.size()));
         auto pair = nbt::io::read_compound(in);
         if (pair.first != "" || pair.second == nullptr)
@@ -33,6 +29,22 @@ std::unique_ptr<nbt::tag_compound> parseFile(const QString& path)
     } catch (...) {
         return nullptr;
     }
+}
+
+std::unique_ptr<nbt::tag_compound> parseFile(const QString& path)
+{
+    const auto read = FS::read(path);
+    return read ? parse(*read) : nullptr;
+}
+
+Entry entryOf(nbt::tag_compound& server)
+{
+    Entry entry;
+    if (server.has_key("ip", nbt::tag_type::String))
+        entry.address = QString::fromUtf8(std::string(server["ip"]).c_str());
+    if (server.has_key("name", nbt::tag_type::String))
+        entry.name = QString::fromUtf8(std::string(server["name"]).c_str());
+    return entry;
 }
 
 bool writeFile(const QString& path, nbt::tag_compound& root)
@@ -64,12 +76,7 @@ QList<Entry> read(const QString& serversDatPath)
         for (auto& value : list) {
             if (value.get_type() != nbt::tag_type::Compound)
                 continue;
-            auto& server = value.as<nbt::tag_compound>();
-            Entry entry;
-            if (server.has_key("ip", nbt::tag_type::String))
-                entry.address = QString::fromUtf8(std::string(server["ip"]).c_str());
-            if (server.has_key("name", nbt::tag_type::String))
-                entry.name = QString::fromUtf8(std::string(server["name"]).c_str());
+            const Entry entry = entryOf(value.as<nbt::tag_compound>());
             if (!entry.address.trimmed().isEmpty())
                 out.append(entry);
         }
@@ -125,6 +132,39 @@ int mergeAppend(const QString& serversDatPath, const QList<Entry>& entries)
         return writeFile(serversDatPath, *root) ? added : -1;
     } catch (...) {
         return -1;
+    }
+}
+
+std::optional<QByteArray> without(const QByteArray& serversDat, const std::function<bool(const Entry&)>& drop, int* dropped)
+{
+    if (dropped)
+        *dropped = 0;
+    auto root = parse(serversDat);
+    if (!root)
+        return std::nullopt;
+    if (!root->has_key("servers", nbt::tag_type::List))
+        return serversDat;
+    try {
+        auto& list = root->at("servers").as<nbt::tag_list>();
+        nbt::tag_list kept(list.el_type());
+        int gone = 0;
+        for (auto& value : list) {
+            if (value.get_type() == nbt::tag_type::Compound && drop(entryOf(value.as<nbt::tag_compound>())))
+                gone++;
+            else
+                kept.push_back(std::move(value));
+        }
+        if (gone == 0)
+            return serversDat;
+        (*root)["servers"] = nbt::value(std::move(kept));
+        std::ostringstream out;
+        nbt::io::write_tag("", *root, out);
+        const std::string bytes = out.str();
+        if (dropped)
+            *dropped = gone;
+        return QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size()));
+    } catch (...) {
+        return std::nullopt;
     }
 }
 
