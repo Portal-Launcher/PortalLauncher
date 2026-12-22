@@ -36,9 +36,11 @@ set(PORTAL_STATS_HASH_DIR "${CMAKE_BINARY_DIR}/portal-stats-agent")
 set(PORTAL_STATS_HASH "${PORTAL_STATS_HASH_DIR}/PortalStatsAgentHash.h")
 add_custom_command(
     OUTPUT "${PORTAL_STATS_HASH}"
-    COMMAND ${CMAKE_COMMAND} -D "JAR=${PORTAL_STATS_JAR}" -D "OUT=${PORTAL_STATS_HASH}" -P "${CMAKE_CURRENT_SOURCE_DIR}/hash.cmake"
+    COMMAND ${CMAKE_COMMAND} -D "JAR=${PORTAL_STATS_JAR}" -D "OUT=${PORTAL_STATS_HASH}"
+            -D "PLAYED=${CMAKE_CURRENT_SOURCE_DIR}/src/main/resources/portal-stats/played.txt" -P "${CMAKE_CURRENT_SOURCE_DIR}/hash.cmake"
     DEPENDS portal_stats_agent "${PORTAL_STATS_JAR}" "${CMAKE_CURRENT_SOURCE_DIR}/hash.cmake"
-    COMMENT "Writing the stats agent's SHA-256 for the launcher"
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/main/resources/portal-stats/played.txt"
+    COMMENT "Writing the stats agent's SHA-256 and its games for the launcher"
     VERBATIM)
 add_custom_target(portal-stats-agent-hash ALL DEPENDS "${PORTAL_STATS_HASH}")
 set(PORTAL_STATS_AGENT_HASH_DIR "${PORTAL_STATS_HASH_DIR}" CACHE INTERNAL "where PortalStatsAgentHash.h is written")

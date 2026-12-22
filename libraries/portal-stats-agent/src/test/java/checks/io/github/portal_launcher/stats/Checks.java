@@ -394,11 +394,11 @@ public final class Checks {
     }
 
     static Run run(String version, String agentOptions, String... props) throws Exception {
-        return run(version, "checks.game", agentOptions, props);
+        return runGame(version, "checks.game", agentOptions, props);
     }
 
     /** @param version what the game's version.json says; null for a game that has none (before 1.14) */
-    static Run run(String version, String gameJar, String agentOptions, String... props) throws Exception {
+    static Run runGame(String version, String gameJar, String agentOptions, String... props) throws Exception {
         File root = Files.createTempDirectory("portal-stats-visit").toFile();
         File versionDir = new File(root, "version");
         versionDir.mkdirs();
@@ -535,7 +535,7 @@ public final class Checks {
     static void oldVisits() throws Exception {
         String name = "server-" + Place.hash("server play.example.com:25565") + ".json";
         String other = "server-" + Place.hash("server other.example.com:25565") + ".json";
-        Run r = run(null, "checks.oldgame", "any,mc=1.7.10");
+        Run r = runGame(null, "checks.oldgame", "any,mc=1.7.10");
         System.out.println("old visit: " + r.report + " " + r.log);
         same(r.exit, 0, "1.7.10: the game ends as it would");
         same(r.output, "", "1.7.10: nothing in the game's output");
@@ -551,10 +551,10 @@ public final class Checks {
         check(a != null && !a.contains("the_pc_s_own") && b != null && !b.contains("the_pc_s_own"),
             "1.7.10: never by the numbers this PC has outside a server");
 
-        Run untold = run(null, "checks.oldgame", "any");
+        Run untold = runGame(null, "checks.oldgame", "any");
         check(untold.log != null && untold.log.contains("does not say which version") && untold.report.contains("requests=0 "),
             "a game that does not say its version, with a launcher that does not either: nothing at all: " + untold.log);
-        Run unplayed = run(null, "checks.oldgame", "mc=1.7.10,loader=vanilla");
+        Run unplayed = runGame(null, "checks.oldgame", "mc=1.7.10,loader=vanilla");
         check(unplayed.log != null && unplayed.log.contains("off: forge 1.7.10 is not one") || unplayed.report.contains("requests=2 "),
             "the game's own loader decides, not what was said: " + unplayed.log);
     }

@@ -13,6 +13,7 @@
 #include <utility>
 
 #include "People.h"
+#include "PcParts.h"
 #include "PlaySession.h"
 
 class MinecraftInstance;
@@ -39,10 +40,13 @@ QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint
 // What Portal's statistics agent kept of the servers and Realms this player played on since `sinceMs`, from
 // <game folder>/.portal/stats/<kind>-<id>.json, in the shape worldsPlayed() gives, with `kind` and (for a public
 // name) `host`, and `folder` as "<kind>:<id>". A file for another player, or one that cannot be read whole, is left.
+// Both say `reader` 2 for a file from before 1.13, which this launcher reads more of than the one before it (blocks and
+// items the game counts by number), and then `achievements`, the ones earned, which have no time.
 QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qint64 sinceMs);
 // A statistics file from before 1.13 ({"stat.mineBlock.minecraft.stone": 12, ...}) in the shape of a newer one
-// ({"minecraft:mined": {"minecraft:stone": 12}}). What has no counterpart is left out.
-QJsonObject modernStats(const QJsonObject& flat);
+// ({"minecraft:mined": {"minecraft:stone": 12}}), with the numbers up to 1.7.10 counts by named from `ids` (OldStats).
+// What has no counterpart is left out.
+QJsonObject modernStats(const QJsonObject& flat, const QHash<int, QString>& ids = {});
 // The advancements of a player's advancements file that are done, recipes left out: {id: when it was done, in ms},
 // the time of its last criterion. Empty with `ok` false when the file is not one.
 QJsonObject advancementsDone(const QJsonObject& file, bool* ok = nullptr);
@@ -75,6 +79,9 @@ class PlayStats : public QObject {
         QString player;
         QString instanceFolder;
         QList<ModRef> modList;
+        // The game's process, and whether the statistics agent is in it.
+        qint64 pid = -1;
+        bool agent = false;
     };
 
     void started(const QString& instanceId, const Game& game, const QString& gameRoot);
@@ -84,14 +91,23 @@ class PlayStats : public QObject {
     void exited(const QString& instanceId, int code, bool stoppedByLauncher, bool crashExit);
     // A line of the game's log, as the console shows it.
     void gameLine(const QString& instanceId, const QString& line);
-    void stopped(const QString& instanceId, bool crashed);
+    // It is over. `stoppedAt` is what a start that never came up stopped at (LaunchController::stoppedAt).
+    void stopped(const QString& instanceId, bool crashed, const QString& stoppedAt = {});
     // The crash of this instance's last game is being fixed with "Fix it": if its next game runs, the crash was fixed.
     void fixTried(const QString& instanceId);
     // "Help make Portal better": which features are used, what kind of PC it is, and crashes. Asked once during setup
     // and changed in Settings. Until somebody answers, nothing of the kind is kept or sent. It has nothing to do with
     // the player's year (`stats`): either may be on alone. An answer waits on this PC until the service has it: under
     // the account that gave it, or, given before anybody was signed in, for the next account that has not answered.
+    // The question names the processor and the graphics cards, so a yes is a yes to them too.
     void answerHelp(bool on);
+    // The names alone, for somebody who said yes before the question spoke of them, or changes only that. Counts only
+    // together with a yes to the rest.
+    void answerNames(bool on);
+    // That answer: true, false, or null while nobody has given one (and while they do not help at all).
+    QJsonValue namesAnswer() const;
+    // They help, from before the words named any hardware, and have not been asked about it: nothing named is sent.
+    bool namesUnasked() const;
     // The answer as far as it is known: true, false, or null when nobody has given one.
     QJsonValue helpAnswer() const;
     // Whether that can be said yet: not for an account whose choices have not been read.
@@ -127,10 +143,11 @@ class PlayStats : public QObject {
     // Only when it is the account's own player and statistics are on for it, and then only as StatsAgent::jarFor
     // allows: the jar in the launcher's jars folder with the SHA-256 this launcher was built with, the service not
     // holding it back, the instance's "No Portal agent" (`instanceOff`) off and its Java one the agent is checked on.
-    QString agentArgument(const QString& playerId, bool instanceOff, int javaMajor, QString* why = nullptr) const;
+    // `game` is one it was played with.
+    QString agentArgument(const QString& playerId, const Game& game, bool instanceOff, int javaMajor, QString* why = nullptr) const;
     // Whether the service allows the agent (its hello can switch it off): by default what its last hello said for
     // this account, kept on this PC. A test brings its own.
-    void setAgentAllowed(std::function<bool()> allowed) { m_agentAllowed = std::move(allowed); }
+    void setAgentAllowed(std::function<bool(const Game&)> allowed) { m_agentAllowed = std::move(allowed); }
 
    signals:
     // What helpAnswer() says may have changed.
@@ -141,11 +158,14 @@ class PlayStats : public QObject {
     void gameChanged(bool up);
 
    private:
+    struct Running;
     // Whether this account has statistics switched on. Asked of the service when it has answered, and
     // remembered on this PC, so a session played with no connection is kept for later like any other.
     bool wanted(const QString& account) const;
     // The same for helping make Portal better.
     bool helps(const QString& account) const;
+    // The names of the processor and the graphics cards.
+    bool names(const QString& account) const;
     // Hands an answer that waits on this PC to the account.
     void sendAnswer(bool changed = false);
     // One given with no account goes to the account that is signed in now, if it has not answered.
@@ -153,6 +173,12 @@ class PlayStats : public QObject {
     // The answer the service has not been told yet, and what the account itself is known to say; null for none.
     QJsonValue waitingAnswer() const;
     QJsonValue accountAnswer() const;
+    QJsonValue waitingNames() const;
+    QJsonValue accountNames() const;
+    // Which graphics card a game runs on, looked up once it has been up for a while.
+    void lookAtCard(const QString& instanceId, const QString& runId);
+    // The start as it counts for which PCs and versions have trouble (PlayLedger::start).
+    void countStart(const Running& run, const QString& ended, qint64 played);
     void noteChoice();
     // Statistics were turned off while installing: the account is told so (InstallChoice.h).
     void turnOffForInstall();
@@ -166,7 +192,6 @@ class PlayStats : public QObject {
     // Adds to a session that waits to be sent what was found out after it ended. Gone already: nothing.
     void amend(const QString& account, const QString& id, const QJsonObject& fields);
 
-    struct Running;
     void sendWorlds(const QJsonArray& worlds, const Running& run, const QString& account, int year, const QString& instanceId, qint64 end);
 
     struct Running {
@@ -196,6 +221,9 @@ class PlayStats : public QObject {
         qint64 realmsAt = -1;
         // Server names asked about, so the same one is not asked twice.
         QSet<QString> asked;
+        // The graphics card it runs on, once that is known, and the name its start goes by.
+        QString card;
+        QString startId;
         // The console this game writes to, while it runs.
         QMetaObject::Connection lines;
     };
@@ -212,7 +240,7 @@ class PlayStats : public QObject {
     PlayLedger* m_ledger;
     std::function<qint64()> m_clock;
     std::function<bool(const QString&)> m_isFriend;
-    std::function<bool()> m_agentAllowed;
+    std::function<bool(const Game&)> m_agentAllowed;
     std::function<void(const QString&, QObject*, std::function<void(bool)>)> m_resolve;
     std::function<void(const QString&, QObject*, const std::function<void(bool)>&)> m_behindPrivate;
     QHash<QString, Running> m_running;

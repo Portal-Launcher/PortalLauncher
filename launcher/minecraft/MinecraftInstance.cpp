@@ -42,6 +42,7 @@
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/StatsAgent.h"
+#include "portalaccount/Worlds.h"
 #include "BuildConfig.h"
 #include "Json.h"
 #include "QObjectPtr.h"
@@ -707,7 +708,7 @@ QStringList MinecraftInstance::javaArguments()
         if (LaunchController* controller = launchController()) {
             QString why;
             const QString agent = PortalAccount::PlayStats::get()->agentArgument(
-                controller->playerId(), settings()->get(QString::fromLatin1(PortalAccount::StatsAgent::kOffSetting)).toBool(),
+                controller->playerId(), PortalAccount::gameOf(this), settings()->get(QString::fromLatin1(PortalAccount::StatsAgent::kOffSetting)).toBool(),
                 javaVersion.major(), &why);
             if (!agent.isEmpty())
                 args << agent;

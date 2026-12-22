@@ -87,6 +87,8 @@ class StatsBackend : public QObject {
     Q_INVOKABLE QVariantMap life(const QString& instanceId) const;
     // A readable name for a block, item, mob or advancement id; `modNames` from life() names a mod's own namespace.
     Q_INVOKABLE QString nameOf(const QString& id) const;
+    // Whether Portal counts servers in this version of Minecraft with this loader (StatsAgent::played).
+    Q_INVOKABLE bool countsServers(const QString& loader, const QString& minecraft) const;
     // For scripted runs: the folder the play history is read from, and a way to read it again after a fixture
     // wrote it. Not used by the views.
     Q_INVOKABLE QVariantMap probe() const;

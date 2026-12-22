@@ -296,7 +296,7 @@ class Application : public QApplication {
     void addRunningInstance();
     /** stoppedId: instance that just stopped, excluded when re-deriving what
      *  presence should now say is playing. */
-    void subRunningInstance(const QString& stoppedId = QString());
+    void subRunningInstance(const QString& stoppedId = QString(), const QString& stoppedAt = QString());
     bool shouldExitNow() const;
 
    private:

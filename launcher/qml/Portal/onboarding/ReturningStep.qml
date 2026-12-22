@@ -158,7 +158,7 @@ SetupStep {
                 }
                 Label {
                     width: parent.width
-                    text: qsTr("Sends which features you use, what kind of PC you have, and what crashed. Change it any time in Settings.")
+                    text: qsTr("Sends which features you use, what kind of PC you have with the names of its processor and graphics card, and how games start and crash. Change it any time in Settings.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap

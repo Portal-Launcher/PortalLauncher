@@ -470,40 +470,19 @@ function hourLabel(h) {
     return d.toLocaleTimeString(Qt.locale(), "h AP").replace(":00", "")
 }
 
-// Whether Portal's helper can count servers in a version of Minecraft: from 1.19 on, so also the
-// snapshots from 2022 and the year-numbered versions (26.1). Null when the version says nothing.
-function helperVersion(version) {
-    const v = String(version || "")
-    const release = /^(\d+)\.(\d+)/.exec(v)
-    if (release) {
-        const major = Number(release[1])
-        return major === 1 ? Number(release[2]) >= 19 : major >= 22
-    }
-    const snapshot = /^(\d\d)w\d\d/.exec(v)
-    if (snapshot)
-        return Number(snapshot[1]) >= 22
-    return null
-}
-
 // What counts the servers, said once, for the worlds and servers panel. The worlds are the game's
 // own files on this PC; a server keeps its numbers to itself, so Portal's helper (the stats agent)
 // writes them down, and only where it goes in: the player's statistics on ("Keep my play statistics"),
-// the instance not set to start without it, Minecraft 1.19 or newer on vanilla, Fabric, Forge or
-// NeoForge (Quilt is not proven). Realms are never counted yet (the agent leaves them out).
+// the instance not set to start without it, and a version and loader it was played with (`counts`, from
+// Stats.countsServers). Realms are never counted yet (the agent leaves them out).
 // `inst` is null for every instance together. Gives { text, action }: action is "" or what fixes it,
 // "agent" (the instance's setting) or "account" (Settings, Portal account).
-function serverReach(inst, agentOff, account) {
+function serverReach(inst, agentOff, account, counts) {
     if (!account.available)
         return { text: qsTr("Servers are not counted in this version of Portal."), action: "" }
     if (inst) {
-        const loader = String(inst.loader || "").toLowerCase()
-        const version = helperVersion(inst.mcVersion)
-        if (version === false)
-            return { text: qsTr("Servers are counted from Minecraft 1.19, so not in this instance."), action: "" }
-        if (loader === "quilt")
-            return { text: qsTr("Servers may not be counted with Quilt yet."), action: "" }
-        if (loader.length > 0 && ["vanilla", "fabric", "forge", "neoforge"].indexOf(loader) < 0)
-            return { text: qsTr("Servers may not be counted with %1.").arg(inst.loader), action: "" }
+        if (!counts)
+            return { text: qsTr("Portal can't count in-game statistics on servers for this version. Worlds on this PC still count."), action: "" }
         if (agentOff)
             return { text: qsTr("Servers are not counted: this instance starts without the Portal agent."), action: "agent" }
     }
@@ -516,8 +495,8 @@ function serverReach(inst, agentOff, account) {
     if (inst)
         return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1. Realms are not counted yet.").arg(who)
                                       : qsTr("Servers are counted by Portal's helper. Realms are not counted yet."), action: "" }
-    return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1, in Minecraft 1.19 and newer on vanilla, Fabric, Forge and NeoForge. Realms are not counted yet.").arg(who)
-                                  : qsTr("Servers are counted by Portal's helper in Minecraft 1.19 and newer, on vanilla, Fabric, Forge and NeoForge. Realms are not counted yet."), action: "" }
+    return { text: who.length > 0 ? qsTr("Servers are counted by Portal's helper while you play as %1, in most versions of Minecraft. An instance says so where they are not. Realms are not counted yet.").arg(who)
+                                  : qsTr("Servers are counted by Portal's helper in most versions of Minecraft. An instance says so where they are not. Realms are not counted yet."), action: "" }
 }
 
 // What a row of figures says to a screen reader from its one focus stop: each figure's own words, from the

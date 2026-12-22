@@ -106,6 +106,7 @@ QList<GpuAdapter> DxgiAdapters::adapters()
             entry.dedicatedVideoMemory = desc.DedicatedVideoMemory;
             entry.sharedSystemMemory = desc.SharedSystemMemory;
             entry.software = (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) != 0;
+            entry.luid = (static_cast<quint64>(static_cast<quint32>(desc.AdapterLuid.HighPart)) << 32) | desc.AdapterLuid.LowPart;
             out.append(entry);
         }
         adapter->Release();

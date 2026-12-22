@@ -28,6 +28,7 @@
 #include "InstallChoice.h"
 #include "LaunchController.h"
 #include "Later.h"
+#include "OldStats.h"
 #include "PlayLedger.h"
 #include "PrivatePlay.h"
 #include "PrivateServers.h"
@@ -105,6 +106,17 @@ QString answerNote()
 {
     return QStringLiteral("help:answer");
 }
+// The same for the names of the processor and the graphics cards.
+QString namesNote()
+{
+    return QStringLiteral("names:answer");
+}
+
+// A game has loaded and draws by now, and says which graphics card it does that on.
+constexpr int kCardAfter = 60 * 1000;
+// The agent asks a server for the numbers within a minute and a half of joining: a game shorter than this says nothing
+// about whether they come.
+constexpr qint64 kServerCounted = 5 * 60 * 1000;
 
 // A choice the service would not take is offered again after this long. Every change of a choice has the account read
 // again, and that reading would offer it again at once.
@@ -139,12 +151,16 @@ QString shortHash(const QJsonObject& value)
     return QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(value).toJson(QJsonDocument::Compact), QCryptographicHash::Sha1).toHex().left(16));
 }
 
-// A world as far as "did it change" goes: its statistics, mode and hardcore, not when it was read.
+// A world as far as "did it change" goes: its statistics, mode, hardcore and old achievements, not when it was read.
 QString worldPrint(const QJsonObject& world)
 {
-    return shortHash(QJsonObject{ { QStringLiteral("stats"), world.value(QStringLiteral("stats")) },
-                                  { QStringLiteral("mode"), world.value(QStringLiteral("mode")) },
-                                  { QStringLiteral("hardcore"), world.value(QStringLiteral("hardcore")) } });
+    QJsonObject what{ { QStringLiteral("stats"), world.value(QStringLiteral("stats")) },
+                      { QStringLiteral("mode"), world.value(QStringLiteral("mode")) },
+                      { QStringLiteral("hardcore"), world.value(QStringLiteral("hardcore")) } };
+    // Only an old world has any; every other one keeps the print it had before there were these.
+    if (world.contains(QStringLiteral("achievements")))
+        what.insert(QStringLiteral("achievements"), world.value(QStringLiteral("achievements")));
+    return shortHash(what);
 }
 
 double newestAdvancement(const QJsonObject& advancements)
@@ -474,13 +490,14 @@ QString worldKey(const QString& accountId, const QString& instanceId, const QStr
     return QString::fromLatin1(hash.result().toHex().left(40));
 }
 
-QJsonObject modernStats(const QJsonObject& flatFile)
+QJsonObject modernStats(const QJsonObject& flatFile, const QHash<int, QString>& ids)
 {
     QHash<QString, QHash<QString, double>> counts;
     for (auto it = flatFile.constBegin(); it != flatFile.constEnd(); ++it) {
-        if (!it.value().isDouble() || it.value().toDouble() <= 0 || !it.key().startsWith(QLatin1String("stat.")))
+        const double count = OldStats::valueOf(it.value());
+        if (count <= 0 || !it.key().startsWith(QLatin1String("stat.")))
             continue;
-        const QString rest = it.key().mid(5);
+        const QString rest = (ids.isEmpty() ? it.key() : OldStats::named(it.key(), ids)).mid(5);
         QString kind;
         QString id;
         if (rest.startsWith(QLatin1String("killEntity."))) {
@@ -503,7 +520,7 @@ QJsonObject modernStats(const QJsonObject& flatFile)
         }
         if (kind.isEmpty() || id.isEmpty())
             continue;
-        counts[kind][id] += it.value().toDouble();
+        counts[kind][id] += count;
     }
     QJsonObject out;
     for (auto kind = counts.constBegin(); kind != counts.constEnd(); ++kind) {
@@ -549,6 +566,18 @@ QJsonObject advancementsDone(const QJsonObject& file, bool* ok)
     return out;
 }
 
+namespace {
+
+void readOld(QJsonObject& entry, const QJsonObject& flat)
+{
+    entry.insert(QStringLiteral("reader"), 2);
+    const QStringList earned = OldStats::achievementsIn(flat);
+    if (!earned.isEmpty())
+        entry.insert(QStringLiteral("achievements"), QJsonArray::fromStringList(earned));
+}
+
+}  // namespace
+
 QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint64 sinceMs)
 {
     QJsonArray out;
@@ -568,11 +597,14 @@ QJsonArray worldsPlayed(const QString& gameRoot, const QString& dashedUuid, qint
             continue;
         QJsonObject stats = file->value(QStringLiteral("stats")).toObject();
         // Before 1.13 the file is one flat list of counts.
-        if (!file->contains(QStringLiteral("stats")))
-            stats = modernStats(*file);
+        const bool old = !file->contains(QStringLiteral("stats"));
+        if (old)
+            stats = modernStats(*file, OldStats::idsFor(*file, folder.filePath(QStringLiteral("level.dat"))));
         if (stats.isEmpty() || entriesIn(stats) > kStatsEntriesAtMost)
             continue;
         QJsonObject entry{ { QStringLiteral("folder"), world.fileName() }, { QStringLiteral("stats"), stats } };
+        if (old)
+            readOld(entry, *file);
 
         // The advancements of the same player, when the game wrote them in that time too. A file that is there and
         // cannot be read whole leaves the world out this time, rather than half of it going.
@@ -627,7 +659,9 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
         if (kept.value(QStringLiteral("v")).toInt() != 1 || kept.value(QStringLiteral("kind")).toString() != parts.captured(1) ||
             plain(kept.value(QStringLiteral("uuid")).toString()) != player || !kept.value(QStringLiteral("stats")).isObject())
             continue;
-        const QJsonObject stats = kept.value(QStringLiteral("stats")).toObject();
+        // Up to 1.12.2 the agent keeps the game's own old names, and they are read as those of a world are.
+        const QJsonObject flat = kept.value(QStringLiteral("flat")).toObject();
+        const QJsonObject stats = flat.isEmpty() ? kept.value(QStringLiteral("stats")).toObject() : modernStats(flat, OldStats::idsFor(flat));
         bool fine = !stats.isEmpty() && entriesIn(stats) <= kStatsEntriesAtMost;
         for (auto it = stats.constBegin(); fine && it != stats.constEnd(); ++it)
             fine = it.value().isObject();
@@ -657,6 +691,8 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
                            { QStringLiteral("kind"), parts.captured(1) },
                            { QStringLiteral("stats"), stats },
                            { QStringLiteral("fresh"), false } };
+        if (!flat.isEmpty())
+            readOld(entry, flat);
         if (!newest.isEmpty())
             entry.insert(QStringLiteral("advancements"), newest);
         // A host only by a public name, never an address.
@@ -673,7 +709,7 @@ QJsonArray serversPlayed(const QString& gameRoot, const QString& dashedUuid, qin
     return out;
 }
 
-QString PlayStats::agentArgument(const QString& playerId, bool instanceOff, int javaMajor, QString* why) const
+QString PlayStats::agentArgument(const QString& playerId, const Game& game, bool instanceOff, int javaMajor, QString* why) const
 {
     const QString account = m_service->id();
     // Only for the account's own player, while its statistics are on.
@@ -685,8 +721,11 @@ QString PlayStats::agentArgument(const QString& playerId, bool instanceOff, int 
     // Then only the jar this launcher shipped, checked against the SHA-256 it was built with (anyone on the PC can
     // write to the folder the launcher is installed in), and only while the service lets it in, the instance does not
     // say no and its Java is one the agent is checked on.
-    const QString jar = StatsAgent::jarFor(instanceOff, javaMajor, m_agentAllowed(), why);
-    return jar.isEmpty() ? QString() : StatsAgent::argument(QDir::toNativeSeparators(jar));
+    const QString jar = StatsAgent::jarFor(instanceOff, javaMajor, game, m_agentAllowed(game), why);
+    const QString argument = jar.isEmpty() ? QString() : StatsAgent::argument(QDir::toNativeSeparators(jar), game);
+    if (!jar.isEmpty() && argument.isEmpty() && why)
+        *why = QStringLiteral("Java cannot take it from a folder with = in its name");
+    return argument;
 }
 
 PlayStats* PlayStats::get()
@@ -711,7 +750,7 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
     };
     m_isFriend = [](const QString&) { return false; };
     // What the service's last hello said about the agent, kept for this account (StatsAgent::hear)
-    m_agentAllowed = [this] { return StatsAgent::allowed(*m_service); };
+    m_agentAllowed = [this](const Game& game) { return StatsAgent::allowed(*m_service, game); };
     // A server's name is kept only when every address it has is one anybody can reach. The system answers from
     // what it looked up for the game a moment before; Qt asks it off the window's thread.
     m_resolve = [](const QString& host, QObject* context, std::function<void(bool)> then) {
@@ -722,7 +761,8 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
         });
     };
     m_behindPrivate = behindPrivate;
-    m_ledger = new PlayLedger(account, later, [this](const QString& who) { return wanted(who); }, [this](const QString& who) { return helps(who); }, this);
+    m_ledger = new PlayLedger(account, later, [this](const QString& who) { return wanted(who); }, [this](const QString& who) { return helps(who); },
+                              [this](const QString& who) { return names(who); }, this);
     // Whether statistics are on is remembered each time the service says; the round itself is planned by Later.
     connect(m_service, &Account::meChanged, this, [this] {
         noteChoice();
@@ -769,9 +809,12 @@ void PlayStats::noteChoice()
     if (!InstallChoice::offPending())
         sendAnswer();
     m_service->box().setNote(m_service->id(), QStringLiteral("help:on"), m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("help")));
+    m_service->box().setNote(m_service->id(), QStringLiteral("names:on"), m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("names")));
     // An answer on its way decides about what waits when the account has it.
     if (!helps(m_service->id()) && !waitingAnswer().isBool())
         dropHelp(m_service->id());
+    else if (!names(m_service->id()) && !waitingAnswer().isBool() && !waitingNames().isBool())
+        m_ledger->clearNames(m_service->id());
     emit helpChanged();
 }
 
@@ -779,13 +822,30 @@ void PlayStats::answerHelp(bool on)
 {
     const QString who = m_service->id();
     m_service->box().setNote(who.isEmpty() ? thisPc() : who, answerNote(), on);
+    m_service->box().setNote(who.isEmpty() ? thisPc() : who, namesNote(), on ? QJsonValue(true) : QJsonValue());
     // Newer than one given before anybody was signed in, which is not handed to the next account after this.
-    if (!who.isEmpty())
+    if (!who.isEmpty()) {
         m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
+        m_service->box().setNote(thisPc(), namesNote(), QJsonValue());
+    }
     m_answerAfter = 0;
     // A no counts from the moment it is given.
     if (!on && !who.isEmpty())
         dropHelp(who);
+    if (!InstallChoice::offPending())
+        sendAnswer();
+    emit helpChanged();
+}
+
+void PlayStats::answerNames(bool on)
+{
+    if (!helpAnswer().toBool(false))
+        return;
+    const QString who = m_service->id();
+    m_service->box().setNote(who.isEmpty() ? thisPc() : who, namesNote(), on);
+    m_answerAfter = 0;
+    if (!on && !who.isEmpty())
+        m_ledger->clearNames(who);
     if (!InstallChoice::offPending())
         sendAnswer();
     emit helpChanged();
@@ -801,9 +861,12 @@ void PlayStats::takeUpAnswer()
     const QString who = m_service->id();
     // A no always counts: the service may hold a yes nobody gave, from before this was a question. A yes may have been
     // given by somebody else, so an account that has answered keeps its answer.
-    if (!here.toBool() || (!prefs.value(QStringLiteral("help")).isBool() && !m_service->box().note(who, answerNote()).isBool()))
+    if (!here.toBool() || (!prefs.value(QStringLiteral("help")).isBool() && !m_service->box().note(who, answerNote()).isBool())) {
         m_service->box().setNote(who, answerNote(), here);
+        m_service->box().setNote(who, namesNote(), here.toBool() ? m_service->box().note(thisPc(), namesNote()) : QJsonValue());
+    }
     m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
+    m_service->box().setNote(thisPc(), namesNote(), QJsonValue());
 }
 
 QJsonValue PlayStats::waitingAnswer() const
@@ -829,6 +892,49 @@ QJsonValue PlayStats::accountAnswer() const
     return help.isBool() ? help : QJsonValue(QJsonValue::Null);
 }
 
+QJsonValue PlayStats::waitingNames() const
+{
+    const QString who = m_service->id();
+    const QJsonValue none(QJsonValue::Null);
+    const QJsonValue here = m_service->box().note(thisPc(), namesNote());
+    if (who.isEmpty())
+        return here.isBool() ? here : none;
+    const QJsonValue own = m_service->box().note(who, namesNote());
+    if (own.isBool())
+        return own;
+    // One given with no account goes along with the answer it was given with, or not at all.
+    return here.isBool() && waitingAnswer().isBool() && !m_service->box().note(who, answerNote()).isBool() ? here : none;
+}
+
+QJsonValue PlayStats::accountNames() const
+{
+    const QJsonValue names = m_service->signedIn() && !m_service->me().isEmpty()
+                                 ? m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("names"))
+                                 : m_service->box().note(m_service->id(), QStringLiteral("names:on"));
+    return names.isBool() ? names : QJsonValue(QJsonValue::Null);
+}
+
+QJsonValue PlayStats::namesAnswer() const
+{
+    if (!helpAnswer().toBool(false))
+        return QJsonValue(QJsonValue::Null);
+    const QJsonValue waiting = waitingNames();
+    // A yes that waits and says nothing of names was given to words that did not either.
+    return waiting.isBool() || waitingAnswer().isBool() ? waiting : accountNames();
+}
+
+bool PlayStats::namesUnasked() const
+{
+    return m_service->signedIn() && m_service->me().value(QStringLiteral("prefs")).toObject().contains(QStringLiteral("names")) &&
+           helpAnswer().toBool(false) && !waitingAnswer().isBool() && !namesAnswer().isBool();
+}
+
+bool PlayStats::names(const QString& account) const
+{
+    // One on its way counts once the account has it.
+    return helps(account) && !waitingNames().isBool() && accountNames().toBool(false);
+}
+
 QJsonValue PlayStats::helpAnswer() const
 {
     const QJsonValue waiting = waitingAnswer();
@@ -842,7 +948,9 @@ bool PlayStats::helpKnown() const
 
 bool PlayStats::helpWaiting() const
 {
-    return !m_answering && waitingAnswer().isBool();
+    // A service that does not know the names yet has nothing to take.
+    return !m_answering && (waitingAnswer().isBool() ||
+                            (waitingNames().isBool() && helpAnswer().toBool(false) && (!m_service->signedIn() || m_service->me().value(QStringLiteral("prefs")).toObject().contains(QStringLiteral("names")))));
 }
 
 bool PlayStats::helps(const QString& account) const
@@ -856,25 +964,51 @@ bool PlayStats::helps(const QString& account) const
 void PlayStats::sendAnswer(bool changed)
 {
     const QString who = m_service->id();
-    const QJsonValue answer = m_service->box().note(who, answerNote());
     const QJsonObject prefs = m_service->me().value(QStringLiteral("prefs")).toObject();
     // A service that does not know the question yet is not told; the answer waits.
-    if (who.isEmpty() || !answer.isBool() || m_answering || !m_service->signedIn() || !prefs.contains(QStringLiteral("help")) ||
-        (who == m_answerRefused && m_clock() < m_answerAfter))
+    if (who.isEmpty() || m_answering || !m_service->signedIn() || !prefs.contains(QStringLiteral("help")) || (who == m_answerRefused && m_clock() < m_answerAfter))
         return;
-    if (!changed && prefs.value(QStringLiteral("help")) == answer) {
-        m_service->box().setNote(who, answerNote(), QJsonValue());
-        return;
+    AccountStore& box = m_service->box();
+    const QJsonValue help = box.note(who, answerNote());
+    QJsonValue named = box.note(who, namesNote());
+    const bool helping = (help.isBool() ? help : prefs.value(QStringLiteral("help"))).toBool(false);
+    // The names belong to a yes. One said no to since, here or elsewhere, takes them along.
+    if (named.isBool() && !helping) {
+        box.setNote(who, namesNote(), QJsonValue());
+        named = QJsonValue();
     }
+    const bool tellHelp = help.isBool() && (changed || prefs.value(QStringLiteral("help")) != help);
+    if (help.isBool() && !tellHelp)
+        box.setNote(who, answerNote(), QJsonValue());
+    // To a service from before the names they wait. A change of the rest drops them there, so they go along with it.
+    const bool canName = named.isBool() && prefs.contains(QStringLiteral("names"));
+    const bool tellNames = canName && (tellHelp || changed || prefs.value(QStringLiteral("names")) != named);
+    if (canName && !tellNames)
+        box.setNote(who, namesNote(), QJsonValue());
+    if (!tellHelp && !tellNames)
+        return;
+    QJsonObject body;
+    if (tellHelp)
+        body.insert(QStringLiteral("help"), help);
+    if (tellNames)
+        body.insert(QStringLiteral("names"), named);
     m_answering = true;
-    auto then = [this, answer, who](const Reply& reply) {
+    auto then = [this, help, named, tellHelp, tellNames, who](const Reply& reply) {
         m_answering = false;
-        const bool same = m_service->box().note(who, answerNote()) == answer;
-        // What the account holds now, also for a start with no connection before it is read again.
-        if (reply.ok)
-            m_service->box().setNote(who, QStringLiteral("help:on"), answer);
-        if (same && reply.ok)
-            m_service->box().setNote(who, answerNote(), QJsonValue());
+        AccountStore& notes = m_service->box();
+        const bool sameHelp = !tellHelp || notes.note(who, answerNote()) == help;
+        const bool sameNames = !tellNames || notes.note(who, namesNote()) == named;
+        if (reply.ok) {
+            // What the account holds now, also for a start with no connection before it is read again.
+            if (tellHelp)
+                notes.setNote(who, QStringLiteral("help:on"), help);
+            notes.setNote(who, QStringLiteral("names:on"), tellNames ? named : QJsonValue());
+            if (tellHelp && sameHelp)
+                notes.setNote(who, answerNote(), QJsonValue());
+            if (tellNames && sameNames)
+                notes.setNote(who, namesNote(), QJsonValue());
+        }
+        const bool same = sameHelp && sameNames;
         if (same && !reply.ok) {
             m_answerRefused = who;
             m_answerAfter = m_clock() + kOfferAgainAfter;
@@ -885,7 +1019,6 @@ void PlayStats::sendAnswer(bool changed)
             sendAnswer(who == m_service->id());
         emit helpChanged();
     };
-    const QJsonObject body{ { QStringLiteral("help"), answer } };
     if (auto* service = qobject_cast<Service*>(m_service))
         service->setPrefs(this, body, then);
     else
@@ -902,9 +1035,14 @@ void PlayStats::turnOffForInstall()
     const QString who = m_service->id();
     QJsonObject body{ { QStringLiteral("stats"), false } };
     const QJsonValue answer = m_service->box().note(who, answerNote());
-    if (m_service->me().value(QStringLiteral("prefs")).toObject().contains(QStringLiteral("help")))
+    const QJsonObject prefs = m_service->me().value(QStringLiteral("prefs")).toObject();
+    if (prefs.contains(QStringLiteral("help")))
         body.insert(QStringLiteral("help"), answer.isBool() ? answer : QJsonValue(QJsonValue::Null));
-    auto then = [this, answer, who](const Reply& reply) {
+    const QJsonValue named = m_service->box().note(who, namesNote());
+    const bool tellNames = answer.toBool(false) && named.isBool() && prefs.contains(QStringLiteral("names"));
+    if (tellNames)
+        body.insert(QStringLiteral("names"), named);
+    auto then = [this, answer, named, tellNames, who](const Reply& reply) {
         m_installOffAsked = false;
         if (!reply.ok) {
             m_installOffAfter = m_clock() + kOfferAgainAfter;  // asked again when the service answers after that
@@ -914,6 +1052,8 @@ void PlayStats::turnOffForInstall()
         m_installOffSent = true;
         if (answer.isBool() && m_service->box().note(who, answerNote()) == answer)
             m_service->box().setNote(who, answerNote(), QJsonValue());
+        if (tellNames && m_service->box().note(who, namesNote()) == named)
+            m_service->box().setNote(who, namesNote(), QJsonValue());
     };
     // The real service reads the account again afterwards, so every switch on every screen follows at once.
     if (auto* service = qobject_cast<Service*>(m_service))
@@ -948,7 +1088,7 @@ void PlayStats::dropHelp(const QString& account)
 {
     for (const QString& note : { crashesNote(), crashListNote() })
         m_service->box().setNote(account, note, QJsonValue());
-    m_ledger->clearUses(account);
+    m_ledger->clearHelp(account);
     // A session that waits keeps what is the player's year.
     QJsonArray waiting = m_service->box().note(account, waitingNote()).toArray();
     if (waiting.isEmpty())
@@ -973,6 +1113,9 @@ void PlayStats::started(const QString& instanceId, const Game& game, const QStri
     run.session.id = run.id;
     run.session.game = game;
     run.session.instance = instanceKey(run.account, instanceId);
+    run.startId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    m_ledger->step(run.account, QStringLiteral("instance"));
+    m_ledger->step(run.account, QStringLiteral("play"));
     m_running.insert(instanceId, run);
 }
 
@@ -1037,7 +1180,11 @@ void PlayStats::gameChanged(bool up)
             launch.modList.append(ref);
         }
         launch.mods = mods;
-        launch.memoryMb = heapMbOf(minecraft->javaArguments());
+        const QStringList arguments = minecraft->javaArguments();
+        launch.memoryMb = heapMbOf(arguments);
+        launch.agent = StatsAgent::isIn(arguments);
+        if (LaunchTask* task = minecraft->getLaunchTask())
+            launch.pid = task->pid();
         launch.java = minecraft->getJavaVersion().major();
         launch.warm = minecraft->runtimeLaunch() && minecraft->runtimeLaunch()->warm();
         if (LaunchController* controller = minecraft->launchController())
@@ -1086,6 +1233,7 @@ void PlayStats::gameLine(const QString& instanceId, const QString& line)
             // The first window is the launch: from Play to it. A game held at its window had no Play to count from.
             if (run.session.launchMs < 0 && !run.launch.warm && run.playAt > 0)
                 run.session.launchMs = m_clock() - run.playAt;
+            m_ledger->step(run.account, QStringLiteral("up"));
             return;
         case LogLine::Says::OwnWorld:
             place(QStringLiteral("single"));
@@ -1165,6 +1313,7 @@ void PlayStats::gameUp(const QString& instanceId)
     mark();
     if (!m_marks.isActive())
         m_marks.start();
+    QTimer::singleShot(kCardAfter, this, [this, instanceId, id = found->id] { lookAtCard(instanceId, id); });
 
     // The instance as it is played, described for the statistics; its folders are counted on a worker.
     if (found->launchKnown && wanted(found->account)) {
@@ -1186,6 +1335,45 @@ void PlayStats::gameUp(const QString& instanceId)
         });
         describing->setFuture(QtConcurrent::run(describeInstance, facts));
     }
+}
+
+void PlayStats::lookAtCard(const QString& instanceId, const QString& runId)
+{
+    const auto found = m_running.constFind(instanceId);
+    if (found == m_running.constEnd() || found->id != runId || !names(found->account) || m_ledger->parts().cards.isEmpty())
+        return;
+    auto* looking = new QFutureWatcher<QString>(this);
+    connect(looking, &QFutureWatcher<QString>::finished, this, [this, looking, instanceId, runId, account = found->account] {
+        looking->deleteLater();
+        const QString card = looking->result();
+        if (const auto still = m_running.find(instanceId); still != m_running.end() && still->id == runId)
+            still->card = card;
+        m_ledger->usedCard(account, card);
+    });
+    looking->setFuture(QtConcurrent::run(cardOfGame, found->launch.pid, m_ledger->parts().cards));
+}
+
+void PlayStats::countStart(const Running& run, const QString& ended, qint64 played)
+{
+    QJsonObject one{ { QStringLiteral("id"), run.startId },
+                     { QStringLiteral("at"), static_cast<double>(run.start) },
+                     { QStringLiteral("minecraft"), run.game.minecraft.left(32) },
+                     { QStringLiteral("loader"), run.game.loader.toLower().left(32) },
+                     { QStringLiteral("ended"), ended } };
+    if (run.launch.memoryMb > 0)
+        one.insert(QStringLiteral("memoryMb"), run.launch.memoryMb);
+    if (run.launch.java > 0)
+        one.insert(QStringLiteral("java"), run.launch.java);
+    if (run.session.launchMs > 0 && run.session.launchMs <= 60 * 60 * 1000)
+        one.insert(QStringLiteral("launchMs"), static_cast<double>(run.session.launchMs));
+    if (!run.card.isEmpty())
+        one.insert(QStringLiteral("gpu"), run.card);
+    m_ledger->start(run.account, one);
+    // A game that ran for a while came up, also one whose log says it in words nobody knows.
+    if (ended == QLatin1String("failed") || (ended == QLatin1String("crashed") && run.session.launchMs < 0 && played < 60 * 1000))
+        m_ledger->stoppedAt(run.account, QStringLiteral("crash"));
+    else
+        m_ledger->step(run.account, QStringLiteral("up"));
 }
 
 void PlayStats::markSoon()
@@ -1350,7 +1538,7 @@ void PlayStats::amend(const QString& account, const QString& id, const QJsonObje
     }
 }
 
-void PlayStats::stopped(const QString& instanceId, bool crashed)
+void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& stoppedAt)
 {
     const auto found = m_running.constFind(instanceId);
     if (found == m_running.constEnd())
@@ -1370,6 +1558,12 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
     const QString account = run.account;
     const bool year = wanted(account);
     const bool help = helps(account);
+    if (!run.up && help && !stoppedAt.isEmpty()) {
+        // What a start needs of this PC, not a download that broke off or somebody who changed their mind.
+        if (QStringList{ QStringLiteral("java"), QStringLiteral("memory"), QStringLiteral("crash"), QStringLiteral("other") }.contains(stoppedAt))
+            countStart(run, QStringLiteral("failed"), 0);
+        m_ledger->stoppedAt(account, stoppedAt);
+    }
     if (!run.up || (!year && !help))
         return;
 
@@ -1386,6 +1580,8 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
         session.ended = crashed ? QStringLiteral("crashed") : QStringLiteral("closed");
     session.hasCode = run.exitKnown && session.crashed();
     session.code = run.exitCode;
+    if (help)
+        countStart(run, session.ended, played);
 
     // The crash before this one: fixed if "Fix it" was used since and this game did not crash.
     if (help) {
@@ -1442,8 +1638,18 @@ void PlayStats::stopped(const QString& instanceId, bool crashed)
                 more.insert(QStringLiteral("crash"), QJsonObject{ { QStringLiteral("cause"), found.cause.left(80) } });
             amend(account, run.id, more);
         }
-        if (wanted(account))
+        if (wanted(account)) {
             sendWorlds(found.worlds, run, account, began, instanceId, end);
+            // Played on a server with the agent in: whether the game's own numbers came back. One without a public
+            // name may be kept private, and then nothing is looked at.
+            const bool onServer = std::any_of(run.session.joins.cbegin(), run.session.joins.cend(), [](const Join& one) { return one.kind == QLatin1String("server"); });
+            const bool allNamed = std::none_of(run.session.joins.cbegin(), run.session.joins.cend(),
+                                               [](const Join& one) { return one.kind == QLatin1String("server") && one.host.isEmpty(); });
+            const bool counted = std::any_of(found.worlds.cbegin(), found.worlds.cend(),
+                                             [](const QJsonValue& one) { return one.toObject().value(QStringLiteral("kind")).toString() == QLatin1String("server"); });
+            if (run.launch.agent && onServer && (counted || (allNamed && end - run.start >= kServerCounted)) && helps(account))
+                m_ledger->amendStart(account, run.startId, QJsonObject{ { QStringLiteral("server"), counted } });
+        }
     });
     reading->setFuture(QtConcurrent::run(lookAfterwards, run.root, player, run.start, session.end, session.crashed(), run.launch.modList));
 }
@@ -1456,9 +1662,27 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
     QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
     const QJsonObject sent = m_service->box().note(account, worldsSentNote()).toObject();
     bool changed = false;
+    // A server's numbers are one count wherever they were read, so every instance that joins it has the same key: with
+    // a key each, what one of them added would count again when the next one reads it. A launcher from before that gave
+    // each instance its own; the reading that starts the shared one still goes to the old one too, so nothing between
+    // the two is lost.
+    QJsonArray keyed;
     for (const auto& value : worlds) {
+        QJsonObject world = value.toObject();
+        const QString folder = world.value(QStringLiteral("folder")).toString();
+        const QString own = worldKey(account, instanceId, folder);
+        const bool shared = world.contains(QStringLiteral("kind"));
+        const QString key = shared ? worldKey(account, QString(), folder) : own;
+        if (shared && !sent.contains(key) && !kept.contains(key) && (sent.contains(own) || kept.contains(own))) {
+            world.insert(QStringLiteral("key"), own);
+            keyed.append(world);
+        }
+        world.insert(QStringLiteral("key"), key);
+        keyed.append(world);
+    }
+    for (const auto& value : std::as_const(keyed)) {
         const QJsonObject world = value.toObject();
-        const QString key = worldKey(account, instanceId, world.value(QStringLiteral("folder")).toString());
+        const QString key = value.toObject().value(QStringLiteral("key")).toString();
         const QJsonObject before = sent.value(key).toObject();
         // Only the advancements the service does not have yet.
         const double had = before.value(QStringLiteral("a")).toDouble();
@@ -1474,7 +1698,8 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
                            { QStringLiteral("fresh"), world.value(QStringLiteral("fresh")).toBool() || kept.value(key).toObject().value(QStringLiteral("fresh")).toBool() },
                            { QStringLiteral("at"), static_cast<double>(end) },
                            { QStringLiteral("stats"), world.value(QStringLiteral("stats")) } };
-        for (const QString& field : { QStringLiteral("mode"), QStringLiteral("hardcore"), QStringLiteral("kind"), QStringLiteral("host") }) {
+        for (const QString& field : { QStringLiteral("mode"), QStringLiteral("hardcore"), QStringLiteral("kind"), QStringLiteral("host"), QStringLiteral("reader"),
+                                      QStringLiteral("achievements") }) {
             if (world.contains(field))
                 entry.insert(field, world.value(field));
         }
@@ -1551,6 +1776,9 @@ void PlayStats::addSections()
         // A world too big for what is left waits for the next round, and the smaller ones after it still go.
         qsizetype bytes = 0;
         for (auto it = kept.constBegin(); it != kept.constEnd() && now.size() < kWorldsAtOnce; ++it) {
+            // One from a better reader goes only to a service that does not take what it newly names for new: it waits.
+            if (it.value().toObject().contains(QStringLiteral("reader")) && m_service->me().value(QStringLiteral("reads")).toInt() < 2)
+                continue;
             const qsizetype size = QJsonDocument(it.value().toObject()).toJson(QJsonDocument::Compact).size();
             if (!now.isEmpty() && bytes + size > kWorldBytesAtOnce)
                 continue;
