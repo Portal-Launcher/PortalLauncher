@@ -303,6 +303,12 @@ ecm_add_test(WorldKeep_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 ecm_add_test(PackChanges_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME PackChanges)
 
+ecm_add_test(PackLive_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME PackLive)
+
+ecm_add_test(RunNotes_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME RunNotes)
+
 ecm_add_test(HelpReport_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME HelpReport)
 

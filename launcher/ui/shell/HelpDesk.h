@@ -39,17 +39,26 @@ class HelpDesk : public QObject {
 
     // Newest first, as letter() has them.
     Q_INVOKABLE QVariantList letters() const;
-    // { id, mine, ask, who: { id, name, uuid }, at, share, name, instanceId, lines: [{ group, text }], partly, causes: [{ title, why,
+    // { id, mine, ask, compare, about, who: { id, name, uuid }, at, share, name, instanceId, lines: [{ group, text }], partly, causes: [{ title, why,
     //   likely, fixes: [{ do, to, text }] }], answered, fixes: [{ index, text, state, problem }] }, or an empty map.
-    // `mine` is whether the trouble is on this PC. A fix's state: "", working, done, failed.
+    // `mine` is whether the trouble is on this PC. A fix's state: "", working, done, failed. `compare`: it is only there
+    // to compare with, and `about` is the call for help it belongs to. A call for help has the ones asked for that as
+    // others: [{ id, name, uuid, waiting, how, lines }].
     Q_INVOKABLE QVariantMap letter(const QString& id) const;
     // Friends who could help with this instance, those who have the same pack first: [{ id, name, uuid, owner }]
     Q_INVOKABLE QVariantList friendsFor(const QString& instanceId) const;
 
+    // Friends who could be asked how the pack of this call for help runs for them, those who look after it first.
+    Q_INVOKABLE QVariantList comparable(const QString& id) const;
+    // Asks them.
+    Q_INVOKABLE void compare(const QString& id, const QStringList& who);
+    // What friends still see of this instance: [{ id, name, at, answered, compare }]
+    Q_INVOKABLE QVariantList seenBy(const QString& instanceId) const;
+
     // Gathers how the instance runs here: answered with prepared(). Nothing leaves this PC.
     Q_INVOKABLE void prepare(const QString& instanceId);
-    // Sends what prepared() last showed, without the lines left out.
-    Q_INVOKABLE void send(const QString& instanceId, const QString& who, const QStringList& leftOut);
+    // Sends what prepared() last showed, without the lines left out. asked is the letter it answers, or empty.
+    Q_INVOKABLE void send(const QString& instanceId, const QString& who, const QStringList& leftOut, const QString& asked = {});
     // Would you show me how it runs for you?
     Q_INVOKABLE void ask(const QString& who, const QString& share, const QString& name);
     // Works out how the pack runs here, to compare with.
@@ -68,7 +77,7 @@ class HelpDesk : public QObject {
     void changed();
     // { failed, lines: [{ group, text }] }
     void prepared(const QString& instanceId, const QVariantMap& what);
-    // what is send, ask, answer or close; problem is empty when it went.
+    // what is send, ask, compare, answer or close; problem is empty when it went.
     void told(const QString& what, const QString& problem);
     void showWanted(const QString& id);
     // Another version of the pack is the cure: its own window shows what comes.
@@ -79,6 +88,7 @@ class HelpDesk : public QObject {
         QString id;
         bool mine = false;
         bool ask = false;
+        bool compare = false;
         QString other;
         QString otherName;
         double at = 0;
@@ -100,6 +110,9 @@ class HelpDesk : public QObject {
     void read(const QJsonArray& letters);
     void announce(const Letter& one) const;
     const Letter* find(const QString& id) const;
+    // Of a call for help, those asked to compare with it; of one of those, the call it is for.
+    QList<const Letter*> comparisons(const Letter& one) const;
+    const Letter* calledFor(const Letter& one) const;
     QString instanceFor(const Letter& one) const;
     void gather(const QString& instanceId, bool withPack, const std::function<void(const QString& problem, const PortalSocial::HelpReport&)>& then);
     void call(const QByteArray& verb, const QString& path, const QJsonObject& body, const QString& what, const std::function<void()>& then = {});

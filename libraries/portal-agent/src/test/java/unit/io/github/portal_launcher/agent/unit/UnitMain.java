@@ -78,6 +78,10 @@ public final class UnitMain {
                 && FrameMeter.percentile(new long[0], 0, 50) == 0);
         check("meter: a full line", FrameMeter.line(5123, 100, gaps, 100).equals("5123 100 50.00 99.00 100.00"));
         check("meter: a second without frames", FrameMeter.line(9000, 0, new long[0], 0).equals("9000 0 0.00 0.00 0.00"));
+        check("meter: only collectors that stop the game count as pauses", FrameMeter.pauses("G1 Young Generation") && FrameMeter.pauses("ZGC Pauses")
+                && FrameMeter.pauses("ZGC Major Pauses") && FrameMeter.pauses("PS MarkSweep") && FrameMeter.pauses("Shenandoah Pauses")
+                && !FrameMeter.pauses("ZGC Cycles") && !FrameMeter.pauses("ZGC Minor Cycles") && !FrameMeter.pauses("Shenandoah Cycles")
+                && !FrameMeter.pauses("G1 Concurrent GC") && !FrameMeter.pauses(null));
         check("meter: a second with one frame has no gap", FrameMeter.line(1000, 1, new long[0], 0).equals("1000 1 0.00 0.00 0.00"));
     }
 

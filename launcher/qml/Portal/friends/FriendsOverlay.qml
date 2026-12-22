@@ -206,6 +206,8 @@ Item {
         function onTold(what, problem) {
             if (problem.length > 0 && !(helpSheet.item && helpSheet.item.opened))
                 App.toast("error", qsTr("That didn't work"), problem)
+            else if (what === "compare" && problem.length === 0)
+                App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
             else if (what === "ask" && problem.length === 0)
                 App.toast("success", qsTr("Asked"), qsTr("You hear about it when they show you how it runs."))
         }

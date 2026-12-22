@@ -79,8 +79,8 @@ public final class PortalAgent {
         });
 
         // Not retransform-capable: the agent never asks for retransformation. The class name watching
-        // is part of the timeline only; player detection and the meter use the frame hook, the world the poll hook.
-        instrumentation.addTransformer(new Transformer(timeline, options.timeline,
+        // is part of the timeline and of the meter, which notes when the title screen came; player detection and the meter use the frame hook, the world the poll hook.
+        instrumentation.addTransformer(new Transformer(timeline, options.timeline || meter != null,
                 options.timeline || meter != null || options.players || options.covers, worldOn), false);
         if (gate != null) {
             gate.start();

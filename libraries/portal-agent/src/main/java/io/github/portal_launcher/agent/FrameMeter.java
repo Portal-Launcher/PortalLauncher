@@ -17,6 +17,11 @@ import java.util.Arrays;
  *   # portal-frames 1 jvm-start-epoch-ms=N       (first line)
  *   # marker NAME MILLIS                           (a launch marker, as printed on the game's stdout)
  *   MILLIS FRAMES P50 P99 MAX                    (one per second)
+ *   # gc MILLIS PAUSED USED MOST                  (only after a second in which Java tidied its memory)
+ *
+ * PAUSED is how many milliseconds of that second the game stood still for it; USED and MOST are the
+ * megabytes of heap in use afterwards and the most it may take. The line stands right before the one of
+ * its second, so a long gap can be told from one that had another reason.
  *
  * Comment lines start with #. The launch markers are copied in so the file is a complete record of a
  * launch on its own, whether or not the launcher reads the game's output.
@@ -54,6 +59,8 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
     private boolean failed;                // guarded by writeLock
     private boolean closed;                // guarded by writeLock
     private volatile boolean stopped;
+    private java.util.List<java.lang.management.GarbageCollectorMXBean> collectors;  // guarded by writeLock, null before the first look
+    private long collected;                // guarded by writeLock, milliseconds up to the last look
 
     private FrameMeter(Timeline timeline, OutputStream out) {
         this.timeline = timeline;
@@ -176,6 +183,7 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
             }
             if (copy != null) {
                 Arrays.sort(copy);
+                writeCollections();
                 write(line(timeline.now(), swaps, copy, count));
             }
             if (last) {
@@ -197,6 +205,44 @@ public final class FrameMeter implements Runnable, Timeline.Listener {
             // ignored on purpose
         } finally {
             stopped = true;
+        }
+    }
+
+    /**
+     * Whether a collector's time is time the game stood still. The newer ones also list the work they do
+     * beside the game ("ZGC Cycles", "Shenandoah Cycles", "G1 Concurrent GC"), which stops nothing.
+     */
+    public static boolean pauses(String collector) {
+        return collector != null && !collector.contains("Cycles") && !collector.contains("Concurrent GC");
+    }
+
+    /** Called with writeLock held, on the writer thread. The first look only remembers where the counts stand. */
+    private void writeCollections() {
+        try {
+            boolean first = collectors == null;
+            if (first) {
+                collectors = new java.util.ArrayList<java.lang.management.GarbageCollectorMXBean>();
+                for (java.lang.management.GarbageCollectorMXBean one : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+                    if (pauses(one.getName())) {
+                        collectors.add(one);
+                    }
+                }
+            }
+            long all = 0;
+            for (java.lang.management.GarbageCollectorMXBean one : collectors) {
+                all += Math.max(0, one.getCollectionTime());
+            }
+            long paused = all - collected;
+            collected = all;
+            if (first || paused <= 0) {
+                return;
+            }
+            Runtime runtime = Runtime.getRuntime();
+            long used = (runtime.totalMemory() - runtime.freeMemory()) >> 20;
+            write("# gc " + timeline.now() + " " + paused + " " + used + " " + (runtime.maxMemory() >> 20));
+        } catch (Throwable t) {
+            // a Java without these counts: the frames are still worth having
+            collectors = new java.util.ArrayList<java.lang.management.GarbageCollectorMXBean>();
         }
     }
 

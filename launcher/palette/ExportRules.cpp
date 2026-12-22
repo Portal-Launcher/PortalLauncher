@@ -24,7 +24,9 @@ bool staysHere(const QString& path)
            // Worlds kept going with friends: who may have a copy is up to their owner, not to whoever makes a zip.
            || under(path, QStringLiteral("shared-worlds"))
            // Which test version of a friend's pack this is.
-           || path == QLatin1String("portal-test.json");
+           || path == QLatin1String("portal-test.json")
+           // How the game ran on this PC.
+           || path == QLatin1String("portal-runs.json") || path == QLatin1String("portal-frames.txt");
 }
 
 bool excluded(const QString& path, const QString& game, const Rules& rules)

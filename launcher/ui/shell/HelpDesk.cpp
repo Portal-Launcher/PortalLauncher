@@ -36,6 +36,7 @@
 #include "portalaccount/Account.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
+#include "portalsocial/RunNotes.h"
 #include "settings/SettingsObject.h"
 
 namespace Portal {
@@ -90,9 +91,18 @@ struct Measured {
     // What the crash report named: a mod's id or the name of its file.
     QStringList suspects;
 };
-Measured measure(HelpReport report, const QString& instanceId, const QString& game, double played, const QString& launches)
+Measured measure(HelpReport report, const QString& instanceId, const QString& root, bool running, const QString& game, double played, const QString& launches)
 {
     Measured out;
+    RunNotes notes(root);
+    notes.gather(running);
+    const RunSum ran = lastRuns(notes.runs());
+    report.played = std::min(ran.minutes, 6000);
+    report.fps = std::min(ran.fps, 2000);
+    report.low = std::min(ran.lowFps, 2000);
+    report.pauses = std::min(ran.pauses, 100000);
+    report.collecting = std::min(ran.memoryPauses, report.pauses);
+    report.longest = ran.longestMs;
     const Onboarding::Hardware pc = Onboarding::readHardware();
     report.processor = plainWords(pc.cpu);
     report.threads = pc.threads;
@@ -248,6 +258,7 @@ void HelpDesk::read(const QJsonArray& letters)
         one.id = from.value(str("id")).toString();
         // A question about how it runs concerns whoever is asked.
         one.ask = from.value(str("kind")).toString() == QLatin1String("ask");
+        one.compare = from.value(str("compare")).toBool();
         one.mine = from.value(str("mine")).toBool() != one.ask;
         const QJsonObject other = from.value(str("other")).toObject();
         one.other = other.value(str("id")).toString();
@@ -295,7 +306,19 @@ void HelpDesk::announce(const Letter& one) const
     notice.person = one.otherName;
     notice.action = str("help.show:") + one.id;
     notice.button = tr("Take a look");
-    if (one.ask && one.mine) {
+    if (one.compare && one.ask && one.mine) {
+        notice.stamp = str("asked");
+        notice.title = tr("%1 would like to know how %2 runs for you").arg(one.otherName, pack);
+        notice.detail = tr("It helps them find out why it runs badly for somebody else. You choose what they see.");
+    } else if (one.compare && !one.ask && !one.mine && calledFor(one)) {
+        notice.stamp = str("compared");
+        notice.act = Notices::Act::See;
+        notice.title = tr("%1 showed you how %2 runs").arg(one.otherName, pack);
+        notice.detail = tr("Portal compares it with the PC it runs badly on.");
+    } else if (one.compare) {
+        NoticeCentre::settle(key);
+        return;
+    } else if (one.ask && one.mine) {
         notice.stamp = str("asked");
         notice.title = tr("%1 would like to help with %2").arg(one.otherName, pack);
         notice.detail = tr("You choose what they see about how it runs on your PC.");
@@ -334,6 +357,53 @@ QString HelpDesk::words(const HelpFix& fix) const
     return tr("Switch the shader off");
 }
 
+QList<const HelpDesk::Letter*> HelpDesk::comparisons(const Letter& one) const
+{
+    QList<const Letter*> out;
+    if (one.mine || one.ask || one.compare || one.share.isEmpty())
+        return out;
+    for (const Letter& other : m_letters) {
+        // Asked by this player: their question, or the answer to it.
+        if (other.compare && !other.mine && other.share == one.share && other.other != one.other)
+            out.append(&other);
+    }
+    return out;
+}
+
+const HelpDesk::Letter* HelpDesk::calledFor(const Letter& one) const
+{
+    if (!one.compare || one.mine)
+        return nullptr;
+    const auto it = std::find_if(m_letters.cbegin(), m_letters.cend(), [&](const Letter& other) { return !other.compare && !other.mine && !other.ask && other.share == one.share && other.other != one.other; });
+    return it == m_letters.cend() ? nullptr : &*it;
+}
+
+QVariantList HelpDesk::comparable(const QString& id) const
+{
+    const Letter* one = find(id);
+    if (!one || one->mine || one->ask || one->compare || one->share.isEmpty())
+        return {};
+    QStringList asked{ one->other };
+    for (const Letter* other : comparisons(*one))
+        asked.append(other->other);
+    QVariantList out;
+    for (const QVariant& person : friendsFor(instanceFor(*one))) {
+        if (!asked.contains(person.toMap().value(str("id")).toString()))
+            out.append(person);
+    }
+    return out;
+}
+
+QVariantList HelpDesk::seenBy(const QString& instanceId) const
+{
+    QVariantList out;
+    for (const Letter& one : m_letters) {
+        if (one.mine && !one.ask && instanceFor(one) == instanceId)
+            out.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.otherName }, { str("at"), one.at }, { str("answered"), one.answered }, { str("compare"), one.compare } });
+    }
+    return out;
+}
+
 QVariantMap HelpDesk::letter(const QString& id) const
 {
     const Letter* one = find(id);
@@ -344,8 +414,18 @@ QVariantMap HelpDesk::letter(const QString& id) const
     for (const HelpLine& line : helpLines(one->report, name))
         lines.append(QVariantMap{ { str("group"), line.group }, { str("text"), line.text } });
     QVariantList causes;
-    if (!one->mine && !one->ask) {
-        for (const HelpCause& cause : helpCauses(one->report, m_here.value(id), name)) {
+    QVariantList others;
+    if (!one->mine && !one->ask && !one->compare) {
+        QList<HelpReport> compared;
+        for (const Letter* other : comparisons(*one)) {
+            QVariantList said;
+            for (const HelpLine& line : helpLines(other->report, name))
+                said.append(line.text);
+            others.append(QVariantMap{ { str("id"), other->id }, { str("name"), other->otherName }, { str("uuid"), dashedUuid(other->other) }, { str("waiting"), other->ask }, { str("how"), other->ask || !saysHow(other->report) ? QString() : runsWell(other->report) ? str("well") : str("trouble") }, { str("lines"), said } });
+            if (!other->ask)
+                compared.append(other->report);
+        }
+        for (const HelpCause& cause : helpCauses(one->report, m_here.value(id), name, compared)) {
             QVariantList fixes;
             for (const HelpFix& fix : cause.fixes)
                 fixes.append(QVariantMap{ { str("do"), fix.what }, { str("to"), fix.to }, { str("text"), words(fix) } });
@@ -360,6 +440,9 @@ QVariantMap HelpDesk::letter(const QString& id) const
     return { { str("id"), one->id },
              { str("mine"), one->mine },
              { str("ask"), one->ask },
+             { str("compare"), one->compare },
+             { str("about"), calledFor(*one) ? calledFor(*one)->id : QString() },
+             { str("others"), others },
              { str("who"), QVariantMap{ { str("id"), one->other }, { str("name"), one->otherName }, { str("uuid"), dashedUuid(one->other) } } },
              { str("at"), one->at },
              { str("share"), one->share },
@@ -435,7 +518,7 @@ void HelpDesk::gather(const QString& instanceId, bool withPack, const std::funct
     }
     const bool shared = pack != nullptr;
     const QString root = instance->gameRoot();
-    (void)QtConcurrent::run([report, instanceId, root, played = item->lastPlayed(), launches = RuntimeLaunch::dataDir(str("launches"))] { return measure(report, instanceId, root, played, launches); })
+    (void)QtConcurrent::run([report, instanceId, own = instance->instanceRoot(), running = item->running() || item->launching(), root, played = item->lastPlayed(), launches = RuntimeLaunch::dataDir(str("launches"))] { return measure(report, instanceId, own, running, root, played, launches); })
         .then(this, [this, instanceId, root, shared, withPack, then](const Measured& found) {
             HelpReport out = found.report;
             if (!withPack)
@@ -524,8 +607,35 @@ void HelpDesk::call(const QByteArray& verb, const QString& path, const QJsonObje
     });
 }
 
-void HelpDesk::send(const QString& instanceId, const QString& who, const QStringList& leftOut)
+void HelpDesk::compare(const QString& id, const QStringList& who)
 {
+    const Letter* one = find(id);
+    if (!one || who.isEmpty() || one->share.isEmpty())
+        return;
+    if (!Service::available() || !Service::get()->signedIn()) {
+        emit told(str("compare"), tr("Sign in to Portal first."));
+        return;
+    }
+    // One word at the end for all of them; the first thing that went wrong is the one worth reading.
+    const auto left = std::make_shared<qsizetype>(who.size());
+    const auto problem = std::make_shared<QString>();
+    for (const QString& person : who) {
+        const QJsonObject body{ { str("id"), QUuid::createUuid().toString(QUuid::Id128) }, { str("to"), person }, { str("kind"), str("ask") }, { str("compare"), true }, { str("share"), one->share }, { str("name"), one->name } };
+        Service::get()->call(this, "POST", str("/help"), body, [this, left, problem](const Reply& reply) {
+            if (!reply.ok && problem->isEmpty())
+                *problem = !reply.message.isEmpty() ? reply.message : tr("Portal could not be reached. Try again in a moment.");
+            if (--*left > 0)
+                return;
+            emit told(str("compare"), *problem);
+            m_crew->refresh();
+        });
+    }
+}
+
+void HelpDesk::send(const QString& instanceId, const QString& who, const QStringList& leftOut, const QString& asked)
+{
+    const Letter* question = find(asked);
+    const bool compare = question && question->ask && question->compare;
     const InstanceItem* item = m_library->itemFor(instanceId);
     const auto ready = m_ready.constFind(instanceId);
     if (!item || ready == m_ready.cend())
@@ -536,7 +646,7 @@ void HelpDesk::send(const QString& instanceId, const QString& who, const QString
     m_library->store()->setValue(str("help.") + id, instanceId);
     // A pack others have goes by the name they know. A private instance is not named at all.
     call("POST", str("/help"),
-         { { str("id"), id }, { str("to"), who }, { str("kind"), str("help") }, { str("share"), pack ? pack->packId() : QString() }, { str("name"), pack ? pack->name() : QString() }, { str("report"), ready->without(leftOut).json() } },
+         { { str("id"), id }, { str("to"), who }, { str("kind"), str("help") }, { str("compare"), compare }, { str("share"), pack ? pack->packId() : QString() }, { str("name"), pack ? pack->name() : QString() }, { str("report"), ready->without(leftOut).json() } },
          str("send"));
 }
 
@@ -557,8 +667,18 @@ void HelpDesk::answer(const QString& id, const QVariantList& fixes)
 
 void HelpDesk::close(const QString& id)
 {
-    if (isWord(id))
-        call("DELETE", str("/help/") + id, {}, str("close"));
+    if (!isWord(id))
+        return;
+    // What others showed for this one alone goes with it.
+    if (const Letter* one = find(id); one && !one->compare && !one->mine && !one->ask) {
+        const QList<const Letter*> others = comparisons(*one);
+        const bool wanted = std::any_of(m_letters.cbegin(), m_letters.cend(), [&](const Letter& other) { return other.id != id && !other.compare && !other.mine && !other.ask && other.share == one->share; });
+        if (!wanted && Service::available() && Service::get()->signedIn()) {
+            for (const Letter* other : others)
+                Service::get()->call(this, "DELETE", str("/help/") + other->id, {}, [](const Reply&) {});
+        }
+    }
+    call("DELETE", str("/help/") + id, {}, str("close"));
 }
 
 // ---------------------------------------------------------------------------
