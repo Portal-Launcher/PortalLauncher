@@ -86,7 +86,6 @@ void WorldScan::start()
         QDir().mkpath(book->folder());
         if (QFile used(QDir(book->folder()).filePath(QStringLiteral("used"))); used.open(QIODevice::WriteOnly))
             used.write(world.toUtf8());
-        MapBook::trim(cache, MOST_ON_DISK, book->folder());
         QMetaObject::invokeMethod(
             self.data(),
             [self, state, content = std::move(content), facts] {
@@ -99,6 +98,8 @@ void WorldScan::start()
                 self->begin();
             },
             Qt::QueuedConnection);
+        // Nobody waits for this one.
+        MapBook::trim(cache, MOST_ON_DISK, book->folder());
     });
 }
 
@@ -182,6 +183,20 @@ void WorldScan::work()
                 },
                 Qt::QueuedConnection);
         };
+        // The shape of all of it goes before everything: as it was last time, or from the list of files alone. So a world of
+        // any size is on the map before the first file of it is opened.
+        for (const Work& one : std::as_const(todo))
+            book->sketch(one.dimension, one.file);
+        QMetaObject::invokeMethod(
+            self.data(),
+            [self, todo] {
+                for (const Work& one : todo) {
+                    if (!self)
+                        return;
+                    emit self->regionReady(one.dimension, one.file.place.x, one.file.place.z);
+                }
+            },
+            Qt::QueuedConnection);
         QList<Work> left;
         for (qsizetype i = todo.size() - 1; i >= 0; i--) {
             if (shared->stop) {
@@ -189,9 +204,11 @@ void WorldScan::work()
                 continue;
             }
             RegionLook look;
+            const bool shown = book->known(todo.at(i).dimension, todo.at(i).file.place);
             if (book->recall(todo.at(i).dimension, todo.at(i).file, &look)) {
                 count(todo.at(i).dimension, look);
-                say(todo.at(i).dimension, todo.at(i).file.place);
+                if (!shown || i == 0)
+                    say(todo.at(i).dimension, todo.at(i).file.place);
             } else {
                 left.append(todo.at(i));
             }
@@ -203,24 +220,7 @@ void WorldScan::work()
         }
         if (shared->stop)
             return;
-        // The shape of all of it, from the list of files: a world of any size is on the map before the first file is opened.
-        QList<Work> sketched;
-        for (const Work& one : std::as_const(left)) {
-            if (book->sketch(one.dimension, one.file))
-                sketched.append(one);
-        }
-        if (!sketched.isEmpty()) {
-            QMetaObject::invokeMethod(
-                self.data(),
-                [self, sketched] {
-                    for (const Work& one : sketched) {
-                        if (!self)
-                            return;
-                        emit self->regionReady(one.dimension, one.file.place.x, one.file.place.z);
-                    }
-                },
-                Qt::QueuedConnection);
-        }
+        book->save();
         if (left.isEmpty() || open) {
             QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
             return;
@@ -282,8 +282,15 @@ void WorldScan::work()
                 count(next.dimension, look);
                 say(next.dimension, next.file.place);
             }
-            if (--shared->left == 0 && !shared->stop)
-                QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
+            if (--shared->left > 0)
+                return;
+            // Whoever closes the map does not wait for this.
+            if (shared->stop) {
+                QThreadPool::globalInstance()->start([book] { book->save(); });
+                return;
+            }
+            book->save();
+            QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
         };
         const int readers = static_cast<int>(std::min<qsizetype>(pool->maxThreadCount(), left.size()));
         shared->left = readers;
