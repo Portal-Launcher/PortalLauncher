@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceExportFiles.h"
 #include "InstanceCfgRules.h"
-#include "InstanceTransfer.h"
+#include "palette/ExportRules.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -136,7 +136,7 @@ QList<int> InstanceExportFiles::groupNodes(const QString& group) const
     else if (group == QLatin1String("settings") && !m_tree.isEmpty()) {
         if (const int folder = m_gamePrefix.isEmpty() ? 0 : m_tree.find(m_gamePrefix); folder >= 0) {
             for (const int node : m_tree.at(folder).children) {
-                if (!m_tree.at(node).folder && InstanceTransfer::isSettings(m_tree.at(node).name))
+                if (!m_tree.at(node).folder && Export::isSettings(m_tree.at(node).name))
                     paths.append(game + m_tree.at(node).name);
             }
         }

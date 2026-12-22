@@ -53,7 +53,11 @@ QString InstanceCopyPrefs::getSelectedFiltersAsRegex(const QStringList& addition
     if (!filters.isEmpty()) {
         const QString MC_ROOT = "[.]?minecraft/";
         // Ensure first filter starts with root, then join other filters with OR regex before root (ex: ".minecraft/saves|.minecraft/mods"):
-        return MC_ROOT + filters.join("|" + MC_ROOT);
+        QString all = MC_ROOT + filters.join("|" + MC_ROOT);
+        // Portal's notes on the screenshots go with them. They lie beside the game folder.
+        if (!copyScreenshots)
+            all += "|portal-shots[.]json([.]|$)";
+        return all;
     }
 
     return {};

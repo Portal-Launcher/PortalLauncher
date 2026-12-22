@@ -24,7 +24,6 @@ class InstanceSettings;
 class InstanceOptions;
 class InstanceGame;
 class InstancePerformance;
-class InstanceTransfer;
 
 // Everything the instance page needs about one instance beyond what the
 // library list holds: one object per concern, all of them created with the
@@ -60,7 +59,6 @@ class InstanceDetail : public QObject {
     // Minecraft's own settings file. Read only while its `active` is on.
     Q_PROPERTY(QObject* options READ options CONSTANT)
     Q_PROPERTY(QObject* game READ game CONSTANT)
-    Q_PROPERTY(QObject* transfer READ transfer CONSTANT)
 
    public:
     explicit InstanceDetail(QObject* parent = nullptr);
@@ -85,7 +83,6 @@ class InstanceDetail : public QObject {
     QObject* settings() const;
     QObject* options() const;
     QObject* game() const;
-    QObject* transfer() const;
 
     // Whether this launcher can do what the page is about to show. The page
     // hides whatever answers false, so nothing on it is made up.
@@ -127,7 +124,6 @@ class InstanceDetail : public QObject {
     InstanceSettings* m_settings;
     InstanceOptions* m_options;
     InstanceGame* m_game;
-    InstanceTransfer* m_transfer;
 };
 
 }  // namespace Portal

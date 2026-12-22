@@ -25,5 +25,12 @@ namespace LibraryUtils {
 
 QString findMangoHud();
 
+// A file's address with $LIB in it, as the system's loader reads it, with the folder it stands for on this system.
+// Unchanged when there is no such file.
+QString withLibFolder(const QString& path);
+
 QString find(QString libName);
+// The first of these the system can load, or that is a file; empty when none is.
+QString findFirst(const QStringList& names);
+QString firstFile(const QStringList& paths);
 }  // namespace LibraryUtils

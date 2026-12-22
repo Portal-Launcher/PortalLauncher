@@ -20,6 +20,7 @@ namespace Portal {
 class App;
 class ExportSecrets;
 class InstanceExportFiles;
+class InstanceTransfer;
 class Library;
 
 // Exporting an instance from the new window: as a whole (a zip this launcher and
@@ -33,6 +34,8 @@ class LibraryJobs : public QObject {
     Q_PROPERTY(QString exportStage READ exportStage NOTIFY exportProgressChanged)
     // The files an export would take, to tick one by one. Empty until lookAtFiles().
     Q_PROPERTY(QObject* files READ files CONSTANT)
+    // Makes a copy of an instance (an InstanceTransfer).
+    Q_PROPERTY(QObject* copier READ copier CONSTANT)
     // What of it may hold something private (ExportSecrets). Empty until lookForSecrets().
     Q_PROPERTY(QObject* secrets READ secrets CONSTANT)
 
@@ -43,6 +46,7 @@ class LibraryJobs : public QObject {
     double exportProgress() const { return m_progress; }
     QString exportStage() const { return m_stage; }
     QObject* files() const;
+    QObject* copier() const;
     QObject* secrets() const;
 
     // What the export dialog starts from: { name, version, summary, author, optionalFiles,
@@ -50,7 +54,8 @@ class LibraryJobs : public QObject {
     Q_INVOKABLE QVariantMap exportDefaults(QObject* instance) const;
     // The system's "save as". Empty when the person backed out.
     Q_INVOKABLE QString chooseExportFile(QObject* instance, const QString& format, const QString& name);
-    // spec: { format, output, name, version, summary, author, optionalFiles, worlds, screenshots, backups, playtime }
+    // spec: { format, output, name, version, summary, author, optionalFiles, worlds, screenshots, backups, settings,
+    // playtime }
     // What was unticked in `files` stays out too, when they were looked at for this instance and format, and
     // so does what `secrets` names and was not included there.
     // Ends in `exported`, in `exportFailed`, or in `exportUndecided` with nothing written: something private turned up
@@ -85,6 +90,7 @@ class LibraryJobs : public QObject {
     void setStage(const QString& stage, double progress);
 
     InstanceExportFiles* m_files;
+    InstanceTransfer* m_copier;
     ExportSecrets* m_secrets;
     QString m_filesFor;
     Library* m_library;

@@ -771,6 +771,10 @@ Si vous êtes nouveau ici, vous pouvez sélectionner le bouton «&#xa0;Ajouter u
         <translation>Portal suit Windows, actuellement en mode %1.</translation>
     </message>
     <message>
+        <source>Portal follows your system, which is set to %1 right now.</source>
+        <translation>Portal suit votre système, actuellement en mode %1.</translation>
+    </message>
+    <message>
         <source>dark</source>
         <translation>sombre</translation>
     </message>
@@ -3282,7 +3286,15 @@ Are you sure?</source>
         <translation>La corbeille n’a pas pu les recevoir, cette action est donc irréversible. Leurs mondes, mods et paramètres disparaissent avec elles.</translation>
     </message>
     <message>
+        <source>The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them.</source>
+        <translation>La corbeille n’a pas pu les recevoir, cette action est donc irréversible. Leurs mondes, mods et paramètres disparaissent avec elles.</translation>
+    </message>
+    <message>
         <source>The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
+        <translation>La corbeille n’a pas pu la recevoir, cette action est donc irréversible. Ses mondes, mods et paramètres disparaissent avec elle.</translation>
+    </message>
+    <message>
+        <source>The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.</source>
         <translation>La corbeille n’a pas pu la recevoir, cette action est donc irréversible. Ses mondes, mods et paramètres disparaissent avec elle.</translation>
     </message>
     <message>
@@ -6006,8 +6018,16 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
         <translation>Captures d’écran</translation>
     </message>
     <message>
-        <source>World backups and the snapshots kept before mod updates</source>
-        <translation>Les sauvegardes de mondes et les instantanés pris avant les mises à jour de mods</translation>
+        <source>World backups</source>
+        <translation>Sauvegardes des mondes</translation>
+    </message>
+    <message>
+        <source>Your game settings and server list</source>
+        <translation>Vos options du jeu et votre liste de serveurs</translation>
+    </message>
+    <message>
+        <source>Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.</source>
+        <translation>Les mods, packs de ressources, shaders et configurations sont inclus aussi. Les journaux, rapports de plantage et caches ne le sont jamais.</translation>
     </message>
     <message>
         <source>Play time</source>
@@ -6020,10 +6040,6 @@ Lancer quand même&#x202f;? Cela pourrait causer des ralentissements du jeu et d
     <message>
         <source>List switched-off mods as optional</source>
         <translation>Lister les mods désactivés comme optionnels</translation>
-    </message>
-    <message>
-        <source>Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.</source>
-        <translation>Les mods, packs de ressources, shaders, configurations et options sont inclus aussi. Les journaux, rapports de plantage et caches, jamais.</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -7722,6 +7738,10 @@ Are you sure you want to do this?</source>
     <message>
         <source>%1 is a link to another folder, and Windows does not let Portal make it again in the new place</source>
         <translation>%1 est un lien vers un autre dossier, et Windows ne permet pas à Portal de le recréer au nouvel emplacement</translation>
+    </message>
+    <message>
+        <source>%1 is a link to another folder, and it could not be made again in the new place</source>
+        <translation>%1 est un lien vers un autre dossier et n’a pas pu être recréé au nouvel emplacement</translation>
     </message>
     <message>
         <source>Portal cannot reach %1 right now.</source>
@@ -11149,6 +11169,13 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
 </context>
 <context>
+    <name>InstanceBulkBar</name>
+    <message>
+        <source>Clear selection</source>
+        <translation>Effacer la sélection</translation>
+    </message>
+</context>
+<context>
     <name>InstanceCard</name>
     <message>
         <source>%1 played</source>
@@ -12641,133 +12668,6 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
     </message>
 </context>
 <context>
-    <name>InstanceExportDialog</name>
-    <message>
-        <source>Export %1</source>
-        <translation>Exporter %1</translation>
-    </message>
-    <message>
-        <source>Logs, crash reports and caches are always left out.</source>
-        <translation>Les journaux, rapports de plantage et caches sont toujours exclus.</translation>
-    </message>
-    <message>
-        <source>Portal zip</source>
-        <translation>Zip Portal</translation>
-    </message>
-    <message>
-        <source>Everything, for moving to another PC or keeping a backup</source>
-        <translation>Tout, pour passer à un autre PC ou garder une sauvegarde</translation>
-    </message>
-    <message>
-        <source>Modrinth pack</source>
-        <translation>Pack de mods de Modrinth</translation>
-    </message>
-    <message>
-        <source>A .mrpack that Modrinth and other launchers can open</source>
-        <translation>Un .mrpack que Modrinth et d’autres launchers peuvent ouvrir</translation>
-    </message>
-    <message>
-        <source>CurseForge pack</source>
-        <translation>Pack de mods de CurseForge</translation>
-    </message>
-    <message>
-        <source>A zip in CurseForge&apos;s pack format</source>
-        <translation>Un zip au format de pack CurseForge</translation>
-    </message>
-    <message>
-        <source>A copy of the whole instance in one file. Import it on another PC and it is the same instance.</source>
-        <translation>Une copie de toute l’instance dans un seul fichier. Importez-la sur un autre PC et c’est la même instance.</translation>
-    </message>
-    <message>
-        <source>Mods from Modrinth are listed by where they come from, everything else is packed in. Anyone can import it.</source>
-        <translation>Les mods de Modrinth sont référencés par leur provenance, tout le reste est inclus. N’importe qui peut l’importer.</translation>
-    </message>
-    <message>
-        <source>Mods from CurseForge are listed by where they come from, everything else is packed in.</source>
-        <translation>Les mods de CurseForge sont référencés par leur provenance, tout le reste est inclus.</translation>
-    </message>
-    <message>
-        <source>Pack name</source>
-        <translation>Nom du pack</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>Version</translation>
-    </message>
-    <message>
-        <source>Pack version</source>
-        <translation>Version du pack</translation>
-    </message>
-    <message>
-        <source>Summary</source>
-        <translation>Résumé</translation>
-    </message>
-    <message>
-        <source>One line about the pack, optional</source>
-        <translation>Une ligne sur le pack, facultative</translation>
-    </message>
-    <message>
-        <source>Author</source>
-        <translation>Auteur</translation>
-    </message>
-    <message>
-        <source>Optional</source>
-        <translation>Optionnel</translation>
-    </message>
-    <message>
-        <source>Also include</source>
-        <translation>Inclure aussi</translation>
-    </message>
-    <message>
-        <source>Worlds and their backups</source>
-        <translation>Mondes et leurs sauvegardes</translation>
-    </message>
-    <message>
-        <source>Screenshots</source>
-        <translation>Captures d’écran</translation>
-    </message>
-    <message>
-        <source>Your game settings and server list</source>
-        <translation>Vos options du jeu et votre liste de serveurs</translation>
-    </message>
-    <message>
-        <source>Play time</source>
-        <translation>Temps de jeu</translation>
-    </message>
-    <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Les heures comptées par Portal pour cette instance.</translation>
-    </message>
-    <message>
-        <source>Packing the files</source>
-        <translation>Empaquetage des fichiers</translation>
-    </message>
-    <message>
-        <source>Exported</source>
-        <translation>Exporté</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
-        <source>Choose where to save</source>
-        <translation>Choisir l’emplacement</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Exporter</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>Afficher dans le dossier</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Terminé</translation>
-    </message>
-</context>
-<context>
     <name>InstanceGameDialog</name>
     <message>
         <source>Minecraft version and loader</source>
@@ -13393,12 +13293,62 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
         <translation>Utiliser comme couverture</translation>
     </message>
     <message>
+        <source>Remove from favorites</source>
+        <translation>Retirer des favoris</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Ajouter aux favoris</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>Tout afficher</translation>
+    </message>
+    <message>
+        <source>Look closer</source>
+        <translation>Voir de plus près</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>Copier</translation>
     </message>
     <message>
-        <source>Open the file</source>
-        <translation>Ouvrir le fichier</translation>
+        <source>Save to a folder</source>
+        <translation>Enregistrer dans un dossier</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>Afficher dans le dossier</translation>
+    </message>
+    <message>
+        <source>Moved to the recycle bin</source>
+        <translation>Mise à la corbeille</translation>
+    </message>
+    <message>
+        <source>Moved to the trash</source>
+        <translation>Mise à la corbeille</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>%Ln capture d’écran mise à la corbeille</numerusform>
+            <numerusform>%Ln captures d’écran mises à la corbeille</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the trash</source>
+        <translation>
+            <numerusform>%Ln capture d’écran mise à la corbeille</numerusform>
+            <numerusform>%Ln captures d’écran mises à la corbeille</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>Capture d’écran, %1</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -13681,6 +13631,10 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
     <message>
         <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.</source>
         <translation>Toute personne ayant le lien peut le lire. Portal retire d’abord ce qui vous identifie&#xa0;: jetons de connexion, votre nom d’utilisateur Windows et vos noms de compte, y compris dans les chemins de dossiers.</translation>
+    </message>
+    <message>
+        <source>Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths.</source>
+        <translation>Toute personne ayant le lien peut le lire. Portal retire d’abord ce qui vous identifie : jetons de connexion, votre nom d’utilisateur sur cet ordinateur et vos noms de compte, y compris dans les chemins de dossiers.</translation>
     </message>
     <message>
         <source>What is sent: %1 of %2.</source>
@@ -14391,6 +14345,10 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Elle va dans la corbeille, et un message juste après vous permet d’annuler.</translation>
     </message>
     <message>
+        <source>It goes to the trash, and a message right after lets you undo it.</source>
+        <translation>Elle va dans la corbeille, et un message juste après vous permet d’annuler.</translation>
+    </message>
+    <message>
         <source>%1 comes back once the bin is emptied.</source>
         <translation>%1 seront libérés une fois la corbeille vidée.</translation>
     </message>
@@ -14442,25 +14400,47 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <source>Deleted %1</source>
         <translation>Supprimé&#xa0;: %1</translation>
     </message>
+    <message numerus="yes">
+        <source>Deleted %Ln screenshots</source>
+        <translation>
+            <numerusform>%Ln capture d’écran supprimée</numerusform>
+            <numerusform>%Ln captures d’écran supprimées</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete this screenshot for good?</source>
+        <translation>Supprimer définitivement cette capture d’écran&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots for good?</source>
+        <translation>
+            <numerusform>Supprimer définitivement %Ln capture d’écran&#xa0;?</numerusform>
+            <numerusform>Supprimer définitivement %Ln captures d’écran&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it. This cannot be undone.</source>
+        <translation>La corbeille n’a pas pu la recevoir. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>The trash did not take it. This cannot be undone.</source>
+        <translation>La corbeille n’a pas pu la recevoir. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>La corbeille n’a pas pu les recevoir. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>The trash did not take them. This cannot be undone.</source>
+        <translation>La corbeille n’a pas pu les recevoir. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>Supprimer définitivement</translation>
+    </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
         <translation>«&#xa0;%1&#xa0;» déplacé vers les sauvegardes</translation>
-    </message>
-    <message>
-        <source>Copy made</source>
-        <translation>Copie créée</translation>
-    </message>
-    <message>
-        <source>It is in your library.</source>
-        <translation>C’est dans votre bibliothèque.</translation>
-    </message>
-    <message>
-        <source>Made %1</source>
-        <translation>%1 créée</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>Ouvrir</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -14537,10 +14517,6 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Captures d’écran</translation>
     </message>
     <message>
-        <source>Screenshot %1</source>
-        <translation>Capture d’écran %1</translation>
-    </message>
-    <message>
         <source>Use as cover</source>
         <translation>Utiliser comme couverture</translation>
     </message>
@@ -14549,27 +14525,141 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Prenez une capture d’écran en jeu et elle apparaîtra ici</translation>
     </message>
     <message>
+        <source>Today</source>
+        <translation>Aujourd’hui</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>%1 has a new picture</source>
+        <translation>%1 a une nouvelle image</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Tout désélectionner</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Tout sélectionner</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>Jouer</translation>
+    </message>
+    <message>
+        <source>No favorites from here</source>
+        <translation>Aucun favori pris ici</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>Pas encore de favoris</translation>
+    </message>
+    <message>
+        <source>The star on a screenshot puts it here.</source>
+        <translation>L’étoile sur une capture d’écran la place ici.</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>Tout afficher</translation>
     </message>
     <message>
         <source>No screenshots</source>
         <translation>Aucune capture d’écran</translation>
     </message>
     <message>
-        <source>F2 takes one in game</source>
-        <translation>F2 en prend une en jeu</translation>
+        <source>Looking for screenshots</source>
+        <translation>Recherche des captures d’écran</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Toutes</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Favoris</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>Partout</translation>
+    </message>
+    <message>
+        <source>Taken in one world or on one server</source>
+        <translation>Prises dans un monde ou sur un serveur précis</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected</source>
+        <translation>
+            <numerusform>%Ln sélectionnée</numerusform>
+            <numerusform>%Ln sélectionnées</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove favorite</source>
+        <translation>Retirer des favoris</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>Favori</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Save to a folder</source>
+        <translation>Enregistrer dans un dossier</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation>Désélectionner</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Sélectionner</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Retirer des favoris</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Ajouter aux favoris</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln screenshots</source>
+        <translation>
+            <numerusform>Copier %Ln capture d’écran</numerusform>
+            <numerusform>Copier %Ln captures d’écran</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>Afficher dans le dossier</translation>
+    </message>
+    <message>
+        <source>Use as a world&apos;s picture</source>
+        <translation>Utiliser comme image d’un monde</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots</source>
+        <translation>
+            <numerusform>Supprimer %Ln capture d’écran</numerusform>
+            <numerusform>Supprimer %Ln captures d’écran</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open folder</source>
         <translation>Ouvrir le dossier</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln screenshots</source>
-        <translation>
-            <numerusform>%Ln capture d’écran</numerusform>
-            <numerusform>%Ln captures d’écran</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -14604,6 +14694,17 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
 </context>
 <context>
     <name>InstanceServerRow</name>
+    <message numerus="yes">
+        <source>On now: %1 and %Ln more</source>
+        <translation>
+            <numerusform>En ligne&#xa0;: %1 et %Ln autre</numerusform>
+            <numerusform>En ligne&#xa0;: %1 et %Ln autres</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On now: %1</source>
+        <translation>En ligne&#xa0;: %1</translation>
+    </message>
     <message>
         <source>%1. Kept private</source>
         <translation>%1. Gardé privé</translation>
@@ -14621,36 +14722,39 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Injoignable</translation>
     </message>
     <message>
+        <source>Last screenshot here: %1</source>
+        <translation>Dernière capture d’écran ici&#xa0;: %1</translation>
+    </message>
+    <message>
         <source>Kept private</source>
         <translation>Gardé privé</translation>
     </message>
     <message>
-        <source>No answer. The server may be offline, or the address may be wrong.</source>
-        <translation>Aucune réponse. Le serveur est peut-être hors ligne, ou l’adresse est erronée.</translation>
+        <source>No answer</source>
+        <translation>Pas de réponse</translation>
+    </message>
+    <message>
+        <source>The server may be offline, or the address may be wrong.</source>
+        <translation>Le serveur est peut-être hors ligne, ou l’adresse est incorrecte.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Plus</translation>
     </message>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
     </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Dernière capture d’écran ici&#xa0;: %1. %Ln en tout</numerusform>
+            <numerusform>Dernière capture d’écran ici&#xa0;: %1. %Ln en tout</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Offline</source>
         <translation>Hors-ligne</translation>
-    </message>
-    <message>
-        <source>Stop keeping private</source>
-        <translation>Ne plus garder privé</translation>
-    </message>
-    <message>
-        <source>Keep private</source>
-        <translation>Garder privé</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Modifier</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Supprimer</translation>
     </message>
     <message>
         <source>Join</source>
@@ -14667,18 +14771,6 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
 </context>
 <context>
     <name>InstanceServersTab</name>
-    <message>
-        <source>Remove &quot;%1&quot;?</source>
-        <translation>Supprimer «&#xa0;%1&#xa0;»&#xa0;?</translation>
-    </message>
-    <message>
-        <source>It is taken off the server list of this instance. The server itself is not touched.</source>
-        <translation>Il est retiré de la liste des serveurs de cette instance. Le serveur lui-même n’est pas touché.</translation>
-    </message>
-    <message>
-        <source>Remove server</source>
-        <translation>Supprimer le serveur</translation>
-    </message>
     <message>
         <source>Servers</source>
         <translation>Serveurs</translation>
@@ -14720,8 +14812,26 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>ping en cours</translation>
     </message>
     <message>
-        <source>%1 online</source>
-        <translation>%1 en ligne</translation>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Removed %1</source>
+        <translation>Supprimé&#xa0;: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln servers</source>
+        <translation>
+            <numerusform>%Ln serveur supprimé</numerusform>
+            <numerusform>%Ln serveurs supprimés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln en ligne</numerusform>
+            <numerusform>%Ln en ligne</numerusform>
+        </translation>
     </message>
     <message>
         <source>Ping again</source>
@@ -14732,12 +14842,31 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Ajouter le serveur</translation>
     </message>
     <message>
+        <source>Copy address</source>
+        <translation>Copier l’adresse</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln capture d’écran prise ici</numerusform>
+            <numerusform>%Ln captures d’écran prises ici</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Make a desktop shortcut</source>
         <translation>Créer un raccourci sur le bureau</translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>Modifier</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>Déplacer vers le haut</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>Déplacer vers le bas</translation>
     </message>
     <message>
         <source>Stop keeping private</source>
@@ -15644,6 +15773,10 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Définies pour le jeu et pour les commandes ci-dessus, en plus de celles que Windows a déjà. En ajouter une donne à cette instance sa propre liste.</translation>
     </message>
     <message>
+        <source>Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own.</source>
+        <translation>Définies pour le jeu et pour les commandes ci-dessus, en plus de celles que votre système a déjà. En ajouter une donne à cette instance sa propre liste.</translation>
+    </message>
+    <message>
         <source>Compatibility</source>
         <translation>Compatibilité</translation>
     </message>
@@ -15716,12 +15849,20 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameMode n’est pas sur ce système, ou Portal ne peut pas y accéder d’ici : cette option n’a donc aucun effet pour l’instant.</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>Demande au système de privilégier le jeu pendant qu’il tourne.</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHud n’est pas installé : cette option n’a donc aucun effet pour l’instant. Installez-le avec le gestionnaire de paquets de votre système, puis rouvrez Portal.</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -15798,6 +15939,42 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
     <message>
         <source>Add component</source>
         <translation>Ajouter un composant</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceShotTile</name>
+    <message>
+        <source>Yesterday, %1</source>
+        <translation>Hier, %1</translation>
+    </message>
+    <message>
+        <source>%1 %2, %3</source>
+        <extracomment>Day, short month and time: &quot;4 Dec, 18:30&quot;</extracomment>
+        <translation>%1 %2, %3</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>Capture d’écran, %1</translation>
+    </message>
+    <message>
+        <source>favorite</source>
+        <translation>favori</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Sélectionner</translation>
+    </message>
+    <message>
+        <source>Use as cover</source>
+        <translation>Utiliser comme couverture</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Retirer des favoris</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Ajouter aux favoris</translation>
     </message>
 </context>
 <context>
@@ -16234,13 +16411,14 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <source> and %1 more</source>
         <translation> et %1 de plus</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
-    <message>
-        <source>Cheats on</source>
-        <translation>Commandes activées</translation>
-    </message>
     <message>
         <source>%1 in the game, %2 blocks mined, %3 advancements</source>
         <translation>%1 de jeu, %2 blocs minés, %3 progrès</translation>
@@ -16254,6 +16432,33 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Impossible de lire les statistiques</translation>
     </message>
     <message>
+        <source>Playing it here can lose blocks and items this version does not know. Back it up first.</source>
+        <translation>Y jouer ici peut faire disparaître des blocs et des objets que cette version ne connaît pas. Sauvegardez-le d’abord.</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation>À propos de %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln capture d’écran prise ici</numerusform>
+            <numerusform>%Ln captures d’écran prises ici</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved by %1, newer than this instance</source>
+        <translation>Enregistré avec %1, plus récente que cette instance</translation>
+    </message>
+    <message>
+        <source>another version</source>
+        <translation>une autre version</translation>
+    </message>
+    <message>
+        <source>cheats on</source>
+        <translation>commandes activées</translation>
+    </message>
+    <message>
         <source>Nothing counted yet</source>
         <translation>Rien de compté pour l’instant</translation>
     </message>
@@ -16264,6 +16469,18 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Minecraft était peut-être en train de l’enregistrer. Il sera relu à la fermeture du jeu.</translation>
+    </message>
+    <message>
+        <source>Time in this world</source>
+        <translation>Temps passé dans ce monde</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Blocs minés</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Progrès</translation>
     </message>
     <message>
         <source>Play</source>
@@ -16282,6 +16499,14 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Sauvegarder maintenant</translation>
     </message>
     <message>
+        <source>Played %1, backed up %2</source>
+        <translation>Joué %1, sauvegardé %2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>Jamais joué, sauvegardé %1</translation>
+    </message>
+    <message>
         <source>Backing up</source>
         <translation>Sauvegarde en cours</translation>
     </message>
@@ -16294,12 +16519,16 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Copie en cours</translation>
     </message>
     <message>
-        <source>Backed up %1</source>
-        <translation>Sauvegardé %1</translation>
+        <source>Renaming</source>
+        <translation>Renommage en cours</translation>
     </message>
     <message>
-        <source>No backups</source>
-        <translation>Aucune sauvegarde</translation>
+        <source>Saving</source>
+        <translation>Enregistrement en cours</translation>
+    </message>
+    <message>
+        <source>Backed up %1</source>
+        <translation>Sauvegardé %1</translation>
     </message>
     <message>
         <source>More</source>
@@ -16311,6 +16540,135 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
             <numerusform>%Ln nouveau ces 7 derniers jours</numerusform>
             <numerusform>%Ln nouveaux ces 7 derniers jours</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldName</name>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>Dupliquer «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Rename this world</source>
+        <translation>Renommer ce monde</translation>
+    </message>
+    <message>
+        <source>A second world with everything in this one. What you do in one does not touch the other.</source>
+        <translation>Un deuxième monde avec tout ce que contient celui-ci. Ce que vous faites dans l’un ne change rien à l’autre.</translation>
+    </message>
+    <message>
+        <source>The game shows the new name too. Backups and statistics stay with the world.</source>
+        <translation>Le jeu affiche aussi le nouveau nom. Les sauvegardes et les statistiques restent avec le monde.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Another world here has this name already.</source>
+        <translation>Un autre monde porte déjà ce nom ici.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Dupliquer</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renommer</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldSheet</name>
+    <message>
+        <source>cheats on</source>
+        <translation>commandes activées</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>Capture d’écran, %1</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Graine</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Copier la graine</translation>
+    </message>
+    <message>
+        <source>Last saved by</source>
+        <translation>Enregistré avec</translation>
+    </message>
+    <message>
+        <source>%1, newer than this instance</source>
+        <translation>%1, plus récente que cette instance</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Dernière partie</translation>
+    </message>
+    <message>
+        <source>World day</source>
+        <translation>Jour dans le monde</translation>
+    </message>
+    <message>
+        <source>Played for</source>
+        <translation>Temps de jeu</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Blocs minés</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>Sauvegardes</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>Aucune pour l’instant</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kept, last %1</source>
+        <extracomment>How many backups there are and when the last was made: &quot;3 kept, last yesterday&quot;, &quot;1 kept, last 2 hours ago&quot;</extracomment>
+        <translation>
+            <numerusform>%Ln gardée, la dernière %1</numerusform>
+            <numerusform>%Ln gardées, la dernière %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Dossier</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>Ouvrir le dossier</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>%Ln capture d’écran</numerusform>
+            <numerusform>%Ln captures d’écran</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Jouer</translation>
     </message>
 </context>
 <context>
@@ -16344,6 +16702,22 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>%1 sur le disque</translation>
     </message>
     <message>
+        <source>Sort by</source>
+        <translation>Trier par</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Dernière partie</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Taille</translation>
+    </message>
+    <message>
         <source>Deleted %1</source>
         <translation>%1 supprimés</translation>
     </message>
@@ -16368,12 +16742,35 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Jouer à ce monde</translation>
     </message>
     <message>
+        <source>About this world</source>
+        <translation>À propos de ce monde</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln capture d’écran prise ici</numerusform>
+            <numerusform>%Ln captures d’écran prises ici</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Renommer</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Dupliquer</translation>
+    </message>
+    <message>
         <source>Back up now</source>
         <translation>Sauvegarder maintenant</translation>
     </message>
     <message>
         <source>Restore a backup</source>
         <translation>Restaurer une sauvegarde</translation>
+    </message>
+    <message>
+        <source>Save as a .zip</source>
+        <translation>Enregistrer en .zip</translation>
     </message>
     <message>
         <source>Copy to another instance</source>
@@ -18599,6 +18996,10 @@ Raison&#xa0;:
         <translation>Vers la corbeille. Un seul «&#xa0;Annuler&#xa0;» les ramène toutes.</translation>
     </message>
     <message>
+        <source>To the trash. One Undo brings them all back.</source>
+        <translation>Vers la corbeille. Un seul « Annuler » les ramène toutes.</translation>
+    </message>
+    <message>
         <source>Select all %1</source>
         <translation>Tout sélectionner (%1)</translation>
     </message>
@@ -19323,6 +19724,10 @@ Raison&#xa0;:
         <translation>%1 mis à la corbeille</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 mis à la corbeille</translation>
+    </message>
+    <message>
         <source>Undo</source>
         <translation>Annuler</translation>
     </message>
@@ -19347,6 +19752,10 @@ Raison&#xa0;:
         <translation>Il est toujours dans la corbeille. Restaurez-le depuis là.</translation>
     </message>
     <message>
+        <source>It is still in the trash. Restore it from there.</source>
+        <translation>Il est toujours dans la corbeille. Restaurez-le depuis là.</translation>
+    </message>
+    <message>
         <source>Your older settings for %1 are kept</source>
         <translation>Vos anciens réglages de %1 sont gardés</translation>
     </message>
@@ -19357,6 +19766,22 @@ Raison&#xa0;:
     <message>
         <source>%1 was exported</source>
         <translation>%1 a été exporté</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>Copie créée&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Copy made</source>
+        <translation>Copie créée</translation>
+    </message>
+    <message>
+        <source>It is in your library.</source>
+        <translation>Elle est dans votre bibliothèque.</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -19377,6 +19802,14 @@ Raison&#xa0;:
     <message>
         <source>Press Play to download the game and start.</source>
         <translation>Appuyez sur Jouer pour télécharger le jeu et commencer.</translation>
+    </message>
+    <message>
+        <source>Open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Ouvrez l’image disque et faites glisser Portal Launcher dans Applications pour remplacer cette version.</translation>
+    </message>
+    <message>
+        <source>Quit Portal first. Then open the disk image and drag Portal Launcher into Applications to replace this one.</source>
+        <translation>Quittez d’abord Portal. Ouvrez ensuite l’image disque et faites glisser Portal Launcher dans Applications pour remplacer cette version.</translation>
     </message>
 </context>
 <context>
@@ -23039,6 +23472,10 @@ Vos propres fichiers ne sont jamais modifiés.</translation>
         <translation>Accès refusé à %1 (%2). Un antivirus ou l’accès contrôlé aux dossiers de Windows bloque peut-être le dossier&#xa0;: autorisez-y Portal, puis réessayez.</translation>
     </message>
     <message>
+        <source>Access to %1 was denied (%2). Check that the folder belongs to you and that you may write to it, then try again.</source>
+        <translation>L’accès à %1 a été refusé (%2). Vérifiez que le dossier vous appartient et que vous pouvez y écrire, puis réessayez.</translation>
+    </message>
+    <message>
         <source>A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.</source>
         <translation>Un fichier n’a pas pu être enregistré dans %1 (%2). Vérifiez que le disque est branché et qu’il a de la place, puis réessayez.</translation>
     </message>
@@ -24339,8 +24776,16 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>La part des %1 de ce PC que Minecraft peut utiliser. Windows garde le reste.</translation>
     </message>
     <message>
+        <source>How much of this PC&apos;s %1 Minecraft may use. Your system keeps the rest.</source>
+        <translation>La part des %1 de ce PC que Minecraft peut utiliser. Votre système garde le reste.</translation>
+    </message>
+    <message>
         <source>How much memory Minecraft may use. Windows keeps the rest.</source>
         <translation>La quantité de mémoire que Minecraft peut utiliser. Windows garde le reste.</translation>
+    </message>
+    <message>
+        <source>How much memory Minecraft may use. Your system keeps the rest.</source>
+        <translation>La quantité de mémoire que Minecraft peut utiliser. Votre système garde le reste.</translation>
     </message>
     <message>
         <source>Portal chose this from the memory this PC has.</source>
@@ -24799,6 +25244,14 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
         <translation>%1 dans %2</translation>
+    </message>
+    <message>
+        <source>No shortcut was made</source>
+        <translation>Aucun raccourci n’a été créé</translation>
+    </message>
+    <message>
+        <source>This system has no desktop folder to put it in.</source>
+        <translation>Ce système n’a pas de dossier Bureau où le mettre.</translation>
     </message>
     <message>
         <source>instance</source>
@@ -26365,6 +26818,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Le fichier est en cours d’utilisation ou la corbeille n’est pas disponible.</translation>
     </message>
     <message>
+        <source>The file is in use or the trash is not available.</source>
+        <translation>Le fichier est en cours d’utilisation ou la corbeille n’est pas disponible.</translation>
+    </message>
+    <message>
         <source>Removed %1</source>
         <translation>Supprimé&#xa0;: %1</translation>
     </message>
@@ -26419,6 +26876,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
         <translation>Non remis en place&#xa0;: %1. Déjà revenu, ouvert dans un autre programme ou absent de la corbeille, peut-être.</translation>
+    </message>
+    <message>
+        <source>Not put back: %1. It may be there again already, open in another program, or gone from the trash.</source>
+        <translation>Non remis en place : %1. Déjà revenu, ouvert dans un autre programme ou absent de la corbeille, peut-être.</translation>
     </message>
     <message>
         <source>Undone: %1</source>
@@ -26498,6 +26959,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>They are in use, or the recycle bin is not available.</source>
+        <translation>Ils sont en cours d’utilisation, ou la corbeille n’est pas disponible.</translation>
+    </message>
+    <message>
+        <source>They are in use, or the trash is not available.</source>
         <translation>Ils sont en cours d’utilisation, ou la corbeille n’est pas disponible.</translation>
     </message>
     <message>
@@ -27115,6 +27580,26 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
 <context>
     <name>Portal::InstanceScreenshots</name>
     <message>
+        <source>A private server</source>
+        <translation>Un serveur privé</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>Le monde d’un ami</translation>
+    </message>
+    <message>
+        <source>Realms</source>
+        <translation>Realms</translation>
+    </message>
+    <message>
+        <source>Favorites cannot be changed here</source>
+        <translation>Impossible de modifier les favoris ici</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal keeps them in a way this one cannot write.</source>
+        <translation>Une version plus récente de Portal les enregistre dans un format que celle-ci ne sait pas écrire.</translation>
+    </message>
+    <message>
         <source>Cover changed</source>
         <translation>Couverture changée</translation>
     </message>
@@ -27123,20 +27608,127 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>%1 affiche maintenant cette capture d’écran dans votre bibliothèque.</translation>
     </message>
     <message>
+        <source>The world&apos;s picture was not changed</source>
+        <translation>L’image du monde n’a pas été modifiée</translation>
+    </message>
+    <message>
+        <source>The world&apos;s picture was not changed back</source>
+        <translation>L’ancienne image du monde n’a pas été rétablie</translation>
+    </message>
+    <message>
+        <source>The screenshot could not be read</source>
+        <translation>Impossible de lire la capture d’écran</translation>
+    </message>
+    <message>
         <source>Screenshot copied</source>
         <translation>Capture d’écran copiée</translation>
     </message>
-    <message>
-        <source>Could not delete the screenshot</source>
-        <translation>Impossible de supprimer la capture d’écran</translation>
+    <message numerus="yes">
+        <source>%Ln screenshots copied</source>
+        <translation>
+            <numerusform>%Ln capture d’écran copiée</numerusform>
+            <numerusform>%Ln captures d’écran copiées</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Could not restore the screenshot</source>
-        <translation>Impossible de restaurer la capture d’écran</translation>
+        <source>Choose where to save</source>
+        <translation>Choisir l’emplacement</translation>
+    </message>
+    <message>
+        <source>Screenshot saved</source>
+        <translation>Capture d’écran enregistrée</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots saved</source>
+        <translation>
+            <numerusform>%Ln capture d’écran enregistrée</numerusform>
+            <numerusform>%Ln captures d’écran enregistrées</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation>Dans %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %Ln screenshots saved</source>
+        <translation>
+            <numerusform>Captures d’écran enregistrées&#xa0;: %1 sur %Ln</numerusform>
+            <numerusform>Captures d’écran enregistrées&#xa0;: %1 sur %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The screenshot was not saved</source>
+        <translation>Impossible d’enregistrer la capture d’écran</translation>
+    </message>
+    <message>
+        <source>The rest could not be written to %1.</source>
+        <translation>Les autres n’ont pas pu être enregistrées dans %1.</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>Impossible de l’enregistrer dans %1.</translation>
+    </message>
+    <message>
+        <source>A screenshot could not be deleted</source>
+        <translation>Impossible de supprimer une capture d’écran</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots could not be deleted</source>
+        <translation>
+            <numerusform>Impossible de supprimer %Ln capture d’écran</numerusform>
+            <numerusform>Impossible de supprimer %Ln captures d’écran</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it.</source>
+        <translation>La mise à la corbeille n’a pas fonctionné.</translation>
+    </message>
+    <message>
+        <source>The trash did not take it.</source>
+        <translation>La mise à la corbeille n’a pas fonctionné.</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>La mise à la corbeille n’a pas fonctionné.</translation>
+    </message>
+    <message>
+        <source>The trash did not take them.</source>
+        <translation>La mise à la corbeille n’a pas fonctionné.</translation>
+    </message>
+    <message>
+        <source>Another program may have it open.</source>
+        <translation>Un autre programme s’en sert peut-être.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>Un autre programme s’en sert peut-être.</translation>
+    </message>
+    <message>
+        <source>Could not restore a screenshot</source>
+        <translation>Impossible de restaurer une capture d’écran</translation>
+    </message>
+    <message numerus="yes">
+        <source>Could not restore %Ln screenshots</source>
+        <translation>
+            <numerusform>Impossible de restaurer %Ln capture d’écran</numerusform>
+            <numerusform>Impossible de restaurer %Ln captures d’écran</numerusform>
+        </translation>
     </message>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>Elle est peut-être encore dans la corbeille.</translation>
+    </message>
+    <message>
+        <source>It may still be in the trash.</source>
+        <translation>Elle est peut-être encore dans la corbeille.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>Elles sont peut-être encore dans la corbeille.</translation>
+    </message>
+    <message>
+        <source>They may still be in the trash.</source>
+        <translation>Elles sont peut-être encore dans la corbeille.</translation>
     </message>
 </context>
 <context>
@@ -27144,6 +27736,14 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Could not save the server list</source>
         <translation>Impossible d’enregistrer la liste des serveurs</translation>
+    </message>
+    <message>
+        <source>The instance is not there any more.</source>
+        <translation>L’instance n’est plus là.</translation>
+    </message>
+    <message>
+        <source>Address copied</source>
+        <translation>Adresse copiée</translation>
     </message>
     <message>
         <source>The server could not be kept private</source>
@@ -27260,52 +27860,20 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Exportation de %1</translation>
     </message>
     <message>
+        <source>The copy shares folders with %1</source>
+        <translation>La copie partage des dossiers avec %1</translation>
+    </message>
+    <message>
+        <source>Both use the same files there, because these folders are links: %1. A change in one changes the other.</source>
+        <translation>Les deux y utilisent les mêmes fichiers, car ces dossiers sont des liens : %1. Une modification dans l’une modifie aussi l’autre.</translation>
+    </message>
+    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>Fermez d’abord le jeu. Une copie faite pendant que Minecraft écrit ses fichiers peut être abîmée.</translation>
     </message>
     <message>
         <source>The copy was cancelled.</source>
         <translation>La copie a été annulée.</translation>
-    </message>
-    <message>
-        <source>Looking for private files</source>
-        <translation>Recherche de fichiers privés</translation>
-    </message>
-    <message>
-        <source>Modrinth pack (*.mrpack *.zip)</source>
-        <translation>Pack Modrinth (*.mrpack *.zip)</translation>
-    </message>
-    <message>
-        <source>Zip file (*.zip)</source>
-        <translation>Fichier zip (*.zip)</translation>
-    </message>
-    <message>
-        <source>Export %1</source>
-        <translation>Exporter %1</translation>
-    </message>
-    <message>
-        <source>The export was cancelled.</source>
-        <translation>L’exportation a été annulée.</translation>
-    </message>
-    <message>
-        <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation>Impossible de lire les paramètres de %1 (instance.cfg), rien n’a donc été exporté.</translation>
-    </message>
-    <message>
-        <source>The instance folder could not be read.</source>
-        <translation>Impossible de lire le dossier de l’instance.</translation>
-    </message>
-    <message>
-        <source>A pack needs a name and a version.</source>
-        <translation>Un pack doit avoir un nom et une version.</translation>
-    </message>
-    <message>
-        <source>CurseForge packs cannot be made from a snapshot.</source>
-        <translation>Impossible de créer un pack CurseForge à partir d’une snapshot.</translation>
-    </message>
-    <message>
-        <source>Unknown export format.</source>
-        <translation>Format d’exportation inconnu.</translation>
     </message>
 </context>
 <context>
@@ -27317,6 +27885,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Restoring %1</source>
         <translation>Restauration de %1</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>Enregistrement de %1</translation>
     </message>
     <message>
         <source>Copying %1</source>
@@ -27375,8 +27947,84 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Il est maintenant aussi dans %1.</translation>
     </message>
     <message>
+        <source>A world cannot be renamed while Minecraft has it open.</source>
+        <translation>Un monde ouvert dans Minecraft ne peut pas être renommé.</translation>
+    </message>
+    <message>
+        <source>%1 was not renamed</source>
+        <translation>Impossible de renommer %1</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <extracomment>The name of a duplicated world: &quot;Skyblock (copy)&quot;</extracomment>
+        <translation>%1 (copie)</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <extracomment>The next one of the same world: &quot;Skyblock (copy 2)&quot;</extracomment>
+        <translation>%1 (copie %2)</translation>
+    </message>
+    <message>
+        <source>A world cannot be copied while Minecraft has it open.</source>
+        <translation>Un monde ouvert dans Minecraft ne peut pas être copié.</translation>
+    </message>
+    <message>
+        <source>%1 was not duplicated</source>
+        <translation>Impossible de dupliquer %1</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>Copie créée&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>A world cannot be saved to a file while Minecraft has it open.</source>
+        <translation>Un monde ouvert dans Minecraft ne peut pas être enregistré dans un fichier.</translation>
+    </message>
+    <message>
+        <source>Save the world as</source>
+        <translation>Enregistrer le monde sous</translation>
+    </message>
+    <message>
+        <source>%1 was not saved</source>
+        <translation>Impossible d’enregistrer %1</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and the file would be without that part.</source>
+        <translation>Une partie du monde est un lien vers un autre dossier, et elle manquerait dans le fichier.</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
+        <translation>Minecraft a ouvert le monde pendant son enregistrement. Fermez le jeu et réessayez.</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Impossible d’écrire le fichier.</translation>
+    </message>
+    <message>
+        <source>Saved %1</source>
+        <translation>%1 enregistré</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Graine copiée</translation>
+    </message>
+    <message>
         <source>Choose a world</source>
         <translation>Choisir un monde</translation>
+    </message>
+    <message numerus="yes">
+        <source>Imported %Ln worlds</source>
+        <translation>
+            <numerusform>%Ln monde importé</numerusform>
+            <numerusform>%Ln mondes importés</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not worlds</source>
+        <translation>
+            <numerusform>%Ln fichier n’est pas un monde</numerusform>
+            <numerusform>%Ln fichiers ne sont pas des mondes</numerusform>
+        </translation>
     </message>
     <message>
         <source>Worlds (*.zip)</source>
@@ -27385,10 +28033,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Imported %1</source>
         <translation>%1 importé</translation>
-    </message>
-    <message>
-        <source>Imported %1 worlds</source>
-        <translation>%1 mondes importés</translation>
     </message>
     <message>
         <source>%1 was not imported</source>
@@ -27401,10 +28045,6 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>%1 is not a world</source>
         <translation>%1 n’est pas un monde</translation>
-    </message>
-    <message>
-        <source>%1 files are not worlds</source>
-        <translation>%1 fichiers ne sont pas des mondes</translation>
     </message>
     <message>
         <source>A world is a folder with a level.dat in it, or a .zip of one.</source>
@@ -28561,12 +29201,20 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Windows ne trouve aucun programme nommé %1.</translation>
     </message>
     <message>
+        <source>Your system cannot find a program called %1.</source>
+        <translation>Votre système ne trouve aucun programme nommé %1.</translation>
+    </message>
+    <message>
         <source>There is no program at that path any more.</source>
         <translation>Il n’y a plus de programme à cet emplacement.</translation>
     </message>
     <message>
         <source>That file is not a program Windows can start.</source>
         <translation>Ce fichier n’est pas un programme que Windows peut lancer.</translation>
+    </message>
+    <message>
+        <source>That file is not a program that can be started here. It may not be marked as one.</source>
+        <translation>Ce fichier n’est pas un programme qui peut être lancé ici. Il n’est peut-être pas marqué comme exécutable.</translation>
     </message>
     <message>
         <source>Drive %1 is not connected.</source>
@@ -29026,6 +29674,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Impossible de mettre l’instance à la corbeille, rien n’a donc été modifié.</translation>
     </message>
     <message>
+        <source>The instance could not be moved to the trash, so nothing was changed.</source>
+        <translation>Impossible de mettre l’instance à la corbeille, rien n’a donc été modifié.</translation>
+    </message>
+    <message>
         <source>Restoring %1</source>
         <translation>Restauration de %1</translation>
     </message>
@@ -29042,7 +29694,15 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>La corbeille l’a refusée.</translation>
     </message>
     <message>
+        <source>The trash would not take it.</source>
+        <translation>La corbeille l’a refusée.</translation>
+    </message>
+    <message>
         <source>An instance that is running cannot be moved to the recycle bin.</source>
+        <translation>Impossible de mettre à la corbeille une instance en cours d’exécution.</translation>
+    </message>
+    <message>
+        <source>An instance that is running cannot be moved to the trash.</source>
         <translation>Impossible de mettre à la corbeille une instance en cours d’exécution.</translation>
     </message>
     <message>
@@ -29051,6 +29711,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     </message>
     <message>
         <source>Look for it in the recycle bin.</source>
+        <translation>Cherchez-la dans la corbeille.</translation>
+    </message>
+    <message>
+        <source>Look for it in the trash.</source>
         <translation>Cherchez-la dans la corbeille.</translation>
     </message>
 </context>
@@ -29957,6 +30621,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>Sous Windows, des noms qui ne diffèrent que par les majuscules sont identiques. Choisissez-en un autre.</translation>
     </message>
     <message>
+        <source>Names that differ only in capital letters are the same name to Portal. Pick another one.</source>
+        <translation>Pour Portal, des noms qui ne diffèrent que par les majuscules sont identiques. Choisissez-en un autre.</translation>
+    </message>
+    <message>
         <source>You already have a skin called %1.</source>
         <translation>Vous avez déjà un skin nommé %1.</translation>
     </message>
@@ -30341,6 +31009,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>Nothing to add from the clipboard</source>
         <translation>Rien à ajouter depuis le presse-papiers</translation>
+    </message>
+    <message>
+        <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again.</source>
+        <translation>Copiez un fichier de pack, un lien Modrinth ou CurseForge, un lien d’invitation ou un code de partage, puis appuyez de nouveau sur Cmd V.</translation>
     </message>
     <message>
         <source>Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again.</source>
@@ -31723,6 +32395,22 @@ Vous pouvez obtenir Portal depuis sa page des versions&#xa0;: %1</translation>
         <translation>Vérifiez votre connexion et réessayez.</translation>
     </message>
     <message>
+        <source>Portal was not updated</source>
+        <translation>Portal n’a pas été mis à jour</translation>
+    </message>
+    <message>
+        <source>Portal has no permission to change files in %1, so it could not be updated there. Move Portal&apos;s file to a folder of your own and update it again.</source>
+        <translation>Portal n’a pas le droit de modifier des fichiers dans %1 et n’a donc pas pu y être mis à jour. Déplacez le fichier de Portal dans un dossier à vous, puis relancez la mise à jour.</translation>
+    </message>
+    <message>
+        <source>Portal %1 has no download for this computer yet. Try again later.</source>
+        <translation>Portal %1 n’a pas encore de téléchargement pour cet ordinateur. Réessayez plus tard.</translation>
+    </message>
+    <message>
+        <source>Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.</source>
+        <translation>Portal %1 ne dit pas ce que son téléchargement doit contenir, il est donc impossible de le vérifier. Rien n’a été modifié.</translation>
+    </message>
+    <message>
         <source>Update already in progress
 </source>
         <translation>Mise à jour en cours
@@ -31873,6 +32561,26 @@ Pour passer outre ce verrou et poursuivre quand même cette mise à jour, choisi
     <message>
         <source>Could not reach GitHub to check for updates. This is usually temporary - check your connection and try again in a few minutes. (request: %1, reason: %2)</source>
         <translation>Impossible de joindre GitHub pour rechercher des mises à jour. C’est généralement temporaire&#xa0;: vérifiez votre connexion et réessayez dans quelques minutes. (requête&#xa0;: %1, raison&#xa0;: %2)</translation>
+    </message>
+    <message>
+        <source>The new version could not be downloaded, so Portal is unchanged. Check your connection and try again.</source>
+        <translation>La nouvelle version n’a pas pu être téléchargée, Portal reste donc inchangé. Vérifiez votre connexion et réessayez.</translation>
+    </message>
+    <message>
+        <source>The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.</source>
+        <translation>Le téléchargement ne correspond pas à ce que Portal %1 doit contenir, il n’a donc pas été utilisé. Portal reste inchangé.</translation>
+    </message>
+    <message>
+        <source>Portal %1 is in place.</source>
+        <translation>Portal %1 est installé.</translation>
+    </message>
+    <message>
+        <source>The new version could not be saved beside Portal&apos;s file in %1. Check that there is enough free space there, then try again. Portal is unchanged.</source>
+        <translation>La nouvelle version n’a pas pu être enregistrée à côté du fichier de Portal dans %1. Vérifiez qu’il y a assez d’espace libre à cet endroit, puis réessayez. Portal reste inchangé.</translation>
+    </message>
+    <message>
+        <source>Portal could not be opened again: %1</source>
+        <translation>Portal n’a pas pu être rouvert : %1</translation>
     </message>
 </context>
 <context>
@@ -32654,6 +33362,10 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
         <translation>Windows n’avait plus de mémoire à donner à Java</translation>
     </message>
     <message>
+        <source>The computer ran out of memory to give Java</source>
+        <translation>L’ordinateur n’avait plus de mémoire à donner à Java</translation>
+    </message>
+    <message>
         <source>Java asked the system for memory of its own and did not get it. That happens when the game is told it may take most of the PC&apos;s memory, so nothing is left over for Java itself.</source>
         <translation>Java a demandé de la mémoire au système pour lui-même et ne l’a pas obtenue. Cela arrive quand le jeu est autorisé à prendre la majeure partie de la mémoire du PC, sans rien laisser pour Java lui-même.</translation>
     </message>
@@ -32818,8 +33530,16 @@ Ce message sera affiché jusqu’à ce que vous supprimiez cet argument de JVM.<
         <translation>Le jeu n’a pas pu créer de fenêtre OpenGL. Cela vient du pilote graphique, pas d’un mod, et arrive souvent après qu’une mise à jour de Windows a remplacé le pilote de la carte graphique par un pilote générique.</translation>
     </message>
     <message>
+        <source>The game could not create an OpenGL window. That is the graphics driver, not a mod.</source>
+        <translation>Le jeu n’a pas pu créer de fenêtre OpenGL. Cela vient du pilote graphique, pas d’un mod.</translation>
+    </message>
+    <message>
         <source>Update your graphics driver from the GPU maker&apos;s site (NVIDIA/AMD/Intel), then reboot. On laptops, also make sure Java runs on the dedicated GPU in Windows graphics settings.</source>
         <translation>Mettez à jour votre pilote graphique depuis le site du fabricant de la carte graphique (NVIDIA/AMD/Intel), puis redémarrez. Sur un portable, vérifiez aussi que Java utilise la carte graphique dédiée dans les paramètres graphiques de Windows.</translation>
+    </message>
+    <message>
+        <source>Install your system&apos;s updates, which bring the graphics driver, then restart the computer.</source>
+        <translation>Installez les mises à jour de votre système, qui apportent le pilote graphique, puis redémarrez l’ordinateur.</translation>
     </message>
     <message>
         <source>Two mods (or a mod and the game) do not fit together</source>
@@ -34425,6 +35145,58 @@ Mettre à jour maintenant&#xa0;?</translation>
     <message>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
         <translation>Lecture impossible, les mods figés à une version ne le sont donc plus.</translation>
+    </message>
+    <message>
+        <source>Its level.dat cannot be read right now.</source>
+        <translation>Son level.dat ne peut pas être lu pour l’instant.</translation>
+    </message>
+    <message>
+        <source>Its level.dat is damaged.</source>
+        <translation>Son level.dat est endommagé.</translation>
+    </message>
+    <message>
+        <source>Its level.dat could not be written.</source>
+        <translation>Impossible d’écrire son level.dat.</translation>
+    </message>
+    <message>
+        <source>The world is not there any more.</source>
+        <translation>Le monde n’est plus là.</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and both worlds would share that part.</source>
+        <translation>Une partie du monde est un lien vers un autre dossier, et les deux mondes la partageraient.</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the drive for a second one.</source>
+        <translation>Il n’y a pas assez de place sur le disque pour un deuxième monde.</translation>
+    </message>
+    <message>
+        <source>The world could not be copied completely, so nothing was added.</source>
+        <translation>Le monde n’a pas pu être copié en entier, rien n’a donc été ajouté.</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
+        <translation>Minecraft a ouvert le monde pendant sa copie. Fermez le jeu et réessayez.</translation>
+    </message>
+    <message>
+        <source>The copy could not be put with the other worlds.</source>
+        <translation>La copie n’a pas pu être placée avec les autres mondes.</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read.</source>
+        <translation>Impossible de lire l’image.</translation>
+    </message>
+    <message>
+        <source>The picture it has now cannot be read, so it was left alone.</source>
+        <translation>Son image actuelle est illisible, elle a donc été laissée telle quelle.</translation>
+    </message>
+    <message>
+        <source>The picture could not be made.</source>
+        <translation>Impossible de créer l’image.</translation>
+    </message>
+    <message>
+        <source>The picture could not be taken away.</source>
+        <translation>Impossible de retirer l’image.</translation>
     </message>
 </context>
 <context>
@@ -36037,6 +36809,14 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Le déplacer</translation>
     </message>
     <message>
+        <source>Its drive is almost full: %1 free of %2</source>
+        <translation>Son disque est presque plein : %1 libres sur %2</translation>
+    </message>
+    <message>
+        <source>Its drive has %1 free of %2</source>
+        <translation>Son disque a %1 libres sur %2</translation>
+    </message>
+    <message>
         <source>Drive %1 is almost full: %2 free of %3</source>
         <translation>Le lecteur %1 est presque plein&#xa0;: %2 libres sur %3</translation>
     </message>
@@ -36047,6 +36827,14 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Open in Explorer</source>
         <translation>Ouvrir dans l’Explorateur</translation>
+    </message>
+    <message>
+        <source>Open in Finder</source>
+        <translation>Ouvrir dans le Finder</translation>
+    </message>
+    <message>
+        <source>Open this folder</source>
+        <translation>Ouvrir ce dossier</translation>
     </message>
     <message>
         <source>Make default</source>
@@ -36865,6 +37653,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Sombre est le style obsidienne dans lequel Portal a été dessiné. Comme le système suit Windows quand il passe du jour à la nuit.</translation>
     </message>
     <message>
+        <source>Dark is the obsidian look Portal was drawn in. Match system follows your system as it switches between day and night.</source>
+        <translation>Sombre est le style obsidienne dans lequel Portal a été dessiné. Comme le système suit votre système quand il passe du jour à la nuit.</translation>
+    </message>
+    <message>
         <source>Match system</source>
         <translation>Comme le système</translation>
     </message>
@@ -37006,6 +37798,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Controller</source>
         <translation>Manette</translation>
+    </message>
+    <message>
+        <source>Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.</source>
+        <translation>Portal ne sait pas encore lire les manettes sur ce système. Minecraft le peut quand même, avec un mod pour manettes.</translation>
     </message>
     <message>
         <source>Portal works with an Xbox controller, a Steam Deck&apos;s own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.</source>
@@ -37215,6 +38011,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Là où Portal garde le reste. Un chemin qui ne commence pas par une lettre de lecteur se trouve dans le dossier de données de Portal.</translation>
     </message>
     <message>
+        <source>Where Portal keeps the rest. A path that does not start with a slash is inside Portal&apos;s own data folder.</source>
+        <translation>Là où Portal garde le reste. Un chemin qui ne commence pas par une barre oblique se trouve dans le dossier de données de Portal.</translation>
+    </message>
+    <message>
         <source>Mods folder</source>
         <translation>Dossier des mods</translation>
     </message>
@@ -37259,8 +38059,16 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Le programme qui s’ouvre quand vous modifiez un composant personnalisé d’une instance. Vide, Portal utilise le programme avec lequel Windows ouvre les fichiers .json.</translation>
     </message>
     <message>
+        <source>The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with.</source>
+        <translation>Le programme qui s’ouvre quand vous modifiez un composant personnalisé d’une instance. Vide, Portal utilise le programme avec lequel votre système ouvre les fichiers .json.</translation>
+    </message>
+    <message>
         <source>The Windows default</source>
         <translation>Le choix de Windows</translation>
+    </message>
+    <message>
+        <source>The system&apos;s default</source>
+        <translation>Le choix du système</translation>
     </message>
 </context>
 <context>
@@ -37286,6 +38094,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>La langue de Portal, appliquée dès que vous en choisissez une. Minecraft garde son propre réglage de langue.</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>Les langues pour lesquelles ce système n&apos;a pas de police ne figurent pas ici. Noto Sans CJK ajoute le chinois, le japonais et le coréen.</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>Rechercher une langue</translation>
     </message>
@@ -37298,8 +38110,16 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Dates et nombres au format de Windows</translation>
     </message>
     <message>
+        <source>Dates and numbers the way your system writes them</source>
+        <translation>Dates et nombres au format de votre système</translation>
+    </message>
+    <message>
         <source>Off, they follow the language above. On, they follow your region in Windows, such as 24 hour clocks or a comma before decimals.</source>
         <translation>Désactivé, ils suivent la langue ci-dessus. Activé, ils suivent votre région dans Windows, comme l’horloge sur 24 heures ou la virgule décimale.</translation>
+    </message>
+    <message>
+        <source>Off, they follow the language above. On, they follow the region in your system&apos;s settings, such as 24 hour clocks or a comma before decimals.</source>
+        <translation>Désactivé, ils suivent la langue ci-dessus. Activé, ils suivent la région choisie dans les réglages de votre système, comme l’horloge sur 24 heures ou la virgule décimale.</translation>
     </message>
     <message>
         <source>Updates</source>
@@ -37825,6 +38645,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Il ne reste alors que %1 pour Windows et tout le reste. Le jeu peut saccader quand le PC en manque.</translation>
     </message>
     <message>
+        <source>This leaves only %1 for your system and everything else. The game can stutter when the PC runs out.</source>
+        <translation>Il ne reste alors que %1 pour votre système et tout le reste. Le jeu peut saccader quand le PC en manque.</translation>
+    </message>
+    <message>
         <source>More than most packs need. This PC has %1, so there is room.</source>
         <translation>Plus que ce dont la plupart des packs ont besoin. Ce PC a %1, il y a donc de la marge.</translation>
     </message>
@@ -38221,6 +39045,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Ajoutées à celles que Windows a déjà, pour le jeu et pour les commandes ci-dessus. Une instance peut avoir sa propre liste.</translation>
     </message>
     <message>
+        <source>Added on top of the ones your system already has, for the game and for the commands above. An instance can keep a list of its own.</source>
+        <translation>Ajoutées à celles que votre système a déjà, pour le jeu et pour les commandes ci-dessus. Une instance peut avoir sa propre liste.</translation>
+    </message>
+    <message>
         <source>none</source>
         <translation>aucun</translation>
     </message>
@@ -38285,12 +39113,20 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Feral GameMode</translation>
     </message>
     <message>
+        <source>GameMode is not on this system, or Portal cannot reach it from here, so this does nothing yet.</source>
+        <translation>GameMode n’est pas sur ce système, ou Portal ne peut pas y accéder d’ici : cette option n’a donc aucun effet pour l’instant.</translation>
+    </message>
+    <message>
         <source>Asks the system to favour the game while it runs.</source>
         <translation>Demande au système de privilégier le jeu pendant qu’il tourne.</translation>
     </message>
     <message>
         <source>MangoHud</source>
         <translation>MangoHud</translation>
+    </message>
+    <message>
+        <source>MangoHud is not installed, so this does nothing yet. Install it with your system&apos;s package manager and open Portal again.</source>
+        <translation>MangoHud n’est pas installé : cette option n’a donc aucun effet pour l’instant. Installez-le avec le gestionnaire de paquets de votre système, puis rouvrez Portal.</translation>
     </message>
     <message>
         <source>Draws frame rate and temperatures over the game.</source>
@@ -38523,6 +39359,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Celui de Windows</translation>
     </message>
     <message>
+        <source>The one your system uses</source>
+        <translation>Celui de votre système</translation>
+    </message>
+    <message>
         <source>None</source>
         <translation>Aucun</translation>
     </message>
@@ -38595,8 +39435,16 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Portal utilise le proxy configuré dans Windows, s’il y en a un.</translation>
     </message>
     <message>
+        <source>Portal uses the proxy your system is set up with, if there is one.</source>
+        <translation>Portal utilise le proxy configuré dans votre système, s’il y en a un.</translation>
+    </message>
+    <message>
         <source>Portal talks to the internet directly, whatever Windows says.</source>
         <translation>Portal se connecte directement à internet, quoi que dise Windows.</translation>
+    </message>
+    <message>
+        <source>Portal talks to the internet directly, whatever your system says.</source>
+        <translation>Portal se connecte directement à internet, quoi que dise votre système.</translation>
     </message>
     <message>
         <source>Everything Portal downloads goes through the server below. The game makes its own connections.</source>
@@ -40387,12 +41235,20 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Des mods qu’aucune instance n’utilise plus, gardés parce qu’une annulation (%1) ou la corbeille (%2) peut encore les ramener. Ils partent en même temps qu’elles.</translation>
     </message>
     <message>
+        <source>Mods no instance uses any more, kept because an undo (%1) or the trash (%2) can still bring them back. They go when those do.</source>
+        <translation>Des mods qu’aucune instance n’utilise plus, gardés parce qu’une annulation (%1) ou la corbeille (%2) peut encore les ramener. Ils partent en même temps qu’elles.</translation>
+    </message>
+    <message>
         <source>Mods no instance uses any more, kept because an undo can still put them back: the last working set of an instance, or what it had before a mod update. They go when those do.</source>
         <translation>Des mods qu’aucune instance n’utilise plus, gardés parce qu’une annulation peut encore les remettre en place&#xa0;: le dernier état fonctionnel d’une instance, ou ce qu’elle avait avant une mise à jour de mod. Ils partent avec eux.</translation>
     </message>
     <message>
         <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the recycle bin, or a copy outside Portal. They go once nothing does.</source>
         <translation>Des mods qu’aucune instance n’utilise plus, gardés parce que quelque chose peut encore les ramener&#xa0;: une instance ou un mod dans la corbeille, ou une copie hors de Portal. Ils partent quand plus rien ne le peut.</translation>
+    </message>
+    <message>
+        <source>Mods no instance uses any more, kept because something can still bring them back: an instance or mod in the trash, or a copy outside Portal. They go once nothing does.</source>
+        <translation>Des mods qu’aucune instance n’utilise plus, gardés parce que quelque chose peut encore les ramener : une instance ou un mod dans la corbeille, ou une copie hors de Portal. Ils partent quand plus rien ne le peut.</translation>
     </message>
     <message>
         <source>Not used by anything</source>
@@ -40929,6 +41785,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>%1 a été mis à la corbeille. Portal utilise maintenant %2 de moins.</translation>
     </message>
     <message>
+        <source>%1 moved to the trash. Portal now uses %2 less.</source>
+        <translation>%1 a été mis à la corbeille. Portal utilise maintenant %2 de moins.</translation>
+    </message>
+    <message>
         <source>Instance storage</source>
         <translation>Stockage des instances</translation>
     </message>
@@ -41063,7 +41923,15 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>Mettre cette archive à la corbeille</translation>
     </message>
     <message>
+        <source>Move this archive to the trash</source>
+        <translation>Mettre cette archive à la corbeille</translation>
+    </message>
+    <message>
         <source>Move this instance to the recycle bin</source>
+        <translation>Mettre cette instance à la corbeille</translation>
+    </message>
+    <message>
+        <source>Move this instance to the trash</source>
         <translation>Mettre cette instance à la corbeille</translation>
     </message>
     <message>
@@ -41509,6 +42377,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
         <translation>%1 mis à la corbeille</translation>
     </message>
     <message>
+        <source>%1 moved to the trash</source>
+        <translation>%1 mis à la corbeille</translation>
+    </message>
+    <message>
         <source>Portal now uses %1 less.</source>
         <translation>Portal utilise maintenant %1 de moins.</translation>
     </message>
@@ -41530,6 +42402,10 @@ Cette opération est irréversible&#xa0;: les serveurs disparaîtront définitiv
     <message>
         <source>Dismiss</source>
         <translation>Ignorer</translation>
+    </message>
+    <message>
+        <source>Press Command Z to undo</source>
+        <translation>Appuyez sur Cmd Z pour annuler</translation>
     </message>
 </context>
 <context>
@@ -47919,6 +48795,10 @@ Ceci est permanent et va complètement rétablir vous personnalisations.
     <message>
         <source>Windows keeps that name for itself. Pick another one.</source>
         <translation>Windows se réserve ce nom. Choisissez-en un autre.</translation>
+    </message>
+    <message>
+        <source>That name does not work on Windows, where a friend may open it. Pick another one.</source>
+        <translation>Ce nom ne fonctionne pas sous Windows, où un ami pourrait l’ouvrir. Choisissez-en un autre.</translation>
     </message>
     <message>
         <source>Skin</source>

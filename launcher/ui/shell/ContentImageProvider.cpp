@@ -13,8 +13,12 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSaveFile>
+#include <QThread>
 #include <QThreadPool>
 #include <QUrlQuery>
+
+#include <atomic>
+#include <memory>
 
 #include "Application.h"
 #include "FileSystem.h"
@@ -27,11 +31,11 @@ namespace {
 QMutex s_serverLock;
 QHash<QString, QByteArray> s_serverIcons;
 
-QUrl make(const QString& what, const QList<QPair<QString, QString>>& items)
+QUrl make(const QString& what, const QList<QPair<QString, QString>>& items, const QString& provider = QStringLiteral("content"))
 {
     QUrl url;
     url.setScheme(QStringLiteral("image"));
-    url.setHost(QStringLiteral("content"));
+    url.setHost(provider);
     url.setPath(QLatin1Char('/') + what);
     QUrlQuery query;
     for (const auto& item : items)
@@ -225,6 +229,11 @@ QUrl ContentImageProvider::fileUrl(const QString& path)
     return make(QStringLiteral("file"), { { QStringLiteral("path"), path } });
 }
 
+QUrl ContentImageProvider::shotUrl(const QString& path)
+{
+    return make(QStringLiteral("file"), { { QStringLiteral("path"), path } }, QStringLiteral("shot"));
+}
+
 QUrl ContentImageProvider::entryUrl(const QString& container, const QString& entry)
 {
     return make(QStringLiteral("zip"), { { QStringLiteral("path"), container }, { QStringLiteral("entry"), entry } });
@@ -283,6 +292,64 @@ QImage ContentImageProvider::requestImage(const QString& id, QSize* size, const 
     if (size)
         *size = image.size();
     return image;
+}
+
+namespace {
+
+class ShotResponse : public QQuickImageResponse {
+   public:
+    // Shared with the thread that reads: the engine may drop the answer while it is still being made.
+    struct Job {
+        QMutex lock;
+        ShotResponse* response = nullptr;
+        std::atomic_bool cancelled = false;
+        QImage image;
+    };
+
+    ShotResponse() : m_job(std::make_shared<Job>()) { m_job->response = this; }
+    ~ShotResponse() override
+    {
+        const QMutexLocker lock(&m_job->lock);
+        m_job->response = nullptr;
+    }
+
+    std::shared_ptr<Job> job() const { return m_job; }
+    void cancel() override { m_job->cancelled = true; }
+    QQuickTextureFactory* textureFactory() const override { return QQuickTextureFactory::textureFactoryForImage(m_job->image); }
+    QString errorString() const override { return m_job->image.isNull() ? QStringLiteral("The picture could not be read") : QString(); }
+
+   private:
+    std::shared_ptr<Job> m_job;
+};
+
+}  // namespace
+
+ShotImageProvider::ShotImageProvider()
+{
+    m_pool.setMaxThreadCount(qBound(2, QThread::idealThreadCount() / 2, 4));
+    m_pool.setThreadPriority(QThread::LowPriority);
+}
+
+ShotImageProvider::~ShotImageProvider()
+{
+    m_pool.clear();
+    m_pool.waitForDone();
+}
+
+QQuickImageResponse* ShotImageProvider::requestImageResponse(const QString& id, const QSize& requestedSize)
+{
+    const QUrlQuery query(id.section(QLatin1Char('?'), 1));
+    const QString path = query.queryItemValue(QStringLiteral("path"), QUrl::FullyDecoded);
+    auto* response = new ShotResponse;
+    m_pool.start([job = response->job(), path, requestedSize] {
+        if (!job->cancelled)
+            job->image = readFile(path, requestedSize);
+        // Said in every case: the engine keeps a cancelled one until it is.
+        const QMutexLocker lock(&job->lock);
+        if (job->response)
+            QMetaObject::invokeMethod(job->response, &QQuickImageResponse::finished, Qt::QueuedConnection);
+    });
+    return response;
 }
 
 }  // namespace Portal

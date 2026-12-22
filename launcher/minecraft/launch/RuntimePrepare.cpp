@@ -302,7 +302,7 @@ void RuntimePrepare::prepareGpu()
         say(QStringLiteral("Portal Runtime GPU: ") + result.message, result.ok ? MessageLevel::Launcher : MessageLevel::Warning);
 #else
     if (m_runtime->switches().highPerformanceGpu)
-        say(QStringLiteral("Portal Runtime GPU: the high performance GPU preference is a Windows setting, nothing to do here."));
+        say(QStringLiteral("Portal Runtime GPU: the high performance GPU preference is a Windows setting. On Linux, Run on the dedicated graphics card in the Minecraft settings does this."));
 #endif
 }
 

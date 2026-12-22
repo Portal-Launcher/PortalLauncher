@@ -924,10 +924,57 @@ bool Together::helpWaiting() const
     return available() && PortalAccount::PlayStats::get()->helpWaiting();
 }
 
-void Together::answerHelp(bool on)
+void Together::answerHelp(bool on, bool named)
 {
     if (available())
-        PortalAccount::PlayStats::get()->answerHelp(on);
+        PortalAccount::PlayStats::get()->answerHelp(on, named);
+}
+
+QString Together::namesAnswer() const
+{
+    if (!available())
+        return {};
+    const QJsonValue answer = PortalAccount::PlayStats::get()->namesAnswer();
+    return !answer.isBool() ? QString() : answer.toBool() ? str("yes") : str("no");
+}
+
+bool Together::namesUntold() const
+{
+    return signedIn() && PortalAccount::PlayStats::get()->namesUnasked() && !Service::get()->box().note(Service::get()->id(), str("names:told")).toBool();
+}
+
+void Together::namesTold()
+{
+    if (!signedIn())
+        return;
+    Service::get()->box().setNote(Service::get()->id(), str("names:told"), true);
+    for (Together* one : std::as_const(keeping().windows))
+        emit one->accountChanged();
+}
+
+bool Together::helpUntold() const
+{
+    if (!signedIn() || !helpKnown() || !helpAnswer().isEmpty())
+        return false;
+    const auto& box = Service::get()->box();
+    return !box.note(Service::get()->id(), str("help:told")).toBool() && !box.note(str("pc"), str("help:told")).toBool();
+}
+
+void Together::helpTold()
+{
+    if (!available())
+        return;
+    // Seen in the setup before anybody had signed in, it was still put to whoever sits here.
+    const QString who = Service::get()->id();
+    Service::get()->box().setNote(who.isEmpty() ? str("pc") : who, str("help:told"), true);
+    for (Together* one : std::as_const(keeping().windows))
+        emit one->accountChanged();
+}
+
+void Together::answerNames(bool on)
+{
+    if (available())
+        PortalAccount::PlayStats::get()->answerNames(on);
 }
 
 void Together::setHeld(const QString& state, const QVariantList& held)
