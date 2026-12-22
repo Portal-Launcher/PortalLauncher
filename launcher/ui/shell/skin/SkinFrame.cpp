@@ -105,20 +105,27 @@ QImage plainWings(const QColor& tone)
     out.fill(Qt::transparent);
     QPainter p(&out);
     p.setCompositionMode(QPainter::CompositionMode_Source);
-    // The whole unwrapped wing box: 10 wide, 20 tall, 2 deep, at 22, 0.
-    p.fillRect(QRect(22, 0, 24, 22), tone.darker(118));
-    // Its two broad faces, lighter toward the leading edge the way a real pair is banded.
+    const auto toward = [](const QColor& from, const QColor& to, qreal much) {
+        return QColor::fromRgbF(from.redF() + (to.redF() - from.redF()) * much, from.greenF() + (to.greenF() - from.greenF()) * much,
+                                from.blueF() + (to.blueF() - from.blueF()) * much);
+    };
+    const QColor pale = toward(tone, Qt::white, 0.62);
+    // The whole unwrapped wing box: 10 wide, 20 tall, 2 deep, at 22, 0. Its edges are the rim's.
+    p.fillRect(QRect(22, 0, 24, 22), toward(tone, Qt::white, 0.4));
     for (const int left : { 24, 36 }) {
-        p.fillRect(QRect(left, 2, 10, 20), tone);
-        // A pale leading edge and shoulder, the way the plain pair in the game is banded.
-        p.fillRect(QRect(left, 2, 10, 2), tone.lighter(122));
-        p.fillRect(QRect(left, 4, 1, 14), tone.lighter(112));
-        // Ribs running down toward the trailing edge, and a dark hem cut into feather tips.
-        for (int rib = 0; rib < 3; rib++)
-            p.fillRect(QRect(left + 2 + rib * 3, 7 + rib, 1, 11 - rib), tone.darker(112));
-        for (int x = 0; x < 10; x++) {
-            const int tip = 2 + (x % 3 == 1 ? 1 : 0) + (x > 6 ? 1 : 0);
-            p.fillRect(QRect(left + x, 22 - tip, 1, tip), tone.darker(132));
+        for (int y = 0; y < 20; y++) {
+            for (int x = 0; x < 10; x++) {
+                // Feathers of three across, each row of them hanging a little lower than the one before it.
+                const int feather = x / 3;
+                const int along = (y + feather * 2) % 6;
+                // Pixels of one colour are never quite one colour.
+                const int grain = (x * 7 + y * 13 + x * y * 3) % 5 - 2;
+                QColor cell = tone.darker(100 + 2 * (y / 3) + (along == 5 ? 26 : along == 4 ? 10 : 0) + (x % 3 == 2 ? 9 : 0) + grain * 2);
+                // The pale rim: along the shoulder, down both sides, and at the tips of the feathers.
+                if (y < 2 || x == 0 || x == 9 || y >= 19 - feather % 2)
+                    cell = y < 2 || x == 0 ? pale : toward(pale, tone, 0.22);
+                p.fillRect(QRect(left + x, 2 + y, 1, 1), cell);
+            }
         }
     }
     p.end();

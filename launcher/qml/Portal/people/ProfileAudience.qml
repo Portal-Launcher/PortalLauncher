@@ -12,8 +12,6 @@ Item {
     readonly property var parts: ["words", "hours", "stats", "packs", "capes", "names", "friends", "badges"]
     readonly property var choices: parts.map(part => page.who[part] || "friends")
     readonly property string value: choices.every(c => c === choices[0]) ? choices[0] : ""
-    // What most parts are set to.
-    readonly property string usual: ["friends", "nobody", "everyone"].reduce((a, b) => choices.filter(c => c === b).length > choices.filter(c => c === a).length ? b : a)
     readonly property int open_: choices.filter(c => c === "everyone").length
 
     function all(audience) {
@@ -100,7 +98,7 @@ Item {
                     objectName: "audience-badges"
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    usual: lead.usual
+                    usual: lead.page ? lead.page.usual : ""
                     about: qsTr("your badges")
                     audience: lead.page.who.badges || "friends"
                     onPicked: audience => lead.page.choose("badges", audience)

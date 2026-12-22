@@ -432,7 +432,7 @@ Item {
                 }
                 Label {
                     width: parent.width
-                    text: account.needsSignIn ? account.block.word : account.here ? qsTr("Online") : Accounts.active ? qsTr("%1 account").arg(Accounts.active.kind) : qsTr("Add a Minecraft account")
+                    text: account.needsSignIn ? account.block.word : account.here ? (Together.prefs.presence === "nobody" ? qsTr("Hidden from friends") : qsTr("Online")) : Accounts.active ? qsTr("%1 account").arg(Accounts.active.kind) : qsTr("Add a Minecraft account")
                     role: "caption"
                     color: account.needsSignIn ? Theme.warning : Theme.textDim
                 }
