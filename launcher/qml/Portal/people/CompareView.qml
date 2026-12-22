@@ -28,7 +28,8 @@ FocusScope {
     readonly property var packs: {
         const out = [{ key: "", title: qsTr("Everything you played") }]
         for (const key of both) {
-            const about = People.pack(key)
+            // Its name comes from where it is published, a moment later.
+            const about = People.revision >= 0 ? People.pack(key) : ({})
             if (about.state === "ready")
                 out.push({ key: key, title: about.title })
         }
@@ -200,9 +201,9 @@ FocusScope {
             Label {
                 width: parent.width
                 horizontalAlignment: who.edge
-                visible: who.modelData.hours !== null && !view.low
+                visible: who.modelData.hours !== null
                 text: PeopleWords.hoursLong(who.modelData.hours || 0)
-                role: "title"
+                role: view.low ? "strong" : "title"
                 color: Theme.mix(who.modelData.left ? mineFigure.tone : theirFigure.tone, Theme.text, 0.2)
             }
             Label {
@@ -212,6 +213,18 @@ FocusScope {
                 text: qsTr("Ahead in %1").arg(who.modelData.n)
                 color: Theme.textMuted
             }
+        }
+    }
+
+    // Above a list the floor ends before it, softly.
+    Rectangle {
+        visible: view.low
+        y: view.stageHeight - height
+        width: parent.width
+        height: 72
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(Theme.window, 0) }
+            GradientStop { position: 1; color: Theme.window }
         }
     }
 
@@ -291,7 +304,7 @@ FocusScope {
             Item {
                 id: numbers
                 width: parent.width
-                height: view.low ? 68 : 88
+                height: view.low ? 74 : 94
                 visible: view.duel !== null
                 readonly property int between: view.low ? 26 : 44
                 readonly property real room: (width - between) / 2
@@ -311,7 +324,7 @@ FocusScope {
 
                 component Large: Label {
                     // On one baseline, whatever their sizes.
-                    y: numbers.height - 10 - baselineOffset
+                    y: numbers.height - 16 - baselineOffset
                     width: numbers.room
                     role: "hero"
                     font.capitalization: Font.MixedCase
@@ -400,7 +413,7 @@ FocusScope {
         id: list
         objectName: "compareList"
         x: Math.round((view.width - width) / 2)
-        y: view.low ? view.stageHeight + 56 : headline.y + headline.height + 6
+        y: view.low ? view.stageHeight + 78 : headline.y + headline.height + 6
         width: view.mid + 24
         height: Math.max(0, view.height - y)
         contentHeight: tape.height + 32

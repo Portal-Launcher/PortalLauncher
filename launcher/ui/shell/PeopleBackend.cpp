@@ -421,8 +421,10 @@ QVariantMap PeopleBackend::comparison(const QString& id)
         QVariantList packs = me.value(str("packs")).toList();
         for (QVariant& one : packs) {
             QVariantMap pack = one.toMap();
-            if (!seen("hours"))
-                pack.remove(str("seconds"));
+            if (!seen("hours")) {
+                for (const char* hours : { "seconds", "counted", "built" })
+                    pack.remove(QLatin1String(hours));
+            }
             if (!seen("stats"))
                 pack.remove(str("stats"));
             one = pack;
