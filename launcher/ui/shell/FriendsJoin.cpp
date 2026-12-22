@@ -112,7 +112,7 @@ void PackJoin::download(const QString& instanceId)
     // The invite was accepted before anybody could say what is in the pack. Files the owner uploaded, which
     // nobody has checked, are asked about here like those of any other pack.
     if (auto* live = qobject_cast<ModrinthSharedSyncTask*>(sync); live && m_trust) {
-        live->setAsker([this, trust = m_trust, name = m_name](const QStringList& files, const QStringList&, std::function<void(bool)> answer) {
+        live->setAsker([this, trust = m_trust, name = m_name](const QStringList& files, int, const QStringList&, std::function<void(bool)> answer) {
             emit progress(tr("Waiting for your answer"), 0.9);
             // Not from inside the task: the question waits in a loop of its own, and the task may end meanwhile.
             QTimer::singleShot(0, this, [trust, name, files, answer] { answer(trust(name, files)); });

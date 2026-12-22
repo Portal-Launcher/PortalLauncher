@@ -26,6 +26,9 @@ ConfigChoice chooseConfig(const QString& packWrote, const QString& here, const Q
 // From the file Portal sends along with a pack: "type/name" of what the owner uploaded -> its hash.
 QHash<QString, QString> uploadHashes(const QByteArray& meta);
 
+// Where in the game's folder a file of this type goes.
+QString folderForType(const QString& type);
+
 // A pack's settings are read by mods and never run. Anything else in the bundle is left out, whoever sent it.
 bool isSettingsFile(const QString& name);
 

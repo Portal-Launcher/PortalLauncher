@@ -28,6 +28,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSettle.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
 #include "portalsocial/SocialLink.h"
@@ -755,7 +756,9 @@ void Sharing::describeUpdate(SharedPack* pack, const RemoteVersion& remote, cons
                                  : file.type == QLatin1String("shader")       ? tr("Shader pack")
                                  : file.type == QLatin1String("datapack")     ? tr("Data pack")
                                                                               : tr("File");
-            external.append(QVariantMap{ { QStringLiteral("name"), file.name }, { QStringLiteral("size"), std::max(0.0, file.size) }, { QStringLiteral("kind"), kind } });
+            external.append(QVariantMap{ { QStringLiteral("name"), file.name },
+                                         { QStringLiteral("rel"), ModrinthShared::folderForType(file.type) + QLatin1Char('/') + file.name },
+                                         { QStringLiteral("size"), std::max(0.0, file.size) }, { QStringLiteral("kind"), kind } });
         }
 
         QVariantMap update = toMap(changes);
@@ -768,6 +771,7 @@ void Sharing::describeUpdate(SharedPack* pack, const RemoteVersion& remote, cons
         update.insert(QStringLiteral("pushedAt"), remote.pushedAt);
         update.insert(QStringLiteral("changelog"), QString());
         update.insert(QStringLiteral("externalFiles"), external);
+        update.insert(QStringLiteral("settings"), std::any_of(remote.externalFiles.cbegin(), remote.externalFiles.cend(), [](const ExternalFile& file) { return file.type == QLatin1String("configs"); }));
         // The first download of a pack is an install, not a list of changes.
         update.insert(QStringLiteral("firstInstall"), guard->m_attachment.appliedVersion < 0);
         guard->m_update = update;
@@ -1298,7 +1302,7 @@ void Sharing::update(QObject* object)
     // What is agreed to is what is on screen, not what has been heard of since.
     QStringList files;
     for (const QVariant& file : pack->m_update.value(QStringLiteral("externalFiles")).toList())
-        files.append(file.toMap().value(QStringLiteral("name")).toString());
+        files.append(file.toMap().value(QStringLiteral("rel")).toString());
     Task* task = api()->updateTask(instance, pack->m_update.value(QStringLiteral("version"), -1).toInt(), files);
     task->setParent(this);
     pack->m_task = task;
@@ -1337,6 +1341,22 @@ void Sharing::update(QObject* object)
     if (Activity* activity = Activity::current())
         activity->track(task, QStringLiteral("share"), tr("Updating %1 from its share").arg(pack->m_name), pack->m_instanceId);
     task->start();
+}
+
+void Sharing::declineUpdate(QObject* object)
+{
+    SharedPack* pack = cast(object);
+    if (!pack || !pack->m_busy.isEmpty() || !pack->updateAvailable() || pack->m_attachment.appliedVersion < 0)
+        return;
+    auto attachment = Attachment::load(pack->m_root);
+    // An update that runs right now writes this file itself.
+    if (!attachment || ModrinthShared::PackTurn::get()->busy(pack->m_root))
+        return;
+    attachment->declinedVersion = pack->m_update.value(QStringLiteral("version"), -1).toInt();
+    if (attachment->save(pack->m_root)) {
+        pack->m_attachment.declinedVersion = attachment->declinedVersion;
+        emit pack->changed();
+    }
 }
 
 void Sharing::cancelUpdate(QObject* object)

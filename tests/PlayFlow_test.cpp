@@ -679,7 +679,7 @@ class PlayFlowTest : public QObject {
         run.begin();
         bool taken = false;
         bool answered = false;
-        rig.asker({ QStringLiteral("secret.jar") }, { QStringLiteral("Added: secret.jar") }, [&](bool take) {
+        rig.asker({ QStringLiteral("secret.jar") }, 3, { QStringLiteral("Added: secret.jar") }, [&](bool take) {
             answered = true;
             taken = take;
         });

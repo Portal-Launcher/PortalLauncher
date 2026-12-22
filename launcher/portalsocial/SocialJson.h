@@ -31,6 +31,13 @@ struct FriendEntry {
 // recipient and "friend_id" is the sender. Whichever end is not `myId` is the other person.
 QList<FriendEntry> parseFriendList(const QJsonDocument& doc, const QString& myId);
 
+// Whether two people became friends again after the friendship a removal was meant for. Both times are the
+// service's own, so a wrong clock on this PC does not matter. 0 is not known, and counts as the same one.
+inline bool friendsAnew(double ended, double now)
+{
+    return ended > 0 && now > ended;
+}
+
 struct UserInfo {
     QString id;
     QString username;
