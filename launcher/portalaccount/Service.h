@@ -78,6 +78,9 @@ class Service : public Account {
     bool online() const { return m_lineReady; }
     // The service said with its first word that it has worlds friends carry on for each other.
     bool keepsWorlds() const { return m_lineReady && m_keepsWorlds; }
+    // The service said with its first word that it has packs friends look after together, and calls for help.
+    // It stays said while the line is away for a moment.
+    bool looksAfterPacks() const { return m_looksAfterPacks; }
     // The live line was tried and did not open. It is tried again by itself.
     bool unreached() const { return signedIn() && !m_lineReady && m_lineFailures > 0; }
     // What GET /me says: prefs, links, admin, session. Empty until it has answered.
@@ -236,6 +239,7 @@ class Service : public Account {
     QWebSocket* m_line = nullptr;
     bool m_lineReady = false;
     bool m_keepsWorlds = false;
+    bool m_looksAfterPacks = false;
     int m_lineFailures = 0;
     // Times in a row this PC was the one put off the line for another PC of the same account, and since when
     // the line has been up. The way back grows with it, so many PCs of one account do not push each other out for ever.

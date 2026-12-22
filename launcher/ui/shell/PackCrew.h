@@ -243,6 +243,8 @@ class PackCrew : public QObject {
     // The test an instance is being made for.
     std::optional<Note> m_trying;
     bool m_asked = false;
+    // What available() was when it was last said.
+    bool m_offered = false;
     bool m_lab = false;
 };
 

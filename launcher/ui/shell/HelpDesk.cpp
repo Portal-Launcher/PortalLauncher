@@ -177,10 +177,15 @@ HelpDesk* HelpDesk::of(Window* window)
 HelpDesk::HelpDesk(Window* window, Library* library, PackCrew* crew) : QObject(window), m_window(window), m_library(library), m_crew(crew)
 {
     connect(crew, &PackCrew::lettersRead, this, &HelpDesk::read);
-    // The names of mods come from there.
+    // The names of mods come from there, and whether the service has any of this.
+    m_offered = available();
     connect(crew, &PackCrew::changed, this, [this] {
-        if (m_letters.isEmpty())
+        const bool offered = available();
+        if (offered == m_offered && m_letters.isEmpty())
             return;
+        m_offered = offered;
+        if (!offered)
+            m_letters.clear();
         ++m_revision;
         emit changed();
     });
@@ -191,7 +196,7 @@ HelpDesk::HelpDesk(Window* window, Library* library, PackCrew* crew) : QObject(w
     if (NoticeCentre* centre = NoticeCentre::get()) {
         connect(centre, &NoticeCentre::acted, this, [this](const QString& action, const QString&) {
             static const QString show = QStringLiteral("help.show:");
-            if (action.startsWith(show) && (!Window::active() || Window::active() == m_window))
+            if (action.startsWith(show) && available() && (!Window::active() || Window::active() == m_window))
                 emit showWanted(action.mid(show.size()));
         });
     }
@@ -210,7 +215,7 @@ HelpDesk::HelpDesk(Window* window, Library* library, PackCrew* crew) : QObject(w
 
 bool HelpDesk::available() const
 {
-    return m_lab || (Service::available() && Service::get()->signedIn());
+    return m_lab || (Service::available() && Service::get()->signedIn() && Service::get()->looksAfterPacks());
 }
 
 QString HelpDesk::nameOf(const QString& project) const
@@ -511,6 +516,10 @@ void HelpDesk::call(const QByteArray& verb, const QString& path, const QJsonObje
 {
     if (!Service::available() || !Service::get()->signedIn()) {
         emit told(what, tr("Sign in to Portal first."));
+        return;
+    }
+    if (!available()) {
+        emit told(what, tr("Portal could not be reached. Try again in a moment."));
         return;
     }
     Service::get()->call(this, verb, path, body, [this, what, then](const Reply& reply) {
