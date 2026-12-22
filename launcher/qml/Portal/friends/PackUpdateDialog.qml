@@ -16,6 +16,7 @@ Dialog {
     property string view: "review"
 
     readonly property var update: pack ? pack.update : null
+    readonly property var crew: pack && Crew.revision >= 0 ? Crew.of(pack.packId) : ({})
     // The member list does not always say who the owner is.
     readonly property string ownerName: pack && pack.ownerName.length > 0 ? pack.ownerName : qsTr("The owner")
     readonly property bool firstInstall: update !== null && update.firstInstall === true
@@ -64,6 +65,7 @@ Dialog {
     function show(target) {
         pack = target
         view = "review"
+        Crew.look(target.packId)
         if (!opened)
             open()
     }
@@ -496,6 +498,18 @@ Dialog {
                         anchors.right: parent.right
                         spacing: 8
 
+                        // What friends changed in it and the tests of it, once its owner looks after it with others.
+                        Button {
+                            objectName: "packCrew"
+                            visible: dialog.crew.known === true
+                            iconName: "history"
+                            text: dialog.crew.inside ? qsTr("Look after it together") : qsTr("Changes and tests")
+                            onClicked: {
+                                const id = dialog.pack.packId
+                                dialog.close()
+                                ShareFlow.showCrew(id, "changes")
+                            }
+                        }
                         Button {
                             text: dialog.update ? qsTr("Not now") : qsTr("Close")
                             onClicked: dialog.close()

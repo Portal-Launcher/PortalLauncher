@@ -15,6 +15,8 @@ QtObject {
     signal worldRequested(string id)
     signal newWorldRequested(string instanceId, var world)
     signal worldActed(string id, string key)
+    // A shared pack that is looked after together, by its id. tab: changes, tests or people.
+    signal crewRequested(string share, string tab)
 
     // True while the Friends page is showing. Notices about friends are
     // held back then, because the page already shows what happened.
@@ -46,6 +48,10 @@ QtObject {
 
     function actOnWorld(id, key) {
         worldActed(id, key)
+    }
+
+    function showCrew(share, tab) {
+        crewRequested(share, tab || "changes")
     }
 
     function showUpdate(pack) {

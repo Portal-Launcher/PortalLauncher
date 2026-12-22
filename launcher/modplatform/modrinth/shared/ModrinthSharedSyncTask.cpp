@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ModrinthSharedSyncTask.h"
 
+#include <QRegularExpression>
 #include <QTimer>
 #include <QApplication>
 #include <QCryptographicHash>
@@ -379,6 +380,7 @@ void ModrinthSharedSyncTask::fetchShareMeta()
     m_optionalFiles.clear();
     m_uploadHashes.clear();
     m_metaServers.clear();
+    m_crew.clear();
     for (const auto& value : m_remoteVersion.value("external_files").toArray()) {
         const auto ext = value.toObject();
         if (ext.value("file_name").toString() == QLatin1String(ModrinthShared::SHARE_META_FILE_NAME))
@@ -404,6 +406,9 @@ void ModrinthSharedSyncTask::fetchShareMeta()
                 return;
             }
             m_uploadHashes = ModrinthShared::uploadHashes(res.body);
+            static const QRegularExpression list(QStringLiteral("^[A-Za-z0-9_-]{16,64}$"));
+            const QString crew = root.value("crew").toString();
+            m_crew = list.match(crew).hasMatch() ? crew : QString();
             const auto optional = root.value("optional").toObject();
             for (const auto& value : optional.value("projects").toArray())
                 m_optionalProjects.insert(value.toString());
@@ -1152,6 +1157,9 @@ void ModrinthSharedSyncTask::finish()
     } else {
         m_attachment.sharedServers.clear();
     }
+
+    m_attachment.crew = m_crew;
+    m_attachment.packLoader = m_remoteVersion.value("loader").toString() + '/' + m_remoteVersion.value("loader_version").toString();
 
     // Update Minecraft / loader versions if the owner changed them.
     const QString gameVersion = m_remoteVersion.value("game_version").toString();

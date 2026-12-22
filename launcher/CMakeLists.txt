@@ -1747,6 +1747,8 @@ set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
     portalsocial/ManifestScan.cpp
     portalsocial/ManifestScan.h
+    portalsocial/PackChanges.cpp
+    portalsocial/PackChanges.h
     portalsocial/PackState.cpp
     portalsocial/PackState.h
     portalsocial/ShareNotes.cpp
@@ -1761,6 +1763,8 @@ set(LAUNCHER_SOURCES
     ui/shell/FriendsBackend.h
     ui/shell/TogetherBackend.cpp
     ui/shell/TogetherBackend.h
+    ui/shell/PackCrew.cpp
+    ui/shell/PackCrew.h
     ui/shell/SharedWorlds.cpp
     ui/shell/SharedWorlds.h
     ui/shell/FriendsJoin.cpp

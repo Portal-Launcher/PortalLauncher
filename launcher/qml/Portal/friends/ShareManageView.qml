@@ -677,6 +677,17 @@ Item {
             spacing: 8
 
             Button {
+                objectName: "shareCrew"
+                visible: Crew.available && view.pack !== null
+                iconName: "users"
+                text: qsTr("Look after it together")
+                onClicked: {
+                    const id = view.pack.packId
+                    view.finished()
+                    ShareFlow.showCrew(id, "changes")
+                }
+            }
+            Button {
                 text: qsTr("Close")
                 onClicked: view.finished()
             }
