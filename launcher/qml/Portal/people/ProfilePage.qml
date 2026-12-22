@@ -680,7 +680,9 @@ FocusScope {
                     Label { text: qsTr("Show this page to your friends?"); role: "title"; width: parent.width }
                     Label {
                         width: Math.min(parent.width, 620)
-                        text: qsTr("Your hours, firsts, statistics and the packs you play. Nobody else does unless you say so, and nobody has seen any of it yet. You can change every part now or any time.")
+                        text: (People.life.kept === false ? qsTr("They would see your line, badges, capes, earlier names and the friends you share.")
+                                                          : qsTr("They would see your line, hours, firsts, statistics and packs, and your badges, capes, earlier names and the friends you share."))
+                              + " " + qsTr("Nobody else will unless you say so, and nobody has seen any of it yet. You can change every part now or any time.")
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
