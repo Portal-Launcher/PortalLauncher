@@ -42,7 +42,9 @@ Merged mergeKept(const Kept& here, const Kept& there);
 // field the last one did not, must not undo what was chosen elsewhere. A change to a known value
 // gets a time later than any that field had, also when this PC's clock is behind the one that set
 // it. True when something was noted.
-bool noteChanges(Kept& here, const QJsonObject& now, double time);
+// `chosen`: a value that shows up for the first time was put there by the player just now. Otherwise it may be only
+// what the launcher starts with, and gives way to whatever the account has.
+bool noteChanges(Kept& here, const QJsonObject& now, double time, bool chosen = false);
 
 // Keeps chosen things the same on every PC the account is used on: reads the account's copy
 // when the account signs in, applies what is newer there, and sends what is newer here a few
@@ -60,6 +62,8 @@ class AccountSync : public QObject {
         std::function<bool()> ready;
         // Kept with the account whether or not "keep my settings" is on: things the person saved there on purpose.
         bool always = false;
+        // Every value in it is something the player did, never a default of the launcher: see noteChanges().
+        bool chosen = false;
         // What it reads is this PC's, the same for every account used here (the launcher's settings), not something
         // stored for each account. When another account comes to this PC, what is here is the last one's choices,
         // never a change the new one made.

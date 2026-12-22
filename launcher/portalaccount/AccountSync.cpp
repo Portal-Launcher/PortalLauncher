@@ -54,14 +54,14 @@ Merged mergeKept(const Kept& here, const Kept& there)
     return merged;
 }
 
-bool noteChanges(Kept& here, const QJsonObject& now, double time)
+bool noteChanges(Kept& here, const QJsonObject& now, double time, bool chosen)
 {
     bool changed = false;
     for (auto it = now.begin(); it != now.end(); ++it) {
         const bool known = here.values.contains(it.key());
         if (known && here.values.value(it.key()) == it.value())
             continue;
-        here.at.insert(it.key(), known ? std::max(time, here.at.value(it.key()).toDouble() + 1.0) : 0.0);
+        here.at.insert(it.key(), known ? std::max(time, here.at.value(it.key()).toDouble() + 1.0) : chosen ? time : 0.0);
         here.values.insert(it.key(), it.value());
         changed = true;
     }
@@ -253,7 +253,7 @@ bool AccountSync::look(State& state)
         else
             state.held.remove(field);  // somebody chose something here since
     }
-    return noteChanges(state.here, now, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+    return noteChanges(state.here, now, static_cast<double>(QDateTime::currentMSecsSinceEpoch()), state.source.chosen);
 }
 
 void AccountSync::touched(const QString& key)
