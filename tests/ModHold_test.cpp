@@ -105,6 +105,27 @@ class ModHoldTest : public QObject {
         QVERIFY(rig.has(off(QStringLiteral("sodium.jar"))));
     }
 
+    // A journal that came with somebody's instance and names a file elsewhere.
+    void onlyFilesInTheModsFolderAreSwitched()
+    {
+        Rig rig;
+        rig.put(off(QStringLiteral("sodium.jar")));
+        rig.put(off(QStringLiteral("../outside.jar")));
+        rig.journal({ QStringLiteral("../outside.jar"), QStringLiteral("sodium.jar") });
+        QCOMPARE(ModHold::settle(rig.path(), rig.mods.path(), false), Answer::Free);
+        QVERIFY(rig.has(QStringLiteral("sodium.jar")));
+        QVERIFY(!rig.has(QStringLiteral("../outside.jar")));
+        QVERIFY(rig.has(off(QStringLiteral("../outside.jar"))));
+
+        QJsonObject older = CrashHunt::toJson(CrashHunt::begin({ { .file = QStringLiteral("../outside.jar"), .name = {}, .version = {}, .needs = {} },
+                                                                 { .file = QStringLiteral("a.jar"), .name = {}, .version = {}, .needs = {} } }));
+        rig.put(off(QStringLiteral("a.jar")));
+        QVERIFY(ModHold::write(rig.path(), QJsonObject{ { "formatVersion", 1 }, { "applied", true }, { "state", older } }));
+        QCOMPARE(ModHold::settle(rig.path(), rig.mods.path(), false), Answer::Free);
+        QVERIFY(rig.has(QStringLiteral("a.jar")));
+        QVERIFY(!rig.has(QStringLiteral("../outside.jar")));
+    }
+
     // Portal 2.2 and older wrote every suspect and not which ones were off.
     void aJournalFromAnOlderVersion()
     {

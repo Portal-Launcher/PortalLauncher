@@ -18,6 +18,7 @@
 
 #include "BaseInstance.h"
 #include "InstanceItem.h"
+#include "SafeNames.h"
 #include "ShellLibrary.h"
 #include "crashfix/ModHold.h"
 #include "launch/LaunchTask.h"
@@ -173,13 +174,16 @@ std::optional<Set> fromJson(const QByteArray& json)
         const QJsonObject entry = value.toObject();
         Mod mod;
         mod.file = entry.value(QLatin1String("file")).toString();
-        if (mod.file.isEmpty())
+        // Files and index entries are put back by these names, so each is a name in the mods folder and nothing else.
+        if (!SafeNames::isPlain(mod.file))
             continue;
         mod.key = entry.value(QLatin1String("key")).toString(mod.file);
         mod.name = entry.value(QLatin1String("name")).toString(mod.file);
         mod.version = entry.value(QLatin1String("version")).toString();
         mod.enabled = entry.value(QLatin1String("enabled")).toBool(true);
         mod.index = entry.value(QLatin1String("index")).toString();
+        if (!SafeNames::isPlain(mod.index) || !mod.index.endsWith(QLatin1String(".pw.toml")))
+            mod.index.clear();
         set.mods.append(mod);
     }
     return set;

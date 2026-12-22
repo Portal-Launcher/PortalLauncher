@@ -24,6 +24,8 @@
  */
 
 #include "BlockedModsDialog.h"
+#include "CleanHtml.h"
+#include "DesktopServices.h"
 #include "ui_BlockedModsDialog.h"
 
 #include "Application.h"
@@ -127,7 +129,7 @@ void BlockedModsDialog::openAll(bool missingOnly)
 {
     for (auto& mod : m_mods) {
         if (!missingOnly || !mod.matched) {
-            QDesktopServices::openUrl(mod.websiteUrl);
+            DesktopServices::openWeb(QUrl(mod.websiteUrl));
         }
     }
 }
@@ -152,12 +154,14 @@ void BlockedModsDialog::update()
     for (auto& mod : m_mods) {
         if (mod.matched) {
             // &#x2714; -> html for HEAVY CHECK MARK : ✔
-            span = QString(tr("<span style=\"color:green\"> &#x2714; Found at %1 </span>")).arg(mod.localPath);
+            span = QString(tr("<span style=\"color:green\"> &#x2714; Found at %1 </span>")).arg(mod.localPath.toHtmlEscaped());
         } else {
             // &#x2718; -> html for HEAVY BALLOT X : ✘
             span = QString(tr("<span style=\"color:red\"> &#x2718; Not Found </span>"));
         }
-        text += QString(tr("%1: <a href='%2'>%2</a> <p>Hash: %3 %4</p> <br/>")).arg(mod.name, mod.websiteUrl, mod.hash, span);
+        // The name and the address are from the pack
+        const QString address = CleanHtml::isWeb(mod.websiteUrl) ? mod.websiteUrl.toHtmlEscaped() : QString();
+        text += QString(tr("%1: <a href='%2'>%2</a> <p>Hash: %3 %4</p> <br/>")).arg(mod.name.toHtmlEscaped(), address, mod.hash.toHtmlEscaped(), span);
     }
 
     m_ui->textBrowserModsListing->setText(text);

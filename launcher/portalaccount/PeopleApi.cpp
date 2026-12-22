@@ -16,6 +16,7 @@
 
 #include "Application.h"
 #include "Service.h"
+#include "Worlds.h"
 
 namespace PortalAccount {
 
@@ -62,6 +63,21 @@ Service::Callback then(const SocialApi::Callback& cb)
     };
 }
 
+// Adding or accepting somebody in this launcher is also what lets them into a world that is open to friends.
+Service::Callback thenMet(const SocialApi::Callback& cb, const QString& id, const QString& name = {})
+{
+    return [cb, id, name](const Reply& reply) {
+        if (reply.ok && !id.isEmpty())
+            Worlds::get()->met(id);
+        else if (reply.ok)
+            Worlds::get()->metByName(name);
+        if (reply.ok)
+            Service::get()->refreshPeople();
+        if (cb)
+            cb(fromReply(reply));
+    };
+}
+
 class PeopleApi : public SocialApi {
    public:
     bool signedIn() const override { return Service::get()->signedIn(); }
@@ -75,18 +91,18 @@ class PeopleApi : public SocialApi {
         Service* service = Service::get();
         const auto& waiting = service->people().incoming();
         if (std::any_of(waiting.begin(), waiting.end(), [&](const Request& one) { return one.id == userIdOrName; })) {
-            service->call(ctx, "POST", QStringLiteral("/friends/requests/%1/accept").arg(userIdOrName), {}, then(cb));
+            service->call(ctx, "POST", QStringLiteral("/friends/requests/%1/accept").arg(userIdOrName), {}, thenMet(cb, userIdOrName));
             return;
         }
         if (!isId(userIdOrName)) {
-            service->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("name"), userIdOrName } }, then(cb));
+            service->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("name"), userIdOrName } }, thenMet(cb, QString(), userIdOrName));
             return;
         }
         // By ID the service wants Mojang's own word for who that is: the signed profile, fetched here.
         QNetworkRequest request(QUrl(QStringLiteral("https://sessionserver.mojang.com/session/minecraft/profile/%1?unsigned=false").arg(userIdOrName)));
         request.setTransferTimeout(15 * 1000);
         QNetworkReply* reply = APPLICATION->network()->get(request);
-        QObject::connect(reply, &QNetworkReply::finished, ctx ? ctx : qApp, [reply, ctx, cb, asker = service->id()] {
+        QObject::connect(reply, &QNetworkReply::finished, ctx ? ctx : qApp, [reply, ctx, cb, userIdOrName, asker = service->id()] {
             reply->deleteLater();
             // Another account was switched to while Mojang answered: the request was this one's to send, not theirs.
             if (Service::get()->id() != asker || !Service::get()->signedIn()) {
@@ -113,7 +129,7 @@ class PeopleApi : public SocialApi {
                 }
                 return;
             }
-            Service::get()->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("profile"), signedProfile } }, then(cb));
+            Service::get()->call(ctx, "POST", QStringLiteral("/friends/requests"), { { QStringLiteral("profile"), signedProfile } }, thenMet(cb, userIdOrName));
         });
     }
 
@@ -121,6 +137,7 @@ class PeopleApi : public SocialApi {
     {
         Service* service = Service::get();
         const QString path = service->people().find(userId) ? QStringLiteral("/friends/") : QStringLiteral("/friends/requests/");
+        Worlds::get()->parted(userId);
         service->call(ctx, "DELETE", path + userId, {}, then(cb));
     }
 
@@ -132,7 +149,7 @@ class PeopleApi : public SocialApi {
             // Portal only passes on names Mojang vouched for, so a request to somebody it has not looked up yet has none.
             QString name = id == service->id() ? service->name() : service->nameFor(id);
             if (name.isEmpty())
-                name = QCoreApplication::translate("PortalAccount", "Minecraft player");
+                name = QCoreApplication::translate("PortalAccount", "Minecraft player %1").arg(id.right(4));
             if (!name.isEmpty())
                 out.append(QJsonObject{ { QStringLiteral("id"), id }, { QStringLiteral("username"), name } });
         }
@@ -217,14 +234,15 @@ class PeoplePresence : public PortalSocial::PresenceFeed {
 QJsonDocument friendListJson(const People& people, const QString& me)
 {
     QJsonArray out;
-    const auto add = [&](const QString& to, const QString& from, bool accepted, qint64 when) {
+    const auto add = [&](const QString& to, const QString& from, bool accepted, qint64 when, bool confirmed = true) {
         out.append(QJsonObject{ { QStringLiteral("id"), to },
                                 { QStringLiteral("friend_id"), from },
                                 { QStringLiteral("accepted"), accepted },
-                                { QStringLiteral("created"), QDateTime::fromMSecsSinceEpoch(when).toUTC().toString(Qt::ISODateWithMs) } });
+                                { QStringLiteral("created"), QDateTime::fromMSecsSinceEpoch(when).toUTC().toString(Qt::ISODateWithMs) },
+                                { QStringLiteral("confirmed"), confirmed } });
     };
     for (const Person& person : people.friends())
-        add(me, person.id, true, person.friendsSince);
+        add(me, person.id, true, person.friendsSince, person.confirmed);
     for (const Request& one : people.incoming())
         add(me, one.id, false, one.created);
     for (const Request& one : people.outgoing())

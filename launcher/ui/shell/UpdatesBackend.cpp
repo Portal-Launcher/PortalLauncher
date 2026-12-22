@@ -259,6 +259,19 @@ QString UpdatesBackend::runsDir(const QString& instanceId) const
     return root.isEmpty() ? QString() : QDir(root).filePath(QStringLiteral(".portal-updates"));
 }
 
+::Updates::Home UpdatesBackend::homeOf(const QString& instanceId) const
+{
+    ::Updates::Home home{ instanceId, rootOf(instanceId), {} };
+    for (const ::Updates::Place& place : placesOf(m_library->itemFor(instanceId)))
+        home.folders.append(place.path);
+    // Another version of a data pack can be picked by hand, so a run may have worked there too.
+    if (const InstanceItem* item = m_library->itemFor(instanceId)) {
+        if (auto* instance = dynamic_cast<MinecraftInstance*>(item->instance()))
+            home.folders.append(instance->dataPacksDir());
+    }
+    return home;
+}
+
 QString UpdatesBackend::savedFile(const QString& instanceId) const
 {
     const QString runs = runsDir(instanceId);
@@ -1744,7 +1757,13 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
     int kept = 0;
     for (const QString& name : names) {
         const QString path = QDir(dir).filePath(name);
-        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path);
+        bool foreign = false;
+        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path, homeOf(instanceId), &foreign);
+        if (foreign) {
+            // Not a run of this instance: nothing it says is done, and its files stay for whoever wants to look.
+            qWarning() << "The update run" << name << "in" << instanceId << "names files outside the instance, so it is left alone";
+            continue;
+        }
         if (!journal) {
             QDir(path).removeRecursively();
             continue;
@@ -1841,7 +1860,7 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         return false;
     }
     const QString dir = QDir(runsDir(instanceId)).filePath(runId);
-    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(dir);
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(dir, homeOf(instanceId));
     if (!journal || journal->doneCount() == 0)
         return false;
     const ::Updates::Journal copy = *journal;
@@ -1887,7 +1906,7 @@ QObject* UpdatesBackend::finishUnfinished(const QString& instanceId)
         return nullptr;
     if (QObject* running = runFor(instanceId))
         return running;
-    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished));
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished), homeOf(instanceId));
     if (!journal) {
         watch.unfinished.clear();
         bump();
@@ -1909,7 +1928,7 @@ void UpdatesBackend::dropUnfinished(const QString& instanceId)
     Watch& watch = watchFor(instanceId);
     if (watch.unfinished.isEmpty())
         return;
-    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished));
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished), homeOf(instanceId));
     if (journal) {
         QDir(journal->newDir()).removeRecursively();
         journal->steps.erase(std::remove_if(journal->steps.begin(), journal->steps.end(), [](const ::Updates::SwapStep& step) { return !step.finished(); }),

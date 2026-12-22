@@ -315,7 +315,7 @@ void World::readFromZip(const QFileInfo& file)
     }
 }
 
-bool World::install(const QString& to, const QString& name)
+bool World::install(const QString& to, const QString& name, QString* error)
 {
     const QString folder = FS::DirNameFromString(m_actualName, { to });
     if (folder.isEmpty())
@@ -327,10 +327,13 @@ bool World::install(const QString& to, const QString& name)
     bool ok = false;
     if (m_containerFile.isFile()) {
         MMCZip::ArchiveReader zip(m_containerFile.absoluteFilePath());
-        const auto unpacked = MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath);
+        const auto unpacked = MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath, ArchiveRules::Source::Stranger);
         ok = unpacked && !unpacked->isEmpty();
-        if (!unpacked)
+        if (!unpacked) {
             qWarning() << "Failed to unpack the world" << m_containerFile.absoluteFilePath() << ":" << unpacked.error();
+            if (error)
+                *error = unpacked.error();
+        }
     } else if (m_containerFile.isDir()) {
         QString from = m_containerFile.filePath();
         // The lock belongs to the game that has the world open, and cannot be read meanwhile.

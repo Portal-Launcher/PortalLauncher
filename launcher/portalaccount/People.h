@@ -36,6 +36,8 @@ struct Person {
     qint64 since = 0;
     Game game;
     enum class Join { No, Open, Ask } join = Join::No;
+    // False: the service lets them into a world open to friends only after a yes to them in particular.
+    bool confirmed = true;
 
     static Person read(const QJsonObject& from);
     void readPresence(const QJsonObject& from);

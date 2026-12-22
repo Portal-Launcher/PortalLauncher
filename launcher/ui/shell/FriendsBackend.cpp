@@ -34,6 +34,7 @@
 #include "FriendsSharing.h"
 #include "FriendsView.h"
 #include "ShellNull.h"
+#include "ShellAccounts.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
@@ -162,7 +163,10 @@ Friends::Friends(Library* library, App* app, QObject* parent) : QObject(parent),
             } else if (key.startsWith(keep)) {
                 const QString userId = key.mid(keep.size());
                 const QString name = m_users.value(userId).username;
+                const bool known = m_knownBefore.remove(userId);
                 if (QTimer* waiting = m_removals.take(userId)) {
+                    if (known && m_portal)
+                        PortalAccount::Worlds::get()->met(userId);
                     // Modrinth was never told; the next list has them back as they were.
                     waiting->deleteLater();
                     toast(QStringLiteral("success"), tr("%1 stays on your list").arg(name.isEmpty() ? tr("Your friend") : name));
@@ -740,6 +744,7 @@ void Friends::clearSession()
     for (QTimer* waiting : std::as_const(m_removals))
         waiting->deleteLater();
     m_removals.clear();
+    m_knownBefore.clear();
     m_all.clear();
     m_online.clear();
     m_requests.clear();
@@ -766,6 +771,7 @@ void Friends::signIn()
     auto* task = new ModrinthSignInTask();
     m_signInTask = task;
     connect(task, &Task::failed, this, [this](const QString& reason) { toast(QStringLiteral("error"), tr("Could not sign in to Modrinth"), reason); });
+    connect(task, &Task::succeeded, this, [this] { Accounts::sayModrinthName(m_app); });
     connect(task, &Task::finished, this, [this, task] {
         m_signingIn = false;
         m_signInTask = nullptr;
@@ -1016,6 +1022,7 @@ void Friends::rebuildPeople(bool quiet)
         QVariantMap person{ { QStringLiteral("userId"), entry.userId },
                             { QStringLiteral("name"), name },
                             { QStringLiteral("avatar"), info.avatar },
+                            { QStringLiteral("confirmed"), entry.confirmed },
                             { QStringLiteral("presence"), presence },
                             { QStringLiteral("playing"), doing },
                             { QStringLiteral("instanceId"), match.instanceId },
@@ -1138,7 +1145,8 @@ void Friends::add(const QString& typed, const QString& playerId)
     const auto known = [&](const QVariantList& list) {
         return std::any_of(list.begin(), list.end(), [&](const QVariant& v) { return sameName(v.toMap().value(QStringLiteral("name")).toString(), name); });
     };
-    if (known(m_all)) {
+    // One the service still wants a yes for is asked again: that is the yes.
+    if (FriendsLinks::alreadyFriends(m_all, name)) {
         answer(QStringLiteral("already"));
         return;
     }
@@ -1252,6 +1260,9 @@ void Friends::remove(const QString& userId)
     m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.userId == userId && e.accepted; });
     if (m_entries.size() == before || m_removals.contains(userId))
         return;
+    // The way into this PC's world is closed now, not when the Undo has run out and the service hears of it.
+    if (m_portal && PortalAccount::Worlds::get()->parted(userId))
+        m_knownBefore.insert(userId);
     ++m_generation;
     rebuildPeople();
     // Modrinth has no undo: asking again sends a request they would have to accept. So the removal

@@ -3,6 +3,7 @@
 
 #include <QClipboard>
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJSEngine>
@@ -18,10 +19,12 @@
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "PrivateServers.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellNull.h"
 #include "ShellWindow.h"
+#include "minecraft/ServersDat.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
@@ -975,6 +978,19 @@ QString Sharing::portalLink(QObject* object) const
     return packLink(ModrinthShared::parseInviteRef(pack->link()));
 }
 
+QString Sharing::privateServerIn(QObject* object) const
+{
+    const SharedPack* pack = cast(object);
+    const PrivateServers::Store& kept = PrivateServers::Store::get();
+    if (!pack || !pack->m_attachment.isOwner() || kept.addresses().isEmpty())
+        return {};
+    const BaseInstance* instance = APPLICATION->instances()->getInstanceById(pack->m_instanceId);
+    if (!instance)
+        return {};
+    // read now, since a push that started with a game wrote its own
+    return ShareNotes::load(instance->instanceRoot()).privateSince(ServersDat::read(QDir(instance->gameRoot()).filePath(QStringLiteral("servers.dat"))), kept);
+}
+
 void Sharing::invite(QObject* object, const QStringList& userIds)
 {
     SharedPack* pack = cast(object);
@@ -1148,6 +1164,7 @@ void Sharing::push(QObject* object, const QString&)
             toast(QStringLiteral("success"), tr("Version %1 of %2 is out").arg(attachment->appliedVersion).arg(guard->m_name),
                   tr("Friends get it the next time they play."));
         } else {
+            notes.save(guard->m_root);
             toast(QStringLiteral("info"), tr("%1 was already up to date").arg(guard->m_name));
         }
         guard->m_scannedFingerprint.clear();

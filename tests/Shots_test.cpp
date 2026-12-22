@@ -280,6 +280,31 @@ class ShotsTest : public QObject {
         QCOMPARE(other.kept(kOne).place.kind, Place::Kind::None);
     }
 
+    void aPrivateServerIsNotWrittenDown()
+    {
+        QTemporaryDir dir;
+        const QHash<QString, qint64> pictures{ { kOne, 5'000'000 }, { kTwo, 6'000'000 } };
+        const QHash<QString, Place> said{ { kOne, { Place::Kind::Server, "secret.example.net:25570" } }, { kTwo, { Place::Kind::Server, "play.example.net" } } };
+        const auto hidden = [](const QString& address) { return address.startsWith("secret."); };
+        Book book(dir.path());
+        book.load();
+        book.learn(said, {}, pictures, {});
+        QVERIFY(book.save().isEmpty());
+        QVERIFY(bytesOf(dir.filePath(Book::kFile)).contains("secret"));
+        QVERIFY(book.hideServers(hidden));
+        QVERIFY(!book.hideServers(hidden));
+        QVERIFY(book.save().isEmpty());
+        QVERIFY(!bytesOf(dir.filePath(Book::kFile)).contains("secret"));
+
+        Book again(dir.path());
+        again.load();
+        QCOMPARE(again.kept(kOne).place, (Place{ Place::Kind::Server, QString() }));
+        QCOMPARE(again.kept(kTwo).place.name, QString("play.example.net"));
+        // The log still says it; the picture has its place already.
+        again.learn(said, {}, pictures, {});
+        QVERIFY(again.kept(kOne).place.name.isEmpty());
+    }
+
     void theChosenPictureStaysWithItsWorld()
     {
         QTemporaryDir dir;

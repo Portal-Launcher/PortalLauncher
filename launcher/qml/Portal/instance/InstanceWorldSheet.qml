@@ -198,7 +198,7 @@ Dialog {
         Fact {
             label: qsTr("Backups")
             value: !sheet.world ? "" : sheet.world.backups.length === 0 ? qsTr("None yet")
-                 : InstanceWords.count(sheet.world.backups.length) + ", " + qsTr("the last %1").arg(Format.ago(sheet.world.backups[0].when).toLowerCase())
+                 : qsTr("%Ln, the last %1", "", sheet.world.backups.length).arg(Format.ago(sheet.world.backups[0].when).toLowerCase())
         }
         Fact {
             label: qsTr("Folder")
@@ -219,7 +219,7 @@ Dialog {
             visible: sheet.place !== null && sheet.place !== undefined
             variant: "ghost"
             iconName: "images"
-            text: sheet.place ? Format.count(sheet.place.count, qsTr("1 screenshot"), qsTr("%1 screenshots")) : ""
+            text: sheet.place ? qsTr("%Ln screenshots", "", sheet.place.count) : ""
             onClicked: {
                 const key = sheet.place.key
                 sheet.close()

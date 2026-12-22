@@ -13,6 +13,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "PrivateServers.h"
 #include "Service.h"
 #include "minecraft/AgentWorld.h"
 #include "minecraft/MinecraftInstance.h"
@@ -25,6 +26,9 @@ Q_LOGGING_CATEGORY(worldsLog, "portal.worlds")
 namespace PortalAccount {
 
 namespace {
+
+// Where who is known at this PC is kept, for each account.
+const QString kDoorNote = QStringLiteral("door");
 
 // How long a knock stays, on both PCs: who asked gives up then, and the question leaves the page of who
 // was asked. The service keeps it for 120 s, so this one, the shorter, is the one that counts.
@@ -50,7 +54,9 @@ Game gameOf(BaseInstance* instance)
     if (!minecraft)
         return {};
     Game game;
-    game.name = instance->name();
+    game.name = PrivateServers::nameWithout(instance->name());
+    if (game.name.isEmpty())
+        game.name = QStringLiteral("Minecraft");
     switch (RuntimeLaunch::loaderOf(minecraft, &game.loaderVersion, &game.minecraft)) {
         case Runtime::Loader::Fabric:
             game.loader = QStringLiteral("fabric");
@@ -98,6 +104,12 @@ Worlds* Worlds::get()
 bool Worlds::wanted()
 {
     return PeerLink::supported() && Service::available() && APPLICATION->settings()->get("PortalAccountEnabled").toBool();
+}
+
+void Worlds::setCanOpen(bool can)
+{
+    if (std::exchange(m_canOpen, can) != can)
+        emit hostingChanged();
 }
 
 Worlds::Worlds(QObject* parent) : QObject(parent)
@@ -176,7 +188,8 @@ void Worlds::accountChanged()
     // Nobody who came in as a friend of the old account stays, and the world closes what it opened for them.
     if (!m_guests.isEmpty() || m_shown)
         closeWorld(m_here);
-    m_welcome.clear();
+    // the next account has friends of its own
+    m_door.reset();
     m_warned.clear();
     if (!m_knocks.isEmpty()) {
         m_knocks.clear();
@@ -294,7 +307,8 @@ void Worlds::worldChanged(const QString& instanceId)
             if (const QPointer<AgentWorld> old = m_worlds.value(before))
                 old->close();
         }
-        m_welcome.clear();
+        if (m_door)
+            m_door->newWorld();
         m_warned.clear();
         m_knocks.clear();
         m_hostPoints.reset();
@@ -330,14 +344,15 @@ void Worlds::show()
         m_retry.stop();
         m_retryPause = 0;
     }
-    const QString told = m_here + QLatin1Char('|') + who;
+    const QString say = should ? door().told(who, service->people()) : who;
+    const QString told = m_here + QLatin1Char('|') + say;
     const bool tell = should && !(m_shown && m_told == told);
     const bool closing = !should && m_shown;
     const bool changed = std::exchange(m_shown, should) != should;
     if (tell) {
         const QString game = m_here;
         m_told = told;
-        service->ask(this, message("world.open", { { QStringLiteral("audience"), who } }), [this, game, told](const Reply& reply) {
+        service->ask(this, message("world.open", { { QStringLiteral("audience"), say } }), [this, game, told](const Reply& reply) {
             // an answer about what is no longer so is not news
             if (game != m_here || told != m_told)
                 return;
@@ -396,6 +411,56 @@ Worlds::Guest* Worlds::guest(const QString& pass)
     return at == m_guests.end() ? nullptr : &*at;
 }
 
+WorldDoor& Worlds::door()
+{
+    if (m_door)
+        return *m_door;
+    Service* service = Service::get();
+    const QJsonValue kept = service->box().note(service->id(), kDoorNote);
+    // Nothing to go by yet: the list comes with the line. Until then nobody is known, and nothing is written down.
+    if (!kept.isObject() && !service->online()) {
+        static WorldDoor nobody;
+        nobody = {};
+        return nobody;
+    }
+    m_door = WorldDoor::read(kept, service->people());
+    if (!kept.isObject())
+        keepDoor();
+    return *m_door;
+}
+
+void Worlds::keepDoor()
+{
+    if (m_door)
+        Service::get()->box().setNote(Service::get()->id(), kDoorNote, m_door->json());
+}
+
+void Worlds::met(const QString& id)
+{
+    door().meet(id);
+    keepDoor();
+    show();
+}
+
+void Worlds::metByName(const QString& name)
+{
+    door().asked(name);
+    keepDoor();
+}
+
+bool Worlds::parted(const QString& id)
+{
+    const bool known = door().knows(id);
+    door().forget(id);
+    keepDoor();
+    for (const Guest& one : QList<Guest>(m_guests)) {
+        if (one.id == id)
+            dropGuest(one.pass, true);
+    }
+    show();
+    return known;
+}
+
 void Worlds::letIn(const QString& pass, const QString& who)
 {
     const QPointer<AgentWorld> world = m_worlds.value(m_here);
@@ -405,10 +470,13 @@ void Worlds::letIn(const QString& pass, const QString& who)
     const Person* person = Service::get()->people().find(who);
     const QString minecraftName = person ? person->name : QString();
     const bool known = !minecraftName.isEmpty();
-    const bool may = m_shown && world && world->playing() && known && (allowed == QLatin1String("friends") || (allowed == QLatin1String("ask") && m_welcome.contains(who)));
+    const bool may = m_shown && world && world->playing() && known && door().straightIn(who, allowed);
     if (!may) {
         qCWarning(worldsLog) << "turned away somebody the service let through";
         Service::get()->ask(this, message("pass.end", { { QStringLiteral("pass"), pass } }));
+        // They were let through by what the service was told before they came onto the list or were sent away. Told
+        // again, it has them ask, and the question shows here.
+        show();
         return;
     }
     // one visit at a time for each friend; a new one means the old connection is gone
@@ -504,14 +572,21 @@ void Worlds::answerKnock(const QString& knockId, bool yes)
         return;
     const Knock knock = *at;
     m_knocks.erase(at);
-    if (yes && !m_welcome.contains(knock.who))
-        m_welcome.append(knock.who);
+    if (yes) {
+        door().welcome(knock.who);
+        // "Friends come in without asking": a yes makes them one of those. With "ask me" it is for this world.
+        if (audience() == QLatin1String("friends")) {
+            door().meet(knock.who);
+            keepDoor();
+        }
+    }
     emit hostingChanged();
     Service::get()->ask(this, message("knock.answer", { { QStringLiteral("id"), knock.id }, { QStringLiteral("yes"), yes } }),
                         [this, knock, yes](const Reply& reply) {
                             if (!reply.ok && yes)
                                 emit trouble(tr("%1 is no longer waiting").arg(knock.name), tr("They can ask again."));
                         });
+    show();
 }
 
 // Somebody who is not a friend any more does not stay, however the list came to change.
@@ -522,18 +597,24 @@ void Worlds::friendsChanged()
         if (!people.find(one.id))
             dropGuest(one.pass, true);
     }
-    m_welcome.removeIf([&](const QString& id) { return people.find(id) == nullptr; });
+    door().keepOnly(people);
+    if (door().recognise(people))
+        keepDoor();
     if (m_knocks.removeIf([&](const Knock& knock) { return people.find(knock.who) == nullptr; }) > 0)
         emit hostingChanged();
+    // somebody new on the list may have to ask, and whoever had to may be gone
+    show();
 }
 
 void Worlds::sendAway(const QString& friendId)
 {
-    m_welcome.removeAll(friendId);
+    // Until this world is left, or they are asked in again. They may ask.
+    door().sendAway(friendId);
     for (const Guest& one : QList<Guest>(m_guests)) {
         if (one.id == friendId)
             dropGuest(one.pass, true);
     }
+    show();
 }
 
 void Worlds::invite(const QString& friendId)
@@ -541,13 +622,15 @@ void Worlds::invite(const QString& friendId)
     if (!m_shown)
         return;
     // Asking them in is the yes they would otherwise have to wait for.
-    if (!m_welcome.contains(friendId))
-        m_welcome.append(friendId);
+    door().welcome(friendId);
+    door().meet(friendId);
+    keepDoor();
     Service::get()->ask(this, message("invite.send", { { QStringLiteral("to"), friendId }, { QStringLiteral("kind"), QStringLiteral("world") } }),
                         [this](const Reply& reply) {
                             if (!reply.ok)
                                 emit trouble(tr("The invite was not sent"), reply.message);
                         });
+    show();
 }
 
 // ---------------------------------------------------------------------------
@@ -561,7 +644,8 @@ void Worlds::heard(const QJsonObject& said)
     if (kind == QLatin1String("knock")) {
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         m_knocks.removeIf([&](const Knock& one) { return one.who == text("who") || now >= one.expires; });
-        if (audience() != QLatin1String("ask") || !m_shown)
+        const QString allowed = audience();
+        if (allowed == QLatin1String("off") || !m_shown)
             return;
         // Asked by the name this PC knows them by: what the message says is the service's word, and only a
         // friend on this PC's own list can knock at all.
@@ -571,7 +655,12 @@ void Worlds::heard(const QJsonObject& said)
             return;
         }
         const QString id = text("id");
-        m_knocks.append({ id, text("who"), person->name, now, now + kKnockLife });
+        // The service has everybody ask because one friend has to. The others are not kept waiting for an answer.
+        if (allowed == QLatin1String("friends") && door().straightIn(text("who"), allowed)) {
+            Service::get()->ask(this, message("knock.answer", { { QStringLiteral("id"), id }, { QStringLiteral("yes"), true } }));
+            return;
+        }
+        m_knocks.append({ id, text("who"), person->name, now, now + kKnockLife, allowed == QLatin1String("friends") && !door().knows(text("who")) });
         emit hostingChanged();
         emit knocked(text("who"), person->name);
         QTimer::singleShot(kKnockLife, this, [this, id] {
@@ -610,10 +699,9 @@ void Worlds::heard(const QJsonObject& said)
             if (!blink || !one->here)
                 dropGuest(pass, false);
         } else if (pass == m_visit.pass && !pass.isEmpty()) {
-            if (m_visit.step == Visit::Step::Connecting)
-                visitFailed(tr("%1's world is not open any more.").arg(m_visit.name));
-            else if (!blink && m_visit.step == Visit::Step::Starting)
-                visitFailed(tr("%1's world closed before you got in.").arg(m_visit.name));
+            // The world may be closed, or it is open and this visit was ended: the words are true for both.
+            if (m_visit.step == Visit::Step::Connecting || (!blink && m_visit.step == Visit::Step::Starting))
+                visitFailed(tr("The way into %1's world was closed before you got in. You can ask to join again.").arg(m_visit.name));
             else if (!blink)
                 visitEnded();
         }

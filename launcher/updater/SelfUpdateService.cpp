@@ -253,12 +253,7 @@ bool Service::hasInstaller() const
 
 QString Service::notesUrl(const QString& version) const
 {
-    // The engine knows the release's own page; a release the old updater found has only its tag.
-    if (const Release& release = m_flow->release(); !version.isEmpty() && release.version == version && !release.page.isEmpty())
-        return release.page;
-    if (version.isEmpty() || BuildConfig.UPDATER_GITHUB_REPO.isEmpty())
-        return {};
-    return m_flow->places().notesBase + version;
+    return pageOf(m_flow->places().notesBase, version);
 }
 
 bool Service::startInstaller(const QStringList& args)

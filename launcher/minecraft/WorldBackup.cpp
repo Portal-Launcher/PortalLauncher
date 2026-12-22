@@ -4,36 +4,68 @@
 #include <QDateTime>
 #include <QDebug>
 #include <QDir>
-#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
-#include <QMutex>
-#include <QScopeGuard>
-#include <QSet>
-#include <QUuid>
+
+#include <algorithm>
 
 #include "FileSystem.h"
 #include "GZip.h"
-#include "MMCZip.h"
+#include "SafeNames.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
+#include "archive/Staging.h"
+#include "archive/Unpack.h"
 
 namespace WorldBackup {
 
 namespace {
 
+struct WorldFile {
+    QFileInfo file;
+    QString within;  // its path in the world
+};
+
+/** Every file of a world. What is a link is taken with what it leads to: a
+ *  backup holds no links, and without this it would be short of something the
+ *  world has. */
+QList<WorldFile> filesOf(const QString& worldDir)
+{
+    struct Folder {
+        QString path;
+        QString within;
+        QStringList above;  // the real folders it lies in, to notice a circle
+    };
+    QList<WorldFile> files;
+    QList<Folder> pending{ { worldDir, {}, {} } };
+    while (!pending.isEmpty()) {
+        const Folder folder = pending.takeLast();
+        const QString real = QFileInfo(folder.path).canonicalFilePath();
+        if (real.isEmpty() || folder.above.contains(real))
+            continue;
+        for (const QFileInfo& entry : QDir(folder.path).entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot)) {
+            const QString within = folder.within + entry.fileName();
+            if (entry.isShortcut())
+                files.append({ entry, within });
+            else if (entry.isDir())
+                pending.append({ entry.absoluteFilePath(), within + '/', folder.above + QStringList(real) });
+            // The lock file is transient and Windows refuses to read it while
+            // the game holds it.
+            else if (entry.isFile() && entry.fileName() != QLatin1String("session.lock"))
+                files.append({ entry.isSymbolicLink() ? QFileInfo(entry.canonicalFilePath()) : entry, within });
+        }
+    }
+    return files;
+}
+
 /** The newest content change of a world. The game rewrites level.dat when it saves, but a
  *  data pack dropped into the world or an edited region file does not touch it, so every
- *  file is asked. The lock is touched by just opening the world. */
+ *  file is asked. */
 QDateTime worldChangedAt(const QString& worldDir)
 {
     QDateTime newest;
-    QDirIterator it(worldDir, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        const QFileInfo info = it.nextFileInfo();
-        if (info.fileName() == QLatin1String("session.lock"))
-            continue;
-        if (const QDateTime changed = info.lastModified(); !newest.isValid() || changed > newest)
+    for (const auto& [file, within] : filesOf(worldDir)) {
+        if (const QDateTime changed = file.lastModified(); !newest.isValid() || changed > newest)
             newest = changed;
     }
     return newest.isValid() ? newest : QFileInfo(worldDir).lastModified();
@@ -66,18 +98,10 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error, c
             QFile::remove(tempPath);
             return false;
         }
-        QDirIterator it(worldDir, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
-        while (it.hasNext()) {
-            it.next();
-            const auto info = it.fileInfo();
-            // The lock file is transient and Windows refuses to read it while
-            // the game holds it.
-            if (info.fileName() == QLatin1String("session.lock"))
-                continue;
-            const QString rel = QDir(worldDir).relativeFilePath(info.absoluteFilePath());
-            if (!writer.addFile(info.absoluteFilePath(), worldName + '/' + rel)) {
+        for (const auto& [file, within] : filesOf(worldDir)) {
+            if (!writer.addFile(file.absoluteFilePath(), worldName + '/' + within)) {
                 if (error)
-                    *error = QObject::tr("Could not add %1 to the backup").arg(rel);
+                    *error = QObject::tr("Could not add %1 to the backup").arg(within);
                 // Failing already; the half-written zip is removed whatever close says.
                 (void)writer.close();
                 QFile::remove(tempPath);
@@ -168,7 +192,7 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
 
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep)
 {
-    finishInterrupted(worldsDir);
+    settle(worldsDir);
     Result result;
     QDir dir(worldsDir);
     for (const auto& info : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -190,63 +214,74 @@ Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir
     return result;
 }
 
-// The folder a restore works in, beside the worlds so that nothing has to be copied to another drive. The game and
-// the list of worlds pass over it: it has no level.dat of its own.
 namespace {
-const QString kWorkPrefix = QStringLiteral(".portal-restore-");
-QMutex g_workLock;
-QSet<QString> g_working;
+
+/** The folders a restore works in: the worlds folder, and wherever a world that
+ *  is a link really lies. */
+QStringList workFolders(const QString& worldsDir)
+{
+    QStringList folders{ worldsDir };
+    for (const QFileInfo& entry : QDir(worldsDir).entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot)) {
+        const QString target = entry.isJunction() ? entry.junctionTarget() : entry.isSymbolicLink() ? entry.symLinkTarget() : QString();
+        if (target.isEmpty())
+            continue;
+        const QString folder = QFileInfo(target).absolutePath();
+        if (!folders.contains(folder))
+            folders.append(folder);
+    }
+    return folders;
+}
+
 }  // namespace
+
+bool needsSettling(const QString& worldsDir)
+{
+    const QStringList folders = workFolders(worldsDir);
+    return std::any_of(folders.begin(), folders.end(), MMCZip::Staging::hasLeftovers);
+}
+
+void settle(const QString& worldsDir)
+{
+    for (const QString& folder : workFolders(worldsDir))
+        MMCZip::Staging::settle(folder);
+}
 
 bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const QString& worldFolderName, const QString& zipPath, QString* error)
 {
-    auto fail = [error](const QString& why) {
+    auto failed = [error](const QString& why) {
         if (error)
             *error = why;
         return false;
     };
-    const QDir worlds(worldsDir);
-    const QString worldDir = worlds.filePath(worldFolderName);
-    const QString work = worlds.filePath(kWorkPrefix + QUuid::createUuid().toString(QUuid::Id128).left(8));
-    const QString incoming = QDir(work).filePath(QStringLiteral("new"));
-    const QString outgoing = QDir(work).filePath(QStringLiteral("old"));
-    {
-        QMutexLocker lock(&g_workLock);
-        g_working.insert(work);
-    }
-    const auto cleanUp = qScopeGuard([work, worldsDir] {
-        {
-            QMutexLocker lock(&g_workLock);
-            g_working.remove(work);
-        }
-        finishInterrupted(worldsDir);
-    });
-    if (!QDir().mkpath(incoming) || !QDir().mkpath(outgoing))
-        return fail(QObject::tr("The worlds folder cannot be written to."));
+    if (!SafeNames::isPlain(worldFolderName))
+        return failed(QObject::tr("It is not known which world this backup belongs to, so nothing was changed."));
+    settle(worldsDir);
 
+    // A world that is a link to another place is restored there, and stays a link.
+    const QString worldDir = FS::PathCombine(worldsDir, worldFolderName);
+    const QFileInfo place(worldDir);
+    MMCZip::Staging work(MMCZip::Staging::folderOf(worldDir));
+    if (!work.isValid())
+        return failed(MMCZip::Staging::noFolder());
+    MMCZip::UnpackJob job;
+    job.archive = zipPath;
+    job.source = ArchiveRules::Source::OwnBackup;
+    const auto unpacked = MMCZip::unpackInto(job, work.fresh());
+    if (!unpacked)
+        return failed(unpacked.error());
+    if (!unpacked->leftOut.isEmpty())
+        qWarning() << "Links in the backup" << zipPath << "were not made again:" << unpacked->leftOut;
     // The zip stores everything under "<world folder>/". The folder may have had another name when it was made.
-    const auto unpacked = MMCZip::restoreDir(zipPath, incoming);
-    const QStringList tops = QDir(incoming).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot);
-    if (!unpacked || unpacked->isEmpty() || tops.isEmpty()) {
-        if (!unpacked)
-            qWarning() << "Could not unpack the backup" << zipPath << ":" << unpacked.error();
-        return fail(QObject::tr("The backup could not be unpacked: it is damaged, or there is no room for it. The world was not changed."));
-    }
-    const QString top = tops.contains(worldFolderName) ? worldFolderName : tops.first();
+    const QString from = work.folderFor(worldFolderName);
+    if (from.isEmpty() || unpacked->files.isEmpty())
+        return failed(QObject::tr("There is no world in this backup, so nothing was changed. Try an older one."));
 
-    // Zip the current state, so restoring is never a one-way door.
-    if (QFile::exists(worldDir)) {
-        const bool same = isKept(listBackups(instanceRoot, worldFolderName), worldDir);
-        const bool empty = QDir(worldDir).isEmpty(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
-        if (!same && !empty && !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
-            return false;
-        if (!QDir().rename(worldDir, QDir(outgoing).filePath(worldFolderName)))
-            return fail(QObject::tr("The world is in use (is the game running?). It was not changed."));
-    }
-    if (!QDir().rename(QDir(incoming).filePath(top), worldDir)) {
-        QDir().rename(QDir(outgoing).filePath(worldFolderName), worldDir);
-        return fail(QObject::tr("The backup could not be put in place. The world was not changed."));
-    }
+    // The whole of the backup is there. Now the current state is zipped, so restoring is never a one-way door.
+    if (!filesOf(worldDir).isEmpty() && !isKept(listBackups(instanceRoot, worldFolderName), worldDir) &&
+        !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
+        return false;
+    if (const auto swapped = work.swapFolder(from, place.exists() ? QFileInfo(place.canonicalFilePath()).fileName() : worldFolderName); !swapped)
+        return failed(swapped.error());
     return true;
 }
 
@@ -269,26 +304,6 @@ QString newestWhole(const QString& instanceRoot, const QString& worldFolderName)
             return backup.absoluteFilePath();
     }
     return backups.isEmpty() ? QString() : backups.first().absoluteFilePath();
-}
-
-void finishInterrupted(const QString& worldsDir)
-{
-    const QDir worlds(worldsDir);
-    for (const QString& name : worlds.entryList({ kWorkPrefix + QLatin1Char('*') }, QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot)) {
-        const QString work = worlds.filePath(name);
-        QMutexLocker lock(&g_workLock);
-        if (g_working.contains(work))
-            continue;
-        const QDir outgoing(QDir(work).filePath(QStringLiteral("old")));
-        bool settled = true;
-        for (const QString& world : outgoing.entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot)) {
-            // With the new one in place the old one is in the backups; without it, this is the only one.
-            if (!QFileInfo::exists(worlds.filePath(world)))
-                settled = QDir().rename(outgoing.filePath(world), worlds.filePath(world)) && settled;
-        }
-        if (settled)
-            FS::deletePath(work);
-    }
 }
 
 }  // namespace WorldBackup

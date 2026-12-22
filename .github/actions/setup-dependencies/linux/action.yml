@@ -16,10 +16,8 @@ runs:
 
     - name: Setup AppImage tooling
       shell: bash
-      env:
-        GH_TOKEN: ${{ github.token }}
       run: |
-        # Determinate AppImage architecture to use
+        # Determine AppImage architecture to use
         dpkg_arch="$(dpkg-architecture -q DEB_HOST_ARCH_CPU)"
         case "$dpkg_arch" in
           "amd64")
@@ -34,20 +32,8 @@ runs:
             ;;
         esac
 
-        gh release download \
-          --repo VHSgunzo/sharun \
-          --pattern "sharun-$APPIMAGE_ARCH-aio" \
-          --output ~/bin/sharun
-
-        # FIXME!: revert this to probonopd/go-appimage once https://github.com/probonopd/go-appimage/pull/377 is merged!
-        gh release download continuous \
-          --repo DioEgizio/go-appimage \
-          --pattern "mkappimage-*-$APPIMAGE_ARCH.AppImage" \
-          --output ~/bin/mkappimage
-
-        gh release download \
-          --repo AppImageCommunity/AppImageUpdate \
-          --pattern "AppImageUpdate-$APPIMAGE_ARCH.AppImage" \
-          --output ~/bin/AppImageUpdate.AppImage
-        chmod +x ~/bin/*
+        # Each at one version, with its SHA-256: .github/tools.txt
+        python3 .github/scripts/fetch-tool.py "sharun-$APPIMAGE_ARCH" ~/bin/sharun
+        python3 .github/scripts/fetch-tool.py "mkappimage-$APPIMAGE_ARCH" ~/bin/mkappimage
+        python3 .github/scripts/fetch-tool.py "AppImageUpdate-$APPIMAGE_ARCH" ~/bin/AppImageUpdate.AppImage
         echo "$HOME/bin" >> "$GITHUB_PATH"

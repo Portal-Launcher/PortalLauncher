@@ -25,6 +25,8 @@ struct FriendEntry {
     bool incoming = false;
     // ms since epoch when the service says when it was sent, else 0.
     double sentAt = 0;
+    // False for a friend the service still wants a yes for from this account. Only Portal's says so.
+    bool confirmed = true;
 };
 
 // The service names the two ends of a request the wrong way round: "id" is the

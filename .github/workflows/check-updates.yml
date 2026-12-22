@@ -48,6 +48,11 @@ jobs:
       # the release's own text never reaches a command line: its tag comes in through the environment
       TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          path: source
+
       - name: Which release
         id: which
         run: |
@@ -138,8 +143,7 @@ jobs:
           # that share an address once they have asked too often. A person's own computer is not turned away like
           # that, so here the same update is made with zsync2, the library inside AppImageUpdate, from the
           # .zsync's own address.
-          gh release download --repo AppImageCommunity/AppImageUpdate --pattern "appimageupdatetool-x86_64.AppImage" --output tool.AppImage
-          chmod +x tool.AppImage
+          python3 source/.github/scripts/fetch-tool.py appimageupdatetool-x86_64 tool.AppImage
           status=0
           APPIMAGE_EXTRACT_AND_RUN=1 ./tool.AppImage --overwrite old/PortalLauncher-Linux-x86_64.AppImage > tool.log 2>&1 || status=$?
           cat tool.log
@@ -147,10 +151,7 @@ jobs:
             how="AppImageUpdate"
           elif grep -q "GitHub API request failed: HTTP status 403" tool.log; then
             echo "::notice::GitHub's API turned this runner away; making the same update with zsync2"
-            url=$(gh api repos/AppImageCommunity/zsync2/releases --jq '[.[].assets[] | select(.name | test("^zsync2-.*x86_64\\.AppImage$")) | .browser_download_url][0]')
-            [ -n "$url" ] && [ "$url" != null ] || { echo "::error::No zsync2 AppImage found"; exit 1; }
-            curl -fsSL -o zsync2.AppImage "$url"
-            chmod +x zsync2.AppImage
+            python3 source/.github/scripts/fetch-tool.py zsync2-x86_64 zsync2.AppImage
             (cd old && APPIMAGE_EXTRACT_AND_RUN=1 ../zsync2.AppImage -i PortalLauncher-Linux-x86_64.AppImage -o updated.AppImage \
               "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$zsync")
             mv old/updated.AppImage old/PortalLauncher-Linux-x86_64.AppImage

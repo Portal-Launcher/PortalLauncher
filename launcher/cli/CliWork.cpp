@@ -15,10 +15,10 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "CliTalk.h"
+#include "ExportSift.h"
 #include "InstanceCfgRules.h"
 #include "InstanceImportTask.h"
 #include "InstanceList.h"
-#include "MMCZip.h"
 #include "PlayStats.h"
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
@@ -107,6 +107,7 @@ ExportPlan planExport(const Places& places, const Command& command)
         return plan;
     }
     const Instance& instance = all.at(found.index);
+    plan.reading = std::make_shared<FolderSwap::Reading>(instance.root);
     // Portal may be open and at work on it, so nothing is put right from here.
     if (const QString why = FolderSwap::claimedBy(instance.root); !why.isEmpty()) {
         plan.answer = Answer::failed(Failed, QStringLiteral("%1: %2").arg(instance.name, why));
@@ -144,17 +145,28 @@ ExportPlan planExport(const Places& places, const Command& command)
     Portal::Export::Rules everything;
     everything.screenshots = everything.backups = true;
     const QString partName = QFileInfo(command.output + QStringLiteral(".part")).absoluteFilePath();
-    const bool listed = MMCZip::collectFileListRecursively(instance.root, nullptr, &plan.files, [&](const QFileInfo& entry) {
+    ExportSift::Ask ask;
+    ask.root = instance.root;
+    // The zip gets one of its own, see below.
+    ask.made = { QStringLiteral("instance.cfg") };
+    ask.excluded = [&](const QFileInfo& entry) {
         const QString path = root.relativeFilePath(entry.absoluteFilePath());
         // An export into the instance's own folder would otherwise pack an older one, or itself.
         if (entry.absoluteFilePath() == output.absoluteFilePath() || entry.absoluteFilePath() == partName)
             return true;
         return Portal::Export::excluded(path, game, everything) || ExportTree::covers(leaveOut, path);
-    });
-    if (!listed) {
+    };
+    ExportSift::Answer sifted = ExportSift::sift(ask);
+    if (!sifted.listed) {
         plan.answer = Answer::failed(Failed, QStringLiteral("The folder of %1 could not be read.").arg(instance.name));
         return plan;
     }
+    if (command.includePrivate) {
+        const QStringList held = sifted.held.keys();
+        sifted.include(QSet<QString>(held.begin(), held.end()));
+    }
+    plan.files = sifted.files;
+    plan.extra = sifted.instead;
 
     // The zip never takes the instance.cfg that is on disk. It gets one with the keys that describe the game and
     // nothing of this PC or its person: no commands, environment, Java path, account or play time. Which keys
@@ -188,6 +200,20 @@ ExportPlan planExport(const Places& places, const Command& command)
             plan.extra.insert(QFileInfo(icon).fileName(), file.readAll());
     }
     plan.answer.data.insert(QStringLiteral("instance"), instance.toJson(false));
+    // Which files, where in them and of what kind. Never what stands there.
+    QJsonArray named;
+    for (const SecretScan::Found& one : std::as_const(sifted.secrets.found))
+        named.append(QJsonObject{ { QStringLiteral("file"), one.path },
+                                  { QStringLiteral("kind"), SecretScan::id(one.kind) },
+                                  { QStringLiteral("line"), one.line },
+                                  { QStringLiteral("more"), one.more },
+                                  { QStringLiteral("mayBeNeeded"), one.mayBeNeeded } });
+    if (!named.isEmpty())
+        plan.answer.data.insert(command.includePrivate ? QStringLiteral("includedPrivate") : QStringLiteral("heldBack"), named);
+    if (!sifted.secrets.notLookedInto.isEmpty())
+        plan.answer.data.insert(QStringLiteral("notLookedInto"), QJsonArray::fromStringList(sifted.secrets.notLookedInto));
+    if (!sifted.serverFiles.isEmpty() || !sifted.instead.isEmpty())
+        plan.answer.data.insert(QStringLiteral("privateServersLeftOut"), true);
     return plan;
 }
 
@@ -198,7 +224,7 @@ void runExport(const ExportPlan& plan, QObject* context, const std::function<voi
         return;
     }
     auto* task = new MMCZip::ExportToZipTask(plan.output, plan.root, plan.files, QString(), true);
-    task->keepUntilDone(std::make_shared<FolderSwap::Reading>(plan.root));
+    task->keepUntilDone(plan.reading);
     task->setParent(context);
     task->setExcludeFiles(plan.extra.keys());
     for (auto it = plan.extra.begin(); it != plan.extra.end(); ++it)

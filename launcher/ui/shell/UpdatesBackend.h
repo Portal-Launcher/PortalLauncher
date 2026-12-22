@@ -179,6 +179,7 @@ class UpdatesBackend : public QObject {
     QString rootOf(const QString& instanceId) const;
     QString runsDir(const QString& instanceId) const;
     QString savedFile(const QString& instanceId) const;
+    ::Updates::Home homeOf(const QString& instanceId) const;
     QList<::Updates::Place> placesOf(const InstanceItem* item) const;
     Discovery::Target targetOf(const InstanceItem* item) const;
     bool packManaged(const QString& instanceId) const;

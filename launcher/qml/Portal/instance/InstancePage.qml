@@ -401,8 +401,8 @@ Item {
             return undo
         let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))
         if (sharedFiles > 0)
-            text += " " + qsTr("%1 (%2) stay, since %3.").arg(Format.count(sharedFiles, qsTr("1 of its mods"), qsTr("%1 of its mods"))).arg(InstanceWords.bytes(sharedBytes))
-                    .arg(Format.count(others, qsTr("another instance uses them too"), qsTr("%1 other instances use them too")))
+            text += " " + qsTr("%1 (%2) stay, since %3.").arg(qsTr("%Ln of its mods", "", sharedFiles)).arg(InstanceWords.bytes(sharedBytes))
+                    .arg(qsTr("%Ln other instances use them too", "", others))
         return undo + " " + text
     }
 
@@ -821,7 +821,7 @@ Item {
         if (was)
             App.withdrawToasts(shotKey + was.tokens.join(","))
         lastShots = { tokens: all, count: many, at: Date.now() }
-        App.toastAction("success", many === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %1 screenshots").arg(many), "", qsTr("Undo"), shotKey + all.join(","))
+        App.toastAction("success", many === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %Ln screenshots", "", many), "", qsTr("Undo"), shotKey + all.join(","))
     }
     // A deleted screenshot goes to the recycle bin; the message says so and offers it back.
     Connections {
@@ -829,7 +829,7 @@ Item {
         function onRemoved(name, count, token) {
             // The viewer says it itself, where the message would cover its buttons.
             if (token === 0)
-                App.toast("success", count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %1 screenshots").arg(count), "")
+                App.toast("success", count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %Ln screenshots", "", count), "")
             else if (!lightbox.visible)
                 page.offerShots(name, count, [token])
         }
@@ -837,8 +837,8 @@ Item {
         function onRefused(more) {
             // Deleted one after the other they come one by one, and the open question is about all of them.
             const ids = page.refusedShots.concat(more)
-            page.confirm(ids.length === 1 ? qsTr("Delete this screenshot for good?") : qsTr("Delete %1 screenshots for good?").arg(ids.length),
-                         qsTr("The recycle bin did not take %1. This cannot be undone.").arg(ids.length === 1 ? qsTr("it") : qsTr("them")),
+            page.confirm(ids.length === 1 ? qsTr("Delete this screenshot for good?") : qsTr("Delete %Ln screenshots for good?", "", ids.length),
+                         ids.length === 1 ? qsTr("The recycle bin did not take it. This cannot be undone.") : qsTr("The recycle bin did not take them. This cannot be undone."),
                          qsTr("Delete for good"), () => info.screenshots.removeForGood(ids))
             page.refusedShots = ids
         }

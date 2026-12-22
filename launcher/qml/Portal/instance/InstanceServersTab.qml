@@ -47,7 +47,7 @@ FocusScope {
         const from = servers
         const token = from.remove(server)
         if (token > 0)
-            host.offerJoined("servers", many => many === 1 ? qsTr("Removed %1").arg(name) : qsTr("Removed %1 servers").arg(many), () => from.putBack(token))
+            host.offerJoined("servers", many => many === 1 ? qsTr("Removed %1").arg(name) : qsTr("Removed %Ln servers", "", many), () => from.putBack(token))
     }
 
     // What was photographed on each server, by the address it goes by in the log. Before 1.17 the game wrote the port it was
@@ -122,6 +122,14 @@ FocusScope {
         servers.move(servers.all[from], to)
         if (cursor === from)
             cursor = to
+    }
+
+    Connections {
+        target: tab.servers
+
+        function onCopiesFound(address, instances) {
+            copies.show(address, instances)
+        }
     }
 
     // Moves the keyboard to another row and keeps that row in sight below the bar.
@@ -300,14 +308,28 @@ FocusScope {
         // is the one thing an empty list is still good for.
         header: Item {
             width: list.width
-            height: tab.servers.all.length === 0 ? 68 : 0
+            height: (tab.servers.privacyTrouble.length > 0 ? trouble.height + 24 : 0) + (tab.servers.all.length === 0 ? 68 : 0)
             visible: height > 0
 
+            SettingsNote {
+                id: trouble
+                objectName: "privacyTrouble"
+                x: tab.host.gutter
+                y: 12
+                width: tab.host.usable
+                visible: tab.servers.privacyTrouble.length > 0
+                tone: "warning"
+                text: tab.servers.privacyTrouble
+                actionText: qsTr("Read it again")
+                onTriggered: tab.servers.checkPrivacy()
+            }
             EmptyList {
                 objectName: "noServers"
+                visible: tab.servers.all.length === 0
                 x: tab.host.gutter
+                y: parent.height - height
                 width: tab.host.usable
-                height: parent.height
+                height: 68
                 stacked: false
                 outlined: false
                 text: qsTr("No saved servers")
@@ -409,7 +431,7 @@ FocusScope {
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
             text: tab.servers.all.length === 0 ? qsTr("No servers")
-                : Format.count(tab.servers.all.length, qsTr("1 server"), qsTr("%1 servers")) + ", "
+                : qsTr("%Ln servers", "", tab.servers.all.length) + ", "
                   // Once they have answered, asking again now and then is done quietly.
                   + (tab.known < tab.servers.all.length ? qsTr("pinging") : qsTr("%1 online").arg(tab.servers.all.filter(s => s.status === "online").length))
             color: Theme.textMuted
@@ -457,7 +479,7 @@ FocusScope {
         }
         MenuItem {
             visible: serverMenu.place !== null
-            text: serverMenu.place ? Format.count(serverMenu.place.count, qsTr("1 screenshot from here"), qsTr("%1 screenshots from here")) : ""
+            text: serverMenu.place ? qsTr("%Ln screenshots from here", "", serverMenu.place.count) : ""
             iconName: "images"
             onTriggered: tab.host.openPlace(serverMenu.place.key)
         }
@@ -485,6 +507,12 @@ FocusScope {
             enabled: serverMenu.at < tab.servers.all.length - 1
             onTriggered: tab.moveRow(serverMenu.at, serverMenu.at + 1)
         }
+        MenuItem {
+            objectName: "serverMenuPrivate"
+            text: serverMenu.target && serverMenu.target.keptPrivate ? qsTr("Stop keeping private") : qsTr("Keep private")
+            iconName: serverMenu.target && serverMenu.target.keptPrivate ? "eye" : "eye-off"
+            onTriggered: tab.servers.keepPrivate(serverMenu.target.address, !serverMenu.target.keptPrivate)
+        }
         MenuSeparator {}
         MenuItem {
             text: qsTr("Remove")
@@ -492,6 +520,11 @@ FocusScope {
             destructive: true
             onTriggered: tab.remove(serverMenu.target)
         }
+    }
+
+    InstanceServerCopies {
+        id: copies
+        servers: tab.servers
     }
 
     Dialog {
@@ -506,12 +539,19 @@ FocusScope {
         onOpened: {
             nameField.text = server ? server.name : ""
             addressField.text = server ? server.address : ""
+            privateSwitch.checked = server ? server.keptPrivate : false
             addressField.forceActiveFocus()
         }
 
         function commit() {
             if (!valid)
                 return
+            const address = addressField.text.trim()
+            // First, so nothing else gets to read the list with an address in it that is to stay here.
+            if (privateSwitch.checked !== tab.servers.isKeptPrivate(address) && !tab.servers.keepPrivate(address, privateSwitch.checked)) {
+                privateSwitch.checked = tab.servers.isKeptPrivate(address)
+                return
+            }
             if (server)
                 tab.servers.edit(server, nameField.text.trim(), addressField.text.trim())
             else
@@ -552,6 +592,40 @@ FocusScope {
                 width: parent.width
                 placeholderText: qsTr("Optional. The address is used if you leave this empty.")
                 onAccepted: editor.commit()
+            }
+        }
+        Item {
+            width: parent.width
+            height: Math.max(privateWords.height, privateSwitch.height)
+
+            Column {
+                id: privateWords
+                width: parent.width - privateSwitch.width - 16
+                spacing: 3
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Keep private")
+                    role: "strong"
+                }
+                Label {
+                    id: privateDetail
+                    width: parent.width
+                    text: qsTr("Its address stays out of your other instances, statistics, exported and shared packs, and copied logs.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+            }
+            Switch {
+                id: privateSwitch
+                objectName: "serverPrivateSwitch"
+                anchors.right: parent.right
+                quiet: true
+                Accessible.name: qsTr("Keep private")
+                Accessible.description: privateDetail.text
             }
         }
 

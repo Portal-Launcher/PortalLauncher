@@ -14,6 +14,7 @@
 #include <QRegularExpression>
 
 #include "FileSystem.h"
+#include "SafeNames.h"
 
 namespace ModrinthShared {
 
@@ -53,6 +54,9 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
         auto fileObj = value.toObject();
         ManagedFile mf;
         mf.rel = fileObj.value("rel").toString();
+        // Files are taken away by these names when they leave the pack, so each is one in the game folder.
+        if (!SafeNames::isPlainPath(mf.rel))
+            continue;
         mf.sha1 = fileObj.value("sha1").toString();
         mf.size = static_cast<qint64>(fileObj.value("size").toDouble(-1));
         mf.source = fileObj.value("source").toString();

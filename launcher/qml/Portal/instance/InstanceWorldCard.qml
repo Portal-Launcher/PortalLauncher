@@ -136,7 +136,7 @@ Item {
             }
             Tip {
                 id: shotsTip
-                text: card.place ? Format.count(card.place.count, qsTr("1 screenshot from here"), qsTr("%1 screenshots from here")) : ""
+                text: card.place ? qsTr("%Ln screenshots from here", "", card.place.count) : ""
                 shown: shots.hovered || shots.visualFocus
             }
             background: Rectangle {
@@ -299,7 +299,7 @@ Item {
         x: figures.x + end + 12
         y: figures.y
         visible: figures.visible && figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width
-        text: figures.ok ? Format.count(card.counted.recent, qsTr("1 new in the last 7 days"), qsTr("%1 new in the last 7 days")) : ""
+        text: figures.ok ? qsTr("%Ln new in the last 7 days", "", card.counted.recent) : ""
         role: "small"
         color: Theme.accentText
     }
@@ -334,6 +334,12 @@ Item {
     }
 
     Label {
+        id: kept
+
+        readonly property string played: card.world ? Format.ago(card.world.lastPlayed).toLowerCase() : ""
+        readonly property string saved: card.lastBackup ? Format.ago(card.lastBackup.when).toLowerCase() : ""
+        readonly property string both: qsTr("Played %1, backed up %2").arg(played).arg(saved)
+
         x: card.wordsX
         y: 46
         width: parent.width - x
@@ -352,8 +358,17 @@ Item {
                 return qsTr("Renaming")
             if (card.world.busy === "zip")
                 return qsTr("Saving")
-            const played = Format.ago(card.world.lastPlayed).toLowerCase()
-            return card.lastBackup ? qsTr("Played %1, backed up %2").arg(played).arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("Played %1").arg(played)
+            if (!card.lastBackup)
+                return qsTr("Played %1").arg(played)
+            // Where there is no room for both, when it was backed up matters more.
+            return whole.advanceWidth <= width ? both : qsTr("Backed up %1").arg(saved)
+        }
+        Accessible.name: card.busy || !card.lastBackup ? text : both
+
+        TextMetrics {
+            id: whole
+            font: kept.font
+            text: kept.both
         }
     }
     IconButton {

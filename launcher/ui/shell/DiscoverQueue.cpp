@@ -664,8 +664,9 @@ void Discover::resolveOne(const std::shared_ptr<Run>& run,
 
     QUrl url;
     if (!versionId.isEmpty()) {
-        url = apiUrl(flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files/") + versionId
-                           : Discovery::modrinthBase() + QStringLiteral("/version/") + versionId);
+        const QString id = QString::fromLatin1(QUrl::toPercentEncoding(versionId));
+        url = apiUrl(flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + raw + QStringLiteral("/files/") + id
+                           : Discovery::modrinthBase() + QStringLiteral("/version/") + id);
     } else {
         url = flame ? Discovery::curseforgeFilesUrl(Discovery::curseforgeBase(), raw, scope) : Discovery::modrinthVersionsUrl(Discovery::modrinthBase(), raw, scope);
     }

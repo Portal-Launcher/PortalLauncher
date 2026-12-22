@@ -43,6 +43,7 @@
 #include "PlayStats.h"
 
 #include "QObjectPtr.h"
+#include "SafeNames.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ExtractZipTask.h"
 #include "icons/IconList.h"
@@ -200,7 +201,7 @@ void InstanceImportTask::extract(const QString& root)
     setStatus(tr("Extracting modpack"));
 
     // make sure we extract just the pack
-    auto zipTask = makeShared<MMCZip::ExtractZipTask>(m_archivePath, extractDir, root);
+    auto zipTask = makeShared<MMCZip::ExtractZipTask>(m_archivePath, extractDir, root, ArchiveRules::Source::Stranger);
 
     auto progressStep = std::make_shared<TaskStepProgress>();
     connect(zipTask.get(), &Task::finished, this, [this, progressStep] {
@@ -383,7 +384,7 @@ void InstanceImportTask::processFlame()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        if (const QString key = takeIcon(m_stagingPath, QString("Flame_%1_Icon").arg(name())); !key.isEmpty()) {
+        if (const QString key = takeIcon(m_stagingPath, SafeNames::plain(QString("Flame_%1_Icon").arg(name()))); !key.isEmpty()) {
             m_instIcon = key;
         }
     }
@@ -502,7 +503,7 @@ void InstanceImportTask::processModrinth()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        if (const QString key = takeIcon(m_stagingPath, QString("Modrinth_%1_Icon").arg(name())); !key.isEmpty()) {
+        if (const QString key = takeIcon(m_stagingPath, SafeNames::plain(QString("Modrinth_%1_Icon").arg(name()))); !key.isEmpty()) {
             m_instIcon = key;
         }
     }

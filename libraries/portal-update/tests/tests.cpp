@@ -2601,6 +2601,54 @@ void signatures()
     CHECK(detail::manifestKeys()[0] == detail::kTestKeys[0] && detail::manifestKeys()[1] == detail::kTestKeys[1]);
 }
 
+// A zip that a program without the engine fetched (the launcher's old updater): the same word on it as plan() has.
+void vouched()
+{
+    const OnlyKnownUnsigned known;
+    auto made = v220();
+    build(made);
+    const std::string signature = signManifest(made.manifest, Signer::Primary) + "\n";
+    const FetchedArchive zip{ made.version, made.zipName, made.zip->size(), made.zipSha };
+    OK(vouchedFor(zip, made.manifest, signature));
+    OK(vouchedFor(zip, made.manifest, signManifest(made.manifest, Signer::Backup)));
+
+    const auto refused = [&](FetchedArchive archive, const std::string& manifest, const std::string& signatures, const std::string& detail) {
+        const auto word = vouchedFor(archive, manifest, signatures);
+        CHECK_MSG(!word && word.error().code == codes::untrusted && word.error().detail == detail, word ? "vouched for" : describe(word.error()));
+    };
+    refused(zip, made.manifest, signManifest(made.manifest, Signer::Stranger), "signature");
+    refused(zip, made.manifest + " ", signature, "signature");
+    refused(zip, made.manifest, "", "signature");
+    refused(zip, "", signature, "signature");
+    refused(zip, "", "", "no signature");
+    // the list is signed, and this is not the zip it is about
+    FetchedArchive other = zip;
+    other.sha256 = std::string(64, 'a');
+    refused(other, made.manifest, signature, "archive");
+    other = zip;
+    other.size += 1;
+    refused(other, made.manifest, signature, "archive");
+    other = zip;
+    other.name = "Other.zip";
+    refused(other, made.manifest, signature, "archive");
+    // an older version, served as a newer one with its own good signature
+    other = zip;
+    other.version = "9.9.9";
+    refused(other, made.manifest, signature, "version");
+    other = zip;
+    other.sha256 = "aa";
+    refused(other, made.manifest, signature, "sha256");
+    const std::string empty = "{}";
+    refused(zip, empty, signManifest(empty, Signer::Primary), "file list");
+
+    // going back to a version from before signing
+    const FetchedArchive v211{ "2.1.1", "any.zip", 154338267, "74867701DED218f257a2663a245af9014bd14b3e31149941725a14e36844a7e7" };
+    OK(vouchedFor(v211, "", ""));
+    other = v211;
+    other.version = "2.1.3";
+    refused(other, "", "", "no signature");
+}
+
 void unsignedReleases()
 {
     const OnlyKnownUnsigned known;
@@ -2859,6 +2907,7 @@ constexpr Case kCases[] = {
     { "path_rules", pathRules },
     { "signatures", signatures },
     { "unsigned_releases", unsignedReleases },
+    { "vouched", vouched },
     { "no_ranges_plan", noRangesPlan },
     { "settle", settleFolder },
     { "killed_undo", killedUndo },
