@@ -692,7 +692,7 @@ void JoinMods::turnBack()
         back();
 }
 
-void JoinMods::closed(const QString& friendId, bool forGood)
+void JoinMods::closed(const QString& friendId)
 {
     if (m_way.friendId != friendId || m_way.friendId.isEmpty())
         return;
@@ -706,14 +706,9 @@ void JoinMods::closed(const QString& friendId, bool forGood)
         APPLICATION->instances()->cancelInstanceTask(making);
     if (!job)
         return;
-    if (forGood) {
-        if (Discover::active())
-            Discover::active()->cancel(job);
-        return;
-    }
     if (Discover::active())
-        Discover::active()->announce(job);
-    m_app->toast(QStringLiteral("info"), tr("%1's world has closed").arg(name), tr("Its mods are still being fetched, so you are ready for the next time."));
+        Discover::active()->cancel(job);
+    m_app->toast(QStringLiteral("info"), tr("%1's world is not open to you any more").arg(name), tr("Portal stopped fetching its mods."));
 }
 
 void JoinMods::lab(const QVariantMap& command)
