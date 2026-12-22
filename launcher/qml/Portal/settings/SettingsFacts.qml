@@ -43,7 +43,9 @@ Item {
             }
             return Math.min(most, Math.max(170, (band.width + 28) / 2))
         }
-        readonly property int perLine: Math.max(1, Math.min(band.shownCount, Math.floor((band.width + 28) / widest)))
+        readonly property int fits: Math.max(1, Math.min(band.shownCount, Math.floor((band.width + 28) / widest)))
+        // Four stand two and two rather than three and one alone.
+        readonly property int perLine: fits > 2 && band.shownCount % fits === 1 ? fits - 1 : fits
         readonly property real cellWidth: Math.floor((band.width + 28) / perLine)
 
         width: parent.width
