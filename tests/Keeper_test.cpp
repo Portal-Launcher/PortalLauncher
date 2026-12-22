@@ -514,7 +514,8 @@ int worldsWith(const Pc& pc, const QByteArray& what)
 
 }  // namespace
 
-constexpr int kWait = 60000;
+// A run in which all of them fail still has to end before it is cut off.
+constexpr int kWait = 30000;
 
 class KeeperTest : public QObject {
     Q_OBJECT
@@ -611,7 +612,7 @@ class KeeperTest : public QObject {
         // Ann comes on, and has it without doing anything.
         ann.start();
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
-        QVERIFY(ann.told("arrived"));
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("arrived"), kWait);
         ann.keeper->play(id);
         QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
         QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\na tower\n"));

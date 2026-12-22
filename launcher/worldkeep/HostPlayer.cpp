@@ -122,6 +122,15 @@ QByteArray between(const char* from, const char* to)
     return QByteArray(from, to - from);
 }
 
+// An account's id is written with dashes by the game and without them by Mojang and Portal; QUuid only reads the first.
+QUuid uuidOf(QString id)
+{
+    id.remove(QLatin1Char('-')).remove(QLatin1Char('{')).remove(QLatin1Char('}'));
+    const QByteArray raw = QByteArray::fromHex(id.toLatin1());
+    // Whatever isn't a digit of it is passed over in reading, so it is written again to see that nothing was.
+    return raw.size() == 16 && QLatin1StringView(raw.toHex()) == id.toLower() ? QUuid::fromRfc4122(raw) : QUuid();
+}
+
 }  // namespace
 
 QString hostOf(QByteArrayView level)
@@ -160,7 +169,7 @@ QByteArray withName(QByteArrayView level, const QString& name)
 
 std::expected<HostParts, HostTrouble> hostParts(QByteArrayView level, const QString& uuid, const std::optional<QByteArray>& player, bool namesFile)
 {
-    const QUuid host = QUuid::fromString(uuid);
+    const QUuid host = uuidOf(uuid);
     const auto read = readLevel(level);
     if (!read || host.isNull())
         return std::unexpected(HostTrouble::Unreadable);
@@ -243,7 +252,7 @@ bool nameWorld(const QString& world, const QString& name)
 
 HostTrouble setHost(const QString& world, const QString& uuid)
 {
-    const QUuid host = QUuid::fromString(uuid);
+    const QUuid host = uuidOf(uuid);
     const auto level = unpacked(world + QStringLiteral("/level.dat"));
     if (!level || host.isNull())
         return HostTrouble::Unreadable;
