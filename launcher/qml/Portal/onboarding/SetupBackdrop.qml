@@ -62,7 +62,7 @@ Item {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.alpha(Theme.sunken, 0.95) }
-            GradientStop { position: 0.45; color: Theme.alpha(Theme.sunken, 0.86) }
+            GradientStop { position: 0.54; color: Theme.alpha(Theme.sunken, 0.86) }
             GradientStop { position: 1; color: Theme.alpha(Theme.sunken, 0.12) }
         }
     }
