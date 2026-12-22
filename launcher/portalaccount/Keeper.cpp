@@ -2065,12 +2065,12 @@ void Keeper::tellApart(const QString& instanceId, int pause)
     if (const QString notes = m_host->notes(); !m_account.isEmpty() && at != all.cend()) {
         const auto accounts = QFileInfo(notes).dir().entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot);
         for (const QFileInfo& account : accounts) {
-            if (account.fileName() == QFileInfo(notes).fileName())
-                continue;
+            const bool own = account.fileName() == QFileInfo(notes).fileName();
             const auto files = QDir(account.filePath()).entryInfoList({ QStringLiteral("*.json") }, QDir::Files);
             for (const QFileInfo& file : files) {
                 const QString id = file.completeBaseName();
-                if (isWorldId(id) && QFileInfo::exists(homeIn(at->root, id)))
+                // One of this account that has no card, because what Portal keeps about it couldn't be read, counts as well.
+                if (isWorldId(id) && !(own && m_rooms.contains(id)) && QFileInfo::exists(homeIn(at->root, id)))
                     doubts.append({ file.filePath(), homeIn(at->root, id) });
             }
         }
@@ -2547,7 +2547,8 @@ void Keeper::forget(const QString& world)
 void Keeper::letGo(const QString& world)
 {
     const RoomPtr one = room(world);
-    if (!one || one->busy || one->open || one->starting || one->over || !one->drive || !one->drive->taken || !one->drive->lost || !one->drive->waiting.isEmpty())
+    if (!one || one->busy || one->open || one->starting || one->over || !one->drive || !one->drive->taken || !one->drive->lost || !one->drive->waiting.isEmpty()
+        || m_unknownOpen.contains(one->instanceId))
         return;
     // Whoever waits for it hears that it was for nothing.
     if (!one->drive->taken->alone)

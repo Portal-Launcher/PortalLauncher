@@ -254,7 +254,8 @@ bool KeptWorld::forgetTaking()
 
 bool KeptWorld::lost() const
 {
-    return m_readable && m_taken && !m_folder.isEmpty() && !QFileInfo::exists(playing()) && !QFileInfo::exists(home(QStringLiteral("played/level.dat")));
+    // Without the folder of all the worlds nothing is said about one of them: it may be back in a moment.
+    return m_readable && m_taken && !m_folder.isEmpty() && QFileInfo(m_worlds).isDir() && !QFileInfo::exists(playing()) && !QFileInfo::exists(home(QStringLiteral("played/level.dat")));
 }
 
 bool KeptWorld::untouched() const
