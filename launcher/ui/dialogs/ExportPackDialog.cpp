@@ -17,6 +17,8 @@
  */
 
 #include "ExportPackDialog.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/mod/ResourceFolderModel.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/flame/FlamePackExportTask.h"
@@ -178,6 +180,12 @@ void ExportPackDialog::done(int result)
                 output.append(".zip");
         }
 
+        if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
+            CustomMessageBox::selectable(this, tr("Error"), held, QMessageBox::Critical)->exec();
+            return;
+        }
+        // Nothing exchanges the files of this instance from the first look at them until the pack is made.
+        const FolderSwap::Reading reading(m_instance->instanceRoot());
         ExportSift::Ask ask;
         ask.root = m_instance->gameRoot();
         ask.excluded = m_proxy->filter();

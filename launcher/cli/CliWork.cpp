@@ -107,6 +107,7 @@ ExportPlan planExport(const Places& places, const Command& command)
         return plan;
     }
     const Instance& instance = all.at(found.index);
+    plan.reading = std::make_shared<FolderSwap::Reading>(instance.root);
     // Portal may be open and at work on it, so nothing is put right from here.
     if (const QString why = FolderSwap::claimedBy(instance.root); !why.isEmpty()) {
         plan.answer = Answer::failed(Failed, QStringLiteral("%1: %2").arg(instance.name, why));
@@ -221,7 +222,7 @@ void runExport(const ExportPlan& plan, QObject* context, const std::function<voi
         return;
     }
     auto* task = new MMCZip::ExportToZipTask(plan.output, plan.root, plan.files, QString(), true);
-    task->keepUntilDone(std::make_shared<FolderSwap::Reading>(plan.root));
+    task->keepUntilDone(plan.reading);
     task->setParent(context);
     task->setExcludeFiles(plan.extra.keys());
     for (auto it = plan.extra.begin(); it != plan.extra.end(); ++it)
