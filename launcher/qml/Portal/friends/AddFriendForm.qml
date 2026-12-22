@@ -171,7 +171,7 @@ Item {
 
             Icon {
                 y: 1
-                name: note.mood === "bad" ? "circle-alert" : note.mood === "good" ? "circle-check" : "info"
+                name: note.mood === "bad" ? "circle-alert" : note.mood === "good" ? "check" : "info"
                 size: 15
                 color: note.ink
             }

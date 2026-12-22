@@ -568,7 +568,6 @@ Dialog {
                         name: person.modelData.name
                         minecraftUuid: person.modelData.uuid
                         bust: person.modelData.uuid.length > 0
-                        ringColor: Theme.surface
                     }
                     Label {
                         x: 44

@@ -115,11 +115,13 @@ function action(w, now) {
 function person(p, number) {
     if (!p.agreed)
         return p.carries ? qsTr("Asked to carry it on, no answer yet") : qsTr("Asked to come in, no answer yet")
+    if (p.out)
+        return p.owner ? qsTr("Owner, has it open now") : qsTr("Has it open now")
     const role = p.owner ? qsTr("Owner") : p.carries ? qsTr("May carry it on") : qsTr("May come in")
     if (!p.carries || number === 0)
         return role
     const copy = p.has === 0 ? qsTr("has no copy yet") : p.has >= number ? qsTr("has the newest evening") : qsTr("%1 behind").arg(evenings(number - p.has))
-    return role + " · " + copy
+    return role + ", " + copy
 }
 
 // Which of their PCs could carry the world on right now.

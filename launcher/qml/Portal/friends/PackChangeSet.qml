@@ -43,7 +43,6 @@ Rectangle {
                 name: card.entry.by || ""
                 minecraftUuid: card.entry.uuid || ""
                 bust: (card.entry.uuid || "").length > 0
-                ringColor: card.color
             }
             Column {
                 anchors.left: face.right

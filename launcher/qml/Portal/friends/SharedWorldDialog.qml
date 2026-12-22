@@ -228,8 +228,6 @@ Dialog {
                     name: row.modelData.name
                     minecraftUuid: row.modelData.uuid
                     bust: row.modelData.uuid.length > 0
-                    presence: row.member && row.member.out ? "playing" : ""
-                    ringColor: Theme.surface
                 }
                 Column {
                     x: 44

@@ -70,7 +70,6 @@ Item {
     readonly property var instance: instanceId.length > 0 ? Library.byId(instanceId) : null
     readonly property var invite: inviteId.length > 0 ? Friends.inviteById(inviteId) : null
     readonly property bool joinable: world.length > 0 || (presence === "playing" && (instance !== null || invite !== null))
-    readonly property color backdrop: hot ? Theme.raised : Theme.window
     // The account behind them was deleted.
     property bool gone: false
     // The player's own notes: what they call them, a favourite, and whether they hear about an open world.
@@ -154,8 +153,6 @@ Item {
         bust: true
         presence: row.presence
         away: row.presence === "online" && row.idle
-        ringColor: row.backdrop
-        opacity: row.presence === "offline" ? 0.55 : 1
     }
 
     // What the player calls them first and who they are beside it. Else their Minecraft name beside the Modrinth one,
@@ -243,7 +240,7 @@ Item {
             id: statusLabel
             width: Math.min(implicitWidth, statusRow.width - (timeLabel.visible ? timeLabel.implicitWidth + 6 : 0) - (row.presence === "playing" ? 22 : 0))
             text: row.gone ? (Friends.source === "portal" ? qsTr("Account deleted") : qsTr("Deleted Modrinth account"))
-                : row.recentlyPlayed ? row.playing + " \u00b7 " + Social.ago(row.lastSeen)
+                : row.recentlyPlayed ? row.playing + ", " + Social.ago(row.lastSeen)
                 : row.presence === "playing" ? row.playing
                 : row.presence === "online" ? (row.idle ? qsTr("Away") : qsTr("Online"))
                 : row.lastSeen > 0 ? qsTr("Last online %1").arg(Social.ago(row.lastSeen)) : Friends.presenceKnown ? qsTr("Offline") : ""

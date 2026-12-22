@@ -401,7 +401,6 @@ Dialog {
                                 people: dialog.pack ? dialog.pack.members : []
                                 limit: 6
                                 size: 22
-                                ringColor: Theme.surface
                                 anchors.verticalCenter: parent.verticalCenter
                             }
                             Label {
