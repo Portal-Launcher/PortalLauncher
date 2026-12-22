@@ -681,7 +681,11 @@ class PlayFlowTest : public QObject {
         run.begin();
         bool taken = false;
         bool answered = false;
-        rig.asker({ QStringLiteral("secret.jar") }, 3, { QStringLiteral("Added: secret.jar") }, [&](bool take) {
+        ModrinthShared::PackQuestion pack;
+        pack.files = { QStringLiteral("secret.jar") };
+        pack.settings = 3;
+        pack.changes = { QStringLiteral("Added: secret.jar") };
+        rig.asker(pack, [&](bool take) {
             answered = true;
             taken = take;
         });

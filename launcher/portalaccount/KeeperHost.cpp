@@ -29,7 +29,20 @@ QJsonObject kept()
 {
     return QJsonDocument::fromJson(APPLICATION->settings()->get("GoogleDrive").toString().toUtf8()).object();
 }
+void keep(const QJsonObject& all)
+{
+    APPLICATION->settings()->set("GoogleDrive", all.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact)));
+}
 }  // namespace
+
+void forgetDriveOf(const QString& account)
+{
+    QJsonObject all = kept();
+    if (!all.contains(account))
+        return;
+    all.remove(account);
+    keep(all);
+}
 
 LauncherHost::LauncherHost(QObject* parent) : KeeperHost(parent)
 {
@@ -49,7 +62,7 @@ LauncherHost::LauncherHost(QObject* parent) : KeeperHost(parent)
                                         all.remove(m_driveOf);
                                     else
                                         all.insert(m_driveOf, QJsonDocument::fromJson(bytes).object());
-                                    APPLICATION->settings()->set("GoogleDrive", all.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact)));
+                                    keep(all);
                                 } },
                               this);
     connect(service, &Service::stateChanged, this, [this] {
@@ -59,6 +72,10 @@ LauncherHost::LauncherHost(QObject* parent) : KeeperHost(parent)
             m_drive->reload();
         }
         emit accountChanged();
+    });
+    connect(service, &Service::accountGone, this, [this](const QString& id) {
+        if (id == m_driveOf)
+            m_drive->reload();
     });
     connect(service, &Service::lineChanged, this, &KeeperHost::lineChanged);
     connect(service, &Service::heard, this, &KeeperHost::heard);

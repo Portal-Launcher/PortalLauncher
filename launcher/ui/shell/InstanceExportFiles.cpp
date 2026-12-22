@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceExportFiles.h"
 #include "InstanceCfgRules.h"
+#include "InstanceTransfer.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -132,9 +133,14 @@ QList<int> InstanceExportFiles::groupNodes(const QString& group) const
         paths = { QStringLiteral("backups") };
     else if (group == QLatin1String("screenshots"))
         paths = { game + QStringLiteral("screenshots") };
-    else if (group == QLatin1String("settings"))
-        paths = { game + QStringLiteral("options.txt"), game + QStringLiteral("optionsof.txt"), game + QStringLiteral("servers.dat"),
-                  game + QStringLiteral("servers.dat_old") };
+    else if (group == QLatin1String("settings") && !m_tree.isEmpty()) {
+        if (const int folder = m_gamePrefix.isEmpty() ? 0 : m_tree.find(m_gamePrefix); folder >= 0) {
+            for (const int node : m_tree.at(folder).children) {
+                if (!m_tree.at(node).folder && InstanceTransfer::isSettings(m_tree.at(node).name))
+                    paths.append(game + m_tree.at(node).name);
+            }
+        }
+    }
     paths.removeDuplicates();
     QList<int> out;
     for (const QString& path : std::as_const(paths)) {

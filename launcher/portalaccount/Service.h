@@ -132,6 +132,8 @@ class Service : public Account {
     // `list`: people came or went, not only what they do.
     void peopleChanged(bool list);
     void lineChanged();
+    // That account is not on this PC any more, and nothing here speaks for it.
+    void accountGone(const QString& id);
     // It would not open, or closed before it was up.
     void lineFailed();
     // "Show friends what I play" was switched, and the service has been told.
@@ -175,6 +177,12 @@ class Service : public Account {
     void moreRequests(const QJsonValue& before, int page = 0);
     void setState(State state, const QString& problem = {});
     void forget();
+    // Somebody signed out of their Minecraft account on this PC, so nothing here speaks for them any more.
+    void accountLeft(const QString& profileId);
+    // Sign-ins of accounts that are not on this PC any more, from before signing out ended them.
+    void dropStrangers();
+    // Has the service forget a sign-in that is not used here again.
+    void endSession(const QString& token);
     void checkIn(const QJsonObject& signedProfile = {});
     void sendCheckIn(const QJsonObject& signedProfile, const QString& today);
 

@@ -100,7 +100,7 @@ class RecordedApi : public QObject, public SocialApi {
     void versionFiles(QObject* ctx, const QStringList& sha1s, Callback cb) override;
     // These walk the steps the launcher's tasks take and leave the same files behind, without the network.
     Task* pushTask(BaseInstance* instance, const PushOptions& options) override;
-    Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) override;
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) override;
 
    private:
     using Response = ModrinthShared::Response;

@@ -262,6 +262,13 @@ QString InstanceTransfer::withEnding(const QString& file, const QString& format)
     return file + ending;
 }
 
+bool InstanceTransfer::isSettings(const QString& relativePath)
+{
+    const QString file = relativePath.toLower();
+    return !file.contains(QLatin1Char('/')) && (file.startsWith(QLatin1String("options.txt")) || file == QLatin1String("optionsof.txt") ||
+                                                file.startsWith(QLatin1String("servers.dat")));
+}
+
 bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool screenshots, bool settings)
 {
     const QString path = relativePath.toLower();
@@ -280,8 +287,7 @@ bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool sc
         return true;
     if (!screenshots && under("screenshots"))
         return true;
-    if (!settings && (path == QLatin1String("options.txt") || path == QLatin1String("optionsof.txt") || path == QLatin1String("servers.dat") ||
-                      path == QLatin1String("servers.dat_old")))
+    if (!settings && isSettings(path))
         return true;
     return false;
 }
@@ -443,6 +449,8 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
         emit failed(held);
         return;
     }
+    // Nothing exchanges the files of this instance from the first look at them until the file is made.
+    const auto reading = std::make_shared<FolderSwap::Reading>(inst->instanceRoot());
     const ExportSift::Ask ask = askFor(inst, format, options);
     auto finish = [this, output](const ExportSift::Answer& answer) {
         return [this, output, stayed = ExportSecrets::stayed(answer)](bool ok, const QString& reason) {
@@ -459,8 +467,6 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
             emit failed(tr("The settings of %1 (instance.cfg) could not be read, so nothing was exported.").arg(inst->name()));
             return;
         }
-        // Nothing exchanges the files of this instance from the first look at them until the zip is closed.
-        const auto reading = std::make_shared<FolderSwap::Reading>(inst->instanceRoot());
         sift(ask, [this, output, finish, reading, stats = *made, root = inst->instanceRoot()](const ExportSift::Answer& answer) {
             auto* task = new MMCZip::ExportToZipTask(output, root, answer.files, QString(), true);
             task->keepUntilDone(reading);
@@ -485,7 +491,7 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
 
     if (format == QLatin1String("mrpack")) {
         remembered->set(QStringLiteral("ExportSummary"), summary);
-        sift(ask, [this, name, version, summary, optionalFiles, inst, output, ask, finish](const ExportSift::Answer& answer) {
+        sift(ask, [this, reading, name, version, summary, optionalFiles, inst, output, ask, finish](const ExportSift::Answer& answer) {
             auto* task = new ModrinthPackExportTask(name, version, summary, optionalFiles, inst, output, answer.filter(ask));
             task->setInstead(answer.instead);
             run(QStringLiteral("export"), task, finish(answer));
@@ -498,7 +504,7 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
             return;
         }
         remembered->set(QStringLiteral("ExportAuthor"), author);
-        sift(ask, [this, name, version, author, optionalFiles, inst, output, ask, finish](const ExportSift::Answer& answer) {
+        sift(ask, [this, reading, name, version, author, optionalFiles, inst, output, ask, finish](const ExportSift::Answer& answer) {
             FlamePackExportOptions pack;
             pack.name = name;
             pack.version = version;

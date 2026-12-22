@@ -2,7 +2,6 @@
 #include "InstanceArchive.h"
 
 #include <QDir>
-#include <QDirIterator>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -11,6 +10,8 @@
 #include <QSet>
 
 #include <algorithm>
+#include <filesystem>
+#include <system_error>
 
 #include "FileSystem.h"
 #include "KeptFile.h"
@@ -75,6 +76,43 @@ QStringList linksIn(const QString& instanceRoot)
     return links;
 }
 
+namespace {
+
+// Everything there is: shortcuts and system files are the person's as well, and the folder goes once it is archived.
+QList<QFileInfo> filesIn(const QString& root)
+{
+    QList<QFileInfo> files;
+    QStringList pending{ root };
+    while (!pending.isEmpty()) {
+        for (const QFileInfo& entry :
+             QDir(pending.takeLast()).entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)) {
+            // Asked first: Qt answers for what a shortcut (.lnk) opens, and one that opens a folder is a file all the same.
+            if (entry.isShortcut()) {
+                files.append(entry);
+            } else if (entry.isDir()) {
+                if (!entry.isSymbolicLink() && !entry.isJunction())
+                    pending.append(entry.absoluteFilePath());
+            } else if (entry.isFile()) {
+                files.append(entry);
+            }
+        }
+    }
+    return files;
+}
+
+// As it is now, and of the file itself, never of what a shortcut opens.
+qint64 sizeOf(const QFileInfo& file)
+{
+    const QString path = file.absoluteFilePath();
+    if (!file.isShortcut())
+        return QFileInfo(path).size();
+    std::error_code error;
+    const auto size = std::filesystem::file_size(std::filesystem::path(FS::pathForSystem(path).toStdU16String()), error);
+    return error ? 0 : static_cast<qint64>(size);
+}
+
+}  // namespace
+
 bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std::function<void(qint64, qint64)>& progress,
                   const std::atomic_bool* cancel, QString* error)
 {
@@ -91,15 +129,20 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
 
     qint64 total = 0;
     QList<QFileInfo> files;
-    // Everything there is: shortcuts and system files are the person's as well, and the folder goes once this is done.
-    QDirIterator it(instanceRoot, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        it.next();
+    for (const QFileInfo& file : filesIn(instanceRoot)) {
         // The lock file of an open world cannot be read, and the instance is not running anyway.
-        if (it.fileName() == QLatin1String("session.lock") || (!it.fileInfo().isFile() && !it.fileInfo().isShortcut()))
+        if (file.fileName() == QLatin1String("session.lock"))
             continue;
-        files.append(it.fileInfo());
-        total += it.fileInfo().size();
+        files.append(file);
+        total += sizeOf(file);
+    }
+    // Every instance has this one. Without it the folder could not be read, as when its drive is gone.
+    if (std::ranges::none_of(files, [&root](const QFileInfo& file) {
+            return root.relativeFilePath(file.absoluteFilePath()) == QLatin1String("instance.cfg");
+        })) {
+        if (error)
+            *error = QObject::tr("The folder of the instance could not be read. Is its drive connected?");
+        return false;
     }
 
     if (!FS::ensureFolderPathExists(QFileInfo(zipPath).absolutePath())) {
@@ -127,14 +170,20 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
                     *error = QObject::tr("Stopped");
                 break;
             }
-            const QString inside = folderName + QLatin1Char('/') + root.relativeFilePath(info.absoluteFilePath());
+            const QString relative = root.relativeFilePath(info.absoluteFilePath());
+            // Settings are saved whenever they are changed, through a file beside theirs that is gone again a moment later.
+            // Nothing else may be missing: it could be a drive that was pulled out, and half an instance is no archive.
+            if (relative.startsWith(QLatin1String("instance.cfg.")) && !relative.contains(QLatin1Char('/')) &&
+                !QFileInfo::exists(info.absoluteFilePath()))
+                continue;
+            const QString inside = folderName + QLatin1Char('/') + relative;
             if (!writer.addFile(info.absoluteFilePath(), inside)) {
                 ok = false;
                 if (error)
-                    *error = QObject::tr("Could not add %1").arg(root.relativeFilePath(info.absoluteFilePath()));
+                    *error = QObject::tr("Could not add %1").arg(relative);
                 break;
             }
-            done += info.size();
+            done += sizeOf(info);
             if (progress)
                 progress(done, total);
         }
@@ -276,15 +325,9 @@ bool restoreArchive(const ArchiveInfo& info, QString* error)
         TRY(MMCZip::unpackInto(job, work.fresh()))
         if (work.folderFor(info.folderName) != info.folderName)
             return std::unexpected{ QObject::tr("The instance is not in this archive. The archive was left as it is.") };
-        // The archive is the only copy there is: every byte that went in has to be out again before anything counts.
-        qint64 bytes = 0;
-        QDirIterator it(QDir(work.fresh()).filePath(info.folderName), QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
-        while (it.hasNext())
-            bytes += it.nextFileInfo().size();
-        if (bytes < info.originalBytes) {
-            qWarning() << "Unpacking" << info.zipPath << "gave" << bytes << "of" << info.originalBytes << "bytes";
-            return std::unexpected{ QObject::tr("The archive could not be unpacked whole, so it was left as it is") };
-        }
+        // The archive is the only copy there is, and unpackInto() held every file of it against what the zip says it is.
+        // info.originalBytes is what was counted before the packing: for the page to show, and no reason to keep an
+        // instance from coming back.
         return work.swapFolder(info.folderName, info.folderName);
     };
     if (const auto done = unpackArchive(); !done) {

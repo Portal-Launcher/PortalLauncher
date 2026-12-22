@@ -254,7 +254,8 @@ Item {
                                 return qsTr("Could not check for updates. %1").arg(s.problemText) + again
                             }
                             if (s.state === "ready" && s.checkedAt > 0)
-                                return tab.pendingUpdates.length > 0 ? qsTr("Checked for updates %1").arg(Format.ago(s.checkedAt).toLowerCase())
+                                // Files from neither site were not looked for, so nothing is claimed about them.
+                                return tab.pendingUpdates.length > 0 || s.untracked > 0 ? qsTr("Checked for updates %1").arg(Format.ago(s.checkedAt).toLowerCase())
                                                                      : qsTr("Every mod is up to date, checked %1").arg(Format.ago(s.checkedAt).toLowerCase())
                             return s.everyHours > 0 ? qsTr("Mods are checked for updates every %1 hours").arg(s.everyHours)
                                                     : qsTr("Mods are checked for updates only when you ask")
