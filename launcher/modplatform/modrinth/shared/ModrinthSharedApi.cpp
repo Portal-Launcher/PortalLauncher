@@ -116,11 +116,16 @@ void storeSession(const QString& tok, const QString& uid, const QString& uname, 
     settingSet("ModrinthShareTokenIsSession", isSession ? "true" : "");
     settingSet("ModrinthShareRefreshAfter",
                isSession ? QString::number(QDateTime::currentSecsSinceEpoch() + 7 * 24 * 3600) : QString());
+    g_renewal.renewedAt = 0;
+    g_renewal.refusedSince = 0;
     emit SessionNotifier::get()->sessionChanged();
 }
 
 void clearSession()
 {
+    // What was just renewed says nothing about whoever signs in next.
+    g_renewal.renewedAt = 0;
+    g_renewal.refusedSince = 0;
     settingSet("ModrinthToken", QString());
     settingSet("ModrinthShareUserId", QString());
     settingSet("ModrinthShareUsername", QString());

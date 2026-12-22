@@ -209,14 +209,17 @@ Item {
         id: chooser
         onCreateRequested: preset => {
             // Once the instance is there, the question of which one joins comes back by itself.
-            overlay.pendingJoin = preset
-            pendingFor.restart()
+            overlay.rememberJoin(preset)
             overlay.createRequested(preset)
         }
-        onPackRequested: wait => {
-            overlay.pendingJoin = wait
-            pendingFor.restart()
-        }
+        onPackRequested: wait => overlay.rememberJoin(wait)
+    }
+
+    // Who you were on the way to while a pack or an instance is being got ready. It is only that: whoever hosts
+    // still decides, and it is dropped with the account it was asked with and with the friendship.
+    function rememberJoin(wait) {
+        overlay.pendingJoin = Object.assign({ account: Together.uuid }, wait)
+        pendingFor.restart()
     }
 
     property var pendingJoin: null
@@ -236,6 +239,8 @@ Item {
             if (here.length === 0 || (wait.pack && !here.some(o => o.fit === "pack")))
                 return
             overlay.pendingJoin = null
+            if (wait.account !== Together.uuid || !Friends.byId(wait.userId))
+                return
             chooser.ask(wait.userId, wait.friendName, wait.game, wait.inviteId)
         }
     }
