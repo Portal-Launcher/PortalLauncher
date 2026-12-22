@@ -573,8 +573,11 @@ std::shared_ptr<MapBook::Loaded> MapBook::loaded(int dimension, RegionPlace plac
         return {};
     QDataStream in(&kept);
     Kept from;
-    if (!readHead(in, &from) || !readRest(in, &from, whole))
+    if (!readHead(in, &from) || !readRest(in, &from, whole)) {
+        // The overview would go on saying that it is there. Without the file the region is read again the next time.
+        kept.remove();
         return {};
+    }
     auto out = std::make_shared<Loaded>();
     out->facts = from.look.facts;
     if (QImage middle; middle.loadFromData(from.middle, "JPG"))

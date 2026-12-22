@@ -547,7 +547,8 @@ class WorldSpaceTest : public QObject {
             Blocks blocks;
             for (const QString& path : std::as_const(paths))
                 book.put(0, regionFile(path), lookAt(regionFile(path), blocks, nullptr));
-            before = book.tile(0, Layer::Size, 3, 0, 0);
+            // As far away as the one file goes; any closer the regions' own are asked.
+            before = book.tile(0, Layer::Size, 4, 0, 0);
             book.save();
         }
         // Emptied, so an answer can only come from the one file.
@@ -563,15 +564,20 @@ class WorldSpaceTest : public QObject {
             QVERIFY(look.good);
             QCOMPARE(look.chunks, 2);
             QVERIFY(!look.heavy.isEmpty());
-            QCOMPARE(book.tile(0, Layer::Size, 3, 0, 0), before);
+            QCOMPARE(book.tile(0, Layer::Size, 4, 0, 0), before);
             // A file that changed is read again, and shown as it was until then.
             RegionFile later = regionFile(paths.at(1));
             later.modified += 5000;
             QVERIFY(!book.recall(0, later));
             QVERIFY(!book.tile(0, Layer::Land, 0, 1, 0).isNull());
         }
-        // A region whose own file is gone is read again.
-        QVERIFY(QFile::remove(own));
+        // A region whose own file is damaged shows from afar, and is read again the next time.
+        {
+            MapBook book(cache.path());
+            QVERIFY(book.known(0, { 0, 0 }));
+            QVERIFY(!book.tile(0, Layer::Land, 0, 0, 0).isNull());
+        }
+        QVERIFY(!QFile::exists(own));
         QVERIFY(!MapBook(cache.path()).known(0, { 0, 0 }));
         // Any length the file is cut to: no crash, and the regions' own files answer.
         QFile one(cache.filePath("overview"));
