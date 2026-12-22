@@ -7,11 +7,14 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThreadPool>
 #include <QtEndian>
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <filesystem>
+#include <memory>
 
 #include "worldspace/ChunkLook.h"
 #include "worldspace/MapBook.h"
@@ -244,7 +247,7 @@ class WorldSpaceTest : public QObject {
         std::error_code code;
         std::filesystem::create_hard_link(path.toStdString(), twin.toStdString(), code);
         if (!code) {
-            QCOMPARE(packRegion(path, &saved), Packing::LeftAlone);
+            QCOMPARE(packRegion(path, &saved), Packing::Guarded);
             QVERIFY(QFile::remove(twin));
         }
         const QDateTime when = QFileInfo(path).lastModified();
@@ -652,6 +655,47 @@ class WorldSpaceTest : public QObject {
             QVERIFY(!scan.totals(0).heavy.isEmpty());
         }
         QCOMPARE(all(dir.path()), before);
+    }
+
+    // Closing the map waits for nobody, and what was reading ends by itself.
+    void goesAwayInTheMiddle()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        for (int x = 0; x < 12; x++)
+            writeRegion(dir.filePath(QStringLiteral("region/r.%1.0.mca").arg(x)), { { 0, chunk("minecraft:sand", 20) } });
+        for (int turn = 0; turn < 8; turn++) {
+            auto scan = std::make_unique<WorldScan>(dir.path(), QStringList(), cache.filePath("world-maps"));
+            scan->start();
+            QTest::qWait(turn * 4);
+            if (turn % 2 == 0)
+                scan->pause();
+            scan.reset();
+        }
+        QThreadPool::globalInstance()->waitForDone();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    }
+
+    void namesWhereSomebodyStayedLongest()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        const QString first = dir.filePath("region/r.0.0.mca");
+        const QString second = dir.filePath("region/r.-2.1.mca");
+        writeRegion(first, { { 0, chunk("minecraft:sand", 20 * 600) } });
+        writeRegion(second, { { 0, chunk("minecraft:sand", 20 * 60) }, { 33, chunk("minecraft:sand", 20 * 36000) } });
+        MapBook book(cache.path());
+        Blocks blocks;
+        QVERIFY(!book.longest(0));
+        book.put(0, regionFile(first), lookAt(regionFile(first), blocks, nullptr));
+        book.put(0, regionFile(second), lookAt(regionFile(second), blocks, nullptr));
+        const auto most = book.longest(0);
+        QVERIFY(most);
+        QCOMPARE(most->chunkX, -64 + 1);
+        QCOMPARE(most->chunkZ, 32 + 1);
+        // Kept in one byte, so it is about ten hours.
+        QVERIFY2(std::abs(most->seconds - 36000) < 2000, qPrintable(QString::number(most->seconds)));
+        QVERIFY(!book.longest(1));
     }
 
     // Stopped anywhere, and going on, it counts every region once.

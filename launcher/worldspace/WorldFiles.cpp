@@ -17,6 +17,7 @@
 #include <windows.h>
 #else
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -150,6 +151,24 @@ QString sizeWord(qint64 bytes)
     if (size >= 999.5e3)
         return tr("%1 MB").arg(number(size / 1e6));
     return tr("%1 KB").arg(QLocale().toString(std::max<qint64>(bytes > 0 ? 1 : 0, (bytes + 500) / 1000)));
+}
+
+bool onlyInTheCloud(const QString& path)
+{
+#if defined(Q_OS_WIN)
+    // The newer two are not in every SDK.
+    constexpr DWORD ON_OPEN = 0x00040000;
+    constexpr DWORD ON_READ = 0x00400000;
+    const DWORD what = GetFileAttributesW(reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(path).utf16()));
+    return what != INVALID_FILE_ATTRIBUTES && (what & (FILE_ATTRIBUTE_OFFLINE | ON_OPEN | ON_READ)) != 0;
+#elif defined(Q_OS_DARWIN)
+    constexpr unsigned int DATALESS = 0x40000000;
+    struct stat what{};
+    return ::lstat(QFile::encodeName(path).constData(), &what) == 0 && (what.st_flags & DATALESS) != 0;
+#else
+    Q_UNUSED(path)
+    return false;
+#endif
 }
 
 Content contentOf(const QString& world, const std::atomic_bool* stop)

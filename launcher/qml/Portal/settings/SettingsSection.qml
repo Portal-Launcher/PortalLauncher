@@ -104,7 +104,7 @@ Column {
         for (const row of rows)
             row.resetToDefault()
         SettingsUi.offerUndo(rows.length === 1 ? qsTr("%1 is back to its default").arg(rows[0].label)
-                                               : qsTr("%1 settings in %2 are back to their defaults").arg(rows.length).arg(section.title),
+                                               : qsTr("%Ln settings in %1 are back to their defaults", "", rows.length).arg(section.title),
                              () => {
                                  for (const one of before)
                                      one.row.putBack(one.values)
@@ -141,7 +141,7 @@ Column {
                 anchors.rightMargin: resetAll.visible ? 10 : 0
                 anchors.baseline: heading.baseline
                 text: SettingsUi.filtering ? (qsTr("%Ln matches", "", section.shownCount))
-                    : section.changedCount === 1 ? qsTr("1 changed") : section.changedCount > 1 ? qsTr("%1 changed").arg(section.changedCount) : ""
+                    : section.changedCount > 0 ? qsTr("%Ln changed", "", section.changedCount) : ""
                 role: "meta"
                 color: section.changedCount > 0 && !SettingsUi.filtering ? Theme.accentText : Theme.textDim
             }

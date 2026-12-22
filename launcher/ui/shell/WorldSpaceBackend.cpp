@@ -6,7 +6,6 @@
 #include <QFileInfo>
 #include <QHash>
 #include <QLocale>
-#include <QPointF>
 #include <QPointer>
 #include <QThreadPool>
 #include <QtQml>
@@ -16,7 +15,7 @@
 #include <cmath>
 #include <memory>
 #include <numbers>
-#include <optional>
+#include <utility>
 
 #include "Application.h"
 #include "DesktopServices.h"
@@ -61,10 +60,18 @@ constexpr int GAPS_PART = 20;  // one in twenty
 // 1.16: from there on a game says with a real lock that it has a world open.
 constexpr int LOCKS_SINCE = 2566;
 
-// The worlds being packed right now, by path. It goes on without the page.
-QHash<QString, std::shared_ptr<std::atomic_bool>>& packing()
+// The worlds being packed right now, by path, and how far each is. It goes on without the page, and whichever page
+// shows that world next goes on showing it.
+QHash<QString, double>& packing()
 {
-    static QHash<QString, std::shared_ptr<std::atomic_bool>> all;
+    static QHash<QString, double> all;
+    return all;
+}
+
+// The pages that are open.
+QList<WorldSpaceView*>& pages()
+{
+    static QList<WorldSpaceView*> all;
     return all;
 }
 
@@ -117,26 +124,26 @@ QString fromSpawn(double x, double z)
     if (away < 200)
         return WorldSpaceView::tr("Near spawn");
     const int step = away < 1000 ? 50 : away < 10000 ? 100 : 1000;
-    const QString blocks = QLocale().toString(static_cast<int>(std::round(away / step)) * step);
+    const int blocks = static_cast<int>(std::round(away / step)) * step;
     // The nearest of the eight directions, from north and on with the sun.
     const int which = (static_cast<int>(std::round(std::atan2(x, -z) / (std::numbers::pi / 4))) + 8) % 8;
     switch (which) {
         case 0:
-            return WorldSpaceView::tr("%1 blocks north of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks north of spawn", "", blocks);
         case 1:
-            return WorldSpaceView::tr("%1 blocks northeast of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks northeast of spawn", "", blocks);
         case 2:
-            return WorldSpaceView::tr("%1 blocks east of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks east of spawn", "", blocks);
         case 3:
-            return WorldSpaceView::tr("%1 blocks southeast of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks southeast of spawn", "", blocks);
         case 4:
-            return WorldSpaceView::tr("%1 blocks south of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks south of spawn", "", blocks);
         case 5:
-            return WorldSpaceView::tr("%1 blocks southwest of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks southwest of spawn", "", blocks);
         case 6:
-            return WorldSpaceView::tr("%1 blocks west of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks west of spawn", "", blocks);
         default:
-            return WorldSpaceView::tr("%1 blocks northwest of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks northwest of spawn", "", blocks);
     }
 }
 
@@ -158,6 +165,7 @@ QString farViewName(const QStringList& files)
 
 WorldSpaceView::WorldSpaceView(QObject* parent) : QObject(parent)
 {
+    pages().append(this);
     // Both the instance and the folder are set before anything starts.
     m_begin.setSingleShot(true);
     m_begin.setInterval(0);
@@ -182,7 +190,10 @@ WorldSpaceView::WorldSpaceView(QObject* parent) : QObject(parent)
     });
 }
 
-WorldSpaceView::~WorldSpaceView() = default;
+WorldSpaceView::~WorldSpaceView()
+{
+    pages().removeAll(this);
+}
 
 void WorldSpaceView::registerTypes(const char* uri)
 {
@@ -212,6 +223,27 @@ void WorldSpaceView::setFolder(const QString& folder)
     m_lately.clear();
     emit targetChanged();
     m_begin.start();
+}
+
+void WorldSpaceView::setWorldName(const QString& name)
+{
+    if (name == m_name)
+        return;
+    m_name = name;
+    emit targetChanged();
+}
+
+QString WorldSpaceView::busy() const
+{
+    const QString world = worldPath();
+    if (world.isEmpty())
+        return {};
+    return packing().contains(world) ? QStringLiteral("tighten") : m_binning == world ? QStringLiteral("bin") : QString();
+}
+
+double WorldSpaceView::busyProgress() const
+{
+    return packing().value(worldPath());
 }
 
 QString WorldSpaceView::worldPath() const
@@ -258,7 +290,7 @@ void WorldSpaceView::refresh()
 
 bool WorldSpaceView::open() const
 {
-    return m_scan && m_state == QLatin1String("ready") && m_scan->lock() == Lock::Held;
+    return m_scan && m_state == QLatin1String("ready") && m_scan->lock() == Lock::Held && !packing().contains(worldPath());
 }
 
 bool WorldSpaceView::waiting() const
@@ -344,24 +376,32 @@ void WorldSpaceView::find()
     QVariantList out;
     int damaged = 0;
     int unread = 0;
+    int away = 0;
     qint64 gaps = 0;
     for (int d = 0; d < content.dimensions.size(); d++) {
         const WorldScan::Totals totals = m_scan->totals(d);
         damaged += totals.damaged;
         unread += totals.failed;
+        away += totals.away;
         if (!content.dimensions.at(d).leftBehind)
             gaps += totals.spare;
     }
     if (damaged > 0) {
         out.append(QVariantMap{ { "kind", "damaged" },
-                                { "title", damaged == 1 ? tr("1 chunk cannot be read") : tr("%1 chunks cannot be read").arg(damaged) },
+                                { "title", tr("%Ln chunks cannot be read", "", damaged) },
                                 { "detail", tr("Minecraft makes such land again from nothing. A backup from before may still have it.") },
                                 { "bytes", 0 } });
     }
     if (unread > 0) {
         out.append(QVariantMap{ { "kind", "unread" },
-                                { "title", unread == 1 ? tr("1 region file could not be opened") : tr("%1 region files could not be opened").arg(unread) },
+                                { "title", tr("%Ln region files could not be opened", "", unread) },
                                 { "detail", tr("They are missing on the map. Another program may have them open.") },
+                                { "bytes", 0 } });
+    }
+    if (away > 0) {
+        out.append(QVariantMap{ { "kind", "away" },
+                                { "title", tr("%Ln region files are not on this PC", "", away) },
+                                { "detail", tr("They are only in the cloud, for example in OneDrive, and missing on the map. Portal does not download them just to draw it.") },
                                 { "bytes", 0 } });
     }
     const qint64 farBytes = content.kinds[static_cast<size_t>(Kind::FarView)];
@@ -376,7 +416,7 @@ void WorldSpaceView::find()
                                 { "button", OnWindows ? tr("To the recycle bin") : tr("Move to the trash") } });
     }
     // Said once the whole world has been read, or the number would run up under the pointer.
-    if (m_busy == QLatin1String("tighten") || (m_scan->finished() && gaps >= GAPS_MIN && gaps * GAPS_PART >= content.bytes && m_scan->facts().dataVersion >= LOCKS_SINCE &&
+    if (packing().contains(worldPath()) || (m_scan->finished() && gaps >= GAPS_MIN && gaps * GAPS_PART >= content.bytes && m_scan->facts().dataVersion >= LOCKS_SINCE &&
                                              changesNamesInOneStep(worldPath()))) {
         out.append(QVariantMap{ { "kind", "gaps" },
                                 { "title", tr("Gaps in the region files") },
@@ -406,10 +446,6 @@ QVariantList WorldSpaceView::heavy(int dimension) const
     if (!m_scan || dimension < 0 || dimension >= m_dimensions.size())
         return out;
     const WorldScan::Totals totals = m_scan->totals(dimension);
-    // Only in the Overworld is spawn a place people know.
-    std::optional<QPointF> home;
-    if (const QVariantMap here = m_dimensions.at(dimension).toMap(); here.value(QStringLiteral("id")) == QLatin1String("minecraft:overworld"))
-        home = QPointF(here.value(QStringLiteral("spawnX")).toDouble(), here.value(QStringLiteral("spawnZ")).toDouble());
     for (const HeavyPlace& one : placesOf(totals.heavy, totals.used / std::max(1, totals.chunks))) {
         const QString why = one.mostCount >= 16 ? manyOf(one.mostCount, one.most)
                             : one.things == 1   ? tr("1 chest, sign or machine")
@@ -417,16 +453,38 @@ QVariantList WorldSpaceView::heavy(int dimension) const
                                                 : tr("Many different blocks");
         const int x = (2 * one.chunkX + one.wide) * 8;
         const int z = (2 * one.chunkZ + one.deep) * 8;
-        const QString at = tr("%1, %2").arg(x).arg(z);
         out.append(QVariantMap{ { "x", x },
                                 { "z", z },
                                 { "wide", one.wide * 16 },
                                 { "deep", one.deep * 16 },
                                 { "bytes", static_cast<double>(one.bytes) },
                                 { "why", why },
-                                { "where", !home ? tr("At %1").arg(at) : tr("%1 (%2)").arg(fromSpawn(x - home->x(), z - home->y()), at) } });
+                                { "where", whereIs(dimension, x, z) } });
     }
     return out;
+}
+
+QString WorldSpaceView::whereIs(int dimension, int x, int z) const
+{
+    const QString at = tr("%1, %2").arg(x).arg(z);
+    const QVariantMap here = m_dimensions.value(dimension).toMap();
+    // Only in the Overworld is spawn a place people know.
+    if (here.value(QStringLiteral("id")) != QLatin1String("minecraft:overworld"))
+        return tr("At %1").arg(at);
+    return tr("%1 (%2)").arg(fromSpawn(x - here.value(QStringLiteral("spawnX")).toDouble(), z - here.value(QStringLiteral("spawnZ")).toDouble()), at);
+}
+
+QVariantMap WorldSpaceView::longest(int dimension) const
+{
+    if (!m_scan || dimension < 0 || dimension >= m_dimensions.size())
+        return {};
+    const auto most = m_scan->book()->longest(dimension);
+    // Under a quarter of an hour it is where somebody walked by.
+    if (!most || most->seconds < 15 * 60)
+        return {};
+    const int x = most->chunkX * 16 + 8;
+    const int z = most->chunkZ * 16 + 8;
+    return { { "x", x }, { "z", z }, { "seconds", static_cast<double>(most->seconds) }, { "where", whereIs(dimension, x, z) } };
 }
 
 QVariantMap WorldSpaceView::at(int dimension, double blockX, double blockZ) const
@@ -464,7 +522,7 @@ void WorldSpaceView::openFolder()
 void WorldSpaceView::tighten()
 {
     const QString world = worldPath();
-    if (!m_scan || !m_busy.isEmpty() || world.isEmpty() || packing().contains(world))
+    if (!m_scan || world.isEmpty() || !busy().isEmpty())
         return;
     if (!APPLICATION->updatesAreAllowed()) {
         say(QStringLiteral("info"), tr("After the game"), tr("Worlds are only packed while nothing is running."));
@@ -472,12 +530,12 @@ void WorldSpaceView::tighten()
     }
     // Two at the same files would only be in each other's way.
     m_scan->pause();
-    m_busy = QStringLiteral("tighten");
-    m_busyProgress = 0;
+    const auto stop = std::make_shared<std::atomic_bool>(false);
+    packing().insert(world, 0);
+    find();
+    emit changed();
     emit findingsChanged();
     emit busyMoved();
-    const auto stop = std::make_shared<std::atomic_bool>(false);
-    packing().insert(world, stop);
     // A game that starts, or Portal closing, waits for one file at most.
     auto* watch = new QObject(qApp);
     connect(APPLICATION, &Application::updateAllowedChanged, watch, [stop](bool idle) {
@@ -485,28 +543,28 @@ void WorldSpaceView::tighten()
             *stop = true;
     });
     connect(qApp, &QCoreApplication::aboutToQuit, watch, [stop] { *stop = true; });
-    const QPointer<WorldSpaceView> self(this);
-    const QString name = m_folder;
-    QThreadPool::globalInstance()->start([self, world, stop, watch, name] {
+    const QString name = worldName();
+    QThreadPool::globalInstance()->start([world, stop, watch, name] {
         int last = -1;
-        const Packed done = packWorld(world, *stop, [self, &last](double part) {
+        const Packed done = packWorld(world, *stop, [&world, &last](double part) {
             const int now = static_cast<int>(part * 100);
             if (now == last)
                 return;
             last = now;
             QMetaObject::invokeMethod(
                 qApp,
-                [self, part] {
-                    if (!self)
+                [world, part] {
+                    if (!packing().contains(world))
                         return;
-                    self->m_busyProgress = part;
-                    emit self->busyMoved();
+                    packing()[world] = part;
+                    for (WorldSpaceView* page : std::as_const(pages()))
+                        emit page->busyMoved();
                 },
                 Qt::QueuedConnection);
         });
         QMetaObject::invokeMethod(
             qApp,
-            [self, world, watch, done, name] {
+            [world, watch, done, name] {
                 packing().remove(world);
                 watch->deleteLater();
                 const QString size = WorldSpace::sizeWord(done.saved);
@@ -515,19 +573,22 @@ void WorldSpaceView::tighten()
                         say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing was changed."));
                         break;
                     case Packed::End::NoRoom:
-                        say(QStringLiteral("warning"), tr("Not enough room on the drive"), tr("A file is written anew before the old one goes. The world is as it was, %1 smaller.").arg(size));
+                        say(QStringLiteral("warning"), tr("Not enough room on the drive"),
+                            done.saved > 0 ? tr("%1 is %2 smaller so far. Each file is written anew before the old one goes, and for the next one there is no room.").arg(name, size)
+                                           : tr("Each file is written anew before the old one goes. Nothing was changed."));
                         break;
                     case Packed::End::Stopped:
-                        say(QStringLiteral("info"), tr("Stopped for the game"), tr("%1 is %2 smaller so far. The rest can be done later.").arg(name, size));
+                        say(QStringLiteral("info"), tr("Stopped for the game"),
+                            done.saved > 0 ? tr("%1 is %2 smaller so far. The rest can be done later.").arg(name, size) : tr("Nothing was changed yet. It can be done later."));
                         break;
                     case Packed::End::Whole: {
                         QStringList rest;
                         if (done.leftAlone > 0)
-                            rest.append(done.leftAlone == 1 ? tr("1 file was left alone, because something in it could not be read for certain.")
-                                                            : tr("%1 files were left alone, because something in them could not be read for certain.").arg(done.leftAlone));
+                            rest.append(tr("%Ln files were left alone, because something in them could not be read for certain.", "", done.leftAlone));
+                        if (done.guarded > 0)
+                            rest.append(tr("%Ln files were left alone, because they are write-protected, linked or only in the cloud.", "", done.guarded));
                         if (done.notNow > 0)
-                            rest.append(done.notNow == 1 ? tr("1 file could not be written just now and is as it was.")
-                                                         : tr("%1 files could not be written just now and are as they were.").arg(done.notNow));
+                            rest.append(tr("%Ln files could not be written just now and are as they were.", "", done.notNow));
                         if (done.saved > 0)
                             say(QStringLiteral("success"), tr("%1 is %2 smaller").arg(name, size),
                                 rest.isEmpty() ? tr("Every chunk is where it was in the world.") : rest.join(QLatin1Char(' ')));
@@ -536,12 +597,13 @@ void WorldSpaceView::tighten()
                         break;
                     }
                 }
-                if (!self)
-                    return;
-                self->m_busy.clear();
-                if (done.saved > 0 && self->worldPath() == world)
-                    self->m_lately = tr("%1 freed. Every chunk is where it was in the world.").arg(size);
-                self->refresh();
+                for (WorldSpaceView* page : std::as_const(pages())) {
+                    if (page->worldPath() != world)
+                        continue;
+                    if (done.saved > 0)
+                        page->m_lately = tr("%1 freed. Every chunk is where it was in the world.").arg(size);
+                    page->refresh();
+                }
             },
             Qt::QueuedConnection);
     });
@@ -550,9 +612,9 @@ void WorldSpaceView::tighten()
 void WorldSpaceView::farViewToBin()
 {
     const QString world = worldPath();
-    if (!m_scan || !m_busy.isEmpty() || world.isEmpty())
+    if (!m_scan || world.isEmpty() || !busy().isEmpty())
         return;
-    m_busy = QStringLiteral("bin");
+    m_binning = world;
     emit findingsChanged();
     struct Outcome {
         qint64 bytes = 0;
@@ -582,7 +644,7 @@ void WorldSpaceView::farViewToBin()
         }
         QMetaObject::invokeMethod(
             qApp,
-            [self, out] {
+            [self, world, out] {
                 if (out.open)
                     say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing more was moved."));
                 else if (out.refused)
@@ -592,8 +654,11 @@ void WorldSpaceView::farViewToBin()
                     say(QStringLiteral("success"), OnWindows ? tr("Moved to the recycle bin") : tr("Moved to the trash"), OnWindows ? tr("Empty the bin to get the space back.") : tr("Empty the trash to get the space back."));
                 if (!self)
                     return;
-                self->m_busy.clear();
-                self->refresh();
+                self->m_binning.clear();
+                if (self->worldPath() == world)
+                    self->refresh();
+                else
+                    emit self->findingsChanged();
             },
             Qt::QueuedConnection);
     });

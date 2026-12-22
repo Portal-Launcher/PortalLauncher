@@ -39,7 +39,7 @@ class Housekeeper : public QObject {
 
     void start(int delayMs);
 
-    // For the settings page: on, running, last { at, bytes, what }, history, next [{ name, days, bytes }], why (what keeps it
+    // For the settings page: on, running, offline (it waits for a connection), last { at, bytes, what }, history, next [{ name, days, bytes }], why (what keeps it
     // from judging the game files), away (instances it remembers that are not here).
     QVariantMap about() const;
     void setOn(bool on);
@@ -99,6 +99,7 @@ class Housekeeper : public QObject {
     bool m_running = false;
     Look m_look;
     QString m_why;
+    bool m_waits = false;
     QStringList m_away;
     qint64 m_lookedAt = 0;
     QVariantList m_history;  // newest first: { at, bytes, downloads, names }

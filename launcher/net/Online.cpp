@@ -24,6 +24,12 @@ namespace {
 // While nothing answers: how long until the next hello. Someone who walks back into the Wi-Fi does not wait long, and
 // a night without a connection is not a night of asking.
 constexpr std::array AGAIN_S{ 5, 10, 20, 30, 60 };
+// One server that is down all day does not have the others asked all day.
+constexpr int DOUBT_MS = 15 * 1000;
+// What was found out this long ago still holds.
+constexpr int FRESH_MS = 8 * 1000;
+// Who a game is signed in with.
+const QString MINECRAFT = QStringLiteral("https://api.minecraftservices.com/");
 
 LineSense::System heardFrom(QNetworkInformation::Reachability reachability)
 {
@@ -75,11 +81,11 @@ bool Online::silent()
 Online::Online(QObject* parent) : QObject(parent)
 {
     m_again.setSingleShot(true);
-    connect(&m_again, &QTimer::timeout, this, &Online::ask);
+    connect(&m_again, &QTimer::timeout, this, [this] { ask(); });
     // Nothing is asked while a game runs; once it is over the line is looked at right away.
     if (auto* running = APPLICATION_DYN)
         connect(running, &Application::updateAllowedChanged, this, [this](bool idle) {
-            if (idle && m_sense.silent() && !m_sense.unplugged())
+            if (idle && !m_sense.unplugged() && (m_sense.silent() || !m_sense.missed.isEmpty()))
                 wonder();
         });
     listenToSystem();
@@ -112,6 +118,7 @@ void Online::listenToSystem()
         m_sense.system = heardFrom(reachability);
         // What failed before the line changed says nothing about the line as it is now.
         m_sense.missed.clear();
+        m_sense.deaf = false;
         weigh();
     });
 }
@@ -126,6 +133,8 @@ void Online::answered(QNetworkReply* reply)
         // hotel's own page, which answers for everybody.
         if (reply->url().scheme() != QLatin1String("https"))
             return;
+        m_heard = true;
+        m_sense.deaf = false;
         m_sense.missed.clear();
         m_sense.signInPage = false;
     } else {
@@ -164,17 +173,24 @@ void Online::wonder()
         return;
     m_round = 0;
     m_again.stop();
-    ask();
+    ask(true);
 }
 
-void Online::ask()
+bool Online::worthAsking() const
+{
+    return m_sense.silent() && !m_sense.unplugged() && !m_pretend && (m_asking > 0 || !m_asked.isValid() || m_asked.elapsed() > FRESH_MS);
+}
+
+// Nothing is asked beside a game, unless somebody waits for the answer.
+void Online::ask(bool waitedFor)
 {
     auto* app = APPLICATION_DYN;
     QNetworkAccessManager* network = app ? app->network() : nullptr;
-    if (!network || m_asking > 0 || m_pretend || m_sense.unplugged() || !app->updatesAreAllowed())
+    if (!network || m_asking > 0 || m_pretend || m_sense.unplugged() || (!waitedFor && !app->updatesAreAllowed()))
         return;
     m_asked.start();
-    for (const QString& address : { BuildConfig.META_URL, BuildConfig.MODRINTH_PROD_URL }) {
+    m_heard = false;
+    for (const QString& address : { BuildConfig.META_URL, BuildConfig.MODRINTH_PROD_URL, MINECRAFT }) {
         const QUrl url(address);
         if (url.scheme() != QLatin1String("https"))
             continue;
@@ -201,7 +217,17 @@ void Online::ask()
 
 void Online::askedAll()
 {
-    if (!m_sense.silent() || m_sense.unplugged() || m_asking > 0)
+    if (m_asking > 0 || m_pretend)
+        return;
+    m_sense.deaf = !m_heard;
+    weigh();
+    emit asked();
+    askLater();
+}
+
+void Online::askLater()
+{
+    if (!m_sense.silent() || m_sense.unplugged() || m_asking > 0 || m_again.isActive())
         return;
     m_again.start(AGAIN_S.at(static_cast<size_t>(m_round)) * 1000);
     m_round = std::min(m_round + 1, static_cast<int>(AGAIN_S.size()) - 1);
@@ -221,9 +247,8 @@ void Online::pretend(bool unplugged)
 
 void Online::weigh()
 {
-    // One server that does not answer may be its own trouble. Two others know; and one that is down all day does not
-    // have them asked all day.
-    if (!m_sense.missed.isEmpty() && !m_sense.silent() && m_asking == 0 && !m_again.isActive() && (!m_asked.isValid() || m_asked.elapsed() > 30000))
+    // One server that does not answer may be its own trouble. The others know.
+    if (!m_sense.missed.isEmpty() && !m_sense.silent() && m_asking == 0 && !m_again.isActive() && (!m_asked.isValid() || m_asked.elapsed() > DOUBT_MS))
         ask();
     const bool wasSilent = m_offline || m_troubled;
     const bool offline = m_sense.offline();
@@ -234,9 +259,9 @@ void Online::weigh()
     m_troubled = troubled;
     emit changed();
     if (offline || troubled) {
-        if (!m_sense.unplugged() && m_asking == 0 && !m_again.isActive()) {
+        if (!m_again.isActive()) {
             m_round = 0;
-            askedAll();
+            askLater();
         }
         return;
     }

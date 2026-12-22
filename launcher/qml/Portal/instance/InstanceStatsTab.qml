@@ -276,8 +276,8 @@ Item {
                         readonly property int best: tab.play.bestStreak || 0
                         label: tab.resting ? qsTr("Best streak") : streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
                         value: tab.resting ? Words.whole(best) : streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(tab.play.lastStart)[0]
-                        unit: tab.resting ? (best === 1 ? qsTr("day") : qsTr("days"))
-                            : streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(tab.play.lastStart)[1]
+                        unit: tab.resting ? qsTr("days", "", best)
+                            : streak > 0 || since === 0 ? qsTr("days", "", streak) : Words.agoParts(tab.play.lastStart)[1]
                         detail: tab.resting ? ((tab.play.bestStreakEnd || 0) > 0 ? qsTr("Ended %1").arg(Words.date(tab.play.bestStreakEnd)) : "")
                               : streak === 0 ? ((tab.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(tab.play.bestStreak)) : "")
                               : (tab.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(tab.play.bestStreak))

@@ -68,6 +68,7 @@
 #include "WorldSpaceBackend.h"
 #include "WorldTrialBackend.h"
 #include "UpdatesBackend.h"
+#include "WorldMove.h"
 #include "FavoritesBackend.h"
 #include "CreatorsBackend.h"
 #include "ReviewsBackend.h"
@@ -256,6 +257,8 @@ bool Window::load()
     m_wayIn = new WayIn(m_app, m_library, this);
     // Looks for mod updates on its own from the start, whether or not a page asks.
     UpdatesBackend::of(this);
+    // An instance that is on a new version and still waits for its mods.
+    new WorldMove(m_library, this);
     // What waits for the player. Made now, so what came in without a window is said in this one.
     NoticeCentre::get()->greet();
     CreatorsBackend::startFor(this);

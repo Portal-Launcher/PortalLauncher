@@ -11,6 +11,7 @@
 
 #include <functional>
 
+#include "TrialVerdict.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverMatch.h"
@@ -26,16 +27,20 @@ class TrialMods : public QObject {
    public:
     // `folder` is the copy's mods folder. With `only`, just these files are looked at: the rest came with the new pack.
     TrialMods(QString folder, Discovery::Target target, QStringList channels, QObject* parent = nullptr);
+    // Where the player's own downloads are, and where what is used of them is kept until the real instance has it. The
+    // player's files are only read.
+    void setHand(QString downloads, QString keep) { m_downloads = std::move(downloads), m_keep = std::move(keep); }
     void setOnly(const QSet<QString>& files) { m_only = files; }
     void start();
     void stop();
+    // Of what Outcome::taken says, the first mod only a person can download whose file is not there any more; else empty.
+    static QString lost(const QJsonArray& taken, const QString& keep);
 
     struct Outcome {
         QHash<QString, QString> titles;  // file name -> the mod's name, of the old files and the new ones
         QStringList without;             // no build for this version
-        QStringList byHand;              // there is one, but only a person may download it
+        QList<ByHand> byHand;            // there is one, but only a person may download it, and has not yet
         QStringList unsure;              // files neither site knows; left as they are
-        QSet<QString> byHandFiles;       // the old files of those
         // The same for whoever does it to the real instance: { key, title, old, from, file, to, slug, origin, site, raw } for
         // each new file, and { file, title } for each that was left out of the copy.
         QJsonArray taken;
@@ -57,8 +62,10 @@ class TrialMods : public QObject {
     void needs(int depth);
     void names();
     void fetch();
+    void byHandFirst();
     void end(const QString& problem);
     void take(const Updates::Build& build, const Updates::Have* instead, const QString& title);
+    void leaveOut(const Discovery::InstallStep& step);
 
     QString m_folder;
     Discovery::Target m_target;
@@ -72,6 +79,8 @@ class TrialMods : public QObject {
     QHash<QString, QString> m_projectNames;
     QSet<QString> m_wanted;
     QList<Discovery::InstallStep> m_steps;
+    QString m_downloads;
+    QString m_keep;
     Outcome m_out;
     Task::Ptr m_files;
     int m_pending = 0;

@@ -301,6 +301,27 @@ SettingsSection {
         }
 
         SettingRow {
+            present: Storage.keptCount > 0
+            label: qsTr("Kept files")
+            description: qsTr("Mods that were changed or damaged when Portal put the original back, as they were, in case they are yours. Portal never removes them.")
+            keywords: "kept files changed damaged replaced mod original mine recover"
+            iconName: "copy"
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("%1, %2").arg(qsTr("%Ln files", "", Storage.keptCount)).arg(SettingsText.bytes(Storage.keptBytes))
+                tabular: true
+                color: Theme.text
+            }
+            Button {
+                objectName: "storageKept"
+                size: "sm"
+                text: qsTr("Open folder")
+                onClicked: Storage.showKept()
+            }
+        }
+
+        SettingRow {
             id: checkRow
             label: qsTr("Check stored files")
             description: qsTr("Reads every stored file and compares it with the hash it was downloaded with. A damaged file would be damaged in every instance that shares it, so Portal fetches it again.")
@@ -329,7 +350,7 @@ SettingsSection {
                 SettingsNote {
                     visible: shareGroup.check.done === true && shareGroup.check.repaired > 0
                     tone: "good"
-                    text: qsTr("%1 had gone bad and %2 fetched again. Every instance that uses them has the good copy now.").arg(qsTr("%Ln files", "", shareGroup.check.repaired ?? 0)).arg(shareGroup.check.repaired === 1 ? qsTr("was") : qsTr("were"))
+                    text: qsTr("%Ln files had gone bad and were fetched again. Every instance that uses them has the good copy now.", "", shareGroup.check.repaired ?? 0)
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.spoilt ?? 0) > 0
@@ -340,7 +361,7 @@ SettingsSection {
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.busy ?? 0) > 0
-                    text: qsTr("%1 written to just now, so nothing was done there. Check again once that is over.").arg(Format.count(shareGroup.check.busy ?? 0, qsTr("1 file was"), qsTr("%1 files were")))
+                    text: qsTr("%Ln files were written to just now, so nothing was done there. Check again once that is over.", "", shareGroup.check.busy ?? 0)
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.released ?? []).length > 0
@@ -357,6 +378,12 @@ SettingsSection {
                     visible: shareGroup.check.done === true && (shareGroup.check.lost ?? []).length > 0
                     tone: "danger"
                     text: qsTr("Damaged and not found online: %1. Reinstall them from the Content tab of the instances that use them.").arg((shareGroup.check.lost ?? []).join(", "))
+                },
+                SettingsNote {
+                    visible: shareGroup.check.done === true && (shareGroup.check.waiting ?? []).length > 0
+                    tone: "warning"
+                    iconName: "wifi-off"
+                    text: qsTr("Damaged, and there is no connection to fetch a good copy: %1. Portal does it as soon as there is one.").arg((shareGroup.check.waiting ?? []).join(", "))
                 }
             ]
         }
@@ -379,7 +406,8 @@ SettingsSection {
         Button {
             objectName: "clearCache-" + cacheRow.cacheKey
             size: "sm"
-            enabled: cacheRow.bytes > 0
+            // Old logs can go at any time.
+            enabled: cacheRow.bytes > 0 && (cacheRow.cacheKey === "logs" || !getBack.cutOff)
             text: qsTr("Clear")
             onClicked: Storage.clearCache(cacheRow.cacheKey)
         }
@@ -439,6 +467,11 @@ SettingsSection {
 
             notes: [
                 SettingsNote {
+                    visible: tidyGroup.tidy.on === true && tidyGroup.tidy.offline === true
+                    iconName: "wifi-off"
+                    text: qsTr("Nothing goes while there is no connection, because nothing could come back.")
+                },
+                SettingsNote {
                     visible: tidyGroup.tidy.on === true && String(tidyGroup.tidy.why ?? "").length > 0
                     iconName: "pause"
                     text: qsTr("Game files are left alone for now. %1").arg(tidyGroup.tidy.why ?? "")
@@ -447,14 +480,15 @@ SettingsSection {
                     visible: tidyGroup.tidy.on === true && String(tidyGroup.tidy.why ?? "").length === 0 && tidyGroup.soon.length > 0
                     iconName: "clock"
                     text: tidyGroup.soon.length > 0
-                          ? qsTr("Next: %1, after %2 without anything needing them.").arg(tidyGroup.named(tidyGroup.soon.map(n => n.name), 4)).arg(Format.count(tidyGroup.soon[0].days, qsTr("1 more day"), qsTr("%1 more days")))
+                          ? qsTr("Next: %1, after %Ln more days without anything needing them.", "", tidyGroup.soon[0].days).arg(tidyGroup.named(tidyGroup.soon.map(n => n.name), 4))
                           : ""
                 },
                 SettingsNote {
                     visible: (tidyGroup.tidy.away ?? []).length > 0
                     iconName: "hard-drive"
                     text: (tidyGroup.tidy.away ?? []).length > 0
-                          ? qsTr("%1 not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.").arg(Format.count(tidyGroup.tidy.away.length, qsTr("%1 is").arg(tidyGroup.tidy.away[0]), qsTr("%1 instances are")))
+                          ? (tidyGroup.tidy.away.length === 1 ? qsTr("%1 is not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.").arg(tidyGroup.tidy.away[0])
+                                                                 : qsTr("%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.", "", tidyGroup.tidy.away.length))
                           : ""
                 },
                 Repeater {
@@ -471,13 +505,18 @@ SettingsSection {
     }
 
     SettingsGroup {
+        id: getBack
+
+        // What cannot be fetched again now is not thrown away now.
+        readonly property bool cutOff: Connection.offline || Connection.troubled
+
         title: qsTr("Get space back")
 
         SettingsCacheRow {
             cacheKey: "downloads"
             label: qsTr("Downloaded packs and pictures")
             keywords: "cache clear delete free space temporary downloads modpack files icons"
-            description: qsTr("Modpack files Portal fetched to install them, and the icons shown while you browse. They download again when they are needed.")
+            description: qsTr("Modpack files Portal fetched to install them, what you saw while browsing, and the maps drawn of your worlds. All of it comes back when it is needed; a big world's map takes a few minutes.")
         }
         SettingsCacheRow {
             cacheKey: "metadata"
@@ -494,12 +533,13 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Clear every cache")
-            description: qsTr("Does all of the above in one go. Portal fetches what it needs again, so the next start of a game has to be online.")
+            description: getBack.cutOff ? qsTr("There is no connection right now, and most of this could not be fetched again.")
+                                        : qsTr("Does all of the above in one go. Portal fetches what it needs again, so the next start of a game has to be online.")
             keywords: "cache clear all delete free space"
 
             Button {
                 objectName: "clearAllCaches"
-                enabled: Storage.cachesBytes > 0
+                enabled: Storage.cachesBytes > 0 && !getBack.cutOff
                 iconName: "brush-cleaning"
                 text: Storage.cachesBytes > 0 ? qsTr("Clear %1").arg(SettingsText.bytes(Storage.cachesBytes)) : qsTr("All clear")
                 onClicked: Storage.clearAllCaches()
