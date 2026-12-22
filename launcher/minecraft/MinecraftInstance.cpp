@@ -38,6 +38,7 @@
 #include "MinecraftInstance.h"
 #include "Application.h"
 #include "LaunchController.h"
+#include "crashfix/ModHold.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/StatsAgent.h"
@@ -187,6 +188,11 @@ MinecraftInstance::MinecraftInstance(SettingsObject* globalSettings, std::unique
 }
 
 MinecraftInstance::~MinecraftInstance() {}
+
+void MinecraftInstance::componentsChangedOnDisk()
+{
+    m_components->changedOnDisk();
+}
 
 void MinecraftInstance::saveNow()
 {
@@ -1341,7 +1347,7 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
 
     // Portal Runtime decides the Java arguments, the agent and the managed mods
     if (m_runtimeLaunch) {
-        process->appendStep(makeShared<RuntimePrepare>(pptr));
+        process->appendStep(makeShared<RuntimePrepare>(pptr, session->launchMode != LaunchMode::Offline));
     }
 
     // make sure we have enough RAM, warn the user if we don't
@@ -1399,7 +1405,8 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         if (!filter.isEmpty())
             process->setCensorFilter(filter);
     }
-    if (m_settings->get("QuitAfterGameStop").toBool()) {
+    // A test of the search for a broken mod is followed by the next one.
+    if (m_settings->get("QuitAfterGameStop").toBool() && !ModHold::live(instanceRoot())) {
         process->appendStep(makeShared<QuitAfterGameStop>(pptr));
     }
     m_launchProcess = std::move(process);

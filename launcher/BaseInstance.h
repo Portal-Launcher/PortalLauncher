@@ -276,6 +276,8 @@ class BaseInstance : public QObject {
     };
     Exit lastExit() const { return m_lastExit; }
     void setLastExit(int code, bool stoppedByLauncher, bool crashExit) { m_lastExit = Exit{ true, code, stoppedByLauncher, crashExit }; }
+    // A new start: how the one before it ended says nothing about this one.
+    void clearLastExit() { m_lastExit = {}; }
 
     virtual bool canLaunch() const;
     virtual bool canEdit() const = 0;

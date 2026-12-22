@@ -356,16 +356,39 @@ bool deploy(const QString& cachedPath, const QString& destPath, const QString& h
     return false;
 }
 
-void CopyTask::executeTask()
+CopyTask::CopyTask(const QString& cachedPath, const QString& destPath, const QString& hashType, const QString& hash)
+    : WorkerTask([cachedPath, destPath, hashType, hash](Job&) -> Result<> {
+        if (!deploy(cachedPath, destPath, hashType, hash))
+            return std::unexpected(tr("The stored copy could not be installed to %1. Try the download again.").arg(destPath));
+        return {};
+    })
 {
-    setStatus(tr("Installing from the shared storeâ€¦"));
-
-    if (!deploy(m_cachedPath, m_destPath, m_hashType, m_hash)) {
-        emitFailed(tr("The stored copy could not be installed to %1. Try the download again.").arg(m_destPath));
-        return;
-    }
-    emitSucceeded();
+    setStatus(tr("Installing from the shared store\u2026"));
 }
+
+TakeTask::TakeTask(const QList<Wanted>& files, const std::shared_ptr<QSet<QString>>& taken)
+    : WorkerTask([files, taken](Job& job) -> Result<> {
+        for (qsizetype i = 0; i < files.size() && !job.stopped(); i++) {
+            const Wanted& file = files.at(i);
+            const QString cached = find(file.hashType, file.hash);
+            if (!cached.isEmpty() && deploy(cached, file.path, file.hashType, file.hash))
+                taken->insert(file.path);
+            job.progress(i + 1, files.size());
+        }
+        return {};
+    })
+    , m_taken(taken)
+{}
+
+KeepTask::KeepTask(const QList<Wanted>& files)
+    : WorkerTask([files](Job& job) -> Result<> {
+        for (qsizetype i = 0; i < files.size() && !job.stopped(); i++) {
+            store(files.at(i).hashType, files.at(i).hash, files.at(i).path);
+            job.progress(i + 1, files.size());
+        }
+        return {};
+    })
+{}
 
 // ---- Taking files in
 

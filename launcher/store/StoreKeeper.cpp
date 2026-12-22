@@ -25,6 +25,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "Leaving.h"
 #include "net/ContentCache.h"
 
 StoreKeeper* StoreKeeper::s_current = nullptr;
@@ -56,6 +57,17 @@ quint64 fingerprint(const QString& root)
     return print;
 }
 
+// A download is no reason to keep Portal from closing: this ends the wait for it, and what is not finished is dropped.
+void endWithPortal(QEventLoop& loop)
+{
+    auto* look = new QTimer(&loop);
+    QObject::connect(look, &QTimer::timeout, &loop, [&loop] {
+        if (Leaving::begun())
+            loop.quit();
+    });
+    look->start(200);
+}
+
 // One file from the internet, read whole into `into`. Runs on the worker, with its own event loop.
 bool download(QNetworkAccessManager& net, const QUrl& url, const QString& into, const QString& userAgent)
 {
@@ -68,6 +80,7 @@ bool download(QNetworkAccessManager& net, const QUrl& url, const QString& into, 
     QNetworkReply* reply = net.get(request);
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
     QTimer::singleShot(120 * 1000, &loop, &QEventLoop::quit);
+    endWithPortal(loop);
     loop.exec();
     const bool ok = reply->isFinished() && reply->error() == QNetworkReply::NoError;
     if (!reply->isFinished())
@@ -91,6 +104,7 @@ QByteArray fetchJson(QNetworkAccessManager& net, const QUrl& url, const QString&
     QNetworkReply* reply = net.get(request);
     QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
     QTimer::singleShot(30 * 1000, &loop, &QEventLoop::quit);
+    endWithPortal(loop);
     loop.exec();
     const bool ok = reply->isFinished() && reply->error() == QNetworkReply::NoError;
     if (!reply->isFinished())

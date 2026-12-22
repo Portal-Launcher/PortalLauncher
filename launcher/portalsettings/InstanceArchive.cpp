@@ -239,16 +239,23 @@ bool restoreArchive(const ArchiveInfo& info, QString* error)
             *error = QObject::tr("The folder %1 is not there any more").arg(QDir::toNativeSeparators(info.instancesDir));
         return false;
     }
-    const auto extracted = MMCZip::extractDir(info.zipPath, info.instancesDir);
-    if (!extracted || !QFileInfo(target).isDir()) {
+    const auto extracted = MMCZip::restoreDir(info.zipPath, info.instancesDir);
+    // The archive is the only copy there is. It counts as unpacked when every byte that went in is out again.
+    qint64 bytes = 0;
+    if (extracted) {
+        QDirIterator it(target, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            bytes += it.nextFileInfo().size();
+    }
+    if (!extracted || !QFileInfo(target).isDir() || bytes < info.originalBytes) {
+        qWarning() << "Unpacking" << info.zipPath << "gave" << bytes << "of" << info.originalBytes << "bytes"
+                   << (extracted ? QString() : extracted.error());
         // Do not leave half an instance behind.
         FS::deletePath(target);
         if (error)
-            *error = QObject::tr("The archive could not be unpacked");
+            *error = QObject::tr("The archive could not be unpacked whole, so it was left as it is");
         return false;
     }
-    for (const QString& path : filesOfArchive(info))
-        QFile::remove(path);
     return true;
 }
 

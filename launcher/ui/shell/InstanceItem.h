@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QColor>
+#include <QElapsedTimer>
 #include <QList>
 #include <QObject>
 #include <QPointer>
@@ -175,6 +176,10 @@ class InstanceItem : public QObject, public Listed {
 
     // Called by Library around a launch it started, before the launch task exists.
     void markLaunchRequested();
+    // Somebody asked for it to start. For a moment after that another press is still the same one: a
+    // double click, or a key held down, never stops what it has just started.
+    void noteAsked() { m_asked.start(); }
+    bool justAsked() const { return m_asked.isValid() && m_asked.elapsed() < 600; }
     void markLaunchOver();
     // While a press of Play from the new window is under way the run says how it ends (it can end
     // before the launch task exists), and what each step before the launch task is doing.
@@ -232,6 +237,7 @@ class InstanceItem : public QObject, public Listed {
     double m_progress = 0;
     QString m_stage;
     QString m_launchEnd;
+    QElapsedTimer m_asked;
     QString m_launchEndDetail;
     QString m_launchEndFix;
     QString m_launchEndFixLabel;

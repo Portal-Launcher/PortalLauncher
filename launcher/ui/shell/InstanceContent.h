@@ -395,7 +395,8 @@ class InstanceContent : public QObject {
         double when = 0;
         QString title;
         QString detail;
-        std::function<void()> undo;
+        // Says what it could not put back. The entry stays then, and trying again goes on with the rest.
+        std::function<QStringList()> undo;
         // Putting it back changes the game's files.
         bool files = true;
     };
@@ -414,11 +415,15 @@ class InstanceContent : public QObject {
     void recount();
     void refreshLoadouts();
     void refreshHistory();
-    void record(const QString& title, const QString& detail, std::function<void()> undo, bool files = true);
+    void record(const QString& title, const QString& detail, std::function<QStringList()> undo, bool files = true);
+    // Something Portal keeps for itself, such as a pin: that can always be taken back.
+    void recordChoice(const QString& title, const QString& detail, const std::function<void()>& undo);
     QList<ContentItem*> itemsFrom(const QVariantList& list) const;
     QHash<QString, int> rowsOf(ResourceFolderModel* model) const;
     bool refuseWhileRunning();
-    void switchFiles(const QStringList& keys, bool enable);
+    // Returns the ones that are not as asked afterwards: another program has them open, or they are gone.
+    QStringList switchFiles(const QStringList& keys, bool enable);
+    QStringList namesOf(const QStringList& keys) const;
     void loadGoodSets();
     void loadVersions(ContentItem* item, int lookup = 0);
     void storePins();

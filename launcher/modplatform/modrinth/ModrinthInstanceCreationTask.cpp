@@ -30,6 +30,9 @@
 #include <QAbstractButton>
 #include <QFileInfo>
 #include <QHash>
+#include <QPointer>
+#include <algorithm>
+#include <iterator>
 #include <vector>
 
 
@@ -57,6 +60,10 @@ bool ModrinthCreationTask::abort()
         return false;
     }
 
+    // This one ends when it has put down the file it has in hand, and only then may the folder go.
+    if (m_store && m_store->isRunning()) {
+        return m_store->abort();
+    }
     if (m_task) {
         m_task->abort();
     }
@@ -68,10 +75,14 @@ void ModrinthCreationTask::executeTask()
     auto* instanceList = APPLICATION->instances();
 
     // FIXME: How to handle situations when there's more than one install already for a given modpack?
-    BaseInstance* inst = nullptr;
+    // Questions are asked below, and the instance can be deleted before they are answered.
+    QPointer<BaseInstance> inst;
     if (auto originalId = originalInstanceID(); !originalId.isEmpty()) {
         inst = instanceList->getInstanceById(originalId);
-        Q_ASSERT(inst);
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
+            return;
+        }
     } else {
         inst = instanceList->getInstanceByManagedName(originalName());
 
@@ -102,6 +113,10 @@ void ModrinthCreationTask::executeTask()
         }
         if (shouldUpdate == ShouldUpdate::Cancel) {
             emitAborted();
+            return;
+        }
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
             return;
         }
     }
@@ -177,10 +192,12 @@ void ModrinthCreationTask::executeTask()
         }
     }
 
+    if (!inst) {
+        emitFailed(tr("The instance was removed while its update was being prepared."));
+        return;
+    }
     setOverride(true, inst->id());
     qDebug() << "Will override instance!";
-
-    m_oldInstance = inst;
 
     // We let it go through the createInstance() stage, just with a couple modifications for updating
     createInstance();
@@ -264,10 +281,9 @@ void ModrinthCreationTask::createInstance()
     m_newInstance->setName(name());
     m_newInstance->saveNow();
 
-    auto downloadMods = makeShared<NetJob>(tr("Mod Download Modrinth"), APPLICATION->network());
-
     auto rootModpackPath = FS::PathCombine(m_stagingPath, m_rootPath);
     auto rootModpackUrl = QUrl::fromLocalFile(rootModpackPath);
+    QList<ContentCache::Wanted> known;
     // TODO make this work with other sorts of resource
     for (auto& file : m_files) {
         auto fileName = file.path;
@@ -291,25 +307,41 @@ void ModrinthCreationTask::createInstance()
             emitFailed(tr("The file '%1' is missing a download link. This is invalid in the pack format.").arg(fileName));
             return;
         }
+        file.target = filePath;
+        if (const QString hashType = contentPoolHashType(file.hashAlgorithm); !hashType.isEmpty()) {
+            known.append({ .path = filePath, .hashType = hashType, .hash = QString::fromLatin1(file.hash.toHex()) });
+        }
+    }
+
+    setStatus(tr("Downloading mods..."));
+    setAbortable(true);
+    // Another instance may already have some of these exact files: they are linked from the
+    // content pool instead of downloaded again.
+    auto take = makeShared<ContentCache::TakeTask>(known);
+    connect(take.get(), &Task::succeeded, this, [this, known, preferredLoader, take = take.get()] {
+        const QSet<QString> taken = take->taken();
+        qDebug() << "Served" << taken.size() << "of" << m_files.size() << "files from the content pool";
+        downloadMissing(known, taken, preferredLoader);
+    });
+    connect(take.get(), &Task::aborted, this, &ModrinthCreationTask::emitAborted);
+    m_store = take;
+    take->start();
+}
+
+void ModrinthCreationTask::downloadMissing(const QList<ContentCache::Wanted>& known, const QSet<QString>& taken, const QString& preferredLoader)
+{
+    auto downloadMods = makeShared<NetJob>(tr("Mod Download Modrinth"), APPLICATION->network());
+    for (auto& file : m_files) {
+        const QString filePath = file.target;
+        if (taken.contains(filePath)) {
+            continue;
+        }
         qDebug() << "Will try to download" << file.downloads.front() << "to" << filePath;
 
-        Net::ModrinthDownloadMeta meta{ .reason = m_oldInstance.has_value() ? "update" : "modpack",
+        Net::ModrinthDownloadMeta meta{ .reason = shouldOverride() ? "update" : "modpack",
                                         .gameVersion = m_minecraftVersion,
                                         .loader = preferredLoader,
                                         .dependentOn = !m_managedId.isEmpty() ? m_managedVersionId : "" };
-
-        // Another instance may already have this exact file: link it from the
-        // content pool instead of downloading it again.
-        const QString poolHashType = contentPoolHashType(file.hashAlgorithm);
-        const QString poolHash = QString::fromLatin1(file.hash.toHex());
-        if (!poolHashType.isEmpty()) {
-            const QString cached = ContentCache::find(poolHashType, poolHash);
-            if (!cached.isEmpty() && ContentCache::deploy(cached, filePath, poolHashType, poolHash)) {
-                qDebug() << "Served" << fileName << "from the content pool";
-                continue;
-            }
-            m_pooledAfterDownload.append({ .path = filePath, .hashType = poolHashType, .hash = poolHash });
-        }
 
         QUrl downloadUrl = file.downloads.dequeue();
         auto dl = Net::ApiRequest::makeFile(downloadUrl, filePath, Net::Request::Option::NoOptions, meta);
@@ -331,15 +363,17 @@ void ModrinthCreationTask::createInstance()
         }
     }
 
-    connect(downloadMods.get(), &NetJob::succeeded, this, [this] {
+    connect(downloadMods.get(), &NetJob::succeeded, this, [this, known, taken] {
         // Everything that was downloaded is hash-verified; remember it for the
         // next instance that wants the same file.
-        for (const auto& pooled : m_pooledAfterDownload) {
-            ContentCache::store(pooled.hashType, pooled.hash, pooled.path);
-        }
-        m_pooledAfterDownload.clear();
+        QList<ContentCache::Wanted> fresh;
+        std::ranges::copy_if(known, std::back_inserter(fresh), [&taken](const auto& file) { return !taken.contains(file.path); });
+        auto keep = makeShared<ContentCache::KeepTask>(fresh);
+        connect(keep.get(), &Task::succeeded, this, &ModrinthCreationTask::ensureMetaLoop);
+        connect(keep.get(), &Task::aborted, this, &ModrinthCreationTask::emitAborted);
+        m_store = keep;
+        keep->start();
     });
-    connect(downloadMods.get(), &NetJob::succeeded, this, &ModrinthCreationTask::ensureMetaLoop);
     connect(downloadMods.get(), &NetJob::failed, this, &ModrinthCreationTask::emitFailed);
     connect(downloadMods.get(), &NetJob::aborted, this, &ModrinthCreationTask::emitAborted);
     connect(downloadMods.get(), &NetJob::progress, this, [this](qint64 current, qint64 total) {
@@ -348,9 +382,7 @@ void ModrinthCreationTask::createInstance()
     });
     connect(downloadMods.get(), &NetJob::stepProgress, this, &ModrinthCreationTask::propagateStepProgress);
 
-    setStatus(tr("Downloading mods..."));
     m_task = downloadMods;
-    setAbortable(true);
     downloadMods->start();
 }
 
@@ -584,47 +616,28 @@ void ModrinthCreationTask::setManagedPack(BaseInstance* instance)
 
 void ModrinthCreationTask::finishInstall()
 {
-    // Update information of the already installed instance, if any.
-    if (m_oldInstance) {
-        setAbortable(false);
-        auto* inst = *m_oldInstance;
+    // Nothing of the installed instance is touched here. What it takes over is only noted; it goes in with the files.
+    if (shouldOverride()) {
+        auto* inst = instanceToOverride();
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
+            return;
+        }
 
         // Only change the name if it didn't use a custom name, so that the previous custom name
         // is preserved, but if we're using the original one, we update the version string.
-        // NOTE: This needs to come before the setManagedPack call!
-        if (inst->name().contains(inst->getManagedPackVersionName()) && inst->name() != name()) {
-            if (askForChangingInstanceName(m_parent, inst->name(), name()) == InstanceNameChange::ShouldChange) {
-                inst->setName(name());
-            }
+        QString newName;
+        if (inst->name().contains(inst->getManagedPackVersionName()) && inst->name() != name() &&
+            askForChangingInstanceName(m_parent, inst->name(), name()) == InstanceNameChange::ShouldChange) {
+            newName = name();
         }
-
-        setManagedPack(*m_oldInstance);
-    }
-
-    if (shouldOverride()) {
-        bool deleteFailed = false;
-
-        setAbortable(false);
-        setStatus(tr("Removing old conflicting files..."));
-        qDebug() << "Removing old files";
-
-        for (const QString& path : m_filesToRemove) {
-            if (!QFile::exists(path)) {
-                continue;
-            }
-
-            qDebug() << "Removing" << path;
-
-            if (!QFile::remove(path)) {
-                qCritical() << "Could not remove" << path;
-                deleteFailed = true;
-            }
-        }
-
-        if (deleteFailed) {
-            emitFailed(tr("Failed to remove old conflicting files."));
+        // It may be gone by the time the question is answered.
+        inst = instanceToOverride();
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
             return;
         }
+        setAfterUpdate(inst, m_newInstance.get(), newName);
     }
     downloadFiles(m_newInstance.get());
 }

@@ -37,6 +37,8 @@ void LookupServerAddress::setOutputAddressPtr(MinecraftTarget::Ptr output)
 
 bool LookupServerAddress::abort()
 {
+    // Stopping the lookup makes it say it is finished, which would be taken for an answer.
+    m_dnsLookup->disconnect(this);
     m_dnsLookup->abort();
     emitAborted();
     return true;

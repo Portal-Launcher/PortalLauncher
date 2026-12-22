@@ -19,6 +19,8 @@
 #include <QString>
 #include <QStringList>
 
+#include "KeptFile.h"
+
 class Mod;
 
 class ModLoadouts {
@@ -28,7 +30,7 @@ class ModLoadouts {
 
     void setInstanceRoot(const QString& instanceRoot);
     bool load();
-    bool save() const;
+    bool save();
 
     static QString filePath(const QString& instanceRoot);
 
@@ -51,7 +53,9 @@ class ModLoadouts {
     void remove(const QString& name);
 
    private:
-    QString m_path;
+    bool parse(const QByteArray& data);
+
+    KeptFile m_file;
     QHash<QString, QSet<QString>> m_enabledKeysByName;  // loadout -> enabled mod keys
     QHash<QString, QSet<QString>> m_knownKeysByName;    // loadout -> all keys seen at capture
 };

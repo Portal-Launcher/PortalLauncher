@@ -15,7 +15,10 @@
 
 #pragma once
 
+#include <QFuture>
 #include <QObject>
+#include <QTimer>
+#include <functional>
 
 #include "settings/INIFile.h"
 
@@ -32,6 +35,9 @@ class INISettingsObject : public SettingsObject {
 
     explicit INISettingsObject(QString path, QObject* parent = nullptr);
 
+    /** What could not be saved so far is tried once more. */
+    ~INISettingsObject() override;
+
     /*!
      * \brief Gets the path to the INI file.
      * \return The path to the INI file.
@@ -46,11 +52,23 @@ class INISettingsObject : public SettingsObject {
 
     bool reload() override;
 
+    /*!
+     * False while the file is there but could not be read. Then nothing is written over it: changes are kept and go on top
+     * of what the file says, as soon as it says something. That is tried every now and then, and with every change.
+     */
+    bool isRead() const override { return !m_unread; }
+    bool isSaved() const override { return !m_unread && m_unsaved.isEmpty(); }
+
+    void update(const QString& id, const std::function<QVariant(const QVariant&)>& change) override;
+
     void suspendSave() override;
     void resumeSave() override;
 
     // Sets a value and writes the file on a worker thread. Saves asked for meanwhile
     // wait for that write and follow it, so the file never goes back to an older state.
+    // The folder is no longer this one's to write in. Values can still be read and set, for whoever is not done with them.
+    void stopSaving();
+
     void setInBackground(const QString& id, const QVariant& value);
 
    protected slots:
@@ -61,7 +79,33 @@ class INISettingsObject : public SettingsObject {
     virtual QVariant retrieveValue(const Setting& setting) override;
     void doSave();
 
+   private:
+    using Change = std::function<QVariant(const QVariant&)>;
+    struct Unsaved {
+        QStringList keys;
+        QList<Change> changes;
+    };
+
+    INIFile::Load read(INIFile& into, int tries);
+    // Puts what was not saved yet on top of what the file says.
+    void layOver(INIFile& ini) const;
+    void remember(const Setting& setting, const QVariant& value);
+    bool tryToRead();
+    bool folderIsThere() const;
+    void retryLater();
+
    protected:
     INIFile m_ini;
     QString m_filePath;
+
+   private:
+    // Settings files of older launchers, taken over when there is none of our own.
+    QStringList m_olderPaths;
+    QMap<QString, Unsaved> m_unsaved;
+    Change m_change;
+    bool m_unread = false;
+    int m_failures = 0;
+    bool m_retired = false;
+    QTimer* m_retry = nullptr;
+    QFuture<bool> m_writing;
 };

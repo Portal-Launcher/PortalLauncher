@@ -23,6 +23,8 @@
 #include "ShellLibrary.h"
 #include "UpdatesBackend.h"
 #include "ContentImageProvider.h"
+#include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
 #include "launch/LaunchTask.h"
@@ -849,11 +851,17 @@ void InstanceItem::refreshDetails(bool force)
     QPointer<InstanceItem> self(this);
     (void)QtConcurrent::run([self, root, gameRoot, cached, force] {
         const Store::Details fresh = scan(root, gameRoot, cached, force);
+        const bool searched = QFileInfo::exists(ModHold::journalOf(root));
         QMetaObject::invokeMethod(
             qApp,
-            [self, fresh] {
-                if (self)
-                    self->applyDetails(fresh);
+            [self, fresh, searched] {
+                if (!self)
+                    return;
+                // A search for a broken mod that was cut off (Portal closed, or a copy or a drive that brought one
+                // along): what it had switched off goes back on as soon as the instance is seen.
+                if (searched && self->m_instance)
+                    InstanceReady::unsettled(self->m_instance);
+                self->applyDetails(fresh);
             },
             Qt::QueuedConnection);
     });

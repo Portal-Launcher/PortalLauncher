@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  How a start of the game ends, on a real instance in a temporary folder: finished, crashed or
+ *  stopped, what the instance says about it afterwards, and the time it counts as played.
+ */
+// the launcher's headers come first: the test support pulls in windows.h, whose macros break some of them
+#include "QObjectPtr.h"
+#include "launch/LaunchStep.h"
+#include "launch/LaunchTask.h"
+#include "launch/steps/LookupServerAddress.h"
+#include "minecraft/MinecraftInstance.h"
+#include "settings/INISettingsObject.h"
+
+#include <QDir>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+
+#include <memory>
+
+namespace {
+
+struct Rig {
+    QTemporaryDir root;
+    std::unique_ptr<INISettingsObject> settings;
+    std::unique_ptr<MinecraftInstance> instance;
+
+    Rig()
+    {
+        settings = std::make_unique<INISettingsObject>(QDir(root.path()).filePath("prismlauncher.cfg"));
+        for (const char* name : { "ShowGameTime", "RecordGameTime" })
+            settings->registerSetting(name, true);
+        for (const char* name : { "ShowConsole", "AutoCloseConsole", "ShowConsoleOnError", "LogPrePostOutput", "ConsoleOverflowStop",
+                                  "CloseAfterLaunch", "QuitAfterGameStop" })
+            settings->registerSetting(name, false);
+        for (const char* name : { "PreLoadCommand", "PreLaunchCommand", "WrapperCommand", "PostExitCommand" })
+            settings->registerSetting(name, QString());
+        settings->registerSetting("ConsoleMaxLines", 100000);
+        // The settings an instance can have its own answer to; the launcher always has them.
+        for (const char* name : {
+                 "JavaPath", "JvmArgs", "OptimizedGcArgs", "OptimizedGcPreset", "IgnoreJavaCompatibility", "JavaSignature",
+                 "JavaArchitecture", "JavaRealArchitecture", "JavaVersion", "JavaVendor", "LaunchMaximized", "MinecraftWinWidth",
+                 "MinecraftWinHeight", "MinMemAlloc", "MaxMemAlloc", "LowMemWarning", "UseNativeOpenAL", "CustomOpenALPath",
+                 "UseNativeGLFW", "CustomGLFWPath", "UseNativeSDL", "CustomSDLPath", "EnableFeralGamemode", "EnableMangoHud",
+                 "UseDiscreteGpu", "UseZink", "OnlineFixes", "Env", "RuntimeBoost", "RuntimeTunedJava", "RuntimeLaunchTiming",
+                 "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier", "RuntimeKeepReady"
+             })
+            settings->registerSetting(name, QVariant());
+        const QString folder = QDir(root.path()).filePath("instances/pack");
+        QDir().mkpath(folder);
+        instance = std::make_unique<MinecraftInstance>(settings.get(), std::make_unique<INISettingsObject>(QDir(folder).filePath("instance.cfg")), folder);
+    }
+};
+
+// A step the test ends by hand. The way it takes a stop is the way the launcher's own steps do.
+class HandStep : public LaunchStep {
+   public:
+    enum class Stop {
+        EndsAtOnce,  // a download: over before abort() returns
+        EndsLater,   // the game: its process is told, and is gone a moment after
+        Refuses,
+    };
+
+    explicit HandStep(LaunchTask* parent, Stop stop = Stop::EndsLater) : LaunchStep(parent), m_stop(stop) {}
+
+    void executeTask() override { started = true; }
+    bool canAbort() const override { return true; }
+    bool abort() override
+    {
+        if (m_stop == Stop::Refuses)
+            return false;
+        if (m_stop == Stop::EndsAtOnce)
+            emitAborted();
+        return true;
+    }
+    void finalize() override { finalized++; }
+
+    void succeed() { emitSucceeded(); }
+    void fail(const QString& why) { emitFailed(why); }
+
+    bool started = false;
+    int finalized = 0;
+
+   private:
+    Stop m_stop;
+};
+
+struct Run {
+    std::unique_ptr<LaunchTask> task;
+    shared_qobject_ptr<HandStep> first;
+    shared_qobject_ptr<HandStep> second;
+
+    explicit Run(MinecraftInstance* instance, HandStep::Stop stop = HandStep::Stop::EndsLater) : task(LaunchTask::create(instance))
+    {
+        first = makeShared<HandStep>(task.get(), stop);
+        second = makeShared<HandStep>(task.get(), stop);
+        task->appendStep(first);
+        task->appendStep(second);
+    }
+};
+
+}  // namespace
+
+class LaunchEndingTest : public QObject {
+    Q_OBJECT
+
+   private slots:
+    void aGameThatEndsWell()
+    {
+        Rig rig;
+        Run run(rig.instance.get());
+        QSignalSpy succeeded(run.task.get(), &Task::succeeded);
+        run.task->start();
+        QVERIFY(rig.instance->isRunning());
+        run.first->succeed();
+        QVERIFY(run.second->started);
+        run.second->succeed();
+        QCOMPARE(succeeded.count(), 1);
+        QVERIFY(!rig.instance->isRunning());
+        QVERIFY(!rig.instance->hasCrashed());
+        QCOMPARE(run.first->finalized, 1);
+        QCOMPARE(run.second->finalized, 1);
+    }
+
+    void aGameThatCrashesSaysSoBeforeItSaysItStopped()
+    {
+        Rig rig;
+        Run run(rig.instance.get());
+        bool crashedWhenItStopped = false;
+        connect(rig.instance.get(), &BaseInstance::runningStatusChanged, this, [&](bool running) {
+            if (!running)
+                crashedWhenItStopped = rig.instance->hasCrashed();
+        });
+        QSignalSpy failed(run.task.get(), &Task::failed);
+        run.task->start();
+        run.first->fail(QStringLiteral("The game crashed"));
+        QCOMPARE(failed.count(), 1);
+        QCOMPARE(failed.at(0).at(0).toString(), QStringLiteral("The game crashed"));
+        QVERIFY(crashedWhenItStopped);
+        QVERIFY(rig.instance->hasCrashed());
+        QVERIFY(!rig.instance->isRunning());
+        QVERIFY(!run.second->started);
+        QCOMPARE(run.first->finalized, 1);
+        QCOMPARE(run.second->finalized, 0);
+    }
+
+    void aStopIsNeverACrash_data()
+    {
+        QTest::addColumn<int>("stop");
+        QTest::newRow("the step ends inside its stop") << int(HandStep::Stop::EndsAtOnce);
+        QTest::newRow("the step ends a moment later") << int(HandStep::Stop::EndsLater);
+    }
+
+    void aStopIsNeverACrash()
+    {
+        QFETCH(int, stop);
+        Rig rig;
+        Run run(rig.instance.get(), HandStep::Stop(stop));
+        QSignalSpy failed(run.task.get(), &Task::failed);
+        QSignalSpy aborted(run.task.get(), &Task::aborted);
+        QSignalSpy finished(run.task.get(), &Task::finished);
+        run.task->start();
+        QVERIFY(run.task->abort());
+        // A killed game leaves with an exit code that reads like a crash.
+        if (HandStep::Stop(stop) == HandStep::Stop::EndsLater)
+            run.first->fail(QStringLiteral("Game crashed."));
+        QCOMPARE(failed.count(), 0);
+        QCOMPARE(aborted.count(), 1);
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(run.task->getState(), Task::State::AbortedByUser);
+        QVERIFY(!rig.instance->isRunning());
+        QVERIFY(!rig.instance->hasCrashed());
+        QVERIFY(!run.second->started);
+        // What the steps changed is put back after a stop as well.
+        QCOMPARE(run.first->finalized, 1);
+    }
+
+    void aStepThatCannotStopIsStillWaitedFor()
+    {
+        Rig rig;
+        Run run(rig.instance.get(), HandStep::Stop::Refuses);
+        QSignalSpy failed(run.task.get(), &Task::failed);
+        run.task->start();
+        QVERIFY(!run.task->abort());
+        QVERIFY(rig.instance->isRunning());
+        // The refused stop is forgotten: a crash after it is a crash.
+        run.first->fail(QStringLiteral("The game crashed"));
+        QCOMPARE(failed.count(), 1);
+        QVERIFY(rig.instance->hasCrashed());
+    }
+
+    void stoppingTheServerLookupEndsTheStart()
+    {
+        Rig rig;
+        auto task = LaunchTask::create(rig.instance.get());
+        auto output = std::make_shared<MinecraftTarget>();
+        output->address = QStringLiteral("play.example.invalid");
+        output->port = 25570;
+        auto lookup = makeShared<LookupServerAddress>(task.get());
+        lookup->setLookupAddress(output->address);
+        lookup->setOutputAddressPtr(output);
+        auto game = makeShared<HandStep>(task.get());
+        task->appendStep(lookup);
+        task->appendStep(game);
+        QSignalSpy finished(task.get(), &Task::finished);
+        task->start();
+        QVERIFY(task->abort());
+        QTest::qWait(50);
+        QCOMPARE(finished.count(), 1);
+        QCOMPARE(task->getState(), Task::State::AbortedByUser);
+        QVERIFY(!game->started);
+        // And nothing took the stopped lookup for an answer.
+        QCOMPARE(output->port, quint16(25570));
+        QVERIFY(!rig.instance->isRunning());
+        QVERIFY(!rig.instance->hasCrashed());
+    }
+
+    void aNewStartForgetsHowTheLastOneEnded()
+    {
+        Rig rig;
+        rig.instance->setLastExit(-1, false, true);
+        Run run(rig.instance.get());
+        run.task->start();
+        QVERIFY(!rig.instance->lastExit().known);
+        run.first->fail(QString());
+    }
+
+    // ---- Time played -----------------------------------------------------------
+
+    void onlyTheGameItselfCountsAsPlayed()
+    {
+        Rig rig;
+        rig.instance->settings()->set("totalTimePlayed", 3600);
+        rig.instance->settings()->set("lastTimePlayed", 600);
+        // Starting, and nothing up yet.
+        rig.instance->setRunning(true);
+        QCOMPARE(qint64(rig.instance->totalTimePlayed()), qint64(3600));
+        QCOMPARE(qint64(rig.instance->lastTimePlayed()), qint64(600));
+        // It never came up. This used to add the time since the game before it began.
+        rig.instance->setMinecraftRunning(false);
+        rig.instance->setRunning(false);
+        QCOMPARE(qint64(rig.instance->totalTimePlayed()), qint64(3600));
+        QCOMPARE(qint64(rig.instance->lastTimePlayed()), qint64(600));
+    }
+
+    void aGameIsCountedOnce()
+    {
+        Rig rig;
+        rig.instance->setRunning(true);
+        rig.instance->setMinecraftRunning(true);
+        QTest::qWait(1100);
+        QVERIFY(rig.instance->totalTimePlayed() >= 1);
+        rig.instance->setMinecraftRunning(false);
+        const qint64 counted = rig.instance->totalTimePlayed();
+        QVERIFY(counted >= 1 && counted <= 5);
+        // Still winding down: the time is in the total already.
+        QCOMPARE(qint64(rig.instance->totalTimePlayed()), counted);
+        rig.instance->setMinecraftRunning(false);
+        rig.instance->setRunning(false);
+        QCOMPARE(qint64(rig.instance->totalTimePlayed()), counted);
+    }
+};
+
+QTEST_GUILESS_MAIN(LaunchEndingTest)
+
+#include "LaunchEnding_test.moc"

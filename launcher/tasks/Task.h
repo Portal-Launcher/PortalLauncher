@@ -162,6 +162,9 @@ class Task : public QObject, public QRunnable {
 
     //! used by the task caller to start the task
     virtual void start();
+    //! Starts the task and comes back once it has ended, letting other events through meanwhile.
+    //! A task may well end inside start(), and a loop entered after that would wait for ever.
+    void startAndWait();
     //! used by external code to ask the task to abort
     virtual bool abort()
     {
@@ -208,8 +211,8 @@ class Task : public QObject, public QRunnable {
     QString m_failReason = "";
     QString m_status;
     QString m_details;
-    int m_progress = 0;
-    int m_progressTotal = 100;
+    qint64 m_progress = 0;
+    qint64 m_progressTotal = 100;
 
     // TODO: Nuke in favor of QLoggingCategory
     bool m_show_debug = true;

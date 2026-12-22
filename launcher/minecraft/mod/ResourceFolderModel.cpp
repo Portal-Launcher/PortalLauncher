@@ -53,10 +53,10 @@ ResourceFolderModel::ResourceFolderModel(const QDir& dir, MinecraftInstance* ins
 
 ResourceFolderModel::~ResourceFolderModel()
 {
+    // Ends after the file it is reading. No events meanwhile: this also runs while Portal closes, when half of what
+    // an event would touch is gone.
     m_resourceResolverThread.quit();
-    while (!m_resourceResolverThread.wait(100)) {
-        QCoreApplication::processEvents();
-    }
+    m_resourceResolverThread.wait();
 }
 
 bool ResourceFolderModel::startWatching(const QStringList& paths)
@@ -354,7 +354,8 @@ bool ResourceFolderModel::update()
 
         QThreadPool::globalInstance()->start(task);
     } else {
-        QThreadPool::globalInstance()->start(m_currentUpdateTask.get());
+        // The task is kept until it has run, also when the list goes away first.
+        QThreadPool::globalInstance()->start([task = m_currentUpdateTask] { task->start(); });
     }
 
     return true;
@@ -430,20 +431,21 @@ void ResourceFolderModel::onParseSucceeded(int ticket, const QString& resourceId
 Task* ResourceFolderModel::createUpdateTask()
 {
     auto indexDir2 = indexDir();
-    auto* task = new ResourceFolderLoadTask(dir(), indexDir2, m_isIndexed, m_firstFolderLoad, [this](const QFileInfo& file) {
-        auto* resource = createResource(file);
-        connect(resource, &Resource::iconChanged, this, [this, resource] {
-            const int row = m_resourcesIndex.value(resource->internalId());
-            emit iconChanged(row);
-
-            if (m_showImages && supportsImage()) {
-                emit dataChanged(index(row, NameColumn), index(row, NameColumn), { Qt::DecorationRole });
-            }
-        });
-        return resource;
-    });
+    auto* task = new ResourceFolderLoadTask(dir(), indexDir2, m_isIndexed, m_firstFolderLoad, resourceMaker());
     m_firstFolderLoad = false;
     return task;
+}
+
+void ResourceFolderModel::watchIcon(Resource* resource)
+{
+    connect(resource, &Resource::iconChanged, this, [this, resource] {
+        const int row = m_resourcesIndex.value(resource->internalId());
+        emit iconChanged(row);
+
+        if (m_showImages && supportsImage()) {
+            emit dataChanged(index(row, NameColumn), index(row, NameColumn), { Qt::DecorationRole });
+        }
+    });
 }
 
 bool ResourceFolderModel::hasPendingParseTasks() const
@@ -1008,6 +1010,7 @@ void ResourceFolderModel::applyUpdates(QSet<QString>& currentSet, QSet<QString>&
             }
 
             m_resources[row].swap(newResource);
+            watchIcon(m_resources[row].get());
             m_resources[row]->updateIssues(m_instance);
 
             resolveResource(m_resources.at(row));
@@ -1058,6 +1061,7 @@ void ResourceFolderModel::applyUpdates(QSet<QString>& currentSet, QSet<QString>&
 
             for (const auto& added : addedSet) {
                 auto res = newResources[added];
+                watchIcon(res.get());
                 res->updateIssues(m_instance);
                 m_resources.append(res);
                 resolveResource(m_resources.last());

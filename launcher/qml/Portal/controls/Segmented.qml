@@ -7,6 +7,8 @@ Rectangle {
     id: seg
 
     property var options: []
+    // What is in force, and only the caller changes it: a press asks for another one through
+    // `picked`. So the thumb can never stand on a choice nobody took over.
     property var value
     signal picked(var value)
 
@@ -122,10 +124,7 @@ Rectangle {
                     }
                 }
                 Accessible.name: modelData.tip || modelData.label || ""
-                onClicked: {
-                    seg.value = modelData.value
-                    seg.picked(modelData.value)
-                }
+                onClicked: seg.picked(modelData.value)
             }
         }
     }

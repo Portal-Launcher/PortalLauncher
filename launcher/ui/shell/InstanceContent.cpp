@@ -16,6 +16,7 @@
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <memory>
 #include <optional>
 
 #include "ActivityLedger.h"
@@ -26,6 +27,7 @@
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
 #include "FileSystem.h"
+#include "KeptFile.h"
 #include "InstanceItem.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
@@ -786,6 +788,7 @@ void InstanceContent::probeIcons()
                 there = QFile::exists(QDir(want.path).filePath(want.entry));
             } else {
                 MMCZip::ArchiveReader zip(want.path);
+                zip.takeWhatIsThere();
                 there = zip.goToFile(want.entry).has_value();
             }
             result.insert(iconKey(want.path, want.entry), there);
@@ -940,6 +943,7 @@ void InstanceContent::probeAuthors()
                     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
                 }
                 MMCZip::ArchiveReader zip(path);
+                zip.takeWhatIsThere();
                 return zip.readFile(entry).value_or(QByteArray());
             };
             const QJsonObject meta = QJsonDocument::fromJson(readEntry(QStringLiteral("pack.mcmeta"))).object();
@@ -993,6 +997,7 @@ void InstanceContent::probeAuthors()
         if (!hashes.isEmpty()) {
             for (auto it = bundledBy.begin(); it != bundledBy.end(); ++it) {
                 MMCZip::ArchiveReader mod(it.key());
+                mod.takeWhatIsThere();
                 const auto walked = mod.parse([&](MMCZip::ArchiveReader::File* file) -> Result<bool> {
                     if (!file->filename().endsWith(QStringLiteral(".zip"), Qt::CaseInsensitive)) {
                         TRY(file->skip())
@@ -1166,7 +1171,7 @@ void InstanceContent::loadSurroundings()
             found.pack = ContentFacts::flamePack(bytes(root + QStringLiteral("/flame/manifest.json")), bytes(root + QStringLiteral("/flame/overrides.txt")));
         const QString options = game + QStringLiteral("/options.txt");
         if (QFileInfo::exists(options)) {
-            const QString text = QString::fromUtf8(bytes(options));
+            const QString text = ContentFacts::GameText(bytes(options)).text;
             found.orderKnown = text.contains(QLatin1String("resourcePacks:"));
             found.order = ContentFacts::resourcePackOrder(text);
         }
@@ -1247,10 +1252,17 @@ int InstanceContent::addFiles(const QVariantList& urls, const QString& kind)
     for (const QString& path : std::as_const(added))
         names.append(QFileInfo(path).fileName());
     record(added.size() == 1 ? tr("Added %1").arg(names.first()) : tr("Added %1 files").arg(added.size()), names.mid(0, 3).join(QLatin1String(", ")), [this, added] {
-        for (const QString& path : added)
-            Bin::toBin(path, nullptr);
+        QStringList left;
+        for (const QString& path : added) {
+            // Switched off since, it has another name; gone since, there is nothing to do.
+            for (const QString& now : { path, path + QStringLiteral(".disabled") }) {
+                if (QFileInfo::exists(now) && !Bin::toBin(now, nullptr))
+                    left.append(QFileInfo(path).fileName());
+            }
+        }
         for (ResourceFolderModel* each : models())
             each->update();
+        return left;
     });
     return static_cast<int>(added.size());
 }
@@ -1298,16 +1310,18 @@ void InstanceContent::writeOrder(const QStringList& files, const QString& title)
         QFile source(path);
         if (!source.open(QIODevice::ReadOnly))
             return false;
-        const QString before = QString::fromUtf8(source.readAll());
+        const ContentFacts::GameText before(source.readAll());
         source.close();
-        const QString after = ContentFacts::withResourcePackOrder(before, order);
-        if (after == before)
+        const QString after = ContentFacts::withResourcePackOrder(before.text, order);
+        if (after == before.text)
             return true;
+        const auto bytes = before.bytesOf(after);
+        if (!bytes)
+            return false;
         QSaveFile target(path);
         if (!target.open(QIODevice::WriteOnly))
             return false;
-        target.write(after.toUtf8());
-        return target.commit();
+        return target.write(*bytes) == bytes->size() && target.commit();
     };
     const QStringList before = m_order;
     if (!write(files)) {
@@ -1318,11 +1332,12 @@ void InstanceContent::writeOrder(const QStringList& files, const QString& title)
     relink();
     emit settled();
     record(title, QString(), [this, write, before] {
-        if (write(before)) {
-            m_order = before;
-            relink();
-            emit settled();
-        }
+        if (!write(before))
+            return QStringList{ QStringLiteral("options.txt") };
+        m_order = before;
+        relink();
+        emit settled();
+        return QStringList();
     });
 }
 
@@ -1433,38 +1448,66 @@ void InstanceContent::setEnabled(const QVariantList& list, bool on)
     for (ContentItem* item : std::as_const(todo))
         keys.append(item->fileId());
 
-    switchFiles(keys, on);
-    record(on ? tr("Enabled %1").arg(describe(todo)) : tr("Disabled %1").arg(describe(todo)), QString(), [this, keys, on] { switchFiles(keys, !on); });
+    const QStringList stuck = switchFiles(keys, on);
+    if (!stuck.isEmpty()) {
+        const QString what = stuck.size() == 1 ? namesOf(stuck).constFirst() : tr("%1 files").arg(stuck.size());
+        say(QStringLiteral("error"), on ? tr("%1 is still off").arg(what) : tr("%1 is still on").arg(what),
+            tr("Only a file that no other program has open can be switched. A pack that is a folder cannot."));
+        keys.removeIf([&stuck](const QString& key) { return stuck.contains(key); });
+        todo.removeIf([&stuck](ContentItem* item) { return stuck.contains(item->fileId()); });
+        if (keys.isEmpty())
+            return;
+    }
+    record(on ? tr("Enabled %1").arg(describe(todo)) : tr("Disabled %1").arg(describe(todo)), QString(), [this, keys, on] { return namesOf(switchFiles(keys, !on)); });
     m_activeLoadout.clear();
     recount();
     refreshLoadouts();
 }
 
-// Switches files on or off through the folder models. Shared by the actions and their undo.
-void InstanceContent::switchFiles(const QStringList& which, bool enable)
+// Switches files on or off through the folder models. Shared by the actions and their undo. A row says what the file is
+// after it was tried, not what was asked.
+QStringList InstanceContent::switchFiles(const QStringList& which, bool enable)
 {
     QHash<QString, QModelIndexList> byKind;
     QHash<QString, QHash<QString, int>> rows;
+    QList<std::pair<ContentItem*, int>> asked;
+    QStringList stuck;
     for (const QString& key : which) {
         ContentItem* item = m_byKey.value(key);
-        if (!item)
-            continue;
-        ResourceFolderModel* model = modelFor(item->kind());
-        if (!model)
-            continue;
-        if (!rows.contains(item->kind()))
+        ResourceFolderModel* model = item ? modelFor(item->kind()) : nullptr;
+        if (model && !rows.contains(item->kind()))
             rows.insert(item->kind(), rowsOf(model));
-        const int row = rows[item->kind()].value(item->resourceId(), -1);
-        if (row < 0)
+        const int row = model ? rows[item->kind()].value(item->resourceId(), -1) : -1;
+        if (row < 0) {
+            stuck.append(key);
             continue;
+        }
         byKind[item->kind()].append(model->index(row, 0));
-        item->setEnabledNow(enable);
+        asked.append({ item, row });
     }
     for (auto it = byKind.begin(); it != byKind.end(); ++it) {
         // The base class on purpose: the mod model's own version asks questions in a dialog.
         modelFor(it.key())->ResourceFolderModel::setResourceEnabled(it.value(), enable ? EnableAction::ENABLE : EnableAction::DISABLE);
     }
+    for (const auto& [item, row] : std::as_const(asked)) {
+        // Switching keeps the rows where they are.
+        const bool on = modelFor(item->kind())->ResourceFolderModel::at(row).enabled();
+        item->setEnabledNow(on);
+        if (on != enable)
+            stuck.append(item->fileId());
+    }
     scheduleSync();
+    return stuck;
+}
+
+QStringList InstanceContent::namesOf(const QStringList& keys) const
+{
+    QStringList names;
+    for (const QString& key : keys) {
+        const ContentItem* item = m_byKey.value(key);
+        names.append(item ? item->name() : key.section(QLatin1Char(':'), 1));
+    }
+    return names;
 }
 
 void InstanceContent::remove(const QVariantList& list)
@@ -1535,19 +1578,25 @@ void InstanceContent::remove(const QVariantList& list)
         model->update();
 
     const QString detail = names.size() > 1 ? names.mid(0, 3).join(QLatin1String(", ")) : QFileInfo(done.first().original).fileName();
-    record(tr("Removed %1").arg(names.size() == 1 ? names.first() : tr("%1 files").arg(names.size())), detail, [this, done] {
-        for (const Trashed& entry : done) {
-            moveBack(entry.inBin, entry.original);
-            if (!entry.indexFile.isEmpty() && !entry.indexBytes.isEmpty()) {
-                FS::ensureFilePathExists(entry.indexFile);
-                QFile index(entry.indexFile);
-                if (index.open(QIODevice::WriteOnly))
-                    index.write(entry.indexBytes);
+    record(tr("Removed %1").arg(names.size() == 1 ? names.first() : tr("%1 files").arg(names.size())), detail, [this, left = std::make_shared<QList<Trashed>>(done)] {
+        QStringList failed;
+        for (qsizetype i = left->size() - 1; i >= 0; i--) {
+            const Trashed& entry = left->at(i);
+            // One that was put in again meanwhile stays, with what is known about it.
+            if (!moveBack(entry.inBin, entry.original)) {
+                failed.prepend(QFileInfo(entry.original).fileName());
+                continue;
             }
+            if (!entry.indexFile.isEmpty() && !entry.indexBytes.isEmpty()) {
+                if (const QString why = KeptFile::save(entry.indexFile, entry.indexBytes); !why.isEmpty())
+                    qWarning() << entry.indexFile << "could not be put back:" << why;
+            }
+            left->removeAt(i);
         }
         m_gone.clear();
         for (ResourceFolderModel* model : models())
             model->update();
+        return failed;
     });
 }
 
@@ -1655,33 +1704,22 @@ void InstanceContent::applyLoadout(const QString& loadoutId)
     if (turnOn.isEmpty() && turnOff.isEmpty())
         return;
 
-    auto apply = [this](const QStringList& on, const QStringList& off) {
-        QModelIndexList enable;
-        QModelIndexList disable;
-        auto* mods = qobject_cast<ModFolderModel*>(modelFor(QStringLiteral("mod")));
-        if (!mods)
-            return;
-        const QHash<QString, int> rows = rowsOf(mods);
-        auto collect = [&](const QStringList& keys, QModelIndexList& into, bool value) {
-            for (const QString& key : keys) {
-                ContentItem* item = m_byKey.value(key);
-                if (!item)
-                    continue;
-                const int row = rows.value(item->resourceId(), -1);
-                if (row >= 0) {
-                    into.append(mods->index(row, 0));
-                    item->setEnabledNow(value);
-                }
-            }
-        };
-        collect(on, enable, true);
-        collect(off, disable, false);
-        mods->ResourceFolderModel::setResourceEnabled(enable, EnableAction::ENABLE);
-        mods->ResourceFolderModel::setResourceEnabled(disable, EnableAction::DISABLE);
-        scheduleSync();
+    const QStringList stuck = switchFiles(turnOn, true) + switchFiles(turnOff, false);
+    const auto moved = [&stuck](QStringList keys) {
+        keys.removeIf([&stuck](const QString& key) { return stuck.contains(key); });
+        return keys;
     };
-    apply(turnOn, turnOff);
-    record(tr("Switched to %1").arg(loadoutId), tr("%1 mods changed").arg(turnOn.size() + turnOff.size()), [apply, turnOn, turnOff] { apply(turnOff, turnOn); });
+    const QStringList on = moved(turnOn);
+    const QStringList off = moved(turnOff);
+    if (!stuck.isEmpty())
+        say(QStringLiteral("warning"), tr("%1 files could not be switched").arg(stuck.size()), namesOf(stuck).mid(0, 3).join(QLatin1String(", ")));
+    if (!on.isEmpty() || !off.isEmpty())
+        record(tr("Switched to %1").arg(loadoutId), tr("%1 mods changed").arg(on.size() + off.size()),
+               [this, on, off] { return namesOf(switchFiles(on, false) + switchFiles(off, true)); });
+    if (!stuck.isEmpty()) {
+        refreshLoadouts();
+        return;
+    }
     m_activeLoadout = loadoutId;
     emit loadoutsChanged();
 }
@@ -1740,7 +1778,15 @@ void InstanceContent::reveal(QObject* object)
         DesktopServices::openPath(QFileInfo(item->filePath()).absolutePath());
 }
 
-void InstanceContent::record(const QString& title, const QString& detail, std::function<void()> undo, bool files)
+void InstanceContent::recordChoice(const QString& title, const QString& detail, const std::function<void()>& undo)
+{
+    record(title, detail, [undo] {
+        undo();
+        return QStringList();
+    }, false);
+}
+
+void InstanceContent::record(const QString& title, const QString& detail, std::function<QStringList()> undo, bool files)
 {
     Change change;
     change.id = QStringLiteral("c%1").arg(100 + ++m_serial);
@@ -1779,23 +1825,25 @@ bool InstanceContent::undo(const QString& changeId)
     };
     if (!changeId.startsWith(QLatin1String("run:")) && (touchesFiles(m_history) || touchesFiles(m_snapshotHistory)) && refuseWhileRunning())
         return false;
-    auto take = [&changeId](QList<Change>& list) -> std::optional<Change> {
-        for (int i = 0; i < list.size(); i++) {
-            if (list.at(i).id == changeId) {
-                Change change = list.takeAt(i);
-                return change;
-            }
+    std::optional<Change> change;
+    for (const QList<Change>* list : { &m_history, &m_snapshotHistory }) {
+        for (const Change& each : *list) {
+            if (!change && each.id == changeId)
+                change = each;
         }
-        return std::nullopt;
-    };
-    std::optional<Change> change = take(m_history);
-    if (!change)
-        change = take(m_snapshotHistory);
+    }
     if (!change)
         return false;
-    if (change->undo)
-        change->undo();
+    const QStringList left = change->undo ? change->undo() : QStringList();
     scheduleSync();
+    if (!left.isEmpty()) {
+        const QString what = left.size() <= 3 ? left.join(QLatin1String(", ")) : tr("%1 files").arg(left.size());
+        say(QStringLiteral("error"), tr("Could not undo: %1").arg(change->title),
+            tr("Not put back: %1. Another program may have it open, or it is gone from the recycle bin.").arg(what));
+        return false;
+    }
+    for (QList<Change>* list : { &m_history, &m_snapshotHistory })
+        list->removeIf([&changeId](const Change& each) { return each.id == changeId; });
     emit historyChanged();
     // A run of updates is put back off this thread and says itself how that went.
     if (!change->id.startsWith(QLatin1String("run:")))
@@ -1839,12 +1887,17 @@ void InstanceContent::refreshHistory()
         change.undo = [this, path] {
             auto* model = qobject_cast<ModFolderModel*>(modelFor(QStringLiteral("mod")));
             const auto backup = ModUpdateBackup::load(path);
-            if (!model || !backup)
-                return;
+            QStringList files;
+            if (backup) {
+                for (const auto& entry : backup->entries())
+                    files.append(entry.name.isEmpty() ? entry.newFile : entry.name);
+            }
             QStringList summary;
-            if (backup->revert(model, summary))
+            const bool reverted = model && backup && backup->revert(model, summary);
+            if (reverted)
                 backup->remove();
             refreshHistory();
+            return reverted ? QStringList() : files.isEmpty() ? QStringList{ QFileInfo(path).fileName() } : files;
         };
         m_snapshotHistory.append(change);
     }
@@ -1862,6 +1915,7 @@ void InstanceContent::refreshHistory()
             change.undo = [id, runId] {
                 if (UpdatesBackend* updates = UpdatesBackend::active())
                     updates->undoRun(id, runId);
+                return QStringList();
             };
             m_snapshotHistory.append(change);
         }
@@ -1994,12 +2048,12 @@ void InstanceContent::hold(const QVariantList& list, const QString& reason)
     for (const QString& key : std::as_const(keys))
         updates->hold(id, key, reason);
     const QString what = names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size());
-    record(tr("Held %1").arg(what), reason.trimmed().isEmpty() ? tr("Update all leaves it as it is") : reason.trimmed(), [id, keys] {
+    recordChoice(tr("Held %1").arg(what), reason.trimmed().isEmpty() ? tr("Update all leaves it as it is") : reason.trimmed(), [id, keys] {
         if (UpdatesBackend* updates = UpdatesBackend::active()) {
             for (const QString& key : keys)
                 updates->release(id, key);
         }
-    }, false);
+    });
 }
 
 void InstanceContent::release(const QVariantList& list)
@@ -2021,12 +2075,12 @@ void InstanceContent::release(const QVariantList& list)
         return;
     for (auto it = reasons.cbegin(); it != reasons.cend(); ++it)
         updates->release(id, it.key());
-    record(tr("Let go of %1").arg(names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size())), tr("Updates reach it again"), [id, reasons] {
+    recordChoice(tr("Let go of %1").arg(names.size() == 1 ? names.constFirst() : tr("%1 files").arg(names.size())), tr("Updates reach it again"), [id, reasons] {
         if (UpdatesBackend* updates = UpdatesBackend::active()) {
             for (auto it = reasons.cbegin(); it != reasons.cend(); ++it)
                 updates->hold(id, it.key(), it.value());
         }
-    }, false);
+    });
 }
 
 void InstanceContent::skipVersion(QObject* object)
@@ -2041,10 +2095,10 @@ void InstanceContent::skipVersion(QObject* object)
     if (key.isEmpty() || version.isEmpty())
         return;
     updates->skip(id, key);
-    record(tr("Skipped %1 %2").arg(item->name(), version), tr("A newer version than that is offered again"), [id, key] {
+    recordChoice(tr("Skipped %1 %2").arg(item->name(), version), tr("A newer version than that is offered again"), [id, key] {
         if (UpdatesBackend* updates = UpdatesBackend::active())
             updates->unskip(id, key);
-    }, false);
+    });
 }
 
 void InstanceContent::updateNow(QObject* object)
@@ -2221,13 +2275,13 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
     auto hold = [this, key, name, version, wasPinned, heldBefore] {
         m_pins.pin(key, version);
         storePins();
-        record(tr("Pinned %1 to %2").arg(name, version), tr("Update all skips it"), [this, key, wasPinned, heldBefore] {
+        recordChoice(tr("Pinned %1 to %2").arg(name, version), tr("Update all skips it"), [this, key, wasPinned, heldBefore] {
             if (wasPinned)
                 m_pins.pin(key, heldBefore);
             else
                 m_pins.unpin(key);
             storePins();
-        }, false);
+        });
     };
 
     if (wanted->fileName == m_versions->currentFile) {
@@ -2298,11 +2352,11 @@ void InstanceContent::unpin(const QVariantList& list)
     for (auto it = held.cbegin(); it != held.cend(); ++it)
         m_pins.unpin(it.key());
     storePins();
-    record(tr("Unpinned %1").arg(names.size() == 1 ? names.first() : tr("%1 files").arg(names.size())), QString(), [this, held] {
+    recordChoice(tr("Unpinned %1").arg(names.size() == 1 ? names.first() : tr("%1 files").arg(names.size())), QString(), [this, held] {
         for (auto it = held.cbegin(); it != held.cend(); ++it)
             m_pins.pin(it.key(), it.value());
         storePins();
-    }, false);
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -2479,8 +2533,10 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
         }
         swaps.append(swap);
     }
-    switchFiles(on, true);
-    switchFiles(off, false);
+    const QStringList stuck = switchFiles(on, true) + switchFiles(off, false);
+    for (QStringList* keys : { &on, &off })
+        keys->removeIf([&stuck](const QString& key) { return stuck.contains(key); });
+    failed += static_cast<int>(stuck.size());
     const int done = static_cast<int>(swaps.size() + on.size() + off.size());
     if (failed > 0)
         say(QStringLiteral("warning"), tr("%1 files could not be put back").arg(failed), tr("They are in use, or the recycle bin is not available."));
@@ -2493,24 +2549,35 @@ int InstanceContent::restoreSnapshot(const QString& snapshotId)
 
     record(tr("Went back to a working set"),
            tr("%1, %2 changes").arg(QLocale().toString(QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(when)), QStringLiteral("ddd d MMM, HH:mm"))).arg(done),
-           [this, swaps, on, off] {
-               for (const Swap& swap : swaps) {
-                   QFile::remove(swap.thenPath);
+           [this, left = std::make_shared<QList<Swap>>(swaps), on, off] {
+               QStringList failed;
+               for (qsizetype i = left->size() - 1; i >= 0; i--) {
+                   const Swap& swap = left->at(i);
+                   // The one that is there now steps aside, and goes only once the other is back. Switched on or off since,
+                   // it has another name.
+                   QString there = swap.thenPath;
+                   if (!QFileInfo::exists(there))
+                       there = there.endsWith(QLatin1String(".disabled")) ? there.chopped(9) : there + QStringLiteral(".disabled");
+                   const QString aside = swap.thenPath + QStringLiteral(".going");
+                   const bool present = QFileInfo::exists(there);
+                   if ((present && !QFile::rename(there, aside)) || !moveBack(swap.inBin, swap.nowPath)) {
+                       QFile::rename(aside, there);
+                       failed.prepend(QFileInfo(swap.nowPath).fileName());
+                       continue;
+                   }
+                   QFile::remove(aside);
                    if (!swap.thenIndex.isEmpty())
                        QFile::remove(swap.thenIndex);
-                   moveBack(swap.inBin, swap.nowPath);
                    if (!swap.nowIndex.isEmpty() && !swap.nowIndexBytes.isEmpty()) {
-                       QFile index(swap.nowIndex);
-                       if (index.open(QIODevice::WriteOnly))
-                           index.write(swap.nowIndexBytes);
+                       if (const QString why = KeptFile::save(swap.nowIndex, swap.nowIndexBytes); !why.isEmpty())
+                           qWarning() << swap.nowIndex << "could not be put back:" << why;
                    }
+                   left->removeAt(i);
                }
-               switchFiles(on, false);
-               switchFiles(off, true);
-               if (!swaps.isEmpty()) {
-                   for (ResourceFolderModel* each : models())
-                       each->update();
-               }
+               failed += namesOf(switchFiles(on, false) + switchFiles(off, true));
+               for (ResourceFolderModel* each : models())
+                   each->update();
+               return failed;
            });
     return done;
 }

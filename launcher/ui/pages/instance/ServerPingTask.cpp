@@ -1,6 +1,6 @@
-#include <QFutureWatcher>
 #include <QJsonArray>
 #include <QRegularExpression>
+#include <QTimer>
 
 #include <Json.h>
 #include "McClient.h"
@@ -52,15 +52,23 @@ void ServerPingTask::executeTask()
 {
     qDebug() << "Querying status of" << QString("%1:%2").arg(m_domain).arg(m_port);
 
+    m_work = new QObject(this);
+    QTimer::singleShot(m_limitMs, m_work, [this] {
+        if (!m_work)
+            return;
+        endWork();
+        emitFailed(tr("The server did not answer."));
+    });
+
     // Resolve the actual IP and port for the server
-    McResolver* resolver = new McResolver(nullptr, m_domain, m_port);
-    connect(resolver, &McResolver::succeeded, this, [this](QString ip, int port) {
+    auto* resolver = new McResolver(m_work, m_domain, m_port);
+    connect(resolver, &McResolver::succeeded, m_work, [this](QString ip, int port) {
         qDebug().nospace().noquote() << "Resolved address for " << m_domain << ": " << ip << ":" << port;
 
         // Now that we have the IP and port, query the server
-        McClient* client = new McClient(nullptr, m_domain, ip, port);
+        auto* client = new McClient(m_work, m_domain, ip, port);
 
-        connect(client, &McClient::succeeded, this, [this](QJsonObject data) {
+        connect(client, &McClient::succeeded, m_work, [this](QJsonObject data) {
             m_outputLatencyMs = static_cast<int>(m_pingTimer.elapsed());
             m_outputOnlinePlayers = getOnlinePlayers(data);
             m_outputMaxPlayers = Json::requireObject(data, "players")
@@ -69,18 +77,39 @@ void ServerPingTask::executeTask()
             m_outputVersion = data.value("version").toObject().value("name").toString();
             m_outputMotd = stripLegacyFormatting(flattenChatComponent(data.value("description")));
             qDebug() << "Online players:" << m_outputOnlinePlayers << "latency:" << m_outputLatencyMs << "ms";
+            endWork();
             emitSucceeded();
         });
-        connect(client, &McClient::failed, this, [this](QString error) { emitFailed(error); });
-
-        // Delete McClient object when done
-        connect(client, &McClient::finished, this, [client]() { client->deleteLater(); });
+        connect(client, &McClient::failed, m_work, [this](QString error) {
+            endWork();
+            emitFailed(error);
+        });
         m_pingTimer.start();
         client->getStatusData();
     });
-    connect(resolver, &McResolver::failed, this, [this](QString error) { emitFailed(error); });
-
-    // Delete McResolver object when done
-    connect(resolver, &McResolver::finished, resolver, &McResolver::deleteLater);
+    connect(resolver, &McResolver::failed, m_work, [this](QString error) {
+        endWork();
+        emitFailed(error);
+    });
     resolver->ping();
+}
+
+bool ServerPingTask::abort()
+{
+    if (!isRunning())
+        return false;
+    endWork();
+    emitAborted();
+    return true;
+}
+
+void ServerPingTask::endWork()
+{
+    if (!m_work)
+        return;
+    // Later, because what ends the work is usually part of it. It says nothing more from here on.
+    for (QObject* part : m_work->findChildren<QObject*>())
+        part->disconnect(m_work);
+    m_work->deleteLater();
+    m_work = nullptr;
 }

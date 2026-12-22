@@ -73,7 +73,7 @@ void PlayRun::next()
         const QString fix = stop.fix;
         const QString fixLabel = stop.fixLabel;
         finish(QStringLiteral("failed"), detail, fix, fixLabel);
-        QVariantMap question{ { "id", QStringLiteral("q%1").arg(++m_serial) },
+        QVariantMap question{ { "id", QStringLiteral("q%1").arg(++s_asked) },
                               { "what", stop.what },
                               { "title", title },
                               { "detail", detail },
@@ -149,7 +149,7 @@ void PlayRun::ask(const QString& what,
 {
     setPhase(Phase::Asking);
     m_then = std::move(then);
-    m_question = QVariantMap{ { "id", QStringLiteral("q%1").arg(++m_serial) },
+    m_question = QVariantMap{ { "id", QStringLiteral("q%1").arg(++s_asked) },
                               { "what", what },
                               { "title", title },
                               { "detail", detail },
@@ -341,9 +341,12 @@ void PlayRun::cancel()
             closeQuestion();
             finish(QStringLiteral("cancelled"));
             return;
+        case Phase::SigningIn:
+            // The check belongs to the account, and others wait for it too: it goes on, and this start no longer follows it.
+            finish(QStringLiteral("cancelled"));
+            return;
         case Phase::Updating:
         case Phase::Pushing:
-        case Phase::SigningIn:
             // A task that cannot stop is left to finish on its own; nothing waits for it.
             if (m_task && m_task->isRunning() && m_task->abort())
                 return;

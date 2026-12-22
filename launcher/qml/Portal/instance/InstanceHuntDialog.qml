@@ -195,6 +195,8 @@ Dialog {
                     return ""
                 if (dialog.state === "ask")
                     return qsTr("The game closed without crashing, but only you know whether it got as far as it did before.")
+                if (h.reading)
+                    return qsTr("Reading how it went.")
                 if (dialog.state === "testing") {
                     if (!h.up)
                         return qsTr("The game is starting with this set.")
@@ -341,6 +343,16 @@ Dialog {
         lineHeight: 1.3
     }
 
+    // The search is over and a file would not go back on: said here, where the text above says they all did.
+    Label {
+        visible: dialog.over && text.length > 0
+        width: parent.width
+        text: dialog.hunt ? (dialog.hunt.note || "") : ""
+        role: "small"
+        color: Theme.warning
+        wrapMode: Text.WordWrap
+    }
+
     actions: [
         Button {
             objectName: "huntRestore"
@@ -397,7 +409,7 @@ Dialog {
         },
         Button {
             objectName: "huntStopGame"
-            visible: dialog.state === "testing"
+            visible: dialog.state === "testing" && !dialog.hunt.reading
             variant: "ghost"
             iconName: "square"
             text: qsTr("Stop the game")
