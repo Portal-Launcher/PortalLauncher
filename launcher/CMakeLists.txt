@@ -73,6 +73,8 @@ set(CORE_SOURCES
     FileSystem.cpp
 
     # Damaged settings files are copied aside before anything writes over them
+    KeptFile.h
+    KeptFile.cpp
     SetAside.h
     SetAside.cpp
 
@@ -1810,6 +1812,10 @@ set(LAUNCHER_SOURCES
     ui/shell/ThemeShare.h
     ui/shell/UpdatesBackend.cpp
     ui/shell/UpdatesBackend.h
+    notices/NoticeBook.cpp
+    notices/NoticeBook.h
+    ui/shell/NoticesBackend.cpp
+    ui/shell/NoticesBackend.h
     ui/shell/UpdatesRun.cpp
     ui/shell/UpdatesRun.h
     discover/DiscoverHide.cpp
@@ -1865,6 +1871,19 @@ set(LAUNCHER_SOURCES
     ui/shell/FavoritesBackend.cpp
     ui/shell/FavoritesBackend.h
     ui/shell/FavoritesDiscover.cpp
+)
+
+# Discover's front page: what is on it, and what was picked by hand.
+set(LAUNCHER_SOURCES
+    ${LAUNCHER_SOURCES}
+    discover/FrontPicks.cpp
+    discover/FrontPicks.h
+    discover/FrontPlan.cpp
+    discover/FrontPlan.h
+    ui/shell/CreatorsBackend.cpp
+    ui/shell/CreatorsBackend.h
+    ui/shell/StorefrontBackend.cpp
+    ui/shell/StorefrontBackend.h
 )
 
 # The tail of round nine: the Java a crash asks for, fetched from the crash row, and the project a file with no record is, found by its bytes.

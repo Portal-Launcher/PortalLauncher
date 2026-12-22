@@ -11,6 +11,7 @@
 
 #include <functional>
 
+#include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
 
 class QSystemTrayIcon;
@@ -90,6 +91,11 @@ class Together : public QObject {
     // Starts what the account keeps for the launcher as a whole (the settings and packs that follow it, the tray
     // note for a knock with no window open). Called once at start; a window that comes later only joins it.
     static void startKeeping();
+    // One more thing that follows the account to another PC, kept by whoever it belongs to. Given again
+    // under the same name (another window), the newer one takes over.
+    static void keep(const PortalAccount::AccountSync::Source& source);
+    // What it reads has changed.
+    static void kept(const QString& key);
 
     bool available() const;
     static bool canJoinWorlds();
@@ -212,7 +218,7 @@ class Together : public QObject {
     bool mine() const;
     void toast(const QString& kind, const QString& title, const QString& detail = {});
     // A notice of the system, for somebody who has the game in front.
-    void notice(const QString& title, const QString& detail);
+    void notice(const QString& title, const QString& detail, bool alsoWhilePlaying = false);
     void startGame(const QString& instanceId, const QString& address);
     bool toldDirect(std::function<void()> then);
     std::function<void()> m_afterTold;

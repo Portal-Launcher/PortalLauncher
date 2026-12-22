@@ -204,7 +204,7 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(worlds, &Worlds::visitChanged, this, &Together::visitChanged);
     connect(worlds, &Worlds::knocked, this, [this](const QString&, const QString& who) {
         if (mine())
-            notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
+            notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."), true);
     });
     connect(worlds, &Worlds::guestCame, this, [this](const QString& who) {
         if (mine())
@@ -236,8 +236,11 @@ void Together::toast(const QString& kind, const QString& title, const QString& d
         m_app->toast(kind, title, detail);
 }
 
-void Together::notice(const QString& title, const QString& detail)
+void Together::notice(const QString& title, const QString& detail, bool alsoWhilePlaying)
 {
+    // During a game only somebody at the door is worth it; the bell sums the rest up afterwards.
+    if (!alsoWhilePlaying && !APPLICATION->updatesAreAllowed())
+        return;
     // While the launcher is in front its own notices are enough.
     if (QGuiApplication::applicationState() == Qt::ApplicationActive || !QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
         return;
@@ -513,6 +516,19 @@ void Together::startKeeping()
             QTimer::singleShot(60 * 1000, bell, [] { bell->hide(); });
         });
     }
+}
+
+void Together::keep(const PortalAccount::AccountSync::Source& source)
+{
+    startKeeping();
+    if (keeping().sync)
+        keeping().sync->add(source);
+}
+
+void Together::kept(const QString& key)
+{
+    if (keeping().sync)
+        keeping().sync->touched(key);
 }
 
 void Together::keepWithAccount()
