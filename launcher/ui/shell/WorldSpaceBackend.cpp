@@ -289,7 +289,8 @@ void WorldSpaceView::find()
                                 { "button", tr("To the recycle bin") } });
     }
     // Said once the whole world has been read, or the number would run up under the pointer.
-    if (m_busy == QLatin1String("tighten") || (m_scan->finished() && gaps >= GAPS_MIN && gaps * GAPS_PART >= content.bytes && m_scan->facts().dataVersion >= LOCKS_SINCE)) {
+    if (m_busy == QLatin1String("tighten") || (m_scan->finished() && gaps >= GAPS_MIN && gaps * GAPS_PART >= content.bytes && m_scan->facts().dataVersion >= LOCKS_SINCE &&
+                                             changesNamesInOneStep(worldPath()))) {
         out.append(QVariantMap{ { "kind", "gaps" },
                                 { "title", tr("Gaps in the region files") },
                                 { "detail", tr("Minecraft leaves a hole when a chunk moves. Closing them changes no block: every chunk is read back and compared before the old file goes.") },
@@ -433,15 +434,21 @@ void WorldSpaceView::tighten()
                     case Packed::End::Stopped:
                         say(QStringLiteral("info"), tr("Stopped for the game"), tr("%1 is %2 smaller so far. The rest can be done later.").arg(name, size));
                         break;
-                    case Packed::End::Whole:
+                    case Packed::End::Whole: {
+                        QStringList rest;
+                        if (done.leftAlone > 0)
+                            rest.append(done.leftAlone == 1 ? tr("1 file was left alone, because something in it could not be read for certain.")
+                                                            : tr("%1 files were left alone, because something in them could not be read for certain.").arg(done.leftAlone));
+                        if (done.notNow > 0)
+                            rest.append(done.notNow == 1 ? tr("1 file could not be written just now and is as it was.")
+                                                         : tr("%1 files could not be written just now and are as they were.").arg(done.notNow));
                         if (done.saved > 0)
                             say(QStringLiteral("success"), tr("%1 is %2 smaller").arg(name, size),
-                                done.leftAlone == 0 ? tr("Every chunk is where it was in the world.")
-                                                    : done.leftAlone == 1 ? tr("1 file was left alone, because something in it could not be read for certain.")
-                                                                          : tr("%1 files were left alone, because something in them could not be read for certain.").arg(done.leftAlone));
+                                rest.isEmpty() ? tr("Every chunk is where it was in the world.") : rest.join(QLatin1Char(' ')));
                         else
-                            say(QStringLiteral("info"), tr("Nothing was changed"), tr("Its files could not be made smaller safely."));
+                            say(QStringLiteral("info"), tr("Nothing was changed"), rest.isEmpty() ? tr("There was nothing left to close.") : rest.join(QLatin1Char(' ')));
                         break;
+                    }
                 }
                 if (!self)
                     return;
@@ -491,7 +498,8 @@ void WorldSpaceView::farViewToBin()
                 if (out.open)
                     say(QStringLiteral("warning"), tr("Close the world first"), tr("Minecraft has it open. Nothing more was moved."));
                 else if (out.refused)
-                    say(QStringLiteral("warning"), tr("The recycle bin did not take it"), tr("It is still where it was. The bin may be too small for it."));
+                    say(QStringLiteral("warning"), tr("The recycle bin did not take it"), out.bytes > 0 ? tr("%1 of it was moved. The rest is where it was: the bin may be too small for it.").arg(QLocale().formattedDataSize(out.bytes))
+                                                                                                             : tr("It is still where it was. The bin may be too small for it."));
                 else
                     say(QStringLiteral("success"), tr("Moved to the recycle bin"), tr("Empty the bin to get the space back."));
                 if (!self)

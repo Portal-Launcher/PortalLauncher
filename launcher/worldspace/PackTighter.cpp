@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "PackTighter.h"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -54,6 +55,11 @@ bool toDisk(QFile& file)
 #ifdef Q_OS_WIN
     return FlushFileBuffers(reinterpret_cast<HANDLE>(_get_osfhandle(file.handle()))) != 0;
 #else
+#ifdef F_FULLFSYNC
+    // On a Mac fsync only hands it to the drive, which may still write the new name before the bytes.
+    if (::fcntl(file.handle(), F_FULLFSYNC) != -1)
+        return true;
+#endif
     return ::fsync(file.handle()) == 0;
 #endif
 }
@@ -89,7 +95,41 @@ std::optional<QList<Piece>> pieces(const QByteArray& region)
     return out;
 }
 
+QByteArray regionIn(const QString& path)
+{
+    QFile file(path);
+    if (file.size() > MOST || !file.open(QIODevice::ReadOnly))
+        return {};
+    return file.readAll();
+}
+
+// What a run that was cut short left beside a region. False when it has to stay: something in it is nowhere else.
+bool tidyUp(const QString& path)
+{
+    const QString beside = path + BESIDE;
+    if (!QFileInfo::exists(beside))
+        return true;
+    const auto left = pieces(regionIn(beside));
+    // Cut off while it was written, and then the region had not been touched yet.
+    if (QFileInfo::exists(path) && !left)
+        return QFile::remove(beside);
+    // The drive lost the region between its two names, and this is it.
+    if (!QFileInfo::exists(path))
+        return left && QFile::rename(beside, path);
+    const auto head = RegionHead::from(regionIn(path), QFileInfo(path).size());
+    // The same chunks are there, as they were then or played on since. Fewer, and the game may have begun the land anew.
+    if (!head || !std::all_of(left->begin(), left->end(), [&head](const Piece& piece) { return head->table[static_cast<size_t>(piece.index)].there(); }))
+        return false;
+    return QFile::remove(beside);
+}
+
 }  // namespace
+
+bool changesNamesInOneStep(const QString& path)
+{
+    static const QSet<QByteArray> known{ "ntfs", "ntfs3", "refs", "ext3", "ext4", "btrfs", "xfs", "zfs", "f2fs", "bcachefs", "apfs", "hfs" };
+    return known.contains(QStorageInfo(path).fileSystemType().toLower());
+}
 
 bool heldByPortal(const QString& world)
 {
@@ -223,6 +263,8 @@ Packing packRegion(const QString& path, qint64* saved)
         return Packing::NoRoom;
 
     const QString beside = path + BESIDE;
+    if (QFileInfo::exists(beside))
+        return Packing::LeftAlone;
     const auto drop = [&beside](Packing why) {
         QFile::remove(beside);
         return why;
@@ -275,9 +317,10 @@ Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::
             // A folder that is a link leads out of this world.
             if (QFileInfo(inside.path()).isSymLink() || QFileInfo(inside.path()).isJunction())
                 continue;
-            // What a run that was cut short left behind. The region beside it is whole.
-            for (const QString& name : inside.entryList({ QString(QStringLiteral("r.*.mca") + BESIDE) }, QDir::Files))
-                QFile::remove(inside.filePath(name));
+            for (const QString& name : inside.entryList({ QString(QStringLiteral("r.*.mca") + BESIDE) }, QDir::Files)) {
+                if (!tidyUp(inside.filePath(name.chopped(BESIDE.size()))))
+                    qWarning() << "World storage: kept" << inside.filePath(name) << "because not all of it is in the region beside it";
+            }
             for (const QString& name : inside.entryList({ QStringLiteral("r.*.mca") }, QDir::Files, QDir::Name)) {
                 if (regionPlace(name))
                     files.append(inside.filePath(name));
@@ -301,9 +344,11 @@ Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::
                 out.end = Packed::End::NoRoom;
                 return out;
             case Packing::LeftAlone:
+                out.leftAlone++;
+                break;
             case Packing::Busy:
             case Packing::Failed:
-                out.leftAlone++;
+                out.notNow++;
                 break;
         }
         if (told)
