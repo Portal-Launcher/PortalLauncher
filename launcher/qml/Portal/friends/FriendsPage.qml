@@ -1518,7 +1518,15 @@ Item {
                 width: parent.width
                 height: (y > 16 ? 22 : 0) + 28
 
+                Label {
+                    id: shareWord
+                    visible: false
+                    text: qsTr("Share an instance")
+                    role: "strong"
+                    font.weight: Font.Medium
+                }
                 SectionHeading {
+                    id: packsHeading
                     anchors.bottom: parent.bottom
                     width: parent.width
                     title: qsTr("Shared packs")
@@ -1526,10 +1534,13 @@ Item {
 
                     Button {
                         objectName: "shareInstanceButton"
+                        // The name of the part comes first: with no room for both, the button is its icon.
+                        readonly property bool roomy: packsHeading.nameWidth + 16 + 23 + 13 + shareWord.implicitWidth <= packsHeading.width
                         visible: Sharing.packs.length > 0
-                        variant: "ghost"
+                        variant: roomy ? "ghost" : "secondary"
                         iconName: "plus"
-                        text: qsTr("Share an instance")
+                        text: roomy ? shareWord.text : ""
+                        tip: roomy ? "" : shareWord.text
                         onClicked: ShareFlow.share(null)
                     }
                 }

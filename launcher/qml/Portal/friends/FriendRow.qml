@@ -141,7 +141,10 @@ Item {
             }
         }
 
+        // The row fills the list to its edge, so the ring stays inside it.
         FocusRing {
+            anchors.margins: 0
+            ringRadius: Theme.radius - 3
             visible: row.current && !row.inside
         }
     }

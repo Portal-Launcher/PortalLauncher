@@ -10,6 +10,8 @@ Item {
     property string reason: ""
     // How many there are, beside the name; below 0 says nothing.
     property int count: -1
+    // What the name and the count take when nothing is cut.
+    readonly property real nameWidth: name.implicitWidth + (amount.visible ? amount.width + 10 : 0)
     property bool more: false
     property bool paged: false
     property bool canBack: false
