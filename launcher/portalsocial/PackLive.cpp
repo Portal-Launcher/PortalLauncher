@@ -9,7 +9,10 @@
 #include <memory>
 #include <utility>
 
+#include "Application.h"
 #include "PackChanges.h"
+#include "meta/Index.h"
+#include "meta/VersionList.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "portalaccount/Service.h"
 
@@ -62,6 +65,34 @@ struct Asking {
     QHash<QString, VersionFacts> known;
 };
 
+void finish(const std::shared_ptr<Asking>& job, const QStringList& listed, const QStringList& loaders)
+{
+    job->then(layOver(job->version, job->live, job->known, listed, loaders).version, {});
+}
+
+// Only asked for when somebody changed the loader. A list that can't be had leaves that change out.
+void askLoaders(const std::shared_ptr<Asking>& job, const QStringList& listed)
+{
+    static const QHash<QString, QString> uids{ { str("fabric"), str("net.fabricmc.fabric-loader") }, { str("quilt"), str("org.quiltmc.quilt-loader") }, { str("forge"), str("net.minecraftforge") }, { str("neoforge"), str("net.neoforged") } };
+    const QString uid = uids.value(job->version.value(str("loader")).toString());
+    const bool asked = std::any_of(job->live.cbegin(), job->live.cend(), [](const QJsonValue& one) { return one.toObject().value(str("do")).toString() == QLatin1String("loader"); });
+    if (!asked || uid.isEmpty())
+        return finish(job, listed, {});
+    const Meta::VersionList::Ptr list = APPLICATION->metadataIndex()->get(uid);
+    const auto known = [job, listed, list] {
+        QStringList loaders;
+        for (const Meta::Version::Ptr& version : list->versions())
+            loaders.append(version->version());
+        finish(job, listed, loaders);
+    };
+    const Task::Ptr task = list->isLoaded() ? nullptr : list->getLoadTask();
+    if (!task)
+        return known();
+    QObject::connect(task.get(), &Task::finished, job->ctx, [task, known] { known(); }, static_cast<Qt::ConnectionType>(Qt::QueuedConnection | Qt::SingleShotConnection));
+    if (!task->isRunning())
+        task->start();
+}
+
 void askProjects(const std::shared_ptr<Asking>& job)
 {
     QStringList projects;
@@ -79,8 +110,7 @@ void askProjects(const std::shared_ptr<Asking>& job)
             if (status == QLatin1String("approved") || status == QLatin1String("archived"))
                 listed.append(one.toObject().value(str("id")).toString());
         }
-        const LaidOver out = layOver(job->version, job->live, job->known, listed);
-        job->then(out.version, {});
+        askLoaders(job, listed);
     });
 }
 
@@ -137,7 +167,7 @@ QString liveMark(const QJsonArray& live)
     return out.join(QLatin1Char(' '));
 }
 
-LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash<QString, VersionFacts>& known, const QStringList& listed)
+LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash<QString, VersionFacts>& known, const QStringList& listed, const QStringList& loaders)
 {
     const RemoteVersion remote = parseRemoteVersion(QJsonDocument(version)).value_or(RemoteVersion{});
     PackNow now = packOf(remote, known);
@@ -163,6 +193,8 @@ LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash
                 fits = facts != known.cend() && facts->projectId == change->project && facts->sha1 == change->sha1 && listed.contains(change->project) &&
                        (change->madeFor == remote.version || runsOn(*facts, change->type, remote.gameVersion, trial.loader));
             }
+            if (fits && stands == Stands::Fits && change->what == PackChange::Do::Loader)
+                fits = loaders.contains(change->version);
             right = right && fits;
             // The owner's version can have it already. Then there is nothing to lay over it, and nothing against the rest.
             if (right && stands == Stands::Fits) {
@@ -188,6 +220,15 @@ LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash
     out.version.insert(str("portal_live"), liveMark(out.live));
     out.version.insert(str("portal_live_items"), out.live);
     return out;
+}
+
+QString listOf(const QList<ListHere>& lists, const QString& share, bool owner, const QString& named)
+{
+    for (const ListHere& one : lists) {
+        if (one.share == share && (owner ? one.mine : !named.isEmpty() && one.id == named))
+            return one.id;
+    }
+    return {};
 }
 
 bool wouldLose(const ModrinthShared::Attachment& here, int newest)

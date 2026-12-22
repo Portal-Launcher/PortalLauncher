@@ -500,16 +500,15 @@ Item {
                                 objectName: "testBring"
                                 visible: tab.tested && !tab.test.over && tab.test.news > 0
                                 size: "sm"
-                                iconName: "download"
                                 busy: tab.testBusy
                                 enabled: !tab.gameOpen
                                 tip: enabled ? "" : qsTr("Close the game first")
-                                text: qsTr("Get them")
-                                onClicked: Crew.bring(tab.inst.instanceId)
+                                text: qsTr("See what's new")
+                                onClicked: Crew.showNews(tab.inst.instanceId)
                             },
                             Button {
                                 objectName: "testAdd"
-                                visible: tab.tested && !tab.test.over && tab.test.inside === true
+                                visible: tab.tested && !tab.test.over && tab.test.mayAdd === true
                                 size: "sm"
                                 variant: "ghost"
                                 text: qsTr("Add to the test")

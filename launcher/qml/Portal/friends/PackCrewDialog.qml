@@ -909,6 +909,16 @@ Dialog {
                             role: "small"
                             color: Theme.textDim
                         }
+                        // Not all of it has to be from whoever started it.
+                        Label {
+                            visible: test.modelData.others.length > 0
+                            width: parent.width
+                            text: qsTr("With changes from %1").arg(test.modelData.others.join(", "))
+                            role: "small"
+                            color: Theme.textDim
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                        }
                         Column {
                             width: parent.width
                             Repeater {
@@ -1029,6 +1039,15 @@ Dialog {
                 visible: dialog.people.length === 0
                 width: parent.width
                 text: dialog.filter.length > 0 ? qsTr("No friend of that name") : dialog.owner ? qsTr("Add friends on the Friends page first. Only they can look after a pack with you.") : qsTr("Nobody else yet.")
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            // Whose list counts for a pack is said by the pack itself, so it has to go out once.
+            Label {
+                visible: dialog.owner && dialog.pack.unsent === true && dialog.pack.people.length > 0
+                width: parent.width
+                text: qsTr("Those you chose find this in Portal once they have your next version of the pack.")
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone

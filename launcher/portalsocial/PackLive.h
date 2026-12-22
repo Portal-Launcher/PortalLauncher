@@ -31,7 +31,17 @@ struct LaidOver {
 // `known` says what the versions are, `listed` which projects Modrinth shows to everybody. What does not fit the
 // owner's version is left out, with everything that was sent together with it: the owner changed the same thing, and
 // theirs counts.
-LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash<QString, VersionFacts>& known, const QStringList& listed);
+// `loaders` are the versions there are of the pack's loader: another one would leave everybody with a game that can't start.
+LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash<QString, VersionFacts>& known, const QStringList& listed, const QStringList& loaders = {});
+
+// Anybody can start a list about any pack, so that a list says it is about this one proves nothing. The owner's is the one
+// they started themselves (`mine`, by Portal's word). Everybody else's is the one the pack names, which only its owner can write.
+struct ListHere {
+    QString id;
+    QString share;
+    bool mine = false;
+};
+QString listOf(const QList<ListHere>& lists, const QString& share, bool owner, const QString& named);
 
 // Which of them are in it, as a word two launchers agree on. Empty for none.
 QString liveMark(const QJsonArray& live);

@@ -157,6 +157,38 @@ class PackLiveTest : public QObject {
         QCOMPARE(PortalSocial::versionBefore({ { "version", 1 }, { "ready", false } }, -1), 0);
     }
 
+    // A loader nobody ever released would leave the whole pack with a game that does not start.
+    void onlyALoaderThereIsGoesIn()
+    {
+        const QJsonObject loader{ { "n", 6 }, { "i", 0 }, { "do", "loader" }, { "loader", "fabric" }, { "version", "0.17.2" }, { "was", QJsonObject{ { "version", "0.16.9" } } }, { "s", 4 }, { "b", 3 } };
+        const LaidOver out = layOver(kVersion, { loader }, kKnown, kListed, { QStringLiteral("0.16.9"), QStringLiteral("0.17.2") });
+        QCOMPARE(out.version.value("loader_version").toString(), QStringLiteral("0.17.2"));
+        for (const QStringList& there : { QStringList{}, QStringList{ QStringLiteral("0.16.9") } }) {
+            const LaidOver without = layOver(kVersion, { loader }, kKnown, kListed, there);
+            QCOMPARE(without.version.value("loader_version").toString(), QStringLiteral("0.16.9"));
+            QVERIFY(liveMark(without.live).isEmpty());
+        }
+    }
+
+    // A friend can start a list about somebody else's pack. It must never stand in for the owner's, whichever came first.
+    void anotherListAboutThePackIsNoListOfIt()
+    {
+        const PortalSocial::ListHere owners{ QStringLiteral("owners"), QStringLiteral("pack"), true };
+        const PortalSocial::ListHere friends{ QStringLiteral("friends"), QStringLiteral("pack"), false };
+        const PortalSocial::ListHere other{ QStringLiteral("other"), QStringLiteral("another"), true };
+        for (const QList<PortalSocial::ListHere>& lists : { QList{ owners, friends, other }, QList{ other, friends, owners } }) {
+            QCOMPARE(PortalSocial::listOf(lists, "pack", true, {}), QStringLiteral("owners"));
+            QCOMPARE(PortalSocial::listOf(lists, "pack", true, "friends"), QStringLiteral("owners"));
+            QCOMPARE(PortalSocial::listOf(lists, "pack", false, "owners"), QStringLiteral("owners"));
+            QCOMPARE(PortalSocial::listOf(lists, "pack", false, "friends"), QStringLiteral("friends"));
+            // Named by no pack, or by one it isn't about.
+            QVERIFY(PortalSocial::listOf(lists, "pack", false, {}).isEmpty());
+            QVERIFY(PortalSocial::listOf(lists, "pack", false, "other").isEmpty());
+        }
+        // The owner started none: a friend's is not theirs.
+        QVERIFY(PortalSocial::listOf({ friends }, "pack", true, "friends").isEmpty());
+    }
+
     void nothingIsNothing()
     {
         const LaidOver out = layOver(kVersion, {}, kKnown, kListed);
