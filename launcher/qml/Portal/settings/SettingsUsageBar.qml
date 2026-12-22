@@ -95,7 +95,7 @@ Column {
                 required property int index
 
                 width: usage.width
-                height: 44
+                height: Math.max(44, detailText.y + detailText.height + 6)
 
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("%1: %2").arg(modelData.name).arg(SettingsText.bytes(modelData.bytes))
@@ -126,12 +126,15 @@ Column {
                     role: "strong"
                 }
                 Label {
+                    id: detailText
                     x: 22
                     y: 23
                     width: parent.width - x - 150
                     text: entry.modelData.detail
                     role: "small"
                     color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
                 }
                 Label {
                     visible: !usage.loading

@@ -674,7 +674,9 @@ FocusScope {
                                 width: parent.width + 20
                                 height: Math.ceil(count / page.listColumns) * cellHeight
                                 cellWidth: Math.floor(width / page.listColumns)
-                                cellHeight: 60
+                                // How many rows hold a sentence of two lines.
+                                property int tallRows: 0
+                                cellHeight: tallRows > 0 ? 78 : 60
                                 interactive: false
                                 keyNavigationEnabled: true
                                 activeFocusOnTab: true
@@ -696,6 +698,9 @@ FocusScope {
                                 delegate: HomeAttentionRow {
                                     required property var modelData
                                     width: attentionList.cellWidth
+                                    height: attentionList.cellHeight
+                                    onTallChanged: attentionList.tallRows += tall ? 1 : -1
+                                    Component.onDestruction: if (tall && attentionList) attentionList.tallRows -= 1
                                     item: modelData
                                     health: modelData.kind === "crash" ? page.crashHealthOf(modelData.instanceId, crashReaders.count) : null
                                     current: attentionList.activeFocus && GridView.isCurrentItem

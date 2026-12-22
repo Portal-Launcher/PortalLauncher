@@ -127,7 +127,10 @@ Column {
                 width: Math.min(implicitWidth, parent.width - tally.width - 16)
                 text: section.title
                 role: "hero"
+                // A long name is set smaller before any of it is cut.
                 font.pixelSize: 46
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 28
                 lineHeight: 0.9
                 Accessible.role: Accessible.Heading
             }

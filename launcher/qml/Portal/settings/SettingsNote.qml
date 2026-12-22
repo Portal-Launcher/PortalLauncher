@@ -28,7 +28,9 @@ Item {
     Spinner {
         visible: note.busy
         running: note.busy
-        y: body.lineCount > 1 ? 1 : Math.round((parent.height - height) / 2)
+        // It may stand here for minutes, while somebody signs in in their browser.
+        calm: true
+        y: body.lineCount > 1 ? 1 : Math.round((parent.height - height) / 2) - 2
         size: 14
         color: Theme.accentText
     }
