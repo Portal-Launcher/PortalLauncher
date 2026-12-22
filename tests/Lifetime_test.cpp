@@ -997,6 +997,27 @@ class LifetimeTest : public QObject {
         QCOMPARE(all.on, at);
     }
 
+    void aControllerNobodyCanReadIsNotAway()
+    {
+        Hands hands;
+        qint64 at = 0;
+        // Half an hour with a stick Portal is told nothing of, then a key, and three minutes of quiet.
+        for (int i = 1; i <= 120; ++i) {
+            at += Hands::kLookEvery;
+            hands.look(at, Hands::kLookEvery, true, i * Hands::kLookEvery, true);
+        }
+        at += Hands::kLookEvery;
+        hands.look(at, Hands::kLookEvery, true, 0, true);
+        for (int i = 1; i <= 12; ++i) {
+            at += Hands::kLookEvery;
+            hands.look(at, Hands::kLookEvery, true, i * Hands::kLookEvery, true);
+        }
+        hands.settle(at);
+        const Hands::Piece all = hands.take(0, at);
+        QCOMPARE(all.off, 0);
+        QCOMPARE(all.on, 12 * Hands::kLookEvery);
+    }
+
     void anotherWindowIsAwayAndSleepIsNothing()
     {
         Hands hands;

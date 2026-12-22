@@ -2,6 +2,7 @@
 #include "Hands.h"
 
 #include <QElapsedTimer>
+#include <QString>
 
 #include <algorithm>
 
@@ -11,11 +12,15 @@
 #include <xinput.h>
 #elif defined(Q_OS_MACOS)
 #include <ApplicationServices/ApplicationServices.h>
+#include <IOKit/hid/IOHIDKeys.h>
+#include <IOKit/hid/IOHIDUsageTables.h>
+#include <IOKit/IOKitLib.h>
+#include <sys/sysctl.h>
 #endif
 
 namespace Portal::Lifetime {
 
-void Hands::look(qint64 now, qint64 since, bool front, qint64 untouched)
+void Hands::look(qint64 now, qint64 since, bool front, qint64 untouched, bool blind)
 {
     if (since <= 0 || since > 4 * kLookEvery || untouched < 0) {
         settle(now);
@@ -27,20 +32,31 @@ void Hands::look(qint64 now, qint64 since, bool front, qint64 untouched)
         return;
     }
     m_quiet += since;
+    m_blind |= blind;
     if (untouched >= since)
         return;
     // Touched since the last look: what lay before the touch is judged now.
     const qint64 before = m_quiet - untouched;
-    if (before > 0)
-        m_pieces.append(before <= kHandsOffAfter * 1000 ? Piece{ now, before, 0 } : Piece{ now, 0, before });
+    judge(now, before);
     m_quiet = untouched;
+    m_blind = blind;
 }
 
 void Hands::settle(qint64 now)
 {
-    if (m_quiet > 0)
-        m_pieces.append(m_quiet <= kHandsOffAfter * 1000 ? Piece{ now, m_quiet, 0 } : Piece{ now, 0, m_quiet });
+    judge(now, m_quiet);
     m_quiet = 0;
+    m_blind = false;
+}
+
+void Hands::judge(qint64 now, qint64 quiet)
+{
+    if (quiet <= 0)
+        return;
+    if (quiet <= kHandsOffAfter * 1000)
+        m_pieces.append({ now, quiet, 0 });
+    else if (!m_blind)
+        m_pieces.append({ now, 0, quiet });
 }
 
 Hands::Piece Hands::take(qint64 from, qint64 to)
@@ -101,6 +117,39 @@ class WindowsHands : public HandsSource {
             m_ours = front == pid || comesFrom(front, static_cast<DWORD>(pid));
         }
         return m_ours;
+    }
+
+    bool blind() override
+    {
+        // Looked up once a minute: controllers come and go.
+        if (m_lookPads-- > 0)
+            return m_blind;
+        m_lookPads = 3;
+        m_blind = false;
+        UINT count = 0;
+        if (GetRawInputDeviceList(nullptr, &count, sizeof(RAWINPUTDEVICELIST)) != 0 || count == 0)
+            return false;
+        QList<RAWINPUTDEVICELIST> all(count);
+        const UINT got = GetRawInputDeviceList(all.data(), &count, sizeof(RAWINPUTDEVICELIST));
+        if (got == static_cast<UINT>(-1))
+            return false;
+        for (UINT i = 0; i < got && !m_blind; ++i) {
+            if (all[i].dwType != RIM_TYPEHID)
+                continue;
+            RID_DEVICE_INFO about{};
+            about.cbSize = sizeof(about);
+            UINT size = sizeof(about);
+            // Joysticks and gamepads.
+            if (GetRawInputDeviceInfoW(all[i].hDevice, RIDI_DEVICEINFO, &about, &size) == static_cast<UINT>(-1) || about.hid.usUsagePage != 1 ||
+                (about.hid.usUsage != 4 && about.hid.usUsage != 5))
+                continue;
+            wchar_t name[512]{};
+            UINT length = 511;
+            // Windows marks the ones XInput speaks for in their name.
+            const bool named = GetRawInputDeviceInfoW(all[i].hDevice, RIDI_DEVICENAME, name, &length) != static_cast<UINT>(-1);
+            m_blind = !m_state || !named || !QString::fromWCharArray(name).contains(QLatin1String("IG_"), Qt::CaseInsensitive);
+        }
+        return m_blind;
     }
 
    private:
@@ -169,6 +218,8 @@ class WindowsHands : public HandsSource {
     DWORD m_front = 0;
     qint64 m_pid = 0;
     bool m_ours = false;
+    int m_lookPads = 0;
+    bool m_blind = false;
 };
 
 }  // namespace
@@ -208,12 +259,73 @@ class MacHands : public HandsSource {
                 continue;
             if (const auto value = static_cast<CFNumberRef>(CFDictionaryGetValue(window, kCGWindowOwnerPID)))
                 CFNumberGetValue(value, kCFNumberSInt64Type, &owner);
-            out = owner == pid;
+            // The game may run under a wrapper: any of its children is the game too. Looked up again only when another
+            // program comes to the front.
+            if (owner != m_front || pid != m_pid) {
+                m_front = owner;
+                m_pid = pid;
+                m_ours = comesFrom(owner, pid);
+            }
+            out = m_ours;
             break;
         }
         CFRelease(windows);
         return out;
     }
+
+    bool blind() override
+    {
+        // The Mac does not count a controller among the things that were touched, so any of them says too little.
+        // Looked up once a minute.
+        if (m_lookPads-- > 0)
+            return m_blind;
+        m_lookPads = 3;
+        m_blind = connected(kHIDUsage_GD_GamePad) || connected(kHIDUsage_GD_Joystick);
+        return m_blind;
+    }
+
+   private:
+    static bool comesFrom(qint64 child, qint64 parent)
+    {
+        for (int up = 0; up < 6 && child > 1; ++up) {
+            if (child == parent)
+                return true;
+            int query[] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, static_cast<int>(child) };
+            kinfo_proc about{};
+            size_t size = sizeof(about);
+            if (sysctl(query, 4, &about, &size, nullptr, 0) != 0 || size == 0)
+                return false;
+            child = about.kp_eproc.e_ppid;
+        }
+        return false;
+    }
+
+    // Whether a device of this kind is there. It is only counted, never opened, so this asks for no permission.
+    static bool connected(int usage)
+    {
+        const CFMutableDictionaryRef kind = IOServiceMatching(kIOHIDDeviceKey);
+        if (!kind)
+            return false;
+        const int page = kHIDPage_GenericDesktop;
+        const CFNumberRef pageNumber = CFNumberCreate(nullptr, kCFNumberIntType, &page);
+        const CFNumberRef usageNumber = CFNumberCreate(nullptr, kCFNumberIntType, &usage);
+        CFDictionarySetValue(kind, CFSTR(kIOHIDPrimaryUsagePageKey), pageNumber);
+        CFDictionarySetValue(kind, CFSTR(kIOHIDPrimaryUsageKey), usageNumber);
+        CFRelease(pageNumber);
+        CFRelease(usageNumber);
+        // Takes `kind` with it. Port 0 is the usual one, whatever this version of the system calls it.
+        const io_service_t found = IOServiceGetMatchingService(0, kind);
+        if (found == 0)
+            return false;
+        IOObjectRelease(found);
+        return true;
+    }
+
+    qint64 m_front = 0;
+    qint64 m_pid = 0;
+    bool m_ours = false;
+    int m_lookPads = 0;
+    bool m_blind = false;
 };
 
 }  // namespace

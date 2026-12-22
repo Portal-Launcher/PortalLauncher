@@ -149,6 +149,7 @@ class PeopleBackend : public QObject {
     void say(const QString& kind, const QString& title, const QString& detail = {});
     void sayProblem(const QString& title, const PortalAccount::Reply& reply);
     void takeMine(const QVariantMap& body);
+    void nameCapes();
     void lookUpPacks();
     void noticeAsking();
 
@@ -173,6 +174,7 @@ class PeopleBackend : public QObject {
     QTimer m_packsSoon;
     QHash<QString, QUrl> m_capes;
     QSet<QString> m_capesAsked;
+    QSet<QString> m_capesTold;
     QHash<QString, QVariantMap> m_lights;
     mutable QVariantMap m_life;
 #ifdef LAUNCHER_UI_DRIVER

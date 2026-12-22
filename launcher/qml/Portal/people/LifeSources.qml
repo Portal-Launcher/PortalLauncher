@@ -73,7 +73,7 @@ Column {
         }
         Label {
             width: Math.min(parent.width, 640)
-            text: qsTr("Away starts five minutes after your last key, click or stick, or when another window is in front. All of it counts as played, and only you see this.")
+            text: qsTr("Away starts five minutes after your last key, click or stick, or when another window is in front. With a controller Portal can't read, a long quiet counts as neither. All of it counts as played, and no other player sees this.")
             role: "small"
             color: Theme.textMuted
             wrapMode: Text.WordWrap
