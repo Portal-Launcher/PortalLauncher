@@ -50,6 +50,8 @@ workflows:
         - 'cachix/cachix-action@v18'
         - 'cachix/install-nix-action@v32.1.0'
         - 'determinatesystems/magic-nix-cache-action@v15'
+    '.github/workflows/parts.yml':
+        - 'actions/checkout@v7.0.1'
     '.github/workflows/portal-update.yml':
         - 'actions/cache@v6.1.0'
         - 'actions/checkout@v7.0.1'

@@ -163,6 +163,12 @@ jobs:
           python3 PortalLauncher-$VERSION/.github/scripts/manifest-keys.py sign portal-files.json portal-files.json.sig --keys "$keys"
           python3 PortalLauncher-$VERSION/.github/scripts/manifest-keys.py verify portal-files.json portal-files.json.sig --keys "$keys"
 
+      # Whose code is in this release, and which version of it, so that anybody can ask about a problem found later
+      # (parts.yml does, once a week). CycloneDX, a format other tools read too.
+      - name: List the parts
+        run: |
+          python3 PortalLauncher-$VERSION/.github/scripts/list-parts.py write "$VERSION" portal-parts.json
+
       - name: Compute checksums
         id: checksums
         run: |
@@ -189,7 +195,7 @@ jobs:
           if [ -e "PortalLauncher-Symbols-$VERSION.zip" ]; then extras+=("PortalLauncher-Symbols-$VERSION.zip"); fi
           {
             echo "files<<EOF"
-            printf '%s\n' "${downloads[@]}" "${extras[@]}" portal-files.json portal-files.json.sig portal-latest.txt
+            printf '%s\n' "${downloads[@]}" "${extras[@]}" portal-files.json portal-files.json.sig portal-latest.txt portal-parts.json
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -203,6 +209,7 @@ jobs:
             PortalLauncher-*.dmg
             portal-files.json
             portal-files.json.sig
+            portal-parts.json
 
       - name: Write the download and install section of the release notes
         env:
