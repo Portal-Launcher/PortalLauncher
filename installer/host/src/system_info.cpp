@@ -36,6 +36,14 @@ SystemLook readSystemLook(HWND hwnd)
     wchar_t name[LOCALE_NAME_MAX_LENGTH];
     if (GetUserDefaultLocaleName(name, LOCALE_NAME_MAX_LENGTH))
         s.lang = narrow(name);
+    // A list of names, each ending in a NUL, the whole ending in a second one.
+    ULONG count = 0, size = 0;
+    if (GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, nullptr, &size) && size > 0) {
+        std::wstring names(size, L'\0');
+        if (GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &count, names.data(), &size))
+            for (const wchar_t* one = names.c_str(); *one; one += wcslen(one) + 1)
+                s.ui.push_back(narrow(one));
+    }
     return s;
 }
 
@@ -55,6 +63,10 @@ json::Value toJson(const SystemLook& s)
     v.set("highContrast", s.highContrast);
     v.set("scale", s.scale);
     v.set("lang", s.lang);
+    json::Value::Array ui;
+    for (const std::string& tag : s.ui)
+        ui.emplace_back(tag);
+    v.set("ui", json::Value(std::move(ui)));
     return v;
 }
 

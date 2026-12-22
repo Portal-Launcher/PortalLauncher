@@ -293,7 +293,7 @@ Item {
                 }
                 Label {
                     id: freshLabel
-                    text: Format.count(fresh.count, qsTr("1 advancement in the last 7 days"), qsTr("%1 advancements in the last 7 days"))
+                    text: qsTr("%Ln advancements in the last 7 days", "", fresh.count)
                     role: "meta"
                     color: fresh.hovered ? hero.ink : hero.inkMuted
                     font.underline: fresh.hovered
@@ -325,7 +325,7 @@ Item {
         const parts = []
         // Nothing until they are counted: a pack that is only being read has no "0 mods".
         if (inst.modCount > 0)
-            parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
+            parts.push(qsTr("%Ln mods", "", inst.modCount))
         parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : parts.length > 0 ? qsTr("not played yet") : qsTr("Not played yet"))
         if (inst.lastPlayed > 0 && !inst.running)
             parts.push(qsTr("last played %1").arg(Format.ago(inst.lastPlayed).toLowerCase()))

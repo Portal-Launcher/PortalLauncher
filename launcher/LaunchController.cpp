@@ -533,7 +533,7 @@ void LaunchController::readyForLaunch()
             emitFailed(tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
             return;
         }
-        emitFailed("Profiler startup failed!");
+        emitFailed(tr("Profiler startup failed!"));
         QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Profiler check for %1 failed: %2").arg(m_profiler->name(), error));
         return;
     }
@@ -580,7 +580,7 @@ void LaunchController::readyForLaunch()
         msg.setModal(true);
         msg.exec();
         m_launcher->abort();
-        emitFailed("Profiler startup failed!");
+        emitFailed(tr("Profiler startup failed!"));
     });
     profilerInstance->beginProfiling(m_launcher);
 }

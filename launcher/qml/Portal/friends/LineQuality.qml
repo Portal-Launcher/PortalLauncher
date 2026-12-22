@@ -20,7 +20,7 @@ Item {
     readonly property int bars: quiet ? 0 : delay < 0 ? 3 : delay < 80 ? 3 : delay < 160 ? 2 : 1
     readonly property color ink: quiet ? Theme.danger : busy || bars === 1 ? Theme.warning : Theme.textMuted
 
-    readonly property string number: quiet ? qsTr("No answer") : delay < 0 ? "" : delay < 2 ? qsTr("1 ms") : qsTr("%1 ms").arg(delay)
+    readonly property string number: quiet ? qsTr("No answer") : delay < 0 ? "" : qsTr("%1 ms").arg(Math.max(1, delay))
     readonly property string wayWords: !known ? "" : line.way === "sameNetwork" ? qsTr("Same network") : line.way === "relayed" ? qsTr("Through a relay") : qsTr("Straight to %1").arg(who)
     readonly property string advice: quiet ? qsTr("Nothing is coming through right now. Portal keeps trying for a moment before it gives up.")
                                    : busy ? qsTr("The line got slower than it was. A download or a video call on either side is a common reason.")

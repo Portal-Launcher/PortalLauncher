@@ -490,7 +490,7 @@ void Worlds::show()
                 return;
             m_toldSharing.append(game);
             emit trouble(tr("Friends cannot join this world"),
-                         tr("\"Show friends what I play\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Privacy, "
+                         tr("\"What I am playing\" is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, "
                             "and friends can come in."));
         });
     } else if (closing) {

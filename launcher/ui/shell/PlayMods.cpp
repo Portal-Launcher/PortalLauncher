@@ -500,11 +500,11 @@ PlayFlow::PlayRun::Mods hooksFor(Library* library, InstanceItem* item, const QSt
                 question.detail += QLatin1Char(' ') + Words::tr("Its page asks for %1.").arg(namesOf(titles));
             }
         } else {
-            question.title = Words::tr("%1 things would stop the game before it opens").arg(look.stops.size());
+            question.title = Words::tr("%Ln things would stop the game before it opens", "", look.stops.size());
             for (const ModStop& stop : look.stops)
                 question.items.append(inOneLine(stop, minecraft));
             if (fixed > 0 && fixed < look.stops.size()) {
-                question.detail = fixed == 1 ? Words::tr("Portal can put one of them right by itself.") : Words::tr("Portal can put %1 of them right by itself.").arg(fixed);
+                question.detail = Words::tr("Portal can put %Ln of them right by itself.", "", fixed);
                 for (qsizetype i = 0; i < look.stops.size(); i++)
                     question.notes.append(look.fixes.at(i).isEmpty() ? whyNot(look.stops.at(i).kind) : QString());
             }
