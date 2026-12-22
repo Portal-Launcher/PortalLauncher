@@ -1094,6 +1094,8 @@ SET(LAUNCHER_SOURCES
     minecraft/WorldModList.cpp
     minecraft/WorldModList.h
     portalaccount/SameMods.cpp
+    portalaccount/WorldTalk.cpp
+    portalaccount/WorldTalk.h
     portalaccount/SameMods.h
     portalaccount/Service.cpp
     portalaccount/Service.h

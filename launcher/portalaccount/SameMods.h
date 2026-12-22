@@ -55,6 +55,8 @@ QString sharedMark(const QString& sharedPackId, const QString& salt);
 QList<QByteArray> tellMods(const WorldMods& world);
 // Instead of a list: the host keeps it to themselves, or there is none to tell.
 QByteArray tellNoMods();
+// The list is still being made; it comes when it is there.
+QByteArray tellModsSoon();
 
 // What the friend's launcher says to the host's.
 struct FriendSays {
@@ -80,6 +82,8 @@ class ModsHeard {
 
     State hear(const QByteArray& message);
     State state() const { return m_state; }
+    // The host said that it is still making the list.
+    bool soon() const { return m_soon; }
     // Only when it is Whole.
     const WorldMods& world() const { return m_world; }
 
@@ -92,6 +96,7 @@ class ModsHeard {
     QStringList m_names;
     int m_expected = -1;
     int m_messages = 0;
+    bool m_soon = false;
 };
 
 struct ModsApart {

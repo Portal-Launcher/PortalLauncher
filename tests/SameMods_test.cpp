@@ -238,6 +238,17 @@ class SameModsTest : public QObject {
         QCOMPARE(heard.hear(tellNoMods()), ModsHeard::State::None);
         QVERIFY(heard.world().mods.isEmpty());
     }
+    void aListThatIsStillBeingMadeIsWaitedFor()
+    {
+        ModsHeard heard;
+        QCOMPARE(heard.hear(tellModsSoon()), ModsHeard::State::Waiting);
+        QVERIFY(heard.soon());
+        QCOMPARE(hearAll(heard, tellMods(world(2))), ModsHeard::State::Whole);
+        // For ever is no answer.
+        ModsHeard never;
+        never.hear(tellModsSoon());
+        QCOMPARE(never.hear(tellModsSoon()), ModsHeard::State::Bad);
+    }
     void whatAFriendSays()
     {
         using Kind = FriendSays::Kind;

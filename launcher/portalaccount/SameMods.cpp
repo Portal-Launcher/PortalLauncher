@@ -9,6 +9,7 @@
 #include <QSet>
 
 #include <algorithm>
+#include <utility>
 
 namespace PortalAccount {
 
@@ -141,6 +142,11 @@ QByteArray tellNoMods()
     return compact({ { str("t"), str("mods.none") } });
 }
 
+QByteArray tellModsSoon()
+{
+    return compact({ { str("t"), str("mods.soon") } });
+}
+
 QByteArray askMods()
 {
     return compact({ { str("t"), str("mods?") } });
@@ -201,10 +207,15 @@ ModsHeard::State ModsHeard::hear(const QByteArray& message)
 {
     if (m_state != State::Waiting)
         return m_state;
-    if (message.size() > kMessage || ++m_messages > kMessages)
+    if (message.size() > kMessage)
         return bad();
     const QJsonObject said = QJsonDocument::fromJson(message).object();
     const QString kind = said.value(str("t")).toString();
+    // Once, and only before the list.
+    if (kind == QLatin1String("mods.soon") && m_expected < 0 && !std::exchange(m_soon, true))
+        return m_state;
+    if (++m_messages > kMessages)
+        return bad();
     if (m_expected < 0 && kind == QLatin1String("mods.none"))
         return m_state = State::None;
     if (m_expected < 0) {
