@@ -83,7 +83,12 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
         if (service()->signedIn() != m_signedIn || service()->id() != m_account)
             startOver();
     });
-    connect(m_store, &StorefrontBackend::documentChanged, this, &ReviewsBackend::bump);
+    connect(m_store, &StorefrontBackend::documentChanged, this, [this] {
+        if (m_offered)
+            bump();
+        else
+            startOver();
+    });
     // Whose words may be read is decided by who is a friend, blocked or followed. What was kept goes when that changes.
     connect(service(), &PortalAccount::Service::peopleChanged, this, [this](bool list) {
         if (!list)
@@ -110,7 +115,7 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
         shelf.owned = true;
         shelf.most = 12;
         shelf.each = 4;
-        if (!available())
+        if (!m_signedIn)
             return QList<Discovery::Front::Shelf>{ shelf };
         loadCircle(type);
 
@@ -184,14 +189,11 @@ void ReviewsBackend::startFor(Window* window)
 
 // ---- whose ----
 
-bool ReviewsBackend::available() const
-{
-    return m_signedIn;
-}
-
 void ReviewsBackend::startOver()
 {
     m_signedIn = service()->signedIn();
+    // What it works out each night comes from the same service as the reviews: one that has the first has them too.
+    m_offered = !m_store->document().isEmpty();
     m_account = service()->id();
     m_round++;
     m_sending = false;
@@ -207,7 +209,7 @@ void ReviewsBackend::startOver()
     m_store->liveChanged();
     emit accountChanged();
     bump();
-    if (m_signedIn && service()->box().note(m_account, kWrote).toBool())
+    if (available() && service()->box().note(m_account, kWrote).toBool())
         loadMine();
     if (!m_hit.isEmpty())
         open(m_hit);
@@ -724,7 +726,8 @@ void ReviewsBackend::loadCircle(const QString& type)
             m_store->liveChanged();
         });
     };
-    if (at > 0 && now() - at < kCircleFresh) {
+    // What friends play is known without asking for reviews.
+    if (!available() || (at > 0 && now() - at < kCircleFresh)) {
         resolve();
         return;
     }
