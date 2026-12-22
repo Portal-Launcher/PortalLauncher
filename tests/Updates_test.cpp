@@ -809,6 +809,13 @@ class UpdatesTest : public QObject {
     }
 
     // What an update of a pack takes away is read from notes in the instance.
+    // Elsewhere on Windows only: to Linux and macOS a "C:" is a folder like any other, in the game's.
+#ifdef Q_OS_WIN
+    static constexpr const char* kElsewhere = "C:/outside.txt";
+#else
+    static constexpr const char* kElsewhere = "/C:/outside.txt";
+#endif
+
     void aPackOnlyRemovesFilesOfItsInstance()
     {
         struct Removes : InstanceTask {
@@ -821,7 +828,7 @@ class UpdatesTest : public QObject {
             void executeTask() override {}
         } task;
         const QDir game(QDir::tempPath() + "/game");
-        QCOMPARE(task.of(game, { "mods/a.jar", "../../outside.txt", "mods/../../outside.txt", "C:/outside.txt", "/outside.txt", "..", ".", "",
+        QCOMPARE(task.of(game, { "mods/a.jar", "../../outside.txt", "mods/../../outside.txt", kElsewhere, "/outside.txt", "..", ".", "",
                                  "./config/b.toml" }),
                  QStringList({ game.absoluteFilePath("mods/a.jar"), game.absoluteFilePath("mods/a.jar.disabled"),
                                game.absoluteFilePath("./config/b.toml"), game.absoluteFilePath("./config/b.toml.disabled") }));
@@ -834,7 +841,7 @@ class UpdatesTest : public QObject {
         ModrinthShared::Attachment pack;
         pack.id = "Q8w2Lx7c";
         pack.role = "member";
-        for (const char* rel : { "mods/a.jar", "../../outside.txt", "C:/outside.txt", "/outside.txt", "mods/../../outside.txt", "" })
+        for (const char* rel : { "mods/a.jar", "../../outside.txt", kElsewhere, "/outside.txt", "mods/../../outside.txt", "" })
             pack.managedFiles.append({ rel, {}, 1, "external", {} });
         QVERIFY(pack.save(dir.path()));
         const auto read = ModrinthShared::Attachment::load(dir.path());

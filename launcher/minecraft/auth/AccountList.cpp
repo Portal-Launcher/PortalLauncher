@@ -506,7 +506,7 @@ bool AccountList::loadList()
                     if (!m_unread)
                         return;
                     if (readLate())
-                        fillQueue();
+                        emit listReadLate();
                     else if (++m_tries == 3)
                         SetAside::unopened(m_listFilePath, tr("Your accounts are safe in it, and Portal keeps trying. Until it opens, a new sign-in "
                                                               "lasts only while Portal is open. Another program may be using it, or your PC "
