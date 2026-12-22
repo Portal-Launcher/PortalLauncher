@@ -46,7 +46,8 @@ Dialog {
         const here = instance ? all.findIndex(v => v.id === instance.mcVersion) : -1
         return here < 0 ? [] : all.slice(0, here).filter(v => v.kind === "release" || snapshots.checked)
     }
-    readonly property var build: Catalog.loading || mcVersion.length === 0 ? null : (Catalog.loadersFor(mcVersion).find(l => l.loader === loader) || null)
+    // Without a loader there is nothing more to know than the version. The lists of the loaders can still be on their way.
+    readonly property var build: mcVersion.length === 0 ? null : loader === "Vanilla" ? { available: true, version: "", why: "" } : Catalog.loading ? null : (Catalog.loadersFor(mcVersion).find(l => l.loader === loader) || null)
     readonly property var others: worlds && world ? worlds.all.filter(w => w !== world) : []
     readonly property string worldName: world ? world.name : ""
 
@@ -314,7 +315,8 @@ Dialog {
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
                 lineHeight: 1.3
-                text: !sheet.build || sheet.newer.length === 0 || sheet.loader === "Vanilla" ? ""
+                text: sheet.newer.length === 0 || sheet.loader === "Vanilla" ? ""
+                    : !sheet.build ? qsTr("Still looking up %1 for this version.").arg(sheet.loader)
                     : sheet.build.available ? qsTr("With %1 %2 and the builds of your mods for that version.").arg(sheet.loader).arg(sheet.build.version)
                     : qsTr("%1.").arg(sheet.build.why)
             }
