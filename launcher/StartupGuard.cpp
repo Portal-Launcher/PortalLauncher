@@ -475,8 +475,25 @@ void opening()
     g_opening = nullptr;
 }
 
+#ifdef LAUNCHER_UI_DRIVER
+// A lab build run by a script (UiDriver): nobody is there to answer a question.
+bool scripted()
+{
+    return GetEnvironmentVariableW(L"PORTAL_UI_SCRIPT", nullptr, 0) > 1;
+}
+#endif
+
 int ask(const std::wstring& text, UINT buttons)
 {
+#ifdef LAUNCHER_UI_DRIVER
+    // It is written down instead, and the run goes on: keep waiting, open the usual way, leave other Portals alone.
+    if (scripted()) {
+        fwprintf(stderr, L"startup question, answered by itself: %ls\n", text.c_str());
+        fflush(stderr);
+        const UINT kind = buttons & MB_TYPEMASK;
+        return kind == MB_YESNOCANCEL ? IDYES : kind == MB_YESNO ? IDNO : IDOK;
+    }
+#endif
     return MessageBoxW(nullptr, text.c_str(), kTitle, buttons | MB_TOPMOST | MB_SETFOREGROUND | MB_TASKMODAL);
 }
 
