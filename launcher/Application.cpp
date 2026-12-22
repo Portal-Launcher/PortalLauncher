@@ -2027,20 +2027,6 @@ void Application::performMainStartupAction()
         qDebug() << "<> Updater started.";
     }
 
-    {  // delete instances tmp dirctory
-        auto instDir = m_settings->get("InstanceDir").toString();
-        const QString tempRoot = FS::PathCombine(instDir, ".tmp");
-        if (m_urlsToImport.isEmpty()) {
-            // Leftovers from aborted instance creations can be large, so defer the cleanup to the
-            // event loop instead of delaying the first paint of the main window.
-            QTimer::singleShot(0, this, [tempRoot] { FS::deletePath(tempRoot); });
-        } else {
-            // An import requested on the command line may stage new files under the tmp directory
-            // right away, so clean up synchronously before processing it.
-            FS::deletePath(tempRoot);
-        }
-    }
-
     // Invite, friend and instance links belong to the new window; what it does not take goes on to the import code.
     Portal::FriendsLinks::deliver(m_urlsToImport);
     if (!m_urlsToImport.isEmpty()) {

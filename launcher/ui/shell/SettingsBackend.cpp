@@ -1226,10 +1226,15 @@ QVariantList Settings::instanceFolders() const
 // Changing the folders makes the launcher read every instance again, which it cannot do under a running game.
 bool Settings::foldersLocked()
 {
-    if (m_library->running().isEmpty())
-        return false;
-    m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("The instance folders cannot change while a game is running."));
-    return true;
+    if (!m_library->running().isEmpty()) {
+        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("The instance folders cannot change while a game is running."));
+        return true;
+    }
+    if (const Activity* activity = Activity::current(); activity && activity->busy() > 0) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then change the folders."));
+        return true;
+    }
+    return false;
 }
 
 bool Settings::addInstanceFolderPath(const QString& path)

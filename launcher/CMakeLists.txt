@@ -332,6 +332,8 @@ set(MINECRAFT_SOURCES
     minecraft/VersionFile.h
     minecraft/VersionFilterData.h
     minecraft/VersionFilterData.cpp
+    minecraft/NbtText.h
+    minecraft/NbtText.cpp
     minecraft/ServersDat.h
     minecraft/ServersDat.cpp
     minecraft/World.h

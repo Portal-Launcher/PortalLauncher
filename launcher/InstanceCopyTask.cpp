@@ -37,6 +37,86 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
     }
 }
 
+namespace {
+// Everything a copy needs, by value: the original can be removed and Portal closed while it is under way.
+struct Copying {
+    QString from;
+    QString game;
+    QString to;
+    Filter matcher;
+    bool useClone = false;
+    bool useLinks = false;
+    bool useHardLinks = false;
+    bool copySaves = false;
+    bool linkRecursively = false;
+};
+
+bool copyInstance(const Copying& what, WorkerTask::Job& job)
+{
+    const auto stop = [&job] { return job.stopped(); };
+    qint64 done = 0;
+    qint64 total = 0;
+    const auto oneMore = [&job, &done, &total] { job.progress(++done, total); };
+
+    if (what.useClone) {
+        FS::clone folderClone(what.from, what.to);
+        folderClone.matcher(what.matcher).stopWhen(stop);
+        folderClone(true);
+        total = folderClone.totalCloned();
+        QObject::connect(&folderClone, &FS::clone::fileCloned, &folderClone, oneMore);
+        return folderClone();
+    }
+    if (what.useLinks || what.useHardLinks) {
+        std::unique_ptr<FS::copy> savesCopy;
+        if (what.copySaves) {
+            const QFileInfo mcDir(FS::PathCombine(what.to, "minecraft"));
+            const QFileInfo dotMCDir(FS::PathCombine(what.to, ".minecraft"));
+            const QString stagingGame = dotMCDir.exists() && !mcDir.exists() ? dotMCDir.filePath() : mcDir.filePath();
+
+            savesCopy = std::make_unique<FS::copy>(FS::PathCombine(what.game, "saves"), FS::PathCombine(stagingGame, "saves"));
+            savesCopy->stopWhen(stop);
+            (*savesCopy)(true);
+            total = savesCopy->totalCopied();
+        }
+        FS::create_link folderLink(what.from, what.to);
+        const int depth = what.linkRecursively ? -1 : 0;  // we need to at least link the top level instead of the instance folder
+        folderLink.linkRecursively(true).setMaxDepth(depth).useHardLinks(what.useHardLinks).matcher(what.matcher).stopWhen(stop);
+        folderLink(true);
+        total += folderLink.totalToLink();
+        if (savesCopy) {
+            QObject::connect(savesCopy.get(), &FS::copy::fileCopied, savesCopy.get(), oneMore);
+        }
+        QObject::connect(&folderLink, &FS::create_link::fileLinked, &folderLink, oneMore);
+
+        if (!folderLink()) {
+            if (job.stopped()) {
+                return false;
+            }
+#if defined Q_OS_WIN32
+            if (what.useHardLinks) {
+                return false;
+            }
+            qDebug() << "EXPECTED: Link failure, Windows requires permissions for symlinks";
+            qDebug() << "attempting to run with privileges";
+            if (!folderLink.runPrivilegedAndWait()) {
+                return false;
+            }
+#else
+            qDebug() << "Link Failed!" << folderLink.getOSError().value() << folderLink.getOSError().message().c_str();
+            return false;
+#endif
+        }
+        return !savesCopy || (*savesCopy)();
+    }
+    FS::copy folderCopy(what.from, what.to);
+    folderCopy.matcher(what.matcher).stopWhen(stop);
+    folderCopy(true);
+    total = folderCopy.totalCopied();
+    QObject::connect(&folderCopy, &FS::copy::fileCopied, &folderCopy, oneMore);
+    return folderCopy();
+}
+}  // namespace
+
 void InstanceCopyTask::executeTask()
 {
     if (const QString held = InstanceReady::unsettled(m_origInstance); !held.isEmpty()) {
@@ -47,75 +127,18 @@ void InstanceCopyTask::executeTask()
 
     m_origId = m_origInstance->id();
     m_origGameRoot = m_origInstance->gameRoot();
-    // Everything the copy needs, by value: the original can be removed and Portal closed while it is under way.
-    m_copy.reset(new WorkerTask([from = m_origInstance->instanceRoot(), game = m_origGameRoot, to = m_stagingPath,
-                                 matcher = m_matcher, useClone = m_useClone, useLinks = m_useLinks, useHardLinks = m_useHardLinks,
-                                 copySaves = m_copySaves, linkRecursively = m_linkRecursively](WorkerTask::Job& job) -> Result<> {
-        const bool whole = [&] {
-            const auto stop = [&job] { return job.stopped(); };
-            qint64 done = 0;
-            qint64 total = 0;
-            const auto oneMore = [&job, &done, &total] { job.progress(++done, total); };
-
-            if (useClone) {
-                FS::clone folderClone(from, to);
-                folderClone.matcher(matcher).stopWhen(stop);
-                folderClone(true);
-                total = folderClone.totalCloned();
-                QObject::connect(&folderClone, &FS::clone::fileCloned, &folderClone, oneMore);
-                return folderClone();
-            }
-            if (useLinks || useHardLinks) {
-                std::unique_ptr<FS::copy> savesCopy;
-                if (copySaves) {
-                    const QFileInfo mcDir(FS::PathCombine(to, "minecraft"));
-                    const QFileInfo dotMCDir(FS::PathCombine(to, ".minecraft"));
-                    const QString stagingGame = dotMCDir.exists() && !mcDir.exists() ? dotMCDir.filePath() : mcDir.filePath();
-
-                    savesCopy = std::make_unique<FS::copy>(FS::PathCombine(game, "saves"), FS::PathCombine(stagingGame, "saves"));
-                    savesCopy->stopWhen(stop);
-                    (*savesCopy)(true);
-                    total = savesCopy->totalCopied();
-                }
-                FS::create_link folderLink(from, to);
-                const int depth = linkRecursively ? -1 : 0;  // we need to at least link the top level instead of the instance folder
-                folderLink.linkRecursively(true).setMaxDepth(depth).useHardLinks(useHardLinks).matcher(matcher).stopWhen(stop);
-                folderLink(true);
-                total += folderLink.totalToLink();
-                if (savesCopy) {
-                    QObject::connect(savesCopy.get(), &FS::copy::fileCopied, savesCopy.get(), oneMore);
-                }
-                QObject::connect(&folderLink, &FS::create_link::fileLinked, &folderLink, oneMore);
-
-                if (!folderLink()) {
-                    if (job.stopped()) {
-                        return false;
-                    }
-#if defined Q_OS_WIN32
-                    if (useHardLinks) {
-                        return false;
-                    }
-                    qDebug() << "EXPECTED: Link failure, Windows requires permissions for symlinks";
-                    qDebug() << "attempting to run with privelage";
-                    if (!folderLink.runPrivilegedAndWait()) {
-                        return false;
-                    }
-#else
-                    qDebug() << "Link Failed!" << folderLink.getOSError().value() << folderLink.getOSError().message().c_str();
-                    return false;
-#endif
-                }
-                return !savesCopy || (*savesCopy)();
-            }
-            FS::copy folderCopy(from, to);
-            folderCopy.matcher(matcher).stopWhen(stop);
-            folderCopy(true);
-            total = folderCopy.totalCopied();
-            QObject::connect(&folderCopy, &FS::copy::fileCopied, &folderCopy, oneMore);
-            return folderCopy();
-        }();
-        if (!whole) {
-            return std::unexpected(InstanceCopyTask::tr("Instance folder copy failed."));
+    const Copying what{ .from = m_origInstance->instanceRoot(),
+                        .game = m_origGameRoot,
+                        .to = m_stagingPath,
+                        .matcher = m_matcher,
+                        .useClone = m_useClone,
+                        .useLinks = m_useLinks,
+                        .useHardLinks = m_useHardLinks,
+                        .copySaves = m_copySaves,
+                        .linkRecursively = m_linkRecursively };
+    m_copy.reset(new WorkerTask([what, failed = tr("Instance folder copy failed.")](WorkerTask::Job& job) -> Result<> {
+        if (!copyInstance(what, job)) {
+            return std::unexpected(failed);
         }
         return {};
     }));
@@ -148,6 +171,8 @@ void InstanceCopyTask::copyFinished()
     inst->setName(name());
     inst->setIconKey(m_instIcon);
     inst->regenerateUuid();
+    // They start the original, and would be deleted together with this one.
+    inst->setShortcuts({});
     if (!m_keepPlaytime) {
         inst->resetTimePlayed();
     }

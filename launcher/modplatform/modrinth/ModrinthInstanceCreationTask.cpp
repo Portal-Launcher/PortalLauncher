@@ -321,14 +321,14 @@ void ModrinthCreationTask::createInstance()
     connect(take.get(), &Task::succeeded, this, [this, known, preferredLoader, take = take.get()] {
         const QSet<QString> taken = take->taken();
         qDebug() << "Served" << taken.size() << "of" << m_files.size() << "files from the content pool";
-        downloadFiles(known, taken, preferredLoader);
+        downloadMissing(known, taken, preferredLoader);
     });
     connect(take.get(), &Task::aborted, this, &ModrinthCreationTask::emitAborted);
     m_store = take;
     take->start();
 }
 
-void ModrinthCreationTask::downloadFiles(const QList<ContentCache::Wanted>& known, const QSet<QString>& taken, const QString& preferredLoader)
+void ModrinthCreationTask::downloadMissing(const QList<ContentCache::Wanted>& known, const QSet<QString>& taken, const QString& preferredLoader)
 {
     auto downloadMods = makeShared<NetJob>(tr("Mod Download Modrinth"), APPLICATION->network());
     for (auto& file : m_files) {

@@ -3,7 +3,9 @@
  *  Portal's own small files. A file somebody else has open is not an empty file: nothing is written
  *  over it, what the player changes meanwhile is kept, and both are there in the end.
  */
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -217,6 +219,23 @@ class KeptFileTest : public QObject {
         again.registerSetting("somethingElse", 0);
         QCOMPARE(again.get("name").toString(), QStringLiteral("Skyblock"));
         QCOMPARE(again.get("somethingElse").toInt(), 5);
+    }
+
+    // An instance that was deleted while something was still at work on it. Saving makes the folder, so it used to come
+    // back with nothing in it.
+    void whatIsGoneWritesNothing()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("gone/instance.cfg");
+        QVERIFY(QDir(dir.path()).mkdir("gone"));
+        put(path, "[General]\nConfigVersion=1.3\nname=Skyblock\n");
+        INISettingsObject settings(path);
+        settings.registerSetting("name", "");
+        QVERIFY(QDir(dir.filePath("gone")).removeRecursively());
+        settings.stopSaving();
+        settings.set("name", "Something else");
+        QCOMPARE(settings.get("name").toString(), QStringLiteral("Something else"));
+        QVERIFY(!QFileInfo::exists(dir.filePath("gone")));
     }
 
     void aSaveThatDidNotWorkIsNotForgotten()

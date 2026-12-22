@@ -8,8 +8,7 @@
 #include <QUrl>
 #include <QVariantList>
 
-#include <optional>
-
+#include "minecraft/ServersDat.h"
 #include "ui/pages/instance/ServerPinger.h"
 
 namespace Portal {
@@ -31,14 +30,7 @@ class ServerEntry : public QObject {
     Q_PROPERTY(int ping READ ping NOTIFY changed)
 
    public:
-    // What servers.dat holds, kept as it was so saving loses nothing.
-    struct Stored {
-        QString name;
-        QString address;
-        std::string icon;  // base64, as written by the game
-        std::optional<int> acceptTextures;
-        std::optional<int> hidden;
-    };
+    using Stored = ServersDat::Entry;
 
     ServerEntry(const QString& id, QObject* parent) : QObject(parent), m_id(id) {}
 
@@ -126,6 +118,7 @@ class InstanceServers : public QObject {
     bool m_active = false;
     int m_serial = 0;
     qint64 m_savedAt = 0;
+    ServersDat::File m_file;
     ServerPinger m_pinger;
 };
 

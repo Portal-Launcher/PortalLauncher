@@ -346,6 +346,8 @@ class create_link : public QObject {
  *
  */
 bool move(const QString& source, const QString& dest);
+// The same in one step or not at all: nothing is copied when it cannot be renamed.
+bool rename(const QString& source, const QString& dest);
 
 /**
  * Copies a file or folder to a name that is free, all of it or none of it: until everything is there it has another name.

@@ -191,7 +191,8 @@ class InstanceList : public QAbstractListModel {
      * should_override is used when another similar instance already exists, and we want to override it
      * - for instance, when updating it.
      */
-    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName);
+    // On the last try the files are copied when they cannot be moved.
+    bool commitStagedInstance(const QString& keyPath, const InstanceTask& instanceTask, QString groupName, bool lastTry = false);
 
     int64_t getTotalPlayTime();
 
@@ -255,6 +256,10 @@ class InstanceList : public QAbstractListModel {
     int m_watchLevel = 0;
     bool m_dirty = false;
     std::vector<std::unique_ptr<MinecraftInstance>> m_instances;
+    // Taken off the list. A download, a check or a page that was at work on one finds it still there: it is kept until
+    // Portal closes, marked as gone, and writes nothing any more.
+    std::vector<std::unique_ptr<MinecraftInstance>> m_gone;
+    void letGo(int first, int last);
     // id -> refs
     QMap<QString, GroupData> m_groupDataCache;
 

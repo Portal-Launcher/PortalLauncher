@@ -711,6 +711,7 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     job.id = item->instanceId();
     if (m_leaving.contains(job.id))
         return;
+    stopFetching(item);
     job.name = item->name();
     job.group = item->group();
     job.root = instance->instanceRoot();
