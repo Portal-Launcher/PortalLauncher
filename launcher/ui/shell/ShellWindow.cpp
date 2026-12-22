@@ -237,6 +237,7 @@ bool Window::load()
     UpdatesBackend::of(this);
     // What waits for the player. Made now, so what came in without a window is said in this one.
     NoticeCentre::get()->greet();
+    CreatorsBackend::startFor(this);
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())
