@@ -8,7 +8,7 @@ Item {
 
     property color keyLight: Theme.accent
     property color fillLight: Theme.accent
-    readonly property real amount: Theme.dark ? 1 : 0.55
+    property real amount: Theme.dark ? 1 : 0.55
     // The two fill their frame, or (in a window of its own) end before its edges.
     property bool ends: false
     // It stands free on the page, so it is out before any side of it.
