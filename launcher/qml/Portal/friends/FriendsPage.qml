@@ -645,7 +645,7 @@ Item {
                     visible: page.portal
                     height: visible ? implicitHeight : 0
                     enabled: visible
-                    text: qsTr("Portal account settings")
+                    text: qsTr("Account settings")
                     iconName: "settings"
                     onTriggered: page.navigate("settings", { section: "portal" })
                 }

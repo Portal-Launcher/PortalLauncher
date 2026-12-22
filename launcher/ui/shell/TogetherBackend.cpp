@@ -704,7 +704,7 @@ void Together::packRead(const QString& instanceId, const QString& startedFor, co
         const int leftOut = static_cast<int>(entry.value(str("left")).toArray().size());
         toast(str("success"), tr("%1 is with your account").arg(entry.value(str("name")).toString()),
               leftOut > 0 ? tr("%n file(s) come from no site and stay on this PC. Everything else can be fetched on another PC.", nullptr, leftOut)
-                          : tr("Fetch it on another PC from Settings, under Portal account."));
+                          : tr("Fetch it on another PC from Settings, under Account."));
     });
 }
 
