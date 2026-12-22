@@ -384,6 +384,7 @@ void PackCrew::read(const QString& list, const QJsonObject& body)
         set.n = from.value(str("n")).toInt();
         set.at = from.value(str("at")).toDouble();
         set.why = from.value(str("why")).toString();
+        set.back = from.value(str("back")).toInt();
         set.test = from.value(str("test")).toString();
         set.who = from.value(str("who")).toString();
         set.by = from.value(str("by")).toString();
@@ -564,6 +565,7 @@ QVariantMap PackCrew::setMap(const Set& set, PackNow* running) const
     return { { str("n"), set.n },
              { str("at"), set.at },
              { str("why"), set.why },
+             { str("back"), set.back },
              { str("who"), set.who },
              { str("by"), set.by },
              { str("uuid"), set.who.isEmpty() ? QString() : dashedUuid(set.who) },
@@ -619,7 +621,7 @@ QVariantMap PackCrew::of(const QString& share) const
         for (const QVariant& row : std::as_const(history))
             there.insert(row.toMap().value(str("version")).toInt());
         for (int version = std::max(1, shared->version() - kHistory + 1); version <= shared->version(); ++version) {
-            if (there.contains(version))
+            if (there.contains(version) || m_broken.contains(share + QLatin1Char(' ') + QString::number(version)))
                 continue;
             const auto before = std::find_if(history.begin(), history.end(), [&](const QVariant& row) {
                 const int other = row.toMap().value(str("version")).toInt();
@@ -1418,11 +1420,20 @@ void PackCrew::versionOf(const QString& share, int number, const PackNow& now, c
     if (!friends)
         return failed(tr("Modrinth could not be reached. Try again in a moment."));
     SocialApi* api = friends->packApi();
-    api->packVersion(this, share, number, [this, api, number, now, then, failed](const ModrinthShared::Response& res) {
+    api->packVersion(this, share, number, [this, api, share, number, now, then, failed](const ModrinthShared::Response& res) {
         if (!res.ok)
             return failed(res.status == 404 ? tr("Modrinth does not have version %1 any more.").arg(number) : tr("Modrinth could not be reached. Try again in a moment."));
         const auto remote = parseRemoteVersion(res.json);
-        if (!remote || !remote->ready || remote->version != number)
+        if (remote && !remote->ready && remote->version == number) {
+            // A push that broke off. Nobody ever had it, so it is not in the list either from now on.
+            if (const QString key = share + QLatin1Char(' ') + QString::number(number); !m_broken.contains(key)) {
+                m_broken.insert(key);
+                ++m_revision;
+                emit changed();
+            }
+            return failed(tr("Version %1 never went out completely, so nobody had it. Pick another one.").arg(number));
+        }
+        if (!remote || remote->version != number)
             return failed(tr("Modrinth's answer about version %1 made no sense.").arg(number));
         resolveVersions(api, this, remote->modrinthIds, [this, remote, now, then, failed](const Classification& known) {
             for (auto it = known.facts.cbegin(); it != known.facts.cend(); ++it)
@@ -1554,7 +1565,10 @@ void PackCrew::goBack(const QString& share, int version)
         if (std::any_of(set.items.cbegin(), set.items.cend(), [](const auto& item) { return item.second.is == PackChange::Is::Live; }))
             stopLive = std::max(stopLive, set.n);
     }
+    const bool free = !busy();
     begin(share, shared->instanceId(), m_back.changes, std::nullopt, false, stopLive);
+    if (free)
+        m_work.backTo = version;
 }
 
 void PackCrew::wish(const QString& share, const QList<PackChange>& changes, const QString& why, const QString& ends)
@@ -1672,6 +1686,9 @@ void PackCrew::keepLive(const QString& share)
     const Pack* one = packOf(share);
     if (!one || !one->mine || one->sets.isEmpty())
         return;
+    // Sending the earlier version once more doesn't ask again for what was just taken back.
+    if (m_work.share == share)
+        m_work.stopLive = 0;
     call("PUT", QStringLiteral("/packs/%1/live/%2").arg(one->id).arg(one->sets.constLast().n), { { str("version"), 0 } }, share, str("keep"));
 }
 
@@ -2080,6 +2097,7 @@ void PackCrew::sent(const QString& share, int version, bool beforeKnown, const P
         if (!out.isEmpty())
             answers.append(QJsonObject{ { str("n"), set.n }, { str("items"), out }, { str("yes"), false } });
     }
+    const int backTo = m_work.share == share && m_work.phase == QLatin1String("sending") && m_work.backTo < version ? m_work.backTo : 0;
     // The answers first; of the owner's own, as many calls as it takes.
     QList<QJsonObject> bodies;
     if (!answers.isEmpty())
@@ -2087,7 +2105,7 @@ void PackCrew::sent(const QString& share, int version, bool beforeKnown, const P
     QJsonArray own;
     const auto part = [&] {
         if (!own.isEmpty())
-            bodies.append({ { str("answers"), QJsonArray() }, { str("version"), version }, { str("own"), std::exchange(own, {}) } });
+            bodies.append({ { str("answers"), QJsonArray() }, { str("version"), version }, { str("own"), std::exchange(own, {}) }, { str("back"), backTo } });
     };
     if (beforeKnown) {
         // Always in the same order: said twice, it has to be the same.

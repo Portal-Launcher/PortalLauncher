@@ -108,6 +108,8 @@ Dialog {
             return qsTr("What changed in it was not written down")
         const parts = set.items.filter(i => i.state === "in" || i.state === "live").map(said)
         const who = set.me ? qsTr("You") : set.by.length > 0 ? set.by : qsTr("Somebody")
+        if (set.back > 0)
+            return set.me ? qsTr("You went back to version %1").arg(set.back) : qsTr("%1 went back to version %2").arg(who).arg(set.back)
         if (parts.length === 0 && set.items.some(i => i.counted))
             return set.me ? qsTr("Your change was taken out") : qsTr("%1's change was taken out").arg(who)
         if (parts.length === 0)
@@ -979,6 +981,7 @@ Dialog {
                                 onClicked: dialog.leaving = test.modelData.id
                             }
                             Button {
+                                objectName: "crewDrop-" + test.modelData.id
                                 visible: test.modelData.mayEnd
                                 size: "sm"
                                 variant: "ghost"
@@ -987,6 +990,7 @@ Dialog {
                                 onClicked: Crew.dropTest(dialog.share, test.modelData.id)
                             }
                             Button {
+                                objectName: "crewIntoPack-" + test.modelData.id
                                 visible: test.modelData.mayEnd && test.modelData.items.length > 0
                                 size: "sm"
                                 variant: "ghost"

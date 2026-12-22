@@ -165,6 +165,8 @@ class PackCrew : public QObject {
         int version = 0;
         // Sent by somebody who may change the pack.
         bool direct = false;
+        // The owner went back to this version with it.
+        int back = 0;
         // With the place each has on the service: one that can't be read is left out and moves none of the others.
         QList<std::pair<int, PortalSocial::PackChange>> items;
     };
@@ -263,6 +265,8 @@ class PackCrew : public QObject {
         QStringList off;
         // Going back: what friends changed up to here counts up to the version that goes out, and not over it.
         int stopLive = 0;
+        // And to which version.
+        int backTo = 0;
         // For the pack it goes out afterwards; for a test this is what it is then.
         std::optional<Note> note;
         QList<PortalSocial::PackChange> changes;
@@ -350,6 +354,8 @@ class PackCrew : public QObject {
     Back m_back;
     // The versions of packs whose changes were written down, or are being.
     QSet<QString> m_noted;
+    // Versions whose push broke off, as share and number: nobody ever had them.
+    QSet<QString> m_broken;
     QSet<QString> m_noting;
     int m_turn = 0;
     bool m_touched = false;

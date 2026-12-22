@@ -10,6 +10,7 @@
 #include <functional>
 
 #include "SocialJson.h"
+#include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 
 // Changes to a shared pack that everybody gets before its owner makes a version of them.
@@ -38,10 +39,16 @@ QString liveMark(const QJsonArray& live);
 // Whether taking in the owner's version `newest` without Portal's word would take out what friends put in here.
 bool wouldLose(const ModrinthShared::Attachment& here, int newest);
 
-// Asks for them and lays them over `version`. While Portal can't be reached, those that are here already stay
+// The version before `version` when that one is not all there yet and `applied` is no newer than it; 0 for none.
+int versionBefore(const QJsonObject& version, int applied);
+
+// Asks for them and lays them over `version`. An owner's push that broke off leaves a version nobody can take, for days
+// when they are away. What friends change must not wait for that, so it goes over the newest one that is all there. While Portal can't be reached, those that are here already stay
 // for as long as the owner's version is the same. Is that a newer one, it comes without any, and with "portal_unsure"
 // when wouldLose(). `then` gets no version when Modrinth did not answer.
 using Laid = std::function<void(const QJsonObject& version, const QString& problem)>;
-void withLive(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonObject& version, const Laid& then);
+// Where a numbered version comes from when it isn't Modrinth itself.
+using Earlier = std::function<void(QObject* ctx, const QString& share, int number, ModrinthShared::Callback then)>;
+void withLive(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonObject& version, const Laid& then, const Earlier& earlier = {});
 
 }  // namespace PortalSocial

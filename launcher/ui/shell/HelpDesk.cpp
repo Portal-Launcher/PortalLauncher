@@ -845,7 +845,7 @@ void HelpDesk::apply(const QString& id, int index)
         const int was = settings.memoryMb();
         const int to = memoryFor(fix, settings.memoryCeilingMb());
         if (to == was)
-            return mark(key, str("failed"), tr("The game may take that much already."));
+            return mark(key, str("already"), tr("The game may take that much already."));
         if (!note(instanceId, change, { { str("mb"), was }, { str("own"), item->instance()->settings()->get(str("OverrideMemory")).toBool() }, { str("to"), to } }))
             return mark(key, str("failed"), unwritten);
         settings.setMemoryMb(to);
@@ -856,10 +856,10 @@ void HelpDesk::apply(const QString& id, int index)
         if (settings.useFastChip())
             return mark(key, str("done"));
         unnote(instanceId, key);
-        mark(key, str("failed"), tr("Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise."));
+        mark(key, str("already"), tr("Portal asks for the faster chip already. The settings of Windows or of the graphics driver decide otherwise."));
     } else if (fix.what == QLatin1String("java")) {
         if (settings.javaManaged())
-            return mark(key, str("failed"), tr("Portal chooses the Java already. The page of the instance says what the crash needs."));
+            return mark(key, str("already"), tr("Portal chooses the Java already. The page of the instance says what the crash needs."));
         if (!note(instanceId, change, { { str("path"), settings.javaPath() } }))
             return mark(key, str("failed"), unwritten);
         settings.setJavaManaged(true);
@@ -944,7 +944,7 @@ void HelpDesk::swap(const QString& instanceId, const HelpChange& change, const Q
     // Without a line of its own a shader is on.
     const QString was = document.contains(option) ? document.value(option) : str("true");
     if (was == to)
-        return mark(key, str("done"));
+        return mark(key, str("already"), tr("It is like that already."));
     QJsonObject before{ { str("value"), was } };
     if (syntax == Sync::OptionsDocument::Syntax::Properties)
         before.insert(str("file"), file.endsWith(kIris) ? kIris : kOptifine);
