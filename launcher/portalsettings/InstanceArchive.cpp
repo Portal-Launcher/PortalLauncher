@@ -136,6 +136,14 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
         files.append(file);
         total += sizeOf(file);
     }
+    // Every instance has this one. Without it the folder could not be read, as when its drive is gone.
+    if (std::ranges::none_of(files, [&root](const QFileInfo& file) {
+            return root.relativeFilePath(file.absoluteFilePath()) == QLatin1String("instance.cfg");
+        })) {
+        if (error)
+            *error = QObject::tr("The folder of the instance could not be read. Is its drive connected?");
+        return false;
+    }
 
     if (!FS::ensureFolderPathExists(QFileInfo(zipPath).absolutePath())) {
         if (error)
@@ -165,7 +173,8 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
             const QString relative = root.relativeFilePath(info.absoluteFilePath());
             // Settings are saved whenever they are changed, through a file beside theirs that is gone again a moment later.
             // Nothing else may be missing: it could be a drive that was pulled out, and half an instance is no archive.
-            if (relative.startsWith(QLatin1String("instance.cfg.")) && !QFileInfo::exists(info.absoluteFilePath()))
+            if (relative.startsWith(QLatin1String("instance.cfg.")) && !relative.contains(QLatin1Char('/')) &&
+                !QFileInfo::exists(info.absoluteFilePath()))
                 continue;
             const QString inside = folderName + QLatin1Char('/') + relative;
             if (!writer.addFile(info.absoluteFilePath(), inside)) {

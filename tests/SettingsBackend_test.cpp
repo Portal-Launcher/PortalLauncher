@@ -583,6 +583,24 @@ class SettingsBackendTest : public QObject {
         }
     }
 
+    void aFolderThatIsNotThereIsNoArchive()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString root = dir.path() + "/instances/pack";
+        const QString zip = archiveFolder(dir.path()) + "/pack-20260101-120000.zip";
+        QString error;
+        QVERIFY(!writeArchive(root, zip, {}, nullptr, &error));
+        QVERIFY(!error.isEmpty());
+        QVERIFY(!QFileInfo::exists(zip));
+        // Something is there, but it is no instance.
+        writeFile(root + "/minecraft/instance.cfg", 10);
+        QVERIFY(!writeArchive(root, zip, {}, nullptr, &error));
+        QVERIFY(!QFileInfo::exists(zip));
+        writeFile(root + "/instance.cfg", 10);
+        QVERIFY2(writeArchive(root, zip, {}, nullptr, &error), qPrintable(error));
+    }
+
     // Longer than Windows takes by default.
     void aFileWithATooLongPathIsArchivedToo()
     {
@@ -715,6 +733,7 @@ class SettingsBackendTest : public QObject {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
         const QString root = dir.path() + "/instances/pack";
+        writeFile(root + "/instance.cfg", 10);
         writeFile(root + "/a.bin", 2000);
         const QString zip = archiveFolder(dir.path()) + "/pack.zip";
         std::atomic_bool cancel{ true };
