@@ -4,7 +4,6 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
-#include <QDirIterator>
 #include <QFileInfo>
 
 #include <algorithm>
@@ -151,14 +150,23 @@ Content contentOf(const QString& world, const std::atomic_bool* stop)
     QHash<QString, qint64> newest;            // by folder: when the game last wrote its land
     QHash<QString, bool> older;
 
-    QDirIterator it(world, QDir::Files | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
+    // By hand, because the iterator walks through a Windows folder link into whatever is behind it.
+    QStringList folders{ world };
+    QFileInfoList files;
+    while (!folders.isEmpty() || !files.isEmpty()) {
         if (stop && stop->load(std::memory_order_relaxed))
             return out;
-        it.next();
-        const QFileInfo info = it.fileInfo();
-        if (info.isSymLink())
+        if (files.isEmpty()) {
+            files = QDir(folders.takeLast()).entryInfoList(QDir::Files | QDir::Dirs | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDir::NoSort);
             continue;
+        }
+        const QFileInfo info = files.takeLast();
+        if (info.isSymLink() || info.isJunction())
+            continue;
+        if (info.isDir()) {
+            folders.append(info.filePath());
+            continue;
+        }
         const QString path = root.relativeFilePath(info.filePath());
         const qint64 size = info.size();
         out.files++;
