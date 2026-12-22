@@ -329,7 +329,7 @@ FocusScope {
                 y: 1
                 width: list.width - tab.host.gutter * 2
                 text: tab.log.droppedLines < 0 ? qsTr("This log is very long. Only its end is shown; the file has the rest.")
-                    : Format.count(tab.log.droppedLines, qsTr("1 older line is not shown here. The log file has the rest."), qsTr("%1 older lines are not shown here. The log file has the rest."))
+                    : qsTr("%Ln older lines are not shown here. The log file has the rest.", "", tab.log.droppedLines)
                 textFormat: Text.PlainText
                 font.family: Theme.fontMono
                 font.pixelSize: 12
@@ -822,7 +822,7 @@ FocusScope {
                     variant: "ghost"
                     size: "sm"
                     iconName: "circle-alert"
-                    text: Format.count(tab.log.errorCount, qsTr("1 error"), qsTr("%1 errors"))
+                    text: qsTr("%Ln errors", "", tab.log.errorCount)
                     tip: qsTr("Jump to the previous error")
                     onClicked: tab.stepLevel(2)
                 }
@@ -839,7 +839,7 @@ FocusScope {
                     variant: "ghost"
                     size: "sm"
                     iconName: "triangle-alert"
-                    text: Format.count(tab.log.warningCount, qsTr("1 warning"), qsTr("%1 warnings"))
+                    text: qsTr("%Ln warnings", "", tab.log.warningCount)
                     tip: qsTr("Jump to the previous warning")
                     onClicked: tab.stepLevel(1)
                 }
@@ -855,7 +855,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: tab.width > 1000
                     rightPadding: 8
-                    text: Format.count(tab.log.lines.count, qsTr("1 line"), qsTr("%1 lines")) + (tab.log.live ? ", " + qsTr("live") : "")
+                    text: qsTr("%Ln lines", "", tab.log.lines.count) + (tab.log.live ? ", " + qsTr("live") : "")
                     role: "small"
                     tabular: true
                     color: Theme.textDim
@@ -982,7 +982,7 @@ FocusScope {
             width: parent.width
             text: {
                 const picked = tab.log.logs.find(l => l.id === tab.log.selectedLog)
-                const lines = Format.count(tab.log.lines.count, qsTr("1 line"), qsTr("%1 lines"))
+                const lines = qsTr("%Ln lines", "", tab.log.lines.count)
                 return picked && tab.log.selectedLog.length > 0 ? qsTr("What is sent: %1 of %2.").arg(lines).arg(picked.name) : qsTr("What is sent: %1, the log on screen.").arg(lines)
             }
             role: "small"
@@ -1141,7 +1141,7 @@ FocusScope {
         }
         MenuItem {
             objectName: "logCopyPicked"
-            text: Format.count(tab.pickCount, qsTr("Copy the chosen line"), qsTr("Copy the %1 chosen lines"))
+            text: qsTr("Copy the %Ln chosen lines", "", tab.pickCount)
             iconName: "copy"
             visible: tab.pickCount > 1
             onTriggered: tab.copyPicked()

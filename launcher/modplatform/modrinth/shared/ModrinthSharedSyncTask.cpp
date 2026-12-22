@@ -636,8 +636,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
         }
     }
     if (missing > 0)
-        m_yours.append(missing == 1 ? tr("Not there: 1 mod of this pack is not on Modrinth any more")
-                                    : tr("Not there: %1 mods of this pack are not on Modrinth any more").arg(missing));
+        m_yours.append(tr("Not there: %Ln mods of this pack are not on Modrinth any more", "", missing));
 
     // What is gone from the share leaves with the swap, at the very end.
     m_leaving.clear();
@@ -753,7 +752,7 @@ void ModrinthSharedSyncTask::download(const QList<int>& wanted)
         afterDownloads();
         return;
     }
-    setStatus(queued == 1 ? tr("Downloading 1 file…") : tr("Downloading %1 files…").arg(queued));
+    setStatus(tr("Downloading %Ln files…", "", queued));
     connect(m_downloadJob.get(), &Task::succeeded, this, &ModrinthSharedSyncTask::afterDownloads);
     connect(m_downloadJob.get(), &Task::failed, this, [this](const QString& reason) {
         qWarning().noquote() << "Shared pack update:" << reason;
@@ -970,7 +969,7 @@ void ModrinthSharedSyncTask::keepWorlds(std::function<void()> next)
             softOrFail(tr("This update changes what your worlds are made of, and they could not be copied first: %1").arg(result.errors.first()));
             return;
         }
-        const QString line = result.backedUp == 1 ? tr("Copied your world first") : tr("Copied your %1 worlds first").arg(result.backedUp);
+        const QString line = tr("Copied your %Ln worlds first", "", result.backedUp);
         if (result.backedUp > 0 && !m_yours.contains(line))
             m_yours.append(line);
         next();
@@ -1080,12 +1079,12 @@ void ModrinthSharedSyncTask::swapIn()
                 over.append(config.rel);
         }
         if (brought > 0)
-            m_changeLog.append(brought == 1 ? tr("Updated: 1 config file") : tr("Updated: %1 config files").arg(brought));
+            m_changeLog.append(tr("Updated: %Ln config files", "", brought));
         if (own > 0)
-            m_yours.append(own == 1 ? tr("Kept: 1 config file you changed yourself") : tr("Kept: %1 config files you changed yourself").arg(own));
+            m_yours.append(tr("Kept: %Ln config files you changed yourself", "", own));
         // From before Portal noted what the pack wrote, these can be all of them.
         if (over.size() > 3)
-            m_yours.append(tr("%1 config files now have the owner's settings; what you had is in this instance's backups folder").arg(over.size()));
+            m_yours.append(tr("%Ln config files now have the owner's settings; what you had is in this instance's backups folder", "", over.size()));
         else
             for (const QString& rel : std::as_const(over))
                 m_yours.append(tr("%1 now has the owner's settings; yours is in this instance's backups folder").arg(rel));
@@ -1096,7 +1095,7 @@ void ModrinthSharedSyncTask::swapIn()
         m_yours.append(tr("%1 is the owner's now; yours is in this instance's backups folder").arg(QFileInfo(rel).fileName()));
     if (!m_settled.refused.isEmpty())
         m_yours.append(m_settled.refused.size() == 1 ? tr("Left out: %1, which is not a settings file").arg(m_settled.refused.first())
-                                                     : tr("Left out: %1 files among the settings that are not settings").arg(m_settled.refused.size()));
+                                                     : tr("Left out: %Ln files among the settings that are not settings", "", m_settled.refused.size()));
     for (const auto& own : std::as_const(m_settled.doubles))
         m_yours.append(tr("Switched off your own copy of %1, because the pack has it too").arg(own.name));
     finish();

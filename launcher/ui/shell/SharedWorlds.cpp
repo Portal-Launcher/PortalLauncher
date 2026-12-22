@@ -100,8 +100,8 @@ QString timeLeft(qint64 seconds)
         return {};
     const qint64 most = seconds < 90 ? std::max<qint64>(seconds, 1) : (seconds + 30) / 60;
     if (seconds < 90)
-        return most == 1 ? SharedWorlds::tr("1 second") : SharedWorlds::tr("%1 seconds").arg(most);
-    return most == 1 ? SharedWorlds::tr("1 minute") : SharedWorlds::tr("%1 minutes").arg(most);
+        return SharedWorlds::tr("%Ln seconds", "", static_cast<int>(most));
+    return SharedWorlds::tr("%Ln minutes", "", static_cast<int>(most));
 }
 
 // What is tried out must not reach a world others play too.

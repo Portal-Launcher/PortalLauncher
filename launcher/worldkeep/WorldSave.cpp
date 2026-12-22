@@ -52,6 +52,12 @@ QString tr(const char* text)
     return QCoreApplication::translate("WorldKeep", text);
 }
 
+// A count, said with each language's own forms ("%Ln files").
+QString tr(const char* text, const char* comment, qsizetype n)
+{
+    return QCoreApplication::translate("WorldKeep", text, comment, static_cast<int>(n));
+}
+
 std::unexpected<QString> stopped()
 {
     return std::unexpected(QString());
@@ -614,7 +620,7 @@ QStringList damageOf(const QString& world, const std::optional<Kept>& before, co
                 first = file.path;
         }
         if (gone > 0)
-            out.append(gone == 1 ? tr("%1 was in the world before and is gone.").arg(first) : tr("%1 files that were in the world before are gone, the first is %2.").arg(gone).arg(first));
+            out.append(gone == 1 ? tr("%1 was in the world before and is gone.").arg(first) : tr("%Ln files that were in the world before are gone, the first is %1.", "", gone).arg(first));
     }
 
     QStringList paths;
@@ -697,7 +703,7 @@ QStringList damageOf(const QString& world, const std::optional<Kept>& before, co
     }
     if (broken > 0)
         out.append(broken == 1 ? tr("A part of the land or of a player is damaged: %1.").arg(firstBroken)
-                               : tr("%1 parts of the land or of players are damaged, the first is %2.").arg(broken).arg(firstBroken));
+                               : tr("%Ln parts of the land or of players are damaged, the first is %1.", "", broken).arg(firstBroken));
     return out;
 }
 

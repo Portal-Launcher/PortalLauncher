@@ -77,7 +77,7 @@ Panel {
                         : block.checking ? qsTr("Looking for differences")
                         : block.sourceGone ? qsTr("The instance to copy from is gone")
                         : !block.source ? qsTr("Nothing to copy from yet")
-                        : block.waiting > 0 ? qsTr("%1 in %2").arg(Format.count(block.waiting, qsTr("1 setting differs"), qsTr("%1 settings differ"))).arg(Format.count(block.waitingInstances, qsTr("1 instance"), qsTr("%1 instances")))
+                        : block.waiting > 0 ? qsTr("%1 in %2").arg(qsTr("%Ln settings differ", "", block.waiting)).arg(qsTr("%Ln instances", "", block.waitingInstances))
                         : block.held > 0 ? qsTr("Everything else is in step")
                         : qsTr("Everything is in step")
                     role: "title"
@@ -90,7 +90,7 @@ Panel {
                         : block.checking ? qsTr("Reading the settings of every instance that takes part.")
                         : block.sourceGone ? qsTr("Nothing is copied until you choose another one below.")
                         : !block.source ? qsTr("Play an instance once and Portal has settings to copy to the others.")
-                        : block.waiting === 0 && block.held > 0 ? qsTr("%1 left as you have them, because you skipped or undid them. Review changes to tick any of them again.").arg(Format.count(block.held, qsTr("1 setting is"), qsTr("%1 settings are")))
+                        : block.waiting === 0 && block.held > 0 ? qsTr("%1 left as you have them, because you skipped or undid them. Review changes to tick any of them again.").arg(qsTr("%Ln settings are", "", block.held))
                         : block.waiting === 0 ? qsTr("Every instance that takes part has the same settings in the categories below.")
                         : block.first ? qsTr("A first sync copies them from %1. Nothing is copied until you have looked through the list.").arg(block.source.name)
                         : SettingsSync.rule === "fixed" ? qsTr("The next sync copies them from %1, the instance you chose.").arg(block.source.name)
@@ -193,7 +193,7 @@ Panel {
                 x: facts.cell * 2
                 width: facts.cell
                 caption: qsTr("Changed")
-                value: block.last ? qsTr("%1 in %2").arg(Format.count(block.last.changes, qsTr("1 setting"), qsTr("%1 settings"))).arg(Format.count(block.last.instances, qsTr("1 instance"), qsTr("%1 instances"))) : ""
+                value: block.last ? qsTr("%1 in %2").arg(qsTr("%Ln settings", "", block.last.changes)).arg(qsTr("%Ln instances", "", block.last.instances)) : ""
             }
 
             Item {
