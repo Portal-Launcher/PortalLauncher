@@ -70,7 +70,8 @@ T.AbstractButton {
                 GradientStop { position: 0.42; color: Theme.alpha(Theme.obsidian, 0.6) }
                 GradientStop { position: 0.72; color: Theme.alpha(Theme.obsidian, 0) }
                 // Behind the name of the pack at the right.
-                GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.62) }
+                GradientStop { position: 0.88; color: Theme.alpha(Theme.obsidian, 0.5) }
+                GradientStop { position: 1; color: Theme.alpha(Theme.obsidian, 0.7) }
             }
         }
         Rectangle {
