@@ -106,6 +106,7 @@ PORTAL_QML_DIR     the folder that contains "Portal" (needs Portal\qmldir, see w
 PORTAL_UI_SCRIPT   the JSON file of steps
 PORTAL_UI_OUT      where pictures and results.json go
 PORTAL_UI_TIMEOUT  seconds before a stuck run is ended (exit code 2)
+PORTAL_UI_ORIGINS  1: a "wakes" step also says where a timer nobody listens to was made
 portallauncher.exe -d <fixture>
 ```
 
