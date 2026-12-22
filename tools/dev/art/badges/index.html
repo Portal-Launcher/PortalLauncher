@@ -44,6 +44,7 @@ for (const [id, draw] of Object.entries(marks)) for (const light of [false, true
   const m = document.createElement('canvas'); m.width = m.height = 96; const g = m.getContext('2d'); g.scale(6, 6); draw(g, light); document.querySelector('#out').append(m); await save(id + (light ? '-mark-light.png' : '-mark.png'), m);
 }
 if (!only) for (const [key, shapes] of Object.entries(firsts)) {
+  if (q.get('firsts') && !q.get('firsts').split(',').includes(key)) continue;
   say(key); gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 16, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels(shapes)); gl.activeTexture(gl.TEXTURE0);
   await shot(2, -.075); const m = document.createElement('canvas'); m.width = m.height = BIG; m.getContext('2d').drawImage(c, 0, 0); document.querySelector('#out').append(m); await save('first-' + key + '.png', m);
 }
