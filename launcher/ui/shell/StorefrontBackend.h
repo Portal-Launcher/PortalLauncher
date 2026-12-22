@@ -69,8 +69,8 @@ class StorefrontBackend : public QObject {
     // make it what it is; for a mod, what packs that carry it carry as well; for the rest, the best of the same kind.
     // Asked for the first time it is read; `state` is "loading" until it is here and "none" when there is nothing to say.
     Q_INVOKABLE QVariantMap related(const QVariantMap& hit);
-    // A picture's own size, { w, h, ink }: zeros until it is here (it is fetched when asked about),
-    // -1 when it could not be had.
+    // A picture's own size, { w, h }: zeros until it is here (it is fetched when asked about), -1 when it could not
+    // be had. One that could not is asked for again by itself, and takes its place when it comes.
     Q_INVOKABLE QVariantMap look(const QString& picture);
 
     // What the service said today: ratings, curated lists. Empty until it has answered once.
@@ -83,8 +83,9 @@ class StorefrontBackend : public QObject {
     // Something a live section is made from has changed; the page takes it in the next time it is opened.
     void liveChanged() { m_liveMoved = true; }
 
-    // Projects by key from both sites, as entries' hits. For lists that only hold IDs.
-    void resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done);
+    // Projects by key from both sites, as entries' hits. For lists that only hold IDs. `missed` is set when a site
+    // could not answer, which is another thing than a project that is no longer there.
+    void resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed = {});
 
    signals:
     void changed();
@@ -96,6 +97,7 @@ class StorefrontBackend : public QObject {
    private:
     struct Page {
         qint64 made = 0;
+        // The day it is the whole page of; empty when something could not be had, and it is to be tried again.
         QString day;
         QString about;  // the instance "Because you play" is about, and what it had then
         QVariantList sections;
@@ -111,7 +113,10 @@ class StorefrontBackend : public QObject {
     void show(const QString& type, const Page& page);
     void rememberAll(const QVariantList& sections) const;
 
+    bool due(const QString& type) const;
     void build(const QString& type);
+    void fetchLook(const QString& picture);
+    void lookAgain(bool now);
     void ask(const RunPtr& run, const QString& list, const QUrl& url, bool flame);
     void askDocument(const RunPtr& run);
     void askBecause(const RunPtr& run);
@@ -144,13 +149,20 @@ class StorefrontBackend : public QObject {
     // The last projects somebody looked at, newest last.
     QHash<QString, QVariantMap> m_related;
     QStringList m_relatedOrder;
+    // What goes with these could not be asked, and when that was.
+    QHash<QString, qint64> m_relatedMissed;
     QList<Live> m_live;
     bool m_liveMoved = false;
     QJsonObject m_document;
     QString m_documentDay;
     QHash<QString, QVariantMap> m_seen;
+    QHash<QString, QVariantMap> m_facts;
     QSet<QString> m_looking;
+    // Pictures that could not be had though they are there.
+    QSet<QString> m_unseen;
+    int m_looksTried = 0;
     QTimer m_looksLater;
+    QTimer m_looksAgain;
     // In how many packs a mod is. Changes slowly, so it is asked once a month.
     QJsonObject m_packsWith;
 };

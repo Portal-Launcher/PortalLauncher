@@ -824,14 +824,22 @@ FocusScope {
     }
 
     function openPlace(place) {
-        navigate("discover", { type: type, place: place })
+        // Favorites is a kind of its own here, and has no front page to stand behind.
+        navigate("discover", { type: favorites ? "modpack" : type, place: place })
     }
     // By name only: the page can be gone back to long after what it was opened from.
     function openCreator(creator) {
         openPlace({ kind: "creator", creator: { key: creator.key, name: creator.name, face: creator.face || "" } })
     }
     function leavePlace() {
-        navigate("discover", { type: type })
+        navigate("discover", { type: place && place.from ? place.from : type })
+    }
+    // A section that is a search: the results themselves, with everything that can be done to results.
+    function browseAs(section) {
+        versions = section.version ? [section.version] : []
+        loaders = section.loader ? [section.loader] : []
+        browsing = true
+        sort = section.sort
     }
 
     function hitAt(index) {
@@ -1037,7 +1045,14 @@ FocusScope {
         function onOpened(hit, origin) { page.showProject(hit, origin) }
         function onInstallRequested(hit, anchor) { page.install(hit, anchor) }
         function onInstanceRequested(id) { page.openInstance(Library.byId(id)) }
-        function onSeeAll(section) { page.openPlace({ kind: "section", key: section.key }) }
+        function onSeeAll(section) {
+            if (section.form === "collections")
+                page.openPlace({ kind: "collections" })
+            else if (section.sort)
+                page.browseAs(section)
+            else
+                page.openPlace({ kind: "section", key: section.key })
+        }
         function onCollectionOpened(collection) { page.openPlace({ kind: "collection", id: collection.id }) }
         function onCreatorOpened(creator) { page.openCreator(creator) }
         function onCreatorsOpened() { page.openPlace({ kind: "creators" }) }

@@ -109,6 +109,7 @@ class ReviewsBackend : public QObject {
     };
 
     void startOver();
+    void othersMoved();
     void bump();
     void fetch(bool more);
     void loadMine(bool force = false);
@@ -138,6 +139,8 @@ class ReviewsBackend : public QObject {
     bool m_mineAsking = false;
     QHash<QString, QVariantMap> m_drafts;
     QHash<QString, Person> m_people;
+    // Who is a friend and who is blocked, as far as the answers kept here go.
+    QStringList m_circle;
     // What the people somebody knows loved and play, by kind, for the front page.
     QHash<QString, QVariantList> m_loved;
     QHash<QString, qint64> m_circleAt;

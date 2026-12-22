@@ -86,12 +86,12 @@ Item {
                         width: parent.width
                         spacing: 8
                         Label {
-                            width: Math.min(implicitWidth, parent.width - answer.width - 8)
+                            width: Math.min(implicitWidth, parent.width - verdict.width - 8)
                             text: row.modelData.hit.title
                             role: "strong"
                         }
                         Row {
-                            id: answer
+                            id: verdict
                             spacing: 5
                             Icon {
                                 anchors.verticalCenter: parent.verticalCenter

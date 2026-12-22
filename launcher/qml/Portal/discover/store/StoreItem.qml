@@ -11,9 +11,17 @@ Item {
     // One thing the front page shows: { hit, why, line, gain }.
     property var entry: null
     readonly property var hit: entry ? entry.hit : null
-    readonly property string why: entry && entry.why ? entry.why : ""
+    readonly property string why: reasonOf(entry)
     // Where the button and its menu are; whoever draws the item says.
     property Item actionItem: null
+
+    // Away from the section it was in, what goes with an instance says which one.
+    function reasonOf(one) {
+        const about = one && one.instanceId ? Library.byId(one.instanceId) : null
+        if (about)
+            return (one.hit.type === "mod" ? qsTr("Goes with %1") : qsTr("Because you play %1")).arg(about.name)
+        return one && one.why ? one.why : ""
+    }
 
     signal opened()
     signal installRequested(Item anchor)

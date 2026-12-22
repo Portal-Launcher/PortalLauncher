@@ -277,7 +277,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
         bump();
     };
     show(on);
-    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, account = m_account](const Reply& reply) {
+    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, plain, account = m_account](const Reply& reply) {
         if (account != m_account)
             return;
         if (!reply.ok) {
@@ -285,6 +285,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
             sayProblem(on ? tr("You could not follow %1").arg(name) : tr("%1 is still followed").arg(name), reply);
             return;
         }
+        emit followed(plain, on);
         if (on)
             say(str("success"), tr("Following %1").arg(name), tr("Their public reviews come first in Discover. They can see that you follow them."));
         if (!m_follows.isEmpty())
