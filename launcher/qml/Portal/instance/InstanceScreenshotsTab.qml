@@ -497,7 +497,7 @@ FocusScope {
                             text: InstanceWords.count(heading.row.count ?? 0)
                             role: "small"
                             tabular: true
-                            color: Theme.textDim
+                            color: Theme.textMuted
                         }
                         Label {
                             anchors.baseline: headingText.baseline
@@ -561,6 +561,7 @@ FocusScope {
     // An empty frame where the first one lands.
     EmptyList {
         objectName: "noScreenshots"
+        outlined: false
         visible: tab.every.length === 0 && !tab.shots.loading
         x: tab.host.gutter
         y: tab.host.fullInset + tab.barHeight
@@ -756,7 +757,7 @@ FocusScope {
         }
         MenuSeparator {}
         MenuItem {
-            text: shotMenu.many ? qsTr("Copy %1 pictures").arg(shotMenu.ids.length) : qsTr("Copy")
+            text: shotMenu.many ? qsTr("Copy %1 screenshots").arg(shotMenu.ids.length) : qsTr("Copy")
             iconName: "copy"
             onTriggered: tab.shots.copy(tab.acting(shotMenu.target))
         }
@@ -803,7 +804,7 @@ FocusScope {
         MenuSeparator {}
         MenuItem {
             objectName: "shotMenuDelete"
-            text: shotMenu.many ? qsTr("Delete %1 pictures").arg(shotMenu.ids.length) : qsTr("Delete")
+            text: shotMenu.many ? qsTr("Delete %1 screenshots").arg(shotMenu.ids.length) : qsTr("Delete")
             iconName: "trash-2"
             destructive: true
             onTriggered: tab.shots.remove(tab.acting(shotMenu.target))

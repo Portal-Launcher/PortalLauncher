@@ -45,7 +45,7 @@ Dialog {
         Label {
             text: fact.label
             role: "caption"
-            color: Theme.textDim
+            color: Theme.textMuted
         }
         Label {
             y: 18

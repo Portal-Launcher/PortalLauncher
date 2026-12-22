@@ -12,6 +12,10 @@ Item {
     property bool current: false
     // The last picture taken there and how many there are ({ last, count }), when that is certain.
     property var place: null
+    // Whether any server in the list has one: then every row has a wide picture, so that the names stay in line.
+    property bool wide: false
+    // Friends by their name in the game, in lower case.
+    property var friends: ({})
     // Whether there is another one to change places with.
     property bool movable: false
     property bool carried: false
@@ -26,12 +30,24 @@ Item {
 
     readonly property bool hot: hover.hovered || carried
     readonly property var who: server ? server.who : []
+    readonly property var known: who.filter(n => friends[n.toLowerCase()] !== undefined)
+    readonly property string whoText: {
+        if (who.length === 0 || status !== "online")
+            return ""
+        // Servers name a few of those who are on, not all.
+        const more = server.players - who.length
+        const names = known.map(n => friends[n.toLowerCase()]).concat(who.filter(n => known.indexOf(n) < 0))
+        const list = names.join(", ") + (more > 0 ? " " + qsTr("and %1 more").arg(InstanceWords.count(more)) : "")
+        return qsTr("On now: %1").arg(list)
+    }
+    readonly property int wordsX: wide ? 152 : 68
+    readonly property int top: Math.round((height - (whoText.length > 0 ? 58 : 38)) / 2)
     readonly property string status: server ? server.status : ""
     // The game calls every server "Minecraft Server" until someone names it, so one with that name goes by its address.
     readonly property bool unnamed: server !== null && (String(server.name).trim().length === 0 || String(server.name).trim() === "Minecraft Server")
     readonly property int bars: !server || status !== "online" ? 0 : server.ping < 50 ? 5 : server.ping < 100 ? 4 : server.ping < 160 ? 3 : server.ping < 260 ? 2 : 1
 
-    implicitHeight: 68
+    implicitHeight: wide ? 88 : 68
 
     Accessible.role: Accessible.ListItem
     Accessible.name: !server ? "" : unnamed ? server.address : server.name
@@ -90,45 +106,109 @@ Item {
         border.color: Theme.accentLine
     }
 
-    Rectangle {
-        id: tile
+    Loader {
         x: 10
         anchors.verticalCenter: parent.verticalCenter
-        width: 44
-        height: 44
-        radius: 9
-        color: row.hot ? Theme.hover : Theme.raised
+        active: row.server !== null
         opacity: row.status === "unreachable" ? 0.5 : 1
+        sourceComponent: row.wide ? pictureArt : iconArt
+    }
 
-        // A server that ships no icon gets a pattern made from its address.
-        Loader {
-            anchors.fill: parent
-            active: row.server !== null && String(row.server.icon).length === 0
-            sourceComponent: PixelGlyph {
-                name: row.server ? row.server.address : ""
+    // The game's own small picture of the server, or a pattern made from its address.
+    Component {
+        id: iconArt
+
+        Item {
+            readonly property bool plain: String(row.server.icon).length === 0
+            width: 44
+            height: 44
+
+            PixelGlyph {
+                anchors.fill: parent
+                visible: parent.plain
+                name: row.server.address
                 cornerRadius: 9
             }
-        }
-        Loader {
-            anchors.fill: parent
-            active: row.server !== null && String(row.server.icon).length > 0
-            sourceComponent: Cover {
+            Cover {
+                anchors.fill: parent
+                visible: !parent.plain
                 radius: 9
-                source: row.server ? row.server.icon : ""
+                source: row.server.icon
                 pixelated: true
                 decodeSize: Qt.size(384, 216)
             }
         }
     }
 
+    // The last time here. A click shows the picture, or all of them when there are more.
+    Component {
+        id: pictureArt
+
+        Item {
+            id: picture
+            objectName: "serverPicture"
+            readonly property bool real: row.place !== null
+            width: 124
+            height: 70
+            scale: pictureTap.pressed ? Theme.pressScaleLarge : 1
+
+            Accessible.role: real ? Accessible.Button : Accessible.Graphic
+            Accessible.name: pictureTip.text
+            Accessible.onPressAction: look()
+            function look() {
+                if (real)
+                    row.place.count > 1 ? row.placeRequested() : row.pictureRequested()
+            }
+
+            InstancePlaceArt {
+                anchors.fill: parent
+                radius: Theme.radius
+                picture: picture.real ? row.place.last.thumbnail : ""
+                name: row.server ? row.server.address : ""
+                zoom: pictureHover.hovered ? Theme.artZoom : 1
+            }
+            HoverHandler {
+                id: pictureHover
+                enabled: picture.real
+                cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                id: pictureTap
+                enabled: picture.real
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: picture.look()
+            }
+            Tip {
+                id: pictureTip
+                text: !picture.real ? "" : qsTr("Last screenshot here: %1").arg(Format.ago(row.place.last.taken).toLowerCase())
+                                           + (row.place.count > 1 ? ". " + qsTr("%1 in all").arg(InstanceWords.count(row.place.count)) : "")
+                shown: pictureHover.hovered
+            }
+        }
+    }
+
+    // With a picture of the place on the left, the server's own mark goes with its name.
+    Loader {
+        id: mark
+        x: row.wordsX
+        anchors.verticalCenter: nameLabel.verticalCenter
+        active: row.wide && row.server !== null && String(row.server.icon).length > 0
+        width: active ? 20 : 0
+        height: 20
+        sourceComponent: Cover {
+            radius: 4
+            source: row.server.icon
+            decodeSize: Qt.size(40, 40)
+        }
+    }
     Label {
         id: nameLabel
-        x: 68
-        y: 14
+        x: row.wordsX + (mark.active ? 28 : 0)
+        y: row.top
         // The name takes what it needs up to about two thirds of the line, so the address always has room.
         width: Math.min(implicitWidth, Math.max(80, (side.x - x - 16) * 0.64))
         text: !row.server ? "" : row.unnamed ? String(row.server.address).toLowerCase() : row.server.name
-        role: "strong"
+        role: row.wide ? "title" : "strong"
         color: row.status === "unreachable" ? Theme.textMuted : Theme.text
     }
     Label {
@@ -138,28 +218,47 @@ Item {
         visible: !row.unnamed
         width: Math.max(0, Math.min(implicitWidth, side.x - x - 12))
         text: row.server ? row.server.address : ""
-        role: "meta"
-        // Addresses are written in lower case; capitals would make them harder to copy by eye.
-        font.capitalization: Font.MixedCase
+        role: "small"
         elide: Text.ElideMiddle
-        color: Theme.textDim
+        color: Theme.textMuted
     }
 
     Label {
         visible: row.status !== "pinging"
-        x: 68
-        y: 36
-        width: side.x - x - 16
-        text: row.status === "online" ? row.server.motd : qsTr("No answer. The server may be offline, or the address may be wrong.")
+        x: row.wordsX
+        y: row.top + 22
+        width: Math.min(implicitWidth, side.x - x - 16)
+        text: row.status === "online" ? row.server.motd : qsTr("No answer")
         role: "small"
-        color: row.status === "online" ? Theme.textMuted : Theme.textDim
+        color: Theme.textMuted
+
+        HoverHandler {
+            id: silentHover
+            enabled: row.status === "unreachable"
+        }
+        Tip {
+            text: qsTr("The server may be offline, or the address may be wrong.")
+            shown: silentHover.hovered
+        }
     }
     Skeleton {
         visible: row.status === "pinging"
-        x: 68
-        y: 40
+        x: row.wordsX
+        y: row.top + 26
         width: Math.min(260, side.x - x - 16)
         height: 9
+    }
+    // Who is there is the best reason to join; friends come first.
+    Label {
+        objectName: "serverWho"
+        visible: text.length > 0
+        x: row.wordsX
+        y: row.top + 42
+        width: side.x - x - 16
+        text: row.whoText
+        role: "small"
+        font.weight: row.known.length > 0 ? Font.Medium : Font.Normal
+        color: row.known.length > 0 ? Theme.accentText : Theme.text
     }
 
     Row {
@@ -169,76 +268,30 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
 
-        // The last time here. A click shows the picture, or all of them when there are more.
+        // A column of its own width, so that the numbers of all rows start at the same place.
         Item {
-            objectName: "serverPicture"
-            visible: row.place !== null && row.width > 760
+            visible: row.width > 620
             anchors.verticalCenter: parent.verticalCenter
-            width: 71
-            height: 40
-            scale: pictureTap.pressed ? Theme.pressScaleLarge : 1
+            width: 116
+            height: 18
 
-            Accessible.role: Accessible.Button
-            Accessible.name: pictureTip.text
-            Accessible.onPressAction: row.pictureRequested()
-
-            Cover {
-                anchors.fill: parent
-                radius: Theme.radiusSm
-                source: row.place ? row.place.last.thumbnail : ""
-                placeholder: row.hot ? Theme.hover : Theme.raised
-                decodeSize: Qt.size(384, 216)
-                zoom: pictureHover.hovered ? Theme.artZoom : 1
-
-                Behavior on zoom {
-                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
-                }
-            }
-            HoverHandler {
-                id: pictureHover
-                cursorShape: Qt.PointingHandCursor
-            }
-            TapHandler {
-                id: pictureTap
-                gesturePolicy: TapHandler.ReleaseWithinBounds
-                onTapped: row.place.count > 1 ? row.placeRequested() : row.pictureRequested()
-            }
-            Tip {
-                id: pictureTip
-                text: !row.place ? "" : qsTr("Last picture here: %1").arg(Format.ago(row.place.last.taken).toLowerCase())
-                                        + (row.place.count > 1 ? ". " + qsTr("%1 in all").arg(InstanceWords.count(row.place.count)) : "")
-                shown: pictureHover.hovered
-            }
-        }
-        Row {
-            visible: row.status === "online" && row.width > 620
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-
-            Icon {
-                name: "users"
-                size: 13
-                color: Theme.textDim
+            Row {
+                visible: row.status === "online"
                 anchors.verticalCenter: parent.verticalCenter
-            }
-            Label {
-                text: row.server ? InstanceWords.count(row.server.players) + " / " + InstanceWords.count(row.server.maxPlayers) : ""
-                tabular: true
-                color: row.server && row.server.players > 0 ? Theme.text : Theme.textMuted
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            HoverHandler {
-                id: playersHover
-            }
-            // Servers name a few of those who are on, not all.
-            Tip {
-                text: {
-                    if (!row.server || row.who.length === 0)
-                        return ""
-                    const more = row.server.players - row.who.length
-                    return row.who.join(", ") + (more > 0 ? " " + qsTr("and %1 more").arg(InstanceWords.count(more)) : "")
+                spacing: 6
+
+                Icon {
+                    name: "users"
+                    size: 13
+                    color: Theme.textMuted
+                    anchors.verticalCenter: parent.verticalCenter
                 }
-                shown: playersHover.hovered
+                Label {
+                    text: row.server ? InstanceWords.count(row.server.players) + " / " + InstanceWords.count(row.server.maxPlayers) : ""
+                    tabular: true
+                    color: row.server && row.server.players > 0 ? Theme.text : Theme.textMuted
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
         }
 
@@ -279,7 +332,7 @@ Item {
                 text: row.server ? qsTr("%1 ms").arg(row.server.ping) : ""
                 role: "small"
                 tabular: true
-                color: Theme.textDim
+                color: Theme.textMuted
             }
             Row {
                 visible: row.status === "pinging"
@@ -292,7 +345,7 @@ Item {
                 Label {
                     text: qsTr("Pinging")
                     role: "small"
-                    color: Theme.textDim
+                    color: Theme.textMuted
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }

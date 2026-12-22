@@ -15,7 +15,16 @@ FocusScope {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
-    readonly property int rowHeight: 68
+    readonly property bool wide: Object.keys(pictures).length > 0 && host.usable > 640
+    readonly property int rowHeight: wide ? 88 : 68
+    // Friends by their name in the game, for the rows that say who is on.
+    readonly property var friends: {
+        const out = {}
+        for (const f of Friends.all)
+            if (String(f.minecraftName || "").length > 0)
+                out[String(f.minecraftName).toLowerCase()] = f.name && f.name !== f.minecraftName ? qsTr("%1 (%2)").arg(f.name).arg(f.minecraftName) : f.minecraftName
+        return out
+    }
     readonly property int known: servers.all.filter(s => s.status !== "pinging").length
     property int cursor: -1
 
@@ -270,6 +279,8 @@ FocusScope {
                 // row's own Join, the row's Edit and Remove come up beside it.
                 current: (tab.cursor === slot.index && list.Window.activeFocusItem === list) || Pad.within(slot)
                 place: tab.pictures[slot.modelData.serverId] ?? null
+                wide: tab.wide
+                friends: tab.friends
                 movable: tab.servers.all.length > 1
                 carried: tab.carried === slot.index
                 onJoinRequested: tab.servers.join(slot.modelData)
@@ -298,6 +309,7 @@ FocusScope {
                 width: tab.host.usable
                 height: parent.height
                 stacked: false
+                outlined: false
                 text: qsTr("No saved servers")
                 detail: qsTr("The list is shared with the game's own multiplayer menu.")
             }

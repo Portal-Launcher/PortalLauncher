@@ -24,15 +24,15 @@ Item {
         return out
     }
     readonly property bool anyCounted: Object.values(counted).some(p => p.state === "ok")
-    readonly property int cardHeight: 124
-    readonly property int rowGap: 24
+    readonly property int cardHeight: 118
+    readonly property int rowGap: 28
     onInstChanged: if (inst) Qt.callLater(() => { if (tab.inst) Stats.want(tab.inst.instanceId) })
     Component.onCompleted: if (inst) Stats.want(inst.instanceId)
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
     readonly property int gap: 32
-    readonly property int columns: Math.max(1, Math.floor((host.usable + gap) / (400 + gap)))
+    readonly property int columns: Math.max(1, Math.floor((host.usable + gap) / (470 + gap)))
     readonly property real cardWidth: Math.floor((host.usable - (columns - 1) * gap) / columns)
     readonly property var rows: {
         const out = []
@@ -64,6 +64,9 @@ Item {
                 out[p.folder] = p
         return out
     }
+
+    // The screenshots the player gave to worlds. What the game keeps of one is only 64 dots wide.
+    readonly property var chosen: host.detail.screenshots.worldPictures
 
     function askName(world, copying) {
         namer.active = true
@@ -159,6 +162,8 @@ Item {
                         height: tab.cardHeight
                         menuOpen: worldMenu.opened && worldMenu.target === world
                         place: world ? tab.pictures[world.folder] ?? null : null
+                        chosen: world ? tab.chosen[world.folder] ?? "" : ""
+                        onAboutRequested: tab.about(world)
                         onPlaceRequested: tab.host.openPlace(place.key)
                         onPlayRequested: tab.worlds.play(world)
                         onBackupRequested: tab.worlds.backUp(world)
@@ -178,6 +183,7 @@ Item {
         y: tab.host.fullInset + tab.barHeight
         width: tab.columns > 1 ? tab.cardWidth : tab.host.usable
         height: 132
+        outlined: false
         text: qsTr("No worlds in this instance")
         detail: qsTr("Make one in game, or drop a world folder or .zip here.")
 
@@ -503,7 +509,7 @@ Item {
                             width: parent.width
                             text: Format.ago(backup.modelData.when) + ", " + InstanceWords.backupReason(backup.modelData.reason) + ", " + InstanceWords.bytes(backup.modelData.size)
                             role: "small"
-                            color: Theme.textDim
+                            color: Theme.textMuted
                         }
                     }
                     Button {

@@ -19,6 +19,8 @@ Item {
     property real radius: Theme.radiusLg
     // Words above the buttons, centred, for a slot shaped like a tile rather than a row.
     property bool stacked: width < 560
+    // Off: only the words, starting where the page's own words start.
+    property bool outlined: true
     default property alias actions: actionRow.data
 
     // A button that is hidden takes no room, so this asks for width, not children.
@@ -32,6 +34,7 @@ Item {
     // Dashed, because the worlds and content tabs take a file dropped here, and a slot
     // drawn solid reads as an item that failed to load.
     Shape {
+        visible: slot.outlined
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
@@ -54,15 +57,15 @@ Item {
 
     Column {
         id: column
-        x: slot.stacked ? 16 : 20
-        width: slot.stacked ? slot.width - 32 : slot.width - 40 - (slot.hasActions ? actionRow.width + 20 : 0)
+        x: !slot.outlined ? 0 : slot.stacked ? 16 : 20
+        width: !slot.outlined ? slot.width - (slot.hasActions && !slot.stacked ? actionRow.width + 20 : 0) : slot.stacked ? slot.width - 32 : slot.width - 40 - (slot.hasActions ? actionRow.width + 20 : 0)
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: slot.stacked && slot.hasActions ? -(actionRow.height + 12) / 2 : 0
         spacing: 4
 
         Rectangle {
             visible: slot.keyCap.length > 0
-            anchors.horizontalCenter: slot.stacked ? parent.horizontalCenter : undefined
+            anchors.horizontalCenter: slot.stacked && slot.outlined ? parent.horizontalCenter : undefined
             width: Math.max(28, cap.implicitWidth + 14)
             height: 24
             radius: 5
@@ -95,7 +98,7 @@ Item {
         }
         Label {
             width: parent.width
-            horizontalAlignment: slot.stacked ? Text.AlignHCenter : Text.AlignLeft
+            horizontalAlignment: slot.stacked && slot.outlined ? Text.AlignHCenter : Text.AlignLeft
             text: slot.text
             role: "strong"
             color: Theme.textMuted
@@ -105,10 +108,10 @@ Item {
         Label {
             visible: text.length > 0
             width: parent.width
-            horizontalAlignment: slot.stacked ? Text.AlignHCenter : Text.AlignLeft
+            horizontalAlignment: slot.stacked && slot.outlined ? Text.AlignHCenter : Text.AlignLeft
             text: slot.detail
             role: "small"
-            color: Theme.textDim
+            color: slot.outlined ? Theme.textDim : Theme.textMuted
             wrapMode: Text.WordWrap
             maximumLineCount: 3
             lineHeight: 1.25
@@ -117,7 +120,7 @@ Item {
 
     Row {
         id: actionRow
-        x: slot.stacked ? Math.round((slot.width - width) / 2) : slot.width - width - 16
+        x: !slot.outlined ? (slot.stacked ? 0 : slot.width - width) : slot.stacked ? Math.round((slot.width - width) / 2) : slot.width - width - 16
         y: slot.stacked ? column.y + column.height + 12 : Math.round((slot.height - height) / 2)
         spacing: 8
     }
