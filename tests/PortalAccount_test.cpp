@@ -315,6 +315,8 @@ class FakeAccount : public PortalAccount::Account {
 struct FakePc {
     QJsonObject values;
     PortalAccount::AccountSync* sync = nullptr;
+    // Fields that are only ever switched off from elsewhere, as Portal does with what others may see.
+    QStringList careful;
 
     PortalAccount::AccountSync::Source source()
     {
@@ -324,6 +326,8 @@ struct FakePc {
         out.read = [this] { return values; };
         out.apply = [this](const QJsonObject& changed) {
             for (auto it = changed.begin(); it != changed.end(); ++it) {
+                if (careful.contains(it.key()) && it.value().toBool() && !values.value(it.key()).toBool())
+                    continue;
                 values.insert(it.key(), it.value());
                 sync->touched("settings");
             }
@@ -1435,6 +1439,67 @@ class PortalAccountTest : public QObject {
         pc.set("language", "nl");
         QTRY_COMPARE(account.keptValues(a, "settings").value("language").toString(), QString("nl"));
         QCOMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("light"));
+    }
+
+    // Another PC shares more than this one will without a yes. This PC keeps its own, and the other keeps its choice.
+    void whatItRefusesStaysHere()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        const QString a(32, 'a');
+        const auto sent = [&account] { return account.count("PUT", "/sync/settings"); };
+        const auto onAccount = [&account, a](const char* field) { return account.keptValues(a, "settings").value(QLatin1String(field)); };
+        account.kept.insert(a + "/settings", { 3, QJsonObject{ { "values", QJsonObject{ { "showPlaying", true }, { "theme", "light" } } },
+                                                               { "at", QJsonObject{ { "showPlaying", 500.0 }, { "theme", 100.0 } } } } });
+        FakePc pc;
+        pc.careful = { "showPlaying" };
+        pc.values = QJsonObject{ { "theme", "dark" }, { "showPlaying", false } };
+        {
+            PortalAccount::AccountSync sync(&account);
+            sync.setPace(20, 60);
+            pc.sync = &sync;
+            sync.add(pc.source());
+            account.signIn(a);
+            QTRY_COMPARE(pc.values.value("theme").toString(), QString("light"));
+            QCOMPARE(pc.values.value("showPlaying").toBool(), false);
+            QTest::qWait(150);
+            QCOMPARE(sent(), 0);
+
+            // Something else changes here, and only that goes.
+            pc.set("theme", "sepia");
+            QTRY_COMPARE(onAccount("theme").toString(), QString("sepia"));
+            QCOMPARE(onAccount("showPlaying").toBool(), true);
+            QCOMPARE(account.kept.value(a + "/settings").second.value("at").toObject().value("showPlaying").toDouble(), 500.0);
+
+            // Somebody else uses this PC and shares; the first comes back to what this PC had for them.
+            const QString b(32, 'b');
+            account.signOut();
+            account.signIn(b);
+            pc.set("showPlaying", true);
+            QTRY_COMPARE(account.keptValues(b, "settings").value("showPlaying").toBool(), true);
+            account.signOut();
+            account.signIn(a);
+            QCOMPARE(pc.values.value("showPlaying").toBool(), false);
+            QTest::qWait(150);
+            QCOMPARE(onAccount("showPlaying").toBool(), true);
+            account.signOut();
+        }
+        // Portal is closed and started again: it still knows that this was no choice.
+        PortalAccount::AccountSync later(&account);
+        later.setPace(20, 60);
+        pc.sync = &later;
+        later.add(pc.source());
+        account.signIn(a);
+        pc.set("theme", "blue");
+        QTRY_COMPARE(onAccount("theme").toString(), QString("blue"));
+        QCOMPARE(onAccount("showPlaying").toBool(), true);
+
+        // A yes on this PC is what the account has already. A no after that is a choice, and goes everywhere.
+        pc.set("showPlaying", true);
+        QTest::qWait(150);
+        QCOMPARE(account.kept.value(a + "/settings").second.value("at").toObject().value("showPlaying").toDouble(), 500.0);
+        pc.set("showPlaying", false);
+        QTRY_COMPARE(onAccount("showPlaying").toBool(), false);
     }
 
     // Other PCs keep being first. It rests and comes back; what changed here still arrives.

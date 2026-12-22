@@ -108,6 +108,8 @@ struct Keeping {
     QPointer<QObject> settings;
     QPointer<PortalAccount::AccountSync> sync;
     QJsonObject widen;
+    // Whose account asked for those: nobody else's yes counts for them.
+    QString widenFor;
 };
 
 Keeping& keeping()
@@ -421,6 +423,10 @@ void Together::startKeeping()
         source.apply = [](const QJsonObject& changed) {
             if (!keeping().settings)
                 return;
+            if (keeping().widenFor != Service::get()->id()) {
+                keeping().widenFor = Service::get()->id();
+                keeping().widen = {};
+            }
             for (auto it = changed.begin(); it != changed.end(); ++it) {
                 const QByteArray name = it.key().toLatin1();
                 // Only what this build keeps: a newer one may keep more.
@@ -975,6 +981,8 @@ void Together::widenNow()
     if (!keeping().settings)
         return;
     const QJsonObject wanted = std::exchange(keeping().widen, {});
+    if (!signedIn() || Service::get()->id() != keeping().widenFor)
+        return;
     for (auto it = wanted.begin(); it != wanted.end(); ++it)
         keeping().settings->setProperty(it.key().toLatin1().constData(), it.value().toVariant());
 }

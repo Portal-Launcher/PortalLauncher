@@ -93,6 +93,10 @@ class AccountSync : public QObject {
         Source source;
         int rev = 0;
         Kept here;
+        // Fields where this PC has something else than `here` says, and nobody chose that: the source refused the
+        // account's value (a wider privacy choice waits for a yes) or rounded it. What this PC has instead.
+        // Never sent: it is no change, and sent it would undo the choice on the PC where it was made.
+        QJsonObject held;
         bool known = false;    // what the account has is known since signing in: read, or said to be unchanged
         bool unsent = false;   // something here has not reached the account yet
         bool busy = false;
