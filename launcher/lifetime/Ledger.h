@@ -56,6 +56,9 @@ struct Origin {
     bool operator==(const Origin&) const = default;
 };
 
+// Less than this on a counter is not worth a guess, or a question, about where it came from.
+constexpr qint64 kWorthAsking = 10 * 60;
+
 // Not counted: it looks like a copy of something that is, but nothing proves it.
 struct Doubt {
     QString instance;
@@ -101,6 +104,10 @@ struct Seen {
     QString pack;
     // The worlds in it, by lineage: two instances with the same one are related.
     QSet<QString> worlds;
+    // Its counter when it appeared, and when that was, ms since 1970; -1 when nobody looked. What was played in it before
+    // it could be looked at is in the history: the counter also has the PC's sleep and a clock that was set right.
+    qint64 first = -1;
+    qint64 firstAt = 0;
 };
 
 struct WorldSeen {
@@ -203,7 +210,9 @@ class Ledger {
     // The name this PC writes under. A ledger that finds itself on another machine takes a new one, and what was played
     // before stays under the old: a copied data folder is not a second life.
     QString pc() const { return m_pc; }
-    void onMachine(const QString& machine);
+    // `name`: the one to take, the same each time for this place on this machine, so that a record that was lost goes on
+    // under it and is not a second PC to the account.
+    void onMachine(const QString& machine, const QString& name = {});
 
     // Everybody who plays on this PC. With one player, time nobody noted is theirs, unless somebody else ever played here.
     void setPlayers(const QStringList& players);
@@ -233,6 +242,11 @@ class Ledger {
     // What this player played before `at` is no longer told to anybody. This PC still has it, for them.
     void forget(const QString& player, qint64 at);
     qint64 forgotten(const QString& player) const { return m_forgotten.value(player); }
+    // The account has a later state of this PC's share than this ledger, which was put back from a backup: from here on
+    // the two only grow together.
+    void catchUp(const QString& player, int rev);
+    // Seconds the history has of an origin, by everybody.
+    qint64 datedIn(const QString& origin) const;
 
     QString originOf(const QString& instance) const { return m_places.value(instance).origin; }
     const QHash<QString, Origin>& origins() const { return m_origins; }
@@ -266,8 +280,8 @@ class Ledger {
     QList<Session> m_sessions;
     QSet<QString> m_known;
     QHash<QString, QHash<QString, World>> m_worlds;  // player -> lineage
-    // How much of an origin's own time its worlds have accounted for already, by "player|origin"; "player|" for what was
-    // asked about instead.
+    // How much of an origin's own time its worlds have accounted for already, by "player|origin"; "player|?origin" for
+    // what worlds that lie somewhere else were asked about instead.
     QHash<QString, qint64> m_explained;
     QList<Doubt> m_doubts;
     // Player -> kind -> when; an empty kind is the first day of all.

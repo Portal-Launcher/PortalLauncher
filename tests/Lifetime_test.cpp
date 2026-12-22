@@ -375,6 +375,107 @@ class LifetimeTest : public QObject {
         QCOMPARE(lifeIn(dated).total, 260 * kHour);
     }
 
+    void worldsMovedOutOfOneInstanceAreAskedEachForItsOwnTime()
+    {
+        // A hundred hours in one world, then a hundred in the next, both in "a" and both moved to "b" since.
+        const WorldSeen first{ "w1", kMe, 100 * kHour, kThen, kThen + 90 * kDay, {}, {} };
+        const WorldSeen second{ "w2", kMe, 100 * kHour, kThen + 91 * kDay, kThen + 181 * kDay, {}, {} };
+        for (const bool deleted : { false, true }) {
+            Ledger ledger = fresh();
+            for (int i = 0; i < 100; ++i)
+                ledger.add(played("a", i < 50 ? i : 50 + i, 2 * kHour));
+            if (deleted)
+                ledger.look({ instance("b", 0) }, kThen + 200 * kDay);
+            else
+                ledger.look({ instance("a", 200 * kHour), instance("b", 0) }, kThen + 200 * kDay);
+            read(ledger, ledger.originOf("b"), { first, second }, kThen + 200 * kDay);
+            QCOMPARE(lifeIn(ledger).total, 200 * kHour);
+            QCOMPARE(ledger.perhaps(kMe), 200 * kHour);
+            // And no hour is asked about twice.
+            read(ledger, ledger.originOf("b"), { { "w3", kMe, 40 * kHour, kThen, kThen + 181 * kDay, {}, {} } }, kThen + 200 * kDay);
+            QCOMPARE(ledger.perhaps(kMe), 200 * kHour);
+            QCOMPARE(lifeIn(ledger).total, 240 * kHour);
+        }
+        // Moved to Minecraft's own folder, and counted there.
+        Ledger ledger = fresh();
+        ledger.look({ instance("a", 300 * kHour) }, kThen);
+        read(ledger, "minecraft-folder", { { "w", kMe, 300 * kHour, kThen - 900 * kDay, kThen, {}, {} } }, kThen, true);
+        QCOMPARE(lifeIn(ledger).total, 300 * kHour);
+        QCOMPARE(ledger.perhaps(kMe), 300 * kHour);
+    }
+
+    void aPackThatComesBackToAnotherPcAsksToo()
+    {
+        Ledger home = fresh();
+        Seen mine = instance("a", 100 * kHour);
+        told(mine, home.look({ mine }, kThen));
+        // Lent to a friend, who played fifty hours, and imported on a laptop that never had it.
+        Seen back = mine;
+        back.instance = QStringLiteral("back");
+        back.uuid = QStringLiteral("new");
+        back.counter += 50 * kHour;
+        Ledger laptop = fresh({ kMe }, QStringLiteral("laptop"));
+        told(back, laptop.look({ back }, kThen + kDay));
+        QCOMPARE(lifeIn(laptop).total, 100 * kHour);
+        QCOMPARE(laptop.doubts().size(), 1);
+        QCOMPARE(laptop.doubts().first().seconds, 50 * kHour);
+        QCOMPARE(together(home, laptop).total, 100 * kHour);
+        laptop.add(played("back", 2, 3 * kHour));
+        back.counter += 3 * kHour;
+        laptop.look({ back }, kThen + 3 * kDay);
+        QCOMPARE(together(home, laptop).total, 103 * kHour);
+        QVERIFY(laptop.countDoubt("back").has_value());
+        QCOMPARE(together(home, laptop).total, 153 * kHour);
+    }
+
+    void whatIsPlayedBeforeTheFirstLookIsWhatTheHistorySays()
+    {
+        // Two hours played and eight slept through, and the counter has all ten; or a clock set right by five years.
+        for (const qint64 slept : { 8 * kHour, 43800 * kHour }) {
+            Ledger ledger = fresh();
+            ledger.add(played("a", 1, 2 * kHour));
+            Seen a = instance("a", 2 * kHour + slept);
+            a.first = 0;
+            a.firstAt = kThen;
+            ledger.look({ a }, kThen + 2 * kDay);
+            QCOMPARE(lifeIn(ledger).total, 2 * kHour);
+        }
+        // What it came with is from before.
+        Ledger ledger = fresh();
+        ledger.add(played("a", 1, 2 * kHour));
+        Seen a = instance("a", 30 * kHour);
+        a.first = 20 * kHour;
+        a.firstAt = kThen;
+        ledger.look({ a }, kThen + 2 * kDay);
+        QCOMPARE(lifeIn(ledger).total, 22 * kHour);
+        // Played before it appeared here, and on its counter already.
+        Ledger late = fresh();
+        late.add(played("a", 0, 5 * kHour));
+        a.first = 20 * kHour;
+        a.counter = 20 * kHour;
+        a.firstAt = kThen + kDay;
+        late.look({ a }, kThen + 2 * kDay);
+        QCOMPARE(lifeIn(late).total, 20 * kHour);
+    }
+
+    void aLostRecordIsNotASecondPc()
+    {
+        Ledger ledger;
+        ledger.onMachine("pc", "place");
+        ledger.setPlayers({ kMe });
+        QCOMPARE(ledger.pc(), QStringLiteral("place"));
+        // Another PC, and back: what was played under the first name stays there.
+        ledger.onMachine("other", "elsewhere");
+        ledger.onMachine("pc", "place");
+        QVERIFY(ledger.pc() != QLatin1String("place"));
+        // The account is ahead of a record that was put back.
+        const int rev = ledger.shares(kMe, utc(), true).value(ledger.pc()).rev;
+        ledger.catchUp(kMe, rev + 3);
+        QCOMPARE(ledger.shares(kMe, utc(), true).value(ledger.pc()).rev, rev + 3);
+        ledger.catchUp(kMe, rev);
+        QCOMPARE(ledger.shares(kMe, utc(), true).value(ledger.pc()).rev, rev + 3);
+    }
+
     void anOldWorldIsOneUnderAnyNameAndVersion()
     {
         const QString seed = lineageOf(42, 0);
