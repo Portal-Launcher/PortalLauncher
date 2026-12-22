@@ -36,14 +36,26 @@ bool excluded(const QString& path, const QString& game, const Rules& rules)
         if (under(path, game + QLatin1Char('/') + QLatin1String(folder)))
             return true;
     }
-    if (!rules.worlds && under(path, game + QStringLiteral("/saves")))
+    // Mods that back worlds up do it into the game folder.
+    if (!rules.worlds && (under(path, game + QStringLiteral("/saves")) || under(path, game + QStringLiteral("/backups"))))
         return true;
     if (!rules.screenshots && under(path, game + QStringLiteral("/screenshots")))
         return true;
+    if (!rules.settings) {
+        for (const char* file : { "options.txt", "optionsof.txt", "servers.dat", "servers.dat_old" }) {
+            if (path == game + QLatin1Char('/') + QLatin1String(file))
+                return true;
+        }
+    }
 
     if (rules.format == QLatin1String("zip")) {
         if (staysHere(path))
             return true;
+        // The old mod files and options kept for undo are no use on another PC.
+        for (const char* undo : { "backups/good-sets", "backups/mod-updates", "backups/options" }) {
+            if (under(path, QLatin1String(undo)))
+                return true;
+        }
         if (!rules.backups && under(path, QStringLiteral("backups")))
             return true;
         return false;

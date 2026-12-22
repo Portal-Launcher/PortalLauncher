@@ -29,7 +29,7 @@
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 #include "tasks/Task.h"
-#include "ui/shell/InstanceTransfer.h"
+#include "palette/ExportRules.h"
 
 namespace Cli {
 
@@ -141,13 +141,15 @@ ExportPlan planExport(const Places& places, const Command& command)
     const QDir root(instance.root);
     const QString game = root.relativeFilePath(instance.gameRoot);
     const QSet<QString> leaveOut(command.leaveOut.begin(), command.leaveOut.end());
+    Portal::Export::Rules everything;
+    everything.screenshots = everything.backups = true;
     const QString partName = QFileInfo(command.output + QStringLiteral(".part")).absoluteFilePath();
     const bool listed = MMCZip::collectFileListRecursively(instance.root, nullptr, &plan.files, [&](const QFileInfo& entry) {
         const QString path = root.relativeFilePath(entry.absoluteFilePath());
         // An export into the instance's own folder would otherwise pack an older one, or itself.
         if (entry.absoluteFilePath() == output.absoluteFilePath() || entry.absoluteFilePath() == partName)
             return true;
-        return Portal::InstanceTransfer::leftOutOfZip(path, game, true, true, true) || ExportTree::covers(leaveOut, path);
+        return Portal::Export::excluded(path, game, everything) || ExportTree::covers(leaveOut, path);
     });
     if (!listed) {
         plan.answer = Answer::failed(Failed, QStringLiteral("The folder of %1 could not be read.").arg(instance.name));

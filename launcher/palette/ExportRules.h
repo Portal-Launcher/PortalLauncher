@@ -13,8 +13,10 @@ struct Rules {
     QString format = QStringLiteral("zip");
     bool worlds = true;
     bool screenshots = false;
-    // World backups and the snapshots kept before mod updates. Only a whole instance has them.
+    // The backups of worlds that the launcher keeps beside the game. Only a whole instance has them.
     bool backups = false;
+    // The player's own options and server list.
+    bool settings = true;
 };
 
 // `path` is relative to the instance folder, with forward slashes. `game` is the

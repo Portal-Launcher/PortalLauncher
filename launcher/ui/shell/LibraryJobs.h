@@ -16,6 +16,7 @@ namespace Portal {
 
 class App;
 class InstanceExportFiles;
+class InstanceTransfer;
 class Library;
 
 // Exporting an instance from the new window: as a whole (a zip this launcher and
@@ -29,6 +30,8 @@ class LibraryJobs : public QObject {
     Q_PROPERTY(QString exportStage READ exportStage NOTIFY exportProgressChanged)
     // The files an export would take, to tick one by one. Empty until lookAtFiles().
     Q_PROPERTY(QObject* files READ files CONSTANT)
+    // Makes a copy of an instance (an InstanceTransfer).
+    Q_PROPERTY(QObject* copier READ copier CONSTANT)
 
    public:
     LibraryJobs(Library* library, App* app, QObject* parent = nullptr);
@@ -37,13 +40,15 @@ class LibraryJobs : public QObject {
     double exportProgress() const { return m_progress; }
     QString exportStage() const { return m_stage; }
     QObject* files() const;
+    QObject* copier() const;
 
     // What the export dialog starts from: { name, version, summary, author, optionalFiles,
     // formats: [{ key, label, available, why }] }
     Q_INVOKABLE QVariantMap exportDefaults(QObject* instance) const;
     // The system's "save as". Empty when the person backed out.
     Q_INVOKABLE QString chooseExportFile(QObject* instance, const QString& format, const QString& name);
-    // spec: { format, output, name, version, summary, author, optionalFiles, worlds, screenshots, backups, playtime }
+    // spec: { format, output, name, version, summary, author, optionalFiles, worlds, screenshots, backups, settings,
+    // playtime }
     // What was unticked in `files` stays out too, when they were looked at for this instance and format.
     // Ends in `exported` or `exportFailed`.
     Q_INVOKABLE void exportInstance(QObject* instance, const QVariantMap& spec);
@@ -70,6 +75,7 @@ class LibraryJobs : public QObject {
     void setStage(const QString& stage, double progress);
 
     InstanceExportFiles* m_files;
+    InstanceTransfer* m_copier;
     QString m_filesFor;
     Library* m_library;
     App* m_app;

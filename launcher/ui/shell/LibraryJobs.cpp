@@ -15,6 +15,7 @@
 #include "FileSystem.h"
 #include "InstanceExportFiles.h"
 #include "InstanceItem.h"
+#include "InstanceTransfer.h"
 #include "MMCZip.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -57,9 +58,12 @@ Export::Rules rulesOf(const QVariantMap& spec)
 {
     Export::Rules rules;
     rules.format = spec.value(QStringLiteral("format"), QStringLiteral("zip")).toString();
-    rules.worlds = spec.value(QStringLiteral("worlds"), rules.format == QLatin1String("zip")).toBool();
-    rules.screenshots = spec.value(QStringLiteral("screenshots"), false).toBool();
-    rules.backups = spec.value(QStringLiteral("backups"), false).toBool();
+    // A whole instance has everything; a pack is for other people.
+    const bool whole = rules.format == QLatin1String("zip");
+    rules.worlds = spec.value(QStringLiteral("worlds"), whole).toBool();
+    rules.screenshots = spec.value(QStringLiteral("screenshots"), whole).toBool();
+    rules.backups = spec.value(QStringLiteral("backups"), whole).toBool();
+    rules.settings = spec.value(QStringLiteral("settings"), whole).toBool();
     return rules;
 }
 
@@ -82,12 +86,17 @@ QString filesKey(const BaseInstance* instance, const QString& format)
 }  // namespace
 
 LibraryJobs::LibraryJobs(Library* library, App* app, QObject* parent)
-    : QObject(parent), m_files(new InstanceExportFiles(this)), m_library(library), m_app(app)
+    : QObject(parent), m_files(new InstanceExportFiles(this)), m_copier(new InstanceTransfer(this)), m_library(library), m_app(app)
 {}
 
 QObject* LibraryJobs::files() const
 {
     return m_files;
+}
+
+QObject* LibraryJobs::copier() const
+{
+    return m_copier;
 }
 
 void LibraryJobs::forgetFiles()
@@ -190,7 +199,7 @@ QString LibraryJobs::chooseExportFile(QObject* object, const QString& format, co
                            : format == QLatin1String("curseforge") ? tr("CurseForge pack") + QStringLiteral(" (*.zip)")
                                                                    : tr("Zip") + QStringLiteral(" (*.zip)");
     const QString chosen =
-        QFileDialog::getSaveFileName(nullptr, tr("Export %1").arg(instance->name()), FS::PathCombine(QDir::homePath(), file), filter);
+        QFileDialog::getSaveFileName(nullptr, tr("Export %1").arg(instance->name()), FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation), file), filter);
     return Export::withExtension(chosen, format);
 }
 

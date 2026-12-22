@@ -10,11 +10,10 @@
 #include "archive/ArchiveReader.h"
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
+#include "palette/ExportRules.h"
 #include "ui/shell/InstanceExportFiles.h"
-#include "ui/shell/InstanceTransfer.h"
 
 using Portal::InstanceExportFiles;
-using Portal::InstanceTransfer;
 using State = ExportTree::State;
 
 namespace {
@@ -44,9 +43,16 @@ void fill(const QDir& root)
     root.mkpath("minecraft/empty/deeper");
 }
 
+Portal::Export::Rules everything()
+{
+    Portal::Export::Rules rules;
+    rules.screenshots = rules.backups = true;
+    return rules;
+}
+
 bool zipSkips(const QString& path)
 {
-    return InstanceTransfer::leftOutOfZip(path, "minecraft", true, true, true);
+    return Portal::Export::excluded(path, "minecraft", everything());
 }
 
 ExportTree scan(const QDir& root)
@@ -193,16 +199,14 @@ class ExportFilesTest : public QObject {
     void zipRulesKeepTheirMeaning()
     {
         for (const char* notes : { "shared-instance.json", "portal-shots.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar" })
-            QVERIFY(InstanceTransfer::leftOutOfZip(notes, "minecraft", true, true, true));
-        QVERIFY(!InstanceTransfer::leftOutOfZip(".portal-swapped", "minecraft", true, true, true));
-        QVERIFY(InstanceTransfer::leftOutOfZip("backups/good-sets/a", "minecraft", true, true, true));
-        QVERIFY(InstanceTransfer::leftOutOfZip("backups/options/a", "minecraft", true, true, true));
-        QVERIFY(InstanceTransfer::leftOutOfZip("backups/worlds/a.zip", "minecraft", false, true, true));
-        QVERIFY(!InstanceTransfer::leftOutOfZip("backups/worlds/a.zip", "minecraft", true, true, true));
-        QVERIFY(!InstanceTransfer::leftOutOfZip("instance.cfg", "minecraft", false, false, false));
-        QVERIFY(InstanceTransfer::leftOutOfZip("minecraft/options.txt", "minecraft", true, true, false));
-        QVERIFY(InstanceTransfer::leftOutOfPack("mods/.index/a.pw.toml", true, true, true));
-        QVERIFY(!InstanceTransfer::leftOutOfPack("mods/a.jar", false, false, false));
+            QVERIFY(zipSkips(notes));
+        QVERIFY(!zipSkips(".portal-swapped"));
+        QVERIFY(zipSkips("backups/good-sets/a"));
+        QVERIFY(zipSkips("backups/mod-updates/a"));
+        QVERIFY(zipSkips("backups/options/a"));
+        QVERIFY(!zipSkips("backups/worlds/a.zip"));
+        QVERIFY(!zipSkips("minecraft/options.txt"));
+        QVERIFY(!zipSkips("minecraft/screenshots/a.png"));
     }
 
     void playTimeTravels()
