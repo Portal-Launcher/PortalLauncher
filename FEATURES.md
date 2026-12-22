@@ -158,6 +158,16 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Take it out.** Remove those files, the section in `FriendsPage.qml`, the cards and the menu entry in `InstanceWorldsTab.qml`, and `worldsAtStake` in `ShellLibrary`. Worlds already shared stay on every PC that has a copy, as ordinary worlds.
 
+## Playing on while everybody is away
+
+**What you get.** With Google Drive connected, the newest evening of a shared world also waits there, so a friend can carry it on while every other PC is off. It goes there by itself after an evening, only what changed, and stops at 2 GB of free room. It is sealed on your PC with a key only the launchers of people in that world have. Coming into a world needs no connection; carrying it on does. An evening somebody went on without can be put back for 30 days, by the owner.
+
+**Where.** Asked for the first time it is needed, on a shared world. Account, Connections shows the address and how much lies there, and takes it away again.
+
+**Files.** `launcher/portalaccount/GoogleDrive.*`, `Shelf.*`, `launcher/worldkeep/Vault.*`, `friends/DriveDialog.qml`, `DriveLeaveDialog.qml`, `settings/SettingsDriveRow.qml`, `tests/Shelf_test.cpp`, `FakeGoogle.h`. Service: `keep.key`, `keep.put`, `keep.places` in `src/keeps.ts`. The three `PORTAL_GOOGLE_DRIVE_…` build keys, see `docs/api-keys.md`.
+
+**Take it out.** Leave the three keys empty: nothing of it is shown, and worlds travel from PC to PC as before. For good: those files, `drive()` in `KeeperHost`, and what `Keeper` does with `m_shelf`. Needs the feature above.
+
 ## Looking after a pack together
 
 **What you get.** The owner of a shared pack lets friends suggest changes. They change the pack in their own instance and send what is different, with a line why. The owner takes all of it or single mods, Portal fetches exactly those files from Modrinth, checks that the pack still starts, and makes the version. When two people changed the same mod, it says so before anything is taken. Every version says who changed what.
