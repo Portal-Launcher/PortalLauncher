@@ -28,13 +28,16 @@ class SameModsTest : public QObject {
         return out;
     }
 
+    static QString salt(int n) { return QStringLiteral("%1").arg(n, 32, 16, QLatin1Char('0')); }
+
     static WorldMods world(int mods)
     {
         WorldMods out;
         out.minecraft = "1.21.1";
         out.loader = "fabric";
         out.loaderVersion = "0.16.10";
-        out.shared = sharedMark("AbCdEfGh");
+        out.salt = salt(1);
+        out.shared = sharedMark("AbCdEfGh", out.salt);
         for (int i = 0; i < mods; i++)
             out.mods.append(mod(QStringLiteral("mod%1").arg(i), "1.0", i));
         return out;
@@ -221,10 +224,30 @@ class SameModsTest : public QObject {
     }
     void aMarkSaysNothingByItself()
     {
-        QCOMPARE(sharedMark("a"), sharedMark("a"));
-        QVERIFY(sharedMark("a") != sharedMark("b"));
-        QVERIFY(!sharedMark("AbCdEfGh").contains("AbCdEfGh"));
-        QVERIFY(sharedMark({}).isEmpty());
+        QCOMPARE(sharedMark("a", salt(1)), sharedMark("a", salt(1)));
+        QVERIFY(sharedMark("a", salt(1)) != sharedMark("b", salt(1)));
+        // Two friends who compare what they were told learn nothing from it.
+        QVERIFY(sharedMark("a", salt(1)) != sharedMark("a", salt(2)));
+        QVERIFY(!sharedMark("AbCdEfGh", salt(1)).contains("AbCdEfGh"));
+        QVERIFY(sharedMark({}, salt(1)).isEmpty());
+        QVERIFY(sharedMark("a", {}).isEmpty());
+    }
+    void aHostMayKeepItsListToItself()
+    {
+        ModsHeard heard;
+        QCOMPARE(heard.hear(tellNoMods()), ModsHeard::State::None);
+        QVERIFY(heard.world().mods.isEmpty());
+    }
+    void whatAFriendSays()
+    {
+        using Kind = FriendSays::Kind;
+        QCOMPARE(readFriend(askMods()).kind, Kind::AskMods);
+        QCOMPARE(readFriend(tellGetting(40)).kind, Kind::Getting);
+        QCOMPARE(readFriend(tellGetting(40)).percent, 40);
+        QCOMPARE(readFriend(R"({"t":"something new"})").kind, Kind::Other);
+        for (const char* bad : { "", "hello", "[]", "{}", R"({"t":5})", R"({"t":"getting"})", R"({"t":"getting","percent":-1})", R"({"t":"getting","percent":101})", R"({"t":"getting","percent":"5"})" })
+            QCOMPARE(readFriend(bad).kind, Kind::Bad);
+        QCOMPARE(readFriend(R"({"t":"mods?","x":")" + QByteArray(2000, 'a') + R"("})").kind, Kind::Bad);
     }
 };
 
