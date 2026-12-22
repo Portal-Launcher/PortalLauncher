@@ -278,6 +278,11 @@ class HousekeepingTest : public QObject {
         QCOMPARE(freed.bytes, 30);
         QVERIFY(QFile::exists(at("cache/b/4")));
         QVERIFY(!QFile::exists(at("cache/b/0")));
+        // Discover's last front page stays, and only right where it is.
+        write("cache/d/front-mod.json", "12345", 90);
+        write("cache/d/answers/front-1", "12345", 90);
+        QCOMPARE(trim(at("cache/d"), 30, 0, gate, { "front" }).files, 1);
+        QVERIFY(QFile::exists(at("cache/d/front-mod.json")));
     }
 
     void onlyAJavaNobodyChanged()

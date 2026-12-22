@@ -166,7 +166,7 @@ QString stampOf(const QString& instanceRoot, const QString& metaFolder)
     return QString::fromLatin1(hash.result().toHex());
 }
 
-Freed trim(const QString& folder, int days, qint64 most, Gate& gate)
+Freed trim(const QString& folder, int days, qint64 most, Gate& gate, const QStringList& keep)
 {
     Freed freed;
     const QFileInfo top(folder);
@@ -183,6 +183,7 @@ Freed trim(const QString& folder, int days, qint64 most, Gate& gate)
     QStringList folders{ folder };
     while (!folders.isEmpty()) {
         const QDir dir(folders.takeLast());
+        const bool first = dir.path() == QDir(folder).path();
         for (const QFileInfo& info : dir.entryInfoList(QDir::Files | QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot)) {
             if (info.isSymLink() || info.isJunction())
                 continue;
@@ -190,6 +191,8 @@ Freed trim(const QString& folder, int days, qint64 most, Gate& gate)
                 folders.append(info.filePath());
                 continue;
             }
+            if (first && std::any_of(keep.cbegin(), keep.cend(), [&info](const QString& start) { return info.fileName().startsWith(start); }))
+                continue;
             all.append({ info.filePath(), info.size(), info.lastModified() });
             held += info.size();
         }

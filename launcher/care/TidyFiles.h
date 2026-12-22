@@ -41,7 +41,8 @@ struct Freed {
 QString stampOf(const QString& instanceRoot, const QString& metaFolder);
 
 // Files nobody has written for `days` days, and then the oldest until the folder is no bigger than `most` (0: no limit).
-Freed trim(const QString& folder, int days, qint64 most, Gate& gate);
+// Files right in it whose names start with one of `keep` stay however old they are.
+Freed trim(const QString& folder, int days, qint64 most, Gate& gate, const QStringList& keep = {});
 
 enum class Outcome {
     Removed,
