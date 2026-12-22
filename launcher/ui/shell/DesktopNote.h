@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
-#include <QList>
+#include <QHash>
 #include <QObject>
 #include <QString>
 
@@ -17,13 +17,14 @@ class DesktopNote : public QObject {
    public:
     explicit DesktopNote(QObject* parent = nullptr);
 
-    // False when this desktop has no way to show one.
-    bool show(const QString& title, const QString& detail);
+    // `about` comes back with the press, so that an older message still leads to its own thing. False when this desktop
+    // has no way to show one.
+    bool show(const QString& title, const QString& detail, const QString& about = {});
     // Also happens by itself once Portal is in front or closes: what it said is seen there.
     void takeBack();
 
    signals:
-    void pressed();
+    void pressed(const QString& about);
     // The desktop was asked and showed nothing after all.
     void refused();
 
@@ -33,12 +34,14 @@ class DesktopNote : public QObject {
     void onClosed(uint id, uint reason);
 
    private:
-    bool showByTray(const QString& title, const QString& detail);
-    bool showByBus(const QString& title, const QString& detail);
+    bool showByTray(const QString& title, const QString& detail, const QString& about);
+    bool showByBus(const QString& title, const QString& detail, const QString& about);
     void closeOnBus(uint id);
 
     QSystemTrayIcon* m_tray = nullptr;
-    QList<uint> m_shown;
+    // The tray has one message at a time, the bus as many as are up, by the number the desktop gave them.
+    QString m_trayAbout;
+    QHash<uint, QString> m_shown;
     int m_round = 0;
     bool m_listening = false;
 };

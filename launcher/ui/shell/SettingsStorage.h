@@ -46,6 +46,9 @@ class Storage : public QObject {
     Q_PROPERTY(double backupsBytes READ backupsBytes NOTIFY measured)
     Q_PROPERTY(double archivesBytes READ archivesBytes NOTIFY archivesChanged)
     Q_PROPERTY(int backupCount READ backupCount NOTIFY measured)
+    // Files of the player's that Portal put aside when it repaired a shared one. Nothing but the player removes them.
+    Q_PROPERTY(int keptCount READ keptCount NOTIFY measured)
+    Q_PROPERTY(double keptBytes READ keptBytes NOTIFY measured)
 
     // Instances, biggest first. [{ instanceId, name, icon, loader, mcVersion, bytes, sharedBytes, pending, lastPlayed, idleDays, stale }]
     // lastPlayed is milliseconds since the epoch, 0 for one that was never started. pending is true until its size is known.
@@ -97,6 +100,8 @@ class Storage : public QObject {
     double backupsBytes() const { return static_cast<double>(m_backups); }
     double archivesBytes() const;
     int backupCount() const { return m_backupCount; }
+    int keptCount() const { return m_keptCount; }
+    double keptBytes() const { return static_cast<double>(m_kept); }
 
     QVariantList instances() const { return m_rows; }
     QVariantList staleInstances() const { return m_stale; }
@@ -194,6 +199,7 @@ class Storage : public QObject {
     void workerDone(int scanId);
     void finishScan();
     void measureCaches();
+    void measureKept();
     void clearCaches(const QStringList& keys, const QString& announce);
     void setWorking(const QString& id, double progress);
     void finishWork(const QString& id);
@@ -221,6 +227,8 @@ class Storage : public QObject {
     qint64 m_java = 0;
     qint64 m_backups = 0;
     int m_backupCount = 0;
+    qint64 m_kept = 0;
+    int m_keptCount = 0;
     qint64 m_downloads = 0;
     qint64 m_metadata = 0;
     qint64 m_logs = 0;

@@ -24,7 +24,6 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
-#include "DesktopServices.h"
 #include "InstanceList.h"
 #include "Leaving.h"
 #include "net/ContentCache.h"
@@ -667,11 +666,6 @@ void StoreKeeper::tellKept(const StoreTakeIn::Check& check)
 {
     if (check.kept.isEmpty() && check.spoilt.isEmpty())
         return;
-    disconnect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::acted, this, nullptr);
-    connect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::acted, this, [](const QString& action, const QString&) {
-        if (action == QLatin1String("keptFiles"))
-            DesktopServices::openPath(keptFolder());
-    });
     const auto tell = [](const QString& name, const QString& path, const QString& title, const QString& detail) {
         Notices::Notice notice;
         notice.key = QStringLiteral("store.kept.") + name;

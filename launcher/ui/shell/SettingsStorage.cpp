@@ -24,9 +24,11 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "Leaving.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellBin.h"
 #include "ShellLibrary.h"
+#include "ShellNotice.h"
 #include "archive/Staging.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/sync/SyncService.h"
@@ -248,8 +250,14 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     connect(m_keeper, &StoreKeeper::checked, this, [this] {
         emit storeChanged();
         emit filesChecked();
+        measureKept();
     });
     connect(m_keeper, &StoreKeeper::deleteMeasured, this, &Storage::deleteMeasured);
+    // From the start, because the bell still has what an earlier Portal said.
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString&) {
+        if (action == QLatin1String("keptFiles"))
+            showKept();
+    });
     // Long enough after start that opening the launcher stays quick; a scripted run can say how long.
     bool given = false;
     const int delay = qEnvironmentVariableIntValue("PORTAL_STORE_DELAY", &given);
@@ -505,6 +513,7 @@ void Storage::rescan()
         post({ QStringLiteral("done"), QString(), 0, 0 });
     });
 
+    measureKept();
     // Second worker: caches, Java, backups.
     (void)QtConcurrent::run([cancel, in, post] {
         PortalSettings::ScanOptions plain;
@@ -593,6 +602,29 @@ void Storage::measureCaches()
                 self->m_downloads = downloads;
                 self->m_metadata = metadata;
                 self->m_logs = logs;
+                emit self->measured();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void Storage::measureKept()
+{
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, folder = StoreKeeper::keptFolder()] {
+        qint64 bytes = 0;
+        int count = 0;
+        for (const QFileInfo& file : QDir(folder).entryInfoList(QDir::Files | QDir::Hidden)) {
+            bytes += file.size();
+            count++;
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, bytes, count] {
+                if (!self || (self->m_kept == bytes && self->m_keptCount == count))
+                    return;
+                self->m_kept = bytes;
+                self->m_keptCount = count;
                 emit self->measured();
             },
             Qt::QueuedConnection);
@@ -738,7 +770,11 @@ QVariantMap Storage::fileCheck() const
 
 void Storage::showKept()
 {
-    DesktopServices::openPath(StoreKeeper::keptFolder());
+    const QDir folder(StoreKeeper::keptFolder());
+    if (folder.exists() && !folder.isEmpty())
+        DesktopServices::openPath(folder.path());
+    else
+        say(QStringLiteral("info"), tr("Nothing is kept there any more"), tr("The files Portal put aside have been moved or deleted since."));
 }
 
 void Storage::shareNow()

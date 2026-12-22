@@ -301,6 +301,27 @@ SettingsSection {
         }
 
         SettingRow {
+            present: Storage.keptCount > 0
+            label: qsTr("Kept files")
+            description: qsTr("Mods that were changed or damaged when Portal put the original back, as they were, in case they are yours. Portal never removes them.")
+            keywords: "kept files changed damaged replaced mod original mine recover"
+            iconName: "copy"
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("%1, %2").arg(Format.count(Storage.keptCount, qsTr("1 file"), qsTr("%1 files"))).arg(SettingsText.bytes(Storage.keptBytes))
+                tabular: true
+                color: Theme.text
+            }
+            Button {
+                objectName: "storageKept"
+                size: "sm"
+                text: qsTr("Open folder")
+                onClicked: Storage.showKept()
+            }
+        }
+
+        SettingRow {
             id: checkRow
             label: qsTr("Check stored files")
             description: qsTr("Reads every stored file and compares it with the hash it was downloaded with. A damaged file would be damaged in every instance that shares it, so Portal fetches it again.")
