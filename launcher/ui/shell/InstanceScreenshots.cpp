@@ -87,13 +87,6 @@ bool privacyUnknown()
     return !PrivateServers::Store::get().trouble().isEmpty();
 }
 
-// The address of a server that is kept private stays out of the file. The game may write another port than the one in
-// the list, so its host alone counts.
-bool withoutPrivate(Shots::Book& book)
-{
-    return !privacyUnknown() && book.hideServers([](const QString& address) { return PrivateServers::Store::get().hidesHost(address); });
-}
-
 // Every world there is, by folder, with the name it goes by now. Runs on a worker.
 QList<Shots::Book::World> worldsIn(const QString& game)
 {
@@ -219,7 +212,7 @@ void InstanceScreenshots::look(const QString& instanceRoot, const QString& gameR
     if (!m_root.isEmpty()) {
         m_book = std::make_unique<Shots::Book>(m_root);
         m_book->load();
-        if (withoutPrivate(*m_book))
+        if (m_book->hideServers())
             keep();
     }
     show();
@@ -373,7 +366,6 @@ void InstanceScreenshots::afterGame(const QString& instanceRoot, const QString& 
                 Shots::Book book(instanceRoot);
                 book.load();
                 book.learn(heard.said, heard.read, pictures, worlds);
-                withoutPrivate(book);
                 // When something has the file, the page reads the logs again the next time it is opened.
                 book.save();
             },
@@ -387,7 +379,7 @@ void InstanceScreenshots::hidePrivate(const QStringList& instanceRoots, int trie
     // A page holds the book of what it shows.
     for (InstanceScreenshots* page : std::as_const(s_pages)) {
         closed.removeAll(page->m_root);
-        if (page->m_book && withoutPrivate(*page->m_book)) {
+        if (page->m_book && page->m_book->hideServers()) {
             page->keep();
             page->show();
         }
@@ -413,8 +405,7 @@ void InstanceScreenshots::hidePrivate(const QStringList& instanceRoots, int trie
                         continue;
                     Shots::Book book(root);
                     book.load();
-                    withoutPrivate(book);
-                    // Also when nothing was found: a file that could not be read says so only here.
+                    // The save takes the addresses out, also when the file can only be read by then.
                     if (!book.save().isEmpty())
                         left.append(root);
                 }
@@ -452,7 +443,7 @@ void InstanceScreenshots::readLogs(int generation)
                 if (!self || generation != self->m_generation || !self->m_book || privacyUnknown())
                     return;
                 self->m_book->learn(heard.said, heard.read, pictures, self->m_worlds);
-                withoutPrivate(*self->m_book);
+                self->m_book->hideServers();
                 self->keep();
                 if (!heard.said.isEmpty())
                     self->show();
