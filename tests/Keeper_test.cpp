@@ -716,6 +716,22 @@ class KeeperTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
     }
 
+    void askedForBeforeItIsPutAway()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        Pc mia(&service, kMia);
+        const QString id = shared(service, ann, { &mia });
+        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        // Ann's PC asks at once, and Mia's can't give it yet. As good as never asked: she gets it all the same.
+        service.unheard = { "keep.want" };
+        plays(service, mia, id, "a tower\n");
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\na tower\n"));
+    }
+
     void theOthersWentOnWithout()
     {
         FakeService service;
