@@ -17,7 +17,7 @@ QString LiveWear::explain(int httpStatus, const QString& fallback)
             return tr("Minecraft did not accept that skin file. Your skin was not changed.");
         case 401:
         case 403:
-            return tr("Minecraft did not accept your sign-in. Open Accounts, sign in again and try once more.");
+            return tr("Minecraft did not accept your sign-in. Open Settings, Account, sign in again and try once more.");
         case 429:
             return tr("Minecraft asked for a pause between skin changes. Wait a minute and try again.");
         case 500:
@@ -54,7 +54,7 @@ void LiveWear::start(const WearRequest& request)
         connect(refresh.get(), &Task::succeeded, this, [this] { send(); });
         connect(refresh.get(), &Task::failed, this, [this](const QString& reason) {
             qWarning() << "Could not renew the account before changing the skin:" << reason;
-            finish(false, tr("Your Microsoft sign-in could not be renewed. Open Accounts, sign in again and try once more."));
+            finish(false, tr("Your Microsoft sign-in could not be renewed. Open Settings, Account, sign in again and try once more."));
         });
         connect(refresh.get(), &Task::aborted, this, [this] { finish(false, tr("The sign-in check was cancelled.")); });
         if (!refresh->isRunning())

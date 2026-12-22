@@ -191,14 +191,12 @@ FocusScope {
                 objectName: "profilePrevious"
                 iconName: "chevron-left"
                 tip: qsTr("Previous friend")
-                shortcut: "["
                 onClicked: profile.stepRequested(-1)
             }
             IconButton {
                 objectName: "profileNext"
                 iconName: "chevron-right"
                 tip: qsTr("Next friend")
-                shortcut: "]"
                 onClicked: profile.stepRequested(1)
             }
         }

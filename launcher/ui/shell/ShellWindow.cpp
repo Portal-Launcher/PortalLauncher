@@ -64,6 +64,7 @@
 #include "FavoritesBackend.h"
 #include "CreatorsBackend.h"
 #include "StorefrontBackend.h"
+#include "PeopleBackend.h"
 #include "StatsBackend.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -166,6 +167,7 @@ void registerBackend()
         CreatorsBackend::of(Window::active());
         return lend(StorefrontBackend::of(Window::active()));
     });
+    qmlRegisterSingletonType<PeopleBackend>(uri, 1, 0, "People", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(PeopleBackend::of(Window::active())); });
     qmlRegisterSingletonType<StatsBackend>(uri, 1, 0, "Stats", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(StatsBackend::of(Window::active())); });
     qmlRegisterUncreatableType<FavoritesModel>(uri, 1, 0, "FavoritesModel", QStringLiteral("The list comes from Favorites"));
     qmlRegisterSingletonType<NoticeCentre>(uri, 1, 0, "Notices", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(NoticeCentre::get()); });
@@ -238,6 +240,8 @@ bool Window::load()
     // What waits for the player. Made now, so what came in without a window is said in this one.
     NoticeCentre::get()->greet();
     CreatorsBackend::startFor(this);
+    // A friend who asks to compare is on the bell, whether or not a page about people was opened.
+    PeopleBackend::of(this);
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())

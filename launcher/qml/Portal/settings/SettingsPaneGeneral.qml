@@ -405,6 +405,7 @@ SettingsSection {
 
         SettingsToggleRow {
             label: qsTr("Keep track of play time")
+            answers: qsTr("play time; count my hours")
             // The total is the launcher's own count; under an hour there is nothing worth saying yet.
             description: (Settings.totalPlayTime >= 3600 ? qsTr("%1 hours so far, across every instance that counts. ").arg(Format.hours(Settings.totalPlayTime)) : "")
                          + qsTr("Portal counts the hours you play each instance and shows them on its page. Off, the counters stop where they are.")

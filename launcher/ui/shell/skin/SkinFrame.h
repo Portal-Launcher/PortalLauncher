@@ -40,6 +40,7 @@ struct SkinFrame {
     QMatrix4x4 projection;
     QMatrix4x4 view;
     float turn = 0;  // degrees the figure is turned in the room, which its key light stays fixed in
+    bool keyRight = false;  // the key light stands on the right, and everything about it with it
     std::array<QMatrix4x4, SkinKit::PartCount> parts;
 
     bool hat = true;
@@ -99,6 +100,8 @@ struct Camera {
     float mid = 16.1f;   // the height the camera looks at
     float top = 0;       // pixels at the top and bottom that belong to something else
     float bottom = 0;
+    float left = 0;      // and at the sides
+    float right = 0;
 };
 
 // Fills in the projection and view of a frame and returns the distance from the figure.

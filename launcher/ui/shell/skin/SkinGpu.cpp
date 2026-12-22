@@ -508,10 +508,11 @@ void SkinPainter::writeUniforms(QRhiResourceUpdateBatch* batch, const SkinFrame&
     // The key stays where it is in the room as the figure turns under it; the fill and the rim travel with the eye.
     QMatrix4x4 room;
     room.rotate(-f.turn, 0, 1, 0);
-    const QVector3D keyWorld = room.mapVector(RoomKey).normalized();
+    const float side = f.keyRight ? -1.0f : 1.0f;
+    const QVector3D keyWorld = room.mapVector(QVector3D(RoomKey.x() * side, RoomKey.y(), RoomKey.z())).normalized();
     const QVector3D key = f.view.mapVector(keyWorld).normalized();
-    const QVector3D fill = QVector3D(0.8f, 0.05f, 0.45f).normalized();
-    const QVector3D back = QVector3D(0.6f, 0.42f, -0.68f).normalized();
+    const QVector3D fill = QVector3D(0.8f * side, 0.05f, 0.45f).normalized();
+    const QVector3D back = QVector3D(0.6f * side, 0.42f, -0.68f).normalized();
     put(u.key, key, 0.58f);
     put(u.fill, fill, 0.12f);
     put(u.back, back, 0);

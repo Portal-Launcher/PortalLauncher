@@ -697,6 +697,8 @@ SkinKit::Camera SkinView::camera(const QSizeF& size, bool framed) const
     if (framed) {
         camera.top = float(m_insetTop);
         camera.bottom = float(m_insetBottom);
+        camera.left = float(m_insetLeft);
+        camera.right = float(m_insetRight);
     }
     // Whatever asked for the angle, a picture is never taken from under the floor.
     if (m_floor || m_stage)
@@ -735,6 +737,7 @@ void SkinView::fillFrame(SkinFrame& frame) const
     frame.figure = m_figure;
     frame.floor = m_stage ? SkinFrame::Wide : m_floor ? SkinFrame::Close : SkinFrame::NoFloor;
     frame.shadow = m_shadow;
+    frame.keyRight = m_keyRight;
     frame.arrival = m_arrival;
     frame.capeFade = m_capeFade;
     frame.grid = m_grid ? 1.0f : 0.0f;
@@ -1063,7 +1066,7 @@ SkinKit::Ray SkinView::rayAt(qreal x, qreal y) const
     rebuild();
     const float tanHalf = std::tan(qDegreesToRadians(FieldOfView / 2));
     const float aspect = float(width() / std::max<qreal>(1, height()));
-    const float nx = float(2 * x / std::max<qreal>(1, width()) - 1);
+    const float nx = float((2 * x - m_insetLeft + m_insetRight) / std::max<qreal>(1, width()) - 1);
     const float ny = float(1 - 2 * y / std::max<qreal>(1, height()));
     const QMatrix4x4 toModel = m_frame.view.inverted();
     return { toModel.map(QVector3D(0, 0, 0)), toModel.mapVector(QVector3D(nx * tanHalf * aspect, ny * tanHalf, -1)) };

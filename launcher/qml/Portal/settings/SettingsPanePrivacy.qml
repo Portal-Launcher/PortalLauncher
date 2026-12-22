@@ -277,12 +277,12 @@ SettingsSection {
         title: qsTr("What leaves this PC")
 
         SettingRow {
-            // With a Portal account the play statistics are on until they are turned off (Settings, Portal account).
+            // With a Portal account the play statistics are on until they are turned off (Settings, Account).
             readonly property bool account: Together.available && Together.enabled && Together.signedIn
             readonly property bool counting: account && Together.prefs.stats !== false
             label: counting ? qsTr("Your play statistics are kept with your Portal account") : qsTr("Portal collects no usage statistics")
             description: counting
-                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, the counts Minecraft keeps in your worlds and on servers, which Portal features you use and what kind of PC you have. You and Portal's admin can see them. You can turn them off or remove them in the Portal account settings.")
+                ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, the counts Minecraft keeps in your worlds and on servers, which Portal features you use and what kind of PC you have. You and Portal's admin can see them. You can turn them off or remove them in Settings, under Account.")
                 : account
                 ? qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so how you play and use Portal is not recorded.")
                 : qsTr("It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.")

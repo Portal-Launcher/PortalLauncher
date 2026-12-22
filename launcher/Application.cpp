@@ -76,6 +76,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "DiscordPresence.h"
+#include "lifetime/LifeKeeper.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Worlds.h"
@@ -1144,6 +1145,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("PortalModrinthDeclined", QStringList());
         // Launcher settings that are about you rather than about this PC follow the account.
         m_settings->registerSetting("PortalKeepSettings", true);
+        // The player asked to follow the worlds in Minecraft's own folder too (lifetime/LifeKeeper).
+        m_settings->registerSetting("LifetimeOwnFolder", false);
         // The person was told once that playing in each other's worlds connects the two PCs directly.
         m_settings->registerSetting("PortalDirectTold", false);
         // Who may come into a singleplayer world: off, ask (each time) or friends.
@@ -1716,6 +1719,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             PortalAccount::PlayStats::get();
             Portal::Together::startKeeping();
         }
+        StartupGuard::stage("reading the play time record");
+        Portal::Lifetime::LifeKeeper::get()->begin();
     }
     StartupGuard::stage("opening its window");
     performMainStartupAction();

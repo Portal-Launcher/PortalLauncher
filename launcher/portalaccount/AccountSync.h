@@ -19,6 +19,8 @@ struct Reply;
 struct Kept {
     QJsonObject values;
     QJsonObject at;  // field → milliseconds since 1970 of its last change; 0 for "as it was found"
+    // When the account emptied it, ms since 1970; 0 for never. It stays in the document, so that every PC hears of it.
+    double cleared = 0;
 
     static Kept read(const QJsonObject& body);
     QJsonObject json() const;
@@ -58,6 +60,9 @@ class AccountSync : public QObject {
         std::function<void(const QJsonObject& changed)> apply;
         // Whether there is something to read and apply right now; left empty, always.
         std::function<bool()> ready;
+        // The account emptied this document at `at` (statistics deleted): what the PC kept from before is not to come
+        // back. Called before read(). Optional.
+        std::function<void(double at)> cleared;
         // Kept with the account whether or not "keep my settings" is on: things the person saved there on purpose.
         bool always = false;
         // What it reads is this PC's, the same for every account used here (the launcher's settings), not something
