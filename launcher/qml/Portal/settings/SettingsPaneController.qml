@@ -13,10 +13,12 @@ SettingsSection {
             return null
         }
     }
+    readonly property bool supported: pad !== null && pad.supported === true
     readonly property bool connected: pad !== null && pad.connected === true
 
     title: qsTr("Controller")
-    intro: qsTr("Portal works with an Xbox controller, a Steam Deck's own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.")
+    intro: !supported ? qsTr("Portal cannot read controllers on this system yet. Minecraft itself still can, with a controller mod.")
+         : qsTr("Portal works with an Xbox controller, a Steam Deck's own controls, or any controller Steam passes on as one. Pick it up and it takes over; touch the mouse or the keyboard and they do.")
 
     readonly property var areas: [
         { title: qsTr("Getting around"), rows: [
@@ -46,7 +48,8 @@ SettingsSection {
     SettingsGroup {
         SettingsToggleRow {
             label: qsTr("Use a controller")
-            description: !pane.pad || pane.pad.supported !== true ? qsTr("Controllers cannot be read on this system.") : pane.connected ? qsTr("A controller is connected. Turn this off to leave it to the game or to other apps.") : qsTr("No controller is connected right now. Portal notices one as soon as it is plugged in or paired.")
+            present: pane.supported
+            description: pane.connected ? qsTr("A controller is connected. Turn this off to leave it to the game or to other apps.") : qsTr("No controller is connected right now. Portal notices one as soon as it is plugged in or paired.")
             keywords: "controller gamepad joystick xbox steam deck big picture television tv couch"
             store: Settings
             settingKey: "controller"
@@ -55,7 +58,7 @@ SettingsSection {
     }
 
     Repeater {
-        model: pane.areas
+        model: pane.supported ? pane.areas : []
 
         SettingsGroup {
             id: area

@@ -185,6 +185,9 @@
 
 #include <stdlib.h>
 #include "SysInfo.h"
+#ifdef Q_OS_LINUX
+#include "LinuxDesktop.h"
+#endif
 #include "HardwareInfo.h"
 #include "crashfix/LogScrub.h"
 #include "diag/CrashGuard.h"
@@ -550,6 +553,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                               (StartupGuard::safeMode() ? tr(" (safe mode)") : QString()));
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
     setDesktopFileName(BuildConfig.LAUNCHER_APPID);
+#ifdef Q_OS_LINUX
+    LinuxDesktop::checkFileChooser();
+#endif
 
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run must not put anything on the screen, wizards included.
@@ -2010,11 +2016,13 @@ bool Application::event(QEvent* event)
 #endif
 
     if (event->type() == QEvent::FileOpen) {
-        if (!m_mainWindow) {
-            showMainWindow(false);
-        }
-        auto* ev = static_cast<QFileOpenEvent*>(event);
-        legacyMainWindow()->processURLs({ ev->url() });
+        // How macOS hands over a link or a file, also the one Portal was started with: that one can come before there is
+        // a launcher to open it, and waits with those from the command line.
+        const QUrl url = static_cast<QFileOpenEvent*>(event)->url();
+        if (status() == Initialized)
+            openUrls({ url });
+        else
+            m_urlsToImport.append(url);
     }
 
     return QApplication::event(event);
@@ -2140,6 +2148,17 @@ void Application::performMainStartupAction()
         qDebug() << "<> Importing from url:" << m_urlsToImport;
         legacyMainWindow()->processURLs(m_urlsToImport);
     }
+}
+
+void Application::openUrls(QList<QUrl> urls)
+{
+    // A game started from a shortcut runs without a window, and a link needs one to open in.
+    if (!m_shell && !m_mainWindow)
+        showMainWindow(false);
+    // Invite, friend and instance links belong to the new window; what it does not take goes on to the import code.
+    Portal::FriendsLinks::deliver(urls);
+    if (!urls.isEmpty())
+        legacyMainWindow()->processURLs(urls);
 }
 
 void Application::showFatalErrorMessage(const QString& title, const QString& content)
@@ -2278,14 +2297,7 @@ void Application::messageReceived(const QByteArray& message)
             qWarning() << "Received" << command << "message without a zip path/URL.";
             return;
         }
-        QList<QUrl> urls{ normalizeImportUrl(url) };
-        Portal::FriendsLinks::deliver(urls);
-        if (urls.isEmpty())
-            return;
-        if (!m_mainWindow) {
-            showMainWindow(false);
-        }
-        legacyMainWindow()->processURLs(urls);
+        openUrls({ normalizeImportUrl(url) });
     } else if (command == "launch") {
         QString id = received.args["id"];
         QString server = received.args["server"];
@@ -3070,10 +3082,19 @@ void Application::updateCapabilities()
 
 void Application::detectLibraries()
 {
-#ifdef Q_OS_LINUX
-    m_detectedGLFWPath = LibraryUtils::find(BuildConfig.GLFW_LIBRARY_NAME);
-    m_detectedOpenALPath = LibraryUtils::find(BuildConfig.OPENAL_LIBRARY_NAME);
-    m_detectedSDLPath = LibraryUtils::find(BuildConfig.SDL_LIBRARY_NAME);
+#if defined(Q_OS_LINUX)
+    // The plain name comes with a distribution's developer package; players have the one with a number.
+    m_detectedGLFWPath = LibraryUtils::findFirst({ BuildConfig.GLFW_LIBRARY_NAME, "libglfw.so.3" });
+    m_detectedOpenALPath = LibraryUtils::findFirst({ BuildConfig.OPENAL_LIBRARY_NAME, "libopenal.so.1" });
+    m_detectedSDLPath = LibraryUtils::findFirst({ BuildConfig.SDL_LIBRARY_NAME, "libSDL3.so.0" });
+#elif defined(Q_OS_MACOS)
+    // Homebrew's: for Apple silicon, then for Intel. The one for the Mac's own kind, or the game could not load it.
+    const QString brew = SysInfo::getSupportedJavaArchitecture() == QLatin1String("mac-os-arm64") ? "/opt/homebrew" : "/usr/local";
+    m_detectedGLFWPath = LibraryUtils::firstFile({ brew + "/lib/libglfw.dylib", brew + "/lib/libglfw.3.dylib" });
+    m_detectedOpenALPath = LibraryUtils::firstFile({ brew + "/opt/openal-soft/lib/libopenal.dylib", brew + "/lib/libopenal.dylib" });
+    m_detectedSDLPath = LibraryUtils::firstFile({ brew + "/lib/libSDL3.dylib", brew + "/lib/libSDL3.0.dylib" });
+#endif
+#if defined(Q_OS_LINUX) || defined(Q_OS_MACOS)
     qDebug() << "Detected native libraries:" << m_detectedGLFWPath << m_detectedOpenALPath << m_detectedSDLPath;
 #endif
 }

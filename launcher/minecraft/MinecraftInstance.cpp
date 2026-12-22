@@ -629,6 +629,15 @@ QStringList MinecraftInstance::extraArguments()
         QFileInfo glfwInfo(glfwPath);
         QFileInfo sdlInfo(sdlPath);
 
+        // A switch that is on and does nothing says so in the log.
+        const auto missing = [this](const char* key, const QFileInfo& info, const QString& path, const char* what) {
+            if (settings()->get(key).toBool() && (path.isEmpty() || !info.exists()))
+                qWarning() << "The system's" << what << "was asked for and not found, so the game uses its own:" << path;
+        };
+        missing("UseNativeOpenAL", openALInfo, openALPath, "OpenAL");
+        missing("UseNativeGLFW", glfwInfo, glfwPath, "GLFW");
+        missing("UseNativeSDL", sdlInfo, sdlPath, "SDL");
+
         if (!openALPath.isEmpty() && openALInfo.exists())
             list.append("-Dorg.lwjgl.openal.libname=" + openALInfo.absoluteFilePath());
         if (!glfwPath.isEmpty() && glfwInfo.exists())
@@ -659,7 +668,7 @@ QStringList MinecraftInstance::javaArguments()
     // OSX dock icon and name
 #ifdef Q_OS_MACOS
     args << "-Xdock:icon=icon.png";
-    args << QString("-Xdock:name=\"%1\"").arg(windowTitle());
+    args << QString("-Xdock:name=%1").arg(windowTitle());
 #endif
     auto traits_ = traits();
     // HACK: fix issues on macOS with 1.13 snapshots

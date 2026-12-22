@@ -96,6 +96,9 @@ set(CORE_SOURCES
     # Portal starting itself again
     Restart.h
     Restart.cpp
+    SystemWords.h
+    $<$<PLATFORM_ID:Linux>:LinuxDesktop.cpp>
+    LinuxDesktop.h
 
     # Damaged settings files are copied aside before anything writes over them
     KeptFile.h
@@ -1432,6 +1435,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/WindowFrame.h
     ui/shell/Gamepad.cpp
     ui/shell/Gamepad.h
+    $<$<PLATFORM_ID:Linux>:ui/shell/LinuxJoysticks.cpp>
+    ui/shell/LinuxJoysticks.h
     ui/shell/ShellBin.cpp
     ui/shell/ShellBin.h
     ui/shell/ActivityLedger.cpp

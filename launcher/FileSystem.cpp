@@ -462,6 +462,18 @@ bool copyWhole(const QString& source, const QString& dest)
     return false;
 }
 
+// The link itself, leading where it led before.
+static bool remakeLink(const QString& link, const QString& dest)
+{
+    if (!ensureFilePathExists(dest))
+        return false;
+    std::error_code err;
+    fs::copy_symlink(StringUtils::toStdString(link), StringUtils::toStdString(dest), err);
+    if (err)
+        qWarning() << "The link" << link << "could not be made again:" << QString::fromStdString(err.message());
+    return !err;
+}
+
 /**
  * @brief Copies a directory and it's contents from src to dest
  * @param offset subdirectory form src to copy to dest
@@ -592,7 +604,12 @@ bool copy::operator()(const QString& offset, bool dryRun)
     auto filters =
         QDirListing::IteratorFlag::ResolveSymlinks | QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::Recursive;
 
-    if (!m_copyDirectories) {
+#ifdef Q_OS_WIN32
+    const bool folderLinks = false;
+#else
+    const bool folderLinks = m_keepFolderLinks;
+#endif
+    if (!m_copyDirectories && !folderLinks) {
         filters |= QDirListing::IteratorFlag::FilesOnly;
     }
 
@@ -602,6 +619,24 @@ bool copy::operator()(const QString& offset, bool dryRun)
         }
         auto srcPath = entry.absoluteFilePath();
         auto relativePath = srcDir.relativeFilePath(srcPath);
+        if (folderLinks && entry.isDir()) {
+            if (entry.isSymLink()) {
+                if (m_matcher && (m_matcher(relativePath) != m_whitelist))
+                    continue;
+                const QString made = PathCombine(dst, relativePath);
+                if (!dryRun && !remakeLink(srcPath, made)) {
+                    m_failedPaths.append(made);
+                    emit copyFailed(relativePath);
+                    continue;
+                }
+                m_copied++;
+                if (!dryRun)
+                    emit fileCopied(relativePath);
+                continue;
+            }
+            if (!m_copyDirectories)
+                continue;
+        }
         copyFile(srcPath, relativePath);
     }
 
@@ -1258,8 +1293,11 @@ QString createShortcut(QString destination, const QString& target, const QString
     QDir application = destination + ".app/";
 
     if (application.exists()) {
-        qWarning() << "Application already exists!";
-        return QString();
+        // One Portal made before is made again; anything else with that name is left alone.
+        if (!QFileInfo(application.path() + "/Contents/MacOS/Run.command").isFile() || !application.removeRecursively()) {
+            qWarning() << "Application already exists!";
+            return QString();
+        }
     }
 
     if (!application.mkpath(".")) {
@@ -1621,13 +1659,35 @@ bool clone::operator()(const QString& offset, bool dryRun)
     // match, we copy the file.
     QDir srcDir(src);
 
-    for (const auto& entry : QDirListing(src, QDirListing::IteratorFlag::FilesOnly | QDirListing::IteratorFlag::ResolveSymlinks |
-                                                  QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::Recursive)) {
+    auto filters =
+        QDirListing::IteratorFlag::ResolveSymlinks | QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::Recursive;
+#ifdef Q_OS_WIN32
+    filters |= QDirListing::IteratorFlag::FilesOnly;
+#endif
+    for (const auto& entry : QDirListing(src, filters)) {
         if (m_stop && m_stop()) {
             return false;
         }
         auto srcPath = entry.absoluteFilePath();
         auto relativePath = srcDir.relativeFilePath(srcPath);
+#ifndef Q_OS_WIN32
+        // A link to a folder is made again, as copy::keepFolderLinks does; the folders themselves come with their files.
+        if (entry.isDir()) {
+            if (!entry.isSymLink() || (m_matcher && (m_matcher(relativePath) != m_whitelist)))
+                continue;
+            const QString made = PathCombine(dst, relativePath);
+            if (!dryRun && !remakeLink(srcPath, made)) {
+                err = std::make_error_code(std::errc::io_error);
+                m_failedClones.append(qMakePair(srcPath, made));
+                emit cloneFailed(srcPath, made);
+                continue;
+            }
+            m_cloned++;
+            if (!dryRun)
+                emit fileCloned(srcPath, made);
+            continue;
+        }
+#endif
 
         cloneFile(srcPath, relativePath);
     }

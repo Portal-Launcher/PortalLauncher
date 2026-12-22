@@ -9,6 +9,13 @@ Row {
     // ["Ctrl+K", "Ctrl+P"]
     property var combos: []
 
+    // A Mac's keyboard: what is Ctrl elsewhere is Command, and Alt is Option.
+    function keyName(key) {
+        if (Qt.platform.os !== "osx")
+            return key
+        return key === "Ctrl" ? "\u2318" : key === "Alt" ? "\u2325" : key === "Shift" ? "\u21e7" : key
+    }
+
     spacing: 8
 
     Repeater {
@@ -47,7 +54,7 @@ Row {
                     Label {
                         id: cap
                         anchors.centerIn: parent
-                        text: parent.modelData
+                        text: keys.keyName(parent.modelData)
                         role: "meta"
                         color: Theme.textMuted
                     }

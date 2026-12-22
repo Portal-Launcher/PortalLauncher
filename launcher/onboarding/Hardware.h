@@ -24,4 +24,9 @@ Hardware readHardware();
 // their name, and some put the trademark signs in it.
 QString tidyName(const QString& raw);
 
+// The name of a graphics card out of the line HardwareInfo::gpuInfo() gives on this system, which on Linux also says who
+// built it in and which driver it uses: "GPU: NVIDIA Corporation GA106M [GeForce RTX 3060 Mobile] (rev a1); Lenovo Device
+// 3a47 (driver in use: ...)" -> "NVIDIA GeForce RTX 3060 Mobile".
+QString cardName(const QString& line);
+
 }  // namespace Onboarding

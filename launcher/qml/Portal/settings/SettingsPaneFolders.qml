@@ -62,7 +62,7 @@ SettingsSection {
     }
     SettingsGroup {
         title: qsTr("Other folders")
-        caption: qsTr("Where Portal keeps the rest. A path that does not start with a drive letter is inside Portal's own data folder.")
+        caption: (Qt.platform.os === "windows" ? qsTr("Where Portal keeps the rest. A path that does not start with a drive letter is inside Portal's own data folder.") : qsTr("Where Portal keeps the rest. A path that does not start with a slash is inside Portal's own data folder."))
 
         SettingsTextRow {
             label: qsTr("Mods folder")
@@ -114,14 +114,14 @@ SettingsSection {
 
         SettingsTextRow {
             label: qsTr("Editor for component files")
-            description: qsTr("The program that opens when you edit a customized component of an instance. Empty uses whatever Windows opens .json files with.")
+            description: (Qt.platform.os === "windows" ? qsTr("The program that opens when you edit a customized component of an instance. Empty uses whatever Windows opens .json files with.") : qsTr("The program that opens when you edit a customized component of an instance. Empty uses whatever your system opens .json files with."))
             keywords: "json editor text external tool notepad code component program"
             store: pane.more
             settingKey: "jsonEditor"
             browse: "program"
             mono: true
             fieldWidth: 330
-            placeholder: qsTr("The Windows default")
+            placeholder: (Qt.platform.os === "windows" ? qsTr("The Windows default") : qsTr("The system's default"))
         }
     }
 }

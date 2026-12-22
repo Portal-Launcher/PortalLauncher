@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "SettingsMore.h"
+#include "SystemWords.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -100,10 +101,10 @@ QString programWords(PortalSettings::PathState state, const QString& path)
         case PathState::DriveGone:
             return SettingsMore::tr("Drive %1 is not connected, so this program cannot start.").arg(QDir::toNativeSeparators(PortalSettings::pathDrive(path)).left(2));
         case PathState::Missing:
-            return QDir::isRelativePath(path) ? SettingsMore::tr("Windows cannot find a program called %1.").arg(path.trimmed())
+            return QDir::isRelativePath(path) ? (OnWindows ? SettingsMore::tr("Windows cannot find a program called %1.") : SettingsMore::tr("Your system cannot find a program called %1.")).arg(path.trimmed())
                                               : SettingsMore::tr("There is no program at that path any more.");
         case PathState::NotAProgram:
-            return SettingsMore::tr("That file is not a program Windows can start.");
+            return (OnWindows ? SettingsMore::tr("That file is not a program Windows can start.") : SettingsMore::tr("That file is not a program that can be started here. It may not be marked as one."));
         default:
             return {};
     }

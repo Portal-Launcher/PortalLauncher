@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "FolderMove.h"
+#include "SystemWords.h"
 
 #include <QCoreApplication>
 #include <QDataStream>
@@ -273,7 +274,7 @@ struct Work {
             whole.modified = there.lastModified().toMSecsSinceEpoch();
             return copyFile(whole, before, total);
         }
-        error = tr("%1 is a link to another folder, and Windows does not let Portal make it again in the new place")
+        error = (OnWindows ? tr("%1 is a link to another folder, and Windows does not let Portal make it again in the new place") : tr("%1 is a link to another folder, and it could not be made again in the new place"))
                     .arg(shown(join(from, entry.path)));
         return Did::No;
     }

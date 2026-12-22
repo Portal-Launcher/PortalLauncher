@@ -79,8 +79,8 @@ Dialog {
     }
 
     title: ids.length > 1 ? Format.count(ids.length, qsTr("Delete 1 instance for good?"), qsTr("Delete %1 instances for good?")) : qsTr("Delete %1 for good?").arg(instanceName)
-    subtitle: (ids.length > 1 ? listed() + " " + qsTr("The recycle bin could not take them, so this cannot be undone. Their worlds, mods and settings go with them.")
-                              : qsTr("The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it."))
+    subtitle: (ids.length > 1 ? listed() + " " + (Qt.platform.os === "windows" ? qsTr("The recycle bin could not take them, so this cannot be undone. Their worlds, mods and settings go with them.") : qsTr("The trash could not take them, so this cannot be undone. Their worlds, mods and settings go with them."))
+                              : (Qt.platform.os === "windows" ? qsTr("The recycle bin could not take it, so this cannot be undone. Its worlds, mods and settings go with it.") : qsTr("The trash could not take it, so this cannot be undone. Its worlds, mods and settings go with it.")))
               + (freed.length > 0 ? " " + freed : "")
     width: Math.min(480, roomWide - 48)
 

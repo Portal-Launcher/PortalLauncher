@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceScreenshots.h"
+#include "SystemWords.h"
 
 #include <QClipboard>
 #include <QDateTime>
@@ -233,7 +234,7 @@ bool InstanceScreenshots::undoRemove(int token)
         return false;
     // The bin may be on another drive, where a rename is not enough.
     if (!QFile::rename(from, to) && !(QFile::copy(from, to) && QFile::remove(from))) {
-        say(QStringLiteral("error"), tr("Could not restore the screenshot"), tr("It may still be in the recycle bin."));
+        say(QStringLiteral("error"), tr("Could not restore the screenshot"), (OnWindows ? tr("It may still be in the recycle bin.") : tr("It may still be in the trash.")));
         return false;
     }
     reload();

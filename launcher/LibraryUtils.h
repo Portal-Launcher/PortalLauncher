@@ -26,4 +26,7 @@ namespace LibraryUtils {
 QString findMangoHud();
 
 QString find(QString libName);
+// The first of these the system can load, or that is a file; empty when none is.
+QString findFirst(const QStringList& names);
+QString firstFile(const QStringList& paths);
 }  // namespace LibraryUtils

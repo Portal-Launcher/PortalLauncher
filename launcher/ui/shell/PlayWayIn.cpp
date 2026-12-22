@@ -230,7 +230,11 @@ bool WayIn::paste()
         return true;
     if (m_app)
         m_app->toast(QStringLiteral("info"), tr("Nothing to add from the clipboard"),
+#ifdef Q_OS_MACOS
+                     tr("Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Command V again."));
+#else
                      tr("Copy a pack file, a Modrinth or CurseForge link, an invite link or a share code, then press Ctrl V again."));
+#endif
     return false;
 }
 

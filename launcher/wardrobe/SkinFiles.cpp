@@ -8,6 +8,7 @@
 #include <QSet>
 
 #include "ui/shell/skin/SkinImage.h"
+#include "SystemWords.h"
 
 namespace Wardrobe {
 
@@ -49,7 +50,7 @@ QString nameProblem(const QString& name)
     if (trimmed.endsWith(QLatin1Char('.')))
         return say("A name cannot end with a dot.");
     if (isReservedName(trimmed))
-        return say("Windows keeps that name for itself. Pick another one.");
+        return (OnWindows ? say("Windows keeps that name for itself. Pick another one.") : say("That name does not work on Windows, where a friend may open it. Pick another one."));
     return {};
 }
 
