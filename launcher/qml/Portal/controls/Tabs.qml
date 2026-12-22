@@ -9,6 +9,8 @@ Item {
     property var tabs: []
     // The underline; a page can tint it (the instance page takes it from the cover).
     property color accent: Theme.accent
+    // The line under all of them; off for tabs that stand under other tabs.
+    property bool ruled: true
     property string current: tabs.length > 0 ? tabs[0].key : ""
     signal picked(string key)
 
@@ -48,6 +50,7 @@ Item {
     Accessible.role: Accessible.PageTabList
 
     Rectangle {
+        visible: bar.ruled
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
