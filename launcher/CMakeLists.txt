@@ -95,6 +95,10 @@ set(CORE_SOURCES
     SetAside.h
     SetAside.cpp
 
+    # Sign-ins and keys, sealed for the Windows user
+    SealedStore.h
+    SealedStore.cpp
+
     Result.h
     Handle.h
 
