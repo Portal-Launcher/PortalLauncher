@@ -8,6 +8,8 @@ Item {
 
     property string title: ""
     property string reason: ""
+    // How many there are, beside the name; below 0 says nothing.
+    property int count: -1
     property bool more: false
     property bool paged: false
     property bool canBack: false
@@ -26,12 +28,25 @@ Item {
         spacing: 3
 
         Label {
-            width: parent.width
+            id: name
+            width: Math.min(implicitWidth, parent.width - (amount.visible ? amount.width + 10 : 0))
             text: heading.title
             role: "heading"
             Accessible.role: Accessible.Heading
-            Accessible.name: heading.title
+            Accessible.name: heading.count > 0 ? qsTr("%1, %2").arg(heading.title).arg(heading.count) : heading.title
             Accessible.description: heading.reason
+
+            Label {
+                id: amount
+                visible: heading.count > 0
+                anchors.left: parent.right
+                anchors.leftMargin: 10
+                text: heading.count
+                role: "heading"
+                font.weight: Font.Normal
+                tabular: true
+                color: Theme.textDim
+            }
         }
         Label {
             visible: heading.reason.length > 0
