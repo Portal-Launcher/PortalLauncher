@@ -164,8 +164,8 @@ Verdict judge(const Facts& facts)
     if (!alsoGone.isEmpty())
         out.lines.append({ QStringLiteral("note"),
                            alsoGone.size() == 1 ? tr("%1 has no version for it").arg(alsoGone.first()) : tr("%1 mods have no version for it").arg(number(static_cast<int>(alsoGone.size()))),
-                           alsoGone.size() == 1 ? tr("Nothing of it is in your world, so the world does not lose anything.")
-                                                : tr("%1. Nothing of theirs is in your world, so it does not lose anything.").arg(some(alsoGone)) });
+                           alsoGone.size() == 1 ? tr("Your world has nothing from it, so nothing is lost.")
+                                                : tr("%1. Your world has nothing from them, so nothing is lost.").arg(some(alsoGone)) });
 
     // ---- What the game did with the copy
     const bool entered = facts.end == Facts::End::Entered;
@@ -220,20 +220,20 @@ Verdict judge(const Facts& facts)
         out.lines.append({ QStringLiteral("unknown"),
                            facts.saved && facts.visited > 0 ? tr("The game itself opened %1 of %2 chunks").arg(number(std::min(facts.visited, facts.world.chunks)), number(facts.world.chunks))
                                                             : tr("The game itself opened only the land around you"),
-                           tr("How machines, farms and other mods behave after a while, nobody knows until you play there.") });
+                           tr("How machines, farms and other mods behave over time only shows when you play there.") });
     }
     if (!strangers.isEmpty()) {
         strangers.removeDuplicates();
         strangers.sort();
-        out.lines.append({ QStringLiteral("unknown"), tr("Some blocks belong to no mod you have"), tr("They are from %1, and are lost already without this change.").arg(some(strangers)) });
+        out.lines.append({ QStringLiteral("unknown"), tr("Some blocks belong to no mod you have"), tr("They are from %1, and were lost before this change.").arg(some(strangers)) });
     }
     if (!certain)
         out.lines.append({ QStringLiteral("unknown"), tr("Some mod files could not be read"), some(facts.has.unread) + QLatin1Char('.') });
     if (!facts.byHand.isEmpty())
         out.lines.append({ QStringLiteral("unknown"),
                            facts.byHand.size() == 1 ? tr("%1 was left out of the test").arg(facts.byHand.first()) : tr("%1 mods were left out of the test").arg(number(static_cast<int>(facts.byHand.size()))),
-                           facts.byHand.size() == 1 ? tr("It has a version for this, but its author lets only people download it. What is of it in your world was not checked.")
-                                                    : tr("%1. They have a version for this, but their authors let only people download it. What is of them in your world was not checked.").arg(some(facts.byHand)) });
+                           facts.byHand.size() == 1 ? tr("There is a version for this, but only you can download it, from its own page. What your world has from it was not checked.")
+                                                    : tr("%1. There are versions for this, but only you can download them, from their own pages. What your world has from them was not checked.").arg(some(facts.byHand)) });
     if (!facts.unsure.isEmpty())
         out.lines.append({ QStringLiteral("unknown"),
                            facts.unsure.size() == 1 ? tr("Nobody says whether %1 fits this version").arg(facts.unsure.first()) : tr("Nobody says whether %1 mods fit this version").arg(number(static_cast<int>(facts.unsure.size()))),
@@ -241,7 +241,7 @@ Verdict judge(const Facts& facts)
     if (facts.world.unread > 0)
         out.lines.append({ QStringLiteral("unknown"),
                            facts.world.unread == 1 ? tr("1 chunk or file of your world could not be read") : tr("%1 chunks or files of your world could not be read").arg(number(facts.world.unread)),
-                           tr("They were damaged before. What is in them is not part of this.") });
+                           tr("They were damaged before. This result says nothing about what is in them.") });
 
     // ---- The answer
     switch (facts.end) {

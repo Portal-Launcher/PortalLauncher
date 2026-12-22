@@ -412,7 +412,7 @@ Dialog {
             visible: view.left !== 0 && !sheet.applying
             tone: "loss"
             title: view.left < 0 ? qsTr("The mods did not come along") : view.left === 1 ? qsTr("1 mod did not come along") : qsTr("%1 mods did not come along").arg(view.left)
-            detail: qsTr("The instance is on the new version. Keep out of your worlds until the Updates tab has brought its mods there too. The backups are made.")
+            detail: qsTr("The instance is on the new version. Don't open your worlds until you have updated its mods in the Updates tab. The backups are made.")
         }
         Row {
             width: parent.width
