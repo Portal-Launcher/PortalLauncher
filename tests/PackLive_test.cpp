@@ -145,6 +145,18 @@ class PackLiveTest : public QObject {
         QVERIFY(!wouldLose(here, 4));
     }
 
+    void aPushThatBrokeOffHoldsNobodyUp()
+    {
+        QJsonObject version{ { "version", 9 }, { "ready", false } };
+        QCOMPARE(PortalSocial::versionBefore(version, 8), 8);
+        QCOMPARE(PortalSocial::versionBefore(version, -1), 8);
+        // Never back behind what is played already.
+        QCOMPARE(PortalSocial::versionBefore(version, 9), 0);
+        version.insert("ready", true);
+        QCOMPARE(PortalSocial::versionBefore(version, 8), 0);
+        QCOMPARE(PortalSocial::versionBefore({ { "version", 1 }, { "ready", false } }, -1), 0);
+    }
+
     void nothingIsNothing()
     {
         const LaidOver out = layOver(kVersion, {}, kKnown, kListed);

@@ -117,6 +117,7 @@ Dialog {
             onClicked: dialog.close()
         },
         Button {
+            objectName: "testAddNow"
             variant: "primary"
             visible: dialog.found !== null && dialog.found.changes.length > 0
             enabled: dialog.chosen.length > 0

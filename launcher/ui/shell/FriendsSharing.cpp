@@ -692,7 +692,7 @@ void Sharing::askVersion(SharedPack* pack)
         withLive(this, guard->m_attachment, res.json.object(), [this, guard](const QJsonObject& version, const QString&) {
             if (guard && m_packs.contains(guard))
                 tellVersion(guard, false, parseRemoteVersion(QJsonDocument(version)));
-        });
+        }, [this](QObject* ctx, const QString& share, int number, ModrinthShared::Callback then) { api()->packVersion(ctx, share, number, std::move(then)); });
     });
 }
 

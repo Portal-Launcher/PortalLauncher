@@ -24,6 +24,8 @@ struct Words {
 // The game waits for this answer before it starts.
 constexpr int kPatience = 4000;
 constexpr int kAtOnce = 100;
+// So many pushes that broke off one after the other are looked past.
+constexpr int kLookPast = 4;
 
 QString str(const char* text)
 {
@@ -193,12 +195,40 @@ bool wouldLose(const ModrinthShared::Attachment& here, int newest)
     return here.appliedVersion >= 0 && newest != here.appliedVersion && !liveMark(here.live).isEmpty();
 }
 
-void withLive(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonObject& version, const Laid& then)
+int versionBefore(const QJsonObject& version, int applied)
+{
+    const int number = version.value(str("version")).toInt();
+    return !version.value(str("ready")).toBool(true) && number > 1 && number - 1 >= applied ? number - 1 : 0;
+}
+
+namespace {
+
+// `newest` is what it was asked for, and stays the answer when none before it can be had.
+void lookPast(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonObject& newest, const QJsonObject& unfinished, int tries, const Laid& then, const Earlier& earlier)
+{
+    const int number = tries > 0 ? versionBefore(unfinished, here.appliedVersion) : 0;
+    if (number <= 0)
+        return then(newest, {});
+    earlier(ctx, here.id, number, [ctx, here, newest, number, tries, then, earlier](const ModrinthShared::Response& res) {
+        const QJsonObject before = res.json.object();
+        if (!res.ok || before.value(str("version")).toInt(-1) != number)
+            return then(newest, {});
+        if (before.value(str("ready")).toBool(true))
+            return withLive(ctx, here, before, then);
+        lookPast(ctx, here, newest, before, tries - 1, then, earlier);
+    });
+}
+
+}  // namespace
+
+void withLive(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonObject& version, const Laid& then, const Earlier& earlier)
 {
     using PortalAccount::Service;
     static const QRegularExpression word(QStringLiteral("^[A-Za-z0-9_-]{16,64}$"));
-    if (!version.value(str("ready")).toBool(true) || !word.match(here.crew).hasMatch())
+    if (!word.match(here.crew).hasMatch())
         return then(version, {});
+    if (!version.value(str("ready")).toBool(true))
+        return lookPast(ctx, here, version, version, kLookPast, then, earlier ? earlier : Earlier(&ModrinthShared::getVersion));
     // Without an answer they stay over the version they are over already. A newer one of the owner's can have settled any
     // of them, so nothing is laid over that until Portal says what still counts, and it is said that this isn't known.
     const auto unanswered = [ctx, here, version, then] {

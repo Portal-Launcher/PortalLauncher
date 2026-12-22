@@ -567,7 +567,7 @@ Dialog {
                             width: parent.width
                             text: fix.modelData.problem.length > 0 ? fix.modelData.problem : dialog.view === "changes" ? qsTr("%1's idea, %2").arg(fix.modelData.by).arg(Format.ago(fix.modelData.at)) : fix.modelData.state === "done" ? qsTr("Done. Play to see whether that was it.") : ""
                             role: "small"
-                            color: fix.modelData.problem.length > 0 ? Theme.warning : dialog.view === "changes" ? Theme.textMuted : Theme.positive
+                            color: fix.modelData.state === "already" ? Theme.textMuted : fix.modelData.problem.length > 0 ? Theme.warning : dialog.view === "changes" ? Theme.textMuted : Theme.positive
                             wrapMode: Text.WordWrap
                         }
                     }
@@ -577,7 +577,7 @@ Dialog {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         size: "sm"
-                        visible: fix.modelData.state !== "done" || fix.modelData.back === true
+                        visible: fix.modelData.state !== "already" && (fix.modelData.state !== "done" || fix.modelData.back === true)
                         variant: fix.modelData.state === "done" ? "ghost" : "secondary"
                         busy: fix.modelData.state === "working"
                         text: fix.modelData.state === "done" ? qsTr("Undo") : fix.modelData.state === "failed" ? qsTr("Try again") : qsTr("Do it")

@@ -478,6 +478,11 @@ void RecordedApi::recordPush(const QString& packId, const QString& name, const Q
     QJsonObject pack = m_packs.value(packId).toObject();
     if (!pack.contains(QStringLiteral("members")))
         pack[QStringLiteral("members")] = QJsonObject{ { "users", QJsonArray{ QJsonObject{ { "id", userId() } } } } };
+    if (const QJsonObject before = pack.value(QStringLiteral("version")).toObject(); !before.isEmpty()) {
+        QJsonObject earlier = pack.value(QStringLiteral("earlier")).toObject();
+        earlier[QString::number(before.value(QStringLiteral("version")).toInt())] = before;
+        pack[QStringLiteral("earlier")] = earlier;
+    }
     pack[QStringLiteral("version")] = version;
     pack[QStringLiteral("info")] = QJsonObject{ { "name", name } };
     m_packs[packId] = pack;
@@ -593,6 +598,9 @@ class RecordedPush : public Task {
                 if (m_done < m_uploads.size()) {
                     if (m_api->takeUploadFailure(m_done)) {
                         m_timer.stop();
+                        // Modrinth has the version by then, and it stays there without all of its files.
+                        if (m_attachment.appliedVersion > 0)
+                            tell(false);
                         emitFailed(QStringLiteral("Uploading %1 failed: the connection dropped").arg(m_uploads.at(m_done).toObject().value(QStringLiteral("file_name")).toString()));
                         return;
                     }
@@ -608,20 +616,28 @@ class RecordedPush : public Task {
         }
     }
 
+    int tell(bool ready)
+    {
+        const QJsonObject before = m_api->versionOf(m_attachment.id);
+        const int version = qMax(0, before.value(QStringLiteral("version")).toInt(0)) + 1;
+        QJsonObject next{ { "version", version }, { "ready", ready }, { "modrinth_ids", QJsonArray::fromStringList(m_modrinthIds) }, { "external_files", m_uploads } };
+        for (const char* same : { "game_version", "loader", "loader_version" }) {
+            if (before.contains(QLatin1String(same)))
+                next.insert(QLatin1String(same), before.value(QLatin1String(same)));
+        }
+        m_api->recordPush(m_attachment.id, m_name, next);
+        return version;
+    }
+
     void finish()
     {
-        const int version = qMax(0, m_api->versionOf(m_attachment.id).value(QStringLiteral("version")).toInt(0)) + 1;
+        const int version = tell(true);
         m_attachment.appliedVersion = version;
         m_attachment.managedFiles = m_managed;
         m_attachment.lastPushSignature = QStringLiteral("recorded-%1").arg(version);
         const bool configs = !m_attachment.configSpec.isEmpty() && m_attachment.configSpec != QLatin1String("none");
         m_attachment.quickFingerprint = ModrinthShared::quickContentFingerprint(m_gameRoot, configs);
         m_attachment.save(m_root);
-        m_api->recordPush(m_attachment.id, m_name,
-                          QJsonObject{ { "version", version },
-                                       { "ready", true },
-                                       { "modrinth_ids", QJsonArray::fromStringList(m_modrinthIds) },
-                                       { "external_files", m_uploads } });
         setProgress(6, 6);
         setStatus(QStringLiteral("Pushed version %1.").arg(version));
         emitSucceeded();

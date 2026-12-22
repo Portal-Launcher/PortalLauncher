@@ -1920,11 +1920,7 @@ void Friends::lab(const QVariantMap& c)
             feed->send(c.value(QStringLiteral("message")).toString());
     } else if (what == QLatin1String("failing")) {
         if (auto* api = recorded()) {
-            // The next push loses its connection once so many files are up.
-            if (c.contains(QStringLiteral("upload")))
-                api->setFailUploadAt(c.value(QStringLiteral("upload")).toInt());
-            else
-                api->setFailing(c.value(QStringLiteral("value")).toBool());
+            api->setFailing(c.value(QStringLiteral("value")).toBool());
         }
     } else if (what == QLatin1String("invite")) {
         if (auto* api = recorded()) {
