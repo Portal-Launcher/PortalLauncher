@@ -691,7 +691,7 @@ class WardrobeTest : public QObject {
     {
         QTemporaryDir dir;
         write(dir.filePath("Fox.png"), pngOf(skinPicture(64, 64, qRgb(0, 0, 200))));
-        const QByteArray damaged = R"({"skins":[{"name":"Fox","mod)";
+        const QByteArray damaged = "{\"skins\":[{\"name\":\"Fox\",\"mod";
         write(dir.filePath("index.json"), damaged);
         const SkinList::Listing listing = SkinList::readFolder(dir.path(), {});
         QVERIFY(listing.damaged);
