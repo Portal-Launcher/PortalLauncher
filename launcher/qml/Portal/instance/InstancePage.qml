@@ -104,6 +104,7 @@ Item {
     }
 
     function confirm(title, detailText, actionLabel, action) {
+        refusedShots = []
         confirmer.ask(title, detailText, actionLabel, action)
     }
 
@@ -112,6 +113,8 @@ Item {
     // (the window holds five at most). Each acts on the instance shown here, so they go
     // when the page moves to another one.
     readonly property string undoKey: "instance.undo:page:"
+    // The pictures the open question is about, when it is the one about a recycle bin that took nothing.
+    property var refusedShots: []
     property var undoActions: ({})
     property int undoSerial: 0
 
@@ -833,10 +836,13 @@ Item {
                 page.offerShots(name, count, [token])
         }
         // The recycle bin did not take them. They are still there, and only go for good when the player says so.
-        function onRefused(ids) {
+        function onRefused(more) {
+            // Deleted one after the other they come one by one, and the open question is about all of them.
+            const ids = page.refusedShots.concat(more)
             page.confirm(ids.length === 1 ? qsTr("Delete this screenshot for good?") : qsTr("Delete %1 screenshots for good?").arg(ids.length),
                          qsTr("The recycle bin did not take %1. This cannot be undone.").arg(ids.length === 1 ? qsTr("it") : qsTr("them")),
                          qsTr("Delete for good"), () => info.screenshots.removeForGood(ids))
+            page.refusedShots = ids
         }
     }
 
@@ -890,6 +896,7 @@ Item {
 
     InstanceConfirm {
         id: confirmer
+        onClosed: page.refusedShots = []
     }
 
     Connections {
