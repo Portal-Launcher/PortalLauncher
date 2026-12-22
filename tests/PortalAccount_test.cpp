@@ -1878,6 +1878,23 @@ class PortalAccountTest : public QObject {
         QTest::qWait(20);
         QCOMPARE(account.count("PATCH", "/me"), 3);
 
+        // A no given with no account counts for whoever signs in, also where the service holds a yes: it holds one for
+        // everybody who had statistics on before this was a question.
+        account.offlineAs({});
+        stats.answerHelp(false);
+        account.offlineAs(ben);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        account.signIn(ben, said(true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QTRY_COMPARE(account.count("PATCH", "/me"), 4);
+        QCOMPARE(last(), (QJsonObject{ { "help", false } }));
+        QTRY_VERIFY(!account.box().note(ben, "help:answer").isBool());
+        // What the account took is known at the next start without a connection.
+        QCOMPARE(account.box().note(ben, "help:on"), QJsonValue(false));
+        // Used once: the next account keeps its own.
+        account.signIn(anna, said(true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+
         // An account whose choices nobody has read yet is not asked as if it had none.
         account.offlineAs(QString(32, 'c'));
         QVERIFY(!stats.helpKnown());

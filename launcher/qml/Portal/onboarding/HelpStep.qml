@@ -15,6 +15,8 @@ SetupStep {
     question: true
     bodyNatural: column.height
 
+    readonly property bool waits: !Together.online && Together.state !== "connecting"
+
     function primary() {
         if (Together.helpAnswer.length > 0)
             host.next()
@@ -88,7 +90,8 @@ SetupStep {
 
         Label {
             width: parent.width
-            text: qsTr("Portal's admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings, under Portal account.")
+            text: qsTr("Portal's admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.")
+                + (step.waits ? " " + qsTr("Portal is not connected to an account now, so your answer is kept on this PC until it is.") : "")
             role: "small"
             color: Theme.textMuted
             wrapMode: Text.WordWrap

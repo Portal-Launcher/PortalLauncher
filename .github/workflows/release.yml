@@ -48,7 +48,10 @@ jobs:
       - name: The live account service knows what this launcher asks
         run: |
           url=$(sed -nE 's/^set\(Launcher_PORTAL_API_URL "([^"]+)".*/\1/p' CMakeLists.txt)
-          said=$(curl -sS --fail --retry 4 --retry-all-errors --max-time 20 "$url/status")
+          if ! said=$(curl -sS --fail --retry 4 --retry-all-errors --max-time 20 "$url/status"); then
+            echo "::error::$url/status did not answer, so it is not known whether the account service is ready for this launcher. Run this again once it does."
+            exit 1
+          fi
           if [ "$(jq -r '.help' <<<"$said")" != true ]; then
             echo "::error::$url/status does not say \"help\": true. Deploy the account service that keeps \"Help make Portal better\" apart from play statistics, then run this again."
             exit 1
