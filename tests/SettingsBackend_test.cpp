@@ -509,9 +509,15 @@ class SettingsBackendTest : public QObject {
         QCOMPARE(mod.readAll(), QByteArray(3000, 'j'));
         QCOMPARE(QFileInfo(root + "/instance.cfg").size(), qint64(120));
         QCOMPARE(QFileInfo(root + "/minecraft/saves/world/level.dat").size(), qint64(800));
-        // Restoring uses the archive up.
-        QVERIFY(!QFileInfo::exists(info.zipPath));
-        QVERIFY(listArchives(archiveFolder(dir.path())).isEmpty());
+        // The archive is there until the one who asked lets go of it.
+        QVERIFY(QFileInfo::exists(info.zipPath));
+
+        // One that lost its end is not a restored instance, and stays as it is.
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY(QFile::resize(info.zipPath, QFileInfo(info.zipPath).size() - 1));
+        QVERIFY(!restoreArchive(listed[0], &error));
+        QVERIFY(!QFileInfo::exists(root));
+        QVERIFY(QFileInfo::exists(info.zipPath));
     }
 
     void aStoppedArchiveLeavesNothingBehind()

@@ -316,6 +316,8 @@ QString logLine(QtMsgType type, const QMessageLogContext& context, const QString
 // QFile is not made for several threads at once.
 static std::mutex s_loggerMutex;
 static bool s_logClosed = false;
+// The copy of an older launcher's data was not finished, and the player chose to close (handleDataMigration).
+static bool s_leaveAfterMigration = false;
 
 /** This is used so that we can output to the log file in addition to the CLI. */
 void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QString& msg)
@@ -918,6 +920,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             handleDataMigration(dataPath,
                                 FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../multimc"),
                                 "MultiMC", "multimc.cfg");
+        }
+        if (s_leaveAfterMigration) {
+            m_status = Application::Succeeded;
+            return;
         }
     }
 
@@ -3003,9 +3009,19 @@ bool Application::handleDataMigration(const QString& currentData,
     }
 
     QString message;
-    bool currentExists = !underway && QFileInfo::exists(FS::PathCombine(currentData, BuildConfig.LAUNCHER_CONFIGFILE));
+    const QFileInfo currentConfig(FS::PathCombine(currentData, BuildConfig.LAUNCHER_CONFIGFILE));
+    bool currentExists = !underway && currentConfig.exists();
+    // Up to 2.2.0 Portal opened on what a stopped copy had brought. Settings written after the copy began are from then,
+    // and so is whatever was played since: nothing of the older launcher's goes over it.
+    const bool usedSince = underway && currentConfig.exists() &&
+                           currentConfig.lastModified() > QFileInfo(underwayPath).lastModified().addSecs(5) &&
+                           currentConfig.lastModified() != QFileInfo(FS::PathCombine(oldData, BuildConfig.LAUNCHER_CONFIGFILE)).lastModified();
 
-    if (underway) {
+    if (usedSince) {
+        message = tr("%1 was copying your data from %2 when it stopped, and you have used %1 since. Copy the files that are still "
+                     "missing? Nothing you have now is replaced, but worlds and mods you deleted since then come back.")
+                      .arg(BuildConfig.LAUNCHER_DISPLAYNAME, shownName);
+    } else if (underway) {
         message = tr("%1 was copying your data from %2 when it stopped. Pick up where it left off? What was already copied is kept.")
                       .arg(BuildConfig.LAUNCHER_DISPLAYNAME, shownName);
     } else if (currentExists) {
@@ -3030,7 +3046,7 @@ bool Application::handleDataMigration(const QString& currentData,
     // Asked before any window of Portal's own is open, often right after an installer: kept in front, so it is never left
     // waiting unseen behind another window (every later start of Portal would only hand over to it, and seem not to open).
     QMessageBox ask(QMessageBox::Question, BuildConfig.LAUNCHER_DISPLAYNAME, message, QMessageBox::Yes | QMessageBox::No);
-    ask.setDefaultButton(QMessageBox::Yes);
+    ask.setDefaultButton(usedSince ? QMessageBox::No : QMessageBox::Yes);
     ask.setWindowFlag(Qt::WindowStaysOnTopHint, true);
     s_migrationWindow = &ask;
     QTimer::singleShot(0, &ask, [&ask] {
@@ -3077,31 +3093,67 @@ bool Application::handleDataMigration(const QString& currentData,
         Filter matcher = copyAll ? inverse(any({ startsWith("logs/"), startsWith("cache/"), equals("metacache"), startsWith(".prism_launcher_update") }))
                                  : any(std::move(filters));
 
-        {
-            QDir().mkpath(currentData);
-            QFile underwayFile(underwayPath);
-            if (underwayFile.open(QIODevice::WriteOnly))
-                underwayFile.write(oldData.toUtf8());
-        }
-        ProgressDialog diag;
-        diag.setWindowTitle(tr("Copying your data into %1").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
-        DataMigrationTask task(oldData, currentData, std::move(matcher));
-        // Nothing else of Portal is open yet: keep this where it can be seen, and bring it back when Portal is started again
-        // (that second start only hands over to this one).
-        s_migrationWindow = &diag;
-        QTimer::singleShot(0, &diag, [&diag] {
-            diag.raise();
-            diag.activateWindow();
-        });
-        const int copied = diag.execWithTask(&task);
-        s_migrationWindow = nullptr;
-        if (copied != 0) {
-            qDebug() << "<> Migration succeeded";
-            QFile::remove(underwayPath);
-            setDoNotMigrate();
-        } else {
-            QString reason = task.failReason();
-            QMessageBox::critical(nullptr, BuildConfig.LAUNCHER_DISPLAYNAME, tr("Migration failed! Reason: %1").arg(reason));
+        // Again and again until it is whole or the player says otherwise: Portal does not open on half of somebody's data,
+        // where the next try would find the old files and the new ones mixed.
+        for (;;) {
+            ProgressDialog diag;
+            diag.setWindowTitle(tr("Copying your data into %1").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
+            DataMigrationTask task(oldData, currentData, matcher);
+            if (usedSince)
+                task.keepWhatIsThere();
+            bool begun = underway;
+            task.whenCopyStarts([&begun, &underwayPath, &currentData, &oldData] {
+                begun = true;
+                if (QFileInfo::exists(underwayPath))
+                    return;
+                QDir().mkpath(currentData);
+                QFile underwayFile(underwayPath);
+                if (underwayFile.open(QIODevice::WriteOnly))
+                    underwayFile.write(oldData.toUtf8());
+            });
+            // Nothing else of Portal is open yet: keep this where it can be seen, and bring it back when Portal is started again
+            // (that second start only hands over to this one).
+            s_migrationWindow = &diag;
+            QTimer::singleShot(0, &diag, [&diag] {
+                diag.raise();
+                diag.activateWindow();
+            });
+            const int copied = diag.execWithTask(&task);
+            s_migrationWindow = nullptr;
+            if (copied != 0) {
+                qDebug() << "<> Migration succeeded";
+                QFile::remove(underwayPath);
+                setDoNotMigrate();
+                break;
+            }
+            const QStringList failed = task.failedFiles();
+            qWarning() << "<> Migration stopped:" << task.failReason() << failed;
+            QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
+                            tr("Your data was not copied whole.") + "\n\n" +
+                                (task.failReason().isEmpty() ? tr("The copy was stopped.") : task.failReason()) + "\n\n" +
+                                tr("The old folder is as it was. If a file is in use, close the program that uses it and try again."));
+            QPushButton* again = box.addButton(tr("Try again"), QMessageBox::AcceptRole);
+            // A file that can never be read must not lock anybody out of the rest.
+            QPushButton* without = begun && failed.isEmpty() ? nullptr : box.addButton(tr("Open without it"), QMessageBox::DestructiveRole);
+            QPushButton* close = box.addButton(tr("Close"), QMessageBox::RejectRole);
+            box.setDefaultButton(again);
+            box.setEscapeButton(close);
+            box.setDetailedText(failed.join('\n'));
+            box.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+            s_migrationWindow = &box;
+            box.exec();
+            s_migrationWindow = nullptr;
+            if (without && box.clickedButton() == without) {
+                if (begun) {
+                    QFile::remove(underwayPath);
+                    setDoNotMigrate();
+                }
+                break;
+            }
+            if (box.clickedButton() != again) {
+                s_leaveAfterMigration = true;
+                break;
+            }
         }
     } else {
         qWarning() << "<> Migration was skipped, due to existing data";

@@ -657,7 +657,7 @@ InstanceList::Discovery InstanceList::scanInstanceDirs(const QStringList& dirs, 
         while (iter.hasNext()) {
             QString subDir = iter.next();
             QFileInfo dirInfo(subDir);
-            if (!QFileInfo(FS::PathCombine(subDir, "instance.cfg")).exists())
+            if (FS::isUnfinished(dirInfo.fileName()) || !QFileInfo(FS::PathCombine(subDir, "instance.cfg")).exists())
                 continue;
             // if it is a symlink, ignore it if it goes to ANY configured instance
             if (dirInfo.isSymLink()) {

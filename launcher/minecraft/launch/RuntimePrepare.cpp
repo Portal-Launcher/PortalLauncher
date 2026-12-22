@@ -138,6 +138,7 @@ QString fabricLoaderQuiltStandsInFor(MinecraftInstance* instance)
         if (jars.isEmpty())
             return {};
         MMCZip::ArchiveReader jar(jars.first());
+        jar.takeWhatIsThere();
         const auto contents = jar.readFile(QStringLiteral("quilt.mod.json"));
         if (!contents)
             return {};
