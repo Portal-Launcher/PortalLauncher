@@ -404,7 +404,6 @@ Dialog {
                                 name: other.modelData.name
                                 minecraftUuid: other.modelData.uuid
                                 bust: other.modelData.uuid.length > 0
-                                ringColor: Theme.surface
                             }
                             Label {
                                 id: otherName
