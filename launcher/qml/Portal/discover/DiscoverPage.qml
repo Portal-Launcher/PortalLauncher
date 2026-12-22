@@ -153,7 +153,7 @@ FocusScope {
     // What a project is opened with, without what was only meant for the one before it.
     function projectArgs(id) {
         const next = Object.assign({}, args)
-        for (const once of ["project", "projectTab", "pick", "pickVersion", "update", "thenPlay", "playTarget"])
+        for (const once of ["project", "projectTab", "pick", "pickVersion", "update", "thenPlay", "playTarget", "addFavorites"])
             delete next[once]
         next.projectId = id
         return next
@@ -264,9 +264,9 @@ FocusScope {
     // Favorites is a place of its own: what was starred, read from disk, no search behind it.
     readonly property bool favorites: type === "favorites"
     readonly property bool showFront: !favorites && context === null && typed === "" && filterCount === 0 && source === "all" && !browsing
-    readonly property bool busy: !showFront && !favorites && (typed !== appliedQuery || Discover.searchState === "loading" || Discover.searchState === "idle")
-    readonly property bool failed: !showFront && !favorites && !busy && Discover.searchState === "error"
-    readonly property bool empty: !showFront && !favorites && !busy && Discover.searchState === "ready" && Discover.total === 0
+    readonly property bool busy: !showFront && !favorites && !address && (typed !== appliedQuery || Discover.searchState === "loading" || Discover.searchState === "idle")
+    readonly property bool failed: !showFront && !favorites && !address && !busy && Discover.searchState === "error"
+    readonly property bool empty: !showFront && !favorites && (address || !busy && Discover.searchState === "ready" && Discover.total === 0)
     readonly property bool trayVisible: Discover.queue.length > 0
 
     readonly property int gutter: 28
@@ -326,6 +326,8 @@ FocusScope {
     // What to try when a search comes back empty.
     readonly property var suggestions: {
         const out = []
+        if (address)
+            return link === "" ? out : [{ label: ["project", "modpack", "version", "curseforgeId"].indexOf(link) >= 0 ? qsTr("Open its page") : linkRead.hint, icon: "arrow-right", run: () => page.followLink("") }]
         if (context !== null && compatOnly)
             out.push({ label: qsTr("Include what doesn't fit %1").arg(context.name), icon: "", run: () => page.compatOnly = false })
         if (categories.length > 0)
@@ -374,13 +376,51 @@ FocusScope {
 
     // The search field is the one place the text lives; the page keeps a copy.
     function searchChanged(text) {
+        const before = searchText
         searchText = text
-        debounce.restart()
+        if (!address) {
+            debounce.restart()
+            return
+        }
+        // Put in whole, a link is gone to at once; typed letter by letter it waits for Enter or the button, since
+        // every beginning of one reads as one too.
+        debounce.stop()
+        let same = 0
+        while (same < before.length && same < text.length && before[same] === text[same])
+            same++
+        let tail = 0
+        while (tail < before.length - same && tail < text.length - same && before[before.length - 1 - tail] === text[text.length - 1 - tail])
+            tail++
+        if (link !== "" && text.length - same - tail > 3)
+            Qt.callLater(followLink, /[\/.]/.test(before) ? "" : before)
     }
 
     function searchAccepted() {
         debounce.stop()
+        if (link !== "")
+            followLink("")
+        else if (!address)
+            appliedQuery = typed
+    }
+
+    // An address is a place, not words: nobody finds a mod called https://modrinth.com/mod/sodium. So it is never
+    // searched for. `linkRead` says what it is; "" for a kind means Portal has nothing that opens it. A bare word
+    // that could also be a share code stays a search.
+    readonly property bool address: !favorites && /^((https?|modrinth|curseforge|portal):\/\/|(www\.)?(modrinth|curseforge)\.com\/)/i.test(typed)
+    readonly property var linkRead: address ? WayIn.read(typed) : ({})
+    readonly property string link: linkRead.kind || ""
+    // The instance things were being added to when a link was followed: its page opens for that one. Nothing is
+    // installed by pasting; the button on the page does that.
+    property string linkContext: ""
+
+    function followLink(words) {
+        if (link === "")
+            return
+        const address = typed
+        linkContext = contextId
+        setSearch(words)
         appliedQuery = typed
+        WayIn.act(address)
     }
 
     function setSearch(text) {
@@ -533,6 +573,11 @@ FocusScope {
         // An instance the library does not have falls back to browsing with no
         // target. So does a modpack, which makes its own instance.
         let ctx = a.instanceId && Library.byId(a.instanceId) ? a.instanceId : ""
+        const linked = linkContext
+        if (next !== "" || a.query !== undefined)
+            linkContext = ""
+        if (ctx === "" && linked !== "" && a.type !== "modpack" && Library.byId(linked))
+            ctx = linked
         if (known && known.type === "modpack")
             ctx = ""
         if (ctx !== contextId) {
@@ -563,7 +608,7 @@ FocusScope {
         // From an instance's Content tab: Favorites aimed at it, with adding in one go already open.
         if (a.addFavorites === true && next === "")
             pendingFavorites = true
-        pendingOpen = next === "" ? null : a.update === true ? { update: true, thenPlay: a.thenPlay || "", playTarget: a.playTarget || ({}) } : a.pick === true ? { pick: true, version: a.pickVersion || "" } : null
+        pendingOpen = next === "" ? null : a.update === true ? { update: true, thenPlay: a.thenPlay || "", playTarget: a.playTarget || ({}) } : a.pick === true && (linked === "" || ctx === "") ? { pick: true, version: a.pickVersion || "" } : null
         schedule()
         Qt.callLater(openPending)
     }
@@ -873,6 +918,8 @@ FocusScope {
             retry()
         else if (command.op === "step")
             step(command.by || 1)
+        else if (command.op === "pasteSearch" && header)
+            header.search.text = command.text
         else if (command.op === "closeProject")
             closeProject()
         else if (command.op === "prefetch" && Discover.results.count > (command.index || 0))

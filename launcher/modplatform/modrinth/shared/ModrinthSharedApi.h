@@ -64,8 +64,17 @@ QString userId();
 QString username();
 void storeSession(const QString& token, const QString& userId, const QString& username, bool isSession);
 void clearSession();
-/** Fire-and-forget: refreshes a browser-login session token when it is old. */
-void refreshSessionIfNeeded(QObject* ctx);
+/** Renews a browser sign-in when it is old. `then` runs once the token that is there may be used: at once, or
+ *  after the renewal, whether or not it worked. */
+void refreshSessionIfNeeded(QObject* ctx, std::function<void()> then = {});
+enum class Session {
+    Usable,   // renewed: ask again
+    Over,     // Modrinth takes neither the token nor a renewal of it
+    Unknown,  // nobody could be asked; the sign-in stays as it is
+};
+/** For whoever got a 401. A renewal ends the token before it, so there is only ever one on its way, which belongs
+ *  to nobody in particular, and everybody who asks meanwhile gets its answer. */
+void sessionRefused(QObject* ctx, std::function<void(Session)> then);
 
 // --- Generic plumbing ---
 void request(QObject* ctx,
@@ -81,7 +90,7 @@ void getJson(QObject* ctx, const QUrl& url, Auth auth, Callback cb);
 
 // --- Main API (labrinth) ---
 void validateToken(QObject* ctx, const QString& explicitToken, Callback cb);  // GET /user
-void refreshSession(QObject* ctx, Callback cb);                               // POST /session/refresh
+void refreshSession(QObject* ctx, Callback cb);                               // POST /session/refresh, one at a time
 void lookupUserByName(QObject* ctx, const QString& name, Callback cb);
 void getUsersByIds(QObject* ctx, const QStringList& ids, Callback cb);
 void lookupVersionFiles(QObject* ctx, const QStringList& sha1Hashes, Callback cb);  // POST /version_files

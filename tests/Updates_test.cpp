@@ -815,6 +815,28 @@ class UpdatesTest : public QObject {
         QVERIFY(found.isEmpty());
     }
 
+    // The old mods of a run lie in its folder. Only a folder with no note at all may be cleared away.
+    void aRunThatCannotBeReadIsLeftAlone()
+    {
+        Bench bench;
+        bool leave = false;
+        QVERIFY(bench.journal.save());
+        QVERIFY(Journal::load(bench.journal.dir, bench.home(), &leave).has_value());
+        QVERIFY(!leave);
+        const QString note = QDir(bench.journal.dir).filePath("run.json");
+        for (const QByteArray& bytes : { QByteArray("{\"formatVersion\":1,\"ste"), QByteArray("{\"formatVersion\":2}"), QByteArray() }) {
+            QFile file(note);
+            QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+            file.write(bytes);
+            file.close();
+            QVERIFY(!Journal::load(bench.journal.dir, bench.home(), &leave));
+            QVERIFY(leave);
+        }
+        QVERIFY(QFile::remove(note));
+        QVERIFY(!Journal::load(bench.journal.dir, bench.home(), &leave));
+        QVERIFY(!leave);
+    }
+
     // What an update of a pack takes away is read from notes in the instance.
     void aPackOnlyRemovesFilesOfItsInstance()
     {

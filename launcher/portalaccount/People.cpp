@@ -100,6 +100,7 @@ Person Person::read(const QJsonObject& from)
 void People::reset(const QJsonObject& all)
 {
     clear();
+    m_loaded = true;
     for (const auto& value : all.value(QStringLiteral("friends")).toArray())
         m_friends.append(Person::read(value.toObject()));
     m_whereKnown = false;
