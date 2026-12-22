@@ -36,7 +36,7 @@ Column {
         default property alias buttons: buttonRow.data
 
         width: parent.width
-        height: 56
+        height: 62
 
         HoverHandler {
             id: hover
@@ -56,23 +56,22 @@ Column {
         FriendAvatar {
             x: 10
             anchors.verticalCenter: parent.verticalCenter
-            size: 36
+            size: 42
             name: line.name
             image: line.avatar
             opacity: line.quiet ? 0.7 : 1
         }
         Label {
-            x: 58
-            y: 10
+            x: 64
+            y: 11
             width: Math.max(40, buttonRow.x - x - 12)
             text: line.name
-            role: "strong"
-            font.weight: Font.DemiBold
+            role: "title"
             color: line.quiet ? Theme.textMuted : Theme.text
         }
         Label {
-            x: 58
-            y: 30
+            x: 64
+            y: 34
             width: Math.max(40, buttonRow.x - x - 12)
             text: line.status
             role: "small"
@@ -87,28 +86,11 @@ Column {
         }
     }
 
-    Item {
+    SectionHeading {
         width: parent.width
-        height: 34
-
-        Row {
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 5
-            spacing: 8
-
-            Label {
-                text: Friends.requests.length > 0 ? qsTr("Friend requests") : qsTr("Requests you sent")
-                role: "title"
-                anchors.verticalCenter: parent.verticalCenter
-            }
-            Label {
-                text: block.total
-                role: "small"
-                tabular: true
-                color: Theme.textDim
-                anchors.verticalCenter: parent.verticalCenter
-            }
-        }
+        height: 38
+        title: Friends.requests.length > 0 ? qsTr("Friend requests") : qsTr("Requests you sent")
+        count: block.total
     }
 
     Repeater {
