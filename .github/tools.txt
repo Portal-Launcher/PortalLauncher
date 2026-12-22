@@ -1,0 +1,15 @@
+# Programs the workflows download and run, or put into a download: one version each, with the SHA-256 of the file.
+# .github/scripts/fetch-tool.py takes a file only if it is exactly this one. To move to a newer version, change the
+# address and the SHA-256 here (GitHub shows it beside each file of a release), and look at what changed first.
+#
+# name                        sha256                                                             address
+sharun-x86_64                 f35d4f59f2e0b1a5ec12ef126d78197fd4fd14c6f99b4b16dee6a5ddad6baa93   https://github.com/VHSgunzo/sharun/releases/download/v0.8.1/sharun-x86_64-aio
+sharun-aarch64                bf3b8cc04e3025ef9dcd2718ee4728ccc68c941dadeeac7fdf778fc2c99d8b31   https://github.com/VHSgunzo/sharun/releases/download/v0.8.1/sharun-aarch64-aio
+# "continuous" replaces its files when it moves on. A build then stops here until this names the new one.
+# FIXME!: revert this to probonopd/go-appimage once https://github.com/probonopd/go-appimage/pull/377 is merged!
+mkappimage-x86_64             6f6de020cddcd77dad247dd6b60b8860edf6b5c267fd606bd67e974d2d982b15   https://github.com/DioEgizio/go-appimage/releases/download/continuous/mkappimage-649-x86_64.AppImage
+mkappimage-aarch64            cfc1b0dded8b54f5ababd3070911c4020a8a54bffde3b4f30c2aac3f3f77cc87   https://github.com/DioEgizio/go-appimage/releases/download/continuous/mkappimage-649-aarch64.AppImage
+AppImageUpdate-x86_64         52a58d7edf49eecf62b9d04e574406509cf58f204f0616b72724df03b1f3d37e   https://github.com/AppImageCommunity/AppImageUpdate/releases/download/2.0.0-alpha-1-20251018/AppImageUpdate-x86_64.AppImage
+AppImageUpdate-aarch64        5923efaaf2aaf065516d266b911ef48890fd6a548b7ffb384cd24e1d9f22c1b1   https://github.com/AppImageCommunity/AppImageUpdate/releases/download/2.0.0-alpha-1-20251018/AppImageUpdate-aarch64.AppImage
+appimageupdatetool-x86_64     d976cdac667b03dee8cb23fb95ef74b042c406c5cbab3ff294d2b16efeaff84f   https://github.com/AppImageCommunity/AppImageUpdate/releases/download/2.0.0-alpha-1-20251018/appimageupdatetool-x86_64.AppImage
+zsync2-x86_64                 d2001049bf7d22fa85fff2c6096b0c7b7ec398e0e67cdb20cc59c6c51435a361   https://github.com/AppImageCommunity/zsync2/releases/download/2.0.0-alpha-1-20250926/zsync2-93-fc62ae7-x86_64.AppImage
