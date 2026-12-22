@@ -945,6 +945,28 @@ class KeeperTest : public QObject {
         QCOMPARE(ann.keeper->openIn("pack").world, QString());
     }
 
+    void aWorldWithoutACardStaysClosed()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        const QString world = ann.played();
+        ann.cut();
+        // What Portal keeps about it can't be read, and the service doesn't say it either.
+        put(ann.dir.path() + "/data/" + id + ".place", "{");
+        service.worlds.clear();
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        put(world + "/session.lock", "x");
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(world);
+        QVERIFY(ann.lock->held());
+        ann.keeper->worldEntered("pack");
+        QTest::qWait(3000);
+        QVERIFY(!ann.keeper->openIn("pack").known);
+    }
+
     void deletedInTheGamesOwnList()
     {
         FakeService service;
