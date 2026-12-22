@@ -44,7 +44,7 @@ class PeopleBackend : public QObject {
     // Friends you compare with, asked, or who ask: [{ id, name, state: "on" | "asked" | "asks" }].
     Q_PROPERTY(QVariantList compares READ compares NOTIFY comparesChanged)
     // Everything ever played on every PC, counted once, from this PC's own record (lifetime/LifeKeeper), signed in or
-    // not: { player, total, dated, undated, worlds, since, years, packs, on, off, pcs, unnamed, perhaps, reading, card,
+    // not: { player, total, dated, undated, worlds, since, years, months, packs, on, off, pcs, unnamed, perhaps, reading, card,
     // hands: { instance: { on, off } }, doubts: [{ instance, name, of, seconds }], folder: { there, on }, tell }. `tell`: nothing of it has gone to the
     // profile yet, and the player is to be told who will see it first.
     Q_PROPERTY(QVariantMap life READ life NOTIFY lifeChanged)
