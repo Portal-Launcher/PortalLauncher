@@ -131,9 +131,9 @@ function Invoke-Walk([string]$name, $steps) {
     [IO.File]::WriteAllText($script, (ConvertTo-Json -InputObject $steps -Depth 6), $utf8)
     $runner = Join-Path $PSScriptRoot 'run-ui-script.ps1'
     if ($FromSource) {
-        & $runner -Fixture $fixture -Script $script -Out $dir -FromSource | Out-File (Join-Path $dir 'run.log') -Encoding utf8
+        & $runner -Fixture $fixture -Script $script -Out $dir -Plain -FromSource | Out-File (Join-Path $dir 'run.log') -Encoding utf8
     } else {
-        & $runner -Fixture $fixture -Script $script -Out $dir | Out-File (Join-Path $dir 'run.log') -Encoding utf8
+        & $runner -Fixture $fixture -Script $script -Out $dir -Plain | Out-File (Join-Path $dir 'run.log') -Encoding utf8
     }
     $file = Join-Path $dir 'results.json'
     if (-not (Test-Path $file)) { return $null }

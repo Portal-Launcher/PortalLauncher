@@ -548,7 +548,7 @@ void Library::stageAsk(QObject* object, const QString& what)
     }
     // The words a real start would use, from the same checks, with made-up facts that lead there.
     PlayFlow::Facts facts;
-    facts.accountName = item->name().isEmpty() ? QString() : QStringLiteral("FixturePlayer");
+    facts.accountName = item->name().isEmpty() ? QString() : QStringLiteral("WrenHollow");
     QSet<QString> answered;
     if (what == QLatin1String("signIn"))
         facts.account = QStringLiteral("none");
@@ -575,7 +575,7 @@ void Library::stageAsk(QObject* object, const QString& what)
     PlayRun::Hooks hooks;
     hooks.facts = [facts] { return facts; };
     hooks.accounts = [] {
-        return QVariantList{ QVariantMap{ { "key", "fixture-1" }, { "label", "FixturePlayer" } }, QVariantMap{ { "key", "fixture-2" }, { "label", "Alex_Builds" } } };
+        return QVariantList{ QVariantMap{ { "key", "fixture-1" }, { "label", "WrenHollow" } }, QVariantMap{ { "key", "fixture-2" }, { "label", "Alex_Builds" } } };
     };
     hooks.start = [](const QString&, QString* why) -> Task* {
         *why = QString();

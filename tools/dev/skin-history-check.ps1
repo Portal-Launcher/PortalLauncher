@@ -33,7 +33,7 @@ if ($FirstRun) {
 
 $script = Join-Path $Out 'walk.json'
 [IO.File]::WriteAllText($script, ((Get-Content $walk -Raw).Replace('@FIXTURE@', ($fixture -replace '\\', '/'))), (New-Object Text.UTF8Encoding $false))
-$run = @{ Fixture = $fixture; Script = $script; Out = $Out; TimeoutSec = $TimeoutSec }
+$run = @{ Fixture = $fixture; Script = $script; Out = $Out; TimeoutSec = $TimeoutSec; Plain = $true }
 if (-not $FromBuild) { $run.FromSource = $true }
 & (Join-Path $PSScriptRoot 'run-ui-script.ps1') @run | Out-Host
 

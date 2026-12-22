@@ -85,6 +85,8 @@ class UiDriver : public QObject {
     void next();
     void finish(bool timedOut = false, bool leave = true);
     void shot(const QString& name);
+    // Waits until nothing on screen is loading, or the limit; says what was still on its way then.
+    void whenSettled(int limitMs, const std::function<void(const QString& still)>& then);
     void note(const QJsonObject& step, const QJsonObject& data);
     void drag(const QJsonObject& step, const std::function<void()>& proceed);
     void animate(const QJsonObject& step, const std::function<void()>& proceed);
