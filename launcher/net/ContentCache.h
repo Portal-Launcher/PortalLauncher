@@ -112,6 +112,8 @@ struct Adoption {
     QString sha1;
     QString entry;
     qint64 bytes = 0;
+    // What the drive really gave back.
+    qint64 freed = 0;
     StoreFiles::Link why = StoreFiles::Link::Made;
 };
 

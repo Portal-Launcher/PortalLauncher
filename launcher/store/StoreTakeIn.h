@@ -42,6 +42,8 @@ class Journal {
     // Reads what is there and cleans up after a pass that did not finish. Returns the swaps removed.
     int open();
     QString knownSha1(const PortalSettings::FileKey& key, qint64 size, qint64 modified) const;
+    // True when the file was read before and is not what it was then.
+    bool changed(const PortalSettings::FileKey& key, qint64 size, qint64 modified) const;
     void hashed(const PortalSettings::FileKey& key, qint64 size, qint64 modified, const QString& sha1);
     void swapStarting(const QString& swap);
     void swapDone(const QString& swap);
@@ -80,6 +82,8 @@ struct Report {
     int kept = 0;     // stay copies of their own
     int busy = 0;     // held open; tried again later
     int damaged = 0;  // a stored copy had gone bad and was replaced
+    // SHA-1 names of stored files that somebody wrote into, from before that was refused.
+    QSet<QString> edited;
     qint64 bytesFreed = 0;
     qint64 bytesAdded = 0;
     // Instances skipped because their game was running.
@@ -174,6 +178,10 @@ struct Check {
     // Of those, the ones put right, and the ones that could not be.
     QStringList repaired;
     QStringList lost;
+    // Somebody had changed the file. With one instance using it, it is that instance's own now. With more, the others get
+    // the original back and the changed one is kept: its name in the instances, and where it is.
+    QStringList released;
+    QList<QPair<QString, QString>> kept;
     // Instance file paths that had a damaged copy, by SHA-1.
     QHash<QString, QStringList> where;
     bool stopped = false;
@@ -181,8 +189,11 @@ struct Check {
 
 // Reads every entry. For a damaged one, `fetch(sha1, names, into)` is asked for good
 // bytes; when it brings them, every name of the damaged copy in the instances
-// is replaced by a name of the good one.
+// is replaced by a name of the good one. A damaged one that is still a whole archive
+// was changed by somebody, and is copied into `keepIn` before anything else happens to it.
+// `only` reads just the entries with these SHA-1 names.
 Check check(const QList<Instance>& instances, const std::atomic_bool* stop, const std::function<void(int, int)>& progress,
-            const std::function<bool(const QString& sha1, const QStringList& names, const QString& into)>& fetch);
+            const std::function<bool(const QString& sha1, const QStringList& names, const QString& into)>& fetch, const QString& keepIn = {},
+            const QSet<QString>& only = {});
 
 }  // namespace StoreTakeIn

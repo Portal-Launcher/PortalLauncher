@@ -189,12 +189,13 @@ SettingsSection {
             case "unsupported": return qsTr("that drive cannot give a file two names (FAT, exFAT and network drives cannot)")
             case "readonly": return qsTr("some of its files, or the drive, are read-only")
             case "full": return qsTr("the drive is full")
+            case "unguarded": return qsTr("on that drive a change made in one instance could reach the others")
             }
             return qsTr("the files could not be shared there")
         }
 
         title: qsTr("One copy of each mod")
-        caption: qsTr("Every mod, resource pack and shader pack is kept once on disk, however many instances use it. Each instance's folders still hold every file by name, so the game and its mods see nothing different.")
+        caption: qsTr("Every mod, resource pack and shader pack is kept once on disk, however many instances use it. Each instance's folders still hold every file by name, and a change in one instance never reaches another.")
 
         SettingRow {
             id: sharedRow

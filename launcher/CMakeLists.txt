@@ -1632,6 +1632,8 @@ SET(LAUNCHER_SOURCES
     store/FolderMove.h
     store/StoreFiles.cpp
     store/StoreFiles.h
+    store/StoreGuard.cpp
+    store/StoreGuard.h
     store/StoreTakeIn.cpp
     store/StoreTakeIn.h
     store/StoreKeeper.cpp
