@@ -17,12 +17,14 @@ T.AbstractButton {
     readonly property int pad: width >= 720 ? 32 : 22
     readonly property bool hot: hovered || visualFocus
     // Your life, the number your profile says, where there is one: the instances added up count a copied one
-    // twice and know nothing of a deleted one.
-    readonly property var life: (People.life.total || 0) >= 3600 ? People.life : null
+    // twice and know nothing of a deleted one. Where more than one person plays, this page is about all of
+    // them, and so is this.
+    readonly property var life: (People.life.total || 0) >= 3600 && !People.life.shared ? People.life : null
     readonly property var parts: Words.spanParts(life ? life.total : play.total)
     // The instances' own counters reach back before the history did; that part is said.
     readonly property real before: life ? (life.total || 0) - (life.dated || 0) : play.before !== undefined ? play.before : Math.max(0, (play.total || 0) - (play.seconds || 0))
-    readonly property string about: before >= 3600 && (play.first || 0) > 0
+    readonly property string about: life && before >= 3600 ? qsTr("%1 of it timed by Portal").arg(Words.span(life.dated))
+        : before >= 3600 && (play.first || 0) > 0
         ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
         : (play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(play.sessions)) : ""
     readonly property string spoken: [qsTr("Played"), parts[0] + " " + parts[1], about].filter(t => t.length > 0).join(", ")
