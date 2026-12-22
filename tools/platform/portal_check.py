@@ -266,13 +266,14 @@ class Portal:
         self.log = os.path.join(out, "portal-%s.log" % name)
         # Portal keeps to itself which of its tasks failed and why; here it says so
         self.env = dict(os.environ, PORTAL_API_URL="http://127.0.0.1:9", PORTAL_NO_DESKTOP_ENTRY="1",
-                        QT_LOGGING_RULES="launcher.task.warning=true;launcher.task.critical=true", **(env or {}))
+                        QT_LOGGING_RULES="launcher.task.warning=true;launcher.task.critical=true")
         # A runner's own Qt must not lend the package a part it is missing
         for key in list(self.env):
             if key.startswith(("QT_ROOT", "QT_PLUGIN", "QML", "Qt6", "QTWEBENGINE", "DYLD_")) or key == "LD_LIBRARY_PATH":
                 del self.env[key]
         for key in [k for k in self.env if k.startswith("JAVA_HOME")]:  # and its Javas are not a player's
             del self.env[key]
+        self.env.update(env or {})  # Last: the check's own settings have names like the ones above
         self.process = None
 
     def open(self, limit=120):
@@ -689,7 +690,8 @@ def table(rows):
 
 # ---------------------------------------------------------------- the pages
 
-SETTINGS = ["general", "appearance", "minecraft", "controller", "performance", "mods", "folders", "network", "accounts", "portal", "sync",
+# Without "performance": Portal leaves that page out everywhere until its backend is there (launcher/ui/shell/SettingsRuntime.h)
+SETTINGS = ["general", "appearance", "minecraft", "controller", "mods", "folders", "network", "accounts", "portal", "sync",
             "storage", "privacy", "shortcuts", "about"]
 TABS = ["overview", "content", "worlds", "servers", "screenshots", "logs", "settings"]
 PAGES = ["home", "library", "discover", "wardrobe", "friends"] + ["settings/" + s for s in SETTINGS] + ["instance/" + t for t in TABS]
@@ -957,7 +959,7 @@ def links(args):
             told = "nothing for 20 seconds, so another program took the link"
         time.sleep(6)
         heard = read(portal.log)[before:]
-        took = scheme + "://" in heard or "Received message" in heard or "handling" in heard.lower()
+        took = scheme + "://" in heard or "Received message" in heard or "handling" in heard.lower() or "Discover: " in heard
         say("%s: the system said %s %s; Portal %s" % (link, asker.returncode, told.strip()[:200], "heard it" if took else "heard nothing"))
         say("   " + "\n   ".join(heard.strip().splitlines()[:12]))
         picture(os.path.join(args.out, "links", scheme + ".png"))
