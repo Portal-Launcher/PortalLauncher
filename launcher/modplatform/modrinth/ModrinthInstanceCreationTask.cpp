@@ -30,6 +30,7 @@
 #include <QAbstractButton>
 #include <QFileInfo>
 #include <QHash>
+#include <QPointer>
 #include <vector>
 
 
@@ -68,10 +69,14 @@ void ModrinthCreationTask::executeTask()
     auto* instanceList = APPLICATION->instances();
 
     // FIXME: How to handle situations when there's more than one install already for a given modpack?
-    BaseInstance* inst = nullptr;
+    // Questions are asked below, and the instance can be deleted before they are answered.
+    QPointer<BaseInstance> inst;
     if (auto originalId = originalInstanceID(); !originalId.isEmpty()) {
         inst = instanceList->getInstanceById(originalId);
-        Q_ASSERT(inst);
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
+            return;
+        }
     } else {
         inst = instanceList->getInstanceByManagedName(originalName());
 
@@ -102,6 +107,10 @@ void ModrinthCreationTask::executeTask()
         }
         if (shouldUpdate == ShouldUpdate::Cancel) {
             emitAborted();
+            return;
+        }
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
             return;
         }
     }
@@ -177,10 +186,12 @@ void ModrinthCreationTask::executeTask()
         }
     }
 
+    if (!inst) {
+        emitFailed(tr("The instance was removed while its update was being prepared."));
+        return;
+    }
     setOverride(true, inst->id());
     qDebug() << "Will override instance!";
-
-    m_oldInstance = inst;
 
     // We let it go through the createInstance() stage, just with a couple modifications for updating
     createInstance();
@@ -293,7 +304,7 @@ void ModrinthCreationTask::createInstance()
         }
         qDebug() << "Will try to download" << file.downloads.front() << "to" << filePath;
 
-        Net::ModrinthDownloadMeta meta{ .reason = m_oldInstance.has_value() ? "update" : "modpack",
+        Net::ModrinthDownloadMeta meta{ .reason = shouldOverride() ? "update" : "modpack",
                                         .gameVersion = m_minecraftVersion,
                                         .loader = preferredLoader,
                                         .dependentOn = !m_managedId.isEmpty() ? m_managedVersionId : "" };
@@ -584,47 +595,28 @@ void ModrinthCreationTask::setManagedPack(BaseInstance* instance)
 
 void ModrinthCreationTask::finishInstall()
 {
-    // Update information of the already installed instance, if any.
-    if (m_oldInstance) {
-        setAbortable(false);
-        auto* inst = *m_oldInstance;
+    // Nothing of the installed instance is touched here. What it takes over is only noted; it goes in with the files.
+    if (shouldOverride()) {
+        auto* inst = instanceToOverride();
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
+            return;
+        }
 
         // Only change the name if it didn't use a custom name, so that the previous custom name
         // is preserved, but if we're using the original one, we update the version string.
-        // NOTE: This needs to come before the setManagedPack call!
-        if (inst->name().contains(inst->getManagedPackVersionName()) && inst->name() != name()) {
-            if (askForChangingInstanceName(m_parent, inst->name(), name()) == InstanceNameChange::ShouldChange) {
-                inst->setName(name());
-            }
+        QString newName;
+        if (inst->name().contains(inst->getManagedPackVersionName()) && inst->name() != name() &&
+            askForChangingInstanceName(m_parent, inst->name(), name()) == InstanceNameChange::ShouldChange) {
+            newName = name();
         }
-
-        setManagedPack(*m_oldInstance);
-    }
-
-    if (shouldOverride()) {
-        bool deleteFailed = false;
-
-        setAbortable(false);
-        setStatus(tr("Removing old conflicting files..."));
-        qDebug() << "Removing old files";
-
-        for (const QString& path : m_filesToRemove) {
-            if (!QFile::exists(path)) {
-                continue;
-            }
-
-            qDebug() << "Removing" << path;
-
-            if (!QFile::remove(path)) {
-                qCritical() << "Could not remove" << path;
-                deleteFailed = true;
-            }
-        }
-
-        if (deleteFailed) {
-            emitFailed(tr("Failed to remove old conflicting files."));
+        // It may be gone by the time the question is answered.
+        inst = instanceToOverride();
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
             return;
         }
+        setAfterUpdate(inst, m_newInstance.get(), newName);
     }
     downloadFiles(m_newInstance.get());
 }

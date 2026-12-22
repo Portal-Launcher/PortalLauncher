@@ -40,6 +40,7 @@
 #include "settings/SettingsObject.h"
 #include "icons/IconList.h"
 #include "meta/Index.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftLoadAndCheck.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "minecraft/auth/AccountList.h"
@@ -701,6 +702,11 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     if (!item || !item->instance() || item->running() || item->launching())
         return;
     BaseInstance* instance = item->instance();
+    // Its files are being moved this very moment.
+    if (FolderSwap::underWay(instance->instanceRoot())) {
+        emit removeFailed(item->name());
+        return;
+    }
     Leaving job;
     job.id = item->instanceId();
     if (m_leaving.contains(job.id))

@@ -57,6 +57,7 @@ class INISettingsObject : public SettingsObject {
      * of what the file says, as soon as it says something. That is tried every now and then, and with every change.
      */
     bool isRead() const override { return !m_unread; }
+    bool isSaved() const override { return !m_unread && m_unsaved.isEmpty(); }
 
     void update(const QString& id, const std::function<QVariant(const QVariant&)>& change) override;
 

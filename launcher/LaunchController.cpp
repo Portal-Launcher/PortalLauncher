@@ -37,6 +37,7 @@
 #include "LaunchController.h"
 #include "Application.h"
 #include "launch/steps/PrintServers.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AccountList.h"
 
@@ -453,6 +454,14 @@ void LaunchController::launchInstance()
         if (!m_quiet)
             QMessageBox::critical(m_parentWidget, tr("Error!"), tr("Couldn't load the instance profile."));
         emitFailed(tr("Couldn't load the instance profile."));
+        return;
+    }
+
+    // An update can have started while the account was being checked.
+    if (const QString why = InstanceReady::whole(m_instance); !why.isEmpty()) {
+        if (!m_quiet)
+            QMessageBox::critical(m_parentWidget, tr("Error!"), why);
+        emitFailed(why);
         return;
     }
 

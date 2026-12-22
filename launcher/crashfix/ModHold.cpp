@@ -83,6 +83,9 @@ Released release(const QString& instanceRoot, const QString& modsDir)
         return out;
     const QDir dir(modsDir);
     for (const QString& file : offIn(journal)) {
+        // A name in the mods folder and nothing else.
+        if (file.contains(QLatin1Char('/')) || file.contains(QLatin1Char('\\')) || file.contains(QLatin1Char(':')))
+            continue;
         const QString on = dir.filePath(file);
         const QString off = on + QStringLiteral(".disabled");
         // Already on, or gone: nothing to put back.

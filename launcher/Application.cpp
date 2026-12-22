@@ -53,6 +53,7 @@
 #include "Json.h"
 #include "Leaving.h"
 #include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
@@ -2312,7 +2313,7 @@ bool Application::launch(MinecraftInstance* instance,
         // updated, pulled over or pushed to friends. A search left behind has its mods switched back on here.
         const bool test = ModHold::live(instance->instanceRoot());
         if (!test) {
-            if (*why = ModHold::unsettled(instance); !why->isEmpty())
+            if (*why = InstanceReady::unsettled(instance); !why->isEmpty())
                 return false;
         }
         // Managed packs: when the instance opted in, offer the already-detected
@@ -2402,9 +2403,12 @@ LaunchController* Application::startController(MinecraftInstance* instance,
         *why = tr("Your instances are being moved. Play once that is done.");
         return nullptr;
     }
-    // Every start comes through here, so no game ever loads half its mods because of a search nobody is watching.
+    // Every start comes through here, so no game ever loads half an update, or half its mods because of a search nobody is
+    // watching.
+    if (*why = InstanceReady::whole(instance); !why->isEmpty())
+        return nullptr;
     if (!ModHold::live(instance->instanceRoot())) {
-        if (*why = ModHold::unsettled(instance); !why->isEmpty())
+        if (*why = InstanceReady::unsettled(instance); !why->isEmpty())
             return nullptr;
     }
     if (warm) {
@@ -2586,7 +2590,7 @@ void Application::controllerFinished()
     // A test game that outlived its search (the page went to another instance, or the window was closed): nobody
     // else is left to switch its mods back on.
     if (!ModHold::live(instance->instanceRoot()))
-        ModHold::unsettled(instance);
+        InstanceReady::unsettled(instance);
 
     // quit when there are no more windows.
     if (shouldExitNow()) {

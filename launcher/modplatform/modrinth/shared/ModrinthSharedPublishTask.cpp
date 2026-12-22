@@ -19,7 +19,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
-#include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "icons/IconList.h"
 #include "ModrinthSharedApi.h"
 #include "archive/ArchiveWriter.h"
@@ -163,7 +163,7 @@ void ModrinthSharedPublishTask::executeTask()
         return;
     }
     // Half a pack, switched off by a search for a broken mod, must never reach anybody: friends would lose the other half.
-    if (const QString held = ModHold::unsettled(m_instance); !held.isEmpty()) {
+    if (const QString held = InstanceReady::unsettled(m_instance); !held.isEmpty()) {
         emitFailed(held);
         return;
     }

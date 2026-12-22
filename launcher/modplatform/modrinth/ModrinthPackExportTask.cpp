@@ -31,7 +31,7 @@
 #include "Json.h"
 #include "MMCZip.h"
 #include "archive/ExportToZipTask.h"
-#include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/ModIndex.h"
@@ -60,7 +60,7 @@ ModrinthPackExportTask::ModrinthPackExportTask(const QString& name,
 
 void ModrinthPackExportTask::executeTask()
 {
-    if (const QString held = ModHold::unsettled(instance); !held.isEmpty()) {
+    if (const QString held = InstanceReady::unsettled(instance); !held.isEmpty()) {
         emitFailed(held);
         return;
     }

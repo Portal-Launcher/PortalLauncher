@@ -6,6 +6,7 @@
 #include "Filter.h"
 #include "NullInstance.h"
 #include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
@@ -38,7 +39,7 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
 
 void InstanceCopyTask::executeTask()
 {
-    if (const QString held = ModHold::unsettled(m_origInstance); !held.isEmpty()) {
+    if (const QString held = InstanceReady::unsettled(m_origInstance); !held.isEmpty()) {
         emitFailed(held);
         return;
     }

@@ -36,6 +36,16 @@ struct Rig {
         for (const char* name : { "PreLoadCommand", "PreLaunchCommand", "WrapperCommand", "PostExitCommand" })
             settings->registerSetting(name, QString());
         settings->registerSetting("ConsoleMaxLines", 100000);
+        // The settings an instance can have its own answer to; the launcher always has them.
+        for (const char* name : {
+                 "JavaPath", "JvmArgs", "OptimizedGcArgs", "OptimizedGcPreset", "IgnoreJavaCompatibility", "JavaSignature",
+                 "JavaArchitecture", "JavaRealArchitecture", "JavaVersion", "JavaVendor", "LaunchMaximized", "MinecraftWinWidth",
+                 "MinecraftWinHeight", "MinMemAlloc", "MaxMemAlloc", "LowMemWarning", "UseNativeOpenAL", "CustomOpenALPath",
+                 "UseNativeGLFW", "CustomGLFWPath", "UseNativeSDL", "CustomSDLPath", "EnableFeralGamemode", "EnableMangoHud",
+                 "UseDiscreteGpu", "UseZink", "OnlineFixes", "Env", "RuntimeBoost", "RuntimeTunedJava", "RuntimeLaunchTiming",
+                 "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier", "RuntimeKeepReady"
+             })
+            settings->registerSetting(name, QVariant());
         const QString folder = QDir(root.path()).filePath("instances/pack");
         QDir().mkpath(folder);
         instance = std::make_unique<MinecraftInstance>(settings.get(), std::make_unique<INISettingsObject>(QDir(folder).filePath("instance.cfg")), folder);

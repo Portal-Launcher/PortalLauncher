@@ -56,8 +56,11 @@
 #include <QJsonDocument>
 #include <QMimeData>
 #include <QSet>
+#include <QFutureWatcher>
+#include <QPointer>
 #include <QStack>
 #include <QTimer>
+#include <algorithm>
 #include <QUuid>
 #include <QDirIterator>
 #include <QElapsedTimer>
@@ -79,6 +82,8 @@
 #include "portalaccount/PlayLedger.h"
 #include "SetAside.h"
 #include "WatchLock.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/INISettingsObject.h"
 #include "settings/InstanceDirList.h"
@@ -522,6 +527,11 @@ bool InstanceList::trashInstance(const InstanceId& id)
         return false;
     }
 
+    if (FolderSwap::underWay(inst->instanceRoot())) {
+        qWarning() << "Not deleting" << id << "while it is being updated.";
+        return false;
+    }
+
     QString cachedGroupId = m_instanceGroupIndex[id];
 
     qDebug() << "Will trash instance" << id;
@@ -616,6 +626,11 @@ void InstanceList::deleteInstance(const InstanceId& id)
     auto* inst = getInstanceById(id);
     if (!inst) {
         qWarning() << "Cannot delete instance" << id << ". No such instance is present (deleted externally?).";
+        return;
+    }
+
+    if (FolderSwap::underWay(inst->instanceRoot())) {
+        qWarning() << "Not deleting" << id << "while it is being updated.";
         return;
     }
 
@@ -1015,6 +1030,10 @@ std::unique_ptr<MinecraftInstance> InstanceList::loadInstance(const InstanceId& 
     }
 
     auto instanceRoot = FS::PathCombine(rootDirOf(id), id);
+    // An update that was interrupted: its old files go back before anything here is read. What cannot go back yet is
+    // tried again before the game starts.
+    if (const QString why = FolderSwap::settle(instanceRoot); !why.isEmpty())
+        qWarning() << id << ":" << why;
     auto instanceSettings = std::make_unique<INISettingsObject>(FS::PathCombine(instanceRoot, "instance.cfg"));
 
     instanceSettings->registerSetting("InstanceType", "");
@@ -1032,6 +1051,9 @@ std::unique_ptr<MinecraftInstance> InstanceList::loadInstance(const InstanceId& 
     }
 
     auto inst = std::make_unique<MinecraftInstance>(m_globalSettings, std::move(instanceSettings), instanceRoot);
+    // One that was finished but for the name and the version.
+    if (InstanceReady::takeUpdate(inst.get()))
+        FolderSwap::finish(instanceRoot);
     qDebug() << "Loaded instance" << inst->name() << "from" << inst->instanceRoot();
 
     auto shortcut = inst->shortcuts();
@@ -1375,6 +1397,8 @@ class InstanceStaging : public Task {
         connect(child, &Task::progress, this, &InstanceStaging::setProgress);
         connect(child, &Task::stepProgress, this, &InstanceStaging::propagateStepProgress);
         connect(&m_backoffTimer, &QTimer::timeout, this, &InstanceStaging::commitWithRetry);
+        m_waitTimer.setSingleShot(true);
+        connect(&m_waitTimer, &QTimer::timeout, this, &InstanceStaging::putInPlace);
     }
 
     ~InstanceStaging() override = default;
@@ -1382,9 +1406,11 @@ class InstanceStaging : public Task {
     // FIXME/TODO: add ability to abort during instance commit retries
     bool abort() override
     {
-        if (m_held) {
-            // Held whole in staging (a scripted run): stopping it leaves nothing behind.
+        if (m_held || m_waiting) {
+            // Whole in staging, held there by a scripted run or waiting for a game to close: stopping it leaves nothing behind.
             m_held = false;
+            m_waiting = false;
+            m_waitTimer.stop();
             dropStaging(m_stagingPath);
             emitAborted();
             return true;
@@ -1403,7 +1429,7 @@ class InstanceStaging : public Task {
         m_cancelled = true;
         return abort();
     }
-    bool canAbort() const override { return m_held || (m_child && m_child->canAbort()); }
+    bool canAbort() const override { return m_held || m_waiting || (m_child && m_child->canAbort()); }
 
    protected:
     void executeTask() override
@@ -1454,7 +1480,52 @@ class InstanceStaging : public Task {
         } else {
             qDebug() << "Skip template copy";
         }
-        commitWithRetry();
+        if (m_child->shouldOverride())
+            putInPlace();
+        else
+            commitWithRetry();
+    }
+    // An update is whole in staging now. It goes into the instance in one piece, while no game is using it.
+    void putInPlace()
+    {
+        BaseInstance* inst = m_parent->getInstanceById(m_child->originalInstanceID());
+        if (!inst) {
+            childFailed(tr("The instance was removed while its update was being prepared."));
+            return;
+        }
+        const auto* starting = inst->launchController();
+        if (inst->isRunning() || (starting && starting->isRunning())) {
+            m_waiting = true;
+            setAbortable(true);
+            setAbortButtonText(tr("Cancel"));
+            setStatus(tr("Waiting for the game to close"));
+            m_waitTimer.start(1000);
+            return;
+        }
+        m_waiting = false;
+        setAbortable(false);
+        if (const QString why = InstanceReady::unsettled(inst); !why.isEmpty()) {
+            childFailed(tr("The update was not put in place, and nothing was changed. %1").arg(why));
+            return;
+        }
+        setStatus(tr("Putting the new version in place"));
+        const QPointer<InstanceStaging> self(this);
+        m_parent->placeUpdate(
+            m_stagingPath, *m_child,
+            [self](int done, int total) {
+                if (self)
+                    self->setProgress(done, total);
+            },
+            [self, path = m_stagingPath](const QString& why) {
+                dropStaging(path);
+                if (!self)
+                    return;
+                if (why.isEmpty()) {
+                    InstanceList::countPack(*self->m_child, QStringLiteral("pack.update"));
+                    self->emitSucceeded();
+                } else
+                    self->emitFailed(tr("The new version could not be put in place, so the instance stays as it was. %1").arg(why));
+            });
     }
     void commitWithRetry()
     {
@@ -1498,7 +1569,9 @@ class InstanceStaging : public Task {
     QString m_stagingPath;
     std::unique_ptr<InstanceTask> m_child;
     QTimer m_backoffTimer;
+    QTimer m_waitTimer;
     bool m_held = false;
+    bool m_waiting = false;
     bool m_cancelled = false;
 };
 }  // namespace
@@ -1554,14 +1627,7 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
         groupName = QString();
     }
 
-    QString instID;
-
-    auto shouldOverride = instanceTask.shouldOverride();
-
     QString targetDir = instanceTask.targetDir();
-    if (shouldOverride) {
-        targetDir = rootDirOf(instanceTask.originalInstanceID());
-    }
     if (!targetDir.isEmpty() && !m_instDirs.contains(targetDir)) {
         qCritical() << "Target directory" << targetDir << "for instance is no longer configured or accessible";
         return false;
@@ -1570,50 +1636,107 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
         targetDir = primaryDir();
     }
 
-    if (shouldOverride) {
-        instID = instanceTask.originalInstanceID();
-    } else {
-        instID = FS::DirNameFromString(instanceTask.modifiedName(), m_instDirs);
-    }
-
+    const QString instID = FS::DirNameFromString(instanceTask.modifiedName(), m_instDirs);
     Q_ASSERT(!instID.isEmpty());
 
     {
         WatchLock lock(m_watcher, targetDir);
         QString destination = FS::PathCombine(targetDir, instID);
-
-        if (shouldOverride) {
-            if (!FS::overrideFolder(destination, path)) {
-                qWarning() << "Failed to override" << path << "to" << destination;
-                return false;
-            }
-            // Everything in it now has a name in the instance too, so the staged copy only takes room.
-            FS::deletePath(path);
-        } else {
-            if (!FS::move(path, destination)) {
-                qWarning() << "Failed to move" << path << "to" << destination;
-                return false;
-            }
-
-            m_instanceGroupIndex[instID] = groupName;
-            increaseGroupCount(groupName);
-            m_instanceRootDirMap[instID] = targetDir;
+        if (!FS::move(path, destination)) {
+            qWarning() << "Failed to move" << path << "to" << destination;
+            return false;
         }
 
+        m_instanceGroupIndex[instID] = groupName;
+        increaseGroupCount(groupName);
+        m_instanceRootDirMap[instID] = targetDir;
         m_instanceSet.insert(instID);
 
         emit instancesChanged();
         emit instanceSelectRequest(instID);
     }
 
-    // A modpack put in, or brought up to a newer version, counts for the play statistics. A new empty instance, a copy,
-    // one brought from another launcher and a friend's pack joined do not.
-    if (!dynamic_cast<const VanillaCreationTask*>(&instanceTask) && !dynamic_cast<const InstanceCopyTask*>(&instanceTask) &&
-        !dynamic_cast<const LauncherImportTask*>(&instanceTask) && !dynamic_cast<const ModrinthSharedJoinTask*>(&instanceTask))
-        PortalAccount::PlayLedger::count(shouldOverride ? QStringLiteral("pack.update") : QStringLiteral("pack.install"));
-
+    countPack(instanceTask, QStringLiteral("pack.install"));
     saveGroupList();
     return true;
+}
+
+// A modpack put in, or brought up to a newer version, counts for the play statistics. A new empty instance, a copy,
+// one brought from another launcher and a friend's pack joined do not.
+void InstanceList::countPack(const InstanceTask& instanceTask, const QString& what)
+{
+    if (!dynamic_cast<const VanillaCreationTask*>(&instanceTask) && !dynamic_cast<const InstanceCopyTask*>(&instanceTask) &&
+        !dynamic_cast<const LauncherImportTask*>(&instanceTask) && !dynamic_cast<const ModrinthSharedJoinTask*>(&instanceTask))
+        PortalAccount::PlayLedger::count(what);
+}
+
+void InstanceList::placeUpdate(const QString& staged,
+                               const InstanceTask& instanceTask,
+                               const std::function<void(int done, int total)>& progress,
+                               const std::function<void(const QString& why)>& done)
+{
+    const QString id = instanceTask.originalInstanceID();
+    BaseInstance* inst = getInstanceById(id);
+    if (!inst) {
+        done(tr("It is no longer in the library."));
+        return;
+    }
+    const QString root = inst->instanceRoot();
+    const QDir rootDir(root);
+    inst->saveNow();
+
+    FolderSwap::Plan plan;
+    plan.live = root;
+    plan.staged = staged;
+    for (const QString& path : instanceTask.filesToRemove())
+        plan.gone.append(rootDir.relativeFilePath(path));
+    plan.after = instanceTask.afterUpdate();
+
+    // The settings of the instance are the player's: its name, notes, memory, Java and play time stay, and what the new
+    // version has to say goes in through `after`. A world of the same name is the player's as well.
+    QStringList worlds;
+    if (!instanceTask.replacesWorlds()) {
+        const QString saves = rootDir.relativeFilePath(inst->gameRoot()) + QStringLiteral("/saves/");
+        for (const QString& world : QDir(rootDir.filePath(saves)).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot))
+            worlds.append(saves + world + QLatin1Char('/'));
+    }
+    plan.leaveOut = [worlds](const QString& path) {
+        if (path.compare(QLatin1String("instance.cfg"), Qt::CaseInsensitive) == 0)
+            return true;
+        return std::ranges::any_of(worlds, [&path](const QString& world) { return path.startsWith(world, Qt::CaseInsensitive); });
+    };
+    plan.progress = [progress](int now, int total) {
+        QMetaObject::invokeMethod(qApp, [progress, now, total] { progress(now, total); }, Qt::QueuedConnection);
+    };
+
+    FolderSwap::setUnderWay(root, true);
+    auto* swapping = new QFutureWatcher<QString>(this);
+    connect(swapping, &QFutureWatcher<QString>::finished, this, [this, swapping, id, root, done] {
+        swapping->deleteLater();
+        const QString why = swapping->result();
+        // Looked up again: it may have left the list meanwhile, and is then finished when it is loaded the next time.
+        auto* now = getInstanceById(id);
+        if (now && now->instanceRoot() == root)
+            now->componentsChangedOnDisk();
+        const bool settled = why.isEmpty() && now && InstanceReady::takeUpdate(now);
+
+        // The old files are deleted beside the window, and the folder is nobody else's until that is through.
+        auto* clearing = new QFutureWatcher<void>(this);
+        connect(clearing, &QFutureWatcher<void>::finished, this, [this, clearing, id, root, why, done] {
+            clearing->deleteLater();
+            FolderSwap::setUnderWay(root, false);
+            if (why.isEmpty()) {
+                emit instancesChanged();
+                emit instanceSelectRequest(id);
+            }
+            done(why);
+        });
+        clearing->setFuture(QtConcurrent::run([settled, root] {
+            if (settled)
+                FolderSwap::finish(root);
+        }));
+    });
+    swapping->setFuture(QtConcurrent::run([plan] { return FolderSwap::swap(plan); }));
 }
 
 int64_t InstanceList::getTotalPlayTime()
