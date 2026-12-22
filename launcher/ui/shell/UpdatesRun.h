@@ -93,6 +93,7 @@ class UpdateRun : public QObject {
     void fetched(int at, bool ok, int status, const QString& reason);
     void settleIfIdle();
     void swap();
+    void giveTurnBack();
     void swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems);
     void end();
     void publish();
@@ -112,6 +113,9 @@ class UpdateRun : public QObject {
     QPointer<DiscoverJob> m_job;
     bool m_started = false;
     bool m_swapping = false;
+    // The shared pack of this instance changes the same files, so one waits for the other: asked for the turn, has it.
+    bool m_asked = false;
+    bool m_turn = false;
     bool m_cancelled = false;
     bool m_paused = false;
     bool m_ended = false;

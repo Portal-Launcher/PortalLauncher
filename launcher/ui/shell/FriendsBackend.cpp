@@ -1058,7 +1058,9 @@ void Friends::applyFriendList(const QJsonDocument& doc)
         m_loading = false;
         m_manualRefresh = false;
         rebuildPeople();
-        m_listLoaded = true;
+        // Said once more for the first list: until now a page could show that the service was not reached.
+        if (!std::exchange(m_listLoaded, true))
+            emit changed();
         // The refresh that was going to happen anyway is when friends' Minecraft profiles are looked at again.
         watchLinked();
     });
@@ -1492,8 +1494,14 @@ void Friends::deliverRemoval(const QString& userId, bool first)
         if (!here)
             return;
         if (later) {
+            const bool old = m_portal && PortalAccount::Service::get()->outdated();
             if (first)
-                toast(QStringLiteral("info"), tr("Portal could not be reached just now"), tr("They are off your list here, and Portal is told as soon as it answers."));
+                toast(QStringLiteral("info"), old ? tr("This Portal is too old to talk to friends") : tr("Portal could not be reached just now"),
+                      old ? tr("They are off your list here, and the rest follows once Portal is updated.")
+                          : tr("They are off your list here, and Portal is told as soon as it answers."));
+            // Only an update helps, and it starts Portal anew.
+            if (old)
+                return;
             m_tellAgainAfter = std::clamp(m_tellAgainAfter * 2, 30, 30 * 60);
             m_tellAgain.start(m_tellAgainAfter * 1000);
             return;

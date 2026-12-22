@@ -10,6 +10,7 @@
 #include <QLocale>
 #include <QStorageInfo>
 #include <QtConcurrentRun>
+#include <utility>
 
 #include "Application.h"
 #include "DiscoverBackend.h"
@@ -19,7 +20,9 @@
 #include "UpdatesBackend.h"
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
+#include "minecraft/FolderSwap.h"
 #include "modplatform/helpers/HashUtils.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
@@ -585,6 +588,31 @@ void UpdateRun::swap()
         publish();
         return;
     }
+    if (item && FolderSwap::beingRead(item->instance()->instanceRoot())) {
+        if (m_job)
+            m_job->setStage(tr("Waits until %1 has been copied").arg(item->name()));
+        publish();
+        QTimer::singleShot(1000, this, &UpdateRun::settleIfIdle);
+        return;
+    }
+    if (item && !m_turn) {
+        if (std::exchange(m_asked, true))
+            return;
+        const auto mine = [this] {
+            m_asked = false;
+            m_turn = true;
+            // Looked at again from the start: the game can have been started while this waited.
+            settleIfIdle();
+            if (!m_swapping)
+                giveTurnBack();
+        };
+        if (ModrinthShared::PackTurn::get()->take(item->instance()->instanceRoot(), this, mine)) {
+            if (m_job)
+                m_job->setStage(tr("Waits for another change to %1").arg(item->name()));
+            publish();
+        }
+        return;
+    }
     m_saveTimer.stop();
     m_journal.save();
     m_swapping = true;
@@ -621,9 +649,18 @@ void UpdateRun::swap()
     }));
 }
 
+void UpdateRun::giveTurnBack()
+{
+    if (m_turn || m_asked)
+        ModrinthShared::PackTurn::get()->done(this);
+    m_turn = false;
+    m_asked = false;
+}
+
 void UpdateRun::swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems)
 {
     m_swapping = false;
+    giveTurnBack();
     for (int at = 0; at < m_items.size(); at++) {
         Item& item = m_items[at];
         if (item.state != QLatin1String("placing"))
@@ -649,6 +686,7 @@ void UpdateRun::swapped(const Updates::Journal& journal, const QHash<int, Update
 void UpdateRun::end()
 {
     m_ended = true;
+    giveTurnBack();
     m_saveTimer.stop();
     m_sampler.stop();
     m_retryTimer.stop();
