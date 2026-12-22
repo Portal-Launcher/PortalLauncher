@@ -430,6 +430,33 @@ class CrashRepairTest : public QObject {
         QCOMPARE(Portal::InstanceHunt::restore(root.path(), mods.path()), 0);
     }
 
+    void aSearchOnlySwitchesFilesInItsModsFolder()
+    {
+        QTemporaryDir root;
+        QVERIFY(root.isValid());
+        QVERIFY(QDir(root.path()).mkpath(QStringLiteral("mods")));
+        const QDir mods(QDir(root.path()).filePath(QStringLiteral("mods")));
+        // A file beside the mods folder that is switched off on purpose
+        const QString outside = QDir(root.path()).filePath(QStringLiteral("outside.jar"));
+        QFile file(outside + QStringLiteral(".disabled"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.close();
+        QList<Mod> all = pack(4);
+        all[1].file = QStringLiteral("../outside.jar");
+        QFile own(mods.filePath(all.at(0).file + QStringLiteral(".disabled")));
+        QVERIFY(own.open(QIODevice::WriteOnly));
+        own.close();
+        QFile journal(Portal::InstanceHunt::journalOf(root.path()));
+        QVERIFY(journal.open(QIODevice::WriteOnly));
+        journal.write(QJsonDocument(QJsonObject{ { "formatVersion", 1 }, { "applied", true }, { "state", toJson(begin(all)) } }).toJson());
+        journal.close();
+
+        QCOMPARE(Portal::InstanceHunt::restore(root.path(), mods.path()), 1);
+        QVERIFY(QFile::exists(mods.filePath(all.at(0).file)));
+        QVERIFY(!QFile::exists(outside));
+        QVERIFY(QFile::exists(outside + QStringLiteral(".disabled")));
+    }
+
     // ---- How far a run got ----------------------------------------------------
 
     void stagesFromPlainLinesAndMarkers()

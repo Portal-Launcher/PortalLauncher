@@ -5,6 +5,7 @@
 #include <QObject>
 #include <QSet>
 
+#include "PrivateServers.h"
 #include "minecraft/ServersDat.h"
 
 namespace Sync {
@@ -19,11 +20,27 @@ QString addressKey(const ServersDat::Entry& entry)
 
 }  // namespace
 
+std::optional<QByteArray> ServersDatMerger::toShare(const QByteArray& file)
+{
+    return toShare(file, PrivateServers::Store::get());
+}
+
+std::optional<QByteArray> ServersDatMerger::toShare(const QByteArray& file, const PrivateServers::Store& kept)
+{
+    // Which of them are private is not known, so the shared copy is left alone: an empty one would be handed on.
+    if (!kept.trouble().isEmpty())
+        return std::nullopt;
+    if (kept.isEmpty())
+        return file;
+    return ServersDat::without(file, [&kept](const ServersDat::Entry& entry) { return kept.hides(entry.address); });
+}
+
 int ServersDatMerger::missingCount(const QString& from, const QString& into)
 {
     if (!QFileInfo::exists(from))
         return -1;
-    const QList<ServersDat::Entry> theirs = ServersDat::read(from);
+    // The shared copy can be older than the choice to keep one of them private.
+    const QList<ServersDat::Entry> theirs = PrivateServers::without(ServersDat::read(from));
     QSet<QString> have;
     for (const ServersDat::Entry& entry : ServersDat::read(into))
         have.insert(addressKey(entry));
@@ -40,7 +57,7 @@ int ServersDatMerger::missingCount(const QString& from, const QString& into)
 
 bool ServersDatMerger::merge(const QString& from, const QString& into, QString* error)
 {
-    const int added = ServersDat::mergeAppend(into, ServersDat::read(from));
+    const int added = ServersDat::mergeAppend(into, PrivateServers::without(ServersDat::read(from)));
     if (added >= 0)
         return true;
     if (error)

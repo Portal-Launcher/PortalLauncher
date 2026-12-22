@@ -255,6 +255,8 @@ class Friends : public QObject {
     QList<PortalSocial::FriendEntry> m_entries;
     // Friends taken off the list and not yet told to Modrinth, with the timer that will.
     QHash<QString, QTimer*> m_removals;
+    // Those of them who came into this PC's world without asking, which an Undo gives back.
+    QSet<QString> m_knownBefore;
     // Links taken off a moment ago, for the Undo on their toast.
     QHash<QString, QJsonObject> m_unlinked;
     // The Minecraft name each linked friend was shown with, to notice a new one.

@@ -236,7 +236,10 @@ public final class World implements Runnable {
 
     /** The end of the world's constructor, on the thread that also draws the frames. */
     public void made(final Object world) {
+        final boolean another;
         synchronized (this) {
+            // A mod can enter a world while the one before is still being saved.
+            another = server != null && server != world;
             server = world;
             owner = Thread.currentThread();
             port = 0;
@@ -249,6 +252,11 @@ public final class World implements Runnable {
             round++;
         }
         allowed.clear();
+        if (another) {
+            // who was let into that one is not let into this one
+            closeAdmitted();
+            announce("world closed");
+        }
         admitted.clear();
         Thread watcher = new Thread("portal-world-watch") {
             @Override

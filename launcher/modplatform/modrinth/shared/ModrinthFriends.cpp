@@ -14,6 +14,7 @@
 
 #include "Application.h"
 #include "ModrinthSharedApi.h"
+#include "net/NetworkAccess.h"
 #include "settings/SettingsObject.h"
 
 Q_LOGGING_CATEGORY(friendsLog, "portal.friends")
@@ -235,7 +236,8 @@ void ModrinthFriends::ensureConnected()
     // m_connecting keeps the 30 s retry timer from tearing down a socket that
     // is still mid-handshake and never letting it finish; the connect watchdog
     // is the escape hatch when the handshake itself hangs.
-    if (m_connected || m_connecting || !ModrinthShared::isSignedIn())
+    // The session goes along in the address, so only over a secure connection.
+    if (m_connected || m_connecting || !ModrinthShared::isSignedIn() || !Net::safeForSignIn(QUrl(socketUrl())))
         return;
     if (m_socket) {
         m_socket->deleteLater();

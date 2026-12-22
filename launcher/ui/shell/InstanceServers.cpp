@@ -17,6 +17,8 @@
 #include "ContentImageProvider.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "PrivateServers.h"
+#include "ServerCopies.h"
 #include "ShellLibrary.h"
 #include "ShellNotice.h"
 #include "minecraft/launch/MinecraftTarget.h"
@@ -54,8 +56,14 @@ void ServerEntry::setUnreachable()
     emit changed();
 }
 
+bool ServerEntry::keptPrivate() const
+{
+    return PrivateServers::contains(m_stored.address);
+}
+
 InstanceServers::InstanceServers(QObject* parent) : QObject(parent), m_watcher(this)
 {
+    connect(&PrivateServers::Store::get(), &PrivateServers::Store::changed, this, &InstanceServers::checkPrivacy);
     // The game rewrites servers.dat when it closes; read it again a moment after.
     m_reload.setSingleShot(true);
     m_reload.setInterval(500);
@@ -376,6 +384,49 @@ void InstanceServers::joinAddress(const QString& address)
 {
     if (m_item && m_item->library() && !address.trimmed().isEmpty())
         m_item->library()->launch(m_item, QVariantMap{ { "server", address.trimmed() } });
+}
+
+QString InstanceServers::privacyTrouble() const
+{
+    return PrivateServers::Store::get().trouble();
+}
+
+bool InstanceServers::isKeptPrivate(const QString& address) const
+{
+    return PrivateServers::contains(address);
+}
+
+bool InstanceServers::keepPrivate(const QString& address, bool on)
+{
+    if (PrivateServers::contains(address) == on && privacyTrouble().isEmpty())
+        return true;
+    QString why;
+    if (!PrivateServers::Store::get().set(address, on, &why)) {
+        say(QStringLiteral("error"), on ? tr("The server could not be kept private") : tr("The server is still kept private"), why);
+        // A switch that moved goes back.
+        checkPrivacy();
+        return false;
+    }
+    if (on && m_item && m_item->library())
+        ServerCopies::of(m_item->library())->find(address, m_item->instanceId(), this, [this, address, item = m_item](const QVariantList& instances) {
+            // Not over the page of another instance.
+            if (!instances.isEmpty() && item == m_item)
+                emit copiesFound(address, instances);
+        });
+    return true;
+}
+
+void InstanceServers::takeOutCopies(const QString& address, const QStringList& instanceIds)
+{
+    if (m_item && m_item->library())
+        ServerCopies::of(m_item->library())->takeOut(address, instanceIds);
+}
+
+void InstanceServers::checkPrivacy()
+{
+    emit privacyChanged();
+    for (ServerEntry* entry : entries())
+        emit entry->changed();
 }
 
 }  // namespace Portal
