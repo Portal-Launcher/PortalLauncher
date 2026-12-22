@@ -13305,12 +13305,15 @@ O que você gostaria de fazer com %2?</translation>
         <translation>Mostrar na pasta</translation>
     </message>
     <message>
-        <source>Moved %1 to the recycle bin</source>
-        <translation>%1 movidas para a Lixeira</translation>
-    </message>
-    <message>
         <source>Moved to the recycle bin</source>
         <translation>Movida para a Lixeira</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>%Ln captura de tela movida para a Lixeira</numerusform>
+            <numerusform>%Ln capturas de tela movidas para a Lixeira</numerusform>
+        </translation>
     </message>
     <message>
         <source>Undo</source>
@@ -14680,10 +14683,6 @@ Atualização do pack disponível: %1</translation>
         <translation>Última captura de tela aqui: %1</translation>
     </message>
     <message>
-        <source>%1 in all</source>
-        <translation>%1 no total</translation>
-    </message>
-    <message>
         <source>Kept private</source>
         <translation>Mantido privado</translation>
     </message>
@@ -14702,6 +14701,13 @@ Atualização do pack disponível: %1</translation>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Última captura de tela aqui: %1. %Ln no total</numerusform>
+            <numerusform>Última captura de tela aqui: %1. %Ln no total</numerusform>
+        </translation>
     </message>
     <message>
         <source>Offline</source>
@@ -16350,6 +16356,11 @@ Atualização do pack disponível: %1</translation>
         <source> and %1 more</source>
         <translation> e mais %1</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -16435,6 +16446,10 @@ Atualização do pack disponível: %1</translation>
     <message>
         <source>Played %1, backed up %2</source>
         <translation>Jogado %1, backup feito %2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>Nunca jogado, backup feito %1</translation>
     </message>
     <message>
         <source>Backing up</source>
@@ -16546,12 +16561,8 @@ Atualização do pack disponível: %1</translation>
         <translation>Jogado pela última vez</translation>
     </message>
     <message>
-        <source>Time in the world</source>
-        <translation>Data no mundo</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation>Dia %1</translation>
+        <source>World day</source>
+        <translation>Dia no mundo</translation>
     </message>
     <message>
         <source>Played for</source>
@@ -27539,8 +27550,16 @@ Tem certeza?</translation>
         </translation>
     </message>
     <message>
+        <source>The screenshot was not saved</source>
+        <translation>Não foi possível salvar a captura de tela</translation>
+    </message>
+    <message>
         <source>The rest could not be written to %1.</source>
         <translation>Não foi possível salvar o restante em %1.</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>Não foi possível salvar em %1.</translation>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
@@ -27558,8 +27577,16 @@ Tem certeza?</translation>
         <translation>A Lixeira não aceitou.</translation>
     </message>
     <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>A Lixeira não aceitou as capturas.</translation>
+    </message>
+    <message>
         <source>Another program may have it open.</source>
         <translation>Outro programa pode estar com o arquivo aberto.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>Outro programa pode estar com elas abertas.</translation>
     </message>
     <message>
         <source>Could not restore a screenshot</source>
@@ -27575,6 +27602,10 @@ Tem certeza?</translation>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>Ela ainda pode estar na Lixeira.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>Elas ainda podem estar na Lixeira.</translation>
     </message>
 </context>
 <context>

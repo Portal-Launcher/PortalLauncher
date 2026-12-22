@@ -13213,12 +13213,14 @@ What would you like to do with %2?</source>
         <translation>フォルダーで表示</translation>
     </message>
     <message>
-        <source>Moved %1 to the recycle bin</source>
-        <translation>%1枚をごみ箱に移動しました</translation>
-    </message>
-    <message>
         <source>Moved to the recycle bin</source>
         <translation>ごみ箱に移動しました</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>スクリーンショット%Ln枚をごみ箱に移動しました</numerusform>
+        </translation>
     </message>
     <message>
         <source>Undo</source>
@@ -14566,10 +14568,6 @@ Pack update available: %1</source>
         <translation>ここでの最後のスクリーンショット：%1</translation>
     </message>
     <message>
-        <source>%1 in all</source>
-        <translation>合計%1枚</translation>
-    </message>
-    <message>
         <source>Kept private</source>
         <translation>非公開</translation>
     </message>
@@ -14588,6 +14586,12 @@ Pack update available: %1</source>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>ここでの最後のスクリーンショット：%1。合計%Ln枚</numerusform>
+        </translation>
     </message>
     <message>
         <source>Offline</source>
@@ -16231,6 +16235,11 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> 他%1件</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1、%2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -16315,6 +16324,10 @@ Pack update available: %1</source>
     <message>
         <source>Played %1, backed up %2</source>
         <translation>プレイ：%1、バックアップ：%2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>未プレイ、バックアップ：%1</translation>
     </message>
     <message>
         <source>Backing up</source>
@@ -16425,12 +16438,8 @@ Pack update available: %1</source>
         <translation>最終プレイ</translation>
     </message>
     <message>
-        <source>Time in the world</source>
+        <source>World day</source>
         <translation>ワールド内の日数</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation>%1日目</translation>
     </message>
     <message>
         <source>Played for</source>
@@ -27349,8 +27358,16 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>The screenshot was not saved</source>
+        <translation>スクリーンショットを保存できませんでした</translation>
+    </message>
+    <message>
         <source>The rest could not be written to %1.</source>
         <translation>残りは%1に保存できませんでした。</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>%1に保存できませんでした。</translation>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
@@ -27367,7 +27384,15 @@ Are you sure?</source>
         <translation>ごみ箱に移動できませんでした。</translation>
     </message>
     <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>ごみ箱に移動できませんでした。</translation>
+    </message>
+    <message>
         <source>Another program may have it open.</source>
+        <translation>別のプログラムが開いている可能性があります。</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
         <translation>別のプログラムが開いている可能性があります。</translation>
     </message>
     <message>
@@ -27383,6 +27408,10 @@ Are you sure?</source>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>まだごみ箱にある可能性があります。</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>まだごみ箱に残っている可能性があります。</translation>
     </message>
 </context>
 <context>

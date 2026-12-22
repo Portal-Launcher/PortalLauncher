@@ -13305,12 +13305,15 @@ Was möchten sie mit %2 tun?</translation>
         <translation>Im Ordner anzeigen</translation>
     </message>
     <message>
-        <source>Moved %1 to the recycle bin</source>
-        <translation>%1 in den Papierkorb verschoben</translation>
-    </message>
-    <message>
         <source>Moved to the recycle bin</source>
         <translation>In den Papierkorb verschoben</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>%Ln Screenshot in den Papierkorb verschoben</numerusform>
+            <numerusform>%Ln Screenshots in den Papierkorb verschoben</numerusform>
+        </translation>
     </message>
     <message>
         <source>Undo</source>
@@ -14680,10 +14683,6 @@ Paket-Update verfügbar: %1</translation>
         <translation>Letzter Screenshot hier: %1</translation>
     </message>
     <message>
-        <source>%1 in all</source>
-        <translation>%1 insgesamt</translation>
-    </message>
-    <message>
         <source>Kept private</source>
         <translation>Privat gehalten</translation>
     </message>
@@ -14702,6 +14701,13 @@ Paket-Update verfügbar: %1</translation>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Letzter Screenshot hier: %1. %Ln insgesamt</numerusform>
+            <numerusform>Letzter Screenshot hier: %1. %Ln insgesamt</numerusform>
+        </translation>
     </message>
     <message>
         <source>Offline</source>
@@ -16350,6 +16356,11 @@ Paket-Update verfügbar: %1</translation>
         <source> and %1 more</source>
         <translation> und %1 weitere</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -16435,6 +16446,10 @@ Paket-Update verfügbar: %1</translation>
     <message>
         <source>Played %1, backed up %2</source>
         <translation>Gespielt %1, gesichert %2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>Nie gespielt, gesichert %1</translation>
     </message>
     <message>
         <source>Backing up</source>
@@ -16546,12 +16561,8 @@ Paket-Update verfügbar: %1</translation>
         <translation>Zuletzt gespielt</translation>
     </message>
     <message>
-        <source>Time in the world</source>
-        <translation>Zeit in der Welt</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation>Tag %1</translation>
+        <source>World day</source>
+        <translation>Tag in der Welt</translation>
     </message>
     <message>
         <source>Played for</source>
@@ -27539,8 +27550,16 @@ Bist du sicher?</translation>
         </translation>
     </message>
     <message>
+        <source>The screenshot was not saved</source>
+        <translation>Der Screenshot wurde nicht gespeichert</translation>
+    </message>
+    <message>
         <source>The rest could not be written to %1.</source>
         <translation>Der Rest konnte nicht in %1 gespeichert werden.</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>Er konnte nicht in %1 gespeichert werden.</translation>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
@@ -27558,7 +27577,15 @@ Bist du sicher?</translation>
         <translation>Das Verschieben in den Papierkorb hat nicht geklappt.</translation>
     </message>
     <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>Das Verschieben in den Papierkorb hat nicht geklappt.</translation>
+    </message>
+    <message>
         <source>Another program may have it open.</source>
+        <translation>Vielleicht greift ein anderes Programm darauf zu.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
         <translation>Vielleicht greift ein anderes Programm darauf zu.</translation>
     </message>
     <message>
@@ -27575,6 +27602,10 @@ Bist du sicher?</translation>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>Er liegt vielleicht noch im Papierkorb.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>Vielleicht liegen sie noch im Papierkorb.</translation>
     </message>
 </context>
 <context>
