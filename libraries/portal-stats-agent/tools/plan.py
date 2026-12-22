@@ -8,6 +8,7 @@
     plan.py missing          every game there is that is not "played" in played.txt
     plan.py all              every game there is
     plan.py forge:1.12.2,... just these
+    plan.py release          plays nothing: fails when a game people play most was never tried (release.yml)
 
 "Every game there is" is every release in names.txt with every loader that has a build for it, asked of the loaders' own
 services, so a new release or a loader that catches up is in the plan by itself.
@@ -82,8 +83,27 @@ def everything():
             "fabric": [v for v in known if v in fabric], "quilt": [v for v in known if v in quilt]}
 
 
+def release():
+    """The agent goes only into games on the list, so a release with a short one takes server statistics from everybody else.
+    Each version of PACKS and the newest two of each loader must have been played, or tried and written down as not working."""
+    every = everything()
+    want = [(loader, v) for loader in every for v in every[loader] if v in PACKS or v in every[loader][-2:]]
+    tried = set(played())
+    results = os.path.join(HERE, "..", "results.json")
+    if os.path.isfile(results):
+        with open(results, encoding="utf-8") as f:
+            tried |= {r["loader"] + ":" + r["version"] for r in json.load(f)}
+    never = [loader + " " + v for loader, v in want if loader + ":" + v not in tried]
+    if never:
+        sys.exit("::error::No statistics on servers for games nobody tried the agent with: %s. Run the Stats agent workflow "
+                 "with play=missing and commit the list it makes." % ", ".join(never))
+    print("All %d of the games people play most were tried with the agent" % len(want))
+
+
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "changed"
+    if what == "release":
+        return release()
     if ":" in what:
         games = [g for g in re.split(r"[,\s]+", what) if g]
     elif what == "changed":
