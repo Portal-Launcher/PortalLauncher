@@ -41,7 +41,7 @@ Item {
         return more > 0 ? qsTr("On now: %1 and %Ln more", "", more).arg(list) : qsTr("On now: %1").arg(list)
     }
     readonly property int wordsX: wide ? 152 : 68
-    readonly property int top: Math.round((height - (whoText.length > 0 ? 58 : 38)) / 2)
+    readonly property int wordsY: Math.round((height - (whoText.length > 0 ? 58 : 38)) / 2)
     readonly property string status: server ? server.status : ""
     readonly property bool keptPrivate: server !== null && server.keptPrivate
     // The game calls every server "Minecraft Server" until someone names it, so one with that name goes by its address.
@@ -206,7 +206,7 @@ Item {
     Label {
         id: nameLabel
         x: row.wordsX + (mark.active ? 28 : 0)
-        y: row.top
+        y: row.wordsY
         // The name takes what it needs up to about two thirds of the line, so the address always has room.
         width: Math.min(implicitWidth, Math.max(80, (side.x - x - 16) * 0.64))
         text: !row.server ? "" : row.unnamed ? String(row.server.address).toLowerCase() : row.server.name
@@ -246,7 +246,7 @@ Item {
     Label {
         visible: row.status !== "pinging"
         x: row.wordsX
-        y: row.top + 22
+        y: row.wordsY + 22
         width: Math.min(implicitWidth, side.x - x - 16)
         text: row.status === "online" ? row.server.motd : qsTr("No answer")
         role: "small"
@@ -264,7 +264,7 @@ Item {
     Skeleton {
         visible: row.status === "pinging"
         x: row.wordsX
-        y: row.top + 26
+        y: row.wordsY + 26
         width: Math.min(260, side.x - x - 16)
         height: 9
     }
@@ -273,7 +273,7 @@ Item {
         objectName: "serverWho"
         visible: text.length > 0
         x: row.wordsX
-        y: row.top + 42
+        y: row.wordsY + 42
         width: side.x - x - 16
         text: row.whoText
         role: "small"
