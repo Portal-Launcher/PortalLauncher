@@ -10,7 +10,7 @@ Item {
 
     property string uuid
     property string name
-    property bool left: true
+    property bool first: true          // the one on the left
     // How much of the stage's width they stand in.
     property real stand: width * 0.36
     property bool running: true
@@ -30,7 +30,7 @@ Item {
         anchors.fill: parent
         keyLight: figure.keyLight
         fillLight: figure.fillLight
-        stands: figure.left ? figure.stand / 2 : figure.width - figure.stand / 2
+        stands: figure.first ? figure.stand / 2 : figure.width - figure.stand / 2
         pair: true
     }
     SkinView {
@@ -46,11 +46,11 @@ Item {
         floor: true
         insetTop: 6
         insetBottom: 0
-        insetLeft: figure.left ? 0 : figure.width - figure.stand
-        insetRight: figure.left ? figure.width - figure.stand : 0
+        insetLeft: figure.first ? 0 : figure.width - figure.stand
+        insetRight: figure.first ? figure.width - figure.stand : 0
         // The light is between them.
-        keyRight: figure.left
-        yaw: figure.left ? 30 : -30
+        keyRight: figure.first
+        yaw: figure.first ? 30 : -30
         homeYaw: yaw
         pitch: 6
         homePitch: 6
