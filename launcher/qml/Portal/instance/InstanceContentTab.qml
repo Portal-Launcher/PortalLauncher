@@ -1405,7 +1405,8 @@ FocusScope {
                     case "checking": return qsTr("Looking for updates")
                     case "failed": return qsTr("Could not check for updates")
                     case "waiting": return Format.count(s.count, qsTr("1 update waiting"), qsTr("%1 updates waiting"))
-                    case "current": return qsTr("Everything is up to date")
+                    // Files from neither site were not looked for, so nothing is claimed about them.
+                    case "current": return s.untracked > 0 ? qsTr("No updates found") : qsTr("Everything is up to date")
                     }
                     return qsTr("Not looked for updates yet")
                 }
@@ -1414,7 +1415,7 @@ FocusScope {
                 id: detailLine
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, parent.width - headline.implicitWidth - 36)
-                visible: tab.width > 900 && text.length > 0
+                visible: (tab.width > 900 || (updates.mode === "current" && updates.state.untracked > 0)) && text.length > 0
                 role: "small"
                 tabular: true
                 color: Theme.textMuted
@@ -1461,7 +1462,8 @@ FocusScope {
                     }
                     case "current": {
                         const bits = []
-                        if (s.checkedAt > 0)
+                        // In a narrow window there is room for what matters most.
+                        if (s.checkedAt > 0 && tab.width > 900)
                             bits.push(qsTr("Looked %1.").arg(updates.when(s.checkedAt)))
                         if (s.held > 0)
                             bits.push(Format.count(s.held, qsTr("1 held at its version."), qsTr("%1 held at their versions.")))

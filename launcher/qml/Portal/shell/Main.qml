@@ -925,6 +925,7 @@ Item {
                     }
 
                     onLoaded: {
+                        pages.tries = 0
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
@@ -971,15 +972,21 @@ Item {
                 return false
             }
             onBrokenChanged: if (broken) { lateTimer.stop(); holding = "" }
+            // How often a page was asked for anew without one coming.
+            property int tries: 0
+            // Made from what the window already has, and not from a file: a file could fail to load just as the page did.
             Loader {
                 anchors.fill: parent
                 z: 2
                 active: pages.broken
-                source: active ? "PageTrouble.qml" : ""
-                onLoaded: {
-                    item.againRequested.connect(() => pages.slotFor(shell.page).again())
-                    item.takeFocus()
+                sourceComponent: PageTrouble {
+                    again: pages.tries > 0
+                    onAgainRequested: {
+                        pages.tries++
+                        pages.slotFor(shell.page).again()
+                    }
                 }
+                onLoaded: item.takeFocus()
             }
 
             // Shown in place of a page that takes longer than a blink to build. Until then

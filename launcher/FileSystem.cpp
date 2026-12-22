@@ -429,6 +429,21 @@ bool isUnfinished(const QString& name)
     return name.startsWith(kMoved) || name.startsWith(kPart);
 }
 
+QString pathForSystem(const QString& path)
+{
+    QString full = QDir::toNativeSeparators(QDir::cleanPath(QFileInfo(path).absoluteFilePath()));
+#ifdef Q_OS_WIN
+    // A folder has to be even shorter than a file.
+    if (full.size() >= 240 && !full.startsWith(QLatin1String("\\\\?\\"))) {
+        if (full.startsWith(QLatin1String("\\\\")))
+            full = QLatin1String("\\\\?\\UNC\\") + full.mid(2);
+        else
+            full.prepend(QLatin1String("\\\\?\\"));
+    }
+#endif
+    return full;
+}
+
 bool copyWhole(const QString& source, const QString& dest)
 {
     if (QFileInfo::exists(dest) || !ensureFilePathExists(dest))

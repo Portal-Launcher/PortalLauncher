@@ -72,8 +72,7 @@ class INIFile : public QMap<QString, QVariant> {
     bool m_damaged = false;
     // Reads `path`, which is `fileName` itself or a copy with its unreadable lines left out.
     bool loadReadable(const QString& path, const QString& fileName);
-    // The file as it would be saved.
-    // `folder` is where it is put together, the PC's temp folder when empty.
-    std::optional<QByteArray> written(const QString& folder = {}) const;
+    // The file as it would be saved, put together beside `fileName`.
+    std::optional<QByteArray> written(const QString& fileName) const;
     bool isEmptyButForVersion() const;
 };
