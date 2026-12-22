@@ -57,6 +57,7 @@ T.AbstractButton {
                     width: parent.width
                     height: parent.height
                     look: tile.look === "light" ? "light" : "dark"
+                    corner: Theme.radius - 2
                 }
                 // Match system: the right half shows the other look.
                 Item {
@@ -71,6 +72,7 @@ T.AbstractButton {
                         width: picture.width
                         height: picture.height
                         look: "light"
+                        corner: Theme.radius - 2
                     }
                 }
             }
