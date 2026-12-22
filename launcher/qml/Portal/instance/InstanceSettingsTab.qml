@@ -450,7 +450,11 @@ Item {
                         readonly property var names: [""].concat(Library.groups.filter(g => g.name.length > 0).map(g => g.name))
                         width: 220
                         model: names.map(n => n.length > 0 ? n : qsTr("No group"))
-                        currentIndex: Math.max(0, names.indexOf(tab.inst ? tab.inst.group : ""))
+                        // A new list puts a Select on its first row, so each one here asks again after one.
+                        currentIndex: {
+                            const m = model
+                            return Math.max(0, names.indexOf(tab.inst ? tab.inst.group : ""))
+                        }
                         onActivated: index => Library.setGroup(tab.inst, names[index])
                         Accessible.name: qsTr("Group")
                     }
@@ -804,9 +808,16 @@ Item {
                         visible: tab.prefs.joinKind === "world"
                         anchors.verticalCenter: parent.verticalCenter
                         width: 240
-                        model: joinRow.worlds.map(w => w.name)
-                        currentIndex: Math.max(0, joinRow.worlds.findIndex(w => w.folder === tab.prefs.values.joinWorld))
-                        onActivated: index => tab.prefs.set("joinWorld", joinRow.worlds[index].folder)
+                        // The world that is set shows also when it is not there (any more).
+                        readonly property string chosen: tab.prefs.values.joinWorld ?? ""
+                        readonly property bool missing: chosen.length > 0 && !joinRow.worlds.some(w => w.folder === chosen)
+                        readonly property var folders: joinRow.worlds.map(w => w.folder).concat(missing ? [chosen] : [])
+                        model: joinRow.worlds.map(w => w.name).concat(missing ? [chosen] : [])
+                        currentIndex: {
+                            const m = model
+                            return folders.indexOf(chosen)
+                        }
+                        onActivated: index => tab.prefs.set("joinWorld", folders[index])
                         Accessible.name: qsTr("World to open")
                     }
                     TextField {
@@ -1017,7 +1028,10 @@ Item {
                         width: 230
                         enabled: javaRow.waitingWord.length === 0
                         model: javaRow.waitingWord.length > 0 ? [javaRow.waitingWord] : javaRow.listed.map(j => j.label)
-                        currentIndex: javaRow.waitingWord.length > 0 ? 0 : Math.max(0, javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath))
+                        currentIndex: {
+                            const m = model
+                            return javaRow.waitingWord.length > 0 ? 0 : Math.max(0, javaRow.listed.findIndex(j => j.path === tab.prefs.javaPath))
+                        }
                         onActivated: index => tab.prefs.javaPath = javaRow.listed[index].path
                         Accessible.name: qsTr("Java installation")
                     }
@@ -1244,10 +1258,14 @@ Item {
                     dimmed: !tab.prefs.backupOnLaunch
 
                     Select {
-                        readonly property var choices: [3, 5, 10, 20]
+                        // Another number can be set in the instance's file; it is what is kept, so it shows.
+                        readonly property var choices: [3, 5, 10, 20].concat([3, 5, 10, 20].includes(tab.prefs.backupKeep) ? [] : [tab.prefs.backupKeep]).sort((a, b) => a - b)
                         width: 110
                         model: choices.map(n => String(n))
-                        currentIndex: Math.max(0, choices.indexOf(tab.prefs.backupKeep))
+                        currentIndex: {
+                            const m = model
+                            return choices.indexOf(tab.prefs.backupKeep)
+                        }
                         onActivated: index => tab.prefs.backupKeep = choices[index]
                         Accessible.name: qsTr("Backups to keep")
                     }

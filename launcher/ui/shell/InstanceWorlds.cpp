@@ -16,6 +16,7 @@
 #include <io/stream_reader.h>
 #include <tag_primitive.h>
 #include <tag_string.h>
+#include <memory>
 #include <sstream>
 
 #include "ActivityLedger.h"
@@ -296,6 +297,7 @@ void InstanceWorlds::setInstance(QObject* instance)
     m_all.clear();
     m_removed.clear();
     m_inBin.clear();
+    m_deleted.clear();
     emit instanceChanged();
     emit allChanged();
     if (m_item && !savesDir().isEmpty()) {
@@ -363,6 +365,11 @@ void InstanceWorlds::apply(const QList<QPair<QString, WorldEntry::Facts>>& world
     m_all = nextAll;
     m_removed = nextGone;
     emit allChanged();
+    for (const QVariant& value : std::as_const(nextGone)) {
+        auto* entry = value.value<WorldEntry*>();
+        if (m_deleted.contains(entry->folder()))
+            emit worldRemoved(entry, m_deleted.take(entry->folder()));
+    }
 }
 
 WorldEntry* InstanceWorlds::entryFor(QObject* object) const
@@ -619,26 +626,29 @@ void InstanceWorlds::remove(QObject* world)
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
     const QString folder = entry->folder();
+    const QString name = entry->name();
+    const QString saves = savesDir();
+    const auto inBin = std::make_shared<QString>();
     QPointer<InstanceWorlds> self(this);
-    work(entry, QStringLiteral("backup"), tr("%1 was not deleted").arg(entry->name()), [root, dir, folder, self] {
-        // A copy goes into the backups first, so the world stays restorable after the bin is emptied.
-        QString error;
-        if (!WorldBackup::backupOneWorld(root, dir, WorldBackup::KeepAll, &error, QStringLiteral("deleted")))
-            return error.isEmpty() ? InstanceWorlds::tr("The world could not be backed up, so it was not deleted.") : error;
-        QString inBin;
-        if (!Bin::toBin(dir, &inBin) && !FS::deletePath(dir))
-            return InstanceWorlds::tr("The world could not be deleted.");
-        if (self && !inBin.isEmpty()) {
-            QMetaObject::invokeMethod(
-                self.data(),
-                [self, folder, inBin] {
-                    if (self)
-                        self->m_inBin.insert(folder, inBin);
-                },
-                Qt::QueuedConnection);
-        }
-        return QString();
-    });
+    work(
+        entry, QStringLiteral("backup"), tr("%1 was not deleted").arg(name),
+        [root, dir, inBin] {
+            // A copy goes into the backups first, so the world stays restorable after the bin is emptied.
+            QString error;
+            if (!WorldBackup::backupOneWorld(root, dir, WorldBackup::KeepAll, &error, QStringLiteral("deleted")))
+                return error.isEmpty() ? InstanceWorlds::tr("The world could not be backed up, so it was not deleted.") : error;
+            if (!Bin::toBin(dir, inBin.get()) && !FS::deletePath(dir))
+                return InstanceWorlds::tr("The world could not be deleted.");
+            return QString();
+        },
+        [self, saves, folder, name, inBin] {
+            // The page may show another instance by now, which can have a world of the same name.
+            if (!self || self->savesDir() != saves)
+                return;
+            if (!inBin->isEmpty())
+                self->m_inBin.insert(folder, *inBin);
+            self->m_deleted.insert(folder, name);
+        });
 }
 
 void InstanceWorlds::restoreRemoved(QObject* world)
@@ -656,7 +666,7 @@ void InstanceWorlds::restoreRemoved(QObject* world)
     // A world that is still there was not taken away, so no backup is put over it. What is left of a folder that is no
     // world any more goes into the backups first, like any world a backup replaces.
     if (holds(folder) || !entry->busy().isEmpty()) {
-        if (!entry->busy().isEmpty())
+        if (entry->busy() == QLatin1String("backup"))
             say(QStringLiteral("info"), tr("%1 is still being deleted").arg(entry->name()), tr("Once it is done, it can be brought back from the deleted worlds."));
         return;
     }

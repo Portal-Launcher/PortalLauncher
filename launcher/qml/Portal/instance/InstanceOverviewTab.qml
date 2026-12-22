@@ -487,10 +487,7 @@ Item {
                                 variant: "ghost"
                                 size: "sm"
                                 text: qsTr("Review")
-                                onClicked: {
-                                    tab.host.openTab("content")
-                                    Qt.callLater(() => tab.host.currentTab.reviewUpdates(""))
-                                }
+                                onClicked: tab.host.openTab("content", content => content.reviewUpdates(""))
                             },
                             Button {
                                 objectName: "updateAll"

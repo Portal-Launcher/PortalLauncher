@@ -116,6 +116,9 @@ T.Popup {
         function onToastActionRequested(kind, title, detail, actionLabel, actionKey) {
             host.show(kind, title, detail, actionLabel, actionKey)
         }
+        function onToastsWithdrawn(prefix) {
+            host.withdraw(prefix)
+        }
     }
 
     // A message with a button stays a little longer, and hovering holds it. When
