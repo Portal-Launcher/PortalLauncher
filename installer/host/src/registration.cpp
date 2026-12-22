@@ -555,4 +555,26 @@ void writeLastCheck()
     RegKey::create(kUpdateKey).setQword(L"LastCheck", static_cast<uint64_t>(std::time(nullptr)));
 }
 
+bool readStatisticsChoice()
+{
+    auto on = RegKey::open(kPrivacyKey).dword(L"Statistics");
+    return !on || *on != 0;
+}
+
+void writeStatisticsChoice(bool on)
+{
+    RegKey k = RegKey::create(kPrivacyKey);
+    k.setDword(L"Statistics", on ? 1 : 0);
+    if (on)
+        return;
+    // A new stamp for each off, so choosing off again on a later install is taken up again. The launcher only
+    // compares it with the last one it acted on.
+    char stamp[32];
+    std::time_t now = std::time(nullptr);
+    std::tm utc{};
+    gmtime_s(&utc, &now);
+    std::strftime(stamp, sizeof(stamp), "%Y-%m-%dT%H:%M:%SZ", &utc);
+    k.setString(L"StatisticsOffAt", widen(stamp));
+}
+
 }  // namespace installer

@@ -961,6 +961,8 @@ SET(LAUNCHER_SOURCES
     # GUI - general utilities
     DesktopServices.h
     DesktopServices.cpp
+    DesktopIntegration.h
+    DesktopIntegration.cpp
     MediaUtils.h
     MediaUtils.cpp
     VersionProxyModel.h
@@ -1082,6 +1084,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/AccountSync.cpp
     portalaccount/PlayStats.h
     portalaccount/PlayStats.cpp
+    portalaccount/InstallChoice.h
+    portalaccount/InstallChoice.cpp
     portalaccount/PlaySession.h
     portalaccount/PlaySession.cpp
     portalaccount/PlayLedger.h
@@ -1531,6 +1535,8 @@ SET(LAUNCHER_SOURCES
     portalsettings/CreditsParser.h
     portalsettings/DiskScan.cpp
     portalsettings/DiskScan.h
+    portalsettings/HelpPages.cpp
+    portalsettings/HelpPages.h
     portalsettings/InstanceArchive.cpp
     portalsettings/InstanceArchive.h
     portalsettings/MemoryAdvice.cpp
@@ -2156,6 +2162,7 @@ target_link_libraries(${Launcher_Name} Launcher_logic)
 if(DEFINED Launcher_APP_BINARY_NAME)
     set_target_properties(${Launcher_Name} PROPERTIES OUTPUT_NAME "${Launcher_APP_BINARY_NAME}")
 endif()
+portal_version_info(${Launcher_Name} "${Launcher_DisplayName}")
 if(DEFINED Launcher_BINARY_RPATH)
     SET_TARGET_PROPERTIES(${Launcher_Name} PROPERTIES INSTALL_RPATH "${Launcher_BINARY_RPATH}")
 endif()
@@ -2228,6 +2235,7 @@ if(Launcher_BUILD_UPDATER)
     if(DEFINED Launcher_APP_BINARY_NAME)
         set_target_properties("${Launcher_Name}_updater" PROPERTIES OUTPUT_NAME "${Launcher_APP_BINARY_NAME}_updater")
     endif()
+    portal_version_info("${Launcher_Name}_updater" "${Launcher_DisplayName} Updater")
     if(DEFINED Launcher_BINARY_RPATH)
         SET_TARGET_PROPERTIES("${Launcher_Name}_updater" PROPERTIES INSTALL_RPATH "${Launcher_BINARY_RPATH}")
     endif()
@@ -2283,6 +2291,7 @@ if(WIN32 OR (DEFINED Launcher_BUILD_FILELINKER AND Launcher_BUILD_FILELINKER))
     if(DEFINED Launcher_APP_BINARY_NAME)
         set_target_properties("${Launcher_Name}_filelink" PROPERTIES OUTPUT_NAME "${Launcher_APP_BINARY_NAME}_filelink")
     endif()
+    portal_version_info("${Launcher_Name}_filelink" "${Launcher_DisplayName} File Links")
     if(DEFINED Launcher_BINARY_RPATH)
         SET_TARGET_PROPERTIES("${Launcher_Name}_filelink" PROPERTIES INSTALL_RPATH "${Launcher_BINARY_RPATH}")
     endif()

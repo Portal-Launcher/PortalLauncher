@@ -19,7 +19,7 @@ driver. Nothing is downloaded at run time.
 ## From nothing to a picture
 
 ```powershell
-# once per PC, and again whenever C++ changed: about 15 to 40 minutes, unattended
+# once per PC, and again whenever C++ changed: about 15 minutes, plus any wait for a free machine
 tools\dev\lab-build.ps1
 
 # once: a throwaway data folder with twelve made-up instances and a made-up account
@@ -45,6 +45,23 @@ The run prints the start-up time, every QML warning and every step that failed,
 and leaves `settings-portal.png` and `results.json` in `-Out`. **Look at the
 pictures.** A run with no warnings can still be a screen that looks wrong.
 
+## Pictures that look like somebody's Portal
+
+The first run on a fixture turns its made-up packs into real ones (`real-library.mjs`): real Modrinth packs with
+their own names, icons, pictures, versions and mods, screenshots, world icons, and a signed-in player with a skin
+of their own. The player is WrenHollow, who does not exist. Nothing needs asking for; it takes about half a
+minute, once per fixture.
+
+- For a fuller library: `node tools\dev\real-library.mjs <fixture> --add 8` before the first run.
+- For a life with worlds, hours and a history: start from `stats-fixture.ps1` instead of `make-fixture.ps1`.
+- `-Plain` on `run-ui-script.ps1` keeps the made-up names. The checks use it, so they measure the same thing
+  every time and need no connection.
+- The packs belong to their makers. Their names and pictures are fetched when needed and kept in the temp folder
+  for a week. **Never commit them**, and never put a picture that shows them on the website or in a release.
+- A picture waits by itself until the page is all there, so a script needs no guessed `wait` before a `shot`.
+- For friends online: `friends-fixture.ps1 -Fixture <fixture>` after the first run, and as the script's first step
+  `{"do": "call", "cmd": "friends", "what": "replay", "dir": "<fixture>/friends-replies", "dataset": "real"}`.
+
 ## What a change needs
 
 | You changed | What to do |
@@ -69,7 +86,8 @@ pushing anything that touches the interface.
 | `tools/dev/lab-build.ps1` | starts the lab build on GitHub, waits, unpacks it to `_gate\lab\app` (or `-To`) |
 | `tools/dev/write-qmldir.ps1` | writes `launcher/qml/Portal/qmldir`, the index `import Portal` needs from disk; ignored by git |
 | `tools/dev/make-fixture.ps1` | the throwaway data folder; `-Count`, `-Content`, `-Stress`, `-FirstRun` |
-| `tools/dev/run-ui-script.ps1` | one scripted run; `-FromSource`, `-Exe`, `-LiveSites`, `-Account`. Ends with exit code 1 and a `BROKEN BINDINGS` list when a screen reads a name that is not there ("Unable to assign", `ReferenceError`, `TypeError`…): fix those before pushing, they are features silently missing. `-Lenient` only lists them |
+| `tools/dev/real-library.mjs` | turns a fixture's made-up packs into real ones; run by itself the first time a fixture is used |
+| `tools/dev/run-ui-script.ps1` | one scripted run; `-FromSource`, `-Exe`, `-Plain`, `-LiveSites`, `-Account`. Ends with exit code 1 and a `BROKEN BINDINGS` list when a screen reads a name that is not there ("Unable to assign", `ReferenceError`, `TypeError`…): fix those before pushing, they are features silently missing. `-Lenient` only lists them |
 | `tools/dev/check.ps1 -NoBuild -NoTests -FromSource` | a walk of every page that fails on a warning, a slow frame or a page that keeps drawing |
 | `tools/dev/*-fixture.ps1` | dress a fixture for one area (friends, wardrobe, onboarding, skin history) |
 | `launcher/ui/shell/UiDriver.cpp` | the driver itself: every step is an `if (what == "...")` there |
@@ -103,7 +121,7 @@ object (0 to 1, default the middle).
 | --- | --- | --- |
 | `resize` | `w`, `h` | size of the window; pictures come out at the screen's scale |
 | `wait` | `ms` | |
-| `shot` | `name` | `<name>.png` in the out folder |
+| `shot` | `name`, `now`, `ms` | `<name>.png` in the out folder. On a real-looking library it first waits until nothing on screen is loading and the picture stands still (at most `ms`, 20 s), and notes `unsettled` in the results if something still was; `now` takes it at once, for a picture of the loading itself |
 | `call` | `cmd` and whatever it takes | a lab command, see below; the answer lands in `results.json` |
 | `until` | `call`, `key`, `ms` | repeats a lab command until its answer has `key` true |
 | `click`, `doubleclick`, `rightclick`, `move`, `press`, `release` | a target | |

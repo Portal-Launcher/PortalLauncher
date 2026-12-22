@@ -80,6 +80,10 @@ if (-not (Test-Path (Join-Path $installDir "packsquash.exe"))) {
 # portable.txt must never ship: it moves the data dir into the install folder
 Remove-Item (Join-Path $installDir "portable.txt") -Force -EA SilentlyContinue
 
+# Every program of Portal's own says "Portal Launcher" and this version, as the release's signing asks.
+& (Join-Path $PSScriptRoot "check-exe-metadata.ps1") -Folder $installDir -Version $Version
+if ($LASTEXITCODE -ne 0) { throw "version information check failed" }
+
 # The updater installs exactly what this manifest lists. Written by the same
 # script CI uses, so a hand-built zip and a CI-built zip stay identical.
 & (Join-Path $PSScriptRoot "write-manifest.ps1") -Root $installDir
@@ -135,6 +139,8 @@ if (-not $SkipInstaller) {
         $produced = Join-Path $repo "PortalLauncher-Setup.exe"
         if (-not (Test-Path $produced)) { throw "Installer was not produced at $produced" }
         Move-Item $produced $setupPath -Force
+        & (Join-Path $PSScriptRoot "check-exe-metadata.ps1") -Path $setupPath -Version $Version
+        if ($LASTEXITCODE -ne 0) { throw "version information check failed" }
     }
 }
 

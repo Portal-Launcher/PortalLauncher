@@ -6,14 +6,20 @@ notes (one opening paragraph and "What's new") go above the marker. The
 generated part is the download and install guide, one section per operating
 system with a direct link, and the "checking for updates" note at the end.
 
-The checksum of every download is embedded as an HTML comment. The in-app
-updater reads the zip's checksum from there (ReleaseChecksum.h), so nothing
-has to be attached to the release beside the downloads themselves.
+The checksum of every download is there twice: as a list people can see, and
+as lines in an HTML comment. The in-app updater reads the zip's checksum from
+those lines (ReleaseChecksum.h), so nothing has to be attached to the release
+beside the downloads themselves; Portal 2.2.0 and older read nothing else, so
+they cannot update to a release whose notes lost them. The updater after 2.2.0
+reads the list too, and refuses a release whose two say different things.
 
 Usage: write-release-body.py <version> <owner/repo> <checksums-file>
   checksums-file: `sha256sum` output, one "<hex>  <file>" line per download
+  PORTAL_SIGNED=1 in the environment: the Windows files are signed
+  PORTAL_SIGNPATH=1 in the environment: link the code signing policy, and credit SignPath once signed
 """
 
+import os
 import sys
 
 HEAD = """<!--
@@ -31,10 +37,18 @@ Pick the one for your computer. You only ever need one file.
 WINDOWS = """
 ### Windows
 
-Download **[PortalLauncher-Setup-{version}.exe]({base}/PortalLauncher-Setup-{version}.exe)** and run it. Windows may show a blue "Windows protected your PC" box the first time because the installer is not code signed yet: click "More info", then "Run anyway". Coming from Prism Launcher? The first time Portal starts it offers to copy your instances and accounts over, and Prism keeps its own.
+Download **[PortalLauncher-Setup-{version}.exe]({base}/PortalLauncher-Setup-{version}.exe)** and run it. {smartscreen}Coming from Prism Launcher? The first time Portal starts it offers to copy your instances and accounts over, and Prism keeps its own.
 
 The [PortalLauncher-Windows-MSVC-{version}.zip]({base}/PortalLauncher-Windows-MSVC-{version}.zip) is what the launcher's built-in updater downloads. You do not need it unless you want to unpack the launcher somewhere yourself.
-"""
+{signpath}"""
+
+# Until Windows releases are signed (the repository variable PORTAL_SIGNED), the notes say why Windows warns.
+UNSIGNED = 'Windows may show a blue "Windows protected your PC" box the first time because the installer is not code signed yet: click "More info", then "Run anyway". '
+# SignPath Foundation, hidden for now: with the repository variable PORTAL_SIGNPATH=1 the notes link the code signing
+# policy (portallauncher.com/code-signing, which comes back with the website's own PORTAL_SIGNPATH), and once the files
+# are signed they credit SignPath too, as its terms ask.
+POLICY = "\nPortal's [Code signing policy](https://portallauncher.com/code-signing) says which files are signed, how they are built and who approves each signing.{credit}\n"
+SIGNPATH = " Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)."
 
 MACOS = """
 ### macOS
@@ -60,7 +74,15 @@ UPDATES = """
 
 Windows installs update themselves{linux}: the launcher checks once a day, or press Check now under Settings > General any time. Settings, instances and accounts all carry over.{mac}
 
+## Checksums
+
+The SHA-256 of each download, to check a file by hand (`certutil -hashfile <file> SHA256` on Windows, `shasum -a 256 <file>` on macOS, `sha256sum <file>` on Linux):
+
+{visible}
+
 <!--
+  Portal checks an update against these lines before installing it. Portal 2.2.0 and older read nothing else, so
+  without them they cannot update to this release: leave them as they are, beside the list above.
 {checksums}
 -->
 """
@@ -78,18 +100,22 @@ def main() -> int:
     version, repo, checksums_path = sys.argv[1:4]
     base = f"https://github.com/{repo}/releases/download/{version}"
     lines = []
+    visible = []
     with open(checksums_path, encoding="utf-8") as handle:
         for raw in handle:
             parts = raw.split()
             if len(parts) >= 2:
                 lines.append(f"sha256 {parts[1].lstrip('*')} {parts[0].lower()}")
+                visible.append(f"- `{parts[1].lstrip('*')}`: `{parts[0].lower()}`")
     if not lines:
         print("::error::No checksums to embed in the release body", file=sys.stderr)
         return 1
     files = " ".join(lines)
     mac = ".dmg" in files
     linux = ".AppImage" in files
-    out = HEAD + WINDOWS
+    signed = os.environ.get("PORTAL_SIGNED", "") == "1"
+    signpath = POLICY.replace("{credit}", SIGNPATH if signed else "") if os.environ.get("PORTAL_SIGNPATH", "") == "1" else ""
+    out = HEAD + WINDOWS.replace("{smartscreen}", "" if signed else UNSIGNED).replace("{signpath}", signpath)
     if mac:
         out += MACOS
     if linux:
@@ -99,7 +125,8 @@ def main() -> int:
         out += NOT_YET.replace("{names}", " and ".join(missing)).replace("{them}", "them" if len(missing) > 1 else "it")
     out += UPDATES.replace("{linux}", LINUX_UPDATES if linux else "").replace("{mac}", MAC_UPDATES if mac else "")
     out = out.replace("{releases}", f"https://github.com/{repo}/releases")
-    out = out.replace("{version}", version).replace("{base}", base).replace("{checksums}", "\n".join(lines))
+    out = out.replace("{version}", version).replace("{base}", base)
+    out = out.replace("{visible}", "\n".join(visible)).replace("{checksums}", "\n".join(lines))
     sys.stdout.write(out)
     return 0
 

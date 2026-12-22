@@ -57,6 +57,42 @@ int message(const std::wstring& title, const std::wstring& text, TASKDIALOG_COMM
     return pressed;
 }
 
+HRESULT CALLBACK openLinks(HWND, UINT note, WPARAM, LPARAM l, LONG_PTR)
+{
+    // The only link is the privacy page; it opens as the person, never as administrator.
+    if (note == TDN_HYPERLINK_CLICKED)
+        openAsPerson(reinterpret_cast<PCWSTR>(l));
+    return S_OK;
+}
+
+// The native window's first install: what the page's welcome screen and Options say about play statistics, as one
+// dialog. Returns the choice, or nothing when the person cancelled.
+std::optional<bool> askFirstInstall(bool statistics)
+{
+    TASKDIALOG_BUTTON buttons[] = { { 1001, L"Install" } };
+    TASKDIALOGCONFIG cfg{ sizeof(cfg) };
+    cfg.hInstance = GetModuleHandleW(nullptr);
+    cfg.dwFlags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_ENABLE_HYPERLINKS | TDF_SIZE_TO_CONTENT |
+                  (statistics ? TDF_VERIFICATION_FLAG_CHECKED : 0);
+    cfg.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+    cfg.pszWindowTitle = L"Portal Launcher";
+    cfg.pszMainInstruction = L"Install Portal Launcher";
+    cfg.pszContent = L"Portal installs in your user folder, with no administrator needed.\n\n"
+                     L"If you sign in to a Portal account, it keeps play statistics with the account to show you "
+                     L"your year: when and what you played, never chat, seeds or world names. You can turn them "
+                     L"off here, or later in Settings. <a href=\"https://portallauncher.com/privacy#statistics\">What\u2019s sent</a>";
+    cfg.pszVerificationText = L"Keep play statistics with my Portal account";
+    cfg.cButtons = 1;
+    cfg.pButtons = buttons;
+    cfg.nDefaultButton = 1001;
+    cfg.pfCallback = openLinks;
+    int pressed = 0;
+    BOOL keep = statistics;
+    if (FAILED(TaskDialogIndirect(&cfg, &pressed, nullptr, &keep)) || pressed != 1001)
+        return std::nullopt;
+    return keep != FALSE;
+}
+
 std::wstring megabytes(uint64_t bytes)
 {
     wchar_t buf[32];
@@ -190,6 +226,8 @@ int runQuiet(const Args& a)
     const up::Release* latest = newest(list, settings.channel == "beta");
     req.pinned = !a.version.empty() && latest && compareVersions(latest->version, t.release->version) != 0;
     req.keepPin = a.action == Action::Repair;
+    if (!installed && a.noStatistics)
+        req.statistics = false;
     std::stop_source never;
     auto r = install(req, nullptr, never.get_token());
     if (!r)
@@ -233,6 +271,14 @@ int runNative(const Args& a, Mode mode, const std::optional<Installed>& installe
             return exitcode::notInstalled;
         if (message(L"Remove Portal Launcher?", L"Your instances, worlds and settings stay.", TDCBF_YES_BUTTON | TDCBF_NO_BUTTON,
                     nullptr) != IDYES)
+            return exitcode::cancelled;
+    }
+
+    // A first install says what the page says before anything is fetched, and takes the same choice.
+    std::optional<bool> statistics;
+    if (!installed && mode == Mode::Install) {
+        statistics = askFirstInstall(readStatisticsChoice() && !a.noStatistics);
+        if (!statistics)
             return exitcode::cancelled;
     }
 
@@ -323,6 +369,7 @@ int runNative(const Args& a, Mode mode, const std::optional<Installed>& installe
             req.autoUpdate = settings.autoUpdate;
             req.pinned = !a.version.empty();
             req.keepPin = a.action == Action::Repair;
+            req.statistics = statistics;
             req.closePortal = [](const fs::path& d) { return closePortal(d, 10000); };
             auto r = install(req, progress, stop.get_token());
             launch = r.has_value();

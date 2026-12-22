@@ -1,163 +1,179 @@
 # Packaging Portal Launcher
 
-Reference copies of the package manager manifests, and what to do with each of
-them. None of these files are read by a build: every package manager keeps its
-own repository, and this directory exists so the definitions live with the
-source, are reviewed with it, and are easy to copy when a release goes out.
+How Portal gets onto package managers, and how each one keeps up with new releases.
+The files here are filled in for **2.2.0**, with the sha256 GitHub publishes for each
+release asset, so they can be submitted as they are.
 
-Being installable with `winget install PortalLauncher` reads as legitimate
-software in a way that "download this exe from a GitHub account you have never
-heard of" never will, which is the whole point of doing any of this.
+| Where | Install command | State | Kept current by |
+| --- | --- | --- | --- |
+| winget | `winget install PortalLauncher.PortalLauncher` | first version goes in by hand | `.github/workflows/publish.yml` (`WINGET_TOKEN`) |
+| Scoop, Portal's bucket | `scoop bucket add portal https://github.com/Portal-Launcher/scoop-bucket` then `scoop install portal/portallauncher` | needs the repository | the bucket's own Excavator workflow |
+| Homebrew, Portal's tap | `brew install --cask portal-launcher/tap/portal-launcher` | needs the repository | the tap's own Bump workflow |
+| Chocolatey | `choco install portal-launcher` | ready | `.github/workflows/publish.yml` (`CHOCO_API_KEY`) |
+| AUR | `yay -S portal-launcher-bin` | needs an AUR account | `.github/workflows/publish.yml` (`AUR_SSH_KEY`) |
+| Flathub | | not possible yet, see below | |
 
-Order to do them in: **winget, Scoop, AUR, Homebrew, Flathub.** The first two
-cover almost everyone who will install Portal; the rest are reputational.
+`publish.yml` runs every morning and when started by hand. It finds the newest
+published release, and each channel with its secret set gets that release unless it
+already has it. A channel without its secret skips itself with a note in the run's
+summary, so nothing fails while a channel is not set up.
 
-Everything below assumes a release already exists, built by CI, with the assets
-named the way `.github/workflows/release.yml` names them.
+## Why not the main Scoop buckets and homebrew-cask
+
+- **Scoop Extras and Games** take apps that are "reasonably well-known and widely
+  used", which their request form puts at about 100 stars or 50 forks. Prism Launcher
+  is in Games. Portal's own bucket works today; move to Games once the repository has
+  that following (open an issue there first, as their contributing guide asks).
+- **homebrew-cask** asks for 225 stars, 90 forks or 90 watchers when the developer
+  submits their own app, and since September 2026 removes casks whose app fails
+  Gatekeeper, which an app that is not notarized does. Notarizing needs the Apple
+  Developer Program (99 USD a year). Portal's own tap works today; the same cask can
+  go to homebrew-cask once both are true.
+
+## What a release looks like
+
+Every file here relies on these names:
+
+- `PortalLauncher-Setup-<version>.exe`: NSIS, per user, no administrator rights,
+  installs to `%LOCALAPPDATA%\Programs\PortalLauncher`, silent with `/S`, uninstall key
+  `HKCU\...\Uninstall\PortalLauncher` with `DisplayVersion`.
+- `PortalLauncher-Windows-MSVC-<version>.zip`: the same files with
+  `portallauncher.exe` at the top and the Visual C++ runtime DLLs beside it.
+- `PortalLauncher-macOS-<version>.dmg`: `Portal Launcher.app`, universal, macOS 13+.
+- `PortalLauncher-Linux-x86_64.AppImage`: the same name in every release.
+- No `.sha256` files: every workflow here takes the sha256 from the `digest` GitHub's
+  API gives each asset.
+
+Data lives in `%APPDATA%\PortalLauncher`, `~/Library/Application Support/PortalLauncher`
+and `~/.local/share/PortalLauncher`, outside every install folder, so a package manager
+updating or removing Portal never touches instances.
 
 ---
 
 ## winget
 
-Package identifier: `PortalLauncher.PortalLauncher`
+Identifier `PortalLauncher.PortalLauncher`. Files: `winget/`.
 
-**First submission, once:**
+**The first version, once.** winget-pkgs only takes pull requests, and the person
+opening the first one signs Microsoft's contributor agreement on it.
 
-```
-winget install Microsoft.WingetCreate
-wingetcreate new https://github.com/Portal-Launcher/PortalLauncher/releases/download/1.0.5/PortalLauncher-Setup-1.0.5.exe
-```
+1. Fork [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs).
+2. In the fork, add the three files from `winget/` under
+   `manifests/p/PortalLauncher/PortalLauncher/2.2.0/`.
+3. Open the pull request titled `New package: PortalLauncher.PortalLauncher version 2.2.0`.
 
-`wingetcreate` downloads the installer, works out the hashes, prompts through
-the metadata and opens the pull request against
-[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) for you. The
-three files in `winget/` are what the answers should produce, so fill the
-prompts to match them.
+Or on Windows: `winget install Microsoft.WingetCreate`, then
+`wingetcreate submit --token <token> packaging\winget`.
 
-Things reviewers will look at, and the answers:
+A bot installs it as a standard user on a clean Windows machine and scans it with
+several antivirus engines; a moderator then approves it. Answers for review:
 
-- The installer is per user (`RequestExecutionLevel user` in the NSIS script),
-  so `Scope: user` and no administrator prompt. Say so, it makes review easier.
-- The uninstall registry key is `PortalLauncher` (`Launcher_CommonName`), and
-  the default install folder is `%LOCALAPPDATA%\Programs\PortalLauncher`. That
-  key is what `AppsAndFeaturesEntries.ProductCode` has to say, or
-  `winget upgrade` will not match the installed version. Up to 2.0.1 it was
-  `PrismLauncher`, which is Prism's own key; the installer replaces such an
-  install only when its DisplayName is "Portal Launcher".
-- The publisher does not match the package name, and the binary is unsigned.
-  Neither is disqualifying, but expect a question. "Fork of Prism Launcher,
-  built in public by GitHub Actions with a provenance attestation" is a good
-  answer, and links to the release page prove it.
+- Per-user installer (`Scope: user`), never asks for administrator rights.
+- Not code signed yet. winget does not require it.
+- Installers from 2.2.1 on skip the Visual C++ download in a silent install
+  (`program_info/CMakeLists.txt`), since the DLLs ship with Portal. The 2.2.0 Setup
+  still runs that download, which asks for administrator rights on a PC without the
+  runtime. Prism's installer, which is in winget, does the same; if validation stops
+  on it, submit 2.2.1 instead.
 
-**Every release after that** is automatic: `.github/workflows/publish.yml`
-opens the update pull request when a release is published. It needs one secret
-on this repository, `WINGET_TOKEN`, a classic personal access token with
-`public_repo` scope on an account that has forked winget-pkgs. Until that
-secret exists the job simply fails, and nothing else is affected.
+**After that:** set the repository secret `WINGET_TOKEN` (a classic personal access
+token with `public_repo` scope; fine-grained tokens do not work) and the repository
+variable `WINGET_FORK_USER` (the account that owns the token and the fork). Publish
+opens the update pull request for each release.
 
-## Scoop
+## Scoop, Portal's bucket
 
-Fits Portal well, since the release zip is already a self-contained folder.
+Files: `scoop-bucket/`, a whole repository.
 
-Submit `scoop/portal-launcher.json` to the **extras** bucket by opening a pull
-request against [ScoopInstaller/Extras](https://github.com/ScoopInstaller/Extras)
-with the file placed at `bucket/portal-launcher.json`. An official bucket
-carries more trust than a personal one, so start there rather than telling
-people to add a Portal bucket.
+1. Create a public repository `Portal-Launcher/scoop-bucket`.
+2. Copy everything in `scoop-bucket/` to it (`bucket/`, `bin/`, `.github/`, `README.md`).
+3. Add the `scoop-bucket` topic to it so it shows up on scoop.sh.
 
-Fill in `version` and the `hash` from the release before submitting. After
-that Scoop's own automation keeps it current: `checkver` watches the GitHub
-releases and `autoupdate` reads the hash straight out of the `.sha256` file
-CI publishes next to each asset.
+The manifest installs the portable zip and leaves out `PortalUpdate.exe` and the old
+updater: with neither, Portal never offers an update of its own (`Flow::way()` is
+`None`), and `scoop update portallauncher` does it. The Excavator workflow reads new
+releases every four hours, hashes the zip and commits the new manifest.
+
+## Homebrew, Portal's tap
+
+Files: `homebrew-tap/`, a whole repository. Covers macOS, and the AppImage for
+Homebrew on Linux.
+
+1. Create a public repository `Portal-Launcher/homebrew-tap` (the `homebrew-` prefix
+   is what makes `portal-launcher/tap` work).
+2. Copy everything in `homebrew-tap/` to it.
+3. On a Mac: `brew install --cask portal-launcher/tap/portal-launcher`.
+
+Homebrew keeps the download quarantined, so the first open still needs Open Anyway,
+as the cask's caveat says. The Bump workflow moves the cask to each release once it
+has both the dmg and the AppImage.
+
+## Chocolatey
+
+Files: `chocolatey/`. The package downloads the release's own Setup, checks its
+sha256 and runs it with `/S`.
+
+1. Make a free account on [community.chocolatey.org](https://community.chocolatey.org)
+   and copy the API key from your account page.
+2. Add it as the repository secret `CHOCO_API_KEY`.
+3. Run Publish. It packs and pushes the newest release.
+
+Every new package, and every version of it until the package is trusted, waits for a
+human moderator. Or by hand on Windows: `choco pack`, then
+`choco push portal-launcher.2.2.0.nupkg --source https://push.chocolatey.org/ --api-key <key>`.
 
 ## AUR
 
-Cheapest listing here, and Arch users find things through the AUR.
+Files: `aur/PKGBUILD`, `aur/.SRCINFO`. Package `portal-launcher-bin`.
 
-```
-git clone ssh://aur@aur.archlinux.org/portal-launcher-bin.git
-cp packaging/aur/PKGBUILD portal-launcher-bin/
-cd portal-launcher-bin
-# fill in the real sha256sums from the .sha256 assets on the release
-makepkg --printsrcinfo > .SRCINFO
-makepkg -si   # build and install it once to check it actually works
-git add PKGBUILD .SRCINFO && git commit -m "portal-launcher-bin 1.0.5" && git push
-```
+The AUR has had new accounts limited since its June 2026 malicious-packages incident,
+so registering may not work yet: try [aur.archlinux.org/register](https://aur.archlinux.org/register).
+With an account:
 
-Needs an AUR account with an SSH key uploaded. Bumping a release is the same
-three steps: change `pkgver`, refresh the sums, regenerate `.SRCINFO`, push.
+1. Make an SSH key just for this, add the public half to the AUR account, and add the
+   private half as the repository secret `AUR_SSH_KEY`.
+2. Run Publish. Pushing to a package name the AUR does not have yet creates it.
 
-The PKGBUILD packages the AppImage and installs everything under
-`portal-launcher` names, so it cannot collide with the `prismlauncher` package,
-and the executable inside is `portallauncher`.
+Before the first push it is worth building it once on Arch:
+`makepkg -si` in a folder with the PKGBUILD. The package unpacks the AppImage into
+`/opt/portal-launcher` (no FUSE needed), puts `portallauncher` on the PATH, installs
+the release's desktop entry, icons, metainfo and mime types under Portal's app id, and
+leaves out the updaters, since pacman updates it.
 
-**Blocked until** a release actually has Linux assets, which means the CI build
-has to have gone green on Linux at least once.
+## Flathub: not possible yet
 
-## Homebrew Cask
+Three of Flathub's rules (docs.flathub.org/docs/for-app-authors/requirements) stand
+in the way today:
 
-`brew install --cask portal-launcher`. Pull request `homebrew/portal-launcher.rb`
-into [Homebrew/homebrew-cask](https://github.com/Homebrew/homebrew-cask) at
-`Casks/p/portal-launcher.rb`, with the real `sha256` filled in.
+- **AI.** "Flathub manifests must not contain AI-generated or AI-assisted content",
+  "AI tools or agents must not open or automate Flathub submission pull requests",
+  and other AI-generated material in the app must be disclosed. The manifest and the
+  pull request have to be written by a person. The draft manifest that used to sit
+  here was removed for that reason.
+- **Forks.** "Multiple submissions of a forked app with minimal changes" are turned
+  down unless the fork has its own established userbase.
+- **History.** Apps that "have only existed for a very short period of time" are
+  generally turned down. Portal's repository dates from August 2026.
 
-Unsigned apps are accepted; the cask already documents the Gatekeeper
-workaround the same way the README documents SmartScreen. Later releases can
-be bumped with `brew bump-cask-pr --version=1.0.6 portal-launcher`.
+When those are met: Flathub builds from source only (no AppImage repack), with no
+network during the build, so the manifest lists every dependency as a source, as
+[flathub/org.prismlauncher.PrismLauncher](https://github.com/flathub/org.prismlauncher.PrismLauncher)
+does. Build with `-DLauncher_BUILD_PLATFORM=flatpak` and leave `Launcher_BUILD_ARTIFACT`
+empty so no updater is built. The metainfo also needs screenshots (from a tag or commit
+URL) and release notes, which `program_info/io.github.portal_launcher.PortalLauncher.metainfo.xml.in`
+does not have yet. The app id `io.github.portal_launcher.PortalLauncher` is valid.
 
-**Blocked until** the macOS build has gone green in CI and a release carries
-`PortalLauncher-macOS-*.zip`.
+## Snap and nixpkgs
 
-## Flathub
-
-The most work of the five, and the one with a real prerequisite.
-
-**The app id is Portal's own now.** It is `io.github.portal_launcher.PortalLauncher`
-(`program_info/CMakeLists.txt`), with the `program_info/` desktop, metainfo,
-mime, icon and svg files named to match, and the AppImage step of
-`.github/actions/package/linux/action.yml` updated. It used to be
-`org.prismlauncher.PrismLauncher`, which Flathub would have rejected (a domain
-we do not control) and which would have collided with Prism's own entry.
-
-Things worth knowing about that id:
-
-- `Launcher_AppID` reaches exactly one place in the code,
-  `BuildConfig.LAUNCHER_APPID`, which is used for `setDesktopFileName` and for
-  the flatpak shortcut command. Both are Linux and macOS only.
-- It does **not** touch the data folder. That is `Launcher_CommonName`
-  (`PortalLauncher`). Up to 2.0.1 it was `PrismLauncher`, so Portal shared
-  Prism's data folder; on first start Portal now offers to copy that folder
-  into its own and leaves the old one alone. Prism instances can still be
-  brought over any time with "Import from another launcher".
-- Windows is completely unaffected. Nothing on Windows reads the app id.
-- The underscore is not a typo: Flathub derives the id from the GitHub account
-  that owns the Pages site, and normalises the hyphen in `Portal-Launcher` to
-  an underscore. Worth confirming with the reviewers on the submission PR
-  rather than guessing, since the id cannot be changed afterwards.
-
-Once that is done, `flathub/io.github.portal_launcher.PortalLauncher.yml` is a
-starting point, not a working manifest. The realistic path is to fork
-[flathub/org.prismlauncher.PrismLauncher](https://github.com/flathub/org.prismlauncher.PrismLauncher),
-swap the id, source and metadata for Portal's, keep their module files (cmark,
-tomlplusplus, libdecor, glfw with its Wayland patches, gamemode), build it with
-`flatpak-builder` on a Linux machine until it runs, and only then open the
-submission pull request at
-[flathub/flathub](https://github.com/flathub/flathub). Their manifest exists
-because this program needs all of that to work in a sandbox, and rebuilding
-that knowledge from scratch would be wasted effort.
-
-## nixpkgs
-
-`flake.nix`, `default.nix` and `nix/` are still upstream Prism's, and
-`.github/workflows/nix.yml` no longer runs on its own for that reason. Worth
-picking up after Flathub, not before.
+Not worth it yet. Prism's own snap is a community build stuck on the beta channel.
+`flake.nix`, `default.nix` and `nix/` are still upstream Prism's and need rebranding
+before Nix is worth doing.
 
 ---
 
-## When cutting a release
+## When a release goes out
 
-1. CI builds it, attaches the assets and their `.sha256` files, and opens the
-   release as a draft. Publish it.
-2. winget updates itself, if `WINGET_TOKEN` is set.
-3. Scoop updates itself.
-4. AUR, Homebrew and Flathub need a version bump pushed by hand. Each is a
-   two minute job once the package exists.
+1. Publish the release on GitHub.
+2. Nothing else. Within a day Publish sends it to winget, Chocolatey and the AUR, the
+   bucket picks it up within four hours and the tap within six. To go sooner, run
+   Publish by hand.

@@ -25,6 +25,7 @@
 
 #include "AccountStore.h"
 #include "BaseInstance.h"
+#include "InstallChoice.h"
 #include "LaunchController.h"
 #include "Later.h"
 #include "PlayLedger.h"
@@ -713,16 +714,51 @@ void PlayStats::noteChoice()
         return;
     // A signed-in account starts with statistics on; one the player switched off says so.
     const QJsonValue stats = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats"));
-    const bool on = !stats.isBool() || stats.toBool();
+    bool on = !stats.isBool() || stats.toBool();
+    if (stats.isBool())
+        m_installOffSent = false;  // the service has answered since: its word is the truth again
+    if (InstallChoice::offPending()) {
+        // Turned off while installing (tools/dev/INSTALLER.md, "Play statistics"): the account is told once, and
+        // until it has been, nothing is kept or sent.
+        if (on)
+            turnOffForInstall();
+        else
+            InstallChoice::markDone();
+        on = false;
+    } else if (stats.isBool()) {
+        InstallChoice::follow(on);
+    }
     m_service->box().setNote(m_service->id(), QStringLiteral("stats:on"), on);
     // Off: nothing more is recorded, and nothing that waited goes.
     if (!on)
         dropWaiting(m_service->id());
 }
 
+void PlayStats::turnOffForInstall()
+{
+    if (m_installOffAsked)
+        return;
+    m_installOffAsked = true;
+    auto then = [this](const Reply& reply) {
+        m_installOffAsked = false;
+        if (!reply.ok)
+            return;  // asked again the next time the service answers
+        InstallChoice::markDone();
+        m_installOffSent = true;
+    };
+    // The real service reads the account again afterwards, so every switch on every screen follows at once.
+    if (auto* service = qobject_cast<Service*>(m_service))
+        service->setPref(this, QStringLiteral("stats"), false, then);
+    else
+        m_service->call(this, "PATCH", QStringLiteral("/me"), { { QStringLiteral("stats"), false } }, then);
+}
+
 bool PlayStats::wanted(const QString& account) const
 {
     if (account.isEmpty() || account != m_service->id())
+        return false;
+    // An off chosen while installing holds until the account has said it is off.
+    if (m_installOffSent || InstallChoice::offPending())
         return false;
     if (m_service->signedIn() && !m_service->me().isEmpty()) {
         const QJsonValue stats = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats"));

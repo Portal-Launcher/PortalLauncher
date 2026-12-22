@@ -11,10 +11,11 @@ SettingsSection {
     intro: qsTr("The version you are running, and the people and projects Portal stands on.")
 
     readonly property var linkNames: ({
-        site: { name: qsTr("Website"), detail: "portallauncher.com", icon: "globe" },
-        docs: { name: qsTr("Documentation"), detail: qsTr("What Portal does and how to use it"), icon: "book-open" },
-        source: { name: qsTr("Source code"), detail: qsTr("Read it, build it, or send a fix"), icon: "code" },
-        issues: { name: qsTr("Report a problem"), detail: qsTr("Tell us what went wrong. Logs help a lot."), icon: "bug" }
+        site: { name: qsTr("Website"), detail: "portallauncher.com", icon: "globe", words: "" },
+        docs: { name: qsTr("Help"), detail: qsTr("Guides and answers on portallauncher.com"), icon: "book-open", words: "documentation docs guide guides wiki how to faq" },
+        discord: { name: qsTr("Discord"), detail: qsTr("Ask a quick question or find people to play with"), icon: "message-circle", words: "discord community chat server question friends" },
+        source: { name: qsTr("Source code"), detail: qsTr("Read it, build it, or send a fix"), icon: "code", words: "" },
+        issues: { name: qsTr("Report a problem"), detail: qsTr("Tell us what went wrong. Logs help a lot."), icon: "bug", words: "" }
     })
     // What the build says about itself, leaving out whatever it does not know.
     readonly property var buildFacts: [Settings.channelName, Settings.buildCommit, Settings.buildDate].filter(t => t.length > 0)
@@ -199,8 +200,10 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Problem report")
-            description: qsTr("One zip with Portal's logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it wherever you ask for help.")
-            keywords: "problem report zip diagnostics support help attach send logs crashes export"
+            description: App.discordUrl.length > 0
+                         ? qsTr("One zip with Portal's logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it to a bug report or to your question in Portal's Discord.")
+                         : qsTr("One zip with Portal's logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it wherever you ask for help.")
+            keywords: "problem report zip diagnostics support help attach send logs crashes export discord"
             iconName: "archive"
 
             notes: Label {
@@ -353,9 +356,9 @@ SettingsSection {
                 required property var modelData
 
                 label: pane.linkNames[modelData.key].name
-                searchName: qsTr("Website, documentation and bug reports")
+                searchName: qsTr("Website, help, Discord and bug reports")
                 description: pane.linkNames[modelData.key].detail
-                keywords: "link website help support " + modelData.url
+                keywords: "link website help support " + pane.linkNames[modelData.key].words + " " + modelData.url
                 iconName: pane.linkNames[modelData.key].icon
                 minimumHeight: 52
 

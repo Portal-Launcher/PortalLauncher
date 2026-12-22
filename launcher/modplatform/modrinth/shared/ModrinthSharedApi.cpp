@@ -575,12 +575,18 @@ QString parseInviteRef(const QString& ref)
     // invite id never contains a slash, so this cannot misparse one.
     QUrl url = candidate.contains('/') ? QUrl::fromUserInput(candidate) : QUrl(candidate);
     if (url.isValid() && !url.host().isEmpty()) {
-        // Only trust share links that actually point at Modrinth; a link from
+        // Only trust share links that actually point at Modrinth, or at Portal's
+        // website, which hands the same invite out as /join/<id>; a link from
         // any other site must not be treated as an invite.
         const QString host = url.host().toLower();
+        auto parts = url.path().split('/', Qt::SkipEmptyParts);
+        if (host == QLatin1String("portallauncher.com") || host == QLatin1String("www.portallauncher.com")) {
+            if (parts.size() != 2 || parts.first() != QLatin1String("join"))
+                return {};
+            return idPattern.match(parts.at(1)).hasMatch() ? parts.at(1) : QString();
+        }
         if (host != QLatin1String("modrinth.com") && !host.endsWith(QLatin1String(".modrinth.com")))
             return {};
-        auto parts = url.path().split('/', Qt::SkipEmptyParts);
         int idx = parts.indexOf("share");
         if (idx == -1 || idx + 1 >= parts.size())
             return {};

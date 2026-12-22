@@ -187,8 +187,10 @@ include(CTest)
 # blog, and showing upstream Prism's feed here was just confusing).
 set(Launcher_NEWS_RSS_URL "" CACHE STRING "URL to fetch the launcher's news RSS feed from." FORCE)
 set(Launcher_NEWS_OPEN_URL "https://github.com/Portal-Launcher/PortalLauncher/releases" CACHE STRING "URL that gets opened when the user clicks 'More News'" FORCE)
-set(Launcher_WIKI_URL "https://github.com/Portal-Launcher/PortalLauncher#readme" CACHE STRING "URL that gets opened when the user clicks 'Launcher Help'" FORCE)
-set(Launcher_HELP_URL "https://prismlauncher.org/wiki/help-pages/%1" CACHE STRING "URL (with arg %1 to be substituted with page-id) that gets opened when the user requests help in a dialog window")
+# Portal's own help, never Prism's wiki. Help buttons in the older windows ask by Prism's page
+# names; launcher/portalsettings/HelpPages.cpp turns those into Portal's articles.
+set(Launcher_WIKI_URL "https://portallauncher.com/help" CACHE STRING "URL that gets opened when the user clicks 'Launcher Help'" FORCE)
+set(Launcher_HELP_URL "https://portallauncher.com/help/%1" CACHE STRING "URL (with arg %1 to be substituted with a Portal help article) that gets opened when the user requests help in a dialog window" FORCE)
 # Empty: after Microsoft sign-in the browser tab shows a page of our own instead
 # of upstream Prism's. Point this at a page on portallauncher.com once it has one.
 set(Launcher_LOGIN_CALLBACK_URL "" CACHE STRING "URL that gets opened when the user successfully logins." FORCE)
@@ -199,8 +201,8 @@ set(Launcher_LEGACY_FMLLIBS_BASE_URL "https://files.prismlauncher.org/fmllibs/" 
 # Release tags must match this exactly (e.g. "1.0.0") so the updater
 # can compare the installed version against GitHub releases.
 set(Launcher_VERSION_MAJOR 2)
-set(Launcher_VERSION_MINOR 1)
-set(Launcher_VERSION_PATCH 2)
+set(Launcher_VERSION_MINOR 2)
+set(Launcher_VERSION_PATCH 0)
 
 set(Launcher_VERSION_NAME "${Launcher_VERSION_MAJOR}.${Launcher_VERSION_MINOR}.${Launcher_VERSION_PATCH}")
 set(Launcher_VERSION_NAME4 "${Launcher_VERSION_MAJOR}.${Launcher_VERSION_MINOR}.${Launcher_VERSION_PATCH}.0")
@@ -226,7 +228,8 @@ endif()
 # The metadata server
 set(Launcher_META_URL "https://meta.prismlauncher.org/v1/" CACHE STRING "URL to fetch Launcher's meta files from.")
 
-# Imgur API Client ID
+# Imgur API Client ID. CI passes the PORTAL_IMGUR_CLIENT_ID secret in its place when that is set (docs/api-keys.md).
+# Empty hides "Upload to Imgur" on the Screenshots page.
 set(Launcher_IMGUR_CLIENT_ID "5b97b0713fba4a3" CACHE STRING "Client ID you can get from Imgur when you register an application")
 
 # Bug tracker URL: Portal issues go to the fork, not upstream
@@ -236,11 +239,13 @@ set(Launcher_BUG_TRACKER_URL "https://github.com/Portal-Launcher/PortalLauncher/
 set(Launcher_TRANSLATIONS_URL "https://hosted.weblate.org/projects/prismlauncher/launcher/" CACHE STRING "URL for the translations platform.")
 set(Launcher_TRANSLATION_FILES_URL "https://i18n.prismlauncher.org/" CACHE STRING "URL for the translations files.")
 
-# Matrix / Discord / Subreddit are upstream Prism's communities; Portal users
+# Matrix and the subreddit are upstream Prism's communities; Portal users
 # should not be sent there for support. Empty URLs hide the menu entries.
 set(Launcher_MATRIX_URL "" CACHE STRING "URL to the Matrix Space" FORCE)
-set(Launcher_DISCORD_URL "" CACHE STRING "URL for the Discord guild." FORCE)
 set(Launcher_SUBREDDIT_URL "" CACHE STRING "URL for the subreddit." FORCE)
+# Portal's own Discord: the same invite as the README and the issue form. It shows in
+# Settings > About, the command palette, the problem report and the old Help menu; empty hides them all.
+set(Launcher_DISCORD_URL "https://discord.gg/rP5Zq6z3tA" CACHE STRING "URL for the Discord guild." FORCE)
 
 # Builds
 set(Launcher_QT_VERSION_MAJOR "6" CACHE STRING "Major Qt version to build against")
@@ -290,11 +295,10 @@ elseif(WIN32)
 endif()
 
 # API Keys
-# NOTE: These API keys are here for convenience. If you rebrand this software or intend to break the terms of service
-# of these platforms, please change these API keys beforehand.
-# Be aware that if you were to use these API keys for malicious purposes they might get revoked, which might cause
-# breakage to thousands of users.
-# If you don't plan to use these features of this software, you can just remove these values.
+# Each key below can come from three places: -D on the CMake command line (CI passes the repository secrets
+# PORTAL_MSA_CLIENT_ID, PORTAL_CURSEFORGE_API_KEY and PORTAL_IMGUR_CLIENT_ID this way, each one that is set), the
+# launcher's Settings > Network on one machine, or the default written here, used when nothing else is passed in.
+# If you fork Portal, get keys of your own and use them: docs/api-keys.md says how to get each one and where it goes.
 
 # By using this key in your builds you accept the terms of use laid down in
 # https://docs.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use
@@ -306,8 +310,7 @@ set(Launcher_PORTAL_API_AUDIENCE "api.portallauncher.com" CACHE STRING "The name
 
 # By using this key in your builds you accept the terms and conditions laid down in
 # https://support.curseforge.com/en/support/solutions/articles/9000207405-curse-forge-3rd-party-api-terms-and-conditions
-# NOTE: CurseForge requires you to change this if you make any kind of derivative work.
-# This key was issued specifically for Prism Launcher
+# CurseForge issues each project its own key (docs/api-keys.md). CI passes PORTAL_CURSEFORGE_API_KEY in its place when set.
 set(Launcher_CURSEFORGE_API_KEY "$2a$10$wuAJuNZuted3NORVmpgUC.m8sI.pv1tOPKZyBgLFGjxFp/br0lZCC" CACHE STRING "API key for the CurseForge platform")
 
 # Your own application from https://discord.com/developers/applications, with the pictures "portal" and "idle"
@@ -323,6 +326,7 @@ set(Launcher_COMPILER_TARGET_PROCESSOR ${CMAKE_SYSTEM_PROCESSOR})
 
 #### Check the current Git commit and branch
 include(GetGitRevisionDescription)
+include(PortalVersionInfo)
 git_get_exact_tag(Launcher_GIT_TAG)
 get_git_head_revision(Launcher_GIT_REFSPEC Launcher_GIT_COMMIT)
 

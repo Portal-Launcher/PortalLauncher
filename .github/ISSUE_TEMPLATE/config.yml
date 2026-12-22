@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Ask in the Portal Discord
+    url: https://discord.gg/rP5Zq6z3tA
+    about: Quick questions, finding people to play with, and sharing packs. Bugs still go here as issues.
   - name: Portal Launcher README
     url: https://github.com/Portal-Launcher/PortalLauncher#readme
     about: Installing, verifying a download, and what Portal adds on top of Prism Launcher.

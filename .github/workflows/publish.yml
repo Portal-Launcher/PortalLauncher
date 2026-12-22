@@ -1,41 +1,240 @@
 name: Publish
 
+# Puts the newest release on the package managers that take it from here: winget, Chocolatey and the AUR.
+# The Scoop bucket and the Homebrew tap keep themselves current from their own repositories
+# (packaging/scoop-bucket, packaging/homebrew-tap). See packaging/README.md.
+#
+# Each channel needs a secret and skips itself, with a note in the run's summary, until it has one. A channel that
+# already has the release is left alone, so running this again, or on the schedule, never sends anything twice.
+
 on:
   release:
     types: [ released ]
-  # Release events do not reach Actions from this repository any more than
-  # tag pushes do; run it by hand with the tag once the release is public.
+  # Release events made with the workflow token do not start other workflows, so the schedule is what usually
+  # notices a release: within a day of it being published.
+  schedule:
+    - cron: '40 7 * * *'
   workflow_dispatch:
     inputs:
       tag:
-        description: Published release tag (e.g. 1.0.7)
-        required: true
+        description: Published release tag (e.g. 2.2.1). Empty means the newest release.
+        required: false
         type: string
 
 permissions: {}
 
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
 jobs:
-  winget:
-    name: Winget
-
-    # Needs a WINGET_TOKEN secret: a personal access token with public_repo
-    # scope, on an account that has forked microsoft/winget-pkgs. Without it
-    # this job fails and nothing else is affected. See packaging/README.md.
-    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
-
+  release:
+    name: Which release
+    runs-on: ubuntu-latest
     permissions:
       contents: read
-
-    runs-on: ubuntu-slim
-
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
     steps:
+      - name: Find the release
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          if [ -n "$TAG" ]; then
+            json=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+          else
+            json=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")
+          fi
+          tag=$(jq -r .tag_name <<<"$json")
+          if [ "$(jq -r '.draft or .prerelease' <<<"$json")" = true ]; then
+            echo "::notice::$tag is a draft or a pre-release: nothing is published"
+            exit 0
+          fi
+          # Only a version number: the "installer" release, and anything else, is not Portal's version.
+          if ! [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::notice::$tag is not a version: nothing is published"
+            exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  winget:
+    name: Winget
+    needs: release
+    if: needs.release.outputs.tag != ''
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      # winget-releaser can only update a package winget-pkgs already has: the first version goes in by hand
+      # (packaging/README.md). A version already merged, or waiting in an open pull request, is not sent again.
+      - name: Is it needed
+        id: need
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+        run: |
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "::notice::No WINGET_TOKEN secret: winget is skipped (packaging/README.md)"
+            exit 0
+          fi
+          base=repos/microsoft/winget-pkgs/contents/manifests/p/PortalLauncher/PortalLauncher
+          if ! gh api "$base" --silent 2>/dev/null; then
+            echo "::notice::winget-pkgs has no PortalLauncher.PortalLauncher yet: the first version goes in by hand"
+            exit 0
+          fi
+          if gh api "$base/$TAG" --silent 2>/dev/null; then
+            echo "::notice::winget already has $TAG"
+            exit 0
+          fi
+          open=$(gh api -X GET search/issues -f q="repo:microsoft/winget-pkgs is:pr is:open PortalLauncher.PortalLauncher $TAG in:title" --jq .total_count)
+          if [ "$open" != 0 ]; then
+            echo "::notice::A winget-pkgs pull request for $TAG is already open"
+            exit 0
+          fi
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
       - name: Publish on Winget
+        if: steps.need.outputs.go == 'true'
         # @Octol1ttle: Pinned to a commit because no release has been published that works on ubuntu-slim
         uses: vedantmgoyal9/winget-releaser@7bd472be23763def6e16bd06cc8b1cdfab0e2fd5
         with:
           identifier: PortalLauncher.PortalLauncher
-          version: ${{ inputs.tag || github.event.release.tag_name }}
-          # Only the x64 installer for now. The arm64 Setup can join once the
-          # Windows arm64 build has proved itself in CI.
+          version: ${{ env.TAG }}
+          release-tag: ${{ env.TAG }}
+          # Only the x64 installer. The portable zip stays out: winget would install it beside the
+          # in-app updater, and the two would fight over the same folder.
           installers-regex: '^PortalLauncher-Setup-[\d.]+\.exe$'
           token: ${{ secrets.WINGET_TOKEN }}
+          # The account that owns WINGET_TOKEN and the winget-pkgs fork (a repository variable).
+          fork-user: ${{ vars.WINGET_FORK_USER || github.repository_owner }}
+
+  chocolatey:
+    name: Chocolatey
+    needs: release
+    if: needs.release.outputs.tag != ''
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: packaging/chocolatey
+          persist-credentials: false
+
+      # The package downloads the release's own Setup and checks it against the sha256 GitHub publishes for it.
+      - name: Pack and push
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHOCO_API_KEY: ${{ secrets.CHOCO_API_KEY }}
+        run: |
+          if (-not $env:CHOCO_API_KEY) {
+            "::notice::No CHOCO_API_KEY secret: Chocolatey is skipped (packaging/README.md)"
+            exit 0
+          }
+          $id = 'portal-launcher'
+          $known = $null
+          try {
+            $known = Invoke-WebRequest -UseBasicParsing "https://community.chocolatey.org/api/v2/Packages(Id='$id',Version='$env:TAG')"
+          } catch { }
+          if ($known -and $known.StatusCode -eq 200) {
+            "::notice::Chocolatey already has $id $env:TAG"
+            exit 0
+          }
+
+          $setup = "PortalLauncher-Setup-$env:TAG.exe"
+          $digest = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$env:TAG" --jq ".assets[] | select(.name == `"$setup`") | .digest"
+          if ($digest -notmatch '^sha256:([0-9a-f]{64})$') { "::error::The release has no sha256 for $setup"; exit 1 }
+          $sha = $Matches[1]
+
+          Set-Location packaging/chocolatey
+          $nuspec = Get-Content -Raw portal-launcher.nuspec
+          $nuspec = $nuspec -replace '<version>[^<]+</version>', "<version>$env:TAG</version>"
+          Set-Content -NoNewline portal-launcher.nuspec $nuspec
+          $install = Get-Content -Raw tools/chocolateyinstall.ps1
+          $install = $install -replace 'download/[0-9.]+/PortalLauncher-Setup-[0-9.]+\.exe', "download/$env:TAG/$setup"
+          $install = $install -replace "checksum64(\s*)=\s*'[0-9a-f]{64}'", "checksum64`$1= '$sha'"
+          Set-Content -NoNewline tools/chocolateyinstall.ps1 $install
+          Select-String -Path tools/chocolateyinstall.ps1 -Pattern 'url64bit|checksum64 '
+
+          choco pack portal-launcher.nuspec
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # A 409 means this version was pushed before and waits for a moderator: nothing to do.
+          $out = choco push "$id.$env:TAG.nupkg" --source https://push.chocolatey.org/ --api-key $env:CHOCO_API_KEY 2>&1
+          $out
+          if ($LASTEXITCODE -and ($out -join "`n") -notmatch '409|already exists') { exit $LASTEXITCODE }
+          exit 0
+
+  aur:
+    name: AUR
+    needs: release
+    if: needs.release.outputs.tag != ''
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.release.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+        with:
+          sparse-checkout: packaging/aur
+          persist-credentials: false
+
+      - name: Update and push portal-launcher-bin
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo "::notice::No AUR_SSH_KEY secret: the AUR is skipped (packaging/README.md)"
+            exit 0
+          fi
+          pacman -Syu --noconfirm --needed git openssh jq curl >/dev/null
+          have=$(curl -fsS 'https://aur.archlinux.org/rpc/v5/info?arg[]=portal-launcher-bin' | jq -r '.results[0].Version // empty')
+          if [ "${have%-*}" = "$TAG" ]; then
+            echo "::notice::The AUR already has portal-launcher-bin $TAG"
+            exit 0
+          fi
+
+          sha=$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/tags/$TAG" |
+            jq -r '.assets[] | select(.name == "PortalLauncher-Linux-x86_64.AppImage") | .digest' | sed -n 's/^sha256://p')
+          if ! [[ "$sha" =~ ^[0-9a-f]{64}$ ]]; then echo "::error::The release has no sha256 for the AppImage"; exit 1; fi
+          lic=$(curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TAG/LICENSE" | sha256sum | cut -d' ' -f1)
+
+          # ssh reads the home folder from passwd, not $HOME, so the key and known host are named outright
+          keys=$(mktemp -d)
+          printf '%s\n' "$AUR_SSH_KEY" > "$keys/aur" && chmod 600 "$keys/aur"
+          ssh-keyscan -t ed25519 aur.archlinux.org > "$keys/known_hosts" 2>/dev/null
+          export GIT_SSH_COMMAND="ssh -i $keys/aur -o IdentitiesOnly=yes -o UserKnownHostsFile=$keys/known_hosts"
+
+          git clone ssh://aur@aur.archlinux.org/portal-launcher-bin.git /tmp/aur
+          cp packaging/aur/PKGBUILD /tmp/aur/PKGBUILD
+          cd /tmp/aur
+          sed -i -e "s/^pkgver=.*/pkgver=$TAG/" -e "s/^pkgrel=.*/pkgrel=1/" PKGBUILD
+          # sha256sums: the AppImage first, then the LICENSE
+          sed -i -z -E "s/sha256sums=\('[0-9a-f]{64}'\n( *)'[0-9a-f]{64}'\)/sha256sums=('$sha'\n\1'$lic')/" PKGBUILD
+          grep -A1 '^sha256sums' PKGBUILD
+          grep -q "$sha" PKGBUILD
+
+          # makepkg will not run as root
+          useradd -m builder
+          chown -R builder /tmp/aur
+          su builder -c 'cd /tmp/aur && makepkg --printsrcinfo > .SRCINFO'
+          git config --global --add safe.directory /tmp/aur
+          git config user.name "Tinsley Devers"
+          git config user.email "75707609+TinsleyDevers@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          git commit -m "portal-launcher-bin $TAG"
+          git push origin HEAD:master

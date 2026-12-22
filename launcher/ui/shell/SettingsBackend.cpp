@@ -1610,6 +1610,7 @@ QVariantList Settings::links() const
     };
     add(QStringLiteral("site"), QStringLiteral("https://portallauncher.com"));
     add(QStringLiteral("docs"), BuildConfig.WIKI_URL);
+    add(QStringLiteral("discord"), BuildConfig.DISCORD_URL);
     add(QStringLiteral("source"), BuildConfig.LAUNCHER_GIT);
     add(QStringLiteral("issues"), BuildConfig.BUG_TRACKER_URL);
     return list;

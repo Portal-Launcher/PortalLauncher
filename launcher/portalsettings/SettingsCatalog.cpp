@@ -50,6 +50,7 @@ const QList<CatalogEntry>& launcherCatalog()
         { "discordPlayed", "DiscordShowPlaytime", Kind::Toggle, B },
         { "discordIcon", "DiscordShowIcon", Kind::Toggle, B },
         { "discordButton", "DiscordShowButton", Kind::Toggle, B },
+        { "discordGetPortal", "DiscordShowGetPortal", Kind::Toggle, B },
         { "discordLine1", "DiscordLine1", Kind::Text, B },
         { "discordLine2", "DiscordLine2", Kind::Text, B },
 

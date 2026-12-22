@@ -1,38 +1,46 @@
-# Reference copy of the winget locale manifest.
+# Reference copy of the winget locale manifest, for 2.2.0.
 PackageIdentifier: PortalLauncher.PortalLauncher
-PackageVersion: 1.0.5
+PackageVersion: 2.2.0
 PackageLocale: en-US
-Publisher: Portal Launcher
-PublisherUrl: https://github.com/Portal-Launcher
+Publisher: Portal Launcher Contributors
+PublisherUrl: https://portallauncher.com
 PublisherSupportUrl: https://github.com/Portal-Launcher/PortalLauncher/issues
+Author: Tinsley Devers
 PackageName: Portal Launcher
-PackageUrl: https://github.com/Portal-Launcher/PortalLauncher
+PackageUrl: https://portallauncher.com
 License: GPL-3.0-only
-LicenseUrl: https://github.com/Portal-Launcher/PortalLauncher/blob/main/COPYING.md
+LicenseUrl: https://github.com/Portal-Launcher/PortalLauncher/blob/main/LICENSE
 Copyright: Copyright (C) 2022-2026 Portal Launcher and Prism Launcher Contributors
-ShortDescription: A Minecraft launcher for playing modpacks with friends, built on Prism Launcher.
+ShortDescription: A free, open-source Minecraft launcher made for playing modpacks with friends.
 Description: |-
-  Portal Launcher is an open source Minecraft launcher for sharing and automatically
-  syncing modpacks with friends. It is a fork of Prism Launcher, and is not endorsed
-  by or affiliated with the Prism Launcher project.
+  Portal Launcher is a free, open-source launcher for Minecraft: Java Edition, built on
+  Prism Launcher and not affiliated with it. It installs mods and modpacks from Modrinth
+  and CurseForge, runs Fabric, Forge, NeoForge and Quilt, and downloads the right Java
+  for each Minecraft version.
 
-  Share an instance once and everyone who joins stays on the same mods, configs,
-  Minecraft version and mod loader automatically, using Modrinth's official Shared
-  Instances service. It also adds a Modrinth friends panel, Discord rich presence,
-  a full mod page when browsing Modrinth and CurseForge, safer mod updates that can
-  be rolled back, and modpack update notifications.
+  Share a pack with friends through Modrinth's Shared Instances, and whoever shared it
+  updates it for everybody. Portal also shows what a mod update would change before it
+  happens and can undo it, explains crashes in one sentence with the fix on a button,
+  and brings in instances from Prism Launcher, the Modrinth App, CurseForge and other
+  launchers. No ads.
 
   The installer is per user and needs no administrator rights. Releases are built by
-  GitHub Actions and publish a signed build provenance attestation.
+  GitHub Actions with a build provenance attestation.
 Moniker: portal-launcher
 Tags:
-  - game
-  - launcher
+  - curseforge
+  - fabric
+  - forge
   - minecraft
-  - modpack
+  - minecraft-launcher
+  - modpacks
   - modrinth
   - mods
-  - multiplayer
-ReleaseNotesUrl: https://github.com/Portal-Launcher/PortalLauncher/releases/latest
+  - neoforge
+  - quilt
+ReleaseNotesUrl: https://portallauncher.com/changelog
+Documentations:
+  - DocumentLabel: Help
+    DocumentUrl: https://portallauncher.com/help
 ManifestType: defaultLocale
 ManifestVersion: 1.12.0

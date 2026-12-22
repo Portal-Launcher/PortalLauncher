@@ -23,6 +23,7 @@ class App : public QObject {
     Q_PROPERTY(QString version READ version CONSTANT)
     Q_PROPERTY(bool customChrome READ customChrome CONSTANT)
     Q_PROPERTY(QStringList pages READ pages CONSTANT)
+    Q_PROPERTY(QString discordUrl READ discordUrl CONSTANT)
 
    public:
     App(Library* library, QObject* parent = nullptr);
@@ -40,6 +41,8 @@ class App : public QObject {
     // The pages that have a working backend; the interface offers only these.
     QStringList pages() const;
     bool customChrome() const { return m_customChrome; }
+    // Portal's Discord invite, empty in a build without one (every place that offers it hides then).
+    QString discordUrl() const;
 
     Q_INVOKABLE void toast(const QString& kind, const QString& title, const QString& detail = QString());
     // A toast with one button. Pressing it emits toastActionTriggered(actionKey);
@@ -48,6 +51,8 @@ class App : public QObject {
                                  const QString& actionKey);
     Q_INVOKABLE void openLegacy(const QString& what, const QString& arg = QString());
     Q_INVOKABLE void openExternal(const QString& url);
+    // The page on portallauncher.com/help for an article slug (or one of Prism's old page names); the help home without one.
+    Q_INVOKABLE QString helpUrl(const QString& article = QString()) const;
     // The one pixel edge Windows draws round the window takes this tone, so it
     // belongs to the interface instead of showing up as a pale line on a dark window.
     Q_INVOKABLE void tintFrame(const QColor& edge, bool dark) { emit frameTinted(edge, dark); }

@@ -211,6 +211,7 @@ PortalLauncherInstaller.exe                       the window
   --version 2.1.0                                 that version instead of the newest
   --dir <folder>                                  install there
   --quiet                                         no window; the exit code says how it went
+  --no-statistics                                 a first install starts with play statistics off
   --repair | --uninstall
   --not-opened <state> [--code <code>] [--doing "<text>"]
 ```
@@ -278,6 +279,38 @@ fresh install leaves the first-start copy from an older Portal or Prism to the l
 The launcher's **Update automatically** switch in Settings > General, and the same switch in its update
 notice, read and write `Auto`. So does the installer's own option. There is one truth, and changing it in one
 place changes it everywhere at once: the launcher watches the key with `RegNotifyChangeKeyValue`.
+
+## Play statistics, shared by the installer and the launcher
+
+With a Portal account, the launcher keeps play statistics with it until they are turned off (portallauncher.com/privacy,
+"Statistics"). SignPath Foundation's terms, which Portal's code signing depends on, ask that software which sends
+data like this says so during installation and lets the person turn it off there. So the installer does both:
+
+- **The welcome screen says it** in one line under the size, with **What’s sent**, which opens the privacy page.
+- **Options has the switch**, Play statistics, on unless this PC turned them off before. Its line says what is
+  kept and changes with the switch.
+- **The native window** (no WebView2) asks the same before a first install, in one dialog with a checkbox.
+- **`--no-statistics`** does it for a quiet install.
+
+Only a first install asks. An update, a repair or a change of version leaves the choice as it is.
+
+`HKCU\Software\PortalLauncher\Privacy`:
+
+| value | type | meaning |
+|---|---|---|
+| `Statistics` | DWORD | This PC's last known choice: 1 on, 0 off. The installer writes it on a first install; the launcher keeps it in step with the account's own choice, so Options starts where the person left it. |
+| `StatisticsOffAt` | string | When an installer last turned statistics off, in UTC (`2026-12-21T09:30:00Z`). Only the installer writes it. |
+| `StatisticsOffDone` | string | The `StatisticsOffAt` the launcher last acted on. Only the launcher writes it. |
+
+The installer can only turn statistics off, never on: an account whose owner turned them off stays off whatever an
+install says. While `Statistics` is 0 and `StatisticsOffAt` differs from `StatisticsOffDone`, the launcher keeps
+nothing and sends nothing, and once the Portal account is signed in it turns statistics off on the account and
+writes `StatisticsOffDone` (launcher/portalaccount/InstallChoice.h). After that the account's own switch, in the
+launcher's Settings, on the website or on the year page, is the truth again. An uninstall removes the key with the
+rest of `HKCU\Software\PortalLauncher`.
+
+The full installer (`program_info/win_install.nsi.in`) does the same with a **Play statistics** part on its
+Components page, and `/NoStatistics` for a silent install.
 
 ## In the launcher
 

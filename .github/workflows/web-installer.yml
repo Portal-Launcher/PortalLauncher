@@ -36,6 +36,7 @@ on:
       - program_info/portallauncher.ico
       - libraries/portal-update/**
       - .github/workflows/web-installer.yml
+      - tools/check-exe-metadata.ps1
   pull_request:
     paths:
       - installer/**
@@ -88,6 +89,12 @@ jobs:
           $extra = @()
           if ($env:REAL_KEYS -eq 'true') { $extra += '-DPORTAL_UPDATE_REQUIRE_REAL_KEYS=ON' }
           installer/host/tools/build.ps1 -Out build/installer -Tests -CMakeArgs $extra
+
+      # Product name and version, the same in both programs, from project() in installer/CMakeLists.txt, as SignPath
+      # Foundation's terms ask of each signed file.
+      - name: Version information
+        shell: pwsh
+        run: tools/check-exe-metadata.ps1 -Source installer -Path build/installer/host/PortalLauncherInstaller.exe, build/installer/apply/PortalUpdate.exe
 
       # The sandbox and the test server are compiled only into build/installer/test: what ships reads neither
       # variable. The test builds must name them, so the check is known to look in the right place.
