@@ -118,8 +118,10 @@ class PlayStats : public QObject {
     void forget();
     // The game of this instance is up: downloads and the loader's own start are over, the time played begins.
     void gameUp(const QString& instanceId);
-    // A clock that only goes forward, in milliseconds. A test brings its own.
+    // A clock that only goes forward and stands still while the PC sleeps, in milliseconds. A test brings its own.
     void setClock(std::function<qint64()> clock) { m_clock = std::move(clock); }
+    // The PC's own clock, which anybody may change at any time. A test brings its own.
+    void setWall(std::function<qint64()> wall) { m_wall = std::move(wall); }
     // A game that is up is written down every few minutes and when the launcher closes. If the launcher or the PC
     // goes down with the game, the next start finds it and keeps it as a session that ended at the last mark.
     void mark();
@@ -239,6 +241,7 @@ class PlayStats : public QObject {
     Later* m_later;
     PlayLedger* m_ledger;
     std::function<qint64()> m_clock;
+    std::function<qint64()> m_wall;
     std::function<bool(const QString&)> m_isFriend;
     std::function<bool(const Game&)> m_agentAllowed;
     std::function<void(const QString&, QObject*, std::function<void(bool)>)> m_resolve;
