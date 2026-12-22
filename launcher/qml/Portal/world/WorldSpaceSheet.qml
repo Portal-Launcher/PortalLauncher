@@ -656,7 +656,7 @@ T.Popup {
                     SpaceRow {
                         objectName: "worldLongest"
                         title: sheet.longest.where || ""
-                        value: sheet.longest.seconds === undefined ? "" : sheet.longest.seconds < 5400 ? qsTr("about an hour") : qsTr("%1 h").arg(Math.round(sheet.longest.seconds / 3600))
+                        value: sheet.longest.seconds === undefined ? "" : sheet.longest.seconds < 2700 ? qsTr("%1 min").arg(Math.round(sheet.longest.seconds / 60)) : sheet.longest.seconds < 5400 ? qsTr("about an hour") : qsTr("%1 h").arg(Math.round(sheet.longest.seconds / 3600))
                         tip: qsTr("Show it on the map")
                         onPicked: sheet.goToLongest()
                     }
