@@ -241,6 +241,10 @@ class ResourceFolderModelTest : public QObject {
         QDir mods(tmp.path());
         QVERIFY(mods.mkdir(".index"));
         const QDir index(mods.filePath(".index"));
+#ifdef Q_OS_WIN
+        // As the launcher does; elsewhere the dot is enough.
+        QVERIFY(SetFileAttributesW(reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(index.path()).utf16()), FILE_ATTRIBUTE_HIDDEN));
+#endif
         const QString toml = index.filePath("borderless-mining.pw.toml");
         QVERIFY(QFile::copy(QFINDTESTDATA("testdata/Packwiz/borderless-mining.pw.toml"), toml));
         const QString path = mods.filePath(file);

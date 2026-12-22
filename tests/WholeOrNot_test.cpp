@@ -222,6 +222,24 @@ class WholeOrNotTest : public QObject {
         QCOMPARE(std::count_if(zips.begin(), zips.end(), [](const QFileInfo& zip) { return zip.fileName().endsWith("-manual.zip"); }), 1);
     }
 
+    // Portal was closed by force while it wrote one: gigabytes nobody would ever see again.
+    void whatIsLeftOfABackupGoesAfterADay()
+    {
+        const QString folder = WorldBackup::backupsRoot(m_root) + "/Home!";
+        for (const char* name : { "old.zip.part", "new.zip.part", "old.zip" })
+            put(folder + '/' + name, "half");
+        for (const char* name : { "old.zip.part", "old.zip" }) {
+            QFile file(folder + '/' + name);
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            QVERIFY(file.setFileTime(QDateTime::currentDateTime().addDays(-2), QFileDevice::FileModificationTime));
+        }
+        QString error;
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error));
+        QVERIFY(!QFileInfo::exists(folder + "/old.zip.part"));
+        QVERIFY(QFileInfo::exists(folder + "/new.zip.part"));
+        QVERIFY(QFileInfo::exists(folder + "/old.zip"));
+    }
+
     // It answered the opposite of what happened.
     void installingAZippedWorldSaysWhatHappened()
     {
