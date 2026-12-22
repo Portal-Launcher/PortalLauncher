@@ -160,6 +160,7 @@ FocusScope {
                         sourceComponent: StoreArt {
                             hit: Covers.pictureOf(view.collection, view.coverLost)
                             full: true
+                            chosen: (view.collection.cover || "") !== "" && !view.coverLost
                             layout: "hero"
                             sideScrim: true
                             decodeSize: Qt.size(1920, 1080)

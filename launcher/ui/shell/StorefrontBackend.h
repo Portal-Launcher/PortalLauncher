@@ -130,6 +130,8 @@ class StorefrontBackend : public QObject {
     void step(const RunPtr& run);
     void finish(const RunPtr& run);
     void finishPictures(const RunPtr& run, Page page, QVariantList wanted);
+    // The largest place goes to the first of them whose picture fills it, once the pictures are known.
+    void firstInFrame(const RunPtr& run, const Page& page);
     void publish(const RunPtr& run, const Page& page);
     QList<InstanceItem*> aboutInstances() const;
 

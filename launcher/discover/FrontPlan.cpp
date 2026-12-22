@@ -243,7 +243,7 @@ QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const st
     QSet<QString> used;
     QSet<QString> makers;
     // Everything up here says why it is here. What its own shelf left unsaid, the shelf says.
-    const auto take = [&](const QVariant& entry, const QString& reason, const QVariant& instance) {
+    const auto take = [&](const QVariant& entry, const Shelf& shelf) {
         const QVariantMap hit = hitOf(entry);
         if (out.size() >= most || hit.isEmpty() || !pictured(hit) || used.contains(sameName(hit)) || makers.contains(makerOf(hit)) || have(hit))
             return false;
@@ -251,14 +251,17 @@ QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const st
         makers.insert(makerOf(hit));
         QVariantMap row = entry.toMap();
         if (row.value(QStringLiteral("why")).toString().isEmpty())
-            row.insert(QStringLiteral("why"), reason);
-        if (instance.isValid())
-            row.insert(QStringLiteral("instanceId"), instance);
+            row.insert(QStringLiteral("why"), shelf.reason);
+        // Whose mods it goes with, and which version it was found for.
+        for (const QString& key : { QStringLiteral("instanceId"), QStringLiteral("version"), QStringLiteral("loader") }) {
+            if (const QString said = shelf.extra.value(key).toString(); !said.isEmpty())
+                row.insert(key, said);
+        }
         out.append(row);
         return true;
     };
     for (const QVariant& entry : picked)
-        take(entry, QString(), {});
+        take(entry, {});
     // One from each shelf in turn, so the five are not five of the same.
     QList<qsizetype> at(from.size(), 0);
     bool moved = true;
@@ -266,7 +269,7 @@ QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const st
         moved = false;
         for (qsizetype i = 0; i < from.size() && out.size() < most; i++) {
             while (at[i] < from.at(i).entries.size()) {
-                if (take(from.at(i).entries.at(at[i]++), from.at(i).reason, from.at(i).extra.value(QStringLiteral("instanceId")))) {
+                if (take(from.at(i).entries.at(at[i]++), from.at(i))) {
                     moved = true;
                     break;
                 }

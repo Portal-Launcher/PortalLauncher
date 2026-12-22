@@ -146,7 +146,7 @@ QList<Collection> ownCollections(const QString& type)
                 { "bItirkch", Words::tr("The crash was the easy part") },
                 { "ougHSXcz", Words::tr("The world was lost before you got there") },
                 { "uPkIzDYf", Words::tr("You will hear it before you see it") } } },
-            { "still-minecraft", Words::tr("Still Minecraft"), Words::tr("The game you know, with the rough edges gone and a little more to find."), by, shot("1ocGzRHv/images/60856cd3ea67a71b73b8ffa9b706c719836b861d.png"),
+            { "still-minecraft", Words::tr("Still Minecraft"), Words::tr("The game you know, with the rough edges gone and a little more to find."), by, shot("QEDE8kRs/images/a93cd00dde4e5d331c8dc25d0d1b7446b1906642.png"),
               { { "1ocGzRHv", Words::tr("Changes a lot, and you hardly notice which parts") },
                 { "tVX2TBKb", Words::tr("Chosen one at a time, and it shows") },
                 { "EnFnYkUj", Words::tr("Light, and you can still join a plain server") },
