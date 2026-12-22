@@ -1067,6 +1067,7 @@ void Service::lineMessage(const QString& text)
         // whether the stats agent goes into the next launch: kept for this account, read when a game starts
         StatsAgent::hear(*this, message);
         m_keepsWorlds = message.value(QStringLiteral("keeps")).toBool();
+        m_looksAfterPacks = message.value(QStringLiteral("packs")).toBool();
         m_lineReady = true;
         m_lineFailures = 0;
         m_lineSince.start();

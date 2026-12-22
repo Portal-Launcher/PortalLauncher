@@ -114,6 +114,8 @@ class HelpDesk : public QObject {
     Library* m_library;
     PackCrew* m_crew;
     int m_revision = 0;
+    // What available() was when it was last said.
+    bool m_offered = false;
     bool m_lab = false;
     QList<Letter> m_letters;
     QHash<QString, PortalSocial::HelpReport> m_ready;  // by instance: what prepared() showed
