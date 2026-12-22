@@ -180,7 +180,7 @@ FocusScope {
             width: shelf.cardWidth
             instance: modelData
             // What somebody going back to something wants to know: when they left it, or what is new.
-            note: !modelData ? "" : modelData.running ? qsTr("Playing now") : !(modelData.lastPlayed > 0) ? qsTr("Not played yet") : modelData.lastPlayed < Date.now() - 45 * 86400000 ? qsTr("Last played %1").arg(Format.ago(modelData.lastPlayed).toLowerCase()) : Format.ago(modelData.lastPlayed)
+            note: !modelData ? "" : modelData.running ? qsTr("Playing now") : modelData.lastPlayed > 0 ? Format.ago(modelData.lastPlayed) : qsTr("Not played yet")
             beside: index > 0 ? [shelf.instances[index - 1]] : []
             selected: list.activeFocus && ListView.isCurrentItem
             menuOpen: shelf.menuInstance !== null && shelf.menuInstance === modelData

@@ -175,7 +175,7 @@ Item {
     Column {
         x: 54
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width - x - (side.visible ? side.width + 18 : 12)
+        width: parent.width - x - (play.active ? play.width + 20 : side.visible ? side.width + 18 : 12)
         spacing: 3
 
         Label {
