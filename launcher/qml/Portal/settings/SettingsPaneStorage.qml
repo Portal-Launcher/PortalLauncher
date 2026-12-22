@@ -332,6 +332,17 @@ SettingsSection {
                     text: qsTr("%1 had gone bad and %2 fetched again. Every instance that uses them has the good copy now.").arg(Format.count(shareGroup.check.repaired ?? 0, qsTr("1 file"), qsTr("%1 files"))).arg(shareGroup.check.repaired === 1 ? qsTr("was") : qsTr("were"))
                 },
                 SettingsNote {
+                    visible: shareGroup.check.done === true && (shareGroup.check.released ?? []).length > 0
+                    text: qsTr("Changed by hand, and now that instance's own copy: %1.").arg((shareGroup.check.released ?? []).join(", "))
+                },
+                SettingsNote {
+                    visible: shareGroup.check.done === true && (shareGroup.check.kept ?? []).length > 0
+                    text: qsTr("Changed by hand while several instances shared it: %1. They have the original again, and the changed one is kept.").arg((shareGroup.check.kept ?? []).join(", "))
+                    actionText: qsTr("Show it")
+                    actionIcon: "folder-open"
+                    onTriggered: Storage.showKept()
+                },
+                SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.lost ?? []).length > 0
                     tone: "danger"
                     text: qsTr("Damaged and not found online: %1. Reinstall them from the Content tab of the instances that use them.").arg((shareGroup.check.lost ?? []).join(", "))

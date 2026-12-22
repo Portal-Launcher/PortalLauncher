@@ -19,6 +19,7 @@
 #include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
+#include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
@@ -714,7 +715,17 @@ QVariantMap Storage::fileCheck() const
     out.insert("damaged", static_cast<int>(check.damaged.size()));
     out.insert("repaired", static_cast<int>(check.repaired.size()));
     out.insert("lost", lost);
+    out.insert("released", check.released);
+    QStringList kept;
+    for (const auto& [name, path] : check.kept)
+        kept.append(name);
+    out.insert("kept", kept);
     return out;
+}
+
+void Storage::showKept()
+{
+    DesktopServices::openPath(StoreKeeper::keptFolder());
 }
 
 void Storage::shareNow()

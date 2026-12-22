@@ -580,11 +580,12 @@ T.Popup {
                                     objectName: "worldFinding"
                                     visible: (finding.modelData.action || "").length > 0
                                     size: "sm"
-                                    text: finding.modelData.button || ""
+                                    text: finding.modelData.action === "tighten" && space.busy === "tighten" ? qsTr("Packing, %1 %").arg(Math.floor(space.busyProgress * 100))
+                                                                                                             : finding.modelData.button || ""
                                     busy: space.busy.length > 0
                                     enabled: !space.open
                                     tip: space.open ? qsTr("Close the world first") : ""
-                                    onClicked: if (finding.modelData.action === "farView") space.farViewToBin()
+                                    onClicked: finding.modelData.action === "farView" ? space.farViewToBin() : space.tighten()
                                 }
                             }
                         }
