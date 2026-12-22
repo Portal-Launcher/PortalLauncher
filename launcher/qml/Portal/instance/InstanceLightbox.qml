@@ -416,6 +416,17 @@ T.Popup {
                 focusPolicy: Qt.StrongFocus
                 scale: down ? Theme.pressScale : 1
                 onClicked: box.shots.useAsCover(box.shot)
+                // Space alone presses a plain button.
+                Keys.onReturnPressed: event => {
+                    if (!event.isAutoRepeat)
+                        coverButton.click()
+                    event.accepted = true
+                }
+                Keys.onEnterPressed: event => {
+                    if (!event.isAutoRepeat)
+                        coverButton.click()
+                    event.accepted = true
+                }
 
                 Behavior on scale {
                     NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }

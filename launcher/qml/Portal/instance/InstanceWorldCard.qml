@@ -119,6 +119,17 @@ Item {
             Accessible.role: Accessible.Button
             Accessible.name: shotsTip.text
             onClicked: card.placeRequested()
+            // Space alone presses a plain button.
+            Keys.onReturnPressed: event => {
+                if (!event.isAutoRepeat)
+                    shots.click()
+                event.accepted = true
+            }
+            Keys.onEnterPressed: event => {
+                if (!event.isAutoRepeat)
+                    shots.click()
+                event.accepted = true
+            }
 
             HoverHandler {
                 cursorShape: Qt.PointingHandCursor
