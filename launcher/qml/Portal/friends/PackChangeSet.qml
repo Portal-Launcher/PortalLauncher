@@ -84,8 +84,8 @@ Rectangle {
                     change: modelData
                     pickable: card.owner && modelData.state === "waiting" && card.open.length > 1
                     picked: card.skipped.indexOf(modelData.index) < 0
-                    outcome: modelData.state === "in" ? qsTr("In version %1").arg(modelData.version) : modelData.state === "no" ? qsTr("Left out") : modelData.state === "back" ? qsTr("Taken back") : modelData.state === "live" ? qsTr("Everybody has it") : ""
-                    outcomeInk: modelData.state === "in" || modelData.state === "live" ? Theme.positive : Theme.textDim
+                    outcome: modelData.state === "in" ? qsTr("In version %1").arg(modelData.version) : modelData.state === "no" ? qsTr("Left out") : modelData.state === "back" ? qsTr("Taken back") : ""
+                    outcomeInk: modelData.state === "in" ? Theme.positive : Theme.textDim
                     onPickRequested: on => card.skipped = on ? card.skipped.filter(i => i !== modelData.index) : card.skipped.concat([modelData.index])
                 }
             }

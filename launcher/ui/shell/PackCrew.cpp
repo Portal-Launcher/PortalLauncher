@@ -878,7 +878,9 @@ void PackCrew::scan(const QString& instanceId, const Scanned& then)
 {
     BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
     Friends* friends = Friends::forWindow(m_window);
-    if (!instance || !friends)
+    // What it runs on is read from its file the first time somebody asks. Unread, it would look like a pack without a loader.
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    if (!minecraft || !friends || !minecraft->loadedPackProfile())
         return then(false, {});
     const PortalAccount::Game game = PortalAccount::gameOf(instance);
     PackNow now;
@@ -1486,8 +1488,10 @@ void PackCrew::planBack(const QString& share, int version)
         ++m_revision;
         emit changed();
     };
-    BaseInstance* instance = APPLICATION->instances()->getInstanceById(shared->instanceId());
-    const QString minecraft = instance ? PortalAccount::gameOf(instance).minecraft : QString();
+    auto* instance = dynamic_cast<MinecraftInstance*>(APPLICATION->instances()->getInstanceById(shared->instanceId()));
+    if (!instance || !instance->loadedPackProfile())
+        return failed(tr("Portal could not read what this pack runs on, so nothing was changed."));
+    const QString minecraft = PortalAccount::gameOf(instance).minecraft;
     const auto from = [this, share, version, still, failed, minecraft](const PackNow& now) {
         versionOf(share, version, now, [this, version, still, failed, minecraft, now](const Version& then) {
             if (!still())

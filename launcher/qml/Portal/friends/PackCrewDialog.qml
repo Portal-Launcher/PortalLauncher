@@ -366,7 +366,7 @@ Dialog {
                         }
                     }
                     Label {
-                        visible: dialog.back.live > 0
+                        visible: dialog.back.live > 0 && dialog.back.problem.length === 0
                         width: parent.width
                         text: Format.count(dialog.back.live, qsTr("1 change your friends made since is taken out too."), qsTr("%1 changes your friends made since are taken out too."))
                         color: Theme.textMuted
@@ -406,11 +406,12 @@ Dialog {
                             objectName: "crewCancelBack"
                             size: "sm"
                             variant: "ghost"
-                            text: qsTr("Cancel")
+                            text: dialog.back.problem.length > 0 ? qsTr("OK") : qsTr("Cancel")
                             onClicked: dialog.backVersion = 0
                         }
                         Button {
                             objectName: "crewGoBack"
+                            visible: dialog.back.problem.length === 0
                             size: "sm"
                             variant: "primary"
                             busy: dialog.working

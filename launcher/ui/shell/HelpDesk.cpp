@@ -509,6 +509,9 @@ void HelpDesk::gather(const QString& instanceId, const std::function<void(const 
     if (!instance)
         return then(tr("The instance is no longer in your library."), {});
     HelpReport report;
+    // Read from its file the first time somebody asks; unread, it would say Minecraft without a loader.
+    if (!instance->loadedPackProfile())
+        return then(tr("Portal could not read what this instance runs on."), {});
     const PortalAccount::Game game = PortalAccount::gameOf(instance);
     report.minecraft = game.minecraft;
     report.loader = game.loader.isEmpty() ? str("vanilla") : game.loader;
