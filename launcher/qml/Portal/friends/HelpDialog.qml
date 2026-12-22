@@ -193,6 +193,7 @@ Dialog {
                     model: dialog.friends.slice(0, 12)
                     Rectangle {
                         id: choice
+                        objectName: "helpFriend-" + modelData.id
                         required property var modelData
                         readonly property bool on: modelData.id === dialog.who
                         width: Math.min(face.width + nameLabel.implicitWidth + 30, 220)
