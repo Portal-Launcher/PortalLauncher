@@ -238,7 +238,7 @@ class InstanceList : public QAbstractListModel {
     void providerUpdated();
     void add(std::vector<std::unique_ptr<MinecraftInstance>>& list);
     void loadGroupList();
-    bool takeInGroups(const QByteArray& jsonData);
+    bool takeInGroups(const QByteArray& jsonData, bool* newer = nullptr);
     void retryGroups();
     void saveGroupList();
     QList<InstanceId> discoverInstances();
