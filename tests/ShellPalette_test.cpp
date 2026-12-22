@@ -153,6 +153,7 @@ class ShellPaletteTest : public QObject {
         zip.screenshots = true;
         QVERIFY(Export::excluded("minecraft/saves/World/level.dat", "minecraft", zip));
         QVERIFY(!Export::excluded("backups/worlds/a/1.zip", "minecraft", zip));
+        QVERIFY(Export::excluded("backups/servers/servers-1.dat", "minecraft", zip));
         QVERIFY(!Export::excluded("minecraft/screenshots/a.png", "minecraft", zip));
 
         Export::Rules pack;

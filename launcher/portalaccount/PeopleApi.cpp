@@ -154,7 +154,7 @@ class PeopleApi : public SocialApi {
             // Portal only passes on names Mojang vouched for, so a request to somebody it has not looked up yet has none.
             QString name = id == service->id() ? service->name() : service->nameFor(id);
             if (name.isEmpty())
-                name = QCoreApplication::translate("PortalAccount", "Minecraft player");
+                name = QCoreApplication::translate("PortalAccount", "Minecraft player %1").arg(id.right(4));
             if (!name.isEmpty())
                 out.append(QJsonObject{ { QStringLiteral("id"), id }, { QStringLiteral("username"), name } });
         }

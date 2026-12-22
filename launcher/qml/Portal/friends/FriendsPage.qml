@@ -490,11 +490,18 @@ Item {
     }
 
     function inviteTo(pack, friend) {
-        if (!pack || !friend)
-            return
+        if (pack && friend)
+            privateAsk.ask(pack, () => page.sendInvite(pack, friend))
+    }
+
+    function sendInvite(pack, friend) {
         Sharing.invite(pack, [friend.userId])
         App.toast("success", qsTr("Invited %1 to %2").arg(friend.name).arg(pack.name),
                   page.portal ? qsTr("It shows in their Portal, and waits there if they are away.") : qsTr("They get a notification on Modrinth."))
+    }
+
+    SharePrivateAsk {
+        id: privateAsk
     }
 
     Dialog {

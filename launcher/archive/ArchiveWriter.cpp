@@ -99,7 +99,8 @@ Result<> ArchiveWriter::close()
 Result<> ArchiveWriter::addFile(const QString& fileName, const QString& fileDest)
 {
     QFileInfo fileInfo(fileName);
-    if (!fileInfo.exists()) {
+    // whether a link or a shortcut leads anywhere is not asked here
+    if (!fileInfo.exists() && !fileInfo.isSymbolicLink() && !fileInfo.isShortcut()) {
         return std::unexpected{ QString("File does not exist: %1").arg(fileInfo.filePath()) };
     }
 
@@ -153,7 +154,8 @@ Result<> ArchiveWriter::addFile(const QString& fileName, const QString& fileDest
     // However:
     // "The [filetype] constants used by stat(2) may have different numeric values from the corresponding [libarchive constants]."
     // - `archive_entry_stat(3)`
-    if (fileInfo.isSymLink()) {
+    // A shortcut on Windows (.lnk) is a file like any other, and Qt calls it a link too.
+    if (fileInfo.isSymbolicLink()) {
         archive_entry_set_filetype(entry, AE_IFLNK);
 
         // We also need to manually copy some attributes from the link itself, as `stat` above operates on its target
@@ -161,7 +163,7 @@ Result<> ArchiveWriter::addFile(const QString& fileName, const QString& fileDest
         archive_entry_set_symlink_utf8(entry, target.constData());
         archive_entry_set_size(entry, 0);
         archive_entry_set_perm(entry, fileInfo.permissions());
-    } else if (fileInfo.isFile()) {
+    } else if (fileInfo.isFile() || fileInfo.isShortcut()) {
         archive_entry_set_filetype(entry, AE_IFREG);
     } else {
         return std::unexpected{ QString("Unsupported file type: %1").arg(fileInfo.filePath()) };
@@ -171,7 +173,7 @@ Result<> ArchiveWriter::addFile(const QString& fileName, const QString& fileDest
         return std::unexpected{ QString("Failed to write header: %1").arg(archive_error_string(m_archive)) };
     }
 
-    if (fileInfo.isFile() && !fileInfo.isSymLink()) {
+    if (!fileInfo.isSymbolicLink()) {
         QFile file(fileInfo.absoluteFilePath());
         if (!file.open(QIODevice::ReadOnly)) {
             return std::unexpected{ QString("Failed to open file: %1").arg(file.errorString()) };
@@ -222,25 +224,6 @@ Result<> ArchiveWriter::addFile(const QString& fileDest, const QByteArray& data)
 
 Result<> ArchiveWriter::addFile(ArchiveReader::File* f)
 {
-    return f->writeFile(m_archive, "", true);
-}
-
-std::unique_ptr<archive, void (*)(archive*)> ArchiveWriter::createDiskWriter()
-{
-    int flags = ARCHIVE_EXTRACT_TIME | ARCHIVE_EXTRACT_PERM | ARCHIVE_EXTRACT_ACL | ARCHIVE_EXTRACT_FFLAGS |
-                ARCHIVE_EXTRACT_SECURE_NODOTDOT | ARCHIVE_EXTRACT_SECURE_SYMLINKS;
-
-    std::unique_ptr<archive, void (*)(archive*)> extPtr(archive_write_disk_new(), [](archive* a) {
-        if (a) {
-            archive_write_close(a);
-            archive_write_free(a);
-        }
-    });
-
-    archive* ext = extPtr.get();
-    archive_write_disk_set_options(ext, flags);
-    archive_write_disk_set_standard_lookup(ext);
-
-    return extPtr;
+    return f->writeFile(m_archive);
 }
 }  // namespace MMCZip

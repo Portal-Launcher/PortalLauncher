@@ -46,6 +46,9 @@ class Accounts : public QObject {
     Q_PROPERTY(QString signInLink READ signInLink NOTIFY signInChanged)
     Q_PROPERTY(QString signInError READ signInError NOTIFY signInChanged)
 
+    // How sign-ins and keys are kept on this PC (Application::signInKeeping).
+    Q_PROPERTY(QString signInKeeping READ signInKeeping NOTIFY signInKeepingChanged)
+
     Q_PROPERTY(bool modrinthSignedIn READ modrinthSignedIn NOTIFY modrinthChanged)
     Q_PROPERTY(QString modrinthName READ modrinthName NOTIFY modrinthChanged)
     Q_PROPERTY(bool modrinthSigningIn READ modrinthSigningIn NOTIFY modrinthChanged)
@@ -68,6 +71,7 @@ class Accounts : public QObject {
     QString signInUrl() const { return m_signInUrl; }
     QString signInLink() const;
     QString signInError() const { return m_signInError; }
+    QString signInKeeping() const;
 
     bool modrinthSignedIn() const;
     QString modrinthName() const;
@@ -102,6 +106,7 @@ class Accounts : public QObject {
    signals:
     void changed();
     void signInChanged();
+    void signInKeepingChanged();
     void modrinthChanged();
     void signedIn(const QString& accountId);
 

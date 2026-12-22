@@ -33,6 +33,14 @@ FocusScope {
                      () => tab.servers.remove(server))
     }
 
+    Connections {
+        target: tab.servers
+
+        function onCopiesFound(address, instances) {
+            copies.show(address, instances)
+        }
+    }
+
     // Moves the keyboard to another row and keeps that row in sight below the bar.
     function moveTo(index) {
         cursor = index
@@ -158,6 +166,7 @@ FocusScope {
                 onJoinRequested: tab.servers.join(slot.modelData)
                 onEditRequested: tab.edit(slot.modelData)
                 onRemoveRequested: tab.askRemove(slot.modelData)
+                onPrivateRequested: on => tab.servers.keepPrivate(slot.modelData.address, on)
             }
         }
 
@@ -165,14 +174,28 @@ FocusScope {
         // is the one thing an empty list is still good for.
         header: Item {
             width: list.width
-            height: tab.servers.all.length === 0 ? 68 : 0
+            height: (tab.servers.privacyTrouble.length > 0 ? trouble.height + 24 : 0) + (tab.servers.all.length === 0 ? 68 : 0)
             visible: height > 0
 
+            SettingsNote {
+                id: trouble
+                objectName: "privacyTrouble"
+                x: tab.host.gutter
+                y: 12
+                width: tab.host.usable
+                visible: tab.servers.privacyTrouble.length > 0
+                tone: "warning"
+                text: tab.servers.privacyTrouble
+                actionText: qsTr("Read it again")
+                onTriggered: tab.servers.checkPrivacy()
+            }
             EmptyList {
                 objectName: "noServers"
+                visible: tab.servers.all.length === 0
                 x: tab.host.gutter
+                y: parent.height - height
                 width: tab.host.usable
-                height: parent.height
+                height: 68
                 stacked: false
                 text: qsTr("No saved servers")
                 detail: qsTr("The list is shared with the game's own multiplayer menu.")
@@ -322,6 +345,12 @@ FocusScope {
             iconName: "pencil"
             onTriggered: tab.edit(serverMenu.target)
         }
+        MenuItem {
+            objectName: "serverMenuPrivate"
+            text: serverMenu.target && serverMenu.target.keptPrivate ? qsTr("Stop keeping private") : qsTr("Keep private")
+            iconName: serverMenu.target && serverMenu.target.keptPrivate ? "eye" : "eye-off"
+            onTriggered: tab.servers.keepPrivate(serverMenu.target.address, !serverMenu.target.keptPrivate)
+        }
         MenuSeparator {}
         MenuItem {
             text: qsTr("Remove")
@@ -329,6 +358,11 @@ FocusScope {
             destructive: true
             onTriggered: tab.askRemove(serverMenu.target)
         }
+    }
+
+    InstanceServerCopies {
+        id: copies
+        servers: tab.servers
     }
 
     Dialog {
@@ -343,12 +377,19 @@ FocusScope {
         onOpened: {
             nameField.text = server ? server.name : ""
             addressField.text = server ? server.address : ""
+            privateSwitch.checked = server ? server.keptPrivate : false
             addressField.forceActiveFocus()
         }
 
         function commit() {
             if (!valid)
                 return
+            const address = addressField.text.trim()
+            // First, so nothing else gets to read the list with an address in it that is to stay here.
+            if (privateSwitch.checked !== tab.servers.isKeptPrivate(address) && !tab.servers.keepPrivate(address, privateSwitch.checked)) {
+                privateSwitch.checked = tab.servers.isKeptPrivate(address)
+                return
+            }
             if (server)
                 tab.servers.edit(server, nameField.text.trim(), addressField.text.trim())
             else
@@ -389,6 +430,40 @@ FocusScope {
                 width: parent.width
                 placeholderText: qsTr("Optional. The address is used if you leave this empty.")
                 onAccepted: editor.commit()
+            }
+        }
+        Item {
+            width: parent.width
+            height: Math.max(privateWords.height, privateSwitch.height)
+
+            Column {
+                id: privateWords
+                width: parent.width - privateSwitch.width - 16
+                spacing: 3
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Keep private")
+                    role: "strong"
+                }
+                Label {
+                    id: privateDetail
+                    width: parent.width
+                    text: qsTr("Its address stays out of your other instances, statistics, exported and shared packs, and copied logs.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.3
+                }
+            }
+            Switch {
+                id: privateSwitch
+                objectName: "serverPrivateSwitch"
+                anchors.right: parent.right
+                quiet: true
+                Accessible.name: qsTr("Keep private")
+                Accessible.description: privateDetail.text
             }
         }
 

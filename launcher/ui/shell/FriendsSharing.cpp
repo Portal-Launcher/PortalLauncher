@@ -3,6 +3,7 @@
 
 #include <QClipboard>
 #include <QDateTime>
+#include <QDir>
 #include <QFile>
 #include <QGuiApplication>
 #include <QJSEngine>
@@ -19,12 +20,14 @@
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
 #include "InstanceList.h"
+#include "PrivateServers.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellNull.h"
 #include "ShellWindow.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/ServersDat.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSettle.h"
@@ -163,6 +166,16 @@ QString SharedPack::lastChangelog() const
     // The service carries no note with a push. What a member has is the launcher's own list of
     // what the last update changed on this PC.
     return m_attachment.isMember() ? m_attachment.lastChangeLog.join(QLatin1Char('\n')) : QString();
+}
+
+QVariantList SharedPack::held() const
+{
+    QVariantList out;
+    if (!m_attachment.isOwner())
+        return out;
+    for (const auto& file : m_notes.held)
+        out.append(QVariantMap{ { QStringLiteral("path"), file.path }, { QStringLiteral("why"), file.why } });
+    return out;
 }
 
 int SharedPack::changeCount() const
@@ -917,7 +930,8 @@ void Sharing::runJob()
         emit job->fileIndexChanged();
         emit job->changed();
     });
-    connect(task, &Task::succeeded, this, [this, job, instanceId] {
+    connect(task, &Task::succeeded, this, [this, job, instanceId, push = QPointer<Task>(task), name = item->name()] {
+        tellHeld(qobject_cast<ModrinthSharedPublishTask*>(push.data()), name);
         job->m_doneCount = job->m_fileCount;
         for (int i = 0; i < job->m_files->count(); i++)
             job->m_files->set(i, QStringLiteral("status"), QStringLiteral("done"));
@@ -1089,6 +1103,19 @@ QString Sharing::portalLink(QObject* object) const
     return packLink(ModrinthShared::parseInviteRef(pack->link()));
 }
 
+QString Sharing::privateServerIn(QObject* object) const
+{
+    const SharedPack* pack = cast(object);
+    const PrivateServers::Store& kept = PrivateServers::Store::get();
+    if (!pack || !pack->m_attachment.isOwner() || kept.addresses().isEmpty())
+        return {};
+    const BaseInstance* instance = APPLICATION->instances()->getInstanceById(pack->m_instanceId);
+    if (!instance)
+        return {};
+    // read now, since a push that started with a game wrote its own
+    return ShareNotes::load(instance->instanceRoot()).privateSince(ServersDat::read(QDir(instance->gameRoot()).filePath(QStringLiteral("servers.dat"))), kept);
+}
+
 void Sharing::invite(QObject* object, const QStringList& userIds)
 {
     SharedPack* pack = cast(object);
@@ -1218,6 +1245,37 @@ void Sharing::setBusy(SharedPack* pack, const QString& busy, double progress, co
         emit pack->busyChanged();
 }
 
+void Sharing::tellHeld(const ModrinthSharedPublishTask* task, const QString& name)
+{
+    if (!task || task->newlyHeld().isEmpty() || !App::current())
+        return;
+    const auto& held = task->newlyHeld();
+    App::current()->toast(QStringLiteral("warning"),
+                          held.size() == 1 ? tr("%1 stayed on this PC").arg(held.first().path) : tr("%1 config files of %2 stayed on this PC").arg(held.size()).arg(name),
+                          held.size() == 1 ? tr("%1. Friends of %2 play without that file's changes. You can send it from the pack's window.").arg(held.first().why, name)
+                                           : tr("They look like they hold passwords or keys. You can see them in the pack's window."));
+}
+
+void Sharing::letHeldGo(QObject* object)
+{
+    SharedPack* pack = cast(object);
+    if (!pack || !pack->m_attachment.isOwner() || pack->m_notes.held.isEmpty())
+        return;
+    ShareNotes notes = ShareNotes::load(pack->m_root);
+    // What was on the screen, not what may have been found since.
+    for (const auto& file : std::as_const(pack->m_notes.held)) {
+        if (!notes.letGo.contains(file.path))
+            notes.letGo.append(file.path);
+        notes.held.removeIf([&file](const auto& one) { return one.path == file.path; });
+    }
+    if (!notes.save(pack->m_root)) {
+        toast(QStringLiteral("error"), tr("That could not be written down"), tr("The pack's folder cannot be written to right now. Try again in a moment."));
+        return;
+    }
+    pack->m_notes = notes;
+    emit pack->changed();
+}
+
 void Sharing::push(QObject* object, const QString&)
 {
     SharedPack* pack = cast(object);
@@ -1253,6 +1311,7 @@ void Sharing::push(QObject* object, const QString&)
             return;
         const auto* sent = qobject_cast<ModrinthSharedPublishTask*>(push.data());
         const QStringList left = sent ? sent->leftOut() : QStringList();
+        tellHeld(sent, guard->m_name);
         ShareNotes notes = ShareNotes::load(guard->m_root);
         const auto attachment = Attachment::load(guard->m_root);
         if (attachment && attachment->appliedVersion != guard->m_attachment.appliedVersion) {
@@ -1265,6 +1324,7 @@ void Sharing::push(QObject* object, const QString&)
                   left.isEmpty() ? tr("Friends get it the next time they play.")
                                  : tr("Friends get it the next time they play. Not in it: %1.").arg(left.join(QStringLiteral(", "))));
         } else {
+            notes.save(guard->m_root);
             toast(QStringLiteral("info"), tr("%1 was already up to date").arg(guard->m_name));
         }
         guard->m_scannedFingerprint.clear();

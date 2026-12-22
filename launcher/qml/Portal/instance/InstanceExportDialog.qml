@@ -13,6 +13,10 @@ Dialog {
 
     property string format: "zip"
     property string done: ""
+    // What stayed on this PC, in a sentence. Empty when nothing did.
+    property string stayed: ""
+    // Where to save, once chosen, while something private still has to be looked at.
+    property string chosenFile: ""
     readonly property bool working: transfer !== null && transfer.busy === "export"
     readonly property bool pack: format !== "zip"
     readonly property bool ready: !pack || (packName.text.trim().length > 0 && packVersion.text.trim().length > 0)
@@ -20,6 +24,8 @@ Dialog {
     function show(inst) {
         instance = inst
         done = ""
+        stayed = ""
+        chosenFile = ""
         problem.text = ""
         format = "zip"
         const d = transfer.exportDefaults
@@ -66,20 +72,36 @@ Dialog {
     // Scripted runs name the file themselves; a person is asked.
     function start(file) {
         problem.text = ""
-        if (file)
-            transfer.exportTo(format, file, choices())
+        if (file || chosenFile)
+            exportTo(file || chosenFile)
         else
             transfer.chooseFile(format)
     }
 
+    function exportTo(file) {
+        privacy.stop()
+        chosenFile = file
+        transfer.exportTo(format, file, choices())
+    }
+
+    // Looked at again a moment after what goes in has changed.
+    Timer {
+        id: privacy
+        interval: 300
+        onTriggered: if (dialog.visible && !dialog.working && dialog.done.length === 0) dialog.transfer.lookForSecrets(dialog.format, dialog.choices())
+    }
+
     onFormatChanged: {
+        chosenFile = ""
         if (transfer)
             transfer.forgetFiles()
         resetChoices()
         picker.startOver(true)
+        privacy.restart()
     }
     // A big instance is a long list, and nobody needs it any more.
     onClosed: {
+        privacy.stop()
         picker.startOver(false)
         transfer.forgetFiles()
     }
@@ -90,6 +112,7 @@ Dialog {
             picker.follow(worlds, ["worlds", "backups"])
             picker.follow(screenshots, ["screenshots"])
             picker.follow(settings, ["settings"])
+            privacy.restart()
         }
     }
 
@@ -97,12 +120,15 @@ Dialog {
         target: dialog.transfer
         enabled: dialog.visible
         function onFileChosen(format, file) {
-            dialog.transfer.exportTo(format, file, dialog.choices())
+            dialog.exportTo(file)
         }
-        function onExported(file) {
+        function onExported(file, stayed) {
+            dialog.chosenFile = ""
+            dialog.stayed = stayed
             dialog.done = file
         }
         function onFailed(reason) {
+            dialog.chosenFile = ""
             problem.text = reason
         }
     }
@@ -115,7 +141,10 @@ Dialog {
     property real openTop: -1
     y: parent ? Math.max(24, Math.min(openTop >= 0 ? openTop : Math.round((parent.height - height - picker.room) / 2), parent.height - 24 - height)) : 0
     onAboutToShow: openTop = -1
-    onOpened: openTop = y
+    onOpened: {
+        openTop = y
+        privacy.restart()
+    }
     title: instance ? qsTr("Export %1").arg(instance.name) : ""
     subtitle: done.length > 0 ? "" : qsTr("Logs, crash reports and caches are always left out.")
     dismissable: !working
@@ -248,6 +277,7 @@ Dialog {
                 text: qsTr("Worlds and their backups")
                 nextCheckState: () => worlds.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
                 onClicked: picker.setGroups(["worlds", "backups"], checkState === Qt.Checked)
+                onCheckStateChanged: privacy.restart()
             }
             CheckBox {
                 id: screenshots
@@ -256,6 +286,7 @@ Dialog {
                 text: qsTr("Screenshots")
                 nextCheckState: () => screenshots.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
                 onClicked: picker.setGroups(["screenshots"], checkState === Qt.Checked)
+                onCheckStateChanged: privacy.restart()
             }
             CheckBox {
                 id: settings
@@ -264,6 +295,7 @@ Dialog {
                 text: qsTr("Your game settings and server list")
                 nextCheckState: () => settings.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
                 onClicked: picker.setGroups(["settings"], checkState === Qt.Checked)
+                onCheckStateChanged: privacy.restart()
             }
             Column {
                 visible: !dialog.pack
@@ -297,6 +329,14 @@ Dialog {
             enabled: !dialog.working
             files: dialog.transfer ? dialog.transfer.files : null
             onWanted: dialog.lookAtFiles()
+        }
+
+        ExportPrivate {
+            objectName: "exportPrivate"
+            width: parent.width
+            enabled: !dialog.working
+            secrets: dialog.transfer ? dialog.transfer.secrets : null
+            asking: dialog.chosenFile.length > 0 && !dialog.working
         }
 
         Column {
@@ -354,6 +394,16 @@ Dialog {
                 wrapMode: Text.WrapAnywhere
                 elide: Text.ElideNone
             }
+            Label {
+                objectName: "exportStayed"
+                visible: dialog.stayed.length > 0
+                width: parent.width
+                text: dialog.stayed
+                role: "small"
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
         }
     }
 
@@ -373,7 +423,7 @@ Dialog {
             objectName: "exportConfirm"
             visible: dialog.done.length === 0
             variant: "primary"
-            text: qsTr("Choose where to save")
+            text: dialog.chosenFile.length > 0 ? qsTr("Export") : qsTr("Choose where to save")
             trailingIconName: "arrow-right"
             enabled: dialog.ready
             busy: dialog.working
