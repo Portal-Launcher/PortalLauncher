@@ -52,6 +52,16 @@ class NoticeBookTest : public QObject {
         QVERIFY(later.say(T + 4).has_value());
     }
 
+    void whatWasReadInTheListIsNotSaidAsWell()
+    {
+        Book book;
+        QVERIFY(book.tell(make("a", Act::Fix, Weight::Now), T));
+        QVERIFY(book.see());
+        QVERIFY(!book.say(T + 1));
+        QVERIFY(book.tell(make("a", Act::Fix, Weight::Now, "2"), T + 2));
+        QVERIFY(book.say(T + 3).has_value());
+    }
+
     void aSourceThatIsEmptyForAMomentBringsNothingBack()
     {
         Book book;
