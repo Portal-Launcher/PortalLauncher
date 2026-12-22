@@ -11,7 +11,7 @@ SetupStep {
     property bool changing: false
     // Whether the account has an answer is known once it is signed in; asked once, the question stays to be changed.
     property bool asks: false
-    readonly property bool unanswered: Together.available && Together.enabled && Together.state !== "connecting" && Together.helpAnswer.length === 0
+    readonly property bool unanswered: Together.available && Together.enabled && Together.state !== "connecting" && Together.helpKnown && Together.helpAnswer.length === 0
     onUnansweredChanged: if (unanswered) asks = true
     Component.onCompleted: asks = unanswered
 

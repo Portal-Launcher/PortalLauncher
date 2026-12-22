@@ -57,6 +57,9 @@ class Together : public QObject {
     // "Help make Portal better": "yes", "no", or empty while nobody has answered. An answer nobody has been told of
     // yet, given before the sign-in or with no connection, counts here at once.
     Q_PROPERTY(QString helpAnswer READ helpAnswer NOTIFY accountChanged)
+    // False while the account's own answer has not been read, and true while one waits to reach the service.
+    Q_PROPERTY(bool helpKnown READ helpKnown NOTIFY accountChanged)
+    Q_PROPERTY(bool helpWaiting READ helpWaiting NOTIFY accountChanged)
     // What Portal's service holds about this account, asked of it by lookUpHeld() and never remembered:
     // [{ kind, what }], and "", "looking", "failed" or "known".
     Q_PROPERTY(QVariantList held READ held NOTIFY heldChanged)
@@ -123,6 +126,8 @@ class Together : public QObject {
     bool online() const;
     QVariantMap prefs() const;
     QString helpAnswer() const;
+    bool helpKnown() const;
+    bool helpWaiting() const;
     QVariantList held() const { return m_held; }
     QString heldState() const { return m_heldState; }
     QVariantMap modrinth() const;

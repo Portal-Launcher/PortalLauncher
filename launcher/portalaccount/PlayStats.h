@@ -89,11 +89,15 @@ class PlayStats : public QObject {
     void fixTried(const QString& instanceId);
     // "Help make Portal better": which features are used, what kind of PC it is, and crashes. Asked once during setup
     // and changed in Settings. Until somebody answers, nothing of the kind is kept or sent. It has nothing to do with
-    // the player's year (`stats`): either may be on alone. An answer given before anybody is signed in, or with no
-    // connection, waits on this PC and is handed to the next account that is.
+    // the player's year (`stats`): either may be on alone. An answer waits on this PC until the service has it: under
+    // the account that gave it, or, given before anybody was signed in, for the next account that has not answered.
     void answerHelp(bool on);
     // The answer as far as it is known: true, false, or null when nobody has given one.
     QJsonValue helpAnswer() const;
+    // Whether that can be said yet: not for an account whose choices have not been read.
+    bool helpKnown() const;
+    // Whether there is an answer the service has not taken yet: with no connection, or because it said no.
+    bool helpWaiting() const;
     // Sessions that waited to be sent are dropped: the person removed their statistics.
     void forget();
     // The game of this instance is up: downloads and the loader's own start are over, the time played begins.
@@ -144,6 +148,11 @@ class PlayStats : public QObject {
     bool helps(const QString& account) const;
     // Hands an answer that waits on this PC to the account.
     void sendAnswer(bool changed = false);
+    // One given with no account goes to the account that is signed in now, if it has not answered.
+    void takeUpAnswer();
+    // The answer the service has not been told yet, and what the account itself is known to say; null for none.
+    QJsonValue waitingAnswer() const;
+    QJsonValue accountAnswer() const;
     void noteChoice();
     // Statistics were turned off while installing: the account is told so (InstallChoice.h).
     void turnOffForInstall();
@@ -198,6 +207,7 @@ class PlayStats : public QObject {
     // Neither is offered again before these times, on m_clock.
     qint64 m_installOffAfter = 0;
     qint64 m_answerAfter = 0;
+    QString m_answerRefused;  // the account whose answer waits until then
     Later* m_later;
     PlayLedger* m_ledger;
     std::function<qint64()> m_clock;

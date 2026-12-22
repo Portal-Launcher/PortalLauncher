@@ -859,6 +859,16 @@ QString Together::helpAnswer() const
     return !answer.isBool() ? QString() : answer.toBool() ? str("yes") : str("no");
 }
 
+bool Together::helpKnown() const
+{
+    return available() && PortalAccount::PlayStats::get()->helpKnown();
+}
+
+bool Together::helpWaiting() const
+{
+    return available() && PortalAccount::PlayStats::get()->helpWaiting();
+}
+
 void Together::answerHelp(bool on)
 {
     if (available())

@@ -94,7 +94,8 @@ QString crashListNote()
     return QStringLiteral("help:crashes");
 }
 
-// An answer to "Help make Portal better" that no account has been told yet: this PC's, not an account's.
+// An answer to "Help make Portal better" that the service has not been told yet: under the account that gave it, or
+// under this PC while there was none.
 QString thisPc()
 {
     return QStringLiteral("pc");
@@ -742,6 +743,7 @@ void PlayStats::noteChoice()
 {
     if (!m_service->signedIn() || m_service->me().isEmpty())
         return;
+    takeUpAnswer();
     // A signed-in account starts with statistics on; one the player switched off says so.
     const QJsonValue stats = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("stats"));
     bool on = !stats.isBool() || stats.toBool();
@@ -767,34 +769,77 @@ void PlayStats::noteChoice()
         sendAnswer();
     m_service->box().setNote(m_service->id(), QStringLiteral("help:on"), m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("help")));
     // An answer on its way decides about what waits when the account has it.
-    if (!helps(m_service->id()) && !m_service->box().note(thisPc(), answerNote()).isBool())
+    if (!helps(m_service->id()) && !waitingAnswer().isBool())
         dropHelp(m_service->id());
     emit helpChanged();
 }
 
 void PlayStats::answerHelp(bool on)
 {
-    m_service->box().setNote(thisPc(), answerNote(), on);
+    const QString who = m_service->id();
+    m_service->box().setNote(who.isEmpty() ? thisPc() : who, answerNote(), on);
+    // Newer than one given before anybody was signed in, which is not handed to the next account after this.
+    if (!who.isEmpty())
+        m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
     m_answerAfter = 0;
     // A no counts from the moment it is given.
-    if (!on && !m_service->id().isEmpty())
-        dropHelp(m_service->id());
+    if (!on && !who.isEmpty())
+        dropHelp(who);
     if (!InstallChoice::offPending())
         sendAnswer();
     emit helpChanged();
 }
 
-QJsonValue PlayStats::helpAnswer() const
+void PlayStats::takeUpAnswer()
 {
     const QJsonValue here = m_service->box().note(thisPc(), answerNote());
-    if (here.isBool())
-        return here;
-    if (m_service->signedIn() && !m_service->me().isEmpty()) {
-        const QJsonValue help = m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("help"));
-        return help.isBool() ? help : QJsonValue(QJsonValue::Null);
-    }
-    const QJsonValue noted = m_service->box().note(m_service->id(), QStringLiteral("help:on"));
-    return noted.isBool() ? noted : QJsonValue(QJsonValue::Null);
+    const QJsonObject prefs = m_service->me().value(QStringLiteral("prefs")).toObject();
+    // Until the account has said what it holds, the answer stays with the PC.
+    if (!here.isBool() || !m_service->signedIn() || !prefs.contains(QStringLiteral("help")))
+        return;
+    const QString who = m_service->id();
+    // An account that has answered keeps its answer: this one may have been given by somebody else.
+    if (!prefs.value(QStringLiteral("help")).isBool() && !m_service->box().note(who, answerNote()).isBool())
+        m_service->box().setNote(who, answerNote(), here);
+    m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
+}
+
+QJsonValue PlayStats::waitingAnswer() const
+{
+    const QString who = m_service->id();
+    const QJsonValue none(QJsonValue::Null);
+    const QJsonValue here = m_service->box().note(thisPc(), answerNote());
+    if (who.isEmpty())
+        return here.isBool() ? here : none;
+    const QJsonValue own = m_service->box().note(who, answerNote());
+    if (own.isBool())
+        return own;
+    // One given with no account is this account's only as long as the account is not known to have answered.
+    return here.isBool() && !accountAnswer().isBool() ? here : none;
+}
+
+QJsonValue PlayStats::accountAnswer() const
+{
+    const QJsonValue help = m_service->signedIn() && !m_service->me().isEmpty()
+                                ? m_service->me().value(QStringLiteral("prefs")).toObject().value(QStringLiteral("help"))
+                                : m_service->box().note(m_service->id(), QStringLiteral("help:on"));
+    return help.isBool() ? help : QJsonValue(QJsonValue::Null);
+}
+
+QJsonValue PlayStats::helpAnswer() const
+{
+    const QJsonValue waiting = waitingAnswer();
+    return waiting.isBool() ? waiting : accountAnswer();
+}
+
+bool PlayStats::helpKnown() const
+{
+    return m_service->id().isEmpty() || (m_service->signedIn() && !m_service->me().isEmpty()) || helpAnswer().isBool();
+}
+
+bool PlayStats::helpWaiting() const
+{
+    return !m_answering && waitingAnswer().isBool();
 }
 
 bool PlayStats::helps(const QString& account) const
@@ -802,30 +847,36 @@ bool PlayStats::helps(const QString& account) const
     if (account.isEmpty() || account != m_service->id() || m_installOffSent || InstallChoice::offPending())
         return false;
     // One on its way counts once the account has it.
-    return !m_service->box().note(thisPc(), answerNote()).isBool() && helpAnswer().toBool(false);
+    return !waitingAnswer().isBool() && accountAnswer().toBool(false);
 }
 
 void PlayStats::sendAnswer(bool changed)
 {
-    const QJsonValue answer = m_service->box().note(thisPc(), answerNote());
+    const QString who = m_service->id();
+    const QJsonValue answer = m_service->box().note(who, answerNote());
     const QJsonObject prefs = m_service->me().value(QStringLiteral("prefs")).toObject();
     // A service that does not know the question yet is not told; the answer waits.
-    if (!answer.isBool() || m_answering || !m_service->signedIn() || !prefs.contains(QStringLiteral("help")) || m_clock() < m_answerAfter)
+    if (who.isEmpty() || !answer.isBool() || m_answering || !m_service->signedIn() || !prefs.contains(QStringLiteral("help")) ||
+        (who == m_answerRefused && m_clock() < m_answerAfter))
         return;
     if (!changed && prefs.value(QStringLiteral("help")) == answer) {
-        m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
+        m_service->box().setNote(who, answerNote(), QJsonValue());
         return;
     }
     m_answering = true;
-    auto then = [this, answer](const Reply& reply) {
+    auto then = [this, answer, who](const Reply& reply) {
         m_answering = false;
-        // Answered the other way while this was out: that one goes now, whatever the account said before.
-        if (m_service->box().note(thisPc(), answerNote()) != answer)
-            sendAnswer(true);
-        else if (reply.ok)
-            m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
-        else
+        const bool same = m_service->box().note(who, answerNote()) == answer;
+        if (same && reply.ok)
+            m_service->box().setNote(who, answerNote(), QJsonValue());
+        if (same && !reply.ok) {
+            m_answerRefused = who;
             m_answerAfter = m_clock() + kOfferAgainAfter;
+        }
+        // Answered the other way while this was out: that one goes now, whatever the account said before. So does
+        // one of another account, chosen in the meantime.
+        if (!same || who != m_service->id())
+            sendAnswer(who == m_service->id());
         emit helpChanged();
     };
     const QJsonObject body{ { QStringLiteral("help"), answer } };
@@ -840,13 +891,14 @@ void PlayStats::turnOffForInstall()
     if (m_installOffAsked || m_clock() < m_installOffAfter)
         return;
     m_installOffAsked = true;
-    // Off alone means both to the service, for an account from before the second switch. An answer given in this
-    // launcher's own setup is newer than the installer, and goes along.
+    // The installer asks about play statistics alone. An answer given in this launcher's own setup goes along; with
+    // none, whether the account helps make Portal better stays as it is (Service::setPref).
+    const QString who = m_service->id();
     QJsonObject body{ { QStringLiteral("stats"), false } };
-    const QJsonValue answer = m_service->box().note(thisPc(), answerNote());
-    if (answer.isBool())
-        body.insert(QStringLiteral("help"), answer);
-    auto then = [this, answer](const Reply& reply) {
+    const QJsonValue answer = m_service->box().note(who, answerNote());
+    if (m_service->me().value(QStringLiteral("prefs")).toObject().contains(QStringLiteral("help")))
+        body.insert(QStringLiteral("help"), answer.isBool() ? answer : QJsonValue(QJsonValue::Null));
+    auto then = [this, answer, who](const Reply& reply) {
         m_installOffAsked = false;
         if (!reply.ok) {
             m_installOffAfter = m_clock() + kOfferAgainAfter;  // asked again when the service answers after that
@@ -854,8 +906,8 @@ void PlayStats::turnOffForInstall()
         }
         InstallChoice::markDone();
         m_installOffSent = true;
-        if (answer.isBool() && m_service->box().note(thisPc(), answerNote()) == answer)
-            m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
+        if (answer.isBool() && m_service->box().note(who, answerNote()) == answer)
+            m_service->box().setNote(who, answerNote(), QJsonValue());
     };
     // The real service reads the account again afterwards, so every switch on every screen follows at once.
     if (auto* service = qobject_cast<Service*>(m_service))
@@ -1179,7 +1231,8 @@ void PlayStats::mark()
         // Measured as the session itself is: from when the game came up, on the clock that only goes forward.
         Session now = run.session;
         now.end = run.start + std::clamp<qint64>(m_clock() - run.upAt, 0, kLongest);
-        open.insert(run.id, now.mark());
+        // What it ran with is not even written down on this PC without a yes.
+        open.insert(run.id, helps(run.account) ? now.mark() : withoutHelp(now.mark()));
     }
     for (auto it = byAccount.cbegin(); it != byAccount.cend(); ++it)
         m_service->box().setNote(it.key(), openNote(), it.value());

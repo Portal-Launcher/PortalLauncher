@@ -721,15 +721,20 @@ Service::Callback whileThere(QObject* ctx, const Service::Callback& then)
 
 }  // namespace
 
-void Service::setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& answer)
+QJsonObject Service::prefChange(const QString& key, const QJsonValue& value, const QJsonObject& prefs)
 {
     QJsonObject body{ { key, value } };
     // The player's year and helping make Portal better go their own ways: the service takes `stats` alone, as launchers
-    // from before the second switch send it, to mean both.
-    const QJsonValue help = m_me.value(QStringLiteral("prefs")).toObject().value(QStringLiteral("help"));
-    if (key == QLatin1String("stats") && help.isBool())
-        body.insert(QStringLiteral("help"), help);
-    setPrefs(ctx, body, answer);
+    // from before the second switch send it, to mean both. Null leaves the other as it stands there; what is remembered
+    // of it here may have been changed since, on another PC or on the website.
+    if (key == QLatin1String("stats") && prefs.contains(QStringLiteral("help")))
+        body.insert(QStringLiteral("help"), QJsonValue(QJsonValue::Null));
+    return body;
+}
+
+void Service::setPref(QObject* ctx, const QString& key, const QJsonValue& value, const Callback& answer)
+{
+    setPrefs(ctx, prefChange(key, value, m_me.value(QStringLiteral("prefs")).toObject()), answer);
 }
 
 void Service::setPrefs(QObject* ctx, const QJsonObject& body, const Callback& answer)
@@ -988,6 +993,10 @@ void Service::lineMessage(const QString& text)
     // the admin's switch for the stats agent, sent to every open line the moment it is flipped
     if (kind == QLatin1String("statsAgent"))
         StatsAgent::hear(*this, message);
+    // Play statistics or helping make Portal better was switched, here or elsewhere. It is asked for rather than taken
+    // from the message, so that of two changes in a row the last one holds.
+    if (kind == QLatin1String("prefs"))
+        refreshMe();
     if (kind == QLatin1String("hello")) {
         const QString min = message.value(QStringLiteral("min")).toString();
         if (!min.isEmpty() && olderThan(BuildConfig.versionString(), min)) {

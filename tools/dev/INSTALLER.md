@@ -308,7 +308,8 @@ Only a first install asks. An update, a repair or a change of version leaves the
 The installer can only turn statistics off, never on: an account whose owner turned them off stays off whatever an
 install says. While `Statistics` is 0 and `StatisticsOffAt` differs from `StatisticsOffDone`, the launcher keeps
 nothing and sends nothing, and once the Portal account is signed in it turns statistics off on the account and
-writes `StatisticsOffDone` (launcher/portalaccount/InstallChoice.h). After that the account's own switch, in the
+writes `StatisticsOffDone` (launcher/portalaccount/InstallChoice.h). It says nothing about "Help make Portal better",
+which the launcher asks by itself during setup: an answer the account has stays. After that the account's own switch, in the
 launcher's Settings, on the website or on the year page, is the truth again. An uninstall removes the key with the
 rest of `HKCU\Software\PortalLauncher`.
 
