@@ -239,7 +239,7 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
         if (!mine())
             return;
         const Worlds::Visit& visit = Worlds::get()->visit();
-        notice(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."));
+        notice(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."), true);
         emit chooseInstance(visit.host, visit.name, gameMap(visit.game), QString());
     });
     connect(worlds, &Worlds::knocked, this, [this](const QString&, const QString& who) {
@@ -278,7 +278,7 @@ void Together::toast(const QString& kind, const QString& title, const QString& d
 
 void Together::notice(const QString& title, const QString& detail, bool alsoWhilePlaying)
 {
-    // During a game only somebody at the door is worth it; the bell sums the rest up afterwards.
+    // During a game only somebody at the door is worth it, or the answer at a door one waits at; the bell sums the rest up.
     if (!alsoWhilePlaying && !APPLICATION->updatesAreAllowed())
         return;
     // While the launcher is in front its own notices are enough.
@@ -1618,9 +1618,9 @@ void Together::compareMods(const PortalAccount::WorldMods& world)
     way.sure = visit.sure;
     way.asks = [this, name = visit.name](bool mods) {
         if (mods)
-            notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."));
+            notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them."), true);
         else
-            notice(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."));
+            notice(tr("One question before you join %1").arg(name), tr("Open Portal to answer it."), true);
     };
     mods->look(way, world);
 }

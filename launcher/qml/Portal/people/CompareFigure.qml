@@ -41,7 +41,7 @@ Item {
         pose: "idle"
         showElytra: figure.wings
         elytraSpread: figure.wings
-        wingColor: Theme.mix(Theme.accent, Theme.inkPale, 0.62)
+        wingColor: Theme.mix(Theme.accent, Theme.inkPale, 0.8)
         turntable: false
         interactive: false
         lookEnabled: false
@@ -50,11 +50,10 @@ Item {
         floor: true
         insetTop: 6
         insetBottom: 0
-        // Open wings go out on the far side, and stay off the sums between the two.
-        property real spill: figure.wings ? 160 : 0
-        Behavior on spill { enabled: !Theme.reduceMotion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
-        insetLeft: figure.first ? -spill : figure.width - figure.stand - spill / 8
-        insetRight: figure.first ? figure.width - figure.stand - spill / 8 : -spill
+        // Open wings go out behind them; they stay where they stand, over their name.
+        readonly property real spill: figure.wings ? 22 : 0
+        insetLeft: (figure.first ? 0 : figure.width - figure.stand) - spill
+        insetRight: (figure.first ? figure.width - figure.stand : 0) - spill
         // The light is between them.
         keyRight: figure.first
         yaw: figure.first ? 30 : -30

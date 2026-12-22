@@ -5,7 +5,7 @@ import "StatsWords.js" as Words
 // The days played over the last year, a column for each week: deeper on days with more play,
 // today ringed. It starts at the week of the first game (with a few weeks before it, drawn fainter,
 // for a new instance), and as many weeks as the width holds, the newest on the right; with fewer
-// weeks the squares stay square and keep to the right, by today. Its rows are as tall as those of
+// weeks the squares stay as large and begin under the heading. Its rows are as tall as those of
 // StatsHeat beside it.
 FocusScope {
     id: calendar
@@ -29,8 +29,8 @@ FocusScope {
     // is drawn as the same squares as a long one.
     readonly property real cell: Math.max(9, Math.min(14, Math.floor((width - labelWidth - (Math.max(weeks, 52) - 1) * gap) / Math.max(weeks, 52))))
     readonly property real cellWidth: cell
-    // Room left of the first week when the weeks drawn do not fill the width.
-    readonly property real lead: Math.max(0, width - labelWidth - weeks * (cell + gap) + gap)
+    // Where the last week ends.
+    readonly property real reach: labelWidth + weeks * (cell + gap) - gap
     // The first day drawn: whole weeks, the last of them this one.
     readonly property int offset: Math.max(0, (allWeeks - weeks) * 7)
     // The first day that counts: days before the first game are drawn fainter.
@@ -127,8 +127,6 @@ FocusScope {
 
             Label {
                 required property var modelData
-                // Beside the first week drawn, however far right that is.
-                x: calendar.lead
                 y: calendar.headroom + modelData * (calendar.cell + calendar.gap) + (calendar.cell - height) / 2
                 text: Qt.locale().dayName((calendar.firstDay + modelData) % 7, Locale.ShortFormat)
                 role: "meta"
@@ -144,7 +142,7 @@ FocusScope {
                 for (let w = 0; w < calendar.weeks; w++) {
                     const end = new Date(calendar.dayAt(calendar.offset + w * 7 + 6))
                     if (end.getMonth() !== last && (w > 0 || end.getDate() <= 7))
-                        out.push({ x: calendar.labelWidth + calendar.lead + w * (calendar.cellWidth + calendar.gap), text: Words.shortMonth(end.getTime()) })
+                        out.push({ x: calendar.labelWidth + w * (calendar.cellWidth + calendar.gap), text: Words.shortMonth(end.getTime()) })
                     last = end.getMonth()
                 }
                 return out
@@ -163,7 +161,7 @@ FocusScope {
         // Every day in one picture: three hundred and seventy items would cost more to make than to draw.
         Canvas {
             id: squares
-            x: calendar.labelWidth + calendar.lead
+            x: calendar.labelWidth
             y: calendar.headroom
             width: calendar.weeks * (calendar.cellWidth + calendar.gap)
             height: 7 * (calendar.cell + calendar.gap)
@@ -227,7 +225,7 @@ FocusScope {
         Rectangle {
             readonly property int i: calendar.shown - calendar.offset
             visible: calendar.shown >= 0 && i >= 0
-            x: calendar.labelWidth + calendar.lead + Math.floor(i / 7) * (calendar.cellWidth + calendar.gap) - 1
+            x: calendar.labelWidth + Math.floor(i / 7) * (calendar.cellWidth + calendar.gap) - 1
             y: calendar.headroom + (i % 7) * (calendar.cell + calendar.gap) - 1
             width: calendar.cellWidth + 2
             height: calendar.cell + 2
@@ -258,7 +256,7 @@ FocusScope {
         // The key, at rest: less to more.
         Row {
             visible: calendar.shown < 0
-            anchors.right: parent.right
+            x: Math.max(0, calendar.reach - width)
             spacing: 3
 
             Label {

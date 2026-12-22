@@ -927,14 +927,14 @@ void Storage::archive(const QString& instanceId)
                 if (auto* sync = Sync::Service::instance(); ok && sync)
                     sync->forget(instanceId);
                 if (self)
-                    self->finishArchive(instanceId, info, ok, error);
+                    self->finishArchive(instanceId, info, root, ok, error);
             },
             Qt::QueuedConnection);
     });
 }
 
 // Back on the GUI thread with the archive made and the instance gone, or neither.
-void Storage::finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, bool ok, const QString& error)
+void Storage::finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, const QString& root, bool ok, const QString& error)
 {
     if (!ok) {
         // Stopped from the activity list or by closing: nothing to report, the instance is as it was.
