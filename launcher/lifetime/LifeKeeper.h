@@ -121,6 +121,9 @@ class LifeKeeper : public QObject {
     QStringList players() const;
     void joinAccount();
     bool sharing(const QString& account) const;
+    // What the account, or the last telling, says of this PC. When that is more than the record here has, the record was
+    // put back from a backup, and goes on under a new name. `heard`: as the account has it.
+    void heed(const QString& account, const QJsonObject& there, bool heard);
     // This PC's share as it was last told to the account, renewed every third day.
     QJsonObject toldShares();
     QJsonValue cardDue(const QString& account);
@@ -132,6 +135,7 @@ class LifeKeeper : public QObject {
     bool m_readable = true;
     bool m_shared = false;
     bool m_firstRead = false;
+    bool m_tookSessions = false;
     QTimer m_save;
     QTimer m_settle;
     QTimer m_afterGame;
@@ -154,6 +158,7 @@ class LifeKeeper : public QObject {
     QThreadPool m_pool;
     mutable std::optional<Life> m_life;
     mutable QString m_lifeOf;
+    QString m_heeded;  // the account whose last telling was looked at in this run
 };
 
 }  // namespace Portal::Lifetime

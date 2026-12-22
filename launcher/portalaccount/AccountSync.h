@@ -65,6 +65,9 @@ class AccountSync : public QObject {
         // The account emptied this document at `at` (statistics deleted): what the PC kept from before is not to come
         // back. Called before read(). Optional.
         std::function<void(double at)> cleared;
+        // The account's copy as it came, before anything here is put to it: afterwards nobody can tell any more what
+        // was whose. Called before read(). Optional.
+        std::function<void(const QJsonObject& there)> before;
         // The account's copy was read just now, whether or not anything in it was new. Optional.
         std::function<void()> heard;
         // Two states of one field are put together, and neither wins (see mergeKept). Optional.

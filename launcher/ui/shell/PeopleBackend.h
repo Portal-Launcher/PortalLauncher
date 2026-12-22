@@ -159,7 +159,9 @@ class PeopleBackend : public QObject {
     Answers m_views;
     QVariantMap m_mine;
     QVariantMap m_mineKept;
-    int m_saving = 0;
+    QList<QPair<int, QVariantMap>> m_saving;  // choices on their way, in order
+    int m_choice = 0;
+    void showMine();
     QVariantMap m_follows;
     bool m_followsAsking = false;
     QHash<QString, QVariantMap> m_packs;

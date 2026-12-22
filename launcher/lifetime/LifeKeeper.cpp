@@ -179,8 +179,11 @@ void LifeKeeper::load()
     m_named = name.open(QIODevice::ReadOnly) ? QString::fromLatin1(name.read(64 * 1024)) : QString();
     name.close();
     QStringList names = m_named.split(QLatin1Char(' '));
-    if (names.size() < 2 && PortalAccount::Service::available())
-        names = PortalAccount::Service::get()->box().note(kThisPc, kNamesNote).toString().split(QLatin1Char(' '));
+    if (PortalAccount::Service::available()) {
+        const QStringList noted = PortalAccount::Service::get()->box().note(kThisPc, kNamesNote).toString().split(QLatin1Char(' '));
+        if (noted.first() == machine() && (names.first() != machine() || noted.size() > names.size()))
+            names = noted;
+    }
     m_ledger.onMachine(machine(), names.takeFirst() == machine() ? names : QStringList());
     noteNames();
     QFile seen(m_path + QStringLiteral(".seen"));
@@ -359,6 +362,7 @@ void LifeKeeper::lookAtHands()
 
 void LifeKeeper::takeSessions()
 {
+    m_tookSessions = true;
     // A PC that wakes up and a game that ends in the same moment: the gap is seen before the session is taken.
     if (m_handsTimer.isActive() && now() - m_lookedAt > Hands::kLookEvery)
         lookAtHands();
@@ -737,10 +741,41 @@ bool LifeKeeper::sharing(const QString& account) const
     return !account.isEmpty() && PortalAccount::PlayStats::get()->wanted(account);
 }
 
+void LifeKeeper::heed(const QString& account, const QJsonObject& there, bool heard)
+{
+    if (!m_readable || there.isEmpty())
+        return;
+    // The history first: whose sessions are news to the account can be said only once they are all here.
+    if (!m_tookSessions)
+        takeSessions();
+    const QString name = m_ledger.pc();
+    if (!m_ledger.catchUp(plain(account), Share::fromJson(there)))
+        return;
+    // On the disk before anybody hears of the new name: found again without it, the record would make another.
+    noteNames();
+    save();
+    m_life.reset();
+    if (!heard || m_ledger.pc() == name)
+        return;
+    // What was going to be told under the old name has hours that go under the new one now.
+    PortalAccount::AccountStore& box = PortalAccount::Service::get()->box();
+    QJsonObject told = box.note(account, QStringLiteral("life:told")).toObject();
+    QJsonObject pcs = told.value(QStringLiteral("pcs")).toObject();
+    pcs.remove(name);
+    told.insert(QStringLiteral("pcs"), pcs);
+    told.insert(QStringLiteral("at"), 0);
+    box.setNote(account, QStringLiteral("life:told"), told);
+}
+
 QJsonObject LifeKeeper::toldShares()
 {
     PortalAccount::Service* account = PortalAccount::Service::get();
     const QString id = account->id();
+    if (std::exchange(m_heeded, id) != id) {
+        for (const QJsonObject& known : { account->box().note(id, QStringLiteral("life:told")).toObject().value(QStringLiteral("pcs")).toObject(),
+                                          account->box().note(id, QStringLiteral("life:pcs")).toObject() })
+            heed(id, known.value(m_ledger.pc()).toObject(), false);
+    }
     const QJsonObject last = account->box().note(id, QStringLiteral("life:told")).toObject();
     const qint64 at = static_cast<qint64>(last.value(QStringLiteral("at")).toDouble());
     const QJsonObject was = last.value(QStringLiteral("pcs")).toObject();
@@ -755,17 +790,12 @@ QJsonObject LifeKeeper::toldShares()
         return share;
     };
     // Nothing is told before the first look is over: a first number that is half is one everybody saw.
-    if (m_firstRead || (!was.isEmpty() && now() - at < kTellEvery && now() >= at)) {
+    // And nothing new while the record can't be read: it would be told, and not written down.
+    if (m_firstRead || !m_readable || (!was.isEmpty() && now() - at < kTellEvery && now() >= at)) {
         QJsonObject out;
         for (auto it = was.constBegin(); it != was.constEnd(); ++it)
             out.insert(it.key(), grown(it.key(), it.value().toObject()));
         return out;
-    }
-    if (m_ledger.catchUp(plain(id), Share::fromJson(grown(m_ledger.pc(), {})))) {
-        m_life.reset();
-        noteNames();
-        if (!m_save.isActive())
-            m_save.start();
     }
     const QHash<QString, Share> shares = m_ledger.shares(plain(id), true);
     QJsonObject pcs;
@@ -803,6 +833,7 @@ void LifeKeeper::joinAccount()
         emit this->changed();
     };
     life.join = joined;
+    life.before = [this, account](const QJsonObject& there) { heed(account->id(), there.value(m_ledger.pc()).toObject(), true); };
     life.heard = [this] {
         m_heard.start();
         // A card may have waited for it.
