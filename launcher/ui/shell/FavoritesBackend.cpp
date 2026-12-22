@@ -757,15 +757,53 @@ QVariantList FavoritesBackend::instances() const
 
 QVariantMap FavoritesBackend::plan(const QString& instanceId, const QString& listId)
 {
+    QList<Favorites::Entry> entries;
+    for (const Favorites::Entry& e : m_store.entries()) {
+        if (listId.isEmpty() || e.lists.contains(listId))
+            entries.append(e);
+    }
+    QVariantMap out = planFor(instanceId, entries);
+    out.insert(QStringLiteral("listName"), listName(listId));
+    return out;
+}
+
+QVariantMap FavoritesBackend::planOf(const QString& instanceId, const QVariantList& hits)
+{
+    QList<Favorites::Entry> entries;
+    for (const QVariant& hit : hits)
+        entries.append(Favorites::fromHit(hitOf(hit), now()));
+    return planFor(instanceId, entries);
+}
+
+QObject* FavoritesBackend::addHits(const QString& instanceId, const QVariantList& hits, const QStringList& keys, const QString& title)
+{
+    if (!m_library->itemFor(instanceId))
+        return nullptr;
+    Discover* d = discover();
+    QStringList live;
+    QUrl icon;
+    for (const QVariant& value : hits) {
+        const QVariantMap hit = hitOf(value);
+        const QString key = hit.value(QStringLiteral("id")).toString();
+        if (!keys.contains(key) || hit.value(QStringLiteral("type")).toString() == QLatin1String("modpack"))
+            continue;
+        d->know(hit);
+        live.append(key);
+        if (icon.isEmpty())
+            icon = QUrl(hit.value(QStringLiteral("icon")).toString());
+    }
+    return live.isEmpty() ? nullptr : d->installMany(live, instanceId, title, icon);
+}
+
+QVariantMap FavoritesBackend::planFor(const QString& instanceId, const QList<Favorites::Entry>& entries)
+{
     const InstanceItem* item = m_library->itemFor(instanceId);
     if (!item)
         return { { "ready", false } };
     Discover* d = discover();
     const bool shaders = d->loadsShaders(instanceId);
     QList<Favorites::Fact> facts;
-    for (const Favorites::Entry& e : m_store.entries()) {
-        if (!listId.isEmpty() && !e.lists.contains(listId))
-            continue;
+    for (const Favorites::Entry& e : entries) {
         Favorites::Fact f;
         f.key = e.liveKey();
         f.title = e.title;
@@ -791,7 +829,6 @@ QVariantMap FavoritesBackend::plan(const QString& instanceId, const QString& lis
     out.insert(QStringLiteral("running"), item->running() || item->launching());
     out.insert(QStringLiteral("mcVersion"), item->mcVersion());
     out.insert(QStringLiteral("loader"), item->loader());
-    out.insert(QStringLiteral("listName"), listName(listId));
     return out;
 }
 

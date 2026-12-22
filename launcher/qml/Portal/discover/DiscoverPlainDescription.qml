@@ -2,12 +2,14 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "DiscoverUtil.js" as Util
+import "store"
 
 // The description tab where there is no browser: the author's text with its
 // pictures sized to the column.
 Flickable {
     id: desc
 
+    property Item host: null
     property var hit: null
     property var project: null
     // Where the description itself stands. CurseForge sends it apart from the project.
@@ -173,7 +175,18 @@ Flickable {
                 }
             }
         }
+        Item {
+            visible: after.there
+            width: 1
+            height: 18
+        }
+        StoreRelated {
+            id: after
+            width: parent.width
+            height: implicitHeight
+            host: desc.host
+            hit: desc.hit
+            wanted: desc.hasText && desc.enabled
+        }
     }
-
-
 }

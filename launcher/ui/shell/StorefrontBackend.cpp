@@ -9,10 +9,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QUrlQuery>
 
 #include <algorithm>
+#include <utility>
 
 #include "Application.h"
 #include "DiscoverBackend.h"
@@ -40,7 +42,12 @@ constexpr qint64 kDayMs = 24 * 60 * 60 * 1000;
 // How much of an answer a page is made from.
 constexpr int kAsked = 60;
 constexpr int kMostMods = 200;
+// A page that lacks something is tried again after this long, not at every look.
+constexpr qint64 kAgain = 30 * 60 * 1000;
+// What the service worked out is about this week for as long as this.
+constexpr int kDocumentDays = 6;
 const QString kPicture = QStringLiteral("image://discover/");
+const QString kFitsSort = QStringLiteral("follows");
 
 QString cacheFile(const QString& name)
 {
@@ -109,6 +116,12 @@ QVariantMap entry(const QVariantMap& hit, const QString& why)
     return { { QStringLiteral("hit"), hit }, { QStringLiteral("why"), why } };
 }
 
+// The site was not there to ask, or asked to be left alone: the same question may have an answer later.
+bool passing(const Discovery::Reply& reply)
+{
+    return !reply.ok && (reply.problem == QLatin1String("offline") || reply.problem == QLatin1String("rateLimited") || reply.problem == QLatin1String("server"));
+}
+
 QString number(double n)
 {
     return QLocale().toString(static_cast<qlonglong>(n));
@@ -133,7 +146,11 @@ struct StorefrontBackend::Run {
     int waiting = 1;
     int answered = 0;
     QString problem;
+    // The owner chose what stands at the top.
+    bool picked = false;
     QHash<QString, QList<QVariantMap>> lists;
+    // What could not be asked today: the names of `lists`, "because", "document", "picks" and "pictures".
+    QSet<QString> missed;
     // "Because you play"
     QString instanceId;
     QString about;
@@ -145,6 +162,10 @@ struct StorefrontBackend::Run {
     QString fitsReason;
     QString fitsLoader;
     QString fitsVersion;
+    // Set when this is not a page but what goes with one project: that project, and its Modrinth ID when it has one.
+    QVariantMap subject;
+    QString own;
+    bool kindsAsked = false;
 };
 
 StorefrontBackend::StorefrontBackend(Library* library, Discover* discover, QObject* parent) : QObject(parent), m_library(library), m_discover(discover)
@@ -155,9 +176,16 @@ StorefrontBackend::StorefrontBackend(Library* library, Discover* discover, QObje
         m_looks++;
         emit looksChanged();
     });
+    m_looksAgain.setSingleShot(true);
+    connect(&m_looksAgain, &QTimer::timeout, this, [this] { lookAgain(true); });
     connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
-        if (!m_type.isEmpty() && (m_stale.value(m_type) || !m_problem.isEmpty()))
+        lookAgain(true);
+        if (m_type.isEmpty())
+            return;
+        if (m_stale.value(m_type) || !m_problem.isEmpty())
             retry();
+        else if (m_pages.contains(m_type) && m_pages.value(m_type).day.isEmpty())
+            build(m_type);
     });
     QFile kept(cacheFile(QStringLiteral("store-day.json")));
     if (kept.open(QIODevice::ReadOnly)) {
@@ -297,6 +325,7 @@ void StorefrontBackend::show(const QString& type, const Page& page)
     rememberAll(sections);
     m_pages.insert(type, page);
     m_shown.insert(type, sections);
+    m_stamps.insert(type, ++m_lastStamp);
 }
 
 QVariantMap StorefrontBackend::page(const QString& type) const
@@ -319,22 +348,33 @@ void StorefrontBackend::load(const QString& type)
     const bool up = m_type == type && m_shown.contains(type);
     // Opened again with nothing new to show: the page stays exactly where it was left.
     if (up && !m_next.contains(type) && !m_liveMoved) {
-        if (m_pages.value(type).day != today())
+        if (due(type))
             build(type);
+        lookAgain(false);
         return;
     }
     m_type = type;
     m_liveMoved = false;
+    lookAgain(false);
     if (m_next.contains(type))
         show(type, m_next.take(type));
     else if (m_pages.contains(type))
         show(type, m_pages.value(type));
     else if (Page kept; read(type, &kept))
         show(type, kept);
-    if (!m_pages.contains(type) || m_pages.value(type).day != today())
+    if (due(type))
         build(type);
     m_revision++;
     emit changed();
+}
+
+// Another day, or a page that something was missing from a while ago.
+bool StorefrontBackend::due(const QString& type) const
+{
+    const Page page = m_next.contains(type) ? m_next.value(type) : m_pages.value(type);
+    if (page.day == today())
+        return false;
+    return !page.day.isEmpty() || QDateTime::currentMSecsSinceEpoch() - page.made >= kAgain;
 }
 
 void StorefrontBackend::showNew()
@@ -346,6 +386,7 @@ void StorefrontBackend::showNew()
 void StorefrontBackend::retry()
 {
     m_problem.clear();
+    lookAgain(true);
     build(m_type);
     m_revision++;
     emit changed();
@@ -390,8 +431,12 @@ void StorefrontBackend::build(const QString& type)
 
 void StorefrontBackend::step(const RunPtr& run)
 {
-    if (--run->waiting == 0)
+    if (--run->waiting > 0)
+        return;
+    if (run->subject.isEmpty())
         finish(run);
+    else
+        finishRelated(run);
 }
 
 void StorefrontBackend::ask(const RunPtr& run, const QString& list, const QUrl& url, bool flame)
@@ -401,6 +446,8 @@ void StorefrontBackend::ask(const RunPtr& run, const QString& list, const QUrl& 
         if (!reply.ok) {
             if (problemRank(reply.problem) > problemRank(run->problem))
                 run->problem = reply.problem;
+            if (passing(reply))
+                run->missed.insert(list);
             step(run);
             return;
         }
@@ -434,6 +481,8 @@ void StorefrontBackend::askDocument(const RunPtr& run)
                 file.commit();
             }
             emit documentChanged();
+        } else if (passing(reply)) {
+            run->missed.insert(QStringLiteral("document"));
         }
         step(run);
     });
@@ -469,23 +518,7 @@ void StorefrontBackend::askBecause(const RunPtr& run)
         QStringList keys = m_discover->modsOf(run->instanceId);
         keys.sort();
         run->about = run->instanceId + QLatin1Char('|') + QString::number(qHash(keys.join(QLatin1Char(','))));
-        if (keys.size() < 8) {
-            step(run);
-            return;
-        }
-        if (keys.size() > kMostMods)
-            keys = keys.mid(0, kMostMods);
-        auto mods = std::make_shared<QList<QVariantMap>>();
-        auto left = std::make_shared<int>(0);
-        for (qsizetype at = 0; at < keys.size(); at += 100) {
-            (*left)++;
-            Discovery::fetch(this, modrinthSearch({ anyProject(keys.mid(at, 100)) }, QStringLiteral("downloads"), 100), [this, run, mods, left](const Discovery::Reply& reply) {
-                if (reply.ok)
-                    mods->append(modrinthRows(reply.body, QStringLiteral("mod")));
-                if (--(*left) == 0)
-                    becauseCounts(run, *mods);
-            });
-        }
+        becauseOf(run, keys);
     };
     if (m_discover->contentReady(run->instanceId)) {
         ready();
@@ -501,12 +534,38 @@ void StorefrontBackend::askBecause(const RunPtr& run)
             return;
         wait->deleteLater();
         wait->stop();
-        if (there)
+        if (there) {
             ready();
-        else
+        } else {
+            run->missed.insert(QStringLiteral("because"));
             step(run);
+        }
     });
     wait->start();
+}
+
+// The mods themselves, from their IDs: what each is decides whether it says anything.
+void StorefrontBackend::becauseOf(const RunPtr& run, QStringList keys)
+{
+    if (keys.size() < 8) {
+        step(run);
+        return;
+    }
+    if (keys.size() > kMostMods)
+        keys = keys.mid(0, kMostMods);
+    auto mods = std::make_shared<QList<QVariantMap>>();
+    auto left = std::make_shared<int>(0);
+    for (qsizetype at = 0; at < keys.size(); at += 100) {
+        (*left)++;
+        Discovery::fetch(this, modrinthSearch({ anyProject(keys.mid(at, 100)) }, QStringLiteral("downloads"), 100), [this, run, mods, left](const Discovery::Reply& reply) {
+            if (reply.ok)
+                mods->append(modrinthRows(reply.body, QStringLiteral("mod")));
+            else if (passing(reply))
+                run->missed.insert(QStringLiteral("because"));
+            if (--(*left) == 0)
+                becauseCounts(run, *mods);
+        });
+    }
 }
 
 // In how many packs each of the best known of them is: the ones in the fewest say the most.
@@ -553,7 +612,9 @@ void StorefrontBackend::becauseCounts(const RunPtr& run, const QList<QVariantMap
             continue;
         (*left)++;
         Discovery::fetch(this, modrinthSearch({ { QStringLiteral("project_type:modpack") }, { QStringLiteral("dependency_project_ids:") + key } }, QStringLiteral("downloads"), 1),
-                         [this, key, now, settle](const Discovery::Reply& reply) {
+                         [this, run, key, now, settle](const Discovery::Reply& reply) {
+                             if (passing(reply))
+                                 run->missed.insert(QStringLiteral("because"));
                              if (reply.ok)
                                  m_packsWith.insert(key, QJsonArray{ now, QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("total_hits")).toDouble() });
                              settle();
@@ -590,6 +651,8 @@ void StorefrontBackend::becausePacks(const RunPtr& run, const QStringList& marks
                     one.hit = hit;
                     one.shares.unite({ pair.at(0), pair.at(1) });
                 }
+            } else if (passing(reply)) {
+                run->missed.insert(QStringLiteral("because"));
             }
             if (--(*left) > 0)
                 return;
@@ -604,9 +667,11 @@ void StorefrontBackend::becausePacks(const RunPtr& run, const QStringList& marks
                 for (const QString& key : one.shares)
                     shared.append(names.value(key));
                 shared.sort();
-                const QString said = shared.size() == 2 ? tr("Shares %1 and %2").arg(shared.at(0), shared.at(1))
-                                                        : tr("Shares %1, %2 and %3").arg(shared.at(0), shared.at(1), shared.size() == 3 ? shared.at(2) : tr("%1 more").arg(shared.size() - 2));
-                run->because.append(entry(one.hit, said));
+                const QString what = shared.size() == 2 ? tr("%1 and %2").arg(shared.at(0), shared.at(1))
+                                                        : tr("%1, %2 and %3").arg(shared.at(0), shared.at(1), shared.size() == 3 ? shared.at(2) : tr("%1 more").arg(shared.size() - 2));
+                QVariantMap row = entry(one.hit, tr("Shares %1").arg(what));
+                row.insert(QStringLiteral("together"), tr("They share %1 with it").arg(what));
+                run->because.append(row);
             }
             run->becauseReason = tr("They carry the mods that make it what it is");
             step(run);
@@ -617,10 +682,14 @@ void StorefrontBackend::becausePacks(const RunPtr& run, const QStringList& marks
 // Mods that packs like it also carry.
 void StorefrontBackend::becauseMods(const RunPtr& run, const QStringList& marks)
 {
-    const QUrl url = modrinthSearch({ { QStringLiteral("project_types:modpack") }, { QStringLiteral("dependency_project_ids:") + marks.at(0) }, { QStringLiteral("dependency_project_ids:") + marks.at(1) } },
-                                    QStringLiteral("downloads"), 20, QStringLiteral("v3"));
+    QList<QStringList> all{ { QStringLiteral("project_types:modpack") } };
+    for (const QString& mark : marks.mid(0, 2))
+        all.append({ QStringLiteral("dependency_project_ids:") + mark });
+    const QUrl url = modrinthSearch(all, QStringLiteral("downloads"), 20, QStringLiteral("v3"));
     Discovery::fetch(this, url, [this, run](const Discovery::Reply& reply) {
         if (!reply.ok) {
+            if (passing(reply))
+                run->missed.insert(QStringLiteral("because"));
             step(run);
             return;
         }
@@ -639,7 +708,8 @@ void StorefrontBackend::becauseMods(const RunPtr& run, const QStringList& marks)
                 return packs;
             },
             [this, run](const QList<QStringList>& packs) {
-                const QStringList mine = m_discover->modsOf(run->instanceId);
+                const bool single = !run->subject.isEmpty();
+                const QStringList mine = single ? QStringList{ run->own } : m_discover->modsOf(run->instanceId);
                 const QList<Discovery::Front::Company> others =
                     packs.size() < 5 ? QList<Discovery::Front::Company>() : Discovery::Front::company(packs, QSet<QString>(mine.begin(), mine.end()), std::max<int>(3, static_cast<int>(packs.size() * 0.3)));
                 if (others.isEmpty()) {
@@ -653,27 +723,146 @@ void StorefrontBackend::becauseMods(const RunPtr& run, const QStringList& marks)
                     times.insert(one.key, one.packs);
                 }
                 const int of = static_cast<int>(packs.size());
-                Discovery::fetch(this, modrinthSearch({ anyProject(keys) }, QStringLiteral("downloads"), 100), [this, run, times, of](const Discovery::Reply& answer) {
+                Discovery::fetch(this, modrinthSearch({ anyProject(keys) }, QStringLiteral("downloads"), 100), [this, run, times, of, single](const Discovery::Reply& answer) {
                     if (answer.ok) {
                         const InstanceItem* item = m_library->itemFor(run->instanceId);
                         const Discovery::Target target{ item ? item->mcVersion() : QString(), item ? loaderOf(item) : QString() };
                         QList<QVariantMap> rows;
                         for (const QVariantMap& hit : modrinthRows(answer.body, QStringLiteral("mod"))) {
                             if (Discovery::Front::telling(hit)
-                                && Discovery::projectFits(QStringLiteral("mod"), hit.value(QStringLiteral("gameVersions")).toStringList(), hit.value(QStringLiteral("loaders")).toStringList(), target).ok)
+                                && (single || Discovery::projectFits(QStringLiteral("mod"), hit.value(QStringLiteral("gameVersions")).toStringList(), hit.value(QStringLiteral("loaders")).toStringList(), target).ok))
                                 rows.append(hit);
                         }
                         std::stable_sort(rows.begin(), rows.end(), [&](const QVariantMap& a, const QVariantMap& b) {
                             return times.value(a.value(QStringLiteral("id")).toString()) > times.value(b.value(QStringLiteral("id")).toString());
                         });
                         for (const QVariantMap& hit : std::as_const(rows))
-                            run->because.append(entry(hit, tr("In %1 of %2 packs like it").arg(times.value(hit.value(QStringLiteral("id")).toString())).arg(of)));
-                        run->becauseReason = tr("What packs with the same mods also carry, and it runs on what you have");
+                            run->because.append(entry(hit, (single ? tr("In %1 of %2 packs that have it") : tr("In %1 of %2 packs like it")).arg(times.value(hit.value(QStringLiteral("id")).toString())).arg(of)));
+                        run->becauseReason = single ? tr("What the best known packs with it carry as well") : tr("What packs with the same mods also carry, and it runs on what you have");
+                    } else if (passing(answer)) {
+                        run->missed.insert(QStringLiteral("because"));
                     }
                     step(run);
                 });
             });
     });
+}
+
+// ---- what goes with one project ----
+
+QVariantMap StorefrontBackend::related(const QVariantMap& hit)
+{
+    static const QVariantMap loading{ { QStringLiteral("state"), QStringLiteral("loading") }, { QStringLiteral("items"), QVariantList() } };
+    const QString id = hit.value(QStringLiteral("id")).toString();
+    if (id.isEmpty())
+        return loading;
+    const auto there = m_related.constFind(id);
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (there != m_related.constEnd() && (!m_relatedMissed.contains(id) || now - m_relatedMissed.value(id) < 60 * 1000))
+        return there.value();
+    m_relatedMissed.remove(id);
+    m_related.insert(id, loading);
+    m_relatedOrder.removeOne(id);
+    m_relatedOrder.append(id);
+    while (m_relatedOrder.size() > 30)
+        m_related.remove(m_relatedOrder.takeFirst());
+
+    auto run = std::make_shared<Run>();
+    run->type = hit.value(QStringLiteral("type")).toString();
+    run->subject = hit;
+    const QString other = hit.value(QStringLiteral("alsoId")).toString();
+    run->own = Discovery::sourceOfKey(id) == QLatin1String("modrinth") ? m_discover->idOf(id) : !other.isEmpty() && Discovery::sourceOfKey(other) == QLatin1String("modrinth") ? other : QString();
+    // Only Modrinth says what a pack is made of; something that is on CurseForge alone goes by its kind.
+    if (run->own.isEmpty() || (run->type != QLatin1String("modpack") && run->type != QLatin1String("mod"))) {
+        relatedKinds(run);
+        step(run);
+        return loading;
+    }
+    if (run->type == QLatin1String("mod")) {
+        becauseMods(run, { run->own });
+        return loading;
+    }
+    Discovery::fetch(this, modrinthSearch({ { QStringLiteral("project_id:") + run->own } }, QStringLiteral("downloads"), 1, QStringLiteral("v3")), [this, run](const Discovery::Reply& reply) {
+        QStringList carried;
+        if (passing(reply))
+            run->missed.insert(QStringLiteral("because"));
+        const QJsonArray hits = reply.ok ? QJsonDocument::fromJson(reply.body).object().value(QStringLiteral("hits")).toArray() : QJsonArray();
+        for (const QJsonValue& key : hits.first().toObject().value(QStringLiteral("dependency_project_ids")).toArray())
+            carried.append(key.toString());
+        becauseOf(run, carried);
+    });
+    return loading;
+}
+
+// The best known with the same two kinds; one kind alone would be a chart.
+void StorefrontBackend::relatedKinds(const RunPtr& run)
+{
+    run->kindsAsked = true;
+    QStringList known;
+    for (const QVariant& one : m_discover->categoriesFor(run->type))
+        known.append(one.toMap().value(QStringLiteral("key")).toString());
+    QStringList kinds;
+    for (const QString& key : run->subject.value(QStringLiteral("categories")).toStringList()) {
+        if (known.contains(key) && kinds.size() < 2)
+            kinds.append(key);
+    }
+    if (kinds.size() < 2)
+        return;
+    run->waiting++;
+    const QString reason = tr("Also %1 and %2").arg(m_discover->categoryLabel(kinds.at(0)).toLower(), m_discover->categoryLabel(kinds.at(1)).toLower());
+    Discovery::fetch(this, modrinthSearch({ { QStringLiteral("project_type:") + run->type }, { QStringLiteral("categories:") + kinds.at(0) }, { QStringLiteral("categories:") + kinds.at(1) } }, QStringLiteral("follows"), 20),
+                     [this, run, reason](const Discovery::Reply& reply) {
+                         if (reply.ok) {
+                             run->because.clear();
+                             for (const QVariantMap& hit : modrinthRows(reply.body, run->type))
+                                 run->because.append(entry(hit, QString()));
+                             run->becauseReason = reason;
+                         } else if (passing(reply)) {
+                             run->missed.insert(QStringLiteral("because"));
+                         }
+                         step(run);
+                     });
+}
+
+void StorefrontBackend::finishRelated(const RunPtr& run)
+{
+    constexpr int kLeast = 4;
+    const QString id = run->subject.value(QStringLiteral("id")).toString();
+    const QString name = Discovery::Front::sameName(run->subject);
+    QVariantList items;
+    QSet<QString> named{ name };
+    QHash<QString, int> by;
+    for (const QVariant& value : std::as_const(run->because)) {
+        const QVariantMap hit = value.toMap().value(QStringLiteral("hit")).toMap();
+        const QString key = hit.value(QStringLiteral("id")).toString();
+        const QString same = Discovery::Front::sameName(hit);
+        if (Discovery::Front::putAway(hit) || key == id || key == run->own || named.contains(same) || have(hit) || by.value(hit.value(QStringLiteral("author")).toString()) >= 2)
+            continue;
+        named.insert(same);
+        by[hit.value(QStringLiteral("author")).toString()]++;
+        m_discover->know(hit);
+        items.append(value);
+        if (items.size() == 12)
+            break;
+    }
+    if (items.size() < kLeast && !run->kindsAsked) {
+        run->waiting = 1;
+        relatedKinds(run);
+        step(run);
+        return;
+    }
+    const bool kinds = run->kindsAsked;
+    const QVariantMap said{ { QStringLiteral("state"), items.size() < kLeast ? QStringLiteral("none") : QStringLiteral("ready") },
+                      { QStringLiteral("title"), run->type == QLatin1String("mod") && !kinds ? tr("Often played with it") : tr("More like this") },
+                      { QStringLiteral("reason"), run->type == QLatin1String("modpack") && !kinds ? tr("They share the mods that make it what it is") : run->becauseReason },
+                      { QStringLiteral("items"), items.size() < kLeast ? QVariantList() : items } };
+    // Somebody may have looked at thirty others since.
+    if (m_related.contains(id)) {
+        m_related.insert(id, said);
+        if (items.size() < kLeast && !run->missed.isEmpty())
+            m_relatedMissed.insert(id, QDateTime::currentMSecsSinceEpoch());
+        emit relatedChanged(id);
+    }
 }
 
 // What fits the version and loader played the most: always there, for when the mods say nothing.
@@ -704,12 +893,13 @@ void StorefrontBackend::askFits(const RunPtr& run)
         return;
     const bool loads = Discovery::usesLoader(run->type);
     run->fitsTitle = loads ? tr("Because you play %1 %2").arg(m_discover->loaderLabel(top.loader), top.version) : tr("Because you play %1").arg(top.version);
-    run->fitsReason = top.count == 1 ? tr("Fits 1 of your instances") : tr("Fits %1 of your instances").arg(top.count);
+    // A pack brings its own instance, so it doesn't fit into the ones there are.
+    run->fitsReason = run->type == QLatin1String("modpack") ? tr("For the version you play most") : top.count == 1 ? tr("Fits 1 of your instances") : tr("Fits %1 of your instances").arg(top.count);
     run->fitsVersion = top.version;
     run->fitsLoader = loads ? top.loader : QString();
     Discovery::Filters filters;
     filters.type = run->type;
-    filters.sort = QStringLiteral("follows");
+    filters.sort = kFitsSort;
     filters.fitVersion = top.version;
     filters.fitLoader = top.loader;
     ask(run, QStringLiteral("fits"), Discovery::modrinthSearchUrl(Discovery::modrinthBase(), QString(), filters, 0, 40), false);
@@ -730,6 +920,20 @@ void StorefrontBackend::finish(const RunPtr& run)
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     const auto owned = [this](const QVariantMap& hit) { return have(hit); };
     const QJsonObject kind = m_document.value(QStringLiteral("kinds")).toObject().value(type).toObject();
+    // What this page takes over from: a section that could not be asked about today stays as it was there.
+    const Page before = m_next.contains(type) ? m_next.value(type) : m_pages.value(type);
+    QSet<QString> held;
+    const auto hold = [&before, &held](Shelf& shelf) {
+        for (const QVariant& value : before.sections) {
+            const QVariantMap section = value.toMap();
+            if (section.value(QStringLiteral("key")).toString() != shelf.key)
+                continue;
+            shelf = Discovery::Front::again(section, shelf);
+            held.insert(shelf.key);
+        }
+    };
+    const QDate worked = QDate::fromString(m_documentDay, Qt::ISODate);
+    const bool lately = worked.isValid() && worked.daysTo(QDate::currentDate()) <= kDocumentDays;
     // A hit the service sends is the site's own answer, so it is read the same way.
     const auto sent = [&](const QJsonObject& one) { return Discovery::Front::modrinthEntry(one.value(QStringLiteral("h")).toObject(), type); };
 
@@ -743,7 +947,7 @@ void StorefrontBackend::finish(const RunPtr& run)
     rising.each = 1;
     rising.more = true;
     rising.owned = true;
-    for (const QJsonValue& value : kind.value(QStringLiteral("rising")).toArray()) {
+    for (const QJsonValue& value : lately ? kind.value(QStringLiteral("rising")).toArray() : QJsonArray()) {
         const QJsonObject one = value.toObject();
         const int times = qRound(one.value(QStringLiteral("x")).toDouble());
         if (times < 2)
@@ -752,6 +956,7 @@ void StorefrontBackend::finish(const RunPtr& run)
                                          : type == QLatin1String("mod")     ? tr("Growing %1 times as fast as mods its size").arg(times)
                                                                             : tr("Growing %1 times as fast as others its size").arg(times));
         row.insert(QStringLiteral("line"), one.value(QStringLiteral("d")).toArray().toVariantList());
+        row.insert(QStringLiteral("short"), tr("%1 times as fast").arg(times));
         rising.entries.append(row);
     }
 
@@ -769,12 +974,14 @@ void StorefrontBackend::finish(const RunPtr& run)
         because.title = run->fitsTitle;
         because.reason = run->fitsReason;
         because.more = true;
-        because.extra = { { "sort", "downloads" }, { "version", run->fitsVersion }, { "loader", run->fitsLoader } };
+        because.extra = { { "sort", kFitsSort }, { "version", run->fitsVersion }, { "loader", run->fitsLoader } };
         for (const QVariantMap& hit : run->lists.value(QStringLiteral("fits")))
             because.entries.append(entry(hit, QString()));
     }
     because.least = 4;
     because.most = 10;
+    if (run->because.size() < 4 && (run->missed.contains(QStringLiteral("because")) || run->missed.contains(QStringLiteral("fits"))))
+        hold(because);
 
     Shelf fresh;
     fresh.key = QStringLiteral("fresh");
@@ -796,11 +1003,14 @@ void StorefrontBackend::finish(const RunPtr& run)
         }
     }
 
+    if (run->missed.contains(QStringLiteral("fresh")))
+        hold(fresh);
+
     Shelf quiet;
     quiet.key = QStringLiteral("quiet");
     quiet.form = QStringLiteral("row");
     quiet.title = tr("Quiet favorites");
-    quiet.reason = tr("Few have found them, and most who did kept them");
+    quiet.reason = tr("Small, and followed by more people than most their size");
     quiet.least = 4;
     quiet.most = 10;
     quiet.more = true;
@@ -817,8 +1027,11 @@ void StorefrontBackend::finish(const RunPtr& run)
         const qsizetype turn = rows.size() > 20 ? (QDate::currentDate().toJulianDay() * 5) % (rows.size() - 10) : 0;
         std::rotate(rows.begin(), rows.begin() + turn, rows.end());
         for (const QVariantMap& hit : std::as_const(rows))
-            quiet.entries.append(entry(hit, tr("%1 followers from %2 downloads").arg(number(hit.value(QStringLiteral("follows")).toDouble()), number(hit.value(QStringLiteral("downloads")).toDouble()))));
+            quiet.entries.append(entry(hit, tr("%1 people follow it, %2 downloads").arg(number(hit.value(QStringLiteral("follows")).toDouble()), number(hit.value(QStringLiteral("downloads")).toDouble()))));
     }
+
+    if (quiet.entries.isEmpty() && run->missed.contains(QStringLiteral("quiet")))
+        hold(quiet);
 
     // What many people follow, for the lead on a day when nothing else has a picture.
     Shelf followed;
@@ -840,6 +1053,12 @@ void StorefrontBackend::finish(const RunPtr& run)
     downloads.extra = { { "sort", "downloads" }, { "version", "" }, { "loader", "" } };
     for (const QVariantMap& hit : run->lists.value(QStringLiteral("downloads")))
         downloads.entries.append(entry(hit, QString()));
+
+    if (run->missed.contains(QStringLiteral("downloads")))
+        hold(downloads);
+    // Nothing its own maker has put away is held out to anybody. The chart stays what it is.
+    for (Shelf* shelf : { &rising, &because, &fresh, &quiet, &followed })
+        Discovery::Front::leaveOutPutAway(&shelf->entries);
 
     Shelf kinds;
     kinds.key = QStringLiteral("kinds");
@@ -866,7 +1085,8 @@ void StorefrontBackend::finish(const RunPtr& run)
 
     // What is only known by its ID: the owner's picks and what is in the collections.
     const Discovery::Front::Picks picks = Discovery::Front::picksFor(type, m_document, QDate::currentDate());
-    resolve(this, picks.keys(), type, [this, run, now, owned, type, picks, rising, because, fresh, quiet, followed, downloads, kinds, collections, maker](const QHash<QString, QVariantMap>& known) mutable {
+    const auto missed = std::make_shared<bool>(false);
+    resolve(this, picks.keys(), type, [this, run, now, owned, type, picks, before, held, missed, rising, because, fresh, quiet, followed, downloads, kinds, collections, maker](const QHash<QString, QVariantMap>& known) mutable {
         QVariantList chosen;
         for (const Discovery::Front::Pick& pick : picks.lead) {
             if (known.contains(pick.key))
@@ -880,7 +1100,7 @@ void StorefrontBackend::finish(const RunPtr& run)
             }
             // Fewer than three left is not a collection any more.
             if (items.size() >= 3)
-                collections.entries.append(QVariantMap{ { "id", one.id }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "type", type }, { "count", items.size() }, { "items", items } });
+                collections.entries.append(QVariantMap{ { "id", one.id }, { "title", one.title }, { "text", one.text }, { "by", one.by }, { "cover", one.cover }, { "type", type }, { "count", items.size() }, { "items", items } });
         }
         for (const QString& key : picks.makerKeys) {
             if (known.contains(key))
@@ -889,27 +1109,40 @@ void StorefrontBackend::finish(const RunPtr& run)
         if (!maker.entries.isEmpty())
             maker.extra.insert(QStringLiteral("creator"), picks.maker);
 
-        Page page;
-        page.made = now;
-        page.day = today();
-        page.about = run->about;
-        const QVariantList top = Discovery::Front::lead(chosen, { rising, because, fresh, quiet, followed }, owned);
         Shelf first;
         first.key = QStringLiteral("lead");
         first.form = QStringLiteral("lead");
-        first.entries = top;
+        first.entries = Discovery::Front::lead(chosen, { rising, because, fresh, quiet, followed }, owned);
         first.most = 5;
+        run->picked = !chosen.isEmpty() && !first.entries.isEmpty() && first.entries.first().toMap().value(QStringLiteral("hit")) == chosen.first().toMap().value(QStringLiteral("hit"));
+        if (*missed) {
+            run->missed.insert(QStringLiteral("picks"));
+            for (Shelf* shelf : { &collections, &maker, &first }) {
+                for (const QVariant& value : before.sections) {
+                    if (value.toMap().value(QStringLiteral("key")).toString() == shelf->key)
+                        *shelf = Discovery::Front::again(value.toMap(), *shelf);
+                }
+            }
+        }
+        const QVariantList top = first.entries;
+
+        Page page;
+        page.made = now;
+        page.about = run->about;
         QList<Shelf> order{ first, kinds, rising, because, collections, fresh, quiet, maker };
         page.sections = Discovery::Front::settle(order, owned);
         // On a thin day what everybody knows is better than an empty half.
         if (page.sections.size() < 5)
             page.sections = Discovery::Front::settle(order << downloads, owned);
         for (const Shelf& shelf : { rising, fresh, quiet }) {
-            if (!shelf.entries.isEmpty())
+            // What was held is only what the page showed of it.
+            if (held.contains(shelf.key))
+                page.wholes.insert(shelf.key, before.wholes.value(shelf.key));
+            else if (!shelf.entries.isEmpty())
                 page.wholes.insert(shelf.key, QVariantMap{ { "title", shelf.title }, { "text", shelf.reason }, { "items", shelf.entries.mid(0, 48) } });
         }
         finishPictures(run, page, top);
-    });
+    }, missed);
 }
 
 // The full-size picture for what is shown large. A search only gives a small one.
@@ -927,7 +1160,7 @@ void StorefrontBackend::finishPictures(const RunPtr& run, Page page, QVariantLis
             keys.append(key);
     }
     if (keys.isEmpty()) {
-        publish(run, page);
+        firstInFrame(run, page);
         return;
     }
     QUrl url(Discovery::modrinthBase() + QStringLiteral("/projects"));
@@ -936,13 +1169,27 @@ void StorefrontBackend::finishPictures(const RunPtr& run, Page page, QVariantLis
     url.setQuery(query);
     Discovery::fetch(this, url, [this, run, page](const Discovery::Reply& reply) mutable {
         QHash<QString, QString> pictures;
+        if (passing(reply)) {
+            run->missed.insert(QStringLiteral("pictures"));
+            // The ones that were large yesterday can still be.
+            const Page before = m_next.contains(run->type) ? m_next.value(run->type) : m_pages.value(run->type);
+            for (const QVariant& section : before.sections) {
+                for (const QVariant& item : section.toMap().value(QStringLiteral("items")).toList()) {
+                    const QVariantMap hit = item.toMap().value(QStringLiteral("hit")).toMap();
+                    if (const QString picture = hit.value(QStringLiteral("picture")).toString(); !picture.isEmpty())
+                        pictures.insert(hit.value(QStringLiteral("id")).toString(), picture);
+                }
+            }
+        }
         for (const QJsonValue& value : reply.ok ? QJsonDocument::fromJson(reply.body).array() : QJsonArray()) {
             const QJsonObject project = value.toObject();
-            // The one the maker put forward, else the first.
+            // The one the maker put forward, else the first that is of the game and not of its menus.
+            static const QRegularExpression menus(QStringLiteral("\\b(menus?|settings?|options?|config(uration)?|gui|hud|title screen|loading screen|mod ?list|changelog|roadmap)\\b"), QRegularExpression::CaseInsensitiveOption);
+            const auto rank = [](const QJsonObject& one) { return one.value(QStringLiteral("featured")).toBool() ? 2 : one.value(QStringLiteral("title")).toString().contains(menus) ? 0 : 1; };
             QJsonObject best;
             for (const QJsonValue& shot : project.value(QStringLiteral("gallery")).toArray()) {
                 const QJsonObject one = shot.toObject();
-                if (best.isEmpty() || (one.value(QStringLiteral("featured")).toBool() && !best.value(QStringLiteral("featured")).toBool()))
+                if (rank(one) > (best.isEmpty() ? -1 : rank(best)))
                     best = one;
             }
             const QString raw = best.value(QStringLiteral("raw_url")).toString();
@@ -965,12 +1212,60 @@ void StorefrontBackend::finishPictures(const RunPtr& run, Page page, QVariantLis
             section.insert(QStringLiteral("items"), items);
             value = section;
         }
-        publish(run, page);
+        firstInFrame(run, page);
     });
 }
 
-void StorefrontBackend::publish(const RunPtr& run, const Page& page)
+void StorefrontBackend::firstInFrame(const RunPtr& run, const Page& page)
 {
+    const QVariantMap top = page.sections.value(0).toMap();
+    const QVariantList items = top.value(QStringLiteral("items")).toList();
+    if (run->picked || items.size() < 2 || top.value(QStringLiteral("key")).toString() != QLatin1String("lead")) {
+        publish(run, page);
+        return;
+    }
+    QStringList covers;
+    for (const QVariant& item : items)
+        covers.append(item.toMap().value(QStringLiteral("hit")).toMap().value(QStringLiteral("cover")).toString());
+    const auto settled = [this, covers] { return std::all_of(covers.cbegin(), covers.cend(), [this](const QString& cover) { return look(cover).value(QStringLiteral("w")).toInt() != 0; }); };
+    const auto done = [this, run, page, top, items, covers] {
+        Page ordered = page;
+        for (qsizetype i = 0; i < covers.size(); i++) {
+            const QVariantMap fact = look(covers.at(i));
+            const double w = fact.value(QStringLiteral("w")).toDouble(), h = fact.value(QStringLiteral("h")).toDouble();
+            // The shapes that fill the frame in StoreArt.qml.
+            if (w < 200 || h <= 0 || w / h < 1.25 || w / h > 2.9)
+                continue;
+            QVariantList moved = items;
+            moved.move(i, 0);
+            QVariantMap section = top;
+            section.insert(QStringLiteral("items"), moved);
+            ordered.sections[0] = section;
+            break;
+        }
+        publish(run, ordered);
+    };
+    if (settled()) {
+        done();
+        return;
+    }
+    // They are small and on their way for this page in any case. A slow one is not waited for long.
+    auto* wait = new QTimer(this);
+    wait->setInterval(100);
+    connect(wait, &QTimer::timeout, this, [wait, settled, done, left = 25]() mutable {
+        if (!settled() && --left > 0)
+            return;
+        wait->stop();
+        wait->deleteLater();
+        done();
+    });
+    wait->start();
+}
+
+void StorefrontBackend::publish(const RunPtr& run, const Page& settled)
+{
+    Page page = settled;
+    page.day = run->missed.isEmpty() ? today() : QString();
     m_runs.remove(run->type);
     m_stale.insert(run->type, false);
     if (m_type == run->type)
@@ -986,8 +1281,12 @@ void StorefrontBackend::publish(const RunPtr& run, const Page& page)
     emit changed();
 }
 
-void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done)
+void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const QString& type, const std::function<void(const QHash<QString, QVariantMap>&)>& done, const std::shared_ptr<bool>& missed)
 {
+    const auto note = [missed](const Discovery::Reply& reply) {
+        if (missed && passing(reply))
+            *missed = true;
+    };
     auto found = std::make_shared<QHash<QString, QVariantMap>>();
     auto left = std::make_shared<int>(1);
     const auto settle = [found, left, done] {
@@ -1006,7 +1305,8 @@ void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const
     }
     for (qsizetype at = 0; at < modrinth.size(); at += 100) {
         (*left)++;
-        Discovery::fetch(context, modrinthSearch({ anyProject(modrinth.mid(at, 100)) }, QStringLiteral("follows"), 100), [this, found, settle, type](const Discovery::Reply& reply) {
+        Discovery::fetch(context, modrinthSearch({ anyProject(modrinth.mid(at, 100)) }, QStringLiteral("follows"), 100), [this, found, settle, note, type](const Discovery::Reply& reply) {
+            note(reply);
             if (reply.ok) {
                 for (const QVariantMap& hit : modrinthRows(reply.body, type)) {
                     const QString key = hit.value(QStringLiteral("id")).toString();
@@ -1020,7 +1320,8 @@ void StorefrontBackend::resolve(QObject* context, const QStringList& keys, const
     if (!flame.isEmpty()) {
         (*left)++;
         Discovery::fetchPost(context, QUrl(Discovery::curseforgeBase() + QStringLiteral("/mods")), QJsonDocument(QJsonObject{ { "modIds", flame } }).toJson(QJsonDocument::Compact),
-                             [this, found, settle, type](const Discovery::Reply& reply) {
+                             [this, found, settle, note, type](const Discovery::Reply& reply) {
+                                 note(reply);
                                  if (reply.ok) {
                                      for (const QVariantMap& hit : flameRows(reply.body, type)) {
                                          const QString key = hit.value(QStringLiteral("id")).toString();
@@ -1047,34 +1348,73 @@ QStringList Discover::modsOf(const QString& instanceId) const
     return out;
 }
 
+QString Discover::idOf(const QString& projectId) const
+{
+    const auto project = m_projects.constFind(projectId);
+    if (project == m_projects.constEnd() || !project->packKnown || Discovery::sourceOfKey(projectId) == QLatin1String("curseforge"))
+        return projectId;
+    const QString id = project->pack.addonId.toString();
+    return id.isEmpty() ? projectId : id;
+}
+
 // ---- pictures ----
 
 QVariantMap StorefrontBackend::look(const QString& picture)
 {
     static const QVariantMap nothing{ { QStringLiteral("w"), 0 }, { QStringLiteral("h"), 0 } };
-    static QHash<QString, QVariantMap> facts;
-    const auto known = facts.constFind(picture);
-    if (known != facts.constEnd())
+    if (const auto known = m_facts.constFind(picture); known != m_facts.constEnd())
         return known.value();
-    if (m_looking.contains(picture) || !picture.startsWith(kPicture))
-        return nothing;
+    if (!m_looking.contains(picture) && picture.startsWith(kPicture))
+        fetchLook(picture);
+    return nothing;
+}
+
+// The ones that could not be had: a connection that was away for a minute must not cost a picture for the day.
+void StorefrontBackend::lookAgain(bool now)
+{
+    if (m_unseen.isEmpty())
+        return;
+    if (!now) {
+        // Somebody opened the page: it is worth trying from the start again, though not twice a second.
+        m_looksTried = 0;
+        if (!m_looksAgain.isActive() || m_looksAgain.remainingTime() > 2000)
+            m_looksAgain.start(2000);
+        return;
+    }
+    const QSet<QString> again = std::exchange(m_unseen, {});
+    m_looksTried++;
+    for (const QString& picture : again)
+        fetchLook(picture);
+}
+
+void StorefrontBackend::fetchLook(const QString& picture)
+{
     m_looking.insert(picture);
     const QString remote = Discovery::remoteImageUrl(picture.mid(kPicture.size()));
     const QString path = DiscoverImageProvider::fileFor(remote);
     const auto keep = [this, picture](const QSize& size) {
         m_looking.remove(picture);
-        facts.insert(picture, { { QStringLiteral("w"), size.width() > 1 ? size.width() : -1 }, { QStringLiteral("h"), size.height() > 1 ? size.height() : -1 } });
+        const QVariantMap fact{ { QStringLiteral("w"), size.width() > 1 ? size.width() : -1 }, { QStringLiteral("h"), size.height() > 1 ? size.height() : -1 } };
+        if (m_facts.value(picture) == fact)
+            return;
+        m_facts.insert(picture, fact);
         m_looksLater.start();
     };
     const auto measure = [this, path, keep] { Discovery::offThread<QSize>(this, [path] { return QImageReader(path).size(); }, keep); };
-    Discovery::offThread<bool>(this, [path] { return QFile::exists(path); }, [this, remote, path, measure, keep](const bool& there) {
+    Discovery::offThread<bool>(this, [path] { return QFile::exists(path); }, [this, picture, remote, path, measure, keep](const bool& there) {
         if (there) {
             measure();
             return;
         }
         // Fetched into the same place the picture provider reads from, so it is on disk when it is drawn.
-        Discovery::fetch(this, QUrl(remote), [this, path, measure, keep](const Discovery::Reply& answer) {
+        Discovery::fetch(this, QUrl(remote), [this, picture, path, measure, keep](const Discovery::Reply& answer) {
             if (!answer.ok || answer.body.isEmpty()) {
+                if (passing(answer)) {
+                    m_unseen.insert(picture);
+                    // After 20 seconds, then twice as long each time, five times in all.
+                    if (m_looksTried < 5 && !m_looksAgain.isActive())
+                        m_looksAgain.start((20 * 1000) << m_looksTried);
+                }
                 keep(QSize());
                 return;
             }
@@ -1088,7 +1428,6 @@ QVariantMap StorefrontBackend::look(const QString& picture)
                 [measure](const bool&) { measure(); });
         });
     });
-    return nothing;
 }
 
 }  // namespace Portal

@@ -9,6 +9,9 @@ Item {
     property string badge
     property bool known: true
     property bool fine: false
+    // Read ahead, while the pointer is on the small one.
+    property bool soon: false
+    readonly property bool ready: large.status === Image.Ready
     property real turn: 0
     readonly property int count: 48
     readonly property int across: 8
@@ -38,8 +41,8 @@ Item {
     }
     Strip {
         id: large
-        visible: status === Image.Ready
-        source: view.fine && view.strips ? view.strips + "-large.webp" : ""
+        visible: view.fine && status === Image.Ready
+        source: (view.fine || view.soon) && view.strips ? view.strips + "-large.webp" : ""
     }
     Strip {
         // The same picture again: the one after, coming in.

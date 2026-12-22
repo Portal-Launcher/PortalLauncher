@@ -18,7 +18,9 @@ ListView {
     readonly property string type: host.type
     readonly property real rightGutter: host.gutter
     readonly property real usable: Math.max(240, width - rightGutter)
-    readonly property var page: Storefront.revision >= 0 ? Storefront.page(type) : null
+    // Taken again only when it is another page, not each time something about it is said.
+    readonly property int stamp: Storefront.revision >= 0 ? Storefront.stampOf(type) : 0
+    readonly property var page: stamp >= 0 ? Storefront.page(type) : null
     readonly property var sections: page ? page.sections : []
     readonly property bool loading: sections.length === 0 && Storefront.state === "loading"
 
@@ -105,6 +107,8 @@ ListView {
 
     onTypeChanged: Qt.callLater(positionViewAtBeginning)
 
+    // Room above the first section that scrolls away with it, so nothing is cut off short of the line above.
+    header: Item { width: 1; height: 24 }
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     spacing: 44
@@ -141,11 +145,25 @@ ListView {
         }
         Loader {
             id: built
-            anchors.fill: parent
-            Component.onCompleted: {
-                if (place.section !== null && front.forms[place.section.form])
-                    setSource(front.forms[place.section.form], { section: place.section, front: front })
+            property string form: ""
+
+            // The same place can be given another section when the page changes under it.
+            function put() {
+                const next = place.section ? front.forms[place.section.form] || "" : ""
+                if (next !== "" && next === form && item) {
+                    item.section = place.section
+                    return
+                }
+                form = next
+                if (next === "")
+                    source = ""
+                else
+                    setSource(next, { section: place.section, front: front })
             }
+
+            anchors.fill: parent
+            Component.onCompleted: put()
         }
+        onSectionChanged: built.put()
     }
 }
