@@ -5,71 +5,91 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QImage>
 #include <QImageReader>
+#include <QMimeData>
+#include <QProcess>
 #include <QRegularExpression>
+#include <QStandardPaths>
+#include <QUrl>
 #include <QtConcurrentRun>
+
+#include <algorithm>
 
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
-#include "ShellLibrary.h"
 #include "ShellBin.h"
+#include "ShellLibrary.h"
 #include "ShellNotice.h"
+#include "minecraft/World.h"
+#include "minecraft/WorldEdit.h"
+#include "portalaccount/PlaySession.h"
+#ifdef LAUNCHER_UI_DRIVER
+#include "UiDriver.h"
+#endif
 
 namespace Portal {
 
 namespace {
 
-struct Shot {
-    QString path;
-    QString name;
-    QString world;
-    double taken = 0;
-    int width = 0;
-    int height = 0;
-};
+// Logs from years of play: the newest ones are read, and only when a picture is waiting for them.
+constexpr qsizetype kLogsAtMost = 400;
 
-// Runs on a worker thread. Only the file headers are read, never the pictures.
-QList<Shot> scan(const QString& root, QStringList* folders)
+QString idOf(const QVariant& shot)
 {
-    QList<Shot> out;
-    QDirIterator it(root, { QStringLiteral("*.png"), QStringLiteral("*.jpg"), QStringLiteral("*.jpeg") }, QDir::Files, QDirIterator::Subdirectories);
-    while (it.hasNext()) {
-        it.next();
-        const QFileInfo info = it.fileInfo();
-        Shot shot;
-        shot.path = info.absoluteFilePath();
-        shot.name = info.fileName();
-        shot.taken = InstanceScreenshots::takenFromName(shot.name, static_cast<double>(info.lastModified().toMSecsSinceEpoch()));
-        // Newer versions of the game keep a world's pictures in a folder of its own.
-        const QString relative = QDir(root).relativeFilePath(info.absolutePath());
-        const QStringList parts = relative.split(QLatin1Char('/'), Qt::SkipEmptyParts);
-        if (parts.size() >= 2 && parts.first() == QLatin1String("worlds"))
-            shot.world = parts.at(1);
-        else if (parts.size() == 1 && parts.first() != QLatin1String("."))
-            shot.world = parts.first();
-        const QSize size = QImageReader(shot.path).size();
-        shot.width = size.width();
-        shot.height = size.height();
-        out.append(shot);
-    }
-    std::stable_sort(out.begin(), out.end(), [](const Shot& a, const Shot& b) { return a.taken > b.taken; });
-    if (folders) {
-        QDirIterator dirs(root, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
-        while (dirs.hasNext())
-            folders->append(dirs.next());
-    }
-    return out;
+    return shot.toMap().value(QStringLiteral("shotId")).toString();
 }
 
 QString pathOf(const QVariant& shot)
 {
     return QUrl(shot.toMap().value(QStringLiteral("file")).toString()).toLocalFile();
+}
+
+QString freeName(const QDir& dir, const QString& name)
+{
+    const QFileInfo info(name);
+    QString out = name;
+    for (int n = 2; dir.exists(out); n++)
+        out = QStringLiteral("%1 (%2).%3").arg(info.completeBaseName()).arg(n).arg(info.suffix());
+    return out;
+}
+
+QString kindWord(Shots::Place::Kind kind)
+{
+    switch (kind) {
+        case Shots::Place::Kind::World:
+            return QStringLiteral("world");
+        case Shots::Place::Kind::Server:
+            return QStringLiteral("server");
+        case Shots::Place::Kind::Friend:
+            return QStringLiteral("friend");
+        case Shots::Place::Kind::Realms:
+            return QStringLiteral("realms");
+        case Shots::Place::Kind::None:
+            break;
+    }
+    return {};
+}
+
+// Every world there is, by folder, with the name it goes by now. Runs on a worker.
+QList<Shots::Book::World> worldsIn(const QString& game)
+{
+    QList<Shots::Book::World> out;
+    for (const QFileInfo& entry : QDir(game + QStringLiteral("/saves")).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        World world(entry);
+        if (!world.isValid())
+            continue;
+        world.loadMetadata();
+        const QDateTime made = entry.birthTime();
+        out.append({ entry.fileName(), world.name().isEmpty() ? entry.fileName() : world.name(), made.isValid() ? made.toMSecsSinceEpoch() : 0 });
+    }
+    return out;
 }
 
 }  // namespace
@@ -80,6 +100,18 @@ InstanceScreenshots::InstanceScreenshots(QObject* parent) : QObject(parent), m_w
     m_timer.setInterval(600);
     connect(&m_timer, &QTimer::timeout, this, &InstanceScreenshots::reload);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_timer.start(); });
+    m_saving.setSingleShot(true);
+    connect(&m_saving, &QTimer::timeout, this, [this] {
+        // Something else has the file: what is here is kept and tried again.
+        if (m_book && !m_book->save().isEmpty())
+            m_saving.start(5000);
+    });
+}
+
+InstanceScreenshots::~InstanceScreenshots()
+{
+    if (m_book && m_saving.isActive())
+        m_book->save();
 }
 
 QObject* InstanceScreenshots::instance() const
@@ -89,7 +121,30 @@ QObject* InstanceScreenshots::instance() const
 
 QString InstanceScreenshots::folder() const
 {
-    return m_item && m_item->instance() ? FS::PathCombine(m_item->instance()->gameRoot(), "screenshots") : QString();
+    return m_game.isEmpty() ? QString() : FS::PathCombine(m_game, "screenshots");
+}
+
+QString InstanceScreenshots::pathFor(const QString& id) const
+{
+    const auto found = std::find_if(m_shots.cbegin(), m_shots.cend(), [&id](const Shot& shot) { return shot.id == id; });
+    return found == m_shots.cend() ? QString() : found->path;
+}
+
+QString InstanceScreenshots::worldKey(const QString& folder)
+{
+    return QStringLiteral("world:") + folder;
+}
+
+QString InstanceScreenshots::serverKey(const QString& address)
+{
+    // The game writes the address without the port, and in the log it is lower case.
+    static const QRegularExpression port(QStringLiteral(":\\d{1,5}$"));
+    QString host = address.trimmed().toLower();
+    if (host.count(QLatin1Char(':')) == 1)
+        host.remove(port);
+    if (host.endsWith(QLatin1Char('.')))
+        host.chop(1);
+    return QStringLiteral("server:") + host;
 }
 
 double InstanceScreenshots::takenFromName(const QString& fileName, double fallback)
@@ -110,63 +165,261 @@ void InstanceScreenshots::setInstance(QObject* instance)
         return;
     if (m_item)
         disconnect(m_item, nullptr, this, nullptr);
+    m_item = item;
+    if (m_item && m_item->instance()) {
+        // A session usually leaves new pictures behind.
+        connect(m_item, &InstanceItem::activityChanged, this, [this] {
+            if (m_item && !m_item->running() && !m_item->launching())
+                m_timer.start();
+        });
+        look(m_item->instance()->instanceRoot(), m_item->instance()->gameRoot());
+    } else {
+        look({}, {});
+    }
+    emit instanceChanged();
+}
+
+void InstanceScreenshots::look(const QString& instanceRoot, const QString& gameRoot)
+{
+    if (m_book && m_saving.isActive()) {
+        m_saving.stop();
+        m_book->save();
+    }
     if (!m_watcher.directories().isEmpty())
         m_watcher.removePaths(m_watcher.directories());
-    m_item = item;
-    m_all.clear();
-    emit instanceChanged();
-    emit allChanged();
-    if (!m_item)
-        return;
-    // A session usually leaves new pictures behind.
-    connect(m_item, &InstanceItem::activityChanged, this, [this] {
-        if (m_item && !m_item->running() && !m_item->launching())
-            m_timer.start();
-    });
-    reload();
+    m_generation++;
+    m_root = instanceRoot;
+    m_game = gameRoot;
+    m_shots.clear();
+    m_worlds.clear();
+    m_book.reset();
+    m_loading = !m_game.isEmpty();
+    if (!m_root.isEmpty()) {
+        m_book = std::make_unique<Shots::Book>(m_root);
+        m_book->load();
+    }
+    show();
+    showFavorites();
+    if (!m_game.isEmpty())
+        reload();
+}
+
+// Runs on a worker. Only the names and times are read: a folder can hold thousands.
+QList<InstanceScreenshots::Shot> InstanceScreenshots::scan(const QString& root, QStringList* folders)
+{
+    QList<Shot> out;
+    const QDir top(root);
+    QDirIterator it(root, { QStringLiteral("*.png"), QStringLiteral("*.jpg"), QStringLiteral("*.jpeg") }, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        const QFileInfo info = it.fileInfo();
+        Shot shot;
+        shot.path = info.absoluteFilePath();
+        shot.id = top.relativeFilePath(shot.path);
+        shot.name = info.fileName();
+        shot.taken = takenFromName(shot.name, static_cast<double>(info.lastModified().toMSecsSinceEpoch()));
+        // Some mods keep the pictures of each world in a folder of its own.
+        const QStringList parts = shot.id.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        if (parts.size() >= 3 && parts.first() == QLatin1String("worlds"))
+            shot.world = parts.at(1);
+        else if (parts.size() == 2)
+            shot.world = parts.first();
+        out.append(shot);
+    }
+    std::stable_sort(out.begin(), out.end(), [](const Shot& a, const Shot& b) { return a.taken > b.taken; });
+    QDirIterator dirs(root, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (dirs.hasNext())
+        folders->append(dirs.next());
+    return out;
 }
 
 void InstanceScreenshots::reload()
 {
-    if (!m_item)
+    if (m_game.isEmpty())
         return;
     const int generation = ++m_generation;
     const QString root = folder();
+    const QString game = m_game;
     QPointer<InstanceScreenshots> self(this);
-    (void)QtConcurrent::run([self, root, generation] {
+    (void)QtConcurrent::run([self, root, game, generation] {
         QStringList folders;
         const QList<Shot> shots = scan(root, &folders);
-        QVariantList list;
-        list.reserve(shots.size());
-        int n = 0;
-        for (const Shot& shot : shots) {
-            list.append(QVariantMap{ { "shotId", QStringLiteral("p%1").arg(n++) },
-                                     { "file", QUrl::fromLocalFile(shot.path) },
-                                     { "thumbnail", ContentImageProvider::fileUrl(shot.path) },
-                                     { "name", shot.name },
-                                     { "taken", shot.taken },
-                                     { "width", shot.width },
-                                     { "height", shot.height },
-                                     { "world", shot.world } });
-        }
+        const QList<Shots::Book::World> worlds = shots.isEmpty() ? QList<Shots::Book::World>() : worldsIn(game);
         QMetaObject::invokeMethod(
             qApp,
-            [self, list, folders, root, generation] {
+            [self, shots, folders, worlds, root, generation] {
                 if (!self || generation != self->m_generation)
                     return;
-                self->m_all = list;
+                self->m_shots = shots;
+                self->m_worlds = worlds;
+                self->m_loading = false;
                 // New pictures show up in the folder or in one below it.
                 if (QFileInfo::exists(root)) {
-                    QStringList watched = self->m_watcher.directories();
+                    const QStringList watched = self->m_watcher.directories();
                     for (const QString& dir : QStringList{ root } + folders) {
                         if (!watched.contains(dir))
                             self->m_watcher.addPath(dir);
                     }
                 }
-                emit self->allChanged();
+                self->show();
+                self->readLogs(generation);
             },
             Qt::QueuedConnection);
     });
+}
+
+// The pictures are on screen by now; where they were taken comes after.
+void InstanceScreenshots::readLogs(int generation)
+{
+    if (!m_book)
+        return;
+    double oldest = 0;
+    QHash<QString, qint64> pictures;
+    for (const Shot& shot : std::as_const(m_shots)) {
+        pictures.insert(shot.id, static_cast<qint64>(shot.taken));
+        if (m_book->kept(shot.id).place.kind == Shots::Place::Kind::None && (oldest <= 0 || shot.taken < oldest))
+            oldest = shot.taken;
+    }
+    if (oldest <= 0)
+        return;
+    const QString logs = FS::PathCombine(m_game, "logs");
+    const QHash<QString, Shots::Book::Stamp> known = m_book->logs();
+    QPointer<InstanceScreenshots> self(this);
+    (void)QtConcurrent::run([self, logs, known, oldest, pictures, generation] {
+        static const QRegularExpression packed(QStringLiteral("^\\d{4}-\\d{2}-\\d{2}-\\d+\\.log\\.gz$"));
+        QHash<QString, Shots::Place> said;
+        QHash<QString, Shots::Book::Stamp> read;
+        qsizetype left = kLogsAtMost;
+        for (const QFileInfo& info : QDir(logs).entryInfoList({ QStringLiteral("latest.log"), QStringLiteral("*.log.gz") }, QDir::Files, QDir::Time)) {
+            const QString name = info.fileName();
+            if (name != QLatin1String("latest.log") && !packed.match(name).hasMatch())
+                continue;
+            const Shots::Book::Stamp stamp{ info.size(), info.lastModified().toMSecsSinceEpoch() };
+            // Written to for the last time before the first picture without a place was taken.
+            if (stamp.modified + 60'000 < oldest || --left < 0)
+                break;
+            if (known.value(name) == stamp)
+                continue;
+            bool ok = false;
+            const auto places = Shots::readLog(info.absoluteFilePath(), &ok);
+            if (!ok)
+                continue;
+            read.insert(name, stamp);
+            for (auto it = places.begin(); it != places.end(); ++it) {
+                if (!said.contains(it.key()))
+                    said.insert(it.key(), it.value());
+            }
+        }
+        if (read.isEmpty())
+            return;
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, said, read, pictures, generation] {
+                if (!self || generation != self->m_generation || !self->m_book)
+                    return;
+                self->m_book->learn(said, read, pictures, self->m_worlds);
+                self->keep();
+                if (!said.isEmpty())
+                    self->show();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceScreenshots::show()
+{
+    QHash<QString, QString> names;
+    for (const Shots::Book::World& world : std::as_const(m_worlds))
+        names.insert(world.folder, world.name);
+    QVariantList all;
+    all.reserve(m_shots.size());
+    QStringList order;
+    QHash<QString, QVariantMap> places;
+    for (const Shot& shot : std::as_const(m_shots)) {
+        const Shots::Book::Kept kept = m_book ? m_book->kept(shot.id) : Shots::Book::Kept();
+        QString key;
+        QString name = shot.world;
+        switch (kept.place.kind) {
+            case Shots::Place::Kind::World:
+                key = kept.folder.isEmpty() ? QStringLiteral("named:") + kept.place.name : worldKey(kept.folder);
+                // The name it goes by now; a world that is gone keeps the one it had.
+                name = names.value(kept.folder, kept.place.name);
+                break;
+            case Shots::Place::Kind::Server:
+                key = serverKey(kept.place.name);
+                name = kept.place.name;
+                break;
+            case Shots::Place::Kind::Friend:
+                key = QStringLiteral("friend:");
+                name = tr("A friend's world");
+                break;
+            case Shots::Place::Kind::Realms:
+                key = QStringLiteral("realms:");
+                name = tr("Realms");
+                break;
+            case Shots::Place::Kind::None:
+                break;
+        }
+        all.append(QVariantMap{ { "shotId", shot.id },
+                                { "file", QUrl::fromLocalFile(shot.path) },
+                                { "thumbnail", ContentImageProvider::fileUrl(shot.path) },
+                                { "name", shot.name },
+                                { "taken", shot.taken },
+                                { "world", name },
+                                { "placeKey", key } });
+        if (key.isEmpty())
+            continue;
+        QVariantMap& place = places[key];
+        if (place.isEmpty()) {
+            order.append(key);
+            place = { { "key", key }, { "kind", kindWord(kept.place.kind) }, { "name", name }, { "folder", kept.folder }, { "count", 0 }, { "last", all.last() } };
+        }
+        place["count"] = place.value("count").toInt() + 1;
+    }
+    m_all = all;
+    m_places.clear();
+    for (const QString& key : std::as_const(order))
+        m_places.append(places.value(key));
+    emit allChanged();
+}
+
+void InstanceScreenshots::showFavorites()
+{
+    m_favorites.clear();
+    if (m_book) {
+        for (const QString& id : m_book->starred())
+            m_favorites.insert(id, true);
+    }
+    emit favoritesChanged();
+}
+
+void InstanceScreenshots::keep()
+{
+    m_saving.start(800);
+}
+
+void InstanceScreenshots::favorite(const QStringList& ids, bool on)
+{
+    if (!m_book)
+        return;
+    m_book->star(ids, on);
+    keep();
+    showFavorites();
+}
+
+void InstanceScreenshots::worldRenamed(const QString& root, const QString& folder, const QString& formerName)
+{
+    if (root == m_root && m_book) {
+        m_book->renamed(folder, formerName);
+        keep();
+        reload();
+        return;
+    }
+    // The page has moved on; the instance still has its book.
+    Shots::Book book(root);
+    book.load();
+    book.renamed(folder, formerName);
+    book.save();
 }
 
 void InstanceScreenshots::useAsCover(const QVariant& shot)
@@ -178,13 +431,98 @@ void InstanceScreenshots::useAsCover(const QVariant& shot)
     say(QStringLiteral("success"), tr("Cover changed"), tr("%1 now shows this screenshot in your library.").arg(m_item->name()));
 }
 
-void InstanceScreenshots::copy(const QVariant& shot)
+int InstanceScreenshots::useForWorld(const QVariant& shot, const QString& folder)
 {
-    const QImage image(pathOf(shot));
-    if (image.isNull())
+    const QString file = pathFor(idOf(shot));
+    // A folder of the saves, and nothing above it.
+    if (file.isEmpty() || folder.isEmpty() || folder.contains(QLatin1Char('/')) || folder.contains(QLatin1Char('\\')) || folder.startsWith(QLatin1Char('.')))
+        return 0;
+    const QString world = QDir(m_game).filePath(QStringLiteral("saves/") + folder);
+    QImageReader reader(file);
+    // Read near the size it ends up at: the whole of a 4K picture is not needed for 64 by 64.
+    if (const QSize full = reader.size(); full.isValid())
+        reader.setScaledSize(full.scaled(QSize(512, 512), Qt::KeepAspectRatio));
+    QByteArray before;
+    if (const QString why = WorldEdit::setPicture(world, reader.read(), &before); !why.isEmpty()) {
+        say(QStringLiteral("error"), tr("The world's picture was not changed"), why);
+        return 0;
+    }
+    m_pictures.insert(++m_lastToken, { world, before });
+    return m_lastToken;
+}
+
+bool InstanceScreenshots::takePictureBack(int token)
+{
+    if (!m_pictures.contains(token))
+        return false;
+    const Picture was = m_pictures.take(token);
+    const QString why = WorldEdit::putPictureBack(was.worldDir, was.before);
+    if (!why.isEmpty())
+        say(QStringLiteral("error"), tr("The world's picture was not changed back"), why);
+    return why.isEmpty();
+}
+
+void InstanceScreenshots::copy(const QStringList& ids)
+{
+    if (ids.size() == 1) {
+        const QImage image(pathFor(ids.first()));
+        if (image.isNull()) {
+            say(QStringLiteral("error"), tr("The screenshot could not be read"));
+            return;
+        }
+        QGuiApplication::clipboard()->setImage(image);
+        say(QStringLiteral("success"), tr("Screenshot copied"));
         return;
-    QGuiApplication::clipboard()->setImage(image);
-    say(QStringLiteral("success"), tr("Screenshot copied"));
+    }
+    QList<QUrl> urls;
+    for (const QString& id : ids) {
+        if (const QString path = pathFor(id); !path.isEmpty())
+            urls.append(QUrl::fromLocalFile(path));
+    }
+    if (urls.isEmpty())
+        return;
+    auto* data = new QMimeData;
+    data->setUrls(urls);
+    QGuiApplication::clipboard()->setMimeData(data);
+    say(QStringLiteral("success"), tr("%1 screenshots copied").arg(urls.size()));
+}
+
+void InstanceScreenshots::saveTo(const QStringList& ids)
+{
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run has no one to pick a folder.
+    if (UiDriver::requested())
+        return;
+#endif
+    QStringList files;
+    for (const QString& id : ids) {
+        if (const QString path = pathFor(id); !path.isEmpty())
+            files.append(path);
+    }
+    if (files.isEmpty())
+        return;
+    const QString to = QFileDialog::getExistingDirectory(nullptr, tr("Choose where to save"), QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
+    if (to.isEmpty())
+        return;
+    (void)QtConcurrent::run([files, to] {
+        int saved = 0;
+        const QDir dir(to);
+        for (const QString& file : files) {
+            if (QFile::copy(file, dir.filePath(freeName(dir, QFileInfo(file).fileName()))))
+                saved++;
+        }
+        const qsizetype asked = files.size();
+        QMetaObject::invokeMethod(
+            qApp,
+            [saved, asked, to] {
+                const QString where = QFileInfo(to).fileName().isEmpty() ? QDir::toNativeSeparators(to) : QFileInfo(to).fileName();
+                if (saved == asked)
+                    say(QStringLiteral("success"), saved == 1 ? tr("Screenshot saved") : tr("%1 screenshots saved").arg(saved), tr("In %1").arg(where));
+                else
+                    say(QStringLiteral("error"), tr("%1 of %2 screenshots saved").arg(saved).arg(asked), tr("The rest could not be written to %1.").arg(where));
+            },
+            Qt::QueuedConnection);
+    });
 }
 
 void InstanceScreenshots::open(const QVariant& shot)
@@ -196,48 +534,154 @@ void InstanceScreenshots::open(const QVariant& shot)
 
 void InstanceScreenshots::openFolder()
 {
-    if (m_item)
+    if (!m_game.isEmpty())
         DesktopServices::openPath(folder(), true);
 }
 
-void InstanceScreenshots::remove(const QVariant& shot)
+void InstanceScreenshots::showInFolder(const QVariant& shot)
 {
     const QString file = pathOf(shot);
     if (file.isEmpty())
         return;
-    // To the recycle bin, so it can be fetched back; the message that follows offers to.
-    QString inBin;
-    int token = 0;
-    if (Bin::toBin(file, &inBin) && !inBin.isEmpty()) {
-        token = ++m_lastToken;
-        m_binned.insert(token, { file, inBin });
-    } else if (QFileInfo::exists(file) && !QFile::remove(file)) {
-        say(QStringLiteral("error"), tr("Could not delete the screenshot"));
+#ifdef LAUNCHER_UI_DRIVER
+    if (UiDriver::requested())
         return;
+#endif
+#if defined(Q_OS_WIN)
+    // Explorer reads its own command line and wants the quotes where they are here.
+    QProcess explorer;
+    explorer.setProgram(QStringLiteral("explorer.exe"));
+    explorer.setNativeArguments(QStringLiteral("/select,\"%1\"").arg(QDir::toNativeSeparators(file)));
+    if (explorer.startDetached())
+        return;
+#elif defined(Q_OS_MACOS)
+    if (QProcess::startDetached(QStringLiteral("/usr/bin/open"), { QStringLiteral("-R"), file }))
+        return;
+#endif
+    DesktopServices::openPath(QFileInfo(file).absolutePath());
+}
+
+QSize InstanceScreenshots::sizeOf(const QVariant& shot)
+{
+    return QImageReader(pathOf(shot)).size();
+}
+
+QString InstanceScreenshots::uriList(const QStringList& ids) const
+{
+    QStringList out;
+    for (const QString& id : ids) {
+        if (const QString path = pathFor(id); !path.isEmpty())
+            out.append(QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded));
     }
-    // By its file: the ids are given out again each time the folder is read.
-    QVariantList next;
-    for (const QVariant& value : std::as_const(m_all)) {
-        if (pathOf(value) != file)
-            next.append(value);
+    return out.join(QStringLiteral("\r\n"));
+}
+
+void InstanceScreenshots::dropFromList(const QStringList& ids)
+{
+    const QSet<QString> gone(ids.begin(), ids.end());
+    m_shots.removeIf([&gone](const Shot& shot) { return gone.contains(shot.id); });
+    // A look at the folder that began before this still has them.
+    m_timer.start();
+    m_generation++;
+    show();
+}
+
+void InstanceScreenshots::remove(const QStringList& ids)
+{
+    QList<Binned> binned;
+    QStringList gone;
+    QStringList stayed;
+    bool undoable = true;
+    for (const QString& id : ids) {
+        const QString file = pathFor(id);
+        if (file.isEmpty())
+            continue;
+        QString inBin;
+        if (!QFileInfo::exists(file)) {
+            gone.append(id);
+        } else if (Bin::toBin(file, &inBin)) {
+            gone.append(id);
+            if (inBin.isEmpty())
+                undoable = false;
+            else
+                binned.append({ file, inBin, id, m_book && m_book->starred(id) });
+        } else {
+            stayed.append(id);
+        }
     }
-    m_all = next;
-    emit allChanged();
-    emit removed(QFileInfo(file).fileName(), token);
+    if (!gone.isEmpty()) {
+        int token = 0;
+        if (undoable && !binned.isEmpty()) {
+            token = ++m_lastToken;
+            m_binned.insert(token, binned);
+        }
+        const QString name = gone.size() == 1 ? gone.first().section(QLatin1Char('/'), -1) : QString();
+        if (m_book) {
+            m_book->star(gone, false);
+            keep();
+        }
+        dropFromList(gone);
+        showFavorites();
+        emit removed(name, static_cast<int>(gone.size()), token);
+    }
+    if (!stayed.isEmpty())
+        emit refused(stayed);
+}
+
+void InstanceScreenshots::removeForGood(const QStringList& ids)
+{
+    QStringList gone;
+    int stayed = 0;
+    for (const QString& id : ids) {
+        const QString file = pathFor(id);
+        if (file.isEmpty())
+            continue;
+        if (!QFileInfo::exists(file) || QFile::remove(file))
+            gone.append(id);
+        else
+            stayed++;
+    }
+    if (!gone.isEmpty()) {
+        const QString name = gone.size() == 1 ? gone.first().section(QLatin1Char('/'), -1) : QString();
+        if (m_book) {
+            m_book->forget(gone);
+            keep();
+        }
+        dropFromList(gone);
+        showFavorites();
+        emit removed(name, static_cast<int>(gone.size()), 0);
+    }
+    if (stayed > 0)
+        say(QStringLiteral("error"), stayed == 1 ? tr("A screenshot could not be deleted") : tr("%1 screenshots could not be deleted").arg(stayed), tr("Another program may have it open."));
 }
 
 bool InstanceScreenshots::undoRemove(int token)
 {
-    const auto [to, from] = m_binned.take(token);
-    if (from.isEmpty())
+    const QList<Binned> list = m_binned.take(token);
+    if (list.isEmpty())
         return false;
-    // The bin may be on another drive, where a rename is not enough.
-    if (!QFile::rename(from, to) && !(QFile::copy(from, to) && QFile::remove(from))) {
-        say(QStringLiteral("error"), tr("Could not restore the screenshot"), tr("It may still be in the recycle bin."));
-        return false;
+    QList<Binned> left;
+    QStringList stars;
+    for (const Binned& one : list) {
+        QDir().mkpath(QFileInfo(one.path).absolutePath());
+        // The bin may be on another drive, where a rename is not enough. A new picture of the same name is not written over.
+        if (QFileInfo::exists(one.path) || (!QFile::rename(one.inBin, one.path) && !(QFile::copy(one.inBin, one.path) && QFile::remove(one.inBin))))
+            left.append(one);
+        else if (one.favorite)
+            stars.append(one.id);
+    }
+    // They may belong to an instance the page showed before.
+    if (m_book && !stars.isEmpty() && list.first().path.startsWith(folder() + QLatin1Char('/'))) {
+        m_book->star(stars, true);
+        keep();
+        showFavorites();
     }
     reload();
-    return true;
+    if (!left.isEmpty()) {
+        m_binned.insert(token, left);
+        say(QStringLiteral("error"), left.size() == 1 ? tr("Could not restore a screenshot") : tr("Could not restore %1 screenshots").arg(left.size()), tr("It may still be in the recycle bin."));
+    }
+    return left.size() < list.size();
 }
 
 }  // namespace Portal

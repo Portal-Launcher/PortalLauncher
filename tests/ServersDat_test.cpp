@@ -57,6 +57,21 @@ class ServersDatTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void whatTheGameHidesIsNotInTheWay()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("servers.dat");
+        QVERIFY(put(path, listOf("Minecraft Server")));
+        QCOMPARE(ServersDat::read(path).size(), 1);
+        QVERIFY(ServersDat::read(path).first().hidden);
+        // A pack that brings this server puts it where the player can see it.
+        QCOMPARE(ServersDat::mergeAppend(path, { { "Example", "play.example.net" } }), 1);
+        const auto servers = ServersDat::read(path);
+        QCOMPARE(servers.size(), 2);
+        QVERIFY(servers.at(0).hidden);
+        QVERIFY(!servers.at(1).hidden);
+    }
+
     void textIsWhatTheGameReadsAndWrites()
     {
         QCOMPARE(NbtText::write(kParty), kPartyByJava);

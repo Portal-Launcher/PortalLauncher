@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
@@ -322,38 +323,76 @@ class InstanceBackendTest : public QObject {
         QCOMPARE(InstanceScreenshots::takenFromName(QStringLiteral("2026-13-45_99.99.99.png"), fallback), fallback);
     }
 
-    void eachDeletedScreenshotComesBackByItsOwnNumber()
+    void deletedScreenshotsComeBackTogether()
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        InstanceScreenshots shots;
-        QList<int> tokens;
-        connect(&shots, &InstanceScreenshots::removed, this, [&tokens](const QString&, int token) { tokens.append(token); });
-
-        QStringList files;
-        for (const QString& name : { QStringLiteral("first.png"), QStringLiteral("second.png") }) {
-            const QString path = dir.filePath(name);
-            QFile file(path);
+        const QString game = dir.filePath("minecraft");
+        const QStringList files{ "2026-10-02_14.31.52.png", "2026-10-02_14.31.53.png", "sub/2026-10-02_14.31.54.png" };
+        QVERIFY(QDir().mkpath(game + "/screenshots/sub"));
+        for (const QString& name : files) {
+            QFile file(game + "/screenshots/" + name);
             QVERIFY(file.open(QIODevice::WriteOnly));
             QVERIFY(file.write(name.toUtf8()) > 0);
-            file.close();
-            files.append(path);
-            shots.remove(QVariantMap{ { "shotId", QStringLiteral("p0") }, { "file", QUrl::fromLocalFile(path) } });
-            QVERIFY(!QFileInfo::exists(path));
         }
-        QCOMPARE(tokens.size(), 2);
+        InstanceScreenshots shots;
+        QList<int> tokens;
+        QList<int> counts;
+        connect(&shots, &InstanceScreenshots::removed, this, [&](const QString&, int count, int token) {
+            counts.append(count);
+            tokens.append(token);
+        });
+        shots.look(dir.path(), game);
+        QTRY_COMPARE(shots.all().size(), 3);
+        // Newest first, and each goes by where it is.
+        QCOMPARE(shots.all().first().toMap().value("shotId").toString(), files.at(2));
+        shots.favorite({ files.at(0) }, true);
+
+        shots.remove({ files.at(0), files.at(2), "../../elsewhere.png" });
+        QCOMPARE(shots.all().size(), 1);
+        QVERIFY(!QFileInfo::exists(game + "/screenshots/" + files.at(0)));
+        QCOMPARE(counts, QList<int>{ 2 });
+        QVERIFY(shots.favorites().isEmpty());
         if (tokens.contains(0))
             QSKIP("There is no recycle bin here that says where it put a file.");
+        shots.remove({ files.at(1) });
+        QCOMPARE(tokens.size(), 2);
 
-        // The first one, although another was deleted after it.
+        // The first two, although another was deleted after them.
         QVERIFY(shots.undoRemove(tokens.at(0)));
-        QVERIFY(QFileInfo::exists(files.at(0)));
-        QVERIFY(!QFileInfo::exists(files.at(1)));
+        QVERIFY(QFileInfo::exists(game + "/screenshots/" + files.at(0)));
+        QVERIFY(QFileInfo::exists(game + "/screenshots/" + files.at(2)));
+        QVERIFY(!QFileInfo::exists(game + "/screenshots/" + files.at(1)));
+        QVERIFY(shots.favorites().contains(files.at(0)));
         QVERIFY(!shots.undoRemove(tokens.at(0)));  // once each
         QVERIFY(shots.undoRemove(tokens.at(1)));
-        QFile second(files.at(1));
+        QTRY_COMPARE(shots.all().size(), 3);
+        QFile second(game + "/screenshots/" + files.at(1));
         QVERIFY(second.open(QIODevice::ReadOnly));
-        QCOMPARE(second.readAll(), QByteArray("second.png"));
+        QCOMPARE(second.readAll(), files.at(1).toUtf8());
+    }
+
+    void aScreenshotKnowsItsServer()
+    {
+        QTemporaryDir dir;
+        const QString game = dir.filePath("minecraft");
+        QVERIFY(QDir().mkpath(game + "/screenshots"));
+        QVERIFY(QDir().mkpath(game + "/logs"));
+        QFile shot(game + "/screenshots/2026-10-02_14.31.52.png");
+        QVERIFY(shot.open(QIODevice::WriteOnly));
+        shot.close();
+        QFile log(game + "/logs/latest.log");
+        QVERIFY(log.open(QIODevice::WriteOnly));
+        QVERIFY(log.write("[14:30:00] [Render thread/INFO]: Connecting to play.example.net, 25565\n"
+                          "[14:30:05] [Render thread/INFO]: [CHAT] Welcome\n"
+                          "[14:31:52] [Render thread/INFO]: [CHAT] Saved screenshot as 2026-10-02_14.31.52.png\n") > 0);
+        log.close();
+        InstanceScreenshots shots;
+        shots.look(dir.path(), game);
+        QTRY_COMPARE(shots.places().size(), 1);
+        const QVariantMap place = shots.places().first().toMap();
+        QCOMPARE(place.value("key").toString(), InstanceScreenshots::serverKey("Play.Example.net:25565"));
+        QCOMPARE(place.value("count").toInt(), 1);
     }
 
     void backupsRememberWhyTheyExist()

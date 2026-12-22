@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceServers.h"
 
+#include <QClipboard>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -22,14 +24,18 @@ void ServerEntry::setStored(const Stored& stored)
     emit changed();
 }
 
-void ServerEntry::setPinging()
+void ServerEntry::setPinging(bool fresh)
 {
-    m_status = QStringLiteral("pinging");
+    m_asking = true;
+    if (fresh || !known())
+        m_status = QStringLiteral("pinging");
     emit changed();
 }
 
-void ServerEntry::setOnline(const QString& motd, const QString& version, int players, int maxPlayers, int ping)
+void ServerEntry::setOnline(const QString& motd, const QString& version, int players, int maxPlayers, int ping, const QStringList& who)
 {
+    m_asking = false;
+    m_who = who;
     m_status = QStringLiteral("online");
     m_motd = motd;
     m_version = version;
@@ -41,6 +47,8 @@ void ServerEntry::setOnline(const QString& motd, const QString& version, int pla
 
 void ServerEntry::setUnreachable()
 {
+    m_asking = false;
+    m_who.clear();
     m_status = QStringLiteral("unreachable");
     emit changed();
 }
@@ -63,7 +71,12 @@ InstanceServers::InstanceServers(QObject* parent) : QObject(parent), m_watcher(t
     connect(&m_pinger, &ServerPinger::busyChanged, this, &InstanceServers::pingingChanged);
     connect(&m_pinger, &ServerPinger::online, this, [this](const QString& id, const ServerPingTask* said) {
         if (ServerEntry* server = rowOf(id))
-            server->setOnline(said->m_outputMotd, said->m_outputVersion, said->m_outputOnlinePlayers, said->m_outputMaxPlayers, said->m_outputLatencyMs);
+            server->setOnline(said->m_outputMotd, said->m_outputVersion, said->m_outputOnlinePlayers, said->m_outputMaxPlayers, said->m_outputLatencyMs, said->m_outputSample);
+    });
+    m_again.setInterval(60'000);
+    connect(&m_again, &QTimer::timeout, this, [this] {
+        if (!m_pinger.busy())
+            refresh();
     });
     connect(&m_pinger, &ServerPinger::unreachable, this, [this](const QString& id) {
         if (ServerEntry* server = rowOf(id))
@@ -133,7 +146,6 @@ void InstanceServers::load(bool again)
 
 void InstanceServers::showFile()
 {
-
     // Rows the page holds stay while the list is read again.
     // The same server can be in the list twice, and each line keeps a row.
     QMultiHash<QString, ServerEntry*> old;
@@ -141,7 +153,10 @@ void InstanceServers::showFile()
     for (auto it = before.crbegin(); it != before.crend(); ++it)
         old.insert((*it)->address() + QLatin1Char('\n') + (*it)->name(), *it);
 
-    QList<ServerEntry::Stored> stored = m_file.servers;
+    QList<ServerEntry::Stored> stored;
+    m_hidden.clear();
+    for (const ServerEntry::Stored& s : std::as_const(m_file.servers))
+        (s.hidden ? m_hidden : stored).append(s);
     for (ServerEntry::Stored& s : stored) {
         if (s.name.isEmpty())
             s.name = s.address;
@@ -169,6 +184,10 @@ void InstanceServers::setActive(bool on)
     if (on == m_active)
         return;
     m_active = on;
+    if (on)
+        m_again.start();
+    else
+        m_again.stop();
     emit activeChanged();
     pingUnknown();
 }
@@ -178,6 +197,8 @@ bool InstanceServers::save()
     m_file.servers.clear();
     for (const ServerEntry* entry : entries())
         m_file.servers.append(entry->stored());
+    // After the others, where the game puts them.
+    m_file.servers.append(m_hidden);
     bool joined = false;
     if (const QString why = m_file.write(&joined); !why.isEmpty()) {
         say(QStringLiteral("error"), tr("Could not save the server list"), why);
@@ -191,9 +212,9 @@ bool InstanceServers::save()
     return true;
 }
 
-void InstanceServers::ping(ServerEntry* server)
+void InstanceServers::ping(ServerEntry* server, bool fresh)
 {
-    server->setPinging();
+    server->setPinging(fresh);
     m_pinger.setAtOnce(APPLICATION->settings()->get("NumberOfConcurrentTasks").toInt());
     m_pinger.ask(server->serverId(), server->address());
 }
@@ -252,24 +273,63 @@ void InstanceServers::edit(QObject* object, const QString& name, const QString& 
     entry->setStored(s);
     save();
     if (moved)
-        ping(entry);
+        ping(entry, true);
 }
 
-void InstanceServers::remove(QObject* object)
+int InstanceServers::remove(QObject* object)
 {
     auto* entry = qobject_cast<ServerEntry*>(object);
-    if (!entry)
-        return;
+    const int at = entry ? static_cast<int>(entries().indexOf(entry)) : -1;
+    if (at < 0)
+        return 0;
+    const QVariantList before = m_all;
     QVariantList next;
     for (const QVariant& value : std::as_const(m_all)) {
         if (value.value<ServerEntry*>() != entry)
             next.append(value);
     }
     m_all = next;
-    save();
+    if (!save()) {
+        // Still in the file, so still in the list.
+        m_all = before;
+        return 0;
+    }
+    const int token = ++m_lastToken;
+    m_removed.insert(token, { path(), entry->stored(), at });
     emit allChanged();
     m_pinger.forget(entry->serverId());
     entry->deleteLater();
+    return token;
+}
+
+bool InstanceServers::putBack(int token)
+{
+    const Removed was = m_removed.value(token);
+    // Another instance is shown by now: its list is not the one this came from.
+    if (was.path.isEmpty() || was.path != path())
+        return false;
+    const QVariantList before = m_all;
+    auto* entry = new ServerEntry(QStringLiteral("s%1").arg(++m_serial), this);
+    entry->setStored(was.server);
+    m_all.insert(std::min<qsizetype>(was.at, m_all.size()), QVariant::fromValue(entry));
+    if (!save()) {
+        m_all = before;
+        entry->deleteLater();
+        return false;
+    }
+    m_removed.remove(token);
+    emit allChanged();
+    pingUnknown();
+    return true;
+}
+
+void InstanceServers::copyAddress(QObject* object)
+{
+    auto* entry = qobject_cast<ServerEntry*>(object);
+    if (!entry)
+        return;
+    QGuiApplication::clipboard()->setText(entry->address());
+    say(QStringLiteral("success"), tr("Address copied"), entry->address());
 }
 
 void InstanceServers::move(QObject* object, int toIndex)
@@ -277,12 +337,14 @@ void InstanceServers::move(QObject* object, int toIndex)
     auto* entry = qobject_cast<ServerEntry*>(object);
     if (!entry)
         return;
-    QVariantList list = m_all;
-    const QVariant value = QVariant::fromValue(entry);
-    list.removeAll(value);
-    list.insert(std::max(0, std::min(static_cast<int>(list.size()), toIndex)), value);
-    m_all = list;
-    save();
+    const int from = static_cast<int>(entries().indexOf(entry));
+    const int to = std::clamp(toIndex, 0, static_cast<int>(m_all.size()) - 1);
+    if (from < 0 || from == to)
+        return;
+    const QVariantList before = m_all;
+    m_all.move(from, to);
+    if (!save())
+        m_all = before;
     emit allChanged();
 }
 

@@ -28,6 +28,8 @@ struct Entry {
     std::string icon = {};
     // Nothing: the game asks.
     std::optional<bool> acceptTextures = {};
+    // In the file but not in the game's menu: the last address typed into Direct Connection (since 1.19).
+    bool hidden = false;
     // The whole of what the game wrote about this server.
     std::shared_ptr<const nbt::tag_compound> written = {};
 };

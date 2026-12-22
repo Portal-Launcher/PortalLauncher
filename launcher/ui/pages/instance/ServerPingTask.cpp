@@ -48,6 +48,26 @@ static QString stripLegacyFormatting(QString text)
     return text.remove(s_legacyCodes).trimmed();
 }
 
+QStringList ServerPingTask::sampleOf(const QJsonObject& status)
+{
+    // Servers put rules and adverts in this list too, with colors and spaces; those are no names.
+    static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9_]{2,16}$"));
+    constexpr qsizetype most = 12;
+    QStringList out;
+    for (const QJsonValue& value : status.value("players").toObject().value("sample").toArray()) {
+        const QJsonObject player = value.toObject();
+        const QString text = player.value("name").toString();
+        // "Anonymous Player" and the lines of text come with an empty id.
+        static const QString nobody = QStringLiteral("00000000-0000-0000-0000-000000000000");
+        if (player.value("id").toString() == nobody || !name.match(text).hasMatch() || out.contains(text))
+            continue;
+        out.append(text);
+        if (out.size() == most)
+            break;
+    }
+    return out;
+}
+
 void ServerPingTask::executeTask()
 {
     qDebug() << "Querying status of" << QString("%1:%2").arg(m_domain).arg(m_port);
@@ -74,6 +94,7 @@ void ServerPingTask::executeTask()
             m_outputMaxPlayers = Json::requireObject(data, "players")
                                      .and_then([](const QJsonObject& players) { return Json::requireInteger(players, "max"); })
                                      .value_or(-1);
+            m_outputSample = sampleOf(data);
             m_outputVersion = data.value("version").toObject().value("name").toString();
             m_outputMotd = stripLegacyFormatting(flattenChatComponent(data.value("description")));
             qDebug() << "Online players:" << m_outputOnlinePlayers << "latency:" << m_outputLatencyMs << "ms";

@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QImage>
+#include <QString>
+
+// Small changes to a world on disk that leave it whole whatever goes wrong. Each answers an empty text when it worked,
+// else why not. Any thread; the caller sees to it that nothing else works on the same world.
+namespace WorldEdit {
+
+// Whether a game has the world open, this launcher's or any other. The game holds session.lock for as long as it does
+// (since 1.16.2; an older game cannot be seen this way).
+bool inUse(const QString& worldDir);
+
+// The name the game shows. The folder keeps its own: backups, shortcuts and statistics go by it. Everything else in
+// level.dat stays as it was, and the file is replaced in one step.
+QString setName(const QString& worldDir, const QString& name);
+
+// A second world with everything of the first, called `name`. It is made in a folder beside the worlds that the game passes
+// over and only gets its own when it is complete. `folder` says which folder it became.
+QString duplicate(const QString& savesDir, const QString& folder, const QString& name, QString* made = nullptr);
+
+// Throws away copies a crash or a power cut left half made.
+void clearUnfinished(const QString& savesDir);
+
+// The picture in the game's list of worlds, cut to a square. `before` gets the one it had, empty when it had none.
+QString setPicture(const QString& worldDir, const QImage& picture, QByteArray* before = nullptr);
+// Puts such a picture back; empty takes the picture away.
+QString putPictureBack(const QString& worldDir, const QByteArray& before);
+
+}  // namespace WorldEdit
