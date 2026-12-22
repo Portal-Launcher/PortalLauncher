@@ -32,6 +32,9 @@ T.AbstractButton {
     implicitHeight: 260
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
+    // Qt presses a button on Space alone.
+    Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+    Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
     enabled: instance !== null
     Accessible.role: Accessible.Button
     Accessible.name: spoken
@@ -133,12 +136,22 @@ T.AbstractButton {
                 role: "small"
                 color: Theme.onArtMuted
             }
-            Label {
+            Row {
                 anchors.right: parent.right
-                width: Math.min(implicitWidth, lead.width * 0.34)
-                text: lead.instance ? lead.instance.name : ""
-                role: "title"
-                color: Theme.onArt
+                spacing: 8
+
+                Label {
+                    width: Math.min(implicitWidth, lead.width * 0.34)
+                    text: lead.instance ? lead.instance.name : ""
+                    role: "title"
+                    color: Theme.onArt
+                }
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "arrow-right"
+                    size: 16
+                    color: Theme.onArt
+                }
             }
         }
     }

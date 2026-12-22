@@ -244,8 +244,9 @@ Item {
                         label: qsTr("This week")
                         value: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[0]
                         unit: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[1]
-                        readonly property var topPack: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
-                        detail: topPack ? qsTr("Most in %1").arg(topPack.name) : ""
+                        // Which pack it went to is said at the picture above.
+                        readonly property var before: page.play.weeks && page.play.weeks.length > 1 ? page.play.weeks[page.play.weeks.length - 2] : null
+                        detail: before && before.seconds >= 60 ? qsTr("%1 last week").arg(Words.span(before.seconds)) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -402,6 +403,8 @@ Item {
                             }
                             Column {
                                 id: rankTime
+                                // One width for all, so every bar is measured against the same length.
+                                width: 96
                                 anchors.right: parent.right
                                 anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
