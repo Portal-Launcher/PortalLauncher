@@ -43,6 +43,8 @@ class WorldSpaceView : public QObject {
     Q_PROPERTY(QVariantList findings READ findings NOTIFY findingsChanged)
     // "bin" or "tighten" while something is done to the world, and how far that is.
     Q_PROPERTY(QString busy READ busy NOTIFY findingsChanged)
+    // What was just done about it, in a sentence.
+    Q_PROPERTY(QString lately READ lately NOTIFY findingsChanged)
     Q_PROPERTY(double busyProgress READ busyProgress NOTIFY busyMoved)
 
    public:
@@ -68,6 +70,7 @@ class WorldSpaceView : public QObject {
     QVariantList kinds() const { return m_kinds; }
     QVariantList findings() const { return m_findings; }
     QString busy() const { return m_busy; }
+    QString lately() const { return m_lately; }
     double busyProgress() const { return m_busyProgress; }
 
     // The heaviest places of a dimension: [{ x, z, bytes, why }], in blocks.
@@ -103,6 +106,7 @@ class WorldSpaceView : public QObject {
     QString m_state = QStringLiteral("none");
     QString m_map;
     QString m_busy;
+    QString m_lately;
     double m_busyProgress = 0;
     std::unique_ptr<WorldSpace::WorldScan> m_scan;
     QVariantList m_dimensions;

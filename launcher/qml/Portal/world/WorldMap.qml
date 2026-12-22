@@ -197,7 +197,20 @@ Item {
         event.accepted = taken
     }
 
-    onPlaceChanged: whole(true)
+    // The same land looked at anew, after packing or a game, stays where it is.
+    property string shownPlace: ""
+    onPlaceChanged: {
+        if (!place) {
+            if (!view || view.folder.length === 0)
+                shownPlace = ""
+            return
+        }
+        const now = [view.folder, place.id, place.minX, place.minZ, place.maxX, place.maxZ].join("/")
+        if (now === shownPlace)
+            return
+        shownPlace = now
+        whole(true)
+    }
     onWidthChanged: if (!placed) Qt.callLater(() => map.whole(true))
     readonly property bool placed: place !== null && width > 0 && zoomed
     property bool zoomed: false
