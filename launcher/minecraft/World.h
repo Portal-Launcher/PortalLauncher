@@ -55,7 +55,8 @@ class World {
     bool resetIcon();
 
     bool rename(const QString& to);
-    bool install(const QString& to, const QString& name = QString());
+    // `error` gets a sentence for the person when something can be said about why it failed.
+    bool install(const QString& to, const QString& name = QString(), QString* error = nullptr);
 
     void setSize(int64_t size);
 

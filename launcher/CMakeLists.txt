@@ -26,8 +26,14 @@ set(CORE_SOURCES
     MMCZip.cpp
     archive/ArchiveReader.cpp
     archive/ArchiveReader.h
+    archive/ArchiveRules.cpp
+    archive/ArchiveRules.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/Staging.cpp
+    archive/Staging.h
+    archive/Unpack.cpp
+    archive/Unpack.h
     archive/ExportTree.cpp
     archive/ExportTree.h
     archive/ExportToZipTask.cpp
@@ -760,10 +766,18 @@ set(PRISMUPDATER_SOURCES
     # Zip
     MMCZip.h
     MMCZip.cpp
+    SafeNames.h
+    SafeNames.cpp
     archive/ArchiveReader.cpp
     archive/ArchiveReader.h
+    archive/ArchiveRules.cpp
+    archive/ArchiveRules.h
     archive/ArchiveWriter.cpp
     archive/ArchiveWriter.h
+    archive/Staging.cpp
+    archive/Staging.h
+    archive/Unpack.cpp
+    archive/Unpack.h
 
     # Time
     MMCTime.h

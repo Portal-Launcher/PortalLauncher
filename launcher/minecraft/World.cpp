@@ -310,7 +310,7 @@ void World::readFromZip(const QFileInfo& file)
     }
 }
 
-bool World::install(const QString& to, const QString& name)
+bool World::install(const QString& to, const QString& name, QString* error)
 {
     auto finalPath = FS::PathCombine(to, FS::DirNameFromString(m_actualName, { to }));
     if (!FS::ensureFolderPathExists(finalPath)) {
@@ -319,7 +319,16 @@ bool World::install(const QString& to, const QString& name)
     bool ok = false;
     if (m_containerFile.isFile()) {
         MMCZip::ArchiveReader zip(m_containerFile.absoluteFilePath());
-        ok = !MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath);
+        const auto extracted = MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath, ArchiveRules::Source::Stranger);
+        ok = extracted.has_value();
+        if (!ok) {
+            qWarning() << "Failed to unpack world:" << extracted.error();
+            if (error) {
+                *error = extracted.error();
+            }
+            // only the empty folder that kept the name
+            QDir().rmdir(finalPath);
+        }
     } else if (m_containerFile.isDir()) {
         QString from = m_containerFile.filePath();
         ok = FS::copy(from, finalPath)();

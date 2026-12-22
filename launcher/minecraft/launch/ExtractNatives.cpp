@@ -19,8 +19,9 @@
 
 #include <QDir>
 #include "FileSystem.h"
+#include "Result.h"
 #include "archive/ArchiveReader.h"
-#include "archive/ArchiveWriter.h"
+#include "archive/Unpack.h"
 
 #ifdef major
 #undef major
@@ -40,24 +41,27 @@ static QString replaceSuffix(QString target, const QString& suffix, const QStrin
 
 static Result<> unzipNatives(QString source, QString targetFolder, bool applyJnilibHack)
 {
-    MMCZip::ArchiveReader zip(source);
-    QDir directory(targetFolder);
-    if (directory.exists()) {
-        directory.setPath(directory.canonicalPath());
+    QStringList names;
+    if (applyJnilibHack) {
+        MMCZip::ArchiveReader zip(source);
+        TRY(zip.collectFiles())
+        names = zip.getFiles();
     }
-
-    auto extPtr = MMCZip::ArchiveWriter::createDiskWriter();
-    auto ext = extPtr.get();
-
-    return zip.parse([applyJnilibHack, directory, ext](MMCZip::ArchiveReader::File* f) {
-        QString name = f->filename();
-        auto lowercase = name.toLower();
-        if (applyJnilibHack) {
-            name = replaceSuffix(name, ".jnilib", ".dylib");
+    MMCZip::UnpackJob job;
+    job.archive = source;
+    job.target = targetFolder;
+    // A pack can bring natives of its own.
+    job.source = ArchiveRules::Source::Stranger;
+    job.rename = [&names](const QString& path) {
+        // About the jar, not for the game; signed jars have the same names there twice over.
+        if (path.compare(QLatin1String("META-INF"), Qt::CaseInsensitive) == 0 || path.startsWith(QLatin1String("META-INF/"), Qt::CaseInsensitive)) {
+            return QString();
         }
-        QString absFilePath = directory.absoluteFilePath(name);
-        return f->writeFile(ext, absFilePath, directory);
-    });
+        const QString renamed = replaceSuffix(path, ".jnilib", ".dylib");
+        return names.contains(path) && !names.contains(renamed) ? renamed : path;
+    };
+    TRY(MMCZip::unpack(job))
+    return {};
 }
 
 void ExtractNatives::executeTask()
