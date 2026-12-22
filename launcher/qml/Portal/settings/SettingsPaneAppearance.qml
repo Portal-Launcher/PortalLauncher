@@ -51,7 +51,7 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Accent color")
-            description: qsTr("The color of the main button, selection and focus. Each one is tuned to sit well on the dark surfaces.")
+            description: qsTr("The color of the main button, selection and focus.")
             keywords: "colour tint highlight violet purple hex custom " + Settings.accentChoices.map(c => c.name).join(" ")
             store: Settings
             settingKey: "accent"

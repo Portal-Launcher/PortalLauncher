@@ -9,6 +9,8 @@ Item {
     property bool urgent: false
     property string title: ""
     property string detail: ""
+    // What can be done about it, on buttons under the words.
+    default property alias buttons: row.data
 
     width: parent ? parent.width : 0
     height: words.height
@@ -36,6 +38,15 @@ Item {
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             lineHeight: 1.3
+        }
+        Item {
+            visible: row.height > 0
+            width: 1
+            height: 6
+        }
+        Row {
+            id: row
+            spacing: 8
         }
     }
 }

@@ -94,7 +94,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## World storage
 
-**What you get.** A map of their own world, drawn from its files: the land from above, where the size is, and where somebody has been and for how long. Beside it every dimension with its size, what the bytes are (land, animals, players, maps, what mods keep), the heaviest places with what is there and where from spawn, and what can be done about it. The shape and the sizes of the whole world come first, from the first bytes of each file; the land is drawn from spawn outwards and kept, so the next time only what changed is read. It only reads, waits while a game runs, and never touches a world that is open.
+**What you get.** A map of their own world, drawn from its files: the land from above, where the size is, and where somebody has been and for how long. Beside it every dimension with its size, what the bytes are (land, animals, players, maps, what mods keep), where most time was spent, the heaviest places with what is there and where from spawn, and what can be done about it. The shape and the sizes of the whole world come first, from the first bytes of each file; the land is drawn from spawn outwards and kept, so the next time only what changed is read. It only reads, waits while a game runs, never touches a world that is open, and does not download one that is only in the cloud.
 
 **Pack tighter.** Minecraft leaves holes in its region files. When they add up to more than 64 MB and a twentieth of the world, one button closes them. The chunks stay byte for byte what they were: each file is written beside the old one, read back and compared, and swapped in one step, while the world is locked against being opened. It is only offered on drives that swap a file in one step also when the power goes, which memory sticks and network drives do not.
 
@@ -104,15 +104,15 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## World trial
 
-**What you get.** A world tried on a newer Minecraft, or on another version of its pack, in a copy. Portal starts the copy, watches it open, and says in plain words what survived and what did not: blocks and items that would vanish, mods that have no version for it, land that would be made anew. Only then it offers to change the real thing, and does exactly what it tried: a backup of the worlds, the version, the same builds of the mods, and the ones that have none switched off. The mods come as one update run, which can be undone whole. An answer holds as long as the world, the mods and the version are the ones it was made with. A trial counts in no statistics and nobody sees it.
+**What you get.** A world tried on a newer Minecraft, or on another version of its pack, in a copy. Portal starts the copy, watches it open, and says in plain words what survived and what did not: blocks and items that would vanish, biomes, structures and dimensions the game no longer knows, mods that have no version for it, land that would be made anew. A mod the world has something of and that only the player can download has to be in the test before anything is called safe; its page is one click away. What cannot be told is said to be so. Only then it offers to change the real thing, and does exactly what it tried: a backup of the worlds, the version, the same builds of the mods, and the ones that have none switched off. The mods come as one update run, which can be undone whole. The whole change is written down before it begins, so one that was cut off goes on at the next start, and Play asks first while mods are missing. An answer holds as long as the world, the mods and the version are the ones it was made with. A trial counts in no statistics and nobody sees it.
 
 **Where.** An instance, Worlds, the menu of a world, "Try on another version".
 
-**Take it out.** `launcher/worldtest/`, `launcher/worldspace/WorldIds.*`, `launcher/ui/shell/WorldTrialBackend.*`, `launcher/qml/Portal/world/WorldTrialSheet.qml`, `TrialNote.qml`, `tests/WorldTrial_test.cpp`; the lines with `isTrial` in `BaseInstance.h`, `Application.cpp`, `MinecraftInstance.cpp` and `RuntimePrepare.cpp`; the menu entry in `InstanceWorldsTab.qml`.
+**Take it out.** `launcher/worldtest/`, `launcher/worldspace/WorldIds.*`, `launcher/ui/shell/WorldTrialBackend.*`, `launcher/ui/shell/WorldMove.*`, `launcher/qml/Portal/world/WorldTrialSheet.qml`, `TrialNote.qml`, `tests/WorldTrial_test.cpp`; the lines with `isTrial` in `BaseInstance.h`, `Application.cpp`, `MinecraftInstance.cpp` and `RuntimePrepare.cpp`; `modsMissing` and `worldMods` in `launcher/playflow/` and `ShellPlay.cpp`; the menu entry in `InstanceWorldsTab.qml`.
 
 ## One copy of each mod
 
-**What you get.** A mod that several instances use is on the disk once, and Settings shows the space that really frees. Nobody can change such a file for the others by accident: writing into it is refused by the drive, and deleting or replacing it in one instance leaves the rest as they are. When a stored file turns out changed or damaged and is put right, what was there is kept in `kept-files` and the bell says so. Where a drive cannot do that, every instance keeps a copy of its own and Settings says why.
+**What you get.** A mod that several instances use is on the disk once, and Settings shows the space that really frees. Nobody can change such a file for the others by accident: writing into it is refused by the drive, and deleting or replacing it in one instance leaves the rest as they are. When a stored file turns out changed or damaged and is put right, what was there is kept in `kept-files`, the bell says so, and Settings shows it for as long as it is there. Without a connection a damaged file waits, and is fetched when there is one again. Where a drive cannot do that, every instance keeps a copy of its own and Settings says why.
 
 **Where.** By itself. Settings, Storage, "Shared mods" and "Check stored files".
 
@@ -120,7 +120,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Housekeeping
 
-**What you get.** Old downloads, and Minecraft versions, libraries, sounds and Java that no instance has needed for two weeks, go by themselves, and Settings says what went, when, and what is next. Only things Portal fetched and that are still exactly what it fetched, never anything a player made or added, never while a game runs, and nothing an instance needs that is not there right now, such as one on a drive that is not plugged in.
+**What you get.** Old downloads, and Minecraft versions, libraries, sounds and Java that no instance has needed for two weeks, go by themselves, and Settings says what went, when, and what is next. Only things Portal fetched and that are still exactly what it fetched, never anything a player made or added, never while a game runs or without a connection to fetch it again, and nothing an instance needs that is not there right now, such as one on a drive that is not plugged in.
 
 **Where.** Settings, Storage, Housekeeping. One switch.
 
@@ -130,7 +130,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **What you get.** Without a connection everything on the PC works at once. A game that has been played starts, under the player's own name, and Portal says that servers may not let them in. Pages show what was last known: searches that were made before, project pages, creators, changelogs, version lists. Installs and mod updates that were under way wait and go on by themselves. One mark at the top says that there is no internet, that nothing answers, or that the network wants somebody to sign in first, and a click finds out why.
 
-**How it knows.** `launcher/net/Online.*` listens to Portal's own requests and to the system. When one gets no answer it says hello to two servers, and within five seconds it is known whether that was the line. For other code: `Net::Online::silent()` before asking a server, `Net::Online::cameBack` to fill in what was missing, and `Discovery::fetchKept()` for anything that is only read.
+**How it knows.** `launcher/net/Online.*` listens to Portal's own requests and to the system. When one gets no answer it says hello to three servers, one of them Microsoft's, and within five seconds it is known whether that was the line. Only when none of them answers does a game start without signing in. For other code: `Net::Online::silent()` before asking a server, `Net::Online::cameBack` to fill in what was missing, and `Discovery::fetchKept()` for anything that is only read.
 
 **Where.** Everywhere. Settings, Network has the check.
 
@@ -138,7 +138,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Notifications
 
-**What you get.** One bell. News about the same thing is one line that changes, not ten. What needs somebody is on top, what is only good to know waits below, and nothing speaks up during a game: afterwards one line says what happened. What was seen or put away does not come back, also after a restart. While Portal is not in front a message goes to the desktop, also on Linux desktops that have no icons beside the clock.
+**What you get.** One bell. News about the same thing is one line that changes, not ten. What needs somebody is on top, what is only good to know waits below, and nothing speaks up during a game: afterwards one line says what happened. What was seen or put away does not come back, also after a restart. While Portal is not in front a message goes to the desktop, also on Linux desktops that have no icons beside the clock, and a press on it leads to what it was about.
 
 **For other code.** `Portal::NoticeCentre`, or `Notices.post({...})` in QML; how is at the top of `launcher/ui/shell/NoticesBackend.h`. Group by what the person would do about it, and say nothing as long as it is not known.
 

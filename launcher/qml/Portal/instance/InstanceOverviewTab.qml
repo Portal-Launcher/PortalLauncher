@@ -1117,20 +1117,12 @@ Item {
 
                         // Shifted by the ghost buttons' own padding, so their words line up with the value's.
                         Row {
-                            visible: !tab.sharing.shared || tab.sharing.role === "owner" || facts.hasMembers
+                            // Sharing itself is one of the buttons under the banner.
+                            visible: tab.sharing.shared && (tab.sharing.role === "owner" || facts.hasMembers)
                             x: -10
                             spacing: 4
                             topPadding: 6
 
-                            Button {
-                                objectName: "shareButton"
-                                visible: !tab.sharing.shared
-                                variant: "ghost"
-                                size: "sm"
-                                iconName: "send"
-                                text: qsTr("Share")
-                                onClicked: tab.host.share("")
-                            }
                             Button {
                                 objectName: "inviteButton"
                                 visible: tab.sharing.shared && tab.sharing.role === "owner"

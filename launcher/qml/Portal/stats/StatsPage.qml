@@ -256,7 +256,7 @@ Item {
                         readonly property int since: (page.play.lastStart || 0) > 0 ? Math.max(2, Math.floor((Date.now() - page.play.lastStart) / 86400000)) : 0
                         label: streak > 0 || since === 0 ? qsTr("Streak") : qsTr("Last played")
                         value: streak > 0 || since === 0 ? Words.whole(streak) : Words.agoParts(page.play.lastStart)[0]
-                        unit: streak > 0 || since === 0 ? (streak === 1 ? qsTr("day") : qsTr("days")) : Words.agoParts(page.play.lastStart)[1]
+                        unit: streak > 0 || since === 0 ? qsTr("days", "", streak) : Words.agoParts(page.play.lastStart)[1]
                         detail: streak === 0 ? ((page.play.bestStreak || 0) > 1 ? qsTr("Best streak %1").arg(Words.days(page.play.bestStreak)) : "")
                               : (page.play.bestStreak || 0) > streak ? qsTr("Best %1").arg(Words.days(page.play.bestStreak))
                               : streak > 1 ? qsTr("Your best yet") : ""

@@ -143,8 +143,7 @@ InstancePanel {
             iconName: "heart-pulse"
             label: qsTr("Crashes")
             value: Words.whole(life.play.crashes || 0)
-            detail: (life.play.crashes || 0) === 0 ? (life.noted === 1 ? qsTr("None in the 1 game that says how it ended")
-                                                                       : qsTr("None in the %1 games that say how they ended").arg(Words.whole(life.noted)))
+            detail: (life.play.crashes || 0) === 0 ? qsTr("None in the %Ln games that say how they ended", "", life.noted)
                   : life.play.recovered >= life.play.crashes ? qsTr("A clean game came after each")
                   : life.play.recovered > 0 ? qsTr("A clean game came after %1 of %2").arg(life.play.recovered).arg(life.play.crashes)
                   : qsTr("No clean game since")

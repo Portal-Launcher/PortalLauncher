@@ -24,12 +24,15 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "Leaving.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellBin.h"
 #include "ShellLibrary.h"
+#include "ShellNotice.h"
 #include "archive/Staging.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/sync/SyncService.h"
+#include "net/Online.h"
 #include "portalsettings/DiskScan.h"
 #include "portalsettings/StorageMath.h"
 #include "care/Housekeeper.h"
@@ -248,8 +251,14 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     connect(m_keeper, &StoreKeeper::checked, this, [this] {
         emit storeChanged();
         emit filesChecked();
+        measureKept();
     });
     connect(m_keeper, &StoreKeeper::deleteMeasured, this, &Storage::deleteMeasured);
+    // From the start, because the bell still has what an earlier Portal said.
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString&) {
+        if (action == QLatin1String("keptFiles"))
+            showKept();
+    });
     // Long enough after start that opening the launcher stays quick; a scripted run can say how long.
     bool given = false;
     const int delay = qEnvironmentVariableIntValue("PORTAL_STORE_DELAY", &given);
@@ -505,6 +514,7 @@ void Storage::rescan()
         post({ QStringLiteral("done"), QString(), 0, 0 });
     });
 
+    measureKept();
     // Second worker: caches, Java, backups.
     (void)QtConcurrent::run([cancel, in, post] {
         PortalSettings::ScanOptions plain;
@@ -599,6 +609,29 @@ void Storage::measureCaches()
     });
 }
 
+void Storage::measureKept()
+{
+    const QPointer<Storage> self(this);
+    (void)QtConcurrent::run([self, folder = StoreKeeper::keptFolder()] {
+        qint64 bytes = 0;
+        int count = 0;
+        for (const QFileInfo& file : QDir(folder).entryInfoList(QDir::Files | QDir::Hidden)) {
+            bytes += file.size();
+            count++;
+        }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, bytes, count] {
+                if (!self || (self->m_kept == bytes && self->m_keptCount == count))
+                    return;
+                self->m_kept = bytes;
+                self->m_keptCount = count;
+                emit self->measured();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
 // ---- Caches
 
 void Storage::clearCaches(const QStringList& keys, const QString& announce)
@@ -607,6 +640,11 @@ void Storage::clearCaches(const QStringList& keys, const QString& announce)
     const bool usedByInstalls = keys.contains(QLatin1String("downloads")) || keys.contains(QLatin1String("metadata"));
     if (const Activity* activity = Activity::current(); usedByInstalls && activity && activity->busy() > 0) {
         m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then clear these."));
+        return;
+    }
+    // What nobody can fetch again stays, whoever asks.
+    if (Net::Online::silent() && usedByInstalls) {
+        say(QStringLiteral("info"), tr("Not without a connection"), tr("What is in there could not be downloaded again now, and games may need it to start."));
         return;
     }
     const auto cancel = m_cancel;
@@ -715,17 +753,21 @@ QVariantMap Storage::fileCheck() const
     if (!m_keeper || !m_keeper->hasCheck())
         return out;
     const auto& check = m_keeper->lastCheck();
-    QStringList lost;
-    for (const QString& sha1 : check.lost) {
-        const QStringList names = check.where.value(sha1);
-        lost.append(names.isEmpty() ? sha1.left(12) : QFileInfo(names.first()).fileName());
-    }
+    const auto namesOf = [&check](const QStringList& all) {
+        QStringList out;
+        for (const QString& sha1 : all) {
+            const QStringList names = check.where.value(sha1);
+            out.append(names.isEmpty() ? sha1.left(12) : QFileInfo(names.first()).fileName());
+        }
+        return out;
+    };
     out.insert("done", true);
     out.insert("entries", check.entries);
     out.insert("bytes", static_cast<double>(check.bytes));
     out.insert("damaged", static_cast<int>(check.damaged.size()));
     out.insert("repaired", static_cast<int>(check.repaired.size()));
-    out.insert("lost", lost);
+    out.insert("lost", namesOf(check.lost));
+    out.insert("waiting", namesOf(check.waiting));
     out.insert("released", check.released);
     QStringList kept;
     for (const auto& [name, path] : check.kept)
@@ -738,7 +780,11 @@ QVariantMap Storage::fileCheck() const
 
 void Storage::showKept()
 {
-    DesktopServices::openPath(StoreKeeper::keptFolder());
+    const QDir folder(StoreKeeper::keptFolder());
+    if (folder.exists() && !folder.isEmpty())
+        DesktopServices::openPath(folder.path());
+    else
+        say(QStringLiteral("info"), tr("Nothing is kept there any more"), tr("The files Portal put aside have been moved or deleted since."));
 }
 
 void Storage::shareNow()

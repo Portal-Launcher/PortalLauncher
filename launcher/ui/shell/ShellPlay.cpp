@@ -27,6 +27,7 @@
 #include "LaunchController.h"
 #include "LaunchMode.h"
 #include "ShellApp.h"
+#include "WorldMove.h"
 #include "minecraft/InstanceReady.h"
 #include "discover/DiscoverMatch.h"
 #include "minecraft/RuntimeLaunch.h"
@@ -233,6 +234,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
             return facts;
         }
         facts.offline = offline;
+        facts.modsMissing = !test && WorldMove::active() && WorldMove::active()->owes(inst->id());
         if (!askedAccount.isEmpty() && !accountById(askedAccount)) {
             facts.account = QStringLiteral("none");
         } else {
@@ -439,6 +441,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
                                   : QString();
         emit packUpdateForPlay(instanceId, guard && !guard->packProject().isEmpty() ? key : QString(), playAgainAfterUpdate(target, run->chosenAccount()));
     });
+    connect(run, &PlayRun::worldModsWanted, this, [instanceId] {
+        // The start is over by now, and the game is not in the way of its mods.
+        if (WorldMove::active())
+            QMetaObject::invokeMethod(WorldMove::active(), [instanceId] { WorldMove::active()->bring(instanceId); }, Qt::QueuedConnection);
+    });
     // Once the launch task runs, a failure is not asked about in a dialog; its fix comes with the message.
     auto started = std::make_shared<bool>(false);
     connect(run, &PlayRun::gameStarting, this, [started, guard] {
@@ -468,7 +475,22 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (guard && guard->running())
             run->gameCameUp();
     });
-    run->begin();
+    // Whether there is really no way to sign in is asked once more, if that was not just now. It rarely takes a second.
+    Net::Online* line = Net::Online::get();
+    if (offline || !line->worthAsking()) {
+        run->begin();
+        return;
+    }
+    const auto begin = [run] {
+        if (run->phase() == PlayRun::Phase::Idle && !run->property("begun").toBool()) {
+            run->setProperty("begun", true);
+            run->begin();
+        }
+    };
+    item->setPlayStage(tr("Looking for a connection"), -1);
+    connect(line, &Net::Online::asked, run, begin);
+    QTimer::singleShot(2500, run, begin);
+    line->wonder();
 }
 
 #ifdef LAUNCHER_UI_DRIVER

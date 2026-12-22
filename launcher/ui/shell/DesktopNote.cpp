@@ -46,19 +46,20 @@ DesktopNote::DesktopNote(QObject* parent) : QObject(parent)
     connect(qGuiApp, &QCoreApplication::aboutToQuit, this, &DesktopNote::takeBack);
 }
 
-bool DesktopNote::show(const QString& title, const QString& detail)
+bool DesktopNote::show(const QString& title, const QString& detail, const QString& about)
 {
-    return showByBus(title, detail) || showByTray(title, detail);
+    return showByBus(title, detail, about) || showByTray(title, detail, about);
 }
 
-bool DesktopNote::showByTray(const QString& title, const QString& detail)
+bool DesktopNote::showByTray(const QString& title, const QString& detail, const QString& about)
 {
     if (!QSystemTrayIcon::isSystemTrayAvailable() || !QSystemTrayIcon::supportsMessages())
         return false;
     if (!m_tray) {
         m_tray = new QSystemTrayIcon(QGuiApplication::windowIcon(), this);
-        connect(m_tray, &QSystemTrayIcon::messageClicked, this, &DesktopNote::pressed);
+        connect(m_tray, &QSystemTrayIcon::messageClicked, this, [this] { emit pressed(m_trayAbout); });
     }
+    m_trayAbout = about;
     // The icon is only there for as long as its message.
     m_tray->show();
     m_tray->showMessage(title, detail, QGuiApplication::windowIcon(), SHOWN_MS);
@@ -71,13 +72,14 @@ void DesktopNote::takeBack()
     m_round++;
     if (m_tray)
         m_tray->hide();
-    for (const uint id : std::exchange(m_shown, {}))
+    const QList<uint> shown = std::exchange(m_shown, {}).keys();
+    for (const uint id : shown)
         closeOnBus(id);
 }
 
 #ifdef NOTES_BY_BUS
 
-bool DesktopNote::showByBus(const QString& title, const QString& detail)
+bool DesktopNote::showByBus(const QString& title, const QString& detail, const QString& about)
 {
     QDBusConnection bus = QDBusConnection::sessionBus();
     if (!bus.isConnected())
@@ -96,14 +98,14 @@ bool DesktopNote::showByBus(const QString& title, const QString& detail)
                        QStringList{ QStringLiteral("default"), tr("Open Portal") },
                        QVariantMap{ { QStringLiteral("desktop-entry"), app } }, SHOWN_MS });
     auto* answer = new QDBusPendingCallWatcher(bus.asyncCall(ask), this);
-    connect(answer, &QDBusPendingCallWatcher::finished, this, [this, title, detail, round = m_round](QDBusPendingCallWatcher* done) {
+    connect(answer, &QDBusPendingCallWatcher::finished, this, [this, title, detail, about, round = m_round](QDBusPendingCallWatcher* done) {
         done->deleteLater();
         const QDBusPendingReply<uint> reply = *done;
         if (reply.isError()) {
-            if (round == m_round && !showByTray(title, detail))
+            if (round == m_round && !showByTray(title, detail, about))
                 emit refused();
         } else if (round == m_round) {
-            m_shown.append(reply.value());
+            m_shown.insert(reply.value(), about);
         } else {
             closeOnBus(reply.value());
         }
@@ -120,7 +122,7 @@ void DesktopNote::closeOnBus(uint id)
 
 #else
 
-bool DesktopNote::showByBus(const QString&, const QString&)
+bool DesktopNote::showByBus(const QString&, const QString&, const QString&)
 {
     return false;
 }
@@ -142,12 +144,12 @@ void DesktopNote::onToken(uint id, const QString& token)
 void DesktopNote::onAction(uint id, const QString& action)
 {
     if (m_shown.contains(id) && action == QLatin1String("default"))
-        emit pressed();
+        emit pressed(m_shown.value(id));
 }
 
 void DesktopNote::onClosed(uint id, uint)
 {
-    m_shown.removeAll(id);
+    m_shown.remove(id);
 }
 
 }  // namespace Portal

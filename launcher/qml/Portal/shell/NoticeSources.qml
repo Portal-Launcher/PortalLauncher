@@ -40,7 +40,7 @@ QtObject {
             const s = Updates.stateFor(instance.instanceId)
             const mods = s.count || 0
             const pack = (s.packUpdate || "").length > 0
-            const more = mods === 1 ? qsTr("1 mod update") : qsTr("%1 mod updates").arg(mods)
+            const more = qsTr("%Ln mod updates", "", mods)
             return { key: "updates." + instance.instanceId,
                      // One more mod in a pack of two hundred is not news again; a new version of the pack is.
                      stamp: pack ? String(s.packUpdate) : "mods",

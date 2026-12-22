@@ -18,11 +18,14 @@ struct LineSense {
     System system = System::Unknown;
     // The servers that could not be reached since one last answered. One of them down is that server's trouble.
     QSet<QString> missed;
+    // Several servers, Microsoft's among them, were asked for a hello, and not one said a word. Without that, missed ones
+    // may be what a school or a filter keeps out, and the game can still be signed in to.
+    bool deaf = false;
     // The system sees a page somebody has to sign in on first, as hotels and trains have it.
     bool signInPage = false;
 
     bool unplugged() const { return system == System::Unplugged; }
-    bool nothingAnswers() const { return missed.size() >= 2; }
+    bool nothingAnswers() const { return deaf && missed.size() >= 2; }
     bool offline() const { return unplugged() || (system != System::Online && nothingAnswers()); }
     // The system sees a network, and yet nothing gets through.
     bool troubled() const { return !offline() && (nothingAnswers() || signInPage); }
@@ -31,7 +34,7 @@ struct LineSense {
 };
 
 // The one place that knows whether there is an internet connection. It listens to the launcher's own requests, and
-// asks for itself only when one of them got no answer: two of the servers they go to anyway, for nothing but a hello.
+// asks for itself only when one of them got no answer: three of the servers they go to anyway, for nothing but a hello.
 class Online : public QObject {
     Q_OBJECT
 
@@ -51,8 +54,11 @@ class Online : public QObject {
     bool signInPage() const { return m_sense.signInPage; }
     const LineSense& sense() const { return m_sense; }
 
-    // Somebody has waited for an answer longer than usual, or wants to try again: finds out within a few seconds.
+    // Somebody has waited for an answer longer than usual, or wants to try again: finds out within a few seconds, and
+    // says so with asked().
     void wonder();
+    // Nothing got through the last time, and that was a while ago: worth a question before anything is done without it.
+    bool worthAsking() const;
     // This server stayed silent until the request was given up. The network's own word for that is the same as for a
     // request stopped on purpose, so whoever set the time limit says it.
     void silence(const QString& host);
@@ -63,14 +69,17 @@ class Online : public QObject {
     void changed();
     // There is a connection again after there was none.
     void cameBack();
+    // The servers were asked for a hello, and it is known how that went.
+    void asked();
 
    private:
     explicit Online(QObject* parent);
     void listenToSystem();
     void answered(QNetworkReply* reply);
     void weigh();
-    void ask();
+    void ask(bool waitedFor = false);
     void askedAll();
+    void askLater();
 
     LineSense m_sense;
     bool m_offline = false;
@@ -78,6 +87,7 @@ class Online : public QObject {
     bool m_pretend = false;
     // Hellos on their way, and when the next ones go out while nothing answers.
     int m_asking = 0;
+    bool m_heard = false;
     int m_round = 0;
     QTimer m_again;
     QElapsedTimer m_asked;

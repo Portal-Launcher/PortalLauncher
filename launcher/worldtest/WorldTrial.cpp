@@ -62,6 +62,7 @@ constexpr qint64 WONDER_MS = 45LL * 1000;          // up and not opening: it pro
 constexpr qint64 LOOK_MS = 30LL * 1000;
 constexpr qint64 CLOSE_MS = 120LL * 1000;
 constexpr int KEPT = 200;
+constexpr int HAND_DAYS = 60;
 // And of so many, the exact files each mod became. An older one is tried again before the instance changes.
 constexpr int KEPT_FILES = 6;
 
@@ -319,6 +320,12 @@ QString WorldTrial::begin(MinecraftInstance* instance, const QString& folder, co
                 ledger->drop(job);
             until->deleteLater();
         });
+    }
+    // What was taken over from the player's downloads for earlier ones is only a copy, and not kept for ever.
+    m_hand = QDir(APPLICATION->dataRoot()).filePath(QStringLiteral("portal/world-mods"));
+    for (const QFileInfo& old : QDir(m_hand).entryInfoList(QDir::Files)) {
+        if (old.lastModified().daysTo(QDateTime::currentDateTime()) > HAND_DAYS)
+            QFile::remove(old.filePath());
     }
     go(Step::Copying, 0);
     copyFiles();
@@ -600,6 +607,7 @@ void WorldTrial::mods()
         target.loader.clear();
     m_mods = std::make_unique<TrialMods>(folder, target, Updates::channelsFrom(APPLICATION->settings()->get("ModUpdateReleaseTypes").toString()));
     m_mods->setOnly(only);
+    m_mods->setHand(APPLICATION->settings()->get("DownloadsDir").toString(), m_hand);
     connect(m_mods.get(), &TrialMods::progressed, this, [this](double part) {
         if (m_step == Step::Fetching)
             go(Step::Fetching, part);
@@ -615,10 +623,13 @@ void WorldTrial::mods()
         m_facts.titles.insert(outcome.titles);
         m_facts.without = outcome.without;
         m_facts.byHand = outcome.byHand;
-        m_facts.byHandFiles = outcome.byHandFiles;
         m_facts.unsure = outcome.unsure;
-        if (!m_target.ofPack())
-            m_bring = { { "taken", outcome.taken }, { "off", outcome.off } };
+        // An answer from before what only the player can download was asked for has no "byHand", and does not count.
+        m_bring = { { "byHand", static_cast<int>(outcome.byHand.size()) } };
+        if (!m_target.ofPack()) {
+            m_bring.insert(QStringLiteral("taken"), outcome.taken);
+            m_bring.insert(QStringLiteral("off"), outcome.off);
+        }
         m_modsDone = true;
         if (m_idsDone)
             launch();
@@ -904,8 +915,9 @@ void WorldTrial::finish(const QString& problem, bool answered)
         notice.act = Notices::Act::See;
         notice.weight = Notices::Weight::Now;
         notice.icon = QStringLiteral("flask-conical");
-        notice.title = answered ? tr("%1: %2").arg(name, verdict.title) : tr("%1 could not be tried").arg(name);
-        notice.detail = answered ? verdict.detail : problem;
+        notice.title = answered ? verdict.title : tr("%1 could not be tried").arg(name);
+        // Which world it is, before what came of it.
+        notice.detail = answered ? tr("%1. %2").arg(name, verdict.detail) : problem;
         notice.button = tr("Show");
         notice.page = QStringLiteral("instance");
         notice.args = { { "id", instanceId }, { "tab", "worlds" }, { "trial", folder } };
@@ -975,7 +987,7 @@ QJsonObject WorldTrial::result(MinecraftInstance* instance, const QString& world
         over = QStringLiteral("played");
     else if (mods != modsStampOf(instance->gameRoot()))
         over = QStringLiteral("mods");
-    else if (!out.contains(QStringLiteral("bring")))
+    else if (!out.value(QStringLiteral("bring")).toObject().contains(QStringLiteral("byHand")))
         over = QStringLiteral("old");
     out.insert(QStringLiteral("over"), over);
     out.insert(QStringLiteral("stale"), !over.isEmpty());
