@@ -1012,7 +1012,9 @@ void PeerLink::worldAt(quint16 port)
     m_world = port;
     if (port == 0)
         return;
-    for (Pipe* pipe : std::as_const(m_pipes)) {
+    // A copy: one that finds no port to come from closes at once, and leaves the list.
+    const QList<Pipe*> pipes = m_pipes;
+    for (Pipe* pipe : pipes) {
         if (!pipe->attached() && pipe->mayPass())
             connectToWorld(pipe);
     }
