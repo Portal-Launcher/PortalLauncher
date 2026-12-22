@@ -23455,7 +23455,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sharing and privacy</source>
-        <translation>Общий доступ и конфиденциальность</translation>
+        <translation>Доступ и приватность</translation>
     </message>
     <message>
         <source>Shortcuts</source>
@@ -29672,7 +29672,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>&quot;What I am playing&quot; is switched off, so nobody hears that you are playing. Switch it on under Settings, Sharing and privacy, and friends can come in.</source>
-        <translation>«Во что я играю» выключено, поэтому никто не видит, что вы играете. Включите его в «Настройки» → «Общий доступ и конфиденциальность», и друзья смогут присоединиться.</translation>
+        <translation>«Во что я играю» выключено, поэтому никто не видит, что вы играете. Включите его в «Настройки» → «Доступ и приватность», и друзья смогут присоединиться.</translation>
     </message>
 </context>
 <context>
@@ -38379,7 +38379,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends see that you are online, away, or playing. Off, you look offline to everyone and nobody can ask to join your world. What is shown about the game itself is under Sharing and privacy.</source>
-        <translation>Друзья видят, что вы в сети, отошли или играете. Если выключено, для всех вы не в сети и никто не может попроситься в ваш мир. Что показывается о самой игре, задаётся в разделе «Общий доступ и конфиденциальность».</translation>
+        <translation>Друзья видят, что вы в сети, отошли или играете. Если выключено, для всех вы не в сети и никто не может попроситься в ваш мир. Что показывается о самой игре, задаётся в разделе «Доступ и приватность».</translation>
     </message>
     <message>
         <source>Friends you have in Minecraft</source>
@@ -38606,7 +38606,7 @@ Are you sure?</source>
     <name>SettingsPanePrivacy</name>
     <message>
         <source>Sharing and privacy</source>
-        <translation>Общий доступ и конфиденциальность</translation>
+        <translation>Доступ и приватность</translation>
     </message>
     <message>
         <source>What other people can see about you, and what leaves this PC.</source>
@@ -39890,7 +39890,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sharing and privacy</source>
-        <translation>Общий доступ и конфиденциальность</translation>
+        <translation>Доступ и приватность</translation>
     </message>
     <message>
         <source>Shortcuts</source>
