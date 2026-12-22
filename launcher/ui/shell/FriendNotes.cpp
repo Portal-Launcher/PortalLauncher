@@ -5,6 +5,7 @@
 
 #include <algorithm>
 
+#include "Application.h"
 #include "ShellStore.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/Service.h"
@@ -72,7 +73,8 @@ FriendNotes::FriendNotes(Store* store) : QObject(store), m_store(store)
 
 void FriendNotes::followAccount()
 {
-    if (!PortalAccount::Service::available())
+    // Without the launcher around it, as in a test, these are only notes in a file.
+    if (!APPLICATION_DYN || !PortalAccount::Service::available())
         return;
     auto* service = PortalAccount::Service::get();
     auto* sync = new PortalAccount::AccountSync(service, this);

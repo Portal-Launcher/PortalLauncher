@@ -33,6 +33,7 @@
 #include "portalaccount/Service.h"
 #include "GZip.h"
 #include "minecraft/auth/MinecraftAccount.h"
+#include "portalaccount/WorldTalk.h"
 #include "portalaccount/PlayerSignature.h"
 #include "portalaccount/AccountStore.h"
 #include "portalaccount/StatsAgent.h"
@@ -407,7 +408,55 @@ void writeWorld(const QString& root, const QString& world, const QString& player
 class PortalAccountTest : public QObject {
     Q_OBJECT
 
+    // Two launchers whose link is up. Gone with the test.
+    struct Pair {
+        PeerLink* host = nullptr;
+        PeerLink* guest = nullptr;
+    };
+    QList<QPointer<PeerLink>> m_links;
+    Pair linked()
+    {
+        Pair out{ PeerLink::make(PeerLink::Side::Host, {}), PeerLink::make(PeerLink::Side::Friend, {}) };
+        m_links << out.host << out.guest;
+        connect(out.host, &PeerLink::say, out.guest, &PeerLink::hear);
+        connect(out.guest, &PeerLink::say, out.host, &PeerLink::hear);
+        QSignalSpy hostUp(out.host, &PeerLink::connected);
+        QSignalSpy ready(out.guest, &PeerLink::ready);
+        QMetaObject::invokeMethod(out.host, &PeerLink::start, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(out.guest, &PeerLink::start, Qt::QueuedConnection);
+        return QTest::qWaitFor([&] { return hostUp.size() == 1 && ready.size() == 1; }, 20000) ? out : Pair();
+    }
+    static void ask(PeerLink* guest)
+    {
+        QMetaObject::invokeMethod(guest, [guest] { guest->tell({ askMods() }); }, Qt::QueuedConnection);
+    }
+    static WorldMods oneModWorld()
+    {
+        WorldMods world;
+        world.minecraft = "1.21.1";
+        world.loader = "fabric";
+        world.loaderVersion = "0.16.10";
+        WorldMod mod;
+        mod.file = "sodium.jar";
+        mod.id = "sodium";
+        mod.name = "Sodium";
+        mod.version = "0.6.0";
+        mod.sha1 = QString(40, QLatin1Char('a'));
+        mod.size = 1000;
+        world.mods.append(mod);
+        return world;
+    }
+
    private slots:
+    void cleanup()
+    {
+        for (const QPointer<PeerLink>& link : std::as_const(m_links)) {
+            if (link)
+                link->deleteLater();
+        }
+        m_links.clear();
+    }
+
     void nobodyAskedIsNotNobodyThere()
     {
         People people;
@@ -2294,6 +2343,129 @@ class PortalAccountTest : public QObject {
         QCOMPARE(hostEnded.size(), 0);
         host->deleteLater();
         guest->deleteLater();
+    }
+
+    // What a world runs is told to the friend who is in it, and to nobody who was sent away meanwhile.
+    void onlySomebodyWhoIsInHearsTheMods()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        QSignalSpy words(pair.guest, &PeerLink::told);
+        bool in = false;
+        HostTalk host(pair.host, [&in] { return in; }, this);
+        host.setWorld(oneModWorld(), "AbCdEfGh");
+        GuestTalk guest(pair.guest, this);
+        QList<std::optional<WorldMods>> heard;
+        connect(&guest, &GuestTalk::heard, this, [&heard](const std::optional<WorldMods>& world) { heard.append(world); });
+        // Not even a word that there is something to tell; the friend's side stops waiting by itself.
+        QTRY_COMPARE_WITH_TIMEOUT(heard.size(), 1, 8000);
+        QVERIFY(!heard.first());
+        QCOMPARE(words.size(), 0);
+        // Let in, and sent away again before the next question.
+        in = true;
+        ask(pair.guest);
+        QTRY_VERIFY(words.size() > 0);
+        const qsizetype told = words.size();
+        in = false;
+        ask(pair.guest);
+        QTest::qWait(400);
+        QCOMPARE(words.size(), told);
+    }
+
+    void aListIsToldTwiceAtMost()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        QSignalSpy words(pair.guest, &PeerLink::told);
+        HostTalk host(pair.host, [] { return true; }, this);
+        // Asked before the list is there: the friend hears once that it is coming, and gets it when it is.
+        ask(pair.guest);
+        ask(pair.guest);
+        QTRY_COMPARE(words.size(), 1);
+        QCOMPARE(words.at(0).at(0).toByteArray(), tellModsSoon());
+        QTest::qWait(200);
+        QCOMPARE(words.size(), 1);
+        const qsizetype each = tellMods(oneModWorld()).size();
+        host.setWorld(oneModWorld(), "AbCdEfGh");
+        QTRY_COMPARE(words.size(), 1 + each);
+        for (int i = 0; i < 4; i++)
+            ask(pair.guest);
+        QTRY_COMPARE(words.size(), 1 + 2 * each);
+        QTest::qWait(300);
+        QCOMPARE(words.size(), 1 + 2 * each);
+        // The same shared pack, and another mark each time.
+        QStringList marks;
+        ModsHeard first;
+        ModsHeard second;
+        for (qsizetype i = 0; i < each; i++) {
+            first.hear(words.at(1 + i).at(0).toByteArray());
+            second.hear(words.at(1 + each + i).at(0).toByteArray());
+        }
+        QCOMPARE(first.state(), ModsHeard::State::Whole);
+        QCOMPARE(second.state(), ModsHeard::State::Whole);
+        QCOMPARE(first.world().mods, oneModWorld().mods);
+        QVERIFY(!first.world().shared.isEmpty());
+        QVERIFY(first.world().shared != second.world().shared);
+        QCOMPARE(sharedMark("AbCdEfGh", first.world().salt), first.world().shared);
+        QCOMPARE(sharedMark("AbCdEfGh", second.world().salt), second.world().shared);
+    }
+
+    void aHostWhoKeepsTheModsToThemselvesSaysSo()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        QSignalSpy words(pair.guest, &PeerLink::told);
+        HostTalk host(pair.host, [] { return true; }, this);
+        QSignalSpy nonsense(&host, &HostTalk::nonsense);
+        host.setWorld({}, "AbCdEfGh");
+        GuestTalk guest(pair.guest, this);
+        QList<std::optional<WorldMods>> heard;
+        connect(&guest, &GuestTalk::heard, this, [&heard](const std::optional<WorldMods>& world) { heard.append(world); });
+        // At once, not after the wait for a launcher that never answers.
+        QTRY_COMPARE_WITH_TIMEOUT(heard.size(), 1, 2000);
+        QVERIFY(!heard.first());
+        QCOMPARE(words.size(), 1);
+        QCOMPARE(words.at(0).at(0).toByteArray(), tellNoMods());
+        QCOMPARE(nonsense.size(), 0);
+    }
+
+    void aHostSeesHowFarTheModsAre()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        HostTalk host(pair.host, [] { return true; }, this);
+        host.setWorld(oneModWorld(), {});
+        QSignalSpy getting(&host, &HostTalk::gettingChanged);
+        QSignalSpy nonsense(&host, &HostTalk::nonsense);
+        GuestTalk guest(pair.guest, this);
+        QSignalSpy heard(&guest, &GuestTalk::heard);
+        QTRY_COMPARE(heard.size(), 1);
+        // Steps of five, only forwards.
+        for (int percent = 0; percent <= 42; percent++)
+            guest.getting(percent);
+        guest.getting(12);
+        QTRY_COMPARE(host.getting(), 40);
+        QCOMPARE(getting.size(), 9);
+        guest.getting(100);
+        QTRY_COMPARE(host.getting(), -1);
+        // Their game is there: what comes after that is not shown any more.
+        host.arrived();
+        QMetaObject::invokeMethod(pair.guest, [link = pair.guest] { link->tell({ tellGetting(50) }); }, Qt::QueuedConnection);
+        QTest::qWait(200);
+        QCOMPARE(host.getting(), -1);
+        QCOMPARE(nonsense.size(), 0);
+        QMetaObject::invokeMethod(pair.guest, [link = pair.guest] { link->tell({ "{\"t\":\"getting\",\"percent\":4000}" }); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(pair.guest, [link = pair.guest] { link->tell({ QByteArray("\0\x01rm -rf", 9) }); }, Qt::QueuedConnection);
+        QTRY_VERIFY(nonsense.size() >= 1);
+        QCOMPARE(host.getting(), -1);
     }
 
     void measuresTheLineCalmly()
