@@ -29,7 +29,7 @@ SetupStep {
 
     title: qsTr("Performance")
     lead: qsTr("Portal set these from what this PC has. Change anything that looks wrong.")
-    bodyNatural: specs.height + (specList.length > 0 ? (compact ? 6 : 14) : 0) + decisionsPanel.height
+    bodyNatural: decisionsPanel.height
 
     function primary() {
         editing = ""
@@ -132,10 +132,14 @@ SetupStep {
         }
     }
 
-    // What this PC has.
+    // What this PC has, at the head of the panel: over the picture its small words were hard to read.
     Row {
         id: specs
-        width: parent.width
+        readonly property real pad: step.specList.length > 0 ? (step.compact ? 12 : 20) : 0
+        z: 1
+        x: 24
+        y: pad
+        width: parent.width - 48
         spacing: 12
 
         Repeater {
@@ -174,7 +178,7 @@ SetupStep {
                         width: parent.width
                         text: spec.modelData.detail.length > 0 ? spec.modelData.label + ", " + spec.modelData.detail : spec.modelData.label
                         role: "small"
-                        color: Theme.textDim
+                        color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
@@ -186,13 +190,21 @@ SetupStep {
     // What was decided from it.
     Panel {
         id: decisionsPanel
-        anchors.top: specs.bottom
-        anchors.topMargin: step.specList.length > 0 ? (step.compact ? 6 : 14) : 0
         width: parent.width
-        height: decisions.height
+        height: decisions.y + decisions.height
+
+        Rectangle {
+            visible: step.specList.length > 0
+            x: 16
+            y: decisions.y
+            width: parent.width - 32
+            height: 1
+            color: Theme.line
+        }
 
         Column {
             id: decisions
+            y: step.specList.length > 0 ? specs.pad + specs.height + (step.compact ? 6 : 12) : 0
             width: parent.width
 
             Decision {

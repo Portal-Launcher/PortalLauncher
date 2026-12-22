@@ -64,7 +64,7 @@ SetupStep {
             readonly property real need: Math.max(
                 idleColumn.height + 34,
                 codePlate.y + codePlate.height + 18 + waitRow.height,
-                doneTop.height + 14 + doneFoot.height,
+                doneTop.height + 24 + doneFoot.height,
                 failTop.height + 14 + failFoot.height)
 
             Phase {
@@ -274,7 +274,7 @@ SetupStep {
                     id: doneFoot
                     anchors.bottom: parent.bottom
                     width: parent.width
-                    height: 44
+                    height: useOther.height + 21
 
                     Rectangle {
                         width: parent.width
@@ -282,11 +282,8 @@ SetupStep {
                         color: Theme.line
                     }
                     Button {
-                        x: -10
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.verticalCenterOffset: 1
-                        variant: "ghost"
-                        size: "sm"
+                        id: useOther
+                        anchors.bottom: parent.bottom
                         text: qsTr("Use a different account")
                         onClicked: Setup.signOut()
                     }
@@ -388,7 +385,17 @@ SetupStep {
             }
             Label {
                 width: parent.width
-                text: qsTr("Your Portal account is this Minecraft account, with nothing more to make. Friends add you by your Minecraft name, see what you play and join your worlds. Portal's service knows your Minecraft name and ID and keeps your play statistics, which you and Portal's admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.")
+                text: qsTr("Your Portal account is this Minecraft account, with nothing more to make. Friends add you by your Minecraft name, see what you play and join your worlds.")
+                color: Theme.text
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+            }
+            // What it costs, apart from what it gives, so neither hides in the other.
+            Label {
+                width: parent.width
+                topPadding: 4
+                text: qsTr("Portal's service knows your Minecraft name and ID and keeps your play statistics, which you and Portal's admin can see; turn them off any time in Settings. Your Microsoft sign-in stays on this PC. Switch the account off and nothing is sent.")
                 role: "small"
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
