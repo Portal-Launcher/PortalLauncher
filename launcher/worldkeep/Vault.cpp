@@ -364,12 +364,12 @@ std::optional<Cover> readCover(const QByteArray& worldKey, const QString& world,
         QByteArray id;
         QByteArray resource;
         QByteArray hashes;
-        quint32 pieces = 0;
-        in >> id >> resource >> one.key >> hashes >> pieces;
+        quint32 told = 0;
+        in >> id >> resource >> one.key >> hashes >> told;
         one.id = QString::fromLatin1(id);
         one.resource = QString::fromLatin1(resource);
-        if (in.status() != QDataStream::Ok || !isPlaceId(one.id) || (!one.resource.isEmpty() && !isPlaceId(one.resource)) || one.key.size() != kKey || pieces == 0
-            || hashes.size() != static_cast<qint64>(pieces) * kMark)
+        if (in.status() != QDataStream::Ok || !isPlaceId(one.id) || (!one.resource.isEmpty() && !isPlaceId(one.resource)) || one.key.size() != kKey || told == 0
+            || hashes.size() != static_cast<qint64>(told) * kMark)
             return std::nullopt;
         // There are as many as there are pieces, whatever the number before them says.
         for (qsizetype at = 0; at < hashes.size() / kMark; at++) {
