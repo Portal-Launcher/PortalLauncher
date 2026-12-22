@@ -18,6 +18,9 @@ Item {
     property real scrimFrom: 0.3
     // Darkens from the left as well, for a wide picture with its words down the left side.
     property bool sideScrim: false
+    // How far across the words go, 0 to 1: many of these pictures carry a title of their own, and the shade holds
+    // for as long as there is something to read on it.
+    property real wordsTo: 0.5
     property size decodeSize: Qt.size(640, 360)
 
     // Chosen by hand to stand here: it fills the frame, and what sticks out is cut.
@@ -144,11 +147,11 @@ Item {
         radius: art.radius
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            // Firm as far as the words go: many of these pictures carry a title of their own.
             GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 0.94) }
-            GradientStop { position: 0.4; color: Theme.alpha(Theme.obsidian, 0.8) }
-            GradientStop { position: 0.6; color: Theme.alpha(Theme.obsidian, 0.42) }
-            GradientStop { position: 0.86; color: Theme.alpha(Theme.obsidian, 0) }
+            GradientStop { position: art.wordsTo * 0.72; color: Theme.alpha(Theme.obsidian, 0.86) }
+            GradientStop { position: Math.min(0.98, art.wordsTo); color: Theme.alpha(Theme.obsidian, 0.66) }
+            // Where the picture ends before the shade has, it ends part of the way down.
+            GradientStop { position: Math.min(1, art.wordsTo + 0.32); color: Theme.alpha(Theme.obsidian, 0.66 * Math.max(0, art.wordsTo - 0.68) / 0.32) }
         }
     }
 }
