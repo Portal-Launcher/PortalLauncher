@@ -59,6 +59,7 @@
 #include "SyncedFolders.h"
 #include "ThemeShare.h"
 #include "DiagnosticsBackend.h"
+#include "NoticesBackend.h"
 #include "UpdatesBackend.h"
 #include "FavoritesBackend.h"
 #include "StatsBackend.h"
@@ -159,6 +160,7 @@ void registerBackend()
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
     qmlRegisterSingletonType<StatsBackend>(uri, 1, 0, "Stats", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(StatsBackend::of(Window::active())); });
     qmlRegisterUncreatableType<FavoritesModel>(uri, 1, 0, "FavoritesModel", QStringLiteral("The list comes from Favorites"));
+    qmlRegisterSingletonType<NoticeCentre>(uri, 1, 0, "Notices", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(NoticeCentre::get()); });
     qmlRegisterSingletonType<Gamepad>(uri, 1, 0, "Gamepad", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Gamepad::of(Window::active())); });
 }
 
@@ -225,6 +227,8 @@ bool Window::load()
     m_wayIn = new WayIn(m_app, m_library, this);
     // Looks for mod updates on its own from the start, whether or not a page asks.
     UpdatesBackend::of(this);
+    // What waits for the player. Made now, so what came in without a window is said in this one.
+    NoticeCentre::get()->greet();
     // An outfit tied to an instance goes on as it starts, whether or not the wardrobe was opened.
     connect(m_library, &Library::launchStarting, this, [this](const QString& instanceId, const QString& accountId, bool offline) {
         if (WardrobeBackend* wardrobe = this->wardrobe())
