@@ -328,9 +328,12 @@ void PlayRun::cancel()
             closeQuestion();
             finish(QStringLiteral("cancelled"));
             return;
+        case Phase::SigningIn:
+            // The check belongs to the account, and others wait for it too: it goes on, and this start no longer follows it.
+            finish(QStringLiteral("cancelled"));
+            return;
         case Phase::Updating:
         case Phase::Pushing:
-        case Phase::SigningIn:
             // A task that cannot stop is left to finish on its own; nothing waits for it.
             if (m_task && m_task->isRunning() && m_task->abort())
                 return;

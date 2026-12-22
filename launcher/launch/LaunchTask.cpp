@@ -42,6 +42,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QStandardPaths>
+#include <utility>
 #include <variant>
 #include "Commandline.h"
 #include "MessageLevel.h"
@@ -74,6 +75,7 @@ void LaunchTask::prependStep(shared_qobject_ptr<LaunchStep> step)
 void LaunchTask::executeTask()
 {
     m_instance->setCrashed(false);
+    m_instance->clearLastExit();
     if (!m_steps.size()) {
         state = LaunchTask::Finished;
         emitSucceeded();
@@ -102,29 +104,37 @@ void LaunchTask::onStepFinished()
     if (step->wasSuccessful()) {
         // end?
         if (currentStep == m_steps.size() - 1) {
-            finalizeSteps(true, QString());
+            finalizeSteps(Ending::Succeeded);
         } else if (m_stopPending) {
-            state = LaunchTask::Aborted;
-            finalizeSteps(false, tr("Stopped before the game started."));
+            finalizeSteps(Ending::Stopped);
         } else {
             currentStep++;
             step = m_steps[currentStep];
             step->start();
         }
+    } else if (m_stopPending || step->getState() == Task::State::AbortedByUser) {
+        finalizeSteps(Ending::Stopped);
     } else {
-        finalizeSteps(false, step->failReason());
+        finalizeSteps(Ending::Failed, step->failReason());
     }
 }
 
-void LaunchTask::finalizeSteps(bool successful, const QString& error)
+void LaunchTask::finalizeSteps(Ending how, const QString& error)
 {
     for (auto step = currentStep; step >= 0; step--) {
         m_steps[step]->finalize();
     }
-    if (successful) {
-        emitSucceeded();
-    } else {
-        emitFailed(error);
+    switch (how) {
+        case Ending::Succeeded:
+            emitSucceeded();
+            break;
+        case Ending::Failed:
+            emitFailed(error);
+            break;
+        case Ending::Stopped:
+            state = LaunchTask::Aborted;
+            emitAborted();
+            break;
     }
 }
 
@@ -193,10 +203,13 @@ bool LaunchTask::abort()
             if (!step->canAbort()) {
                 return false;
             }
+            // Before the step hears of it: some end inside their own abort().
+            const bool pending = std::exchange(m_stopPending, true);
             if (step->abort()) {
                 state = LaunchTask::Aborted;
                 return true;
             }
+            m_stopPending = pending;
         }
         default:
             break;
@@ -300,9 +313,16 @@ void LaunchTask::emitSucceeded()
 
 void LaunchTask::emitFailed(QString reason)
 {
-    m_instance->setRunning(false);
+    // Said first: what listens for the instance to stop asks right then whether it crashed.
     m_instance->setCrashed(true);
+    m_instance->setRunning(false);
     Task::emitFailed(reason);
+}
+
+void LaunchTask::emitAborted()
+{
+    m_instance->setRunning(false);
+    Task::emitAborted();
 }
 
 QStringList LaunchTask::substituteVariables(QString& cmd, bool isLaunch) const

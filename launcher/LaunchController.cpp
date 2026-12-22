@@ -292,11 +292,12 @@ QString LaunchController::askOfflineName(const QString& playerName, bool* ok)
     }
 
     if (m_quiet) {
-        // No question: the name asked for, the last one used, or the account's own.
+        // No question: the name asked for, or the account's own. The last one typed in the classic window's
+        // question may belong to another account, so it only stands in when there is no other.
         const QString last = APPLICATION->settings()->get("LastOfflinePlayerName").toString();
         if (ok != nullptr)
             *ok = true;
-        return !m_offlineName.isEmpty() ? m_offlineName : !last.isEmpty() ? last : playerName;
+        return !m_offlineName.isEmpty() ? m_offlineName : !playerName.isEmpty() ? playerName : last;
     }
 
     QString title, message;

@@ -648,6 +648,8 @@ void AccountList::tryNext()
                 if (m_currentTask) {
                     connect(m_currentTask.get(), &Task::succeeded, this, &AccountList::authSucceeded);
                     connect(m_currentTask.get(), &Task::failed, this, &AccountList::authFailed);
+                    // Stopped by somebody who waited for the same check: the next ones still get their turn.
+                    connect(m_currentTask.get(), &Task::aborted, this, [this] { authFailed(tr("Aborted")); });
                     m_currentTask->start();
                     qDebug() << "RefreshSchedule: Processing account" << account->profileName() << "with internal ID" << accountId;
                     return;

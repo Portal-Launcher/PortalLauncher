@@ -43,6 +43,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUuid>
+#include <utility>
 
 #include "Application.h"
 #include "Json.h"
@@ -365,6 +366,9 @@ void BaseInstance::setMinecraftRunning(bool running)
 {
     emit minecraftRunningChanged(running);
 
+    // Only set while a game is up: a start that never got that far has no time to add.
+    const QDateTime timeStarted = std::exchange(m_timeStarted, QDateTime());
+
     if (!settings()->get("RecordGameTime").toBool()) {
         return;
     }
@@ -372,9 +376,9 @@ void BaseInstance::setMinecraftRunning(bool running)
     if (running) {
         m_timeStarted = QDateTime::currentDateTime();
         setLastLaunch(m_timeStarted.toMSecsSinceEpoch());
-    } else {
-        QDateTime timeEnded = QDateTime::currentDateTime();
-        qint64 secondsPlayed = m_timeStarted.secsTo(timeEnded);
+    } else if (timeStarted.isValid()) {
+        // The clock can be set back while the game is up; that never takes time away.
+        const qint64 secondsPlayed = qMax<qint64>(0, timeStarted.secsTo(QDateTime::currentDateTime()));
         qint64 current = settings()->get("totalTimePlayed").toLongLong();
         settings()->set("totalTimePlayed", current + secondsPlayed);
         settings()->set("lastTimePlayed", secondsPlayed);
@@ -386,18 +390,16 @@ void BaseInstance::setMinecraftRunning(bool running)
 int64_t BaseInstance::totalTimePlayed() const
 {
     qint64 current = m_settings->get("totalTimePlayed").toLongLong();
-    if (m_isRunning) {
-        QDateTime timeNow = QDateTime::currentDateTime();
-        return current + m_timeStarted.secsTo(timeNow);
+    if (m_isRunning && m_timeStarted.isValid()) {
+        return current + qMax<qint64>(0, m_timeStarted.secsTo(QDateTime::currentDateTime()));
     }
     return current;
 }
 
 int64_t BaseInstance::lastTimePlayed() const
 {
-    if (m_isRunning) {
-        QDateTime timeNow = QDateTime::currentDateTime();
-        return m_timeStarted.secsTo(timeNow);
+    if (m_isRunning && m_timeStarted.isValid()) {
+        return qMax<qint64>(0, m_timeStarted.secsTo(QDateTime::currentDateTime()));
     }
     return m_settings->get("lastTimePlayed").toLongLong();
 }
