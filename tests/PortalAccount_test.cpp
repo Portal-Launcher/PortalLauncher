@@ -2054,6 +2054,96 @@ class PortalAccountTest : public QObject {
         host->deleteLater();
         guest->deleteLater();
     }
+
+    // Two launchers that talk beside the game.
+    void saysAFewWordsBesideTheGame()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const auto pair = [this](PeerLink*& host, PeerLink*& guest) {
+            host = PeerLink::make(PeerLink::Side::Host, {});
+            guest = PeerLink::make(PeerLink::Side::Friend, {});
+            connect(host, &PeerLink::say, guest, &PeerLink::hear);
+            connect(guest, &PeerLink::say, host, &PeerLink::hear);
+            QMetaObject::invokeMethod(host, &PeerLink::start, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(guest, &PeerLink::start, Qt::QueuedConnection);
+        };
+        const auto tell = [](PeerLink* link, const QList<QByteArray>& words) { QMetaObject::invokeMethod(link, [link, words] { link->tell(words); }, Qt::QueuedConnection); };
+        PeerLink* host = nullptr;
+        PeerLink* guest = nullptr;
+        pair(host, guest);
+        QSignalSpy hostHears(host, &PeerLink::told);
+        QSignalSpy guestHears(guest, &PeerLink::told);
+        QSignalSpy hostEnded(host, &PeerLink::ended);
+        QSignalSpy line(guest, &PeerLink::lineIs);
+        QSignalSpy hostUp(host, &PeerLink::connected);
+        QSignalSpy ready(guest, &PeerLink::ready);
+        QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, 20000);
+        QTRY_COMPARE_WITH_TIMEOUT(hostUp.size(), 1, 20000);
+        // Two links on one PC meet without anybody's help.
+        QTRY_VERIFY(!line.isEmpty());
+        QCOMPARE(line.first().at(0).value<Line>().way, Line::Way::SameNetwork);
+
+        const QByteArray longest(PeerLink::kLongestWord, 'x');
+        tell(guest, { "hello" });
+        QTRY_COMPARE(hostHears.size(), 1);
+        QCOMPARE(hostHears.at(0).at(0).toByteArray(), "hello");
+        tell(host, { "one", longest });
+        QTRY_COMPARE(guestHears.size(), 2);
+        QCOMPARE(guestHears.at(0).at(0).toByteArray(), "one");
+        QCOMPARE(guestHears.at(1).at(0).toByteArray(), longest);
+        // What is too long is not sent at all.
+        tell(guest, { longest + 'x' });
+        tell(guest, { "still here" });
+        QTRY_COMPARE(hostHears.size(), 2);
+        QCOMPARE(hostHears.at(1).at(0).toByteArray(), "still here");
+        // Nor more than a link carries: this side stops by itself.
+        tell(guest, QList<QByteArray>(PeerLink::kMostWords, "again"));
+        QTest::qWait(300);
+        QCOMPARE(hostHears.size(), 2);
+        QCOMPARE(hostEnded.size(), 0);
+        host->deleteLater();
+        guest->deleteLater();
+    }
+
+    void measuresTheLineCalmly()
+    {
+        int best = -1;
+        int slow = 0;
+        Line line = measured({}, -1, best, slow);
+        QCOMPARE(line.delay, -1);
+        line = measured(line, 40, best, slow);
+        QCOMPARE(line.delay, 40);
+        // A flicker is not news.
+        QCOMPARE(measured(line, 44, best, slow).delay, 40);
+        QCOMPARE(measured(line, 60, best, slow).delay, 60);
+        // Far above its best three times in a row: something fills it up.
+        for (int i = 0; i < 2; i++) {
+            line = measured(line, 300, best, slow);
+            QVERIFY(!line.busy);
+        }
+        line = measured(line, 300, best, slow);
+        QVERIFY(line.busy);
+        line = measured(line, 45, best, slow);
+        QVERIFY(!line.busy);
+        // A line that was long from the start is only long.
+        best = -1;
+        slow = 0;
+        Line far;
+        for (int i = 0; i < 6; i++)
+            far = measured(far, 250, best, slow);
+        QVERIFY(!far.busy);
+    }
+
+    void saysWhyTwoPcsDoNotMeet()
+    {
+        QCOMPARE(whyStuck(false, true, true), Stuck::Silent);
+        QCOMPARE(whyStuck(true, false, true), Stuck::OwnNetwork);
+        QCOMPARE(whyStuck(true, false, false), Stuck::OwnNetwork);
+        QCOMPARE(whyStuck(true, true, false), Stuck::TheirNetwork);
+        QCOMPARE(whyStuck(true, true, true), Stuck::BothWays);
+        QVERIFY(stuckWords(Stuck::TheirNetwork, "Juniper").contains("Juniper"));
+    }
 };
 
 QTEST_GUILESS_MAIN(PortalAccountTest)

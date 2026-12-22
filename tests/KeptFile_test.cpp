@@ -25,6 +25,7 @@
 #include "minecraft/mod/ModLoadouts.h"
 #include "minecraft/skins/SkinList.h"
 #include "minecraft/sync/SyncStore.h"
+#include "portalaccount/AccountStore.h"
 #include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 #include "ui/shell/InstancePins.h"
@@ -501,6 +502,44 @@ class KeptFileTest : public QObject {
         QVERIFY(again.loadList());
         QCOMPARE(again.count(), 3);
         QCOMPARE(again.defaultAccount()->profileName(), QStringLiteral("TestTwo"));
+    }
+
+    // Another program has the file open while Portal starts, and lets go of it later.
+    void aBusyPortalSignInIsNotAnEmptyOne()
+    {
+        const QString alice(32, QLatin1Char('a'));
+        const QString bob(32, QLatin1Char('b'));
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        {
+            PortalAccount::AccountStore box(path);
+            box.setToken(alice, QStringLiteral("alice-token"));
+            box.setNote(alice, "known", true);
+            box.setNote(alice, "days", 3);
+            box.setToken(bob, QStringLiteral("bob-token"));
+        }
+        const QByteArray before = bytesOf(path);
+        {
+            Held busy(path);
+            if (!busy.works())
+                QSKIP("this system lets everybody read everything");
+            PortalAccount::AccountStore box(path);
+            QVERIFY(box.token(alice).isEmpty());
+            box.setNote(alice, "days", 4);
+            // Signed out while the file still says otherwise.
+            box.setToken(bob, {});
+            box.flush();
+            busy.release();
+            QCOMPARE(bytesOf(path), before);
+            QCOMPARE(box.token(alice), QStringLiteral("alice-token"));
+            QVERIFY(box.note(alice, "known").toBool());
+            QCOMPARE(box.note(alice, "days").toInt(), 4);
+            QVERIFY(box.token(bob).isEmpty());
+        }
+        PortalAccount::AccountStore again(path);
+        QCOMPARE(again.token(alice), QStringLiteral("alice-token"));
+        QCOMPARE(again.note(alice, "days").toInt(), 4);
+        QVERIFY(again.token(bob).isEmpty());
     }
 };
 
