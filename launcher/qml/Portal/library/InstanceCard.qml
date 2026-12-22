@@ -12,7 +12,7 @@ Item {
     id: card
 
     property var instance: null
-    // The cards to this one's left and above it, so two with no art do not draw the same land side by side.
+    // The cards round this one, given to every other card, so two with no art do not draw the same land side by side.
     property var beside: []
     // The card the keyboard is on.
     property bool selected: false
@@ -95,7 +95,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
+    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") + (note.length > 0 ? ". " + note : instance.running ? ". " + qsTr("Playing") : "") + (stampText.length > 0 ? ". " + stampText : "") : ""
     Accessible.selected: selected || picked
     Accessible.onPressAction: card.clicked(0)
 
@@ -151,8 +151,6 @@ Item {
         id: cover
         width: parent.width
         height: card.coverHeight
-        // The icon stands beside the name just below.
-        marked: false
         instance: card.instance
         beside: card.beside
         // Enough pixels for a card on a scaled display, in two steps so cards share what is decoded.
@@ -192,7 +190,7 @@ Item {
         sourceComponent: Rectangle {
             width: 22
             height: 22
-            radius: 11
+            radius: Theme.radiusSm
             color: card.picked ? Theme.accent : Theme.artTag
             border.width: card.picked ? 0 : 1.5
             border.color: Theme.onArtLineStrong
@@ -215,12 +213,6 @@ Item {
         sourceComponent: Row {
             spacing: 6
 
-            StatusPill {
-                visible: card.instance !== null && card.instance.running
-                text: qsTr("Playing")
-                tone: Theme.positive
-                pulsing: true
-            }
             // The arrow says what the number counts, as on any update badge.
             StatusPill {
                 visible: card.instance !== null && card.instance.updateCount > 0 && !card.active
@@ -253,13 +245,14 @@ Item {
     // Launch progress along the bottom edge of the cover; a download of the game files ahead
     // of time shows there the same way.
     Loader {
-        active: card.instance !== null && (card.launch.phase !== "idle" && card.launch.phase !== "running")
+        active: card.instance !== null && card.launch.phase !== "idle"
         x: Theme.radiusLg
         y: card.coverHeight - 3
         width: card.width - Theme.radiusLg * 2
         height: 3
         sourceComponent: LaunchLine {
             instance: card.instance
+            stays: true
         }
     }
     Loader {
@@ -284,8 +277,8 @@ Item {
         x: 10
         y: card.coverHeight - height - 10
         width: Math.min(stampLabel.implicitWidth + 16, card.width - 70)
-        height: 22
-        radius: 6
+        height: 24
+        radius: Theme.radiusSm
         color: Theme.artTag
         visible: card.instance !== null && card.stampText.length > 0
 
@@ -338,16 +331,12 @@ Item {
     }
 
     // Identity row under the cover
-    Image {
+    PackIcon {
         x: 2
         y: card.coverHeight + 14
         width: 34
         height: 34
         source: card.instance ? card.instance.icon : ""
-        sourceSize: Qt.size(68, 68)
-        fillMode: Image.PreserveAspectFit
-        asynchronous: true
-        smooth: true
     }
 
     Label {
@@ -394,7 +383,7 @@ Item {
         visible: card.note.length > 0 && versionRow.visible && card.instance !== null && card.instance.versionKnown && implicitWidth < card.width - 65 - noteLabel.width
         text: card.instance ? card.instance.mcVersion + "  " + card.instance.loader : ""
         role: "small"
-        color: Theme.textDim
+        color: Theme.textMuted
     }
 
     // The last four weeks of play, beside the version, when there was any.

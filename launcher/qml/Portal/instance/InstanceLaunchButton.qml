@@ -120,7 +120,7 @@ Item {
                 readonly property bool said: launcher.failed && !main.hot
 
                 Icon {
-                    name: launcher.failed ? (main.hot ? "rotate-ccw" : "circle-alert") : launcher.launch.blocked ? "log-in" : "play"
+                    name: launcher.failed ? (main.hot ? "rotate-ccw" : "triangle-alert") : launcher.launch.blocked ? "log-in" : "play"
                     size: launcher.failed ? 16 : 18
                     color: parent.said ? Theme.danger : Theme.accentInk
                     anchors.verticalCenter: parent.verticalCenter
@@ -138,14 +138,6 @@ Item {
                 anchors.centerIn: parent
                 spacing: 9
 
-                Rectangle {
-                    visible: !main.hot
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: Theme.positive
-                    anchors.verticalCenter: parent.verticalCenter
-                }
                 Icon {
                     visible: main.hot
                     name: "square"

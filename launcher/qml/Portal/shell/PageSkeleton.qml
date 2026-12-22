@@ -179,7 +179,7 @@ Item {
     }
 
     // Home: the hero, then the row of cards under its heading.
-    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.5, (width - gutter * 2) * 0.38)))
+    readonly property real heroHeight: Math.round(Math.max(320, Math.min(500, height * 0.44, (width - gutter * 2) * 0.38)))
     // The shelf's own arithmetic, one card more than fits at the edge.
     readonly property real shelfWidth: Math.floor((width - gutter * 2 - (columns - 1) * gap - 36) / columns)
 
@@ -193,7 +193,7 @@ Item {
     Block {
         visible: skeleton.page === "home"
         x: skeleton.gutter
-        y: 24 + skeleton.heroHeight + 43
+        y: 24 + skeleton.heroHeight + 35
         width: 132
         height: 22
         radius: Theme.radiusSm
@@ -206,7 +206,7 @@ Item {
 
             nth: index
             x: skeleton.gutter + index * (skeleton.shelfWidth + skeleton.gap)
-            y: 24 + skeleton.heroHeight + 82
+            y: 24 + skeleton.heroHeight + 74
             width: skeleton.shelfWidth
             height: Math.round(skeleton.shelfWidth * 9 / 16) + 56
             visible: y < skeleton.height

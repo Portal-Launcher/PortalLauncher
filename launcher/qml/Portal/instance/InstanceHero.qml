@@ -159,7 +159,6 @@ Item {
         anchors.fill: parent
         instance: hero.instance
         layout: "banner"
-        quiet: hero.c
         topLeftRadius: 13
         topRightRadius: 0
         bottomRadius: 0
@@ -221,20 +220,20 @@ Item {
         y: hero.tileY + hero.mix(43, 24)
         spacing: 8
 
-        StatusPill {
+        Label {
             visible: hero.instance !== null && hero.instance.running
             anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Playing")
-            tone: Theme.positive
-            pulsing: true
+            text: qsTr("Playing now")
+            role: "meta"
+            font.weight: Font.DemiBold
+            color: hero.ink
         }
         StatusPill {
             visible: hero.launch.phase === "starting" || hero.launch.phase === "failed"
             anchors.verticalCenter: parent.verticalCenter
             text: hero.launch.word
             tone: hero.launch.tone
-            iconName: hero.launch.phase === "failed" ? "circle-alert" : ""
-            pulsing: hero.launch.phase === "starting"
+            iconName: hero.launch.phase === "failed" ? "triangle-alert" : ""
         }
         StatusPill {
             visible: hero.instance !== null && hero.instance.fetching

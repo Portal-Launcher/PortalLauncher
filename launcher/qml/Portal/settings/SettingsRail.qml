@@ -192,15 +192,15 @@ Item {
                         font.weight: entry.isBest ? Font.DemiBold : Font.Normal
                         color: entry.isBest ? Theme.accentText : Theme.textDim
                     }
-                    Rectangle {
+                    Label {
                         visible: !SettingsUi.filtering && entry.changedCount > 0
                         anchors.right: parent.right
                         anchors.rightMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 6
-                        height: 6
-                        radius: 3
-                        color: Theme.accent
+                        text: entry.changedCount
+                        role: "small"
+                        tabular: true
+                        color: Theme.textDim
                     }
                 }
 

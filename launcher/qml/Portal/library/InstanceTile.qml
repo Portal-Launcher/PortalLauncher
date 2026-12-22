@@ -126,28 +126,11 @@ Item {
         height: 40
         color: "transparent"
 
-        Image {
+        PackIcon {
             anchors.fill: parent
             source: tile.instance ? tile.instance.icon : ""
-            sourceSize: Qt.size(80, 80)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
         }
-        // The marks below are built only while they show: a compact view puts a hundred
-        // tiles on screen, and hardly any of them is running or picked.
-        Loader {
-            active: tile.instance !== null && tile.instance.running
-            x: 31
-            y: 31
-            sourceComponent: Rectangle {
-                width: 11
-                height: 11
-                radius: 5.5
-                color: Theme.positive
-                border.width: 2
-                border.color: Theme.window
-            }
-        }
+        // Built only while it shows: a compact view puts a hundred tiles on screen, and hardly any is picked.
         Loader {
             active: tile.picked || (tile.picking && tile.hot)
             x: -6
@@ -155,7 +138,7 @@ Item {
             sourceComponent: Rectangle {
                 width: 18
                 height: 18
-                radius: 9
+                radius: 5
                 color: tile.picked ? Theme.accent : Theme.window
                 border.width: tile.picked ? 0 : 1.5
                 border.color: Theme.lineStrong
@@ -193,6 +176,13 @@ Item {
                 text: tile.ended ? tile.launch.word : tile.launch.starting ? tile.launch.stage : tile.instance ? tile.instance.stage : ""
                 role: "meta"
                 color: tile.launch.phase === "failed" ? Theme.danger : Theme.textMuted
+            }
+            Label {
+                visible: tile.instance !== null && tile.instance.running
+                text: qsTr("Playing now")
+                role: "meta"
+                font.weight: Font.DemiBold
+                color: Theme.text
             }
             Label {
                 visible: !tile.launch.starting && !tile.ended && !(tile.instance !== null && tile.instance.fetching === true)

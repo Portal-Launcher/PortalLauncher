@@ -71,6 +71,17 @@ FocusScope {
         width: shelf.usable
         title: qsTr("Keep playing")
 
+        Button {
+            objectName: "homeLibraryLink"
+            size: "sm"
+            variant: "ghost"
+            text: qsTr("Library")
+            trailingIconName: "arrow-right"
+            onClicked: shelf.libraryRequested()
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+            Accessible.onPressAction: clicked()
+        }
         HomeArrow {
             objectName: "homeShelfBack"
             visible: shelf.overflowing
@@ -86,18 +97,6 @@ FocusScope {
             tip: qsTr("Next")
             enabled: !list.atXEnd
             onClicked: shelf.pageBy(1)
-        }
-        Item { width: 6; height: 1 }
-        Button {
-            objectName: "homeLibraryLink"
-            size: "sm"
-            variant: "ghost"
-            text: qsTr("Library")
-            trailingIconName: "chevron-right"
-            onClicked: shelf.libraryRequested()
-            Keys.onReturnPressed: clicked()
-            Keys.onEnterPressed: clicked()
-            Accessible.onPressAction: clicked()
         }
     }
 
@@ -181,7 +180,7 @@ FocusScope {
             instance: modelData
             // What somebody going back to something wants to know: when they left it, or what is new.
             note: !modelData ? "" : modelData.running ? qsTr("Playing now") : modelData.lastPlayed > 0 ? Format.ago(modelData.lastPlayed) : qsTr("Not played yet")
-            beside: index > 0 ? [shelf.instances[index - 1]] : []
+            beside: index % 2 === 1 ? [shelf.instances[index - 1], shelf.instances[index + 1]] : []
             selected: list.activeFocus && ListView.isCurrentItem
             menuOpen: shelf.menuInstance !== null && shelf.menuInstance === modelData
             onClicked: shelf.opened(modelData)
@@ -203,7 +202,6 @@ FocusScope {
                         name: modelData.name
                         image: modelData.avatar || ""
                         presence: "playing"
-                        ringColor: Theme.obsidian
                     }
                 }
             }
