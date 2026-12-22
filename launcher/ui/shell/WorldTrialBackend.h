@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QJsonObject>
 #include <QObject>
 #include <QPointer>
 #include <QString>
@@ -31,7 +32,8 @@ class WorldTrialView : public QObject {
     Q_PROPERTY(QString trying READ trying NOTIFY changed)
     // Why the last one came to nothing.
     Q_PROPERTY(QString problem READ problem NOTIFY changed)
-    // { target, minecraft, loader, loaderVersion, packVersionId, at, stale, outcome, title, detail, lines: [{ tone, title, detail }] }
+    // { target, minecraft, loader, loaderVersion, packVersionId, at, stale, over, updates, adds, off: [title], outcome, title,
+    // detail, lines: [{ tone, title, detail }] }; see WorldTrial::result()
     Q_PROPERTY(QVariantMap result READ result NOTIFY changed)
 
     // For an instance made from a pack: "none", "looking", "ready", "newest", "failed"; and { version, versionId, minecraft, url }.
@@ -39,6 +41,9 @@ class WorldTrialView : public QObject {
     Q_PROPERTY(QVariantMap pack READ pack NOTIFY packChanged)
     // The backups before the change are being made.
     Q_PROPERTY(bool backingUp READ backingUp NOTIFY changed)
+    // The mods follow the instance to its new version; and how many did not get there, -1 for none of them.
+    Q_PROPERTY(bool bringing READ bringing NOTIFY changed)
+    Q_PROPERTY(int left READ left NOTIFY changed)
 
    public:
     explicit WorldTrialView(QObject* parent = nullptr);
@@ -63,6 +68,8 @@ class WorldTrialView : public QObject {
     QString packState() const { return m_packState; }
     QVariantMap pack() const { return m_pack; }
     bool backingUp() const { return m_backingUp; }
+    bool bringing() const { return m_bringing; }
+    int left() const { return m_left; }
 
     // Tries it on a Minecraft version with the loader the instance has ("" for none).
     Q_INVOKABLE void start(const QString& minecraft, const QString& loader, const QString& loaderVersion);
@@ -73,6 +80,8 @@ class WorldTrialView : public QObject {
     Q_INVOKABLE void again();
     // Backs these worlds up before the instance changes for real. Ends in backedUp.
     Q_INVOKABLE void backUp(const QStringList& folders);
+    // After the instance changed: its mods become the ones the world was tried with. Ends in modsBrought.
+    Q_INVOKABLE void bringMods();
     // Scripted runs show every state without a game.
     Q_INVOKABLE void lab(const QVariantMap& command);
 
@@ -82,12 +91,13 @@ class WorldTrialView : public QObject {
     void changed();
     void packChanged();
     void backedUp(bool ok, const QString& problem);
+    void modsBrought(bool all);
 
    private:
     bool mine() const;
-    QString worldPath() const;
     void read();
     void settle();
+    void anotherWorld();
 
     QPointer<InstanceItem> m_item;
     QString m_folder;
@@ -98,6 +108,11 @@ class WorldTrialView : public QObject {
     QString m_packState = QStringLiteral("none");
     QVariantMap m_pack;
     bool m_backingUp = false;
+    bool m_bringing = false;
+    int m_left = 0;
+    int m_round = 0;  // whose mods they are: moves on with the world that is looked at
+    QJsonObject m_bring;  // what the result says about the mods
+    QJsonObject m_doing;  // the same while it is being done
     QVariantMap m_lab;
 };
 
