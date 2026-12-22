@@ -134,6 +134,16 @@ class OnboardingTest : public QObject {
         QCOMPARE(firstRunMemory(32768, 2048, 4096), 0);
     }
 
+    // What Portal sets by itself is no limit of the player's; what they set is.
+    void whoeverSetTheMemoryIsKnown()
+    {
+        QVERIFY(!memoryWasChosen(65536, 4096, 4096));
+        QVERIFY(!memoryWasChosen(65536, firstRunMemory(65536, 4096, 4096), 4096));
+        QVERIFY(memoryWasChosen(65536, 3072, 4096));
+        QVERIFY(memoryWasChosen(65536, 12288, 4096));
+        QVERIFY(memoryWasChosen(0, 3072, 4096));
+    }
+
     void unknownMemoryWritesNothing()
     {
         QCOMPARE(firstRunMemory(0, 4096, 4096), 0);

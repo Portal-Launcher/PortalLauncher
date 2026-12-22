@@ -239,6 +239,17 @@ GpuPrefResult GpuPreference::setHighPerformance(const QString& exePath)
     return result;
 }
 
+GpuPrefResult GpuPreference::decide(AdapterEnumerator& adapters, const QString& exePath, bool wanted, bool alone)
+{
+    if (alone) {
+        for (const QString& program : programsSetByPortal()) {
+            if (storeKey(program) != storeKey(exePath))
+                clear(program);
+        }
+    }
+    return wanted ? applyIfHybrid(adapters, exePath) : clear(exePath);
+}
+
 GpuPrefResult GpuPreference::clear(const QString& exePath)
 {
     GpuPrefResult result;
