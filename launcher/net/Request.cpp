@@ -591,7 +591,7 @@ qint64 Request::readSome(qint64 most)
         // The page that comes with a redirect is not what was asked for.
         if (const int status = replyStatusCode(); status >= 300 && status < 400 && m_reply->hasRawHeader("Location")) {
             m_reply->readAll();
-            return;
+            return 0;
         }
         if (!beginSink()) {
             m_state = Task::State::Failed;
