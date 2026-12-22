@@ -152,7 +152,7 @@ RegionLook lookAt(const RegionFile& region, Blocks& blocks, const std::atomic_bo
     for (int i = 0; i < CHUNKS; i++) {
         if (stop && stop->load(std::memory_order_relaxed))
             return out;
-        const RegionHead::Slot& slot = head->slots[static_cast<size_t>(i)];
+        const RegionHead::Slot& slot = head->table[static_cast<size_t>(i)];
         if (!slot.there())
             continue;
         ChunkFact& fact = out.facts[static_cast<size_t>(i)];

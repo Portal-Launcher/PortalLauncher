@@ -34,7 +34,7 @@ struct RegionHead {
         quint32 saved = 0;    // when, in seconds
         bool there() const { return first >= 2 && sectors > 0; }
     };
-    std::array<Slot, CHUNKS> slots{};
+    std::array<Slot, CHUNKS> table{};
     int chunks = 0;
     qint64 used = 0;  // bytes in sectors that belong to a chunk, and the list itself
 

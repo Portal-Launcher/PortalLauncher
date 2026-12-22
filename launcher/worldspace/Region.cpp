@@ -44,7 +44,7 @@ std::optional<RegionHead> RegionHead::from(QByteArrayView head, qint64 fileSize)
     out.used = 2 * SECTOR;
     for (int i = 0; i < CHUNKS; i++) {
         const auto place = qFromBigEndian<quint32>(head.data() + i * 4);
-        Slot& slot = out.slots[static_cast<size_t>(i)];
+        Slot& slot = out.table[static_cast<size_t>(i)];
         slot.first = place >> 8;
         slot.sectors = place & 0xffU;
         slot.saved = qFromBigEndian<quint32>(head.data() + SECTOR + i * 4);
