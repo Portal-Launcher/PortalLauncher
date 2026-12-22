@@ -851,7 +851,7 @@ FocusScope {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: tab.width > 1000
                     rightPadding: 8
-                    text: Format.count(tab.log.lines.count, qsTr("1 line"), qsTr("%1 lines")) + (tab.log.live ? "  /  " + qsTr("live") : "")
+                    text: Format.count(tab.log.lines.count, qsTr("1 line"), qsTr("%1 lines")) + (tab.log.live ? ", " + qsTr("live") : "")
                     role: "small"
                     tabular: true
                     color: Theme.textDim

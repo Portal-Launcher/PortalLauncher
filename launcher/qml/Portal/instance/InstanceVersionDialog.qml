@@ -187,7 +187,7 @@ Dialog {
                     Label {
                         width: parent.width
                         text: [qsTr("Minecraft %1").arg(entry.modelData.gameVersion), entry.modelData.loader, InstanceWords.channel(entry.modelData.channel),
-                               Qt.locale().toString(new Date(entry.modelData.date), "d MMM yyyy")].join("  /  ")
+                               Qt.locale().toString(new Date(entry.modelData.date), "d MMM yyyy")].join(", ")
                         role: "small"
                         color: entry.modelData.channel === "release" ? Theme.textDim : Theme.warning
                     }

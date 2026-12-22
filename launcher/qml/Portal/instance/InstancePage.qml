@@ -34,7 +34,7 @@ Item {
     readonly property color tint: InstanceWords.tint(instance ? instance.coverColor : "transparent", Theme.dark, Theme.window, Theme.accent)
     readonly property int gutter: 28
     readonly property real usable: Math.max(240, width - gutter * 2)
-    readonly property real heroFull: height < 620 ? 148 : 232
+    readonly property real heroFull: height < 620 ? 148 : height < 760 ? 232 : 300
     readonly property real heroCompact: 64
     readonly property real tabsHeight: 44
 
@@ -615,7 +615,7 @@ Item {
         // The overview's own build: its first line, the last world, and the panel of facts beside.
         Item {
             readonly property bool wide: page.usable >= 780
-            readonly property real mainWidth: wide ? Math.round((page.usable - 16) * 0.62) : page.usable
+            readonly property real mainWidth: wide ? Math.round((page.usable - 48) * 0.62) : page.usable
 
             Item {
                 width: parent.mainWidth
@@ -625,38 +625,29 @@ Item {
                 Skeleton { x: 28; y: 3; width: 150; height: 11 }
                 Skeleton { x: 28; y: 23; width: Math.min(280, parent.width - 40); height: 9 }
             }
-            Skeleton { y: 56; width: 64; height: 14 }
-            Rectangle {
-                y: 94
+            Skeleton { y: 85; width: 76; height: 18 }
+            Item {
+                y: 118
                 width: parent.mainWidth
-                height: 84
-                radius: Theme.radiusLg
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.line
+                height: 104
 
-                Skeleton { x: 16; y: 14; width: 56; height: 56; radius: 10 }
-                Skeleton { x: 88; y: 26; width: Math.min(220, parent.width - 220); height: 12 }
-                Skeleton { x: 88; y: 48; width: Math.min(140, parent.width - 260); height: 9 }
+                Skeleton { y: 8; width: 88; height: 88; radius: 14 }
+                Skeleton { x: 108; y: 32; width: Math.min(220, parent.width - 240); height: 16 }
+                Skeleton { x: 108; y: 60; width: Math.min(140, parent.width - 280); height: 9 }
             }
-            Rectangle {
+            Item {
                 visible: parent.wide
-                x: parent.mainWidth + 16
+                x: parent.mainWidth + 48
                 width: page.usable - x
-                height: 4 * 46 + 8
-                radius: Theme.radiusLg
-                color: Theme.surface
-                border.width: 1
-                border.color: Theme.line
+                height: 4 * 46
 
                 Repeater {
                     model: 4
 
                     Item {
                         required property int index
-                        x: 16
-                        y: 4 + index * 46
-                        width: parent.width - 32
+                        y: index * 46 - 12
+                        width: parent.width
                         height: 46
 
                         Skeleton { y: 17; width: 52; height: 9 }

@@ -32,7 +32,9 @@ Item {
     readonly property LaunchState launch: LaunchState {
         instance: hero.instance
     }
-    readonly property real tileSize: mix(64, 36)
+    readonly property real tileSize: mix(roomy ? 72 : 64, 36)
+    // The name as large as Discover sets a project's, while the banner is tall and wide enough for it.
+    readonly property bool roomy: width >= 900
     readonly property real tileX: mix(28, 58)
     readonly property real tileY: height - mix(22, 14) - tileSize
 
@@ -183,42 +185,33 @@ Item {
         onClicked: hero.back()
     }
 
-    Rectangle {
+    PackIcon {
         id: tile
         x: hero.tileX
         y: hero.tileY
         width: hero.tileSize
         height: hero.tileSize
-        radius: hero.mix(14, 9)
-        color: Theme.sunken
-
-        Image {
-            anchors.fill: parent
-            anchors.margins: Math.round(hero.mix(9, 5))
-            source: hero.instance ? hero.instance.icon : ""
-            sourceSize: Qt.size(128, 128)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-        }
+        source: hero.instance ? hero.instance.icon : ""
+        decodeSize: Qt.size(144, 144)
     }
 
     Label {
         id: nameLabel
         objectName: "instanceName"
         x: tile.x + tile.width + hero.mix(16, 12)
-        y: hero.tileY + hero.mix(32, 16) - baselineOffset
+        y: hero.tileY + hero.mix(hero.roomy ? 42 : 32, 16) - baselineOffset
         width: Math.max(80, actions.x - x - 24)
         text: hero.instance ? hero.instance.name : ""
         role: "display"
-        font.pixelSize: hero.mix(32, 20)
+        font.pixelSize: hero.mix(hero.roomy ? 46 : 32, 20)
         color: hero.ink
     }
 
     Row {
         id: meta
         x: nameLabel.x
-        y: hero.tileY + hero.mix(43, 24)
-        spacing: 8
+        y: hero.tileY + hero.mix(hero.roomy ? 54 : 43, 24)
+        spacing: 10
 
         Label {
             visible: hero.instance !== null && hero.instance.running
@@ -288,16 +281,10 @@ Item {
             contentItem: Row {
                 id: freshRow
                 spacing: 5
-                Label {
-                    text: "/ "
-                    role: "meta"
-                    color: hero.inkMuted
-                    anchors.verticalCenter: parent.verticalCenter
-                }
                 Icon {
                     name: "trophy"
                     size: 11
-                    color: Theme.positive
+                    color: hero.ink
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
@@ -336,14 +323,14 @@ Item {
             parts.push(Format.count(inst.modCount, qsTr("1 mod"), qsTr("%1 mods")))
         parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : qsTr("Not played yet"))
         if (inst.lastPlayed > 0 && !inst.running)
-            parts.push(qsTr("Last played %1").arg(Format.ago(inst.lastPlayed)))
+            parts.push(qsTr("last played %1").arg(Format.ago(inst.lastPlayed).toLowerCase()))
         return parts
     }
 
     // Same type as the visible line, only there to be measured.
-    Label { id: tailFull; visible: false; role: "meta"; text: "/  " + hero.facts.join("  /  ") }
-    Label { id: tailTwo; visible: false; role: "meta"; text: "/  " + hero.facts.slice(0, 2).join("  /  ") }
-    Label { id: tailOne; visible: false; role: "meta"; text: "/  " + hero.facts.slice(0, 1).join("  /  ") }
+    Label { id: tailFull; visible: false; role: "meta"; text: hero.facts.join(", ") }
+    Label { id: tailTwo; visible: false; role: "meta"; text: hero.facts.slice(0, 2).join(", ") }
+    Label { id: tailOne; visible: false; role: "meta"; text: hero.facts.slice(0, 1).join(", ") }
 
     // The launch along the bottom edge of the banner, as on a card.
     LaunchLine {

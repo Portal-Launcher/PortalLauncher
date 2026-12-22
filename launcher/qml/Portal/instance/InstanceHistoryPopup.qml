@@ -105,7 +105,7 @@ T.Popup {
                     }
                     Label {
                         width: parent.width
-                        text: Format.ago(entry.modelData.when) + (entry.modelData.detail.length > 0 ? "  /  " + entry.modelData.detail : "")
+                        text: Format.ago(entry.modelData.when) + (entry.modelData.detail.length > 0 ? ", " + entry.modelData.detail : "")
                         role: "small"
                         color: Theme.textDim
                     }
