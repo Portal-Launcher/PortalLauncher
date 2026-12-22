@@ -37,7 +37,8 @@ Rectangle {
             id: retry
             objectName: "pageAgain"
             variant: trouble.again ? "secondary" : "primary"
-            iconName: "refresh-cw"
+            // Beside "Restart now" it would be the same arrow twice.
+            iconName: trouble.again ? "" : "refresh-cw"
             text: qsTr("Try again")
             onClicked: trouble.againRequested()
         }
