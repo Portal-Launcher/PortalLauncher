@@ -94,6 +94,8 @@ class InstanceServers : public QObject {
 
     QObject* instance() const;
     void setInstance(QObject* instance);
+    // The folder of the game whose list this is. setInstance does this; a test has no instance.
+    void look(const QString& gameRoot);
     QVariantList all() const { return m_all; }
     bool pinging() const { return m_pinger.busy(); }
     bool active() const { return m_active; }
@@ -118,7 +120,7 @@ class InstanceServers : public QObject {
     void activeChanged();
 
    private:
-    QString path() const;
+    QString path() const { return m_path; }
     // `again`: only when it says something else than last time.
     void load(bool again = false);
     void showFile();
@@ -129,6 +131,7 @@ class InstanceServers : public QObject {
     QList<ServerEntry*> entries() const;
 
     QPointer<InstanceItem> m_item;
+    QString m_path;
     QVariantList m_all;
     QFileSystemWatcher m_watcher;
     QTimer m_reload;

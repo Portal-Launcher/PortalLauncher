@@ -62,6 +62,32 @@ bool inUse(const QString& worldDir)
 #endif
 }
 
+Before::Before(const QString& worldDir) : m_world(worldDir), m_look(look(worldDir)) {}
+
+Before::Look Before::look(const QString& worldDir)
+{
+    const QFileInfo level(QDir(worldDir).filePath(QStringLiteral("level.dat")));
+    // The game writes this one the moment it opens the world.
+    const QFileInfo lock(QDir(worldDir).filePath(QStringLiteral("session.lock")));
+    return { level.lastModified(), level.size(), lock.lastModified() };
+}
+
+bool Before::touched() const
+{
+    return inUse(m_world) || look(m_world) != m_look;
+}
+
+bool linked(const QString& worldDir)
+{
+    QDirIterator it(worldDir, QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+    while (it.hasNext()) {
+        it.next();
+        if (it.fileInfo().isSymbolicLink() || it.fileInfo().isJunction())
+            return true;
+    }
+    return false;
+}
+
 QString setName(const QString& worldDir, const QString& name)
 {
     const QString path = QDir(worldDir).filePath(QStringLiteral("level.dat"));
@@ -106,6 +132,9 @@ QString duplicate(const QString& savesDir, const QString& folder, const QString&
     const QString from = saves.filePath(folder);
     if (!QFileInfo::exists(QDir(from).filePath(QStringLiteral("level.dat"))))
         return tr("The world is not there any more.");
+    if (linked(from))
+        return tr("Part of it is a link to another folder, and both worlds would share that part.");
+    const Before before(from);
     qint64 needs = 0;
     QDirIterator it(from, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
     while (it.hasNext()) {
@@ -122,11 +151,12 @@ QString duplicate(const QString& savesDir, const QString& folder, const QString&
     const QString outer = saves.filePath(kWorkPrefix + QUuid::createUuid().toString(QUuid::Id128));
     const QString work = QDir(outer).filePath(QStringLiteral("world"));
     FS::copy copier(from, work);
-    // A part of it that is a link would be the same part in both worlds.
-    copier.followSymlinks(true).copyDirectories(true).matcher(Filters::equals("session.lock"));
+    copier.copyDirectories(true).matcher(Filters::equals("session.lock"));
     QString why;
     if (!copier())
         why = tr("The world could not be copied completely, so nothing was added.");
+    if (why.isEmpty() && before.touched())
+        why = tr("Minecraft opened the world while it was being copied. Close the game and try again.");
     if (why.isEmpty())
         why = setName(work, name);
     if (why.isEmpty()) {

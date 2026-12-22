@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QBuffer>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QImage>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -16,9 +18,11 @@
 
 #include "GZip.h"
 #include "minecraft/NbtText.h"
+#include "minecraft/WorldBackup.h"
 #include "minecraft/WorldEdit.h"
 #include "shots/ShotBook.h"
 #include "shots/ShotLog.h"
+#include "ui/shell/InstanceScreenshots.h"
 
 using Shots::Book;
 using Shots::LogReader;
@@ -57,11 +61,13 @@ const QString kOne = QStringLiteral("2026-10-02_14.31.52.png");
 const QString kTwo = QStringLiteral("2026-10-02_15.00.00_1.png");
 
 // A world as the game writes it, with things Portal has never heard of.
-bool makeWorld(const QString& dir, const std::string& name)
+bool makeWorld(const QString& dir, const std::string& name, qint64 seed = 42)
 {
     nbt::tag_compound data;
     data.put("LevelName", name);
     data.put("somethingNew", nbt::tag_int(7));
+    data.put("RandomSeed", nbt::tag_long(seed));
+    data.put("LastPlayed", nbt::tag_long(QDateTime::currentMSecsSinceEpoch()));
     nbt::tag_compound root;
     root.put("Data", std::move(data));
     std::ostringstream out;
@@ -69,6 +75,16 @@ bool makeWorld(const QString& dir, const std::string& name)
     QByteArray packed;
     return GZip::zip(QByteArray::fromStdString(out.str()), packed) && put(dir + "/level.dat", packed) && put(dir + "/region/r.0.0.mca", "blocks") &&
            put(dir + "/session.lock", "x");
+}
+
+// A folder that is really somewhere else.
+bool makeLink(const QString& target, const QString& link)
+{
+#ifdef Q_OS_WIN
+    return QProcess::execute("cmd", { "/c", "mklink", "/J", QDir::toNativeSeparators(link), QDir::toNativeSeparators(target) }) == 0;
+#else
+    return QFile::link(target, link);
+#endif
 }
 
 QString nameOf(const QString& dir, int* other = nullptr)
@@ -125,6 +141,8 @@ class ShotsTest : public QObject {
         // Another server after it is another place.
         QCOMPARE(read({ connecting, hello, "[14:50:00] [Render thread/INFO]: Connecting to other.example.net, 25565", hello, shot(kOne) }).value(kOne).name,
                  QString("other.example.net"));
+        // Two servers can share an address.
+        QCOMPARE(read({ "[14:30:00] [Render thread/INFO]: Connecting to play.example.net, 25570", hello, shot(kOne) }).value(kOne).name, QString("play.example.net:25570"));
         QCOMPARE(read({ "[14:30:00] [Render thread/INFO]: Connecting to 127.0.0.1, 51234", hello, shot(kOne) }).value(kOne).kind, Place::Kind::Friend);
     }
 
@@ -158,23 +176,41 @@ class ShotsTest : public QObject {
         QVERIFY(!ok);
     }
 
-    void aNameIsAFolderOnlyWhenThatIsCertain()
+    void aNameIsAWorldOnlyWhenThatIsCertain()
     {
         const qint64 taken = 2'000'000'000;
-        const Book::World home{ "New World", "Home", 1'000'000'000 };
-        QCOMPARE(Book::folderOf("Home", taken, { home }, {}), QString("New World"));
-        // Two of that name; one made after the picture; one whose age nobody knows.
-        QVERIFY(Book::folderOf("Home", taken, { home, { "New World (2)", "Home", 1'500'000'000 } }, {}).isEmpty());
-        QVERIFY(Book::folderOf("Home", taken, { { "New World", "Home", 3'000'000'000 } }, {}).isEmpty());
-        QVERIFY(Book::folderOf("Home", taken, { { "New World", "Home", 0 } }, {}).isEmpty());
-        // It had that name before.
-        QCOMPARE(Book::folderOf("Old", taken, { home }, { { "New World", { "Old" } } }), QString("New World"));
+        const qint64 later = 2'500'000'000;
+        const Book::World home{ "New World", "Home", 1'000'000'000, "42", later };
+        const auto folder = [taken](const QString& name, const QList<Book::World>& worlds, const QHash<QString, QList<Book::Former>>& former = {}, qint64 ended = 0) {
+            const auto world = Book::worldOf(name, taken, worlds, former, ended);
+            return world ? world->folder : QString();
+        };
+        QCOMPARE(folder("Home", { home }), QString("New World"));
+        // Two of that name; one made after the picture, one not played since, one whose age or seed nobody knows.
+        QVERIFY(folder("Home", { home, { "New World (2)", "Home", 1'500'000'000, "43", later } }).isEmpty());
+        QVERIFY(folder("Home", { { "New World", "Home", 3'000'000'000, "42", 3'500'000'000 } }).isEmpty());
+        QVERIFY(folder("Home", { { "New World", "Home", 1'000'000'000, "42", 1'500'000'000 } }).isEmpty());
+        QVERIFY(folder("Home", { { "New World", "Home", 0, "42", later } }).isEmpty());
+        QVERIFY(folder("Home", { { "New World", "Home", 1'000'000'000, "", later } }).isEmpty());
+        // Each name counts for the time it was the name.
+        const QHash<QString, QList<Book::Former>> since{ { "New World", { { "Old", taken + 1 } } } };
+        const QHash<QString, QList<Book::Former>> before{ { "New World", { { "Old", taken - 1 } } } };
+        QCOMPARE(folder("Old", { home }, since), QString("New World"));
+        QVERIFY(folder("Home", { home }, since).isEmpty());
+        QVERIFY(folder("Old", { home }, before).isEmpty());
+        QCOMPARE(folder("Home", { home, { "New World (2)", "Old", 1'000'000'000, "43", later } }, before), QString("New World"));
+        // Half of all worlds were called this once, most of them long deleted.
+        const Book::World fresh{ "New World", "New World", 1'000'000'000, "42", later };
+        QVERIFY(folder("New World", { fresh }).isEmpty());
+        QVERIFY(folder("New World", { fresh }, {}, later + 86'400'000).isEmpty());
+        QCOMPARE(folder("New World", { fresh }, {}, later + 60'000), QString("New World"));
+        QVERIFY(folder("Neue Welt (3)", { { "x", "Neue Welt (3)", 1'000'000'000, "42", later } }).isEmpty());
     }
 
     void whatIsKnownOutlivesTheLogsAndTheName()
     {
         QTemporaryDir dir;
-        const Book::World home{ "home", "Home", 1000 };
+        const Book::World home{ "home", "Home", 1000, "42", 7'000'000 };
         const QHash<QString, qint64> pictures{ { "sub/" + kOne, 5'000'000 }, { kTwo, 6'000'000 } };
         {
             Book book(dir.path());
@@ -186,6 +222,7 @@ class ShotsTest : public QObject {
         Book book(dir.path());
         book.load();
         QCOMPARE(book.kept("sub/" + kOne).folder, QString("home"));
+        QCOMPARE(book.kept("sub/" + kOne).seed, QString("42"));
         QCOMPARE(book.kept(kTwo).place.name, QString("play.example.net"));
         QVERIFY(book.starred(kTwo));
         QCOMPARE(book.logs().value("latest.log"), (Book::Stamp{ 10, 20 }));
@@ -196,6 +233,57 @@ class ShotsTest : public QObject {
         Book other(dir.filePath("other"));
         other.learn({ { kOne, { Place::Kind::World, "Home" } } }, {}, { { kOne, 5'000'000 }, { "sub/" + kOne, 5'000'000 } }, { home });
         QCOMPARE(other.kept(kOne).place.kind, Place::Kind::None);
+    }
+
+    void aWorldThatTookTheFolderIsAnotherOne()
+    {
+        QTemporaryDir dir;
+        const QString game = dir.filePath("minecraft");
+        QVERIFY(put(game + "/screenshots/" + kOne, "x"));
+        const QString said = QString::fromLatin1(R"({"formatVersion":1,"places":{"%1":{"kind":"world","name":"Home","folder":"Home","seed":"42"}}})").arg(kOne);
+        QVERIFY(put(dir.filePath(Book::kFile), said.toUtf8()));
+        const auto place = [&] {
+            Portal::InstanceScreenshots shots;
+            shots.look(dir.path(), game);
+            (void)QTest::qWaitFor([&shots] { return !shots.places().isEmpty() && !shots.loading(); });
+            return shots.places().isEmpty() ? QVariantMap() : shots.places().first().toMap();
+        };
+        // Called something else by now, and still the same world.
+        QVERIFY(makeWorld(game + "/saves/Home", "Castle", 42));
+        QCOMPARE(place().value("key").toString(), Portal::InstanceScreenshots::worldKey("Home"));
+        QCOMPARE(place().value("name").toString(), QString("Castle"));
+        // Deleted, and a new one was made in its place.
+        QVERIFY(makeWorld(game + "/saves/Home", "Castle", 43));
+        QVERIFY(place().value("key").toString() != Portal::InstanceScreenshots::worldKey("Home"));
+        QCOMPARE(place().value("name").toString(), QString("Home"));
+        QVERIFY(place().value("folder").toString().isEmpty());
+    }
+
+    void aLaterFileIsLeftAlone()
+    {
+        QTemporaryDir dir;
+        const QByteArray later = R"({"formatVersion":2,"favorites":["a.png"],"albums":["Castle"]})";
+        QVERIFY(put(dir.filePath(Book::kFile), later));
+        Book book(dir.path());
+        book.load();
+        QVERIFY(book.starred("a.png"));
+        book.star({ "b.png" }, true);
+        QVERIFY(book.later());
+        QCOMPARE(book.save(), QString());
+        QCOMPARE(bytesOf(dir.filePath(Book::kFile)), later);
+    }
+
+    void aDeletedInstanceStaysDeleted()
+    {
+        QTemporaryDir dir;
+        const QString root = dir.filePath("instance");
+        QVERIFY(QDir().mkpath(root));
+        Book book(root);
+        book.load();
+        book.star({ "a.png" }, true);
+        QVERIFY(QDir(root).removeRecursively());
+        QCOMPARE(book.save(), QString());
+        QVERIFY(!QFileInfo::exists(root));
     }
 
     void aNewNameChangesNothingElse()
@@ -230,6 +318,48 @@ class ShotsTest : public QObject {
         QVERIFY(put(dir.filePath("New World/level.dat"), "broken"));
         QVERIFY(!WorldEdit::duplicate(dir.path(), "New World", "Another").isEmpty());
         QCOMPARE(QDir(dir.path()).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot, QDir::Name), (QStringList{ "Home copy", "New World" }));
+    }
+
+    void aWorldWithALinkInItIsNotCopied()
+    {
+        QTemporaryDir dir;
+        const QString world = dir.filePath("saves/New World");
+        QVERIFY(makeWorld(world, "Home"));
+        QVERIFY(!WorldEdit::linked(world));
+        QVERIFY(put(dir.filePath("elsewhere/map.dat"), "shared"));
+        QVERIFY(QDir().mkpath(world + "/data"));
+        if (!makeLink(dir.filePath("elsewhere"), world + "/data/maps"))
+            QSKIP("No links can be made here.");
+        QVERIFY(WorldEdit::linked(world));
+        QVERIFY(!WorldEdit::duplicate(dir.filePath("saves"), "New World", "Copy").isEmpty());
+        QCOMPARE(QDir(dir.filePath("saves")).entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot), QStringList{ "New World" });
+        QCOMPARE(bytesOf(dir.filePath("elsewhere/map.dat")), QByteArray("shared"));
+    }
+
+    void aWorldTheGameOpenedMeanwhileIsNotSaved()
+    {
+        QTemporaryDir dir;
+        const QString world = dir.filePath("New World");
+        QVERIFY(makeWorld(world, "Home"));
+        const WorldEdit::Before before(world);
+        QVERIFY(!before.touched());
+        const QString zip = dir.filePath("Home.zip");
+        const auto asked = [&before] { return before.touched() ? QStringLiteral("opened") : QString(); };
+        QString error;
+        QVERIFY(WorldBackup::zipTo(world, zip, &error, asked));
+        const QByteArray good = bytesOf(zip);
+        QVERIFY(!good.isEmpty());
+        // The game writes the lock anew when it opens a world.
+        QFile lock(world + "/session.lock");
+        QVERIFY(lock.open(QIODevice::ReadWrite));
+        QVERIFY(lock.setFileTime(QDateTime::currentDateTime().addSecs(5), QFileDevice::FileModificationTime));
+        lock.close();
+        QVERIFY(before.touched());
+        QVERIFY(!WorldBackup::zipTo(world, zip, &error, asked));
+        QCOMPARE(error, QString("opened"));
+        // The one from before is still there, and nothing half made.
+        QCOMPARE(bytesOf(zip), good);
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files), QStringList{ "Home.zip" });
     }
 
     void aWorldsPictureCanGoBack()

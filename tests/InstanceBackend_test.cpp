@@ -2,6 +2,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
@@ -9,7 +11,10 @@
 #include <algorithm>
 #include <random>
 
+#include "minecraft/ServersDat.h"
 #include "modplatform/ModIndex.h"
+
+#include "ui/pages/instance/ServerPingTask.h"
 
 #include "ui/shell/InstanceContent.h"
 #include "ui/shell/InstanceHealth.h"
@@ -18,12 +23,14 @@
 #include "ui/shell/InstanceServers.h"
 #include "ui/shell/InstanceSettings.h"
 #include "ui/shell/InstanceWorlds.h"
+#include "ui/shell/ShellBin.h"
 
 using Portal::InstanceContent;
 using Portal::InstanceContentView;
 using Portal::InstanceHealth;
 using Portal::InstanceLog;
 using Portal::InstanceScreenshots;
+using Portal::InstanceServers;
 using Portal::InstanceSettings;
 using Portal::InstanceWorlds;
 using Portal::ServerEntry;
@@ -45,6 +52,14 @@ Entry mod(const QString& name, const QString& author = {}, bool enabled = true, 
     e.size = size;
     e.added = added;
     return e;
+}
+
+bool put(const QString& path, const QByteArray& bytes)
+{
+    if (!QDir().mkpath(QFileInfo(path).absolutePath()))
+        return false;
+    QFile file(path);
+    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
 }
 
 QStringList names(const QList<Entry>& entries, const InstanceContentView::Result& result)
@@ -327,36 +342,39 @@ class InstanceBackendTest : public QObject {
     {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
-        const QString game = dir.filePath("minecraft");
+        // Not every PC has a recycle bin, and the ones that do are not for tests.
+        Portal::Bin::setStandIn(dir.filePath("bin"));
+        const QString root = dir.filePath("one");
+        const QString game = root + "/minecraft";
         const QStringList files{ "2026-10-02_14.31.52.png", "2026-10-02_14.31.53.png", "sub/2026-10-02_14.31.54.png" };
-        QVERIFY(QDir().mkpath(game + "/screenshots/sub"));
-        for (const QString& name : files) {
-            QFile file(game + "/screenshots/" + name);
-            QVERIFY(file.open(QIODevice::WriteOnly));
-            QVERIFY(file.write(name.toUtf8()) > 0);
-        }
+        for (const QString& name : files)
+            QVERIFY(put(game + "/screenshots/" + name, name.toUtf8()));
+        QVERIFY(put(dir.filePath("two/minecraft/screenshots/2026-10-03_10.00.00.png"), "other"));
         InstanceScreenshots shots;
         QList<int> tokens;
         QList<int> counts;
+        QStringList refused;
         connect(&shots, &InstanceScreenshots::removed, this, [&](const QString&, int count, int token) {
             counts.append(count);
             tokens.append(token);
         });
-        shots.look(dir.path(), game);
+        connect(&shots, &InstanceScreenshots::refused, this, [&](const QStringList& ids) { refused = ids; });
+        shots.look(root, game);
         QTRY_COMPARE(shots.all().size(), 3);
         // Newest first, and each goes by where it is.
         QCOMPARE(shots.all().first().toMap().value("shotId").toString(), files.at(2));
         shots.favorite({ files.at(0) }, true);
 
+        // Asked twice, as an impatient key does.
         shots.remove({ files.at(0), files.at(2), "../../elsewhere.png" });
-        QCOMPARE(shots.all().size(), 1);
+        shots.remove({ files.at(0) });
+        QTRY_COMPARE(shots.all().size(), 1);
         QVERIFY(!QFileInfo::exists(game + "/screenshots/" + files.at(0)));
         QCOMPARE(counts, QList<int>{ 2 });
+        QVERIFY(tokens.at(0) > 0);
         QVERIFY(shots.favorites().isEmpty());
-        if (tokens.contains(0))
-            QSKIP("There is no recycle bin here that says where it put a file.");
         shots.remove({ files.at(1) });
-        QCOMPARE(tokens.size(), 2);
+        QTRY_COMPARE(tokens.size(), 2);
 
         // The first two, although another was deleted after them.
         QVERIFY(shots.undoRemove(tokens.at(0)));
@@ -370,6 +388,82 @@ class InstanceBackendTest : public QObject {
         QFile second(game + "/screenshots/" + files.at(1));
         QVERIFY(second.open(QIODevice::ReadOnly));
         QCOMPARE(second.readAll(), files.at(1).toUtf8());
+        second.close();
+
+        // Undone from another instance: the picture and its star go back to their own.
+        shots.remove({ files.at(0) });
+        QTRY_COMPARE(tokens.size(), 3);
+        shots.look(dir.filePath("two"), dir.filePath("two/minecraft"));
+        QTRY_COMPARE(shots.all().size(), 1);
+        QVERIFY(shots.undoRemove(tokens.at(2)));
+        QVERIFY(shots.favorites().isEmpty());
+        shots.look(root, game);
+        QTRY_COMPARE(shots.all().size(), 3);
+        QVERIFY(shots.favorites().contains(files.at(0)));
+
+        // No bin: they stay, and the page asks.
+        Portal::Bin::setRefusing(true);
+        shots.remove({ files.at(1), files.at(2) });
+        QTRY_COMPARE(refused.size(), 2);
+        QCOMPARE(shots.all().size(), 3);
+        QVERIFY(QFileInfo::exists(game + "/screenshots/" + files.at(1)));
+        Portal::Bin::setRefusing(false);
+        shots.removeForGood({ files.at(1) });
+        QCOMPARE(shots.all().size(), 2);
+        QCOMPARE(tokens.last(), 0);
+        Portal::Bin::setStandIn({});
+    }
+
+    void aServerComesBackToItsPlace()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("servers.dat");
+        {
+            ServersDat::File file(path);
+            file.read();
+            file.servers = { { "One", "one.example.net" }, { "Two", "two.example.net" }, { "Three", "three.example.net" } };
+            ServersDat::Entry typed{ "Minecraft Server", "typed.example.net" };
+            typed.hidden = true;
+            file.servers.append(typed);
+            QCOMPARE(file.write(), QString());
+        }
+        const auto kept = [&path] {
+            QStringList out;
+            for (const ServersDat::Entry& entry : ServersDat::read(path))
+                out.append(entry.name + (entry.hidden ? "*" : ""));
+            return out;
+        };
+        InstanceServers servers;
+        servers.look(dir.path());
+        const auto row = [&servers](int at) { return servers.all().at(at).value<ServerEntry*>(); };
+        QCOMPARE(servers.all().size(), 3);
+        const int two = servers.remove(row(1));
+        const int three = servers.remove(row(1));
+        QVERIFY(two > 0 && three > 0);
+        QCOMPARE(kept(), (QStringList{ "One", "Minecraft Server*" }));
+        // The last one first, as Undo does.
+        QVERIFY(servers.putBack(three));
+        QVERIFY(servers.putBack(two));
+        QVERIFY(!servers.putBack(two));
+        QCOMPARE(kept(), (QStringList{ "One", "Two", "Three", "Minecraft Server*" }));
+        servers.move(row(0), 2);
+        QCOMPARE(kept(), (QStringList{ "Two", "Three", "One", "Minecraft Server*" }));
+        // Another list is no place for it.
+        const int again = servers.remove(row(0));
+        servers.look(dir.filePath("elsewhere"));
+        QVERIFY(!servers.putBack(again));
+    }
+
+    void onlyNamesOfPlayersCount()
+    {
+        const auto player = [](const QString& name, const QString& id = "8667ba71-b85a-4004-af54-457a9734eed7") { return QJsonObject{ { "name", name }, { "id", id } }; };
+        const QJsonArray sample{ player("Steve"), player("Vote for us!"), player(QString::fromUtf8("\xc2\xa7" "aRules")), player("Anonymous", "00000000-0000-0000-0000-000000000000"), player("Alex_2"), player("Steve") };
+        QCOMPARE(ServerPingTask::sampleOf({ { "players", QJsonObject{ { "sample", sample } } } }), (QStringList{ "Steve", "Alex_2" }));
+        QVERIFY(ServerPingTask::sampleOf({}).isEmpty());
+        QJsonArray crowd;
+        for (int i = 0; i < 100; i++)
+            crowd.append(player(QStringLiteral("Player%1").arg(i)));
+        QCOMPARE(ServerPingTask::sampleOf({ { "players", QJsonObject{ { "sample", crowd } } } }).size(), 12);
     }
 
     void aScreenshotKnowsItsServer()
@@ -392,6 +486,7 @@ class InstanceBackendTest : public QObject {
         QTRY_COMPARE(shots.places().size(), 1);
         const QVariantMap place = shots.places().first().toMap();
         QCOMPARE(place.value("key").toString(), InstanceScreenshots::serverKey("Play.Example.net:25565"));
+        QVERIFY(InstanceScreenshots::serverKey("play.example.net:25570") != InstanceScreenshots::serverKey("play.example.net"));
         QCOMPARE(place.value("count").toInt(), 1);
     }
 

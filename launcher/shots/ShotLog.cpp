@@ -47,7 +47,10 @@ void LogReader::line(const QString& line)
                 return;
             m_inside = true;
             // A friend's world comes in through this PC, on another port each time: it is no server of its own.
-            m_here = said.what == QLatin1String("127.0.0.1") ? Place{ Place::Kind::Friend, {} } : Place{ Place::Kind::Server, said.what.toLower() };
+            if (said.what == QLatin1String("127.0.0.1"))
+                m_here = { Place::Kind::Friend, {} };
+            else
+                m_here = { Place::Kind::Server, said.port == 25565 ? said.what.toLower() : QStringLiteral("%1:%2").arg(said.what.toLower()).arg(said.port) };
             return;
         case Says::Realms:
             // Said again and again by the menu as well, so it only counts with an address.

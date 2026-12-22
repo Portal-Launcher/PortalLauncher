@@ -5,12 +5,14 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QSize>
 #include <QStringList>
 #include <QTimer>
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <functional>
 #include <memory>
 
 #include "shots/ShotBook.h"
@@ -71,7 +73,7 @@ class InstanceScreenshots : public QObject {
     // What a drag out of the window carries.
     Q_INVOKABLE QString uriList(const QStringList& ids) const;
 
-    // To the recycle bin. What the bin does not take stays where it is, and `refused` says which.
+    // To the recycle bin, on a worker: `removed` says when it is done. What the bin does not take stays where it is, and `refused` says which.
     Q_INVOKABLE void remove(const QStringList& ids);
     // Only for what the bin refused, once the player has been asked.
     Q_INVOKABLE void removeForGood(const QStringList& ids);
@@ -112,6 +114,8 @@ class InstanceScreenshots : public QObject {
     void showFavorites();
     void keep();
     void dropFromList(const QStringList& ids);
+    // The book of the instance the pictures belong to, which the page may have left by now.
+    void inBook(const QString& root, const std::function<void(Shots::Book&)>& change);
 
     QPointer<InstanceItem> m_item;
     QString m_root;
@@ -133,9 +137,13 @@ class InstanceScreenshots : public QObject {
         QString path;
         QString inBin;
         QString id;
+        QString root;
         bool favorite = false;
     };
+    void binned(const QString& root, const QList<Binned>& gone, const QList<Binned>& stayed, bool undoable);
     QHash<int, QList<Binned>> m_binned;
+    // On their way to the bin.
+    QSet<QString> m_leaving;
     struct Picture {
         QString worldDir;
         QByteArray before;

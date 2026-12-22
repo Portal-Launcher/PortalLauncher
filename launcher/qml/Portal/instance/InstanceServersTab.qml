@@ -38,34 +38,45 @@ FocusScope {
         const from = servers
         const token = from.remove(server)
         if (token > 0)
-            host.offerUndo(qsTr("Removed %1").arg(name), () => from.putBack(token))
+            host.offerJoined("servers", many => many === 1 ? qsTr("Removed %1").arg(name) : qsTr("Removed %1 servers").arg(many), () => from.putBack(token))
     }
 
-    // What was photographed on each server, by the address it goes by in the log. Two servers on one address, told apart
-    // only by their port, cannot be told apart there: neither gets a picture.
+    // What was photographed on each server, by the address it goes by in the log. An older game writes the port it was led
+    // to even when the address has none: that is the server's own when nothing else is on that address.
     readonly property var shots: host.detail.screenshots
     readonly property var pictures: {
         const byKey = {}
         for (const p of shots.places)
             if (p.kind === "server")
                 byKey[p.key] = p
-        const hosts = {}
-        for (const s of servers.all) {
-            const key = shots.serverKey(s.address)
-            hosts[key] = hosts[key] === undefined || hosts[key] === s.address.toLowerCase() ? s.address.toLowerCase() : ""
-        }
+        const keys = servers.all.map(s => shots.serverKey(s.address))
         const out = {}
-        for (const s of servers.all) {
-            const key = shots.serverKey(s.address)
-            if (byKey[key] && hosts[key].length > 0)
-                out[s.serverId] = byKey[key]
+        for (let i = 0; i < keys.length; i++) {
+            let place = byKey[keys[i]]
+            if (!place) {
+                const led = Object.keys(byKey).filter(k => k.startsWith(keys[i] + ":"))
+                if (led.length === 1 && !keys.some(k => k.startsWith(keys[i] + ":")))
+                    place = byKey[led[0]]
+            }
+            if (place)
+                out[servers.all[i].serverId] = place
         }
         return out
     }
 
     // A row on its way to another place: which one, and before which row it would go. Saved once, when it is let go.
-    property int carried: -1
+    // Known by its id: the list can change under the pointer.
+    property string carriedId: ""
+    readonly property int carried: carriedId.length > 0 ? servers.all.findIndex(s => s.serverId === carriedId) : -1
     property int gap: -1
+    Connections {
+        target: tab.servers
+        // Changed by the game or another program: the row under the pointer is made anew, and nobody would let go of it.
+        function onAllChanged() {
+            tab.carriedId = ""
+            tab.gap = -1
+        }
+    }
     property real carryY: 0
     function carryTo(y) {
         carryY = y
@@ -75,7 +86,7 @@ FocusScope {
     function drop() {
         const from = carried
         const to = gap > from ? gap - 1 : gap
-        carried = -1
+        carriedId = ""
         gap = -1
         if (from >= 0 && to >= 0 && to !== from)
             moveRow(from, to)
@@ -136,7 +147,7 @@ FocusScope {
         else if (c.what === "serverMenu")
             showMenu(c.index || 0)
         else if (c.what === "carryServer") {
-            carried = c.from
+            carriedId = servers.all[c.from].serverId
             gap = c.to
         }
     }
@@ -214,8 +225,10 @@ FocusScope {
                     tab.servers.join(tab.servers.all[tab.cursor])
             } else if (event.key === Qt.Key_F2 && tab.cursor >= 0)
                 tab.edit(tab.servers.all[tab.cursor])
-            else if (event.key === Qt.Key_Delete && tab.cursor >= 0)
-                tab.remove(tab.servers.all[tab.cursor])
+            else if (event.key === Qt.Key_Delete && tab.cursor >= 0) {
+                if (!event.isAutoRepeat)
+                    tab.remove(tab.servers.all[tab.cursor])
+            }
             else if (event.key === Qt.Key_C && (event.modifiers & Qt.ControlModifier) && tab.cursor >= 0)
                 tab.servers.copyAddress(tab.servers.all[tab.cursor])
             else if ((event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) && tab.cursor >= 0)
@@ -263,7 +276,7 @@ FocusScope {
                 onPlaceRequested: tab.host.openPlace(place.key)
                 onPictureRequested: tab.host.showShots([place.last.shotId], place.last.shotId)
                 onCarryStarted: {
-                    tab.carried = slot.index
+                    tab.carriedId = slot.modelData.serverId
                     tab.gap = slot.index
                 }
                 onCarryMoved: y => tab.carryTo(y)

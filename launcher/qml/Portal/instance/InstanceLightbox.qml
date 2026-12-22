@@ -33,24 +33,32 @@ T.Popup {
     readonly property size fullSize: shot && opened ? shots.sizeOf(shot) : Qt.size(0, 0)
 
     // The window's own message about a deleted picture would cover the buttons up here. The way back is offered below them.
-    property int undoToken: 0
+    // Several in a row come back together.
+    property var undoTokens: []
+    property int undoCount: 0
     property string undoName: ""
-    signal undoLeft(string name, int token)
+    signal undoLeft(string name, int count, var tokens)
     property string undoId: ""
     Connections {
         target: box.shots
         enabled: box.visible
         function onRemoved(name, count, token) {
-            box.undoToken = token
+            if (token === 0)
+                return
+            box.undoTokens = box.undoTokens.concat([token])
+            box.undoCount += count
             box.undoName = name
-            if (token > 0)
-                undoTime.restart()
+            undoTime.restart()
         }
     }
     Timer {
         id: undoTime
         interval: 8000
-        onTriggered: box.undoToken = 0
+        onTriggered: box.forgetUndo()
+    }
+    function forgetUndo() {
+        undoTokens = []
+        undoCount = 0
     }
     function removeShot() {
         if (!shot)
@@ -59,10 +67,10 @@ T.Popup {
         shots.remove([shotId])
     }
     function undoRemove() {
-        const token = undoToken
+        const tokens = undoTokens.slice().reverse()
         const id = undoId
-        undoToken = 0
-        if (!shots.undoRemove(token))
+        forgetUndo()
+        if (tokens.filter(token => shots.undoRemove(token)).length === 0)
             return
         // It is on the list again once the folder has been read.
         wanted = id
@@ -158,9 +166,9 @@ T.Popup {
             place = index
     }
     onClosed: {
-        if (undoToken > 0)
-            undoLeft(undoName, undoToken)
-        undoToken = 0
+        if (undoTokens.length > 0)
+            undoLeft(undoName, undoCount, undoTokens)
+        forgetUndo()
         wanted = ""
         const done = whenDone
         const last = shotId
@@ -520,7 +528,7 @@ T.Popup {
             color: Theme.raised
             border.width: 1
             border.color: Theme.lineStrong
-            opacity: box.undoToken > 0 ? 1 : 0
+            opacity: box.undoTokens.length > 0 ? 1 : 0
             visible: opacity > 0
 
             Behavior on opacity {
@@ -536,7 +544,11 @@ T.Popup {
                 spacing: 10
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: qsTr("Moved to the recycle bin")
+                    // Keeps what it said while it fades.
+                    property int many: 1
+                    readonly property int now: box.undoCount
+                    onNowChanged: if (now > 0) many = now
+                    text: many > 1 ? qsTr("Moved %1 to the recycle bin").arg(many) : qsTr("Moved to the recycle bin")
                 }
                 Button {
                     size: "sm"

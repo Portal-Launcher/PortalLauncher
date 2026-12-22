@@ -87,7 +87,8 @@ QList<Shots::Book::World> worldsIn(const QString& game)
             continue;
         world.loadMetadata();
         const QDateTime made = entry.birthTime();
-        out.append({ entry.fileName(), world.name().isEmpty() ? entry.fileName() : world.name(), made.isValid() ? made.toMSecsSinceEpoch() : 0 });
+        out.append({ entry.fileName(), world.name().isEmpty() ? entry.fileName() : world.name(), made.isValid() ? made.toMSecsSinceEpoch() : 0,
+                     world.seed() == 0 ? QString() : QString::number(world.seed()), world.lastPlayed().toMSecsSinceEpoch() });
     }
     return out;
 }
@@ -137,14 +138,16 @@ QString InstanceScreenshots::worldKey(const QString& folder)
 
 QString InstanceScreenshots::serverKey(const QString& address)
 {
-    // The game writes the address without the port, and in the log it is lower case.
-    static const QRegularExpression port(QStringLiteral(":\\d{1,5}$"));
+    // Another port is another server; the usual one is as good as none.
     QString host = address.trimmed().toLower();
-    if (host.count(QLatin1Char(':')) == 1)
-        host.remove(port);
+    QString port;
+    if (host.count(QLatin1Char(':')) == 1) {
+        port = host.section(QLatin1Char(':'), 1);
+        host = host.section(QLatin1Char(':'), 0, 0);
+    }
     if (host.endsWith(QLatin1Char('.')))
         host.chop(1);
-    return QStringLiteral("server:") + host;
+    return QStringLiteral("server:") + host + (port.isEmpty() || port == QLatin1String("25565") ? QString() : QLatin1Char(':') + port);
 }
 
 double InstanceScreenshots::takenFromName(const QString& fileName, double fallback)
@@ -277,7 +280,10 @@ void InstanceScreenshots::readLogs(int generation)
     QHash<QString, qint64> pictures;
     for (const Shot& shot : std::as_const(m_shots)) {
         pictures.insert(shot.id, static_cast<qint64>(shot.taken));
-        if (m_book->kept(shot.id).place.kind == Shots::Place::Kind::None && (oldest <= 0 || shot.taken < oldest))
+        // Also one whose world was not certain: the game may have said more since.
+        const Shots::Book::Kept kept = m_book->kept(shot.id);
+        const bool open = kept.place.kind == Shots::Place::Kind::None || (kept.place.kind == Shots::Place::Kind::World && kept.folder.isEmpty());
+        if (open && (oldest <= 0 || shot.taken < oldest))
             oldest = shot.taken;
     }
     if (oldest <= 0)
@@ -289,6 +295,7 @@ void InstanceScreenshots::readLogs(int generation)
         static const QRegularExpression packed(QStringLiteral("^\\d{4}-\\d{2}-\\d{2}-\\d+\\.log\\.gz$"));
         QHash<QString, Shots::Place> said;
         QHash<QString, Shots::Book::Stamp> read;
+        QHash<QString, qint64> ended;
         qsizetype left = kLogsAtMost;
         for (const QFileInfo& info : QDir(logs).entryInfoList({ QStringLiteral("latest.log"), QStringLiteral("*.log.gz") }, QDir::Files, QDir::Time)) {
             const QString name = info.fileName();
@@ -306,18 +313,20 @@ void InstanceScreenshots::readLogs(int generation)
                 continue;
             read.insert(name, stamp);
             for (auto it = places.begin(); it != places.end(); ++it) {
-                if (!said.contains(it.key()))
+                if (!said.contains(it.key())) {
                     said.insert(it.key(), it.value());
+                    ended.insert(it.key(), stamp.modified);
+                }
             }
         }
         if (read.isEmpty())
             return;
         QMetaObject::invokeMethod(
             qApp,
-            [self, said, read, pictures, generation] {
+            [self, said, read, ended, pictures, generation] {
                 if (!self || generation != self->m_generation || !self->m_book)
                     return;
-                self->m_book->learn(said, read, pictures, self->m_worlds);
+                self->m_book->learn(said, read, pictures, self->m_worlds, ended);
                 self->keep();
                 if (!said.isEmpty())
                     self->show();
@@ -328,9 +337,9 @@ void InstanceScreenshots::readLogs(int generation)
 
 void InstanceScreenshots::show()
 {
-    QHash<QString, QString> names;
+    QHash<QString, Shots::Book::World> worlds;
     for (const Shots::Book::World& world : std::as_const(m_worlds))
-        names.insert(world.folder, world.name);
+        worlds.insert(world.folder, world);
     QVariantList all;
     all.reserve(m_shots.size());
     QStringList order;
@@ -338,12 +347,22 @@ void InstanceScreenshots::show()
     for (const Shot& shot : std::as_const(m_shots)) {
         const Shots::Book::Kept kept = m_book ? m_book->kept(shot.id) : Shots::Book::Kept();
         QString key;
+        QString folder;
         QString name = shot.world;
         switch (kept.place.kind) {
             case Shots::Place::Kind::World:
-                key = kept.folder.isEmpty() ? QStringLiteral("named:") + kept.place.name : worldKey(kept.folder);
-                // The name it goes by now; a world that is gone keeps the one it had.
-                name = names.value(kept.folder, kept.place.name);
+                name = kept.place.name;
+                if (kept.folder.isEmpty()) {
+                    key = QStringLiteral("named:") + name;
+                } else if (const auto world = worlds.constFind(kept.folder); world != worlds.cend() && world->seed == kept.seed) {
+                    folder = kept.folder;
+                    key = worldKey(folder);
+                    // The name it goes by now.
+                    name = world->name;
+                } else {
+                    // Deleted, and its folder may belong to another world by now.
+                    key = QStringLiteral("gone:%1:%2").arg(kept.folder, kept.seed);
+                }
                 break;
             case Shots::Place::Kind::Server:
                 key = serverKey(kept.place.name);
@@ -372,7 +391,7 @@ void InstanceScreenshots::show()
         QVariantMap& place = places[key];
         if (place.isEmpty()) {
             order.append(key);
-            place = { { "key", key }, { "kind", kindWord(kept.place.kind) }, { "name", name }, { "folder", kept.folder }, { "count", 0 }, { "last", all.last() } };
+            place = { { "key", key }, { "kind", kindWord(kept.place.kind) }, { "name", name }, { "folder", folder }, { "count", 0 }, { "last", all.last() } };
         }
         place["count"] = place.value("count").toInt() + 1;
     }
@@ -405,20 +424,29 @@ void InstanceScreenshots::favorite(const QStringList& ids, bool on)
     m_book->star(ids, on);
     keep();
     showFavorites();
+    if (m_book->later())
+        say(QStringLiteral("error"), tr("Favorites cannot be kept here"), tr("A newer version of Portal keeps them in a way this one cannot write."));
 }
 
 void InstanceScreenshots::worldRenamed(const QString& root, const QString& folder, const QString& formerName)
 {
-    if (root == m_root && m_book) {
-        m_book->renamed(folder, formerName);
-        keep();
+    inBook(root, [&](Shots::Book& book) { book.renamed(folder, formerName, QDateTime::currentMSecsSinceEpoch()); });
+    if (root == m_root)
         reload();
+}
+
+void InstanceScreenshots::inBook(const QString& root, const std::function<void(Shots::Book&)>& change)
+{
+    if (root == m_root && m_book) {
+        change(*m_book);
+        keep();
+        showFavorites();
         return;
     }
     // The page has moved on; the instance still has its book.
     Shots::Book book(root);
     book.load();
-    book.renamed(folder, formerName);
+    change(book);
     book.save();
 }
 
@@ -588,44 +616,77 @@ void InstanceScreenshots::dropFromList(const QStringList& ids)
 
 void InstanceScreenshots::remove(const QStringList& ids)
 {
-    QList<Binned> binned;
-    QStringList gone;
-    QStringList stayed;
-    bool undoable = true;
+    QList<Binned> leaving;
     for (const QString& id : ids) {
         const QString file = pathFor(id);
-        if (file.isEmpty())
+        if (file.isEmpty() || m_leaving.contains(file))
             continue;
-        QString inBin;
-        if (!QFileInfo::exists(file)) {
-            gone.append(id);
-        } else if (Bin::toBin(file, &inBin)) {
-            gone.append(id);
-            if (inBin.isEmpty())
-                undoable = false;
-            else
-                binned.append({ file, inBin, id, m_book && m_book->starred(id) });
-        } else {
-            stayed.append(id);
+        m_leaving.insert(file);
+        leaving.append({ file, {}, id, m_root, m_book && m_book->starred(id) });
+    }
+    if (leaving.isEmpty())
+        return;
+    // The bin takes its time with each of them.
+    QPointer<InstanceScreenshots> self(this);
+    (void)QtConcurrent::run([self, leaving, root = m_root] {
+        QList<Binned> gone;
+        QList<Binned> stayed;
+        bool undoable = true;
+        for (Binned one : leaving) {
+            if (QFileInfo::exists(one.path)) {
+                if (!Bin::toBin(one.path, &one.inBin)) {
+                    stayed.append(one);
+                    continue;
+                }
+                if (one.inBin.isEmpty())
+                    undoable = false;
+            }
+            gone.append(one);
         }
+        QMetaObject::invokeMethod(
+            qApp,
+            [self, root, gone, stayed, undoable] {
+                if (self)
+                    self->binned(root, gone, stayed, undoable);
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceScreenshots::binned(const QString& root, const QList<Binned>& gone, const QList<Binned>& stayed, bool undoable)
+{
+    for (const QList<Binned>& list : { gone, stayed }) {
+        for (const Binned& one : list)
+            m_leaving.remove(one.path);
     }
     if (!gone.isEmpty()) {
+        QStringList ids;
+        QList<Binned> back;
+        for (const Binned& one : gone) {
+            ids.append(one.id);
+            if (!one.inBin.isEmpty())
+                back.append(one);
+        }
         int token = 0;
-        if (undoable && !binned.isEmpty()) {
+        if (undoable && !back.isEmpty()) {
             token = ++m_lastToken;
-            m_binned.insert(token, binned);
+            m_binned.insert(token, back);
         }
-        const QString name = gone.size() == 1 ? gone.first().section(QLatin1Char('/'), -1) : QString();
-        if (m_book) {
-            m_book->star(gone, false);
-            keep();
-        }
-        dropFromList(gone);
-        showFavorites();
-        emit removed(name, static_cast<int>(gone.size()), token);
+        inBook(root, [&ids](Shots::Book& book) { book.star(ids, false); });
+        if (root == m_root)
+            dropFromList(ids);
+        emit removed(ids.size() == 1 ? ids.first().section(QLatin1Char('/'), -1) : QString(), static_cast<int>(ids.size()), token);
     }
-    if (!stayed.isEmpty())
-        emit refused(stayed);
+    if (stayed.isEmpty())
+        return;
+    if (root != m_root) {
+        say(QStringLiteral("error"), stayed.size() == 1 ? tr("A screenshot could not be deleted") : tr("%1 screenshots could not be deleted").arg(stayed.size()), tr("The recycle bin did not take it."));
+        return;
+    }
+    QStringList ids;
+    for (const Binned& one : stayed)
+        ids.append(one.id);
+    emit refused(ids);
 }
 
 void InstanceScreenshots::removeForGood(const QStringList& ids)
@@ -662,7 +723,14 @@ bool InstanceScreenshots::undoRemove(int token)
         return false;
     QList<Binned> left;
     QStringList stars;
+    const QString root = list.first().root;
+    // Not into an instance that has been deleted since.
+    const bool there = QFileInfo(root).isDir();
     for (const Binned& one : list) {
+        if (!there) {
+            left.append(one);
+            continue;
+        }
         QDir().mkpath(QFileInfo(one.path).absolutePath());
         // The bin may be on another drive, where a rename is not enough. A new picture of the same name is not written over.
         if (QFileInfo::exists(one.path) || (!QFile::rename(one.inBin, one.path) && !(QFile::copy(one.inBin, one.path) && QFile::remove(one.inBin))))
@@ -670,12 +738,8 @@ bool InstanceScreenshots::undoRemove(int token)
         else if (one.favorite)
             stars.append(one.id);
     }
-    // They may belong to an instance the page showed before.
-    if (m_book && !stars.isEmpty() && list.first().path.startsWith(folder() + QLatin1Char('/'))) {
-        m_book->star(stars, true);
-        keep();
-        showFavorites();
-    }
+    if (!stars.isEmpty())
+        inBook(root, [&stars](Shots::Book& book) { book.star(stars, true); });
     reload();
     if (!left.isEmpty()) {
         m_binned.insert(token, left);

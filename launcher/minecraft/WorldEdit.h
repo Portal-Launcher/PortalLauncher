@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QDateTime>
 #include <QImage>
 #include <QString>
 
@@ -11,6 +12,28 @@ namespace WorldEdit {
 // Whether a game has the world open, this launcher's or any other. The game holds session.lock for as long as it does
 // (since 1.16.2; an older game cannot be seen this way).
 bool inUse(const QString& worldDir);
+
+// A look at a world before a copy of it is made. Afterwards `touched` says whether the game has been in it meanwhile:
+// then the copy is part old and part new, and no use.
+class Before {
+   public:
+    explicit Before(const QString& worldDir);
+    bool touched() const;
+
+   private:
+    struct Look {
+        QDateTime level;
+        qint64 size = 0;
+        QDateTime lock;
+        bool operator==(const Look&) const = default;
+    };
+    static Look look(const QString& worldDir);
+    QString m_world;
+    Look m_look;
+};
+
+// Whether a part of the world is a link to somewhere else. A copy would share that part with it, or lack it.
+bool linked(const QString& worldDir);
 
 // The name the game shows. The folder keeps its own: backups, shortcuts and statistics go by it. Everything else in
 // level.dat stays as it was, and the file is replaced in one step.

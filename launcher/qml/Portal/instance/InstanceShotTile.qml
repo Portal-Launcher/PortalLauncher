@@ -14,8 +14,10 @@ Item {
     // Something is picked already, so a click picks as well and every tile shows its circle.
     property bool selecting: false
     property bool current: false
-    // What a drag out of the window carries, asked for when it begins.
-    property var dragged: null
+    // A drag out of the window. The tab carries it: this tile can be gone before the pointer lets go.
+    signal carryRequested()
+    signal carryLeft()
+    signal hovered()
 
     signal activated(int modifiers)
     signal checkRequested(int modifiers)
@@ -24,6 +26,7 @@ Item {
     signal menuRequested(point at)
 
     readonly property bool hot: hover.hovered
+    onHotChanged: if (hot && shot) hovered()
     readonly property bool told: hot || current
 
     visible: shot !== null
@@ -70,20 +73,11 @@ Item {
         dragThreshold: 8
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         onActiveChanged: {
-            if (active && tile.dragged)
-                carrier.Drag.mimeData = { "text/uri-list": tile.dragged() }
-            carrier.Drag.active = active
+            if (active)
+                tile.carryRequested()
+            else
+                tile.carryLeft()
         }
-    }
-    Item {
-        id: carrier
-        Drag.dragType: Drag.Automatic
-        Drag.supportedActions: Qt.CopyAction
-        Drag.proposedAction: Qt.CopyAction
-        // Fetched while the pointer is on the picture, so that it is there when a drag begins.
-        Drag.imageSource: tile.hot && tile.shot ? tile.shot.thumbnail : ""
-        Drag.imageSourceSize: Qt.size(192, 108)
-        Drag.hotSpot: Qt.point(96, 54)
     }
 
     Cover {

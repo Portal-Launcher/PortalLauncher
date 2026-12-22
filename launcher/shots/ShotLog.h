@@ -13,7 +13,8 @@ namespace Shots {
 struct Place {
     enum class Kind { None, World, Server, Friend, Realms };
     Kind kind = Kind::None;
-    // A world's name as the player called it then (never its folder, the log does not say that), or a server's address.
+    // A world's name as the player called it then (never its folder, the log does not say that), or a server's
+    // address, with its port when that is not the usual one.
     QString name;
     bool operator==(const Place&) const = default;
 };

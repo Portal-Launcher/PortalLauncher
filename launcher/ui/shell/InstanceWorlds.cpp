@@ -649,8 +649,14 @@ void InstanceWorlds::saveAs(QObject* world)
     work(
         still, QStringLiteral("zip"), tr("%1 was not saved").arg(name),
         [dir, file] {
+            if (WorldEdit::linked(dir))
+                return InstanceWorlds::tr("Part of it is a link to another folder, and the file would be without that part.");
             QString error;
-            if (!WorldBackup::zipTo(dir, file, &error))
+            const WorldEdit::Before before(dir);
+            const auto touched = [&before] {
+                return before.touched() ? InstanceWorlds::tr("Minecraft opened the world while it was being saved. Close the game and try again.") : QString();
+            };
+            if (!WorldBackup::zipTo(dir, file, &error, touched))
                 return error.isEmpty() ? InstanceWorlds::tr("The file could not be written.") : error;
             return QString();
         },

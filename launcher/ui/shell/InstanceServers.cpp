@@ -89,11 +89,6 @@ QObject* InstanceServers::instance() const
     return m_item;
 }
 
-QString InstanceServers::path() const
-{
-    return m_item && m_item->instance() ? FS::PathCombine(m_item->instance()->gameRoot(), "servers.dat") : QString();
-}
-
 QList<ServerEntry*> InstanceServers::entries() const
 {
     QList<ServerEntry*> out;
@@ -107,6 +102,13 @@ void InstanceServers::setInstance(QObject* instance)
     auto* item = qobject_cast<InstanceItem*>(instance);
     if (item == m_item)
         return;
+    m_item = item;
+    look(m_item && m_item->instance() ? m_item->instance()->gameRoot() : QString());
+    emit instanceChanged();
+}
+
+void InstanceServers::look(const QString& gameRoot)
+{
     if (!m_watcher.files().isEmpty())
         m_watcher.removePaths(m_watcher.files());
     if (!m_watcher.directories().isEmpty())
@@ -116,13 +118,11 @@ void InstanceServers::setInstance(QObject* instance)
     for (ServerEntry* gone : entries())
         gone->deleteLater();
     m_all.clear();
-    m_item = item;
-    emit instanceChanged();
-    if (m_item) {
-        const QString file = path();
-        if (QFile::exists(file))
-            m_watcher.addPath(file);
-        m_watcher.addPath(QFileInfo(file).absolutePath());
+    m_path = gameRoot.isEmpty() ? QString() : FS::PathCombine(gameRoot, "servers.dat");
+    if (!m_path.isEmpty()) {
+        if (QFile::exists(m_path))
+            m_watcher.addPath(m_path);
+        m_watcher.addPath(QFileInfo(m_path).absolutePath());
     }
     load();
 }
@@ -130,7 +130,7 @@ void InstanceServers::setInstance(QObject* instance)
 void InstanceServers::load(bool again)
 {
     ServersDat::File file(path());
-    if (m_item && file.read(1) == ServersDat::File::State::Unreadable) {
+    if (!m_path.isEmpty() && file.read(1) == ServersDat::File::State::Unreadable) {
         // The game or a backup has it open. The rows stay as they are until it can be read, and nothing is saved meanwhile.
         m_file = file;
         m_reload.start();
@@ -247,7 +247,7 @@ void InstanceServers::refresh()
 
 QObject* InstanceServers::add(const QString& name, const QString& address)
 {
-    if (!m_item || address.trimmed().isEmpty())
+    if (m_path.isEmpty() || address.trimmed().isEmpty())
         return nullptr;
     auto* entry = new ServerEntry(QStringLiteral("s%1").arg(++m_serial), this);
     ServerEntry::Stored s;
