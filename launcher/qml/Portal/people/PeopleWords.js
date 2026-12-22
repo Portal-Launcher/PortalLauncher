@@ -96,20 +96,20 @@ function trait(key, n) {
 }
 
 const firsts = {
-    world: { icon: "sprout", label: QT_TR_NOOP("First world") },
-    diamonds: { icon: "gem", label: QT_TR_NOOP("First diamonds") },
-    nether: { icon: "flame", label: QT_TR_NOOP("First steps in the Nether") },
-    end: { icon: "eye", label: QT_TR_NOOP("First look at the End") },
-    dragon: { icon: "swords", label: QT_TR_NOOP("First dragon beaten") },
-    elytra: { icon: "feather", label: QT_TR_NOOP("First flight") },
-    wither: { icon: "skull", label: QT_TR_NOOP("First Wither beaten") },
-    beacon: { icon: "lightbulb", label: QT_TR_NOOP("First beacon lit") },
-    netherite: { icon: "shield", label: QT_TR_NOOP("First netherite") }
+    world: { label: QT_TR_NOOP("First world") },
+    diamonds: { label: QT_TR_NOOP("First diamonds") },
+    nether: { label: QT_TR_NOOP("First Nether trip") },
+    end: { label: QT_TR_NOOP("First sight of the End") },
+    dragon: { label: QT_TR_NOOP("First dragon") },
+    elytra: { label: QT_TR_NOOP("First flight") },
+    wither: { label: QT_TR_NOOP("First Wither") },
+    beacon: { label: QT_TR_NOOP("First beacon") },
+    netherite: { label: QT_TR_NOOP("First netherite") }
 }
 
 function first(key) {
     const known = firsts[key]
-    return known ? { icon: known.icon, label: qsTr(known.label) } : null
+    return known ? { label: qsTr(known.label) } : null
 }
 
 // Badges by the name the service gives them. One this Portal does not know yet still shows, by a plain mark.

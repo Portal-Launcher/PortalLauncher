@@ -65,7 +65,27 @@ FocusScope {
     readonly property var names: facts.names || []
     readonly property var mutual: facts.friends || []
     readonly property var shared: isFriend ? Sharing.packs.filter(p => p.ownerId === personId || p.members.some(m => m.userId === personId)) : []
+    // The two of you in a sentence or two: only what there is to say.
+    readonly property string between: {
+        if (!isFriend)
+            return ""
+        const said = []
+        const from = facts.friendsSince || friend.friendSince || 0
+        const met = player.met.length > 0 ? player.met[0] : null
+        if (from > 0)
+            said.push(qsTr("Friends since %1.").arg(PeopleWords.month(from)))
+        if (met)
+            said.push(met.instance ? qsTr("Last played together %1, in %2.").arg(PeopleWords.dayAgo(met.last)).arg(met.instance) : qsTr("Last played together %1.").arg(PeopleWords.dayAgo(met.last)))
+        if (shared.length === 1)
+            said.push(qsTr("You share %1.").arg(shared[0].name))
+        else if (shared.length > 1)
+            said.push(qsTr("You share %1 packs.").arg(shared.length))
+        return said.join(" ")
+    }
     readonly property bool bare: shown && !life && traits.length === 0 && firsts.length === 0 && packs.length === 0 && capes.length === 0
+
+    // With nothing to read the player is the page: they come in from the side, and the few words stand beside them.
+    readonly property bool alone: !narrow && !own && !loading && (!shown || bare && names.length < 2)
 
     // ---- The light of the page, out of the colours of their skin
 
@@ -170,7 +190,8 @@ FocusScope {
 
     ProfileFigureLit {
         id: figure
-        width: page.narrow ? page.width : Math.round(Math.max(330, Math.min(560, page.width * 0.4)))
+        stand: page.narrow ? page.width : page.alone ? Math.round(page.width * 0.52) : Math.round(Math.max(330, Math.min(560, page.width * 0.4)))
+        width: page.narrow ? page.width : Math.min(page.width, Math.round(stand * 1.9))
         height: page.narrow ? 300 : page.height
         y: page.narrow ? 40 - Math.min(side.contentY, 340) : 0
         opacity: page.narrow ? Math.max(0, 1 - side.contentY / 240) : 1
@@ -182,31 +203,6 @@ FocusScope {
         capeFile: page.capeOn.length > 0 && People.revision >= 0 ? People.cape(page.capeOn)
                 : page.facts.pins && page.facts.pins.cape && People.revision >= 0 ? People.cape(page.facts.pins.cape) : ""
         capePicked: page.capeOn.length > 0
-    }
-
-    // The floor they stand on has no end: it runs out into the page.
-    Rectangle {
-        visible: !page.narrow
-        x: figure.width - width
-        width: Math.round(figure.width * 0.42)
-        height: figure.height
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.alpha(Theme.window, 0) }
-            GradientStop { position: 0.45; color: Theme.alpha(Theme.window, 0.42) }
-            GradientStop { position: 0.8; color: Theme.alpha(Theme.window, 0.9) }
-            GradientStop { position: 1; color: Theme.window }
-        }
-    }
-    Rectangle {
-        y: figure.y + figure.height - height
-        width: figure.width
-        height: page.narrow ? 120 : 90
-        opacity: figure.opacity
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.alpha(Theme.window, 0) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.window, page.narrow ? 1 : 0.7) }
-        }
     }
 
     // ---- Top bar
@@ -268,7 +264,7 @@ FocusScope {
     Flickable {
         id: side
         objectName: "personSide"
-        x: page.narrow ? page.gutter : figure.width + 12
+        x: page.narrow ? page.gutter : page.alone ? Math.round(page.width * 0.5) : figure.stand + 12
         y: page.narrow ? 0 : bar.height
         width: Math.max(0, page.width - x - page.gutter + 14)
         height: page.height - y
@@ -285,12 +281,15 @@ FocusScope {
             spacing: 0
             transform: Translate { y: Theme.reduceMotion ? 0 : (1 - page.reveal) * 14 }
 
-            Item { width: 1; height: page.narrow ? 330 : Math.max(4, Math.min(64, page.height * 0.06)) }
+            Item {
+                width: 1
+                height: page.narrow ? 330 : page.alone ? Math.max(40, Math.round(page.height * 0.3)) : Math.max(4, Math.min(56, page.height * 0.05))
+            }
 
             // The name as large as the page has, the badges beside it as things.
             Item {
                 width: parent.width
-                height: 70
+                height: 88
 
                 Label {
                     id: heroName
@@ -298,10 +297,10 @@ FocusScope {
                     anchors.bottom: parent.bottom
                     // Its own width at full size, or what the badges leave of the row.
                     width: Math.min(nameSize.advanceWidth(page.name.toUpperCase()) + page.name.length * 0.5 + 6, parent.width - (worn.width > 0 ? worn.width + 18 : 0))
-                    height: 70
+                    height: 88
                     text: page.name
                     role: "hero"
-                    font.pixelSize: 64
+                    font.pixelSize: 80
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: 26
                     verticalAlignment: Text.AlignBottom
@@ -310,14 +309,15 @@ FocusScope {
                 FontMetrics {
                     id: nameSize
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 64
+                    font.pixelSize: 80
                 }
                 Row {
                     id: worn
                     anchors.left: heroName.right
                     anchors.leftMargin: 18
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 2
+                    // On the line the name stands on, whatever size the name came out at.
+                    anchors.bottomMargin: Math.round(heroName.height - heroName.baselineOffset) - 4
                     spacing: 4
 
                     Repeater {
@@ -328,7 +328,7 @@ FocusScope {
                             objectName: "badge-" + modelData.id
                             badge: modelData.id
                             at: modelData.at || 0
-                            size: 60
+                            size: 64
                             tone: page.keyLight
                         }
                     }
@@ -415,6 +415,13 @@ FocusScope {
                     onClicked: Friends.accept(page.personId)
                 }
                 Button {
+                    objectName: "personDecline"
+                    visible: page.asks
+                    variant: "ghost"
+                    text: qsTr("Decline")
+                    onClicked: Friends.decline(page.personId)
+                }
+                Button {
                     objectName: "personAdd"
                     visible: !page.isFriend && !page.asks && !page.blocked && page.name.length > 0
                     variant: "primary"
@@ -465,7 +472,48 @@ FocusScope {
                 }
             }
 
-            Item { width: 1; height: 26 }
+            // What the two of you have together, before anything they have alone.
+            Label {
+                objectName: "personBetween"
+                visible: page.between.length > 0
+                width: Math.min(parent.width, 640)
+                topPadding: 18
+                text: page.between
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+            }
+            Column {
+                visible: !page.own && page.mutual.length > 0
+                width: parent.width
+                topPadding: 18
+                spacing: 8
+
+                Label {
+                    text: page.mutual.length === 1 ? qsTr("One friend in common") : qsTr("%1 friends in common").arg(page.mutual.length)
+                    role: "small"
+                    color: Theme.textMuted
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 18
+
+                    Repeater {
+                        model: page.mutual.slice(0, 12)
+
+                        PersonCard {
+                            required property var modelData
+                            small: true
+                            uuid: modelData.id
+                            name: modelData.name
+                            width: Math.min(implicitWidth, 180)
+                        }
+                    }
+                }
+            }
+
+            Item { width: 1; height: 32 }
 
             ProfileNotice {
                 visible: !page.own && page.state_ === "offline" || page.own && page.state_ === "offline"
@@ -504,18 +552,18 @@ FocusScope {
 
             // Nothing to see, said the same way whatever the reason.
             Column {
-                visible: !page.loading && page.state_ === "ready" && (!page.shown || page.bare && !page.own && page.mutual.length === 0 && page.names.length === 0)
+                visible: !page.loading && page.state_ === "ready" && (!page.shown || page.bare && !page.own)
                 width: parent.width
                 spacing: 4
 
                 Label {
-                    text: page.isFriend ? qsTr("Nothing on their profile yet") : qsTr("Nothing to see here")
+                    text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing here for everyone")
                     role: "title"
                 }
                 Label {
                     width: Math.min(parent.width, 460)
-                    text: page.isFriend ? qsTr("What they show friends appears here on its own once they have played with statistics on.")
-                                        : qsTr("Players choose who sees their profile. Friends usually see more.")
+                    visible: !page.isFriend
+                    text: qsTr("Players choose who sees each part of their profile.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
@@ -544,28 +592,23 @@ FocusScope {
 
                 Row {
                     visible: page.life !== null
-                    height: 84
-                    spacing: 12
+                    height: 62
+                    spacing: 10
 
                     Label {
                         id: bigHours
                         anchors.bottom: parent.bottom
                         text: page.life ? PeopleWords.hours(page.life.total) : ""
                         role: "hero"
-                        font.pixelSize: 80
+                        font.pixelSize: 56
                         tabular: true
                         color: page.tone
                     }
-                    Column {
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 12
-                        spacing: 1
-
-                        Label { text: qsTr("hours") ; role: "heading" }
-                        Label {
-                            text: page.life && page.life.since > 0 ? qsTr("Since %1").arg(PeopleWords.month(page.life.since)) : ""
-                            color: Theme.textMuted
-                        }
+                    Label {
+                        anchors.baseline: bigHours.baseline
+                        text: page.life && page.life.since > 0 ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
+                        role: "heading"
+                        color: Theme.textMuted
                     }
                 }
                 Label {
@@ -574,7 +617,7 @@ FocusScope {
                     text: qsTr("Your hours show here once Portal has counted some.")
                     color: Theme.textDim
                 }
-                Item { width: 1; height: 18; visible: lifeLine.visible }
+                Item { width: 1; height: 6; visible: lifeLine.visible }
                 LifeLine {
                     id: lifeLine
                     objectName: "personLifeLine"
@@ -584,10 +627,9 @@ FocusScope {
                     since: page.life && page.life.since ? page.life.since : 0
                     firsts: page.firsts
                     tone: page.tone
-                    toneDeep: page.fillLight
                     byMonth: page.stranger
                 }
-                Item { width: 1; height: 30 }
+                Item { width: 1; height: 36 }
             }
 
             // ---- What they are good at
@@ -648,7 +690,7 @@ FocusScope {
                     text: qsTr("The few things that stand out in your worlds show here.")
                     color: Theme.textDim
                 }
-                Item { width: 1; height: 32 }
+                Item { width: 1; height: 36 }
             }
 
             // ---- What they play
@@ -687,73 +729,27 @@ FocusScope {
                     width: parent.width
                     color: Theme.textDim
                 }
-                Item { width: 1; height: 30 }
+                Item { width: 1; height: 36 }
             }
 
-            // ---- The two of you
+            // ---- Friends in common, on your own page while you edit: what it does and who may see it
 
             ProfileSection {
-                visible: page.isFriend || page.mutual.length > 0 || page.editing
-                title: page.own ? qsTr("Friends in common") : page.isFriend ? qsTr("The two of you") : qsTr("Friends in common")
+                visible: page.editing
+                title: qsTr("Friends in common")
                 part: "friends"
                 about: qsTr("friends you have in common")
                 page: page
 
-                Grid {
-                    visible: page.isFriend
-                    width: parent.width
-                    columns: 3
-                    columnSpacing: 20
-
-                    ProfileFact {
-                        label: qsTr("Friends since")
-                        value: (page.facts.friendsSince || (page.friend ? page.friend.friendSince : 0)) > 0 ? Social.day(page.facts.friendsSince || page.friend.friendSince) : qsTr("Not said")
-                    }
-                    ProfileFact {
-                        label: qsTr("Last played together")
-                        value: player.met.length > 0 ? Social.ago(player.met[0].last) : qsTr("Not yet")
-                        detail: player.met.length > 0 ? qsTr("In %1").arg(player.met[0].instance) : ""
-                    }
-                    ProfileFact {
-                        label: qsTr("Packs you share")
-                        value: page.shared.length === 0 ? qsTr("None yet") : String(page.shared.length)
-                        detail: page.shared.map(p => p.name).join(", ")
-                    }
-                }
-                Item { width: 1; height: 16; visible: page.isFriend && page.mutual.length > 0 }
                 Label {
-                    visible: page.isFriend && page.mutual.length > 0
-                    text: page.mutual.length === 1 ? qsTr("One friend in common") : qsTr("%1 friends in common").arg(page.mutual.length)
-                    role: "small"
-                    color: Theme.textDim
-                    bottomPadding: 4
-                }
-                Flow {
-                    width: parent.width
-                    spacing: 18
-
-                    Repeater {
-                        model: page.mutual.slice(0, 12)
-
-                        PersonCard {
-                            required property var modelData
-                            small: true
-                            uuid: modelData.id
-                            name: modelData.name
-                            width: Math.min(implicitWidth, 180)
-                        }
-                    }
-                }
-                Label {
-                    visible: page.own
-                    width: parent.width
+                    width: Math.min(parent.width, 640)
                     text: qsTr("Somebody who looks at your profile sees which of their own friends are yours too, if those friends allow it. Nobody sees the rest of your list.")
-                    color: Theme.textDim
+                    color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
                     lineHeight: 1.25
                 }
-                Item { width: 1; height: 30 }
+                Item { width: 1; height: 36 }
             }
 
             // ---- Capes
@@ -785,7 +781,7 @@ FocusScope {
                         }
                     }
                 }
-                Item { width: 1; height: 30 }
+                Item { width: 1; height: 36 }
             }
 
             // ---- Names
@@ -830,7 +826,7 @@ FocusScope {
                     role: "small"
                     color: Theme.textDim
                 }
-                Item { width: 1; height: 30 }
+                Item { width: 1; height: 36 }
             }
 
             Label {

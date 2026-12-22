@@ -16,6 +16,8 @@ Item {
     property var skinOn: null
     property url capeFile
     property bool capePicked: false
+    // Where they stand. The floor and the light go on past that, under the words, and run out on their own.
+    property real stand: width
 
     readonly property var wearing: player ? player.wearing : ({})
     readonly property bool hasSkin: (wearing.file || "").toString().length > 0
@@ -55,6 +57,7 @@ Item {
         anchors.fill: parent
         keyLight: lit.keyLight
         fillLight: lit.fillLight
+        stands: lit.stand / 2
     }
 
     SkinView {
@@ -70,9 +73,12 @@ Item {
         restAfter: 2500
         attended: (over.hovered || Pad.within(lit)) && Window.active
         interactive: true
-        stage: true
+        floor: true
         insetTop: 70
-        insetBottom: 46
+        insetBottom: 30
+        insetRight: lit.width - lit.stand
+        // The words are on their right, and so is the light: it is on the face.
+        keyRight: true
         yaw: 26
         pitch: 7
         homeYaw: 26
@@ -97,7 +103,7 @@ Item {
     // What is on the figure when that is not what they wear now.
     Rectangle {
         visible: lit.skinOn !== null
-        anchors.horizontalCenter: parent.horizontalCenter
+        x: Math.round((lit.stand - width) / 2)
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 18
         width: past.implicitWidth + 20
@@ -115,6 +121,7 @@ Item {
     FocusRing {
         visible: lit.activeFocus
         anchors.margins: 6
+        anchors.rightMargin: lit.width - lit.stand + 6
         ringRadius: Theme.radiusLg
     }
 }

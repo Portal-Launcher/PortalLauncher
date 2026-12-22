@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { firsts } from './firsts.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const made = process.env.BADGES_OUT || join(tmpdir(), 'portal-badges');
@@ -20,6 +21,12 @@ if (process.argv.includes('--pack')) {
     ff('-i', from, '-c:v', 'libwebp', '-quality', '86', '-compression_level', '6', join(shipped, `${id}-large.webp`));
     ff('-i', from, '-vf', 'scale=672:504:flags=lanczos', '-c:v', 'libwebp', '-quality', '92', '-compression_level', '6', join(shipped, `${id}.webp`));
     copyFileSync(join(made, `${id}-mark.png`), join(shipped, `${id}-mark.png`));
+  }
+  const things = join(shipped, '../firsts');
+  mkdirSync(things, { recursive: true });
+  for (const key of Object.keys(firsts)) {
+    const from = join(made, `first-${key}.png`);
+    if (existsSync(from)) ff('-i', from, '-vf', 'scale=160:160:flags=lanczos', '-c:v', 'libwebp', '-quality', '90', '-compression_level', '6', join(things, `${key}.webp`));
   }
 } else {
   const types = { html: 'text/html', js: 'text/javascript', glsl: 'text/plain' };

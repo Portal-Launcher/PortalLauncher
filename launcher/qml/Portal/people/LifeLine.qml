@@ -2,68 +2,38 @@ import QtQuick
 import Portal
 import "PeopleWords.js" as PeopleWords
 
-// A life in Minecraft as one picture: a bar for every year, and the firsts standing where they happened. Point at a
-// year, or walk through them with the arrow keys, to read it.
-Item {
+// A life in Minecraft as one picture: a bar for every year on one ground, the fullest year named. Under it stand the
+// firsts, as things, each with when it was; pointing at one shows its year. Read the years with the pointer or the
+// arrow keys.
+Column {
     id: line
 
     property var years: ({})           // { "2019": seconds }
     property var firsts: []            // [{ key, at }]
     property real since: 0
     property color tone: Theme.accent
-    property color toneDeep: Theme.accent
     property bool byMonth: false       // strangers get the month of a date, not the day
 
     readonly property int now: new Date().getFullYear()
+    readonly property var marks: firsts.map(f => ({ key: f.key, at: f.at, year: new Date(f.at).getFullYear(), about: PeopleWords.first(f.key) }))
+                                       .filter(f => f.about !== null && f.at > 0).sort((a, b) => a.at - b.at)
     readonly property var all: {
         const keys = Object.keys(years).map(Number).filter(y => years[y] > 0)
-        const first = Math.min(now, since > 0 ? new Date(since).getFullYear() : now, ...keys, ...marks.map(m => new Date(m.at).getFullYear()))
+        const first = Math.min(now, since > 0 ? new Date(since).getFullYear() : now, ...keys, ...marks.map(m => m.year))
         const out = []
         for (let y = first; y <= now; y++)
             out.push({ year: y, seconds: years[y] || 0 })
         return out
     }
-    readonly property var marks: firsts.map(f => ({ at: f.at, about: PeopleWords.first(f.key) })).filter(f => f.about !== null && f.at > 0).sort((a, b) => a.at - b.at)
     readonly property int n: all.length
     readonly property real peak: all.reduce((m, y) => Math.max(m, y.seconds), 1)
-    readonly property real slot: n > 0 ? width / n : width
-    readonly property real gap: Math.max(2, Math.min(8, slot * 0.12))
-    readonly property int laneHeight: 24
-    readonly property int barsHeight: 104
+    readonly property int top: all.findIndex(y => y.seconds === peak)
     readonly property bool hasYears: Object.keys(years).length > 0
-
-    // Where each first stands: at its own date. The earliest stands highest, so that no line crosses the words of
-    // another: a line runs down on the left of everything that came later. Words that have to go to the left of their
-    // line, at the end of the row, take a row of their own. Past six rows a first gives up its words.
-    readonly property var places: {
-        const out = []
-        for (const m of marks) {
-            const d = new Date(m.at)
-            const start = new Date(d.getFullYear(), 0, 1).getTime()
-            const part = (m.at - start) / (new Date(d.getFullYear() + 1, 0, 1).getTime() - start)
-            const x = Math.max(1, Math.min(width - 1, (d.getFullYear() - (n > 0 ? all[0].year : 0) + part) * slot))
-            const w = Math.ceil(measure.advanceWidth(m.about.label)) + 28
-            const back = x + w > width
-            out.push({ x: x, lane: 0, back: back, from: back ? x - w : x, width: w, about: m.about, at: m.at })
-        }
-        // From the last to the first: each as low as it can stand over what came after it.
-        for (let i = out.length - 1; i >= 0; i--) {
-            const m = out[i]
-            for (let j = i + 1; j < out.length; j++) {
-                const other = out[j]
-                const meets = other.from < m.from + m.width + 8 && m.from < other.from + other.width + 8
-                if (meets && other.lane >= m.lane)
-                    m.lane = other.lane + 1
-            }
-        }
-        return out.map(m => m.lane < 6 ? m : Object.assign(m, { lane: -1 }))
-    }
-    readonly property int lanes: places.reduce((m, p) => Math.max(m, p.lane + 1), 0)
-    readonly property real floorY: lanes * laneHeight + (lanes > 0 ? 10 : 22) + barsHeight
 
     property int hovered: -1
     property int picked: -1
-    readonly property int shown: activeFocus ? picked : hovered
+    property int pointed: -1           // the year of the first under the pointer
+    readonly property int shown: plot.activeFocus ? picked : hovered >= 0 ? hovered : pointed
 
     function say(i) {
         if (i < 0 || i >= n)
@@ -72,154 +42,183 @@ Item {
         return y.seconds < 3600 ? qsTr("%1: not played").arg(y.year) : qsTr("%1: %2").arg(y.year).arg(PeopleWords.hoursLong(y.seconds))
     }
 
-    implicitHeight: floorY + 24
-    activeFocusOnTab: hasYears
+    spacing: 0
 
-    Accessible.role: Accessible.Chart
-    Accessible.name: qsTr("Hours by year")
-    Accessible.description: shown >= 0 ? say(shown) : all.filter(y => y.seconds >= 3600).map((y, i) => qsTr("%1: %2").arg(y.year).arg(PeopleWords.hoursLong(y.seconds))).join(". ")
+    Item {
+        id: plot
+        readonly property int barsHeight: 112
+        readonly property int floorY: barsHeight + 26
+        // Whole pixels, so every bar is as sharp as the next. A short life does not get bars like doors.
+        readonly property real slot: line.n > 0 ? Math.min(92, width / line.n) : width
+        readonly property int wide: Math.max(3, Math.round(slot - Math.max(2, Math.min(10, slot * 0.16))))
 
-    onActiveFocusChanged: picked = activeFocus ? n - 1 : -1
-    onPickedChanged: if (activeFocus && picked >= 0) line.Accessible.announce(say(picked))
+        visible: line.hasYears
+        width: parent.width
+        height: floorY + 26
+        activeFocusOnTab: visible
 
-    readonly property bool padArrows: true
-    Keys.onLeftPressed: event => {
-        event.accepted = picked > 0
-        if (event.accepted)
-            picked--
-    }
-    Keys.onRightPressed: event => {
-        event.accepted = picked < n - 1
-        if (event.accepted)
-            picked++
-    }
+        Accessible.role: Accessible.Chart
+        Accessible.name: qsTr("Hours by year")
+        Accessible.description: line.shown >= 0 ? line.say(line.shown) : line.all.filter(y => y.seconds >= 3600).map(y => qsTr("%1: %2").arg(y.year).arg(PeopleWords.hoursLong(y.seconds))).join(". ")
 
-    FontMetrics {
-        id: measure
-        font.family: Theme.fontUi
-        font.pixelSize: 12
-    }
-    HoverHandler {
-        onPointChanged: line.hovered = hovered && line.slot > 0 && point.position.y > line.floorY - line.barsHeight - 20 ? Math.max(0, Math.min(line.n - 1, Math.floor(point.position.x / line.slot))) : -1
-        onHoveredChanged: if (!hovered) line.hovered = -1
-    }
+        onActiveFocusChanged: line.picked = activeFocus ? line.n - 1 : -1
+        Connections {
+            target: line
+            function onPickedChanged() {
+                if (plot.activeFocus && line.picked >= 0)
+                    plot.Accessible.announce(line.say(line.picked))
+            }
+        }
 
-    // The years.
-    Repeater {
-        model: line.hasYears ? line.all : []
+        readonly property bool padArrows: true
+        Keys.onLeftPressed: event => {
+            event.accepted = line.picked > 0
+            if (event.accepted)
+                line.picked--
+        }
+        Keys.onRightPressed: event => {
+            event.accepted = line.picked < line.n - 1
+            if (event.accepted)
+                line.picked++
+        }
 
-        Item {
-            id: year
-            required property var modelData
-            required property int index
+        HoverHandler {
+            onPointChanged: {
+                const i = Math.floor(point.position.x / plot.slot)
+                line.hovered = hovered && i >= 0 && i < line.n ? i : -1
+            }
+            onHoveredChanged: if (!hovered) line.hovered = -1
+        }
 
-            readonly property bool lit: line.shown === index
-            readonly property real tall: modelData.seconds > 0 ? Math.max(4, Math.round(line.barsHeight * modelData.seconds / line.peak)) : 2
+        Repeater {
+            model: line.hasYears ? line.all : []
 
-            x: index * line.slot
-            width: line.slot
-            height: line.implicitHeight
+            Item {
+                id: year
+                required property var modelData
+                required property int index
 
-            Rectangle {
-                id: bar
-                x: line.gap / 2
-                width: parent.width - line.gap
-                y: line.floorY - height
-                height: year.tall * grow
-                radius: Math.min(4, width / 3, height / 2)
-                opacity: year.modelData.seconds > 0 ? 1 : 0.35
+                readonly property bool lit: line.shown === index
+                readonly property bool said: lit || line.shown < 0 && index === line.top
+                readonly property int tall: modelData.seconds > 0 ? Math.max(4, Math.round(plot.barsHeight * modelData.seconds / line.peak)) : 0
 
-                property real grow: 1
-                NumberAnimation on grow {
-                    running: !Theme.reduceMotion
-                    from: 0.1
-                    to: 1
-                    duration: 420 + year.index * 26
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Theme.emphasized
+                x: Math.round(index * plot.slot)
+                width: plot.wide
+                height: plot.height
+
+                Rectangle {
+                    id: bar
+                    y: plot.floorY - height
+                    width: parent.width
+                    height: Math.round(year.tall * grow)
+                    topLeftRadius: Math.min(4, width / 3, height)
+                    topRightRadius: topLeftRadius
+                    color: year.said ? line.tone : Theme.mix(line.tone, Theme.window, Theme.dark ? 0.58 : 0.5)
+                    Behavior on color { enabled: !Theme.reduceMotion; ColorAnimation { duration: Theme.quick } }
+
+                    property real grow: 1
+                    NumberAnimation on grow {
+                        running: !Theme.reduceMotion
+                        from: 0
+                        to: 1
+                        duration: 420 + year.index * 26
+                        easing.type: Easing.BezierSpline
+                        easing.bezierCurve: Theme.emphasized
+                    }
                 }
-                gradient: Gradient {
-                    GradientStop { position: 0; color: year.modelData.seconds > 0 ? (year.lit ? Qt.lighter(line.tone, 1.12) : line.tone) : Theme.line }
-                    GradientStop { position: 1; color: year.modelData.seconds > 0 ? Theme.mix(line.toneDeep, Theme.window, year.lit ? 0.3 : 0.62) : Theme.line }
+                Label {
+                    // Over its own bar, and never past the ends of the row.
+                    x: Math.max(-year.x, Math.min(plot.width - year.x - width, (year.width - width) / 2))
+                    y: bar.y - height - 5
+                    visible: year.said && (year.modelData.seconds >= 3600 || year.lit)
+                    text: year.modelData.seconds < 3600 ? qsTr("Not played") : qsTr("%1 hours").arg(PeopleWords.hours(year.modelData.seconds))
+                    role: "strong"
+                    tabular: true
+                }
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: plot.floorY + 8
+                    // Every year while there is room for it, else every second or fourth, counted back from now.
+                    visible: year.lit || (line.n - 1 - year.index) % (plot.slot >= 42 ? 1 : plot.slot >= 21 ? 2 : 4) === 0
+                    text: plot.slot >= 42 ? year.modelData.year : "'" + String(year.modelData.year).slice(2)
+                    font.family: Theme.fontMono
+                    font.pixelSize: 11
+                    color: year.lit ? Theme.text : Theme.textMuted
                 }
             }
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: bar.y - height - 4
-                visible: year.lit && year.modelData.seconds >= 3600
-                text: PeopleWords.hours(year.modelData.seconds)
-                role: "strong"
-                tabular: true
-            }
-            Label {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: line.floorY + 6
-                // Every year while there is room for it, else every second or fourth, counted back from now.
-                visible: year.lit || (line.n - 1 - year.index) % (line.slot >= 34 ? 1 : line.slot >= 17 ? 2 : 4) === 0
-                text: line.slot >= 34 ? year.modelData.year : "'" + String(year.modelData.year).slice(2)
-                role: "caption"
-                tabular: true
-                color: year.lit ? Theme.text : Theme.textDim
-            }
+        }
+        Rectangle {
+            y: plot.floorY
+            width: Math.round((line.n - 1) * plot.slot) + plot.wide
+            height: 1
+            color: Theme.lineStrong
+        }
+        FocusRing {
+            visible: plot.activeFocus
+            anchors.margins: -6
         }
     }
 
-    // The firsts, over the years they fell in.
-    Repeater {
-        model: line.places
+    Item { width: 1; height: 22; visible: line.hasYears && line.marks.length > 0 }
 
-        Item {
-            id: mark
-            required property var modelData
-            required property int index
+    Grid {
+        id: shelf
+        objectName: "personFirsts"
+        visible: line.marks.length > 0
+        width: parent.width
+        columns: Math.max(1, Math.min(4, Math.floor((width + 16) / 186)))
+        columnSpacing: 16
+        rowSpacing: 14
 
-            readonly property real wordsY: (line.lanes - 1 - modelData.lane) * line.laneHeight
-            visible: modelData.lane >= 0
+        Repeater {
+            model: line.marks
 
-            Rectangle {
-                x: Math.round(mark.modelData.x)
-                y: mark.wordsY + 9
-                width: 1
-                height: line.floorY - y
-                color: Theme.alpha(Theme.text, over.hovered ? 0.6 : 0.2)
-            }
-            Rectangle {
-                x: mark.modelData.back ? mark.modelData.x - width + 1 : mark.modelData.x
-                y: mark.wordsY
-                width: mark.modelData.width
-                height: 20
-                radius: 5
-                color: over.hovered ? Theme.hover : Theme.window
+            Item {
+                id: first
+                required property var modelData
 
-                Row {
-                    x: 5
+                width: Math.floor((shelf.width - (shelf.columns - 1) * shelf.columnSpacing) / shelf.columns)
+                height: 48
+
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("%1, %2").arg(modelData.about.label).arg(when.text)
+
+                Image {
+                    id: thing
+                    width: 48
+                    height: 48
+                    source: "../images/firsts/" + first.modelData.key + ".webp"
+                    sourceSize: Qt.size(160, 160)
+                    mipmap: true
+                    asynchronous: true
+                    scale: over.hovered && !Theme.reduceMotion ? 1.12 : 1
+                    Behavior on scale { NumberAnimation { duration: Theme.quick; easing.type: Easing.OutCubic } }
+                }
+                Column {
+                    anchors.left: thing.right
+                    anchors.leftMargin: 10
+                    anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 5
+                    spacing: 1
 
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: mark.modelData.about.icon
-                        size: 12
-                        color: line.tone
+                    Label {
+                        width: parent.width
+                        text: first.modelData.about.label
+                        role: "strong"
                     }
                     Label {
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: mark.modelData.about.label
+                        id: when
+                        width: parent.width
+                        text: line.byMonth ? PeopleWords.month(first.modelData.at) : PeopleWords.day(first.modelData.at)
                         role: "small"
-                        color: over.hovered ? Theme.text : Theme.textMuted
+                        color: Theme.textMuted
                     }
                 }
-                HoverHandler { id: over }
-                Tip {
-                    text: line.byMonth ? PeopleWords.month(mark.modelData.at) : PeopleWords.day(mark.modelData.at)
-                    shown: over.hovered
+                HoverHandler {
+                    id: over
+                    onHoveredChanged: line.pointed = hovered ? line.all.findIndex(y => y.year === first.modelData.year) : -1
                 }
             }
         }
-    }
-
-    FocusRing {
-        visible: line.activeFocus
-        anchors.margins: -6
     }
 }
