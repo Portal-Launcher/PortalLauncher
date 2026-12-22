@@ -96,6 +96,8 @@ class Accounts : public QObject {
     Q_INVOKABLE void modrinthSignIn();
     Q_INVOKABLE void modrinthCancelSignIn();
     Q_INVOKABLE void modrinthSignOut();
+    // Says which Modrinth account a sign-in in the browser brought, with a button to leave it again.
+    static void sayModrinthName(App* app);
 
    signals:
     void changed();

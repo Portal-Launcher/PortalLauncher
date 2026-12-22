@@ -71,12 +71,47 @@ T.Popup {
         { title: qsTr("Show the welcome screen again"), hint: qsTr("What changed in the new Portal"), icon: "door-open", keys: "", more: "intro", run: () => Setup.begin("returning") }
     ].filter(c => c.shown !== false)
 
+    // What can be done with an instance, asked for by the word for it and the instance's name: "export atm",
+    // "logs". Each does what the instance's own menu or page does. Deleting is not among them on purpose.
+    readonly property var verbs: [
+        { title: qsTr("Open %1's folder"), icon: "folder-open", more: qsTr("folder files explorer directory"), run: i => App.openLegacy("folder", i.instanceId) },
+        { title: qsTr("Mods and packs of %1"), icon: "puzzle", more: qsTr("content mods resource packs shaders update"), run: i => commander.navigate("instance", { id: i.instanceId, tab: "content" }) },
+        { title: qsTr("Worlds of %1"), icon: "earth", more: qsTr("worlds saves backup"), run: i => commander.navigate("instance", { id: i.instanceId, tab: "worlds" }) },
+        { title: qsTr("Servers of %1"), icon: "server", more: qsTr("servers"), run: i => commander.navigate("instance", { id: i.instanceId, tab: "servers" }) },
+        { title: qsTr("Screenshots of %1"), icon: "image", more: qsTr("screenshots pictures"), run: i => commander.navigate("instance", { id: i.instanceId, tab: "screenshots" }) },
+        { title: qsTr("Logs of %1"), icon: "scroll-text", more: qsTr("logs crash report"), run: i => commander.navigate("instance", { id: i.instanceId, tab: "logs" }) },
+        { title: qsTr("Settings of %1"), icon: "settings", more: qsTr("settings memory java options"), run: i => commander.navigate("instance", { id: i.instanceId, tab: "settings" }) },
+        { title: qsTr("Change the version of %1"), icon: "arrow-up-down", more: qsTr("version minecraft loader fabric forge neoforge quilt change"), run: i => commander.navigate("instance", { id: i.instanceId, tab: "settings", changeGame: true }) },
+        { title: qsTr("Desktop shortcut to %1"), icon: "monitor", more: qsTr("shortcut desktop icon"), run: i => App.makeShortcut({ instanceId: i.instanceId }) },
+        { title: qsTr("Export %1"), icon: "package", more: qsTr("export zip mrpack"), run: i => LibraryFlow.exportInstance(i) },
+        { title: qsTr("Duplicate %1"), icon: "copy", more: qsTr("duplicate copy clone"), run: i => LibraryFlow.duplicate(i) },
+        { title: qsTr("Share %1 with friends"), icon: "send", more: qsTr("share friends send"), shown: available("friends"), run: i => ShareFlow.share(i) }
+    ].filter(v => v.shown !== false).map(v => Object.assign(v, { words: v.more.toLowerCase().split(/\s+/) }))
+
+    // The rows for that: the words that name the action, and the rest, which name the instance. No instance named:
+    // the ones played last.
+    function verbRows(words) {
+        const rows = []
+        for (const v of verbs) {
+            const rest = words.filter(w => w.length < 3 || !v.words.some(k => k.startsWith(w)))
+            if (rest.length === words.length)
+                continue
+            for (const b of topInstances(rest, rest.length > 0 ? 2 : 3)) {
+                const inst = b.e.inst
+                rows.push({ s: rest.length > 0 ? b.s + 60 : 70 + b.s, title: v.title.arg(inst.name), hint: inst.mcVersion + "  " + inst.loader, icon: v.icon, image: "",
+                            keys: "", verb: verbOpen, altVerb: "", run: () => v.run(inst), alt: null })
+            }
+        }
+        return rows
+    }
+
     readonly property var pageEntries: [
         { page: "home", title: qsTr("Home"), icon: "house", keys: "Ctrl 1" },
         { page: "library", title: qsTr("Library"), icon: "library-big", keys: "Ctrl 2" },
         { page: "discover", title: qsTr("Discover"), icon: "compass", keys: "Ctrl 3" },
         { page: "wardrobe", title: qsTr("Wardrobe"), icon: "shirt", keys: "Ctrl 4" },
         { page: "friends", title: qsTr("Friends"), icon: "users", keys: "Ctrl 5" },
+        { page: "stats", title: qsTr("Statistics"), icon: "chart-column", keys: "Ctrl 6" },
         { page: "settings", title: qsTr("Settings"), icon: "settings", keys: "Ctrl ," }
     ]
     // Until the settings page has been built, a short list of its sections and main rows stands in.
@@ -316,6 +351,9 @@ T.Popup {
             add(6, qsTr("Favorites"), 5, favs)
         }
 
+        if (typed)
+            add(4, qsTr("With an instance"), 5, verbRows(words))
+
         const pageRows = []
         for (let pi = 0; pi < pageEntries.length; pi++) {
             const p = pageEntries[pi]
@@ -367,6 +405,9 @@ T.Popup {
                 const s = asked ? Settings.searchScore(e.row.answers, e.row.label, e.row.keywords, e.row.group, e.row.description, text, slips)
                     : rank(e.hay, settingWords, e.more)
                 if (s < 0 || (asked && s === 0))
+                    continue
+                // The action of the same name goes there too, and does it.
+                if (actionRows.some(a => a.title === e.title))
                     continue
                 rows.push({
                     s: s - 4, title: e.title, hint: e.hint, icon: "settings", image: "", keys: "", verb: verbOpen, altVerb: "",

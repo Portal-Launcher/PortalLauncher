@@ -21,8 +21,8 @@ class Library;
 // test through the mods folder model (the rename the Content tab makes, never a write into a jar),
 // starts the test, reads how it went, and puts the instance back exactly as it was at the end. Every
 // step is written to `.portal-hunt.json` in the instance folder before the files move, so a launcher
-// that is closed or killed half way leaves nothing switched off for good (HuntKeeper puts it back at
-// the next start) and the search can be picked up again.
+// that is closed or killed half way leaves nothing switched off for good (see ModHold: whoever uses
+// the mods next puts them back first) and the search can be picked up again.
 class InstanceHunt : public QObject {
     Q_OBJECT
 
@@ -60,14 +60,8 @@ class InstanceHunt : public QObject {
     // Puts the files back and keeps the search to be picked up later (the dialog was closed half way).
     void pause();
 
-    // A search with its files switched is on for this instance folder right now.
-    static bool testing(const QString& instanceRoot);
-    // The journal says files are still switched (a search left while its test game still ran).
-    static bool switched(const QString& instanceRoot);
-    static QString journalOf(const QString& instanceRoot);
-    // Puts back the files a journal switched off, with the same rename the folder model makes. Returns
-    // how many came back, -1 when there was no journal. Leaves the journal as a paused search.
-    static int restore(const QString& instanceRoot, const QString& modsDir);
+    // When the last test's game came up, or 0.
+    double upAt() const { return m_upAt; }
 
 #ifdef LAUNCHER_UI_DRIVER
     // The scripted stand-in for the game: { what: "standin", crashWhen: [file parts], together, stage, missing: { needy, needs } }.
@@ -82,15 +76,18 @@ class InstanceHunt : public QObject {
     QString modsDir() const;
     QStringList modFiles() const;
     bool apply(const QStringList& on, QString* why);
+    bool putBack(QString* why);
     bool unchanged(QString* what) const;
-    void write();
+    bool write();
+    // write() for an answer: which mods are off is safe by then (see apply), so a failure is said and the search goes on.
+    void keepAnswer();
     void readPaused();
     void onActivity();
     void testEnded();
     void peek();
     void endChanged(const QString& what);
     void goLive(const CrashHunt::State& state);
-    void leave(bool keepJournal, bool putBack = true);
+    void leave(bool keepJournal);
     QStringList namesOf(const QStringList& files, int most) const;
 
     QPointer<InstanceItem> m_item;
@@ -98,6 +95,10 @@ class InstanceHunt : public QObject {
     QVariantMap m_crash;
     CrashHunt::State m_state;
     bool m_live = false;
+    // The instance folder of the open search, kept for when the instance itself goes away under it.
+    QString m_root;
+    // Exactly the files this search has switched off right now.
+    QSet<QString> m_off;
     // The files the search began with: the suspects, and the mods that were off (to notice a change).
     QSet<QString> m_baseline;
     int m_crashStage = 0;
@@ -107,6 +108,10 @@ class InstanceHunt : public QObject {
     bool m_up = false;
     bool m_seenPast = false;
     double m_testStarted = 0;
+    double m_upAt = 0;
+    // The game is gone and what it left is being read. The number tells a late answer from the current test's.
+    bool m_reading = false;
+    int m_run = 0;
     // "", "crashed", "worked": how the last test went; "ask" while that is the player's to say.
     QString m_last;
     QString m_ask;
@@ -116,21 +121,6 @@ class InstanceHunt : public QObject {
     int m_pausedOf = 0;
     QTimer m_peek;
     int m_peekRun = 0;
-    static QSet<QString> s_live;
-};
-
-// Puts back, at start, any search the launcher was closed in the middle of, so no instance is ever
-// played with half its mods switched off by a search nobody is watching.
-class HuntKeeper : public QObject {
-    Q_OBJECT
-   public:
-    explicit HuntKeeper(Library* library, QObject* parent = nullptr);
-
-   private:
-    void sweep();
-
-    Library* m_library;
-    bool m_done = false;
 };
 
 }  // namespace Portal

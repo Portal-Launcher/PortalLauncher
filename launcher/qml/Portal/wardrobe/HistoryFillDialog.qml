@@ -36,7 +36,7 @@ Dialog {
         picked = next
     }
 
-    width: Math.min(560, parent.width - 48)
+    width: Math.min(560, roomWide - 48)
     title: qsTr("Skins on this PC that %1 may have worn").arg(who)
     subtitle: !history ? ""
               : history.scanning ? qsTr("Reading Portal's skins folder and the launchers on this PC. Nothing is changed and nothing is sent.")

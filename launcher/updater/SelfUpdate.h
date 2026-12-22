@@ -45,6 +45,9 @@ bool newer(const QString& a, const QString& b);
 
 // The first paragraph of release notes, as plain words: what a notice has room for.
 QString summaryOf(const QString& notes);
+// The page a release has on GitHub, or nothing when `version` is not one. Built here rather than taken from what an
+// answer or a file on disk calls the page, so "What's new" only ever leads to Portal's own releases.
+QString pageOf(const QString& notesBase, const QString& version);
 
 // Everything the flow does to the world goes through here, so tests can stand in for it.
 // Every callback comes on the flow's thread, once (progress any number of times first).

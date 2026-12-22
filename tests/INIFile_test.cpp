@@ -1,8 +1,11 @@
 #include <QTest>
 
 #include <settings/INIFile.h>
+#include <QDir>
+#include <QHash>
 #include <QList>
 #include <QSettings>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QVariant>
 #include "FileSystem.h"
@@ -71,6 +74,35 @@ class IniFileTest : public QObject {
         f2.loadFile(filename);
         QCOMPARE(f2.get("a", "NOT SET").toString(), a);
         QCOMPARE(f2.get("b", "NOT SET").toString(), b);
+    }
+
+    // The temp folder cannot be used: here it would be inside a file, which no system allows.
+    void savesWithoutATempFolder()
+    {
+        QTemporaryDir dir;
+        QFile block(dir.filePath("block"));
+        QVERIFY(block.open(QIODevice::WriteOnly));
+        block.close();
+        QHash<const char*, QByteArray> before;
+        for (const char* name : { "TMP", "TEMP", "TMPDIR" }) {
+            before.insert(name, qgetenv(name));
+            qputenv(name, QFile::encodeName(QDir::toNativeSeparators(dir.filePath("block/inside"))));
+        }
+        INIFile f;
+        f.set("a", "kept");
+        const bool saved = f.saveFile(dir.filePath("settings.cfg"));
+        for (auto it = before.cbegin(); it != before.cend(); ++it) {
+            if (it.value().isEmpty())
+                qunsetenv(it.key());
+            else
+                qputenv(it.key(), it.value());
+        }
+        QVERIFY(saved);
+        INIFile f2;
+        QVERIFY(f2.loadFile(dir.filePath("settings.cfg")));
+        QCOMPARE(f2.get("a", "NOT SET").toString(), QStringLiteral("kept"));
+        // Nothing is left of putting it together.
+        QCOMPARE(QDir(dir.path()).entryList({ "portal-*" }, QDir::Files).size(), 0);
     }
 
     void test_SaveLoadLists()

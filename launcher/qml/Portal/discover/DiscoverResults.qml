@@ -285,7 +285,34 @@ Item {
 
         footer: Item {
             width: host.areaWidth
-            height: Discover.hasMore ? 56 : 0
+            height: Discover.hasMore || stopped ? 56 : 0
+
+            // A page that did not come is not the end of the list.
+            readonly property bool stopped: !Discover.hasMore && Discover.moreFailed.sources !== undefined
+
+            Row {
+                objectName: "discoverMoreFailed"
+                visible: parent.stopped
+                anchors.centerIn: parent
+                spacing: 12
+
+                Label {
+                    text: !parent.visible ? ""
+                        : Discover.moreFailed.problem === "offline" ? qsTr("The rest could not be loaded without a connection.")
+                        : Discover.moreFailed.problem === "rateLimited" ? qsTr("%1 asked for a short break. There is more to see.").arg(Discover.moreFailed.sources.join(qsTr(" and ")))
+                        : qsTr("%1 stopped answering. There is more to see.").arg(Discover.moreFailed.sources.join(qsTr(" and ")))
+                    color: Theme.textMuted
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Button {
+                    objectName: "discoverMoreRetry"
+                    size: "sm"
+                    iconName: "refresh-cw"
+                    text: qsTr("Try again")
+                    anchors.verticalCenter: parent.verticalCenter
+                    onClicked: Discover.retryMore()
+                }
+            }
 
             Row {
                 visible: Discover.hasMore
@@ -409,10 +436,15 @@ Item {
         width: area.height >= 400 ? host.areaWidth : area.height >= 300 ? 340 : 290
         height: Math.min(390, parent.height)
         visible: host.empty
-        iconName: "search-x"
+        iconName: host.link !== "" ? "link" : "search-x"
         art: true
-        title: host.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(host.appliedQuery) : qsTr("Nothing fits these filters")
+        title: host.link !== "" ? host.linkRead.title : host.address ? qsTr("Portal cannot open that link") : host.appliedQuery !== "" ? qsTr("Nothing matches \"%1\"").arg(host.appliedQuery) : qsTr("Nothing fits these filters")
         detail: {
+            if (host.link !== "")
+                return host.context !== null ? qsTr("Its page opens for %1. Nothing is added until you say so there.").arg(host.context.name)
+                                             : qsTr("Nothing is downloaded until you say so on the next page.")
+            if (host.address)
+                return qsTr("Links to a project on Modrinth or CurseForge open here, and so does a link that ends in .mrpack or .zip. For anything else, search by its name.")
             const where = qsTr("%1 on %2").arg(host.typeLabel).arg(host.sourceText)
             if (host.suggestions.length === 0)
                 return qsTr("Looked through %1. Check the spelling, or try a shorter search.").arg(where)

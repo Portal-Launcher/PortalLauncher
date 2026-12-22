@@ -15,12 +15,14 @@
 
 #pragma once
 
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QMap>
 #include <QObject>
 #include <QStringList>
 #include <QVariant>
+#include <functional>
 #include <memory>
 
 #ifdef Q_OS_MACOS
@@ -152,6 +154,22 @@ class SettingsObject : public QObject {
     bool set(const QString& id, QVariant value);
 
     /*!
+     * \brief Changes a value that is built on what is there: play time that grows, a list that gets one more.
+     * Use this instead of get() and set() for those. When the file could not be read, `change` is done again on what the
+     * file says once it can be, so a total never becomes just the last part of it.
+     */
+    virtual void update(const QString& id, const std::function<QVariant(const QVariant&)>& change) { set(id, change(get(id))); }
+
+    /*!
+     * \brief Whether the values are the stored ones. False while the file is there but cannot be read: then nothing may be
+     * decided on a value being empty.
+     */
+    virtual bool isRead() const { return true; }
+
+    // Whether everything that was set is safely stored.
+    virtual bool isSaved() const { return true; }
+
+    /*!
      * \brief Reverts the setting with the given ID to default.
      * \param id The ID of the setting to reset.
      */
@@ -165,10 +183,10 @@ class SettingsObject : public QObject {
     bool contains(const QString& id);
 
     /*!
-     * \brief Reloads the settings and emit signals for changed settings
+     * \brief Reads the stored values again and says which ones changed. Changes that were not saved yet stay.
      * \return True if reloading was successful
      */
-    virtual bool reload();
+    virtual bool reload() = 0;
 
     virtual void suspendSave() = 0;
     virtual void resumeSave() = 0;
@@ -210,6 +228,12 @@ class SettingsObject : public QObject {
      */
     virtual void resetSetting(const Setting& setting) = 0;
 
+   signals:
+    /*!
+     * \brief The file could not be read before and now it was: every value may be another.
+     */
+    void readAgain();
+
    protected:
     /*!
      * \brief Connects the necessary signals to the given Setting.
@@ -224,6 +248,15 @@ class SettingsObject : public QObject {
      */
     virtual QVariant retrieveValue(const Setting& setting) = 0;
 
+    /*!
+     * \brief Every value as it is now, by ID.
+     */
+    QHash<QString, QVariant> values() const;
+    /*!
+     * \brief Says SettingChanged for each value that is another than in `before`. Nothing is stored by this.
+     */
+    void announceChanges(const QHash<QString, QVariant>& before);
+
     friend class Setting;
 
    private:
@@ -233,6 +266,9 @@ class SettingsObject : public QObject {
 #endif
 
    protected:
-    bool m_suspendSave = false;
+    // How many hold the saves back right now: a worker that is writing, and every Lock.
+    int m_holds = 0;
     bool m_doSave = false;
+    // The setting announceChanges is speaking of right now: its value is the stored one, so there is nothing to store.
+    const Setting* m_announcing = nullptr;
 };

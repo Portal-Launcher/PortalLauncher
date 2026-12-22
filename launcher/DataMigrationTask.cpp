@@ -17,7 +17,6 @@ DataMigrationTask::DataMigrationTask(const QString& sourcePath, const QString& t
     : Task(), m_sourcePath(sourcePath), m_targetPath(targetPath), m_pathMatcher(pathMatcher), m_copy(sourcePath, targetPath)
 {
     // A copy that was stopped part way (Portal closed, or an installer ended it) picks up where it was.
-    // A file cut off when it stopped has another size, and is copied again over the piece that is there.
     m_copy.matcher(m_pathMatcher).whitelist(true).skipSame(true).overwrite(true);
 }
 
@@ -50,7 +49,6 @@ void DataMigrationTask::dryRunFinished()
     const qint64 needed = m_copy.totalBytes();
     QStorageInfo target(QFileInfo(m_targetPath).absolutePath());
     if (target.isValid() && target.bytesAvailable() >= 0) {
-        // what is already there from an earlier, stopped copy is not needed twice, so this errs on the safe side
         const qint64 margin = qint64(512) * 1024 * 1024;
         if (target.bytesAvailable() < needed + margin) {
             QLocale locale;
@@ -59,6 +57,9 @@ void DataMigrationTask::dryRunFinished()
             return;
         }
     }
+
+    if (m_starts)
+        m_starts();
 
     // 3. Copy
     // Actually copy all files now.
@@ -92,8 +93,7 @@ void DataMigrationTask::copyFinished()
     if (!m_copyFuture.isValid() || !m_copyFuture.result()) {
         const QStringList failed = m_copy.failed();
         emitFailed(failed.isEmpty() ? tr("Some files could not be copied.")
-                                    : tr("%1 files could not be copied, the first being %2. Start Portal again to try once more: what was copied stays.")
-                                          .arg(QLocale().toString(failed.size()), failed.first()));
+                                    : tr("%1 files could not be copied, the first being %2.").arg(QLocale().toString(failed.size()), failed.first()));
         return;
     }
 

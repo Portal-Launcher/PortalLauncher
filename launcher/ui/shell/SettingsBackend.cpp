@@ -33,9 +33,11 @@
 #include <windows.h>
 #endif
 
+#include "ActivityLedger.h"
 #include "Application.h"
 #include "BaseInstance.h"
 #include "BuildConfig.h"
+#include "Restart.h"
 #include "FileSystem.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
@@ -43,6 +45,7 @@
 #include "InstanceList.h"
 #include "Json.h"
 #include "SettingsDiscord.h"
+#include "cli/CliCommand.h"
 #include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -163,6 +166,7 @@ const QStringList kWatched = { "Language",
                                "DiscordClientId",
                                "DiscordDetail",
                                "ShowWhatIPlay",
+                               "TellFriendsMods",
                                "OptimizeSharedPacks",
                                "InstanceDir",
                                "AdditionalInstanceDirs",
@@ -174,7 +178,8 @@ const QStringList kStored = {
     "language",    "updateChannel",   "autoUpdate",           "doubleClickAction", "closeWhenGameStarts", "theme",
     "accent",      "uiScale",         "reduceMotion",         "controller",        "libraryView",         "sidebarCollapsed",
     "memoryMb",    "windowMode",      "windowWidth",          "windowHeight",      "javaAutomatic",       "javaOverride",
-    "consoleMode", "discordPresence", "discordApplicationId", "discordDetail",     "showPlaying",         "optimizeResourcePacks"
+    "consoleMode", "discordPresence", "discordApplicationId", "discordDetail",     "showPlaying",         "optimizeResourcePacks",
+    "tellWorldMods"
 };
 
 QString cleanPath(const QString& path)
@@ -218,15 +223,51 @@ bool systemDark()
     return QGuiApplication::styleHints()->colorScheme() != Qt::ColorScheme::Light;
 }
 
-const char* overrideFlag(const QString& key)
+// What a row covers in an instance: the switch, and the values behind it that are this row's and no other's.
+struct InstanceRow {
+    QString gate;
+    QStringList ids;
+};
+
+InstanceRow instanceRow(const QString& key)
 {
     if (key == QLatin1String("memoryMb"))
-        return "OverrideMemory";
-    if (key == QLatin1String("windowMode"))
-        return "OverrideWindow";
+        return { QStringLiteral("OverrideMemory"), { QStringLiteral("MaxMemAlloc") } };
+    if (key == QLatin1String("windowMode")) {
+        return { QStringLiteral("OverrideWindow"),
+                 { QStringLiteral("LaunchMaximized"), QStringLiteral("MinecraftWinWidth"), QStringLiteral("MinecraftWinHeight") } };
+    }
     if (key == QLatin1String("javaAutomatic"))
-        return "OverrideJavaLocation";
-    return nullptr;
+        return { QStringLiteral("OverrideJavaLocation"), { QStringLiteral("JavaPath") } };
+    const PortalSettings::CatalogEntry* one = PortalSettings::findEntry(PortalSettings::instanceCatalog(), key);
+    if (!one || !*one->gate)
+        return {};
+    return { QString::fromLatin1(one->gate), { QString::fromLatin1(one->id) } };
+}
+
+PortalSettings::InheritStore inheritStore(SettingsObject* mine)
+{
+    SettingsObject* launcher = APPLICATION->settings();
+    return { [mine](const QString& id) { return mine->contains(id) ? mine->get(id) : QVariant(); },
+             [launcher](const QString& id) { return launcher->contains(id) ? launcher->get(id) : QVariant(); },
+             [mine](const QString& id, const QVariant& value) { mine->set(id, value); },
+             [mine](const QString& id) { mine->reset(id); } };
+}
+
+// Everything the list of instances with a value of their own is worked out from.
+bool countsForOverrides(const QString& id)
+{
+    static const QSet<QString> ids = [] {
+        QSet<QString> out{ QStringLiteral("AutomaticJava") };
+        for (const PortalSettings::CatalogEntry& entry : PortalSettings::instanceCatalog()) {
+            if (!*entry.gate)
+                continue;
+            out.insert(QString::fromLatin1(entry.id));
+            out.insert(QString::fromLatin1(entry.gate));
+        }
+        return out;
+    }();
+    return ids.contains(id);
 }
 
 bool onThisPlatform(const PortalSettings::CatalogEntry& entry)
@@ -293,6 +334,12 @@ Settings::Settings(App* app, Library* library, QObject* parent) : QObject(parent
     });
     m_folderTimer->start();
     connect(m_library, &Library::changed, m_folderTimer, qOverload<>(&QTimer::start));
+    m_overridesTimer = new QTimer(this);
+    m_overridesTimer->setSingleShot(true);
+    m_overridesTimer->setInterval(250);
+    connect(m_overridesTimer, &QTimer::timeout, this, &Settings::overridesChanged);
+    connect(APPLICATION->settings(), &SettingsObject::SettingChanged, this, &Settings::noteOverride);
+    connect(APPLICATION->settings(), &SettingsObject::settingReset, this, &Settings::noteOverride);
 
     // The saved interface size has to be in place before the first window is made.
     if (s_appliedScale == 0) {
@@ -379,6 +426,7 @@ void Settings::registerKeys()
                      { "discordDetail", QStringLiteral("pack") },
                      { "showOnline", true },
                      { "showPlaying", def("ShowWhatIPlay").toBool() },
+                     { "tellWorldMods", def("TellFriendsMods").toBool() },
                      { "showLibrary", false },
                      { "optimizeResourcePacks", def("OptimizeSharedPacks").toBool() } };
 }
@@ -653,6 +701,7 @@ void Settings::setMemoryMb(int mb)
     // The launcher refuses a start whose minimum is above its maximum, so the minimum gives way first.
     if (value("MinMemAlloc").toInt() > mb)
         put("MinMemAlloc", mb);
+    put("MemoryByPortal", 0);
     put("MaxMemAlloc", mb);
 }
 
@@ -851,6 +900,17 @@ void Settings::setShowPlaying(bool on)
     put("ShowWhatIPlay", on);
 }
 
+// Friends who were let into the world hear which mods it runs.
+bool Settings::tellWorldMods() const
+{
+    return value("TellFriendsMods").toBool();
+}
+
+void Settings::setTellWorldMods(bool on)
+{
+    put("TellFriendsMods", on);
+}
+
 bool Settings::optimizeResourcePacks() const
 {
     return value("OptimizeSharedPacks").toBool();
@@ -999,30 +1059,35 @@ QVariantMap Settings::overrides() const
             plain.append(&one);
     }
     QHash<QString, QVariantList> more;
-    SettingsObject* launcher = APPLICATION->settings();
     for (const InstanceItem* item : m_library->instances()) {
         BaseInstance* instance = item->instance();
         if (!instance)
             continue;
         SettingsObject* s = instance->settings();
+        // The list is wrong again once one of these changes, wherever that is done.
+        connect(s, &SettingsObject::SettingChanged, this, &Settings::noteOverride, Qt::UniqueConnection);
+        connect(s, &SettingsObject::settingReset, this, &Settings::noteOverride, Qt::UniqueConnection);
         auto on = [s](const char* flag) { return s->contains(QString::fromLatin1(flag)) && s->get(QString::fromLatin1(flag)).toBool(); };
         auto entry = [item](const QString& text) {
             return QVariantMap{ { "instanceId", item->instanceId() }, { "name", item->name() }, { "value", text } };
         };
-        const PortalSettings::InheritStore store{ [s](const QString& id) { return s->contains(id) ? s->get(id) : QVariant(); },
-                                                  [launcher](const QString& id) { return launcher->contains(id) ? launcher->get(id) : QVariant(); },
-                                                  [](const QString&, const QVariant&) {} };
+        const PortalSettings::InheritStore store = inheritStore(s);
+        auto own = [&store](const char* key) {
+            const InstanceRow row = instanceRow(QString::fromLatin1(key));
+            return PortalSettings::isOwn(store, row.gate, row.ids);
+        };
         for (const PortalSettings::CatalogEntry* one : plain) {
             const QString id = QString::fromLatin1(one->id);
             if (PortalSettings::isOwn(store, QString::fromLatin1(one->gate), { id }))
                 more[QString::fromLatin1(one->key)].append(entry(plainText(*one, s->get(id))));
         }
-        if (on("OverrideMemory"))
+        if (own("memoryMb"))
             memory.append(entry(memoryText(s->get("MaxMemAlloc").toInt())));
-        if (on("OverrideWindow"))
+        if (own("windowMode"))
             window.append(entry(s->get("LaunchMaximized").toBool() ? tr("Maximized")
                                                                     : tr("%1 x %2").arg(s->get("MinecraftWinWidth").toInt()).arg(s->get("MinecraftWinHeight").toInt())));
-        if (on("OverrideJavaLocation"))
+        // The switch alone does not say it: the Java check sits behind it too.
+        if (on("OverrideJavaLocation") && !on("AutomaticJava"))
             java.append(entry(tr("Java chosen by hand")));
     }
     m_overrides.clear();
@@ -1043,32 +1108,15 @@ QVariantList Settings::overridesFor(const QString& key) const
     return overrides().value(key).toList();
 }
 
+// Puts every instance back on the launcher's value for one row, and leaves what else it set behind
+// the same switch alone. What they had is kept, so the Undo that follows can hand it back.
 void Settings::clearOverrides(const QString& key)
 {
-    const char* flag = overrideFlag(key);
-    if (!flag) {
-        clearPlainOverrides(key);
+    const InstanceRow row = instanceRow(key);
+    if (row.gate.isEmpty())
         return;
-    }
-    for (const QVariant& entry : overridesFor(key)) {
-        if (auto* item = m_library->itemFor(entry.toMap().value("instanceId").toString()); item && item->instance())
-            item->instance()->settings()->set(QString::fromLatin1(flag), false);
-    }
-    m_overridesFresh = false;
-    emit overridesChanged();
-}
-
-// Puts every instance back on the launcher's value for one plain setting. What they had is
-// kept, so the Undo that follows can hand it back (`setOverrides` with the list from before).
-void Settings::clearPlainOverrides(const QString& key)
-{
-    const PortalSettings::CatalogEntry* one = PortalSettings::findEntry(PortalSettings::instanceCatalog(), key);
-    if (!one || !*one->gate)
-        return;
-    const QString gate = QString::fromLatin1(one->gate);
-    const QString id = QString::fromLatin1(one->id);
-    const QStringList ids = PortalSettings::gateIds(PortalSettings::instanceCatalog(), gate);
-    SettingsObject* launcher = APPLICATION->settings();
+    const QString automaticJava = QStringLiteral("AutomaticJava");
+    const QStringList ids = PortalSettings::gateIds(PortalSettings::instanceCatalog(), row.gate);
     QList<Cleared> cleared;
     for (const QVariant& listed : overridesFor(key)) {
         const QString instanceId = listed.toMap().value("instanceId").toString();
@@ -1076,45 +1124,58 @@ void Settings::clearPlainOverrides(const QString& key)
         if (!item || !item->instance())
             continue;
         SettingsObject* s = item->instance()->settings();
+        const PortalSettings::InheritStore store = inheritStore(s);
         Cleared was{ instanceId, {} };
-        was.values.insert(gate, s->get(gate));
-        for (const QString& other : ids)
-            was.values.insert(other, s->get(other));
+        for (const QString& id : ids)
+            was.values.insert(id, PortalSettings::isOwn(store, row.gate, { id }) ? s->get(id) : QVariant());
+        was.values.insert(row.gate, true);
+        if (key == QLatin1String("javaAutomatic")) {
+            // Chosen by hand stays that, also when it is the launcher's own Java.
+            was.values.insert(row.ids.constFirst(), s->get(row.ids.constFirst()));
+            was.values.insert(automaticJava, s->get(automaticJava));
+            s->set(automaticJava, true);
+        }
         cleared.append(was);
-        const PortalSettings::InheritStore store{ [s](const QString& name) { return s->contains(name) ? s->get(name) : QVariant(); },
-                                                  [launcher](const QString& name) { return launcher->contains(name) ? launcher->get(name) : QVariant(); },
-                                                  [s](const QString& name, const QVariant& value) { s->set(name, value); } };
-        PortalSettings::resetOwn(store, gate, ids, { id });
+        PortalSettings::resetOwn(store, row.gate, ids, row.ids);
+        // A game refuses to start with more memory at first than at most.
+        const QString least = QStringLiteral("MinMemAlloc");
+        const int most = s->get(QStringLiteral("MaxMemAlloc")).toInt();
+        if (key == QLatin1String("memoryMb") && PortalSettings::isOwn(store, row.gate, { least }) && s->get(least).toInt() > most)
+            PortalSettings::setOwn(store, row.gate, ids, least, most);
     }
+    m_cleared.clear();
     m_cleared.insert(key, cleared);
     m_overridesFresh = false;
     emit overridesChanged();
 }
 
-// Gives instances their own value back: the values were never removed, only switched off.
-// For a plain setting the values themselves come back, from what the clearing kept.
+// Gives instances back what the last clearing took from them.
 void Settings::setOverrides(const QVariantMap& map)
 {
     for (auto it = map.constBegin(); it != map.constEnd(); ++it) {
-        const char* flag = overrideFlag(it.key());
-        if (!flag) {
-            for (const Cleared& was : m_cleared.take(it.key())) {
-                auto* item = m_library->itemFor(was.instanceId);
-                if (!item || !item->instance())
-                    continue;
-                SettingsObject* s = item->instance()->settings();
-                for (auto value = was.values.constBegin(); value != was.values.constEnd(); ++value)
+        for (const Cleared& was : m_cleared.take(it.key())) {
+            auto* item = m_library->itemFor(was.instanceId);
+            if (!item || !item->instance())
+                continue;
+            SettingsObject* s = item->instance()->settings();
+            for (auto value = was.values.constBegin(); value != was.values.constEnd(); ++value) {
+                if (value.value().isValid())
                     s->set(value.key(), value.value());
+                else
+                    s->reset(value.key());
             }
-            continue;
-        }
-        for (const QVariant& entry : it.value().toList()) {
-            if (auto* item = m_library->itemFor(entry.toMap().value("instanceId").toString()); item && item->instance())
-                item->instance()->settings()->set(QString::fromLatin1(flag), true);
         }
     }
     m_overridesFresh = false;
     emit overridesChanged();
+}
+
+void Settings::noteOverride(const Setting& changed)
+{
+    if (countsForOverrides(changed.id())) {
+        m_overridesFresh = false;
+        m_overridesTimer->start();
+    }
 }
 
 // ---- Instance folders
@@ -1224,10 +1285,15 @@ QVariantList Settings::instanceFolders() const
 // Changing the folders makes the launcher read every instance again, which it cannot do under a running game.
 bool Settings::foldersLocked()
 {
-    if (m_library->running().isEmpty())
-        return false;
-    m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("The instance folders cannot change while a game is running."));
-    return true;
+    if (!m_library->running().isEmpty()) {
+        m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("The instance folders cannot change while a game is running."));
+        return true;
+    }
+    if (const Activity* activity = Activity::current(); activity && activity->busy() > 0) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then change the folders."));
+        return true;
+    }
+    return false;
 }
 
 bool Settings::addInstanceFolderPath(const QString& path)
@@ -1360,8 +1426,8 @@ void Settings::installUpdate()
         flow->fetch();
 }
 
-// Starts the launcher again a moment after this one has left, so the check for a second
-// copy does not hand the start back to a process that is closing.
+// Starts the launcher again. The new one waits until this one has left, so the check for a second copy does not hand
+// the start back to a process that is closing.
 void Settings::restart()
 {
     if (scripted()) {
@@ -1372,24 +1438,18 @@ void Settings::restart()
         m_app->toast(QStringLiteral("info"), tr("Close the game first"), tr("Portal cannot restart while a game is running."));
         return;
     }
-    const QString exe = QDir::toNativeSeparators(QCoreApplication::applicationFilePath());
-    QStringList quoted;
-    for (const QString& arg : QCoreApplication::arguments().mid(1))
-        quoted.append(QLatin1Char('"') + arg + QLatin1Char('"'));
-#ifdef Q_OS_WIN
-    QProcess helper;
-    helper.setProgram(QStringLiteral("cmd.exe"));
-    helper.setNativeArguments(QStringLiteral("/c ping -n 3 127.0.0.1 >nul & start \"\" \"%1\" %2").arg(exe, quoted.join(QLatin1Char(' '))));
-    // No console window for the two seconds this waits.
-    helper.setCreateProcessArgumentsModifier([](QProcess::CreateProcessArguments* args) { args->flags |= CREATE_NO_WINDOW; });
-    if (!helper.startDetached())
+    // Closing the window asks about these; a restart would drop them without a word.
+    if (const Activity* activity = Activity::current(); activity && activity->busy() > 0) {
+        m_app->toast(QStringLiteral("info"), tr("Portal is still busy"), tr("Let the downloads finish, then restart."));
         return;
-#else
-    if (!QProcess::startDetached(QStringLiteral("sh"), QStringList{ QStringLiteral("-c"), QStringLiteral("sleep 2; exec \"$0\" \"$@\""), exe } +
-                                                           QCoreApplication::arguments().mid(1)))
+    }
+    const QStringList arguments = Restart::arguments(QCoreApplication::arguments(), APPLICATION->dataRoot(), QCoreApplication::applicationPid());
+    if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments)) {
+        m_app->toast(QStringLiteral("error"), tr("Portal could not start again by itself"), tr("Close it and open it again to use the new settings."));
         return;
-#endif
-    QCoreApplication::quit();
+    }
+    // A turn later: leaving takes the window down, and this was called from inside it.
+    QTimer::singleShot(0, qApp, [] { QCoreApplication::quit(); });
 }
 
 // ---- About

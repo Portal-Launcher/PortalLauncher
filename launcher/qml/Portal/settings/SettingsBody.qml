@@ -512,7 +512,7 @@ FocusScope {
     function probeValues() {
         const keys = ["language", "updateChannel", "doubleClickAction", "closeWhenGameStarts", "theme", "accent", "uiScale", "appliedUiScale",
                       "reduceMotion", "libraryView", "sidebarCollapsed", "memoryMb", "windowMode", "windowWidth", "windowHeight", "javaAutomatic",
-                      "javaOverride", "consoleMode", "discordPresence", "discordApplicationId", "discordDetail", "showPlaying", "optimizeResourcePacks",
+                      "javaOverride", "consoleMode", "discordPresence", "discordApplicationId", "discordDetail", "showPlaying", "tellWorldMods", "optimizeResourcePacks",
                       "updateState", "updateVersion", "updateError", "autoUpdate", "systemMemoryMb", "recommendedMinMb", "recommendedMaxMb"]
         const values = {}
         for (const key of keys)
@@ -945,6 +945,8 @@ FocusScope {
                         active: slot.load
                         asynchronous: true
                         source: slot.modelData.source
+                        // Half built, its rows still lie anywhere: a press on the placeholder must not reach one.
+                        enabled: status === Loader.Ready
                         onLoaded: {
                             item.visible = Qt.binding(() => slot.drawn || SettingsUi.filtering)
                             page.cull()

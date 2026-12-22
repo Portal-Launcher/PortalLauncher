@@ -22,9 +22,11 @@
 #include "FileSystem.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
+#include "PlayMods.h"
 #include "LaunchController.h"
 #include "LaunchMode.h"
 #include "ShellApp.h"
+#include "minecraft/InstanceReady.h"
 #include "discover/DiscoverMatch.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/auth/AccountList.h"
@@ -34,8 +36,11 @@
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "net/Online.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "playflow/PlayRun.h"
+#include "playflow/ProvedMods.h"
 #include "settings/SettingsObject.h"
+#include "tasks/WorkerTask.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -171,11 +176,23 @@ QVariantMap Library::playAgainAfterUpdate(const QVariantMap& target, const QStri
     return again;
 }
 
+void Library::press(QObject* object)
+{
+    InstanceItem* item = cast(object);
+    if (!item)
+        return;
+    if (!item->running() && !item->launching())
+        launch(object);
+    else if (!item->justAsked())
+        stop(object);
+}
+
 void Library::launch(QObject* object, const QVariantMap& target)
 {
     InstanceItem* item = cast(object);
     if (!item || !item->instance() || item->running() || item->launching() || m_runs.value(item->instanceId()))
         return;
+    item->noteAsked();
     const QString instanceId = item->instanceId();
     // Files still coming in the background (a new instance): the launch fetches what is missing itself.
     if (item->fetching())
@@ -195,7 +212,10 @@ void Library::launch(QObject* object, const QVariantMap& target)
     // Started by the update that was chosen on the way here: it is not offered again.
     const bool packChecked = target.value(QStringLiteral("packChecked")).toBool();
     // A test of the search for a broken mod: half a pack must never be pulled over or pushed to friends.
-    const bool test = target.value(QStringLiteral("test")).toBool();
+    // Or mods that such a search left off and that cannot go back on: the start then stops and says which.
+    const bool test = target.value(QStringLiteral("test")).toBool() || !InstanceReady::unsettled(item->instance()).isEmpty();
+    // What an earlier start had read of the mods says nothing about this one.
+    PlayFlow::modsStarting(item->instanceId(), {});
 
     QPointer<InstanceItem> guard(item);
     QPointer<Library> self(this);
@@ -261,10 +281,20 @@ void Library::launch(QObject* object, const QVariantMap& target)
         PlayRun::Shared none;
         MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         // A scripted run sends nothing to the shared-instance service.
-        if (!inst || test || scripted() || Net::Online::silent() || !ModrinthShared::isSignedIn())
+        if (!inst || test || scripted())
             return none;
+        // An update the PC went off in the middle of is undone before anything is started, signed in or not.
+        // One that is running right now, from the Friends page, is no such thing: the task below waits for it.
+        if (const QString half = InstanceReady::whole(inst); !half.isEmpty()) {
+            none.refused = half;
+            return none;
+        }
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
         if (!attachment || !attachment->isMember())
+            return none;
+        // Without a connection or signed out there is nothing to ask, but a pack that was never downloaded still says why it
+        // can't be played.
+        if ((Net::Online::silent() || !ModrinthShared::isSignedIn()) && attachment->appliedVersion >= 0)
             return none;
         // The update runs on every press; one that does not go through never stops the game.
         auto* task = new ModrinthSharedSyncTask(inst, /*softFail*/ true);
@@ -275,9 +305,14 @@ void Library::launch(QObject* object, const QVariantMap& target)
             activity->track(task, QStringLiteral("share"), tr("Updating %1").arg(inst->name()), guard->instanceId());
         PlayRun::Shared out;
         out.task = task;
-        out.changes = [held] { return held ? held->changeLog() : QStringList(); };
+        out.changes = [held] { return held && held->updated() ? held->changeLog() : QStringList(); };
+        out.trouble = [held] { return held ? held->trouble() : QString(); };
+        out.mustNotPlay = [held] { return held ? held->mustNotPlay() : QString(); };
         return out;
     };
+    // Half a pack is what a test start is about, so what is missing from it is no news.
+    if (!test)
+        hooks.mods = lookAtMods(this, item);
     hooks.sharedPush = [guard, test]() -> Task* {
         MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         if (!inst || test || scripted() || Net::Online::silent() || !ModrinthShared::isSignedIn())
@@ -386,6 +421,11 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (changes.size() > 3)
             shown.append(tr("and %n more", nullptr, static_cast<int>(changes.size() - 3)));
         App::current()->toast(QStringLiteral("success"), tr("%1 has the owner's latest version").arg(name), shown.join(QStringLiteral(", ")));
+    });
+    connect(run, &PlayRun::sharedTrouble, this, [guard](const QString& reason) {
+        if (App::current())
+            App::current()->toast(QStringLiteral("warning"), tr("The update for %1 did not finish").arg(guard ? guard->name() : QString()),
+                                  reason);
     });
     connect(run, &PlayRun::pushTrouble, this, [guard](const QString& reason) {
         if (App::current())
@@ -600,10 +640,29 @@ void Library::stageAsk(QObject* object, const QString& what)
     hooks.sharedUpdate = [what](const PlayRun::Asker& ask) {
         // The unverified-files question comes from inside a shared pack's update.
         if (what == QLatin1String("unverified"))
-            ask({ QStringLiteral("better-chunks-1.4.2.jar"), QStringLiteral("owner-tweaks.zip") },
+            ask({ QStringLiteral("better-chunks-1.4.2.jar"), QStringLiteral("owner-tweaks.zip") }, 12,
                 { QStringLiteral("Added: better-chunks-1.4.2.jar"), QStringLiteral("Added: owner-tweaks.zip"), QStringLiteral("Updated: Sodium 0.6.1") }, [](bool) {});
         return PlayRun::Shared();
     };
+    // The words for the mods, with made-up mods.
+    if (what.startsWith(QLatin1String("mods"))) {
+        hooks.mods.look = [] { return new WorkerTask([](WorkerTask::Job&) { return Result<>{}; }); };
+        hooks.mods.question = [what] {
+            if (what == QLatin1String("modsMany"))
+                return PlayRun::ModQuestion{ tr("%1 things would stop the game before it opens").arg(4),
+                                             tr("Portal can put %1 of them right by itself.").arg(3),
+                                             { QStringLiteral("Fabric API is missing, for Sodium Extra, Litematica and 6 more"), QStringLiteral("MaLiLib is switched off, and Litematica can't run without it"),
+                                               QStringLiteral("Cloth Config 11.1.118 is too old for Better Statistics Screen"), QStringLiteral("Old Combat Mod is not made for Minecraft 1.21.1") },
+                                             { QString(), QString(), QString(), tr("Portal found no version that fits. Turn it off to play without it.") },
+                                             tr("Fix what Portal can") };
+            return PlayRun::ModQuestion{ QStringLiteral("MaLiLib is missing"),
+                                         QStringLiteral("Litematica needs version 0.21.0 or newer, and it is not in this instance. The game would stop before it opens."),
+                                         {},
+                                         {},
+                                         what == QLatin1String("modsStuck") ? QString() : QStringLiteral("Add it and play") };
+        };
+        hooks.mods.fix = []() -> Task* { return nullptr; };
+    }
     auto* run = new PlayRun(std::move(hooks), this);
     const QString instanceId = item->instanceId();
     const QString name = item->name();

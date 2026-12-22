@@ -35,7 +35,7 @@
 
 #pragma once
 
-#include <QTextBrowser>
+#include "ui/widgets/PageTextView.h"
 #include <QTreeView>
 #include <QWidget>
 
@@ -103,7 +103,7 @@ class Page : public QWidget, public ModpackProviderBasePage {
    private:
     FilterModel* currentModel = nullptr;
     QTreeView* currentList = nullptr;
-    QTextBrowser* currentModpackInfo = nullptr;
+    PageTextView* currentModpackInfo = nullptr;
 
     bool initialized = false;
     Modpack selected;

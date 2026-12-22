@@ -140,7 +140,8 @@ class PlayerLog {
     enum class Loaded {
         Fresh,     // there was no file yet
         Read,      // read as it was
-        SetAside,  // could not be read; moved to setAsidePath() and started again
+        Busy,      // there, and another program has it: nothing is known and nothing is written; try again later
+        SetAside,  // makes no sense; moved to setAsidePath() and started again
         Newer,     // written by a newer Portal: read as far as possible, never written
     };
 

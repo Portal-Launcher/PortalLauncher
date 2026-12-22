@@ -217,12 +217,27 @@ bool SettingsObject::contains(const QString& id)
     return m_settings.contains(id);
 }
 
-bool SettingsObject::reload()
+QHash<QString, QVariant> SettingsObject::values() const
 {
-    for (auto setting : m_settings.values()) {
-        setting->set(setting->get());
+    QHash<QString, QVariant> out;
+    out.reserve(m_settings.size());
+    for (auto it = m_settings.begin(); it != m_settings.end(); ++it)
+        out.insert(it.key(), it.value()->get());
+    return out;
+}
+
+void SettingsObject::announceChanges(const QHash<QString, QVariant>& before)
+{
+    // A copy: somebody who hears of a change may register another setting.
+    const auto settings = m_settings;
+    for (auto it = settings.begin(); it != settings.end(); ++it) {
+        const QVariant now = it.value()->get();
+        if (const auto was = before.constFind(it.key()); was == before.constEnd() || *was == now)
+            continue;
+        m_announcing = it.value().get();
+        emit it.value()->SettingChanged(*it.value(), now);
+        m_announcing = nullptr;
     }
-    return true;
 }
 
 void SettingsObject::connectSignals(const Setting& setting)

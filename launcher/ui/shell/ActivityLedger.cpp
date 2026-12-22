@@ -306,8 +306,10 @@ QStringList Activity::busyTitles() const
 {
     QStringList out;
     for (const Job& job : m_jobs) {
-        if (isBusy(job.state))
-            out.append(job.title);
+        if (!isBusy(job.state))
+            continue;
+        // How long a world still takes on its way to a friend decides whether one waits for it.
+        out.append(job.kind == QLatin1String("world") && !job.detail.isEmpty() ? tr("%1. %2").arg(job.title, job.detail) : job.title);
     }
     return out;
 }

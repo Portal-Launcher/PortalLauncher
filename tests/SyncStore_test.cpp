@@ -150,7 +150,6 @@ class SyncStoreTest : public QObject {
         QTest::newRow("a number") << QByteArray("42");
         QTest::newRow("empty file") << QByteArray();
         QTest::newRow("no format version") << QByteArray("{ \"values\": {} }");
-        QTest::newRow("from the future") << QByteArray("{ \"formatVersion\": 99, \"values\": { \"options.txt\": {} } }");
         QTest::newRow("version of the wrong type") << QByteArray("{ \"formatVersion\": \"1\", \"values\": {} }");
     }
     void aCorruptStoreFallsBackToEmptyAndKeepsACopy()
@@ -175,6 +174,74 @@ class SyncStoreTest : public QObject {
         QCOMPARE(again.find(QStringLiteral("options.txt"), QStringLiteral("fov"))->value, QStringLiteral("0.5"));
         // the saved store did not eat the evidence
         QCOMPARE(Testing::readFile(store.filePath() + QStringLiteral(".bad")), bytes);
+    }
+
+    // Going back to an older Portal must not cost what the newer one has written.
+    void aStoreFromANewerPortalIsLeftAloneAndSaysSo()
+    {
+        const QByteArray bytes = "{ \"formatVersion\": 99, \"values\": { \"options.txt\": {} } }";
+        Testing::Rig rig;
+        SyncStore store(rig.storeDir());
+        QVERIFY(Testing::writeFile(store.filePath(), bytes));
+        QCOMPARE(store.load(), SyncStore::LoadState::Unreadable);
+        QString error;
+        QVERIFY(!store.ready(&error));
+        QVERIFY2(error.contains(QStringLiteral("newer version")), qPrintable(error));
+        store.put(QStringLiteral("options.txt"), QStringLiteral("fov"), valueFrom(QStringLiteral("0.5"), QStringLiteral("a"), 0));
+        QVERIFY(!store.save());
+        QCOMPARE(Testing::treeOf(rig.storeDir()).size(), 1);
+        QCOMPARE(Testing::readFile(store.filePath()), bytes);
+    }
+
+    void aStoreThatCouldNotBeReadIsReadWithTheNextUse()
+    {
+        Testing::Rig rig;
+        SyncStore first(rig.storeDir());
+        first.put(QStringLiteral("options.txt"), QStringLiteral("fov"), valueFrom(QStringLiteral("0.5"), QStringLiteral("a"), 0));
+        QVERIFY(first.save());
+        const QByteArray good = Testing::readFile(first.filePath());
+
+        // stands in for a file another program holds: there, and not to be read
+        QVERIFY(Testing::writeFile(first.filePath(), "{ \"formatVersion\": 99 }"));
+        SyncStore store(rig.storeDir());
+        QCOMPARE(store.load(), SyncStore::LoadState::Unreadable);
+        QVERIFY(Testing::writeFile(first.filePath(), good));
+        QVERIFY(store.ready());
+        QCOMPARE(store.loadState(), SyncStore::LoadState::Loaded);
+        QVERIFY(store.find(QStringLiteral("options.txt"), QStringLiteral("fov")));
+    }
+
+    void aRenamedInstanceKeepsItsValuesHistoryAndBaseline()
+    {
+        Testing::Rig rig;
+        SyncStore store(rig.storeDir());
+        store.put(QStringLiteral("options.txt"), QStringLiteral("fov"), valueFrom(QStringLiteral("0.5"), QStringLiteral("a"), 0));
+        store.put(QStringLiteral("options.txt"), QStringLiteral("gamma"), valueFrom(QStringLiteral("1.0"), QStringLiteral("other"), 0));
+        store.history().append(historyEntry(QStringLiteral("one")));
+        QVERIFY(store.save());
+        Snapshot mine;
+        mine[QStringLiteral("options.txt")].insert(QStringLiteral("fov"), QStringLiteral("0.5"));
+        Snapshot stale;
+        stale[QStringLiteral("options.txt")].insert(QStringLiteral("fov"), QStringLiteral("0.1"));
+        QVERIFY(store.saveSnapshot(QStringLiteral("a"), mine));
+        QVERIFY(store.saveSnapshot(QStringLiteral("b"), stale));
+
+        QString error;
+        const auto moved = [](const QString& path) { return path == QStringLiteral("C:/games/a") ? QStringLiteral("C:/games/b") : path; };
+        QVERIFY2(store.renameInstance(QStringLiteral("a"), QStringLiteral("b"), moved, &error), qPrintable(error));
+
+        SyncStore again(rig.storeDir());
+        again.load();
+        QCOMPARE(again.find(QStringLiteral("options.txt"), QStringLiteral("fov"))->sourceId, QStringLiteral("b"));
+        QCOMPARE(again.find(QStringLiteral("options.txt"), QStringLiteral("gamma"))->sourceId, QStringLiteral("other"));
+        QCOMPARE(again.history().first().instance.id, QStringLiteral("b"));
+        QCOMPARE(again.history().first().instance.gameDir, QStringLiteral("C:/games/b"));
+        QCOMPARE(again.loadSnapshot(QStringLiteral("b")), mine);
+        QVERIFY(again.loadSnapshot(QStringLiteral("a")).isEmpty());
+
+        // only the case of the name: one and the same file on Windows
+        QVERIFY(again.renameInstance(QStringLiteral("b"), QStringLiteral("B"), moved));
+        QCOMPARE(again.loadSnapshot(QStringLiteral("B")), mine);
     }
 
     void loadingAgainForgetsWhatWasInMemory()

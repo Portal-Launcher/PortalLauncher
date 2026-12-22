@@ -21,6 +21,8 @@ struct ShareNotes {
     double lastPushAt = 0;
     // The version the snapshot belongs to; a snapshot of another version says nothing.
     int snapshotVersion = -1;
+    // The file is there and could not be read. These are then only what was learned since, and are not saved over it.
+    bool unread = false;
     QList<SnapshotFile> snapshot;
 
     // ms since epoch when the link stops working, 0 when that is not known.

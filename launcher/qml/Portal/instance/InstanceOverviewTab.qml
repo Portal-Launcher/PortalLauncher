@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Templates as T
 import Portal
 import Portal.Backend
+import "../friends"
 import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 
@@ -13,7 +14,16 @@ Item {
 
     property var host: null
     readonly property var inst: host.instance
+
+    Loader {
+        id: testAdd
+        active: false
+        sourceComponent: TestAddDialog {}
+    }
+
     readonly property var detail: host.detail
+    // Set by the page: rows come once the tab is finished, and leave before it does (see InstancePage).
+    property bool built: false
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
 
     readonly property int gap: 16
@@ -64,6 +74,13 @@ Item {
     // Vanilla, or nothing added yet: there is nothing to look for updates of.
     readonly property bool hasMods: detail.has("updates") && detail.content.count > 0
 
+    // Which test version of a shared pack this instance is, if it is one: what it is called, and what is new in it.
+    readonly property var test: inst && Crew.revision >= 0 ? Crew.testOf(inst.instanceId) : ({})
+    readonly property bool tested: test.test !== undefined
+    // Changes are being put into this very instance.
+    readonly property var testJob: tested && Crew.work.instanceId === inst.instanceId ? Crew.work : null
+    readonly property bool testBusy: testJob !== null && ["looking", "getting", "checking"].indexOf(testJob.phase) >= 0
+
     // The rows of the list, in the order they are drawn, so each knows whether it is the first.
     readonly property var rowKeys: {
         const keys = packProblems.map(p => p.problemId)
@@ -73,6 +90,8 @@ Item {
         // wrong the first line says it, so it is a row only when that line gives way to the problems.
         if (signInNeeded && problems.length > 0)
             keys.push("signIn")
+        if (tested)
+            keys.push("test")
         if (sharing.busy)
             keys.push("shareBusy")
         if (packNotes.updateVersion.length > 0)
@@ -336,9 +355,28 @@ Item {
                                         tab.detail.health.cancelJava()
                                     else if (problem.crashed)
                                         tab.host.runCrashAction(tab.crashWay)
+                                    else if (problem.modelData.kind === "hunt")
+                                        tab.host.resumeHunt()
                                     else
                                         tab.detail.health.fix(problem.modelData.problemId)
                                 }
+                            },
+                            Button {
+                                objectName: "dropHunt"
+                                visible: problem.modelData.kind === "hunt"
+                                variant: "ghost"
+                                size: "sm"
+                                text: qsTr("Drop it")
+                                tip: qsTr("Forgets the answers so far. Your mods stay as they are.")
+                                onClicked: tab.detail.health.forgetHunt()
+                            },
+                            Button {
+                                objectName: "crashAskFriend"
+                                visible: problem.crashed && tab.crashWays.length <= 1 && HelpDesk.available
+                                variant: "ghost"
+                                size: "sm"
+                                text: qsTr("Ask a friend")
+                                onClicked: ShareFlow.askForHelp(tab.inst.instanceId)
                             },
                             // The rest, the same list the Logs tab has, without leaving the page.
                             Button {
@@ -372,6 +410,13 @@ Item {
                                             onObjectAdded: (index, object) => ways.insertItem(index, object)
                                             onObjectRemoved: (index, object) => ways.removeItem(object)
                                         }
+                                        MenuItem {
+                                            objectName: "overviewWay-friend"
+                                            visible: HelpDesk.available
+                                            text: qsTr("Ask a friend")
+                                            iconName: "life-buoy"
+                                            onTriggered: ShareFlow.askForHelp(tab.inst.instanceId)
+                                        }
                                     }
                                 }
                             }
@@ -402,12 +447,12 @@ Item {
                     }
 
                     Repeater {
-                        model: tab.packProblems
+                        model: tab.built ? tab.packProblems : null
                         ProblemRow {}
                     }
 
                     Repeater {
-                        model: tab.otherProblems
+                        model: tab.built ? tab.otherProblems : null
                         ProblemRow {}
                     }
 
@@ -422,6 +467,53 @@ Item {
                         tone: Theme.warning
                         title: tab.launch.block.title || ""
                         detail: tab.launch.block.detail || ""
+                    }
+
+                    InstanceAttentionRow {
+                        objectName: "testRow"
+                        visible: tab.tested
+                        width: rows.width
+                        first: tab.rowKeys[0] === "test"
+                        iconName: "flask-conical"
+                        tone: tab.host.tint
+                        title: !tab.tested ? "" : tab.testBusy ? (tab.testJob.stage.length > 0 ? tab.testJob.stage : qsTr("Getting the changes"))
+                             : tab.test.over ? qsTr("The test %1 is over").arg(tab.test.name)
+                             : tab.test.news > 0 ? Format.count(tab.test.news, qsTr("1 new change in the test %1"), qsTr("%1 new changes in the test %2")).arg(tab.test.name)
+                             : qsTr("This is the test %1").arg(tab.test.name)
+                        detail: !tab.tested || tab.testBusy ? "" : tab.testJob && tab.testJob.phase === "failed" ? tab.testJob.problem
+                              : tab.test.over ? qsTr("Nothing new comes here any more. Keep playing it, or delete it when you are done.")
+                              : qsTr("It sits beside %1. Nothing you do here reaches the pack or its worlds.").arg(tab.test.packName)
+                        actions: [
+                            Button {
+                                objectName: "testBring"
+                                visible: tab.tested && !tab.test.over && tab.test.news > 0
+                                size: "sm"
+                                iconName: "download"
+                                busy: tab.testBusy
+                                enabled: !tab.gameOpen
+                                tip: enabled ? "" : qsTr("Close the game first")
+                                text: qsTr("Get them")
+                                onClicked: Crew.bring(tab.inst.instanceId)
+                            },
+                            Button {
+                                objectName: "testAdd"
+                                visible: tab.tested && !tab.test.over && tab.test.inside === true
+                                size: "sm"
+                                variant: "ghost"
+                                text: qsTr("Add to the test")
+                                onClicked: {
+                                    testAdd.active = true
+                                    testAdd.item.look(tab.inst.instanceId)
+                                }
+                            }
+                        ]
+
+                        ProgressBar {
+                            visible: tab.testBusy
+                            width: Math.min(360, parent.width)
+                            tone: tab.host.tint
+                            value: tab.testJob ? tab.testJob.progress : 0
+                        }
                     }
 
                     InstanceAttentionRow {
@@ -476,10 +568,7 @@ Item {
                                 variant: "ghost"
                                 size: "sm"
                                 text: qsTr("Review")
-                                onClicked: {
-                                    tab.host.openTab("content")
-                                    Qt.callLater(() => tab.host.currentTab.reviewUpdates(""))
-                                }
+                                onClicked: tab.host.openTab("content", content => content.reviewUpdates(""))
                             },
                             Button {
                                 objectName: "updateAll"
@@ -492,7 +581,7 @@ Item {
                         ]
 
                         Repeater {
-                            model: tab.pendingUpdates.slice(0, 3)
+                            model: tab.built ? tab.pendingUpdates.slice(0, 3) : null
 
                             Item {
                                 id: pending
@@ -623,7 +712,7 @@ Item {
                         width: parent.width
 
                         Repeater {
-                            model: tab.detail.worlds.all.slice(0, 4)
+                            model: tab.built ? tab.detail.worlds.all.slice(0, 4) : null
 
                             Item {
                                 id: worldRow
@@ -815,7 +904,7 @@ Item {
                     height: shots.cellHeight * 2 + 8
 
                     Repeater {
-                        model: shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
+                        model: tab.built && shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
 
                         Shot {
                             readonly property int place: index - 1
@@ -835,7 +924,7 @@ Item {
                     spacing: 8
 
                     Repeater {
-                        model: shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
+                        model: !tab.built || shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
 
                         Shot {
                             width: strip.thumbWidth

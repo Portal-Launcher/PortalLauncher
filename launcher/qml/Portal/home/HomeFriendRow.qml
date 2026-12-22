@@ -16,6 +16,8 @@ HomeRow {
     // "open" or "ask": they are in a world of their own that you can come into.
     readonly property string world: friend ? (friend.world || "") : ""
     readonly property string step: world.length > 0 && Together.visit.host === friend.userId ? (Together.visit.step || "") : ""
+    // They are out at the title screen, with the line to the world still open.
+    readonly property bool steppedOut: step === "there" && Together.visit.left === true
 
     // Join is up on the row, so Return joins rather than opening the friend.
     readonly property bool canJoin: join.visible && join.enabled
@@ -90,20 +92,20 @@ HomeRow {
 
     Button {
         id: join
-        visible: row.world.length > 0 ? row.step !== "there" : row.instance !== null && !row.together
+        visible: row.world.length > 0 ? row.step !== "there" || row.steppedOut : row.instance !== null && !row.together
         anchors.right: parent.right
         anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         size: "sm"
         // The words stay readable on the way in; only starting the game itself shows the spinner alone.
-        text: row.step === "asking" ? qsTr("Asking") : row.step === "waiting" ? qsTr("Waiting") : row.step === "connecting" ? qsTr("Connecting")
+        text: row.steppedOut ? qsTr("Go back in") : row.step === "asking" ? qsTr("Asking") : row.step === "waiting" ? qsTr("Waiting") : row.step === "connecting" ? qsTr("Connecting") : row.step === "matching" ? qsTr("Matching mods")
             : row.step === "starting" ? qsTr("Starting") : row.step === "failed" ? qsTr("Try again") : row.world === "ask" ? qsTr("Ask to join") : qsTr("Join")
         iconName: row.step === "failed" ? "rotate-cw" : ""
         busy: row.world.length === 0 && row.instance !== null && row.instance.launching
         // As wide as its longest word here, so the row does not shift while the words change.
         width: Math.max(implicitWidth, row.world === "ask" ? 96 : 84)
         focusPolicy: Qt.NoFocus
-        tip: !row.friend ? "" : row.step === "failed" ? (Together.visit.problem || qsTr("That did not work. Try again."))
+        tip: !row.friend ? "" : row.steppedOut ? qsTr("Copies the address of %1's world for Direct Connection in Multiplayer").arg(row.friend.name) : row.step === "failed" ? (Together.visit.problem || qsTr("That did not work. Try again."))
            : row.step === "waiting" ? qsTr("%1 has been asked. They answer in their Portal.").arg(row.friend.name)
            : row.world === "open" ? qsTr("%1's world is open to friends").arg(row.friend.name)
            : row.world === "ask" ? qsTr("Asks %1 to let you into their world").arg(row.friend.name)

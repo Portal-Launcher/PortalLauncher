@@ -39,6 +39,7 @@
 #include <QIODevice>
 #include <QString>
 #include <QVariant>
+#include <optional>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -48,14 +49,31 @@ class INIFile : public QMap<QString, QVariant> {
    public:
     explicit INIFile();
 
+    enum class Load {
+        Read,
+        Missing,
+        Unreadable,  // there, but another program has it, or the drive could not give it back
+    };
+    // `tries` more than one waits 50 ms between them for whoever has the file.
+    Load load(const QString& fileName, int tries = 5);
+
+    // True only for Load::Read.
     bool loadFile(const QString& fileName);
     bool loadFile(const QByteArray& data);
-    bool saveFile(const QString& fileName);
+    bool saveFile(const QString& fileName, int tries = 5);
 
     QVariant get(const QString& key, QVariant def) const;
     void set(const QString& key, QVariant val);
 
+    // Parts of it could not be read at load(): a copy is kept, and what is here is what could.
+    bool wasDamaged() const { return m_damaged; }
+
    private:
+    bool m_damaged = false;
     // Reads `path`, which is `fileName` itself or a copy with its unreadable lines left out.
     bool loadReadable(const QString& path, const QString& fileName);
+    // The file as it would be saved.
+    // `folder` is where it is put together, the PC's temp folder when empty.
+    std::optional<QByteArray> written(const QString& folder = {}) const;
+    bool isEmptyButForVersion() const;
 };

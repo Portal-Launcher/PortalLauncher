@@ -212,6 +212,17 @@ class SelfUpdateTest : public QObject {
         QCOMPARE(summaryOf(QString()), QString());
     }
 
+    void whatsNewLeadsToPortalsOwnReleases()
+    {
+        const QString base = QStringLiteral("https://github.com/Portal-Launcher/PortalLauncher/releases/tag/");
+        QCOMPARE(pageOf(base, QStringLiteral("2.2.1")), base + QStringLiteral("2.2.1"));
+        QCOMPARE(pageOf(base, QStringLiteral("2.3.0-beta.1")), base + QStringLiteral("2.3.0-beta.1"));
+        for (const char* odd : { "", "../../../../evil/x", "2.2.1/../../x", "2.2.1?x=1", "2.2.1#x", "2.2.1\n", "latest" })
+            QCOMPARE(pageOf(base, QString::fromLatin1(odd)), QString());
+        QCOMPARE(pageOf(QStringLiteral("file://192.0.2.1/"), QStringLiteral("2.2.1")), QString());
+        QCOMPARE(pageOf(QString(), QStringLiteral("2.2.1")), QString());
+    }
+
     // Auto on: found, fetched in the background, ready, and said once.
     void autoOnFetchesInTheBackground()
     {

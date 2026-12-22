@@ -5,6 +5,9 @@
 #include <QObject>
 #include <QPointer>
 #include <QString>
+#include <QStringList>
+
+#include <functional>
 
 #include "portalsocial/SocialApi.h"
 #include "tasks/Task.h"
@@ -20,6 +23,10 @@ class PackJoin : public QObject {
    public:
     // `linkId` is the id of the invite link the pack came by; empty for an invite that waits in the account's notifications.
     PackJoin(PortalSocial::SocialApi* api, const QString& packId, const QString& name, const QString& linkId, QObject* parent = nullptr);
+
+    // Asks whether files nobody has checked may go in: the pack's name and the files.
+    using Trust = std::function<bool(const QString& pack, const QStringList& files)>;
+    void setTrust(Trust trust) { m_trust = std::move(trust); }
 
     void start();
     void cancel();
@@ -40,6 +47,7 @@ class PackJoin : public QObject {
     QString m_packId;
     QString m_name;
     QString m_linkId;
+    Trust m_trust;
     QPointer<Task> m_task;
     bool m_cancelled = false;
     bool m_done = false;

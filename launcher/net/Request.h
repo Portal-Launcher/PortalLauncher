@@ -149,6 +149,8 @@ class Request : public Task {
     QUrl url() const;
     void setUrl(QUrl url) { m_url = std::move(url); }
     int replyStatusCode() const;
+    /// Why this PC would not take the data, in words for the player. Empty when that was not the trouble.
+    QString sinkProblem() const { return m_sinkProblem; }
     QNetworkReply::NetworkError error() const;
     QString errorString() const;
 
@@ -202,6 +204,10 @@ class Request : public Task {
     QTimer m_retryTimer;
 
     int m_redirectCount = 0;
+    /// Where the request set out from while it follows a redirect; the next try starts there again.
+    QUrl m_home;
+    bool m_following = false;
+    bool m_leftHome = false;
 
     /// How long the answer may go quiet before it is given up, and whether that is what stopped it.
     int m_transferTimeoutMs = 0;

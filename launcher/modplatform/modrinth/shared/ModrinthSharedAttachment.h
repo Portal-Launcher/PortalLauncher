@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include <QHash>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -20,6 +21,8 @@ struct ManagedFile {
     qint64 size = -1;
     QString source;       // "modrinth:<versionId>" or "external"
     QString optionalKey;  // non-empty when the owner marked this optional (project id or file name)
+    QString modId;  // the id the mod gives itself, so a copy of the player's own can be told apart
+    QString link;   // external files: where the owner's upload is, which moves when they upload another
 };
 
 /** A multiplayer server the pack's owner shares with everyone in the pack. */
@@ -27,6 +30,13 @@ struct SharedServer {
     QString name;
     QString address;
 };
+
+// The address of an owner's upload without what changes from one request to the next.
+QString uploadLink(const QString& url);
+// Whether the owner's upload is still the one that is here. Modrinth gives no hash for these, so it goes by the
+// size and by the address, which is another one for every upload. Packs from before the address was kept go by
+// the size alone.
+bool sameUpload(const ManagedFile& here, qint64 size, const QString& link);
 
 class Attachment {
    public:
@@ -42,9 +52,20 @@ class Attachment {
     QString lastPushEnvironment;  // owner only: game/loader versions + config spec at last push
     QStringList lastChangeLog;  // member: human-readable summary of the last applied update
     int lastChangeVersion = -1;
+    int declinedVersion = -1;   // member only: the version the player said no to, so Play does not ask about it again
+    bool ended = false;         // member only: the pack is gone or not shared with this account, and that was said
     QString lastInviteLink;     // owner only: the invite link minted most recently
+    // Where Portal keeps the changes friends suggest and the test versions (PackCrew). It travels in the pack's own
+    // file, which only its owner can write. crewSent: the one the last pushed version named.
+    QString crew;
+    QString crewSent;
+    // Member only: the loader this version of the pack came with, "fabric/0.16.9".
+    QString packLoader;
     QList<ManagedFile> managedFiles;
     QStringList managedConfigs;
+    // Member only: the hash each config had when the pack last wrote it. A file that says something else now was
+    // changed by the player.
+    QHash<QString, QString> configHashes;
     // Optional mods: the owner picks which mods guests may keep disabled. Keys
     // are Modrinth project ids (optionalProjects) or plain file names
     // (optionalFiles). Owners edit these; members mirror them from the share.
@@ -61,9 +82,17 @@ class Attachment {
 
     static QString filePath(const QString& instanceRoot);
     static std::optional<Attachment> load(const QString& instanceRoot);
+    /** There is a file, and it does not say which pack this is: held by another program, or damaged with no copy
+     *  of it left. Not the same as not being shared. */
+    static bool unreadable(const QString& instanceRoot);
     bool save(const QString& instanceRoot) const;
     static void remove(const QString& instanceRoot);
 };
+
+/** The note that makes an instance a test version of a shared pack (PackCrew). It is never shared itself, and no world
+ *  that friends keep going together is opened in it. */
+QString testNotePath(const QString& instanceRoot);
+bool isTestVersion(const QString& instanceRoot);
 
 /** What the paint/hover paths need to know about a share, without the cost of
  *  parsing the whole attachment (managed file list included) each time. */

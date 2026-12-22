@@ -35,6 +35,7 @@
  */
 
 #include "World.h"
+#include "NbtText.h"
 #include <QDebug>
 #include <QDir>
 #include <QLoggingCategory>
@@ -51,6 +52,8 @@
 #include <QCoreApplication>
 
 #include <optional>
+
+#include "Filter.h"
 
 #include "FileSystem.h"
 #include "PSaveFile.h"
@@ -289,6 +292,7 @@ void World::readFromFS(const QFileInfo& file)
 void World::readFromZip(const QFileInfo& file)
 {
     MMCZip::ArchiveReader r(file.absoluteFilePath());
+    r.takeWhatIsThere();
 
     m_isValid = false;
     if (const auto result = r.parse([this](MMCZip::ArchiveReader::File* file) -> Result<bool> {
@@ -312,17 +316,28 @@ void World::readFromZip(const QFileInfo& file)
 
 bool World::install(const QString& to, const QString& name)
 {
-    auto finalPath = FS::PathCombine(to, FS::DirNameFromString(m_actualName, { to }));
+    const QString folder = FS::DirNameFromString(m_actualName, { to });
+    if (folder.isEmpty())
+        return false;
+    auto finalPath = FS::PathCombine(to, folder);
     if (!FS::ensureFolderPathExists(finalPath)) {
         return false;
     }
     bool ok = false;
     if (m_containerFile.isFile()) {
         MMCZip::ArchiveReader zip(m_containerFile.absoluteFilePath());
-        ok = !MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath);
+        const auto unpacked = MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath);
+        ok = unpacked && !unpacked->isEmpty();
+        if (!unpacked)
+            qWarning() << "Failed to unpack the world" << m_containerFile.absoluteFilePath() << ":" << unpacked.error();
     } else if (m_containerFile.isDir()) {
         QString from = m_containerFile.filePath();
-        ok = FS::copy(from, finalPath)();
+        // The lock belongs to the game that has the world open, and cannot be read meanwhile.
+        ok = FS::copy(from, finalPath).matcher(Filters::equals("session.lock"))();
+    }
+    if (!ok) {
+        // The folder was made for this world a moment ago. Part of a world is not left to look like one.
+        FS::deletePath(finalPath);
     }
 
     if (ok && !name.isEmpty() && m_actualName != name) {
@@ -361,7 +376,7 @@ bool World::rename(const QString& newName)
         return false;
     }
     auto& dataCompound = val.as<nbt::tag_compound>();
-    dataCompound.put("LevelName", nbt::value_initializer(newName.toUtf8().data()));
+    dataCompound.put("LevelName", nbt::value_initializer(NbtText::write(newName)));
     data = serializeLevelDat(worldData.get());
     if (data.isEmpty()) {
         return false;
@@ -390,7 +405,7 @@ optional<QString> read_string(nbt::value& parent, const char* name)
             return nullopt;
         }
         auto& tag_str = namedValue.as<nbt::tag_string>();
-        return QString::fromUtf8(tag_str.get());
+        return NbtText::read(tag_str.get());
     } catch ([[maybe_unused]] const std::out_of_range& e) {
         // fallback for old world formats
         qWarning() << "String NBT tag" << name << "could not be found.";
@@ -516,6 +531,21 @@ void World::loadFromLevelDat(QByteArray data)
 
     m_gameType = read_gametype(val, "GameType");
     m_hardcore = read_flag(val, "hardcore");
+    m_cheats = read_flag(val, "allowCommands");
+    m_difficulty.clear();
+    auto& fields = val.as<nbt::tag_compound>();
+    if (fields.has_key("difficulty_settings", nbt::tag_type::Compound)) {
+        // Since 26.1.
+        auto& settings = fields.at("difficulty_settings");
+        m_hardcore = m_hardcore || read_flag(settings, "hardcore");
+        if (settings.as<nbt::tag_compound>().has_key("difficulty", nbt::tag_type::String))
+            m_difficulty = read_string(settings, "difficulty").value_or(QString());
+    } else if (fields.has_key("Difficulty", nbt::tag_type::Byte)) {
+        static const char* const levels[] = { "peaceful", "easy", "normal", "hard" };
+        const int level = fields.at("Difficulty").as<nbt::tag_byte>().get();
+        if (level >= 0 && level < 4)
+            m_difficulty = QString::fromLatin1(levels[level]);
+    }
 
     optional<int64_t> randomSeed;
     try {

@@ -27,6 +27,11 @@ inputs:
     description: ID for the gpg-private-key, to select the signing key
     required: false
 
+outputs:
+  files:
+    description: The files a release takes from here, each with its artifact's id and SHA-256, as JSON
+    value: ${{ steps.files.outputs.files }}
+
 runs:
   using: composite
 
@@ -206,12 +211,14 @@ runs:
         path: PortalLauncher-portable.tar.gz
 
     - name: Upload AppImage
+      id: upload-appimage
       uses: actions/upload-artifact@v7.0.2
       with:
         name: PortalLauncher-${{ runner.os }}-${{ inputs.version }}-${{ inputs.build-type }}-${{ env.APPIMAGE_ARCH }}.AppImage
         path: PortalLauncher-${{ runner.os }}-*${{ env.APPIMAGE_ARCH }}.AppImage
 
     - name: Upload AppImage Zsync
+      id: upload-zsync
       uses: actions/upload-artifact@v7.0.2
       with:
         name: PortalLauncher-${{ runner.os }}-${{ inputs.version }}-${{ inputs.build-type }}-${{ env.APPIMAGE_ARCH }}.AppImage.zsync
@@ -248,3 +255,16 @@ runs:
         done
         xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
           bash .github/scripts/smoke-packaged-app.sh "$unpacked/squashfs-root/AppRun"
+
+    # Which uploads are this job's own, for release-files.py: an artifact's name can be taken by any job of a run, its
+    # id and SHA-256 cannot
+    - name: Name the files a release takes
+      id: files
+      shell: bash
+      env:
+        APPIMAGE_ID: ${{ steps.upload-appimage.outputs.artifact-id }}
+        APPIMAGE_DIGEST: ${{ steps.upload-appimage.outputs.artifact-digest }}
+        ZSYNC_ID: ${{ steps.upload-zsync.outputs.artifact-id }}
+        ZSYNC_DIGEST: ${{ steps.upload-zsync.outputs.artifact-digest }}
+      run: |
+        printf 'files={"appimage":{"id":"%s","digest":"%s"},"zsync":{"id":"%s","digest":"%s"}}\n' "$APPIMAGE_ID" "$APPIMAGE_DIGEST" "$ZSYNC_ID" "$ZSYNC_DIGEST" >> "$GITHUB_OUTPUT"

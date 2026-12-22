@@ -15,6 +15,7 @@
 #include <QSet>
 #include <QTimer>
 
+#include <chrono>
 #include <algorithm>
 #include <functional>
 #include <utility>
@@ -39,15 +40,6 @@ qint64 firstLookFrom(qint64 size)
     return std::max<qint64>(0, size - FirstLook);
 }
 
-void waitFor(int milliseconds)
-{
-    if (milliseconds <= 0)
-        return;
-    QEventLoop loop;
-    QTimer::singleShot(milliseconds, &loop, &QEventLoop::quit);
-    loop.exec();
-}
-
 QByteArray jsonList(const QStringList& values)
 {
     return QJsonDocument(QJsonArray::fromStringList(values)).toJson(QJsonDocument::Compact);
@@ -58,6 +50,33 @@ QByteArray jsonList(const QStringList& values)
 ModrinthClient::ModrinthClient(const Config& config, QNetworkAccessManager* manager) : m_config(config), m_manager(manager) {}
 
 ModrinthClient::~ModrinthClient() = default;
+
+void ModrinthClient::waitFor(int milliseconds) const
+{
+    QElapsedTimer waited;
+    waited.start();
+    while (!stopped() && waited.elapsed() < milliseconds) {
+        QEventLoop loop;
+        QTimer::singleShot(std::chrono::milliseconds(std::max<qint64>(1, std::min<qint64>(100, milliseconds - waited.elapsed()))), &loop,
+                           &QEventLoop::quit);
+        loop.exec();
+    }
+}
+
+void ModrinthClient::waitFor(QNetworkReply* reply) const
+{
+    QEventLoop loop;
+    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    QTimer look;
+    QObject::connect(&look, &QTimer::timeout, &loop, [this, reply, &loop] {
+        if (stopped()) {
+            reply->abort();
+            loop.quit();
+        }
+    });
+    look.start(100);
+    loop.exec();
+}
 
 QNetworkAccessManager* ModrinthClient::manager()
 {
@@ -101,14 +120,14 @@ QString ModrinthClient::cachePath(const QUrl& url) const
     return QDir(m_config.cacheDir).filePath(QString::fromLatin1(key) + QStringLiteral(".json"));
 }
 
-bool ModrinthClient::readCache(const QUrl& url, QByteArray& body) const
+bool ModrinthClient::readCache(const QUrl& url, QByteArray& body, bool ofAnyAge) const
 {
     if (m_config.cacheDir.isEmpty())
         return false;
     const QFileInfo info(cachePath(url));
     if (!info.exists())
         return false;
-    if (info.lastModified().secsTo(QDateTime::currentDateTime()) > m_config.cacheSeconds)
+    if (!ofAnyAge && info.lastModified().secsTo(QDateTime::currentDateTime()) > m_config.cacheSeconds)
         return false;
     QFile file(info.filePath());
     if (!file.open(QIODevice::ReadOnly))
@@ -143,6 +162,20 @@ ModrinthClient::Response ModrinthClient::get(const QUrl& url)
         return response;
     }
 
+    // Without an answer, what was said once is better than nothing: the files it names are looked for on disk first.
+    auto lastKnown = [&] {
+        if (readCache(url, response.body, true)) {
+            response.status = 200;
+            response.error.clear();
+            response.fromCache = true;
+        }
+        return response;
+    };
+    if (pointless(url)) {
+        response.error = QStringLiteral("no connection");
+        return lastKnown();
+    }
+
     for (int attempt = 0; attempt <= m_config.maxRetries; ++attempt) {
         pace();
 
@@ -154,9 +187,7 @@ ModrinthClient::Response ModrinthClient::get(const QUrl& url)
 
         ++m_networkRequests;
         QNetworkReply* reply = manager()->get(request);
-        QEventLoop loop;
-        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-        loop.exec();
+        waitFor(reply);
 
         response.status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         response.body = reply->readAll();
@@ -173,12 +204,19 @@ ModrinthClient::Response ModrinthClient::get(const QUrl& url)
             return response;
 
         const bool worthRetrying = response.status == 429 || response.status >= 500 || response.status == 0;
-        if (!worthRetrying || attempt == m_config.maxRetries)
-            return response;
+        if (stopped() || !worthRetrying || attempt == m_config.maxRetries) {
+            if (response.status != 0)
+                return response;
+            if (!stopped())
+                m_silent.insert(url.host());
+            return lastKnown();
+        }
         // 429 says how long to wait; the rest back off a little more each time
         const int pause = response.status == 429 ? std::min(std::max(resetSeconds, 1) * 1000, m_config.maxRateLimitWaitMs)
                                                  : m_config.retryBackoffMs * (attempt + 1);
         waitFor(pause);
+        if (stopped())
+            return lastKnown();
     }
     return response;
 }
@@ -239,14 +277,15 @@ std::optional<QByteArray> ModrinthClient::getRange(const QUrl& url, qint64 from,
 {
     if (!whole.isEmpty())
         return whole.mid(from, length);
+    if (pointless(url))
+        return std::nullopt;
+    int status = 0;
     for (int attempt = 0; attempt <= m_config.maxRetries; ++attempt) {
         // files come from a content network, not from the API, so there is no rate limit to pace for
         ++m_networkRequests;
         QNetworkReply* reply = manager()->get(rangeRequest(url, from, length));
-        QEventLoop loop;
-        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-        loop.exec();
-        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        waitFor(reply);
+        status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const bool complete = reply->error() == QNetworkReply::NoError;
         const QByteArray body = reply->readAll();
         reply->deleteLater();
@@ -257,11 +296,13 @@ std::optional<QByteArray> ModrinthClient::getRange(const QUrl& url, qint64 from,
             whole = body;
             return whole.mid(from, length);
         }
-        if (status >= 400 && status < 500 && status != 429)
-            break;
+        if (stopped() || (status >= 400 && status < 500 && status != 429))
+            return std::nullopt;
         if (attempt < m_config.maxRetries)
             waitFor(m_config.retryBackoffMs * (attempt + 1));
     }
+    if (status == 0)
+        m_silent.insert(url.host());
     return std::nullopt;
 }
 
@@ -350,7 +391,7 @@ void ModrinthClient::lookAhead(const QList<ModrinthFile>& files)
     QSet<QString> asked;
     for (const ModrinthFile& file : files) {
         // a jar too small to be one is answered by declaredNeeds without asking anyone
-        if (file.url.isEmpty() || file.size < SmallestZip || asked.contains(file.url) || knownNeeds(file))
+        if (file.url.isEmpty() || file.size < SmallestZip || asked.contains(file.url) || knownNeeds(file) || pointless(QUrl(file.url)))
             continue;
         asked.insert(file.url);
         Look look;
@@ -366,15 +407,18 @@ void ModrinthClient::lookAhead(const QList<ModrinthFile>& files)
     QEventLoop loop;
     qsizetype next = 0;
     int out = 0;
+    QSet<QNetworkReply*> open;
     std::function<void()> sendMore;
     sendMore = [&] {
-        while (out < LooksAtOnce && next < looks.size()) {
+        while (out < LooksAtOnce && next < looks.size() && !stopped()) {
             const qsizetype at = next++;
             const Look& look = looks.at(at);
             ++out;
             ++m_networkRequests;
             QNetworkReply* reply = manager()->get(rangeRequest(QUrl(look.file.url), look.from, look.length));
+            open.insert(reply);
             QObject::connect(reply, &QNetworkReply::finished, &loop, [&, reply, at] {
+                open.remove(reply);
                 Look& done = looks[at];
                 const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
                 const bool complete = reply->error() == QNetworkReply::NoError;
@@ -398,6 +442,19 @@ void ModrinthClient::lookAhead(const QList<ModrinthFile>& files)
         }
     };
     sendMore();
+    if (out == 0)
+        return;
+    QTimer watch;
+    QObject::connect(&watch, &QTimer::timeout, &loop, [&] {
+        if (!stopped())
+            return;
+        // Each answers with finished, and the last of them ends the loop.
+        const QSet<QNetworkReply*> all = open;
+        for (QNetworkReply* reply : all)
+            reply->abort();
+        loop.quit();
+    });
+    watch.start(100);
     loop.exec();
 
     // Read in the order given. What lies outside the first piece of a big jar is asked for one after another,

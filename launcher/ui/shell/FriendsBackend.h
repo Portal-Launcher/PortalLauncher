@@ -32,6 +32,8 @@ class Window;
 // requests that wait for an answer, and the pack invites. Wraps the launcher's existing
 // Modrinth client through SocialApi. Minecraft identities come from confirmed profile
 // links and the running game's player list.
+class FriendNotes;
+
 class Friends : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool signedIn READ signedIn NOTIFY sessionChanged)
@@ -56,9 +58,13 @@ class Friends : public QObject {
     Q_PROPERTY(bool presenceKnown READ presenceKnown NOTIFY changed)
     // True until the first list has arrived after signing in.
     Q_PROPERTY(bool loading READ loading NOTIFY changed)
+    // The service could not be asked who your friends are; it is tried again by itself.
+    Q_PROPERTY(bool unreached READ unreached NOTIFY changed)
     // What the service can tell, so the page shows nothing it would have to make up:
     // { presenceSince, lastSeen, inviteSender, inviteDetails }
     Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY sessionChanged)
+    // What the player keeps about their friends for themselves: favourites, names, labels, whose world to hear about.
+    Q_PROPERTY(QObject* notes READ notes CONSTANT)
     // The page says when it is on screen. Friends' Minecraft profiles are only looked at then.
     Q_PROPERTY(bool pageShown READ pageShown WRITE setPageShown NOTIFY pageShownChanged)
 
@@ -86,6 +92,8 @@ class Friends : public QObject {
     QVariantMap me() const;
     QVariantList all() const { return m_all; }
     QVariantList recentPlayers() const;
+    // Leaves somebody met in a game out of the players met, with a way back.
+    Q_INVOKABLE void hidePlayer(const QString& uuid, const QString& name);
     Q_INVOKABLE void linkMinecraft(const QString& userId, const QString& username, const QString& observedUuid = QString());
     Q_INVOKABLE void unlinkMinecraft(const QString& userId);
     QVariantList online() const { return m_online; }
@@ -98,8 +106,10 @@ class Friends : public QObject {
     bool adding() const { return m_adding; }
     bool presenceKnown() const;
     bool loading() const { return m_loading; }
+    bool unreached() const;
     QVariantMap capabilities() const;
     bool pageShown() const { return m_pageShown; }
+    QObject* notes() const;
     void setPageShown(bool shown);
 
     // The person's entry, or null.
@@ -116,6 +126,8 @@ class Friends : public QObject {
     Q_INVOKABLE void signOut();
     // Asks Modrinth again for the list and the invites.
     Q_INVOKABLE void refresh();
+    // Asks for the connection to Portal again, and shows that it does.
+    Q_INVOKABLE void reconnect();
 
     // People. `add` answers through addFinished with one of: sent, already, pending, incoming,
     // notFound, self, invalid, offline.
@@ -163,6 +175,8 @@ class Friends : public QObject {
     void packsChanged();
     // The shared server of a pack, for a launch that follows an install.
     void setServerSource(std::function<QString(const QString& instanceId)> server) { m_serverOf = std::move(server); }
+    // How to ask about files in a pack that nobody has checked: the pack's name and the files.
+    void setTrustAsker(std::function<bool(const QString& pack, const QStringList& files)> ask) { m_trustAsker = std::move(ask); }
 
     // For tests and scripted runs: answers come from `api` and `presence` instead of Modrinth, and the
     // account is the one the api says it is. Neither is owned.
@@ -186,6 +200,8 @@ class Friends : public QObject {
     void linkFinished(const QString& userId, const QString& outcome);
     // A friend started a pack you can join, or an invite arrived.
     void startedPlaying(const QVariantMap& person);
+    // Somebody the player wanted to hear about has a world open that the player can come into, and had not before.
+    void worldOpened(const QVariantMap& person);
     void inviteReceived(QObject* invite);
     void linkReceived(const QString& kind, const QString& id);
     // A pasted invite was looked up: found, already, gone or offline (see FriendsLinks::inviteOutcome).
@@ -221,6 +237,7 @@ class Friends : public QObject {
     void applyInvites(const QJsonDocument& doc);
     void reportFailure(const QString& what, const QString& detail);
     void handleUnauthorized();
+    void sessionOver();
     void finishAdd(const QString& username, const QString& outcome, const QString& detail = QString());
     void toast(const QString& kind, const QString& title, const QString& detail = QString());
     bool entriesDiffer() const;
@@ -233,6 +250,16 @@ class Friends : public QObject {
     void watchLinked();
     void seedPlayers();
     void sendRemoval(const QString& userId);
+    void deliverRemoval(const QString& userId, bool first);
+    void undoLeft(const QString& account, const QString& userId);
+    void tellAgain();
+    void askBack(const QString& userId);
+    // Removals the service has not confirmed yet, in the notes of the Portal account they were made with: they
+    // go out when that account is back, however Portal ended. { friend's id: since when they were friends }
+    QJsonObject unconfirmed(const QString& account) const;
+    void setUnconfirmed(const QString& account, const QString& userId, bool on, double since = 0);
+    // Whose list this is.
+    QString person() const;
 
     Library* m_library;
     App* m_app;
@@ -255,6 +282,21 @@ class Friends : public QObject {
     QList<PortalSocial::FriendEntry> m_entries;
     // Friends taken off the list and not yet told to Modrinth, with the timer that will.
     QHash<QString, QTimer*> m_removals;
+    // Removals whose Undo can still be pressed, as "<account>:<friend>". They outlive a switch of accounts.
+    QSet<QString> m_undoShown;
+    // Undo was pressed while the service was being told.
+    QSet<QString> m_keptAfterAll;
+    // Taken off, and a list from before may still have them. { friend's id: since when they were friends }
+    QHash<QString, double> m_parted;
+    // Tells the service again of removals it could not take, more and more slowly.
+    QTimer m_tellAgain;
+    int m_tellAgainAfter = 0;
+    // On their way to the service right now.
+    QSet<QString> m_removing;
+    // Whose list is on the page: see person().
+    QString m_person;
+    // Those of them who came into this PC's world without asking, which an Undo gives back.
+    QSet<QString> m_knownBefore;
     // Links taken off a moment ago, for the Undo on their toast.
     QHash<QString, QJsonObject> m_unlinked;
     // The Minecraft name each linked friend was shown with, to notice a new one.
@@ -278,7 +320,6 @@ class Friends : public QObject {
     bool m_adding = false;
     bool m_signingIn = false;
     bool m_manualRefresh = false;
-    bool m_retriedSession = false;
     QPointer<ModrinthSignInTask> m_signInTask;
     QVariantList m_pendingLinks;
     // An invite link that arrived while signed out; opened once there is a session.
@@ -297,7 +338,11 @@ class Friends : public QObject {
     std::function<QList<PortalSocial::PackRef>()> m_packs;
     std::function<QSet<QString>()> m_joined;
     std::function<QString(const QString&)> m_serverOf;
+    std::function<bool(const QString&, const QStringList&)> m_trustAsker;
     QTimer m_rebuildTimer;
+    FriendNotes* m_notes = nullptr;
+    // Whose world was open to the player the last time the list was put together.
+    QSet<QString> m_openWorlds;
     // How long presence changes are gathered before the list is made again: in front, and out of sight.
     static constexpr int kRebuildSoon = 150;
     static constexpr int kRebuildAway = 5000;

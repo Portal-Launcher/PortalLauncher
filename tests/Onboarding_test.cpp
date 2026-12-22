@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <filesystem>
 
 #include "onboarding/FirstRun.h"
 #include "onboarding/FirstRunDefaults.h"
@@ -131,6 +132,28 @@ class OnboardingTest : public QObject {
     {
         QCOMPARE(firstRunMemory(32768, 12288, 4096), 0);
         QCOMPARE(firstRunMemory(32768, 2048, 4096), 0);
+    }
+
+    // What Portal sets by itself is no limit of the player's; what they set is.
+    void whoeverSetTheMemoryIsKnown()
+    {
+        QVERIFY(!memoryWasChosen(4096, 4096, 0));
+        QVERIFY(!memoryWasChosen(6144, 4096, 6144));
+        QVERIFY(memoryWasChosen(3072, 4096, 6144));
+        QVERIFY(memoryWasChosen(12288, 4096, 6144));
+        // Moved by hand to the very value Portal had picked.
+        QVERIFY(memoryWasChosen(6144, 4096, 0));
+    }
+
+    // An older Portal did not write down that it was the one, and the PC may have had other memory then.
+    void whatAnOlderPortalWroteIsNoLimitOfThePlayers()
+    {
+        for (const qint64 ram : { 8192, 12288, 16384, 24576, 32768, 65536, 131072 }) {
+            const int wrote = firstRunMemory(ram, 1, 1);
+            QVERIFY2(!memoryWasChosen(wrote, 4096, NotNoted), qPrintable(QString::number(wrote)));
+        }
+        QVERIFY(memoryWasChosen(8192, 4096, NotNoted));
+        QVERIFY(memoryWasChosen(2048, 4096, NotNoted));
     }
 
     void unknownMemoryWritesNothing()
@@ -377,6 +400,37 @@ class OnboardingTest : public QObject {
         QCOMPARE(QFileInfo(dir.filePath("dst/saves/w/level.dat")).size(), qint64(512));
         // The save is never linked.
         QVERIFY(report.copiedBytes >= 512);
+    }
+
+    // Prism can make a copy of an instance whose worlds, or whole game folder, are links to the original's. Importing one
+    // brought nothing over and said that it had worked.
+    void whatIsOnlyLinkedToComesAlong()
+    {
+        namespace fs = std::filesystem;
+        QTemporaryDir dir;
+        put(dir.filePath("original/minecraft/saves/w/level.dat"), "level");
+        put(dir.filePath("original/minecraft/options.txt"), "fov:1");
+        put(dir.filePath("src/instance.cfg"), "name=Copy");
+        const auto path = [&dir](const char* name) { return fs::path(dir.filePath(QLatin1String(name)).toStdU16String()); };
+        std::error_code error;
+        fs::create_directory_symlink(path("original/minecraft"), path("src/minecraft"), error);
+        if (error)
+            QSKIP("This account cannot make links here.");
+        // One that leads back in, which would never end.
+        fs::create_directory_symlink(path("original"), path("original/minecraft/saves/w/round"), error);
+        QVERIFY(!error);
+
+        QCOMPARE(measureTree(dir.filePath("src"), {}, true).files, 3);
+        std::atomic<bool> cancel{ false };
+        CopyOptions options;
+        options.multiMCFormat = true;
+        const CopyReport report = copyTree(dir.filePath("src"), dir.filePath("dst"), options, nullptr, cancel);
+        QVERIFY2(report.ok, qPrintable(report.error));
+        QCOMPARE(report.copiedFiles, 3);
+        QCOMPARE(QFileInfo(dir.filePath("dst/minecraft/saves/w/level.dat")).size(), qint64(5));
+        QVERIFY(!QFileInfo(dir.filePath("dst/minecraft")).isSymLink());
+        QVERIFY(!QFileInfo::exists(dir.filePath("dst/minecraft/saves/w/round")));
+        QVERIFY(QFileInfo::exists(dir.filePath("original/minecraft/saves/w/level.dat")));
     }
 
     void cancelStopsBetweenFiles()

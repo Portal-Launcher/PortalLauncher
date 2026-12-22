@@ -7,6 +7,12 @@
 
 SyncLaunchStep::SyncLaunchStep(LaunchTask* parent) : LaunchStep(parent) {}
 
+SyncLaunchStep::~SyncLaunchStep()
+{
+    if (m_started && m_service)
+        m_service->setInUse(m_facts.id, false);
+}
+
 void SyncLaunchStep::setSubject(Sync::Service* service, const Sync::Facts& facts)
 {
     m_service = service;
@@ -31,6 +37,7 @@ void SyncLaunchStep::executeTask()
     m_facts.busy = false;
     if (m_service && !m_facts.id.isEmpty() && !m_facts.gameDir.isEmpty()) {
         m_started = true;
+        m_service->setInUse(m_facts.id, true);
         print(m_service->beforeLaunch(m_facts));
     }
     emitSucceeded();
@@ -42,5 +49,8 @@ void SyncLaunchStep::finalize()
     if (!m_started)
         return;
     m_started = false;
+    if (!m_service)
+        return;
+    m_service->setInUse(m_facts.id, false);
     print(m_service->afterExit(m_facts));
 }

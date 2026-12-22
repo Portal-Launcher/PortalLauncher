@@ -27,7 +27,7 @@ Dialog {
     }
 
     objectName: "syncedFolderDialog"
-    width: Math.min(540, parent.width - 48)
+    width: Math.min(540, roomWide - 48)
     // Only the question can be put off; a move under way is stopped with its own button.
     dismissable: shownStage === "ask"
 

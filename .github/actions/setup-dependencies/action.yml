@@ -24,6 +24,10 @@ inputs:
   qt-version:
     description: Version of Qt to use
     required: true
+  from-scratch:
+    description: Compile everything, with no result taken from a cache ('true' for what a release publishes)
+    required: false
+    default: 'false'
 
 outputs:
   build-type:
@@ -54,6 +58,7 @@ runs:
         build-type: ${{ inputs.build-type }}
         msystem: ${{ inputs.msystem }}
         vcvars-arch: ${{ inputs.vcvars-arch }}
+        from-scratch: ${{ inputs.from-scratch }}
 
     # Compile cache for MSVC, on every build type. ccache rather than sccache:
     # since 4.10 ccache also caches compiles that use precompiled headers, which
@@ -91,10 +96,10 @@ runs:
           "CMAKE_CXX_COMPILER_LAUNCHER=ccache"
         ) | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
-    # Restores the newest cache saved under this name: on a tag, from main;
-    # on a branch, its own or main's.
+    # Restores the newest cache saved under this name: a branch's own, or main's.
+    # A release restores none (from-scratch).
     - name: Restore compile cache (MSVC)
-      if: ${{ runner.os == 'Windows' && inputs.msystem == '' }}
+      if: ${{ runner.os == 'Windows' && inputs.msystem == '' && inputs.from-scratch != 'true' }}
       uses: actions/cache/restore@v6.1.0
       with:
         path: ${{ env.CCACHE_DIR }}

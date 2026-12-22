@@ -55,6 +55,11 @@ std::atomic<bool> g_done{ false };
 std::atomic<void (*)(unsigned long)> g_lastWord{ nullptr };
 
 #if defined(Q_OS_WIN)
+// Whose crash is being written, who writes it, and that it is done.
+std::atomic<unsigned long> g_reporter{ 0 };
+std::atomic<unsigned long> g_writer{ 0 };
+std::atomic<bool> g_written{ false };
+
 void lastWord(unsigned long code)
 {
     if (auto* said = g_lastWord.load())
@@ -434,8 +439,15 @@ DWORD WINAPI writeReport(LPVOID)
 // The report is written on a thread of its own: the one that failed may have no stack left.
 void report(unsigned long code, EXCEPTION_POINTERS* pointers, const CONTEXT* context)
 {
-    if (g_done.exchange(true))
+    if (g_done.exchange(true)) {
+        // Another thread is having its report written, and coming back from here ends the process under it. The two
+        // that write it do not wait for themselves.
+        const DWORD self = GetCurrentThreadId();
+        for (int i = 0; i < 60 * 50 && !g_written && self != g_reporter && self != g_writer; i++)
+            Sleep(20);
         return;
+    }
+    g_reporter = GetCurrentThreadId();
     g_job.code = code;
     g_job.pointers = pointers;
     g_job.thread = GetCurrentThreadId();
@@ -443,13 +455,17 @@ void report(unsigned long code, EXCEPTION_POINTERS* pointers, const CONTEXT* con
         g_job.context = *context;
         g_job.haveContext = true;
     }
-    const HANDLE writer = CreateThread(nullptr, 1024 * 1024, writeReport, nullptr, 0, nullptr);
+    DWORD writerId = 0;
+    const HANDLE writer = CreateThread(nullptr, 1024 * 1024, writeReport, nullptr, CREATE_SUSPENDED, &writerId);
     if (writer) {
+        g_writer = writerId;
+        ResumeThread(writer);
         WaitForSingleObject(writer, 60 * 1000);
         CloseHandle(writer);
     } else {
         writeReport(nullptr);
     }
+    g_written = true;
 }
 
 // A way out that is no exception: the stack is the one of the caller, as it is now.

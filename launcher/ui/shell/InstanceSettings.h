@@ -133,6 +133,9 @@ class InstanceSettings : public QObject {
     void setBoost(bool on);
     bool boostDefault() const;
     bool boostOwn() const;
+    // Asks for the faster of two graphics chips for this instance. False when that is what it does already.
+    bool useFastChip();
+    void leaveChip();
     bool boostFrames() const;
     void setBoostFrames(bool on);
     QString consoleMode() const;
@@ -199,6 +202,7 @@ class InstanceSettings : public QObject {
    private:
     BaseInstance* base() const;
     PortalSettings::InheritStore store() const;
+    void chooseJava(const QString& path);
     // Sets one stored id for this instance, through its gate when it has one.
     void putOwn(const QString& id, const QVariant& value);
     QVariant stored(const QString& id) const;

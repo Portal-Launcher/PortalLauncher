@@ -26,12 +26,37 @@ class PlayRun : public QObject {
     Q_OBJECT
    public:
     // A shared pack's update found files Modrinth cannot vouch for; `answer(true)` takes them.
-    using Asker = std::function<void(const QStringList& files, const QStringList& changes, std::function<void(bool)> answer)>;
+    using Asker = std::function<void(const QStringList& files, int settings, const QStringList& changes, std::function<void(bool)> answer)>;
 
     struct Shared {
         Task* task = nullptr;
         // What the update changed, read once it is done.
         std::function<QStringList()> changes;
+        // Why a newer version that is there did not go in; empty when nothing went wrong.
+        std::function<QString()> trouble;
+        // Why what is on disk must not be started as it is; empty when it can be. Read once the task is done.
+        std::function<QString()> mustNotPlay;
+        // The same, known without a task.
+        QString refused;
+    };
+
+    // What the mods say would stop the game, with words for it. Without a title there is nothing to ask.
+    struct ModQuestion {
+        QString title;
+        QString detail;
+        QStringList items;
+        // Parallel to `items`: why the player has to see to that one, empty for one Portal can put right. Empty as a
+        // whole when it is the same for all of them.
+        QStringList notes;
+        // The one press that puts it right; empty when Portal cannot.
+        QString fixLabel;
+    };
+    struct Mods {
+        // Looks. A task, or nothing when there is nothing to look at.
+        std::function<Task*()> look;
+        // Read once it is done.
+        std::function<ModQuestion()> question;
+        std::function<Task*()> fix;
     };
 
     struct Hooks {
@@ -40,6 +65,7 @@ class PlayRun : public QObject {
         std::function<QVariantList()> accounts;
         // Each returns a task that has not been started, or nothing when there is nothing to do.
         std::function<Shared(const Asker& ask)> sharedUpdate;
+        Mods mods;
         std::function<Task*()> sharedPush;
         std::function<Task*(const QString& accountId)> signIn;
         // Starts the game. The task it returns is already on its way; null with `why` when it could not be made.
@@ -47,7 +73,7 @@ class PlayRun : public QObject {
     };
 
     // Where the run is.
-    enum class Phase { Idle, Asking, Updating, Pushing, SigningIn, Starting, Up, Over };
+    enum class Phase { Idle, Asking, Updating, Checking, Pushing, SigningIn, Starting, Up, Over };
 
     PlayRun(Hooks hooks, QObject* parent = nullptr);
     ~PlayRun() override;
@@ -86,6 +112,8 @@ class PlayRun : public QObject {
     // player chose to update first, and that update starts the game when it is done).
     void ended(const QString& how, const QString& detail, const QString& fix, const QString& fixLabel);
     void sharedChanged(const QStringList& changes);
+    // The owner has a newer version, and this instance still has the one before, all of it.
+    void sharedTrouble(const QString& reason);
     void pushTrouble(const QString& reason);
     // "Update and play" was chosen for a managed pack.
     void packUpdateWanted();
@@ -93,9 +121,12 @@ class PlayRun : public QObject {
    private:
     void next();
     void ask(const QString& what, const QString& title, const QString& detail, const QStringList& items, const QVariantList& choices,
-             std::function<void(const QString&)> then);
+             std::function<void(const QString&)> then, const QStringList& notes = {});
     void closeQuestion();
     void runShared();
+    void runMods();
+    void askAboutMods(const ModQuestion& question);
+    void fixMods();
     void runPush();
     void runSignIn();
     void runStart();
@@ -108,13 +139,15 @@ class PlayRun : public QObject {
     QSet<QString> m_answered;
     QString m_accountId;
     bool m_sharedDone = false;
+    bool m_modsDone = false;
     bool m_pushDone = false;
     bool m_signedIn = false;
     bool m_cancelled = false;
     bool m_lineLost = false;
     bool m_up = false;
     bool m_over = false;
-    int m_serial = 0;
+    // Counted for all starts together: two at once must not ask under the same name.
+    inline static int s_asked = 0;
     QVariantMap m_question;
     std::function<void(const QString&)> m_then;
     QPointer<Task> m_task;

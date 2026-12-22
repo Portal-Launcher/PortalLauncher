@@ -33,6 +33,7 @@
 #include "InstanceItem.h"
 #include "InstanceList.h"
 #include "LaunchMode.h"
+#include "Leaving.h"
 #include "LibraryView.h"
 #include "ShellCatalog.h"
 #include "discover/DiscoverPrompts.h"
@@ -40,12 +41,15 @@
 #include "settings/SettingsObject.h"
 #include "icons/IconList.h"
 #include "meta/Index.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftLoadAndCheck.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "minecraft/auth/AccountList.h"
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "minecraft/sync/SyncService.h"
 #include "playflow/PastedThing.h"
+#include "SharedWorlds.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
 #include "tasks/SequentialTask.h"
@@ -112,11 +116,17 @@ QVariantList toVariants(const QList<InstanceItem*>& items)
 }
 
 // Copies of covers that nothing points to any more: a pick that was replaced, or the cover of an
-// instance that was deleted. Left alone when the store could not be read, as its covers are then unknown.
+// instance that was deleted. Left alone while the store could not be read, as its covers are then unknown, and for two
+// months after one was damaged: whoever puts the kept copy back wants the pictures with it.
 void sweepCovers(const Store* store)
 {
-    if (!store->setAsidePath().isEmpty())
+    if (!store->isRead() || !store->setAsidePath().isEmpty())
         return;
+    const QFileInfo file(store->path());
+    for (const QFileInfo& bad : file.dir().entryInfoList({ file.fileName() + QStringLiteral("*.bad") }, QDir::Files, QDir::Time)) {
+        if (bad.birthTime().daysTo(QDateTime::currentDateTime()) < 60 || bad.lastModified().daysTo(QDateTime::currentDateTime()) < 60)
+            return;
+    }
     QSet<QString> kept;
     for (const QString& cover : store->covers())
         kept.insert(QFileInfo(cover).fileName());
@@ -165,6 +175,10 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
         if (m_creating)
             m_createdId = id;
     });
+    connect(list, &InstanceList::settingsKept, this, [this, list](const QString& id, const QString& folder) {
+        if (const BaseInstance* instance = list->getInstanceById(id))
+            emit settingsKept(instance->name(), folder);
+    });
     m_packArt = new PackArt(store, this);
     connect(m_packArt, &PackArt::answered, this, [this](const QString& type, const QString& project) {
         for (InstanceItem* item : std::as_const(m_items)) {
@@ -211,6 +225,14 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
         }
     });
     sweepCovers(m_store);
+    // Pins, covers and looks that could not be read at the start.
+    connect(m_store, &Store::readAgain, this, [this] {
+        for (InstanceItem* item : std::as_const(m_items)) {
+            item->notifyPinned();
+            item->notifyCover();
+        }
+        touch();
+    });
     rebuild();
 }
 
@@ -674,6 +696,13 @@ void Library::remove(QObject* object)
     takeAway(cast(object), false);
 }
 
+void Library::removeAnyway(const QString& instanceId, bool forGood)
+{
+    m_sureOf.insert(instanceId);
+    takeAway(itemFor(instanceId), forGood);
+    m_sureOf.remove(instanceId);
+}
+
 void Library::removeForGood(QObject* object)
 {
     takeAway(cast(object), true);
@@ -687,10 +716,22 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     if (!item || !item->instance() || item->running() || item->launching())
         return;
     BaseInstance* instance = item->instance();
+    // Its files are being moved this very moment.
+    if (FolderSwap::underWay(instance->instanceRoot())) {
+        emit removeFailed(item->name());
+        return;
+    }
+    if (!m_sureOf.contains(item->instanceId())) {
+        if (const QStringList worlds = SharedWorlds::onlyIn(item->instanceId()); !worlds.isEmpty()) {
+            emit worldsAtStake(item->instanceId(), item->name(), worlds, forGood);
+            return;
+        }
+    }
     Leaving job;
     job.id = item->instanceId();
     if (m_leaving.contains(job.id))
         return;
+    stopFetching(item);
     job.name = item->name();
     job.group = item->group();
     job.root = instance->instanceRoot();
@@ -704,6 +745,7 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     // As the list does before it deletes: out of its group first, so a group left empty goes with it.
     APPLICATION->instances()->setInstanceGroup(job.id, QString());
     m_leaving.insert(job.id);
+    emit leaving(job.id);
     rebuild();
 
     QPointer<Library> self(this);
@@ -753,9 +795,9 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
             return;
         const Batch over = m_batches.take(job.batch);
         if (over.done == 1)
-            emit removed(over.lastName, true);
+            emit removed(over.lastName, job.batch);
         else if (over.done > 1)
-            emit removed(tr("%1 instances").arg(over.done), true);
+            emit removed(tr("%1 instances").arg(over.done), job.batch);
     };
     if (!ok) {
         // Nothing was deleted, so it comes back as it was, and the person is told.
@@ -772,12 +814,15 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
     m_store->forget(job.id);
     Care::Housekeeper::forget(job.root);
     m_sizes.remove(job.id);
+    if (auto* sync = Sync::Service::instance())
+        sync->forget(job.id);
     // The pin, cover and group are given back if this is undone.
-    if (!job.forGood)
-        m_trashed.append({ job.id, job.name, job.group, job.root, trashPath, shortcuts, job.entry, job.batch });
-    emit leftLibrary(job.id, job.name, !job.forGood);
+    const int removal = job.forGood ? 0 : job.batch != 0 ? job.batch : ++m_lastRemoval;
+    if (removal != 0)
+        m_trashed.append({ job.id, job.name, job.group, job.root, trashPath, shortcuts, job.entry, removal });
+    emit leftLibrary(job.id, job.name, removal);
     if (job.batch == 0)
-        emit removed(job.name, !job.forGood);
+        emit removed(job.name, removal);
     batchStep(true);
 }
 
@@ -798,17 +843,23 @@ void Library::setTrashWorks(bool works)
 #endif
 }
 
-void Library::undoRemove()
+bool Library::undoRemove(int removal)
 {
-    if (m_trashed.isEmpty())
-        return;
-    // The last removal, which is every instance of it when many went together.
-    const int batch = m_trashed.last().batch;
-    QList<Trashed> going{ m_trashed.takeLast() };
-    while (batch != 0 && !m_trashed.isEmpty() && m_trashed.last().batch == batch)
-        going.prepend(m_trashed.takeLast());
+    if (removal == 0 && !m_trashed.isEmpty())
+        removal = m_trashed.last().removal;
+    // Every instance of it when many went together.
+    QList<Trashed> going;
+    m_trashed.removeIf([&going, removal](const Trashed& gone) {
+        if (gone.removal != removal)
+            return false;
+        going.append(gone);
+        return true;
+    });
+    if (going.isEmpty())
+        return false;
 
     bool regained = false;
+    int returned = 0;
     for (const Trashed& back : std::as_const(going)) {
         // Out of the bin and back where it was: on the same drive that is a rename.
         if (back.trashPath.isEmpty() || QDir(back.root).exists() || !QFile::rename(back.trashPath, back.root)) {
@@ -820,6 +871,7 @@ void Library::undoRemove()
             if (!QFileInfo::exists(where))
                 QFile::rename(binned, where);
         }
+        returned++;
         m_restoring.insert(back.id, back.entry);
         if (!back.group.isEmpty())
             m_regroup.insert(back.id, back.group);
@@ -828,6 +880,7 @@ void Library::undoRemove()
     }
     if (regained)
         rebuild();
+    return returned > 0;
 }
 
 void Library::setGroup(QObject* object, const QString& group)
@@ -876,7 +929,7 @@ void Library::removeMany(const QVariantList& instances)
         takeAway(going.first(), false);
         return;
     }
-    const int batch = ++m_nextBatch;
+    const int batch = ++m_lastRemoval;
     for (InstanceItem* item : std::as_const(going))
         takeAway(item, false, batch);
 }
@@ -925,6 +978,8 @@ void Library::wantSizes()
             qint64 total = 0;
             QDirIterator it(root, QDir::Files | QDir::Hidden | QDir::System | QDir::NoSymLinks, QDirIterator::Subdirectories);
             while (it.hasNext()) {
+                if (::Leaving::begun())
+                    return;
                 it.next();
                 total += it.fileInfo().size();
             }

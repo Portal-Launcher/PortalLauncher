@@ -13,26 +13,40 @@ Dialog {
     property var question: null
     readonly property var choices: question ? question.choices : []
     readonly property var items: question ? question.items : []
+    // Beside each of them, why it is the player's to see to. Empty for one Portal can put right.
+    readonly property var notes: question && question.notes ? question.notes : []
     readonly property bool picking: question !== null && question.what === "chooseAccount"
     readonly property var people: picking ? choices.filter(c => c.tone === "account") : []
     readonly property var buttons: picking ? choices.filter(c => c.tone !== "account") : choices
     // The answer was given by a button, so closing is not a cancel.
     property bool answered: false
+    // Asked while another one was on screen: each start gets its answer from the player, one
+    // question after the other, and none of them answers for another.
+    property var waiting: []
 
     signal fixRequested(string fix, var question)
 
     function show(q) {
-        // A newer question for the same start replaces the one on screen.
-        if (opened && question && question.id !== q.id && !answered)
-            Library.answerLaunch(question.id, "cancel")
+        // Asked again under the same name (stopping one game twice): it is up, or in the queue, already.
+        if ((visible && !answered && question.id === q.id) || waiting.some(w => w.id === q.id))
+            return
+        waiting = waiting.concat([q])
+        next()
+    }
+
+    // Not before the last one is gone from the screen: a dialog that is fading out closes whatever is put in it.
+    function next() {
+        if (visible || waiting.length === 0)
+            return
         answered = false
-        question = q
-        if (!opened)
-            open()
+        question = waiting[0]
+        waiting = waiting.slice(1)
+        open()
     }
 
     function retract(id) {
-        if (question && question.id === id) {
+        waiting = waiting.filter(w => w.id !== id)
+        if (visible && question && question.id === id) {
             answered = true
             close()
         }
@@ -63,7 +77,7 @@ Dialog {
 
     title: question ? question.title : ""
     subtitle: question ? question.detail : ""
-    width: Math.min(picking ? 460 : 520, parent.width - 48)
+    width: Math.min(picking ? 460 : 520, roomWide - 48)
 
     onOpened: {
         const first = picking ? peopleColumn.children[0] : actionsRow.primary
@@ -74,6 +88,7 @@ Dialog {
         if (question && !answered && !question.blocked)
             Library.answerLaunch(question.id, "cancel")
         answered = false
+        Qt.callLater(next)
     }
 
     // The instance it is about, for when the press came from somewhere that does not name it.
@@ -137,26 +152,48 @@ Dialog {
                 Repeater {
                     model: dialog.items
 
-                    Row {
+                    Item {
+                        id: item
                         required property string modelData
+                        required property int index
+                        readonly property bool sorted: dialog.notes.length > index
+                        readonly property string note: sorted ? dialog.notes[index] : ""
+                        readonly property bool fixable: sorted && note.length === 0
+
                         width: itemsColumn.width
-                        height: 24
-                        spacing: 8
+                        height: note.length > 0 ? 24 + noteLabel.height + 4 : 24
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: modelData + (fixable ? ". " + qsTr("Portal can fix this") : note.length > 0 ? ". " + note : "")
 
                         Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: dialog.question && dialog.question.what === "unverified" ? "file-warning" : "dot"
+                            y: 5
+                            name: dialog.question && dialog.question.what === "unverified" ? "file-warning" : item.fixable ? "wrench" : item.sorted ? "hand" : "dot"
                             size: 13
-                            color: dialog.question && dialog.question.what === "unverified" ? Theme.warning : Theme.textDim
+                            color: dialog.question && dialog.question.what === "unverified" ? Theme.warning : item.fixable ? Theme.accentText : item.sorted ? Theme.warning : Theme.textDim
                         }
                         Label {
-                            anchors.verticalCenter: parent.verticalCenter
+                            id: noteLabel
+                            visible: item.note.length > 0
+                            x: 21
+                            y: 24
                             width: parent.width - 21
-                            text: parent.modelData
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
+                            text: item.note
+                            role: "small"
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                        }
+                        Label {
+                            x: 21
+                            y: (24 - height) / 2
+                            width: parent.width - 21
+                            text: item.modelData
+                            // File names stand in the type for file names; sentences do not.
+                            readonly property bool words: dialog.question !== null && dialog.question.what === "mods"
+                            font.family: words ? Theme.fontUi : Theme.fontMono
+                            font.pixelSize: words ? 13 : 12
                             color: Theme.text
-                            elide: Text.ElideMiddle
+                            elide: words ? Text.ElideRight : Text.ElideMiddle
                         }
                     }
                 }
@@ -206,6 +243,7 @@ Dialog {
                         : modelData.key === "update" ? "arrow-up"
                         : modelData.key === "stop" ? "square"
                         : modelData.key === "java" ? "coffee"
+                        : modelData.key === "mods" ? "package"
                         : ""
                 Component.onCompleted: {
                     if (modelData.tone === "primary" || modelData.tone === "danger")

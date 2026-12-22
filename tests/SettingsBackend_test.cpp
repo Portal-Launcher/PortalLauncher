@@ -507,11 +507,61 @@ class SettingsBackendTest : public QObject {
         QFile mod(root + "/minecraft/mods/a.jar");
         QVERIFY(mod.open(QIODevice::ReadOnly));
         QCOMPARE(mod.readAll(), QByteArray(3000, 'j'));
+        // Windows deletes nothing that is open.
+        mod.close();
         QCOMPARE(QFileInfo(root + "/instance.cfg").size(), qint64(120));
         QCOMPARE(QFileInfo(root + "/minecraft/saves/world/level.dat").size(), qint64(800));
-        // Restoring uses the archive up.
-        QVERIFY(!QFileInfo::exists(info.zipPath));
-        QVERIFY(listArchives(archiveFolder(dir.path())).isEmpty());
+        // The archive is there until the one who asked lets go of it.
+        QVERIFY(QFileInfo::exists(info.zipPath));
+
+        // One that lost its end is not a restored instance, and stays as it is.
+        QVERIFY(QDir(root).removeRecursively());
+        QVERIFY(QFile::resize(info.zipPath, QFileInfo(info.zipPath).size() - 1));
+        QVERIFY(!restoreArchive(listed[0], &error));
+        QVERIFY(!QFileInfo::exists(root));
+        QVERIFY(QFileInfo::exists(info.zipPath));
+    }
+
+    // The instance is in the recycle bin by then: an archive the page does not show is one the player believes lost.
+    void anArchiveIsListedWithoutItsDescription()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString folder = archiveFolder(dir.path());
+        const QString instances = dir.path() + "/instances";
+        writeFile(folder + "/My pack-20260101-120000.zip", 100);
+        writeFile(folder + "/My pack-20260101-120000.json", 5);  // not json
+        writeFile(folder + "/Other-20260102-120000-2.zip", 100);
+        writeFile(folder + "/holiday.zip", 100);  // nothing the launcher made
+
+        const QList<ArchiveInfo> listed = listArchives(folder, instances);
+        QCOMPARE(listed.size(), 2);
+        QCOMPARE(listed[0].folderName, QString("Other"));
+        QCOMPARE(listed[1].folderName, QString("My pack"));
+        QCOMPARE(listed[1].name, QString("My pack"));
+        QCOMPARE(listed[1].instancesDir, instances);
+        QCOMPARE(QFileInfo(listed[1].zipPath).fileName(), QString("My pack-20260101-120000.zip"));
+        QVERIFY(listed[1].archivedAtMs > 0);
+        QVERIFY(listed[0].archiveId != listed[1].archiveId);
+    }
+
+    void aDescriptionThatCannotBeWrittenIsAnError()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString folder = archiveFolder(dir.path());
+        ArchiveInfo info;
+        info.archiveId = archiveIdFor("pack");
+        info.zipPath = folder + "/pack-20260101-120000.zip";
+        writeFile(info.zipPath, 100);
+        // a folder where the file goes
+        for (const QString& path : filesOfArchive(info)) {
+            if (path != info.zipPath)
+                QVERIFY(QDir().mkpath(path));
+        }
+        QString error;
+        QVERIFY(!saveInfo(info, &error));
+        QVERIFY(!error.isEmpty());
     }
 
     void aStoppedArchiveLeavesNothingBehind()

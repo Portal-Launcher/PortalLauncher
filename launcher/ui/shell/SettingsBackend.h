@@ -80,6 +80,7 @@ class Settings : public QObject {
     Q_PROPERTY(QString discordDetail READ discordDetail WRITE setDiscordDetail NOTIFY changed)
     Q_PROPERTY(bool showOnline READ showOnline WRITE setShowOnline NOTIFY changed)
     Q_PROPERTY(bool showPlaying READ showPlaying WRITE setShowPlaying NOTIFY changed)
+    Q_PROPERTY(bool tellWorldMods READ tellWorldMods WRITE setTellWorldMods NOTIFY changed)
     Q_PROPERTY(bool showLibrary READ showLibrary WRITE setShowLibrary NOTIFY changed)
     Q_PROPERTY(bool optimizeResourcePacks READ optimizeResourcePacks WRITE setOptimizeResourcePacks NOTIFY changed)
 
@@ -206,6 +207,8 @@ class Settings : public QObject {
     void setShowOnline(bool) {}
     bool showPlaying() const;
     void setShowPlaying(bool on);
+    bool tellWorldMods() const;
+    void setTellWorldMods(bool on);
     bool showLibrary() const { return false; }
     void setShowLibrary(bool) {}
     bool optimizeResourcePacks() const;
@@ -327,7 +330,7 @@ class Settings : public QObject {
     QStringList additionalFolders() const;
     void countFolders();
     void foldersCounted(const QVariantList& folders);
-    void clearPlainOverrides(const QString& key);
+    void noteOverride(const Setting& changed);
 
     // The rows of every pane as last read for a search, and the query last read.
     struct IndexRow {
@@ -342,7 +345,7 @@ class Settings : public QObject {
     mutable PortalSettings::RankQuery m_rankQuery;
     mutable bool m_rankQueryRead = false;
 
-    // What `clearOverrides` took from each instance for a plain setting, so its Undo can give it back.
+    // What `clearOverrides` took from each instance, so its Undo can give it back. Not valid: it followed the launcher.
     struct Cleared {
         QString instanceId;
         QVariantMap values;
@@ -360,6 +363,7 @@ class Settings : public QObject {
 
     mutable QVariantMap m_overrides;
     mutable bool m_overridesFresh = false;
+    QTimer* m_overridesTimer = nullptr;
     mutable QVariantList m_javaCache;
     mutable qint64 m_javaStamp = 0;
     std::function<double(const QString&)> m_folderBytes;

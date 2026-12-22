@@ -13,6 +13,7 @@
 
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
+#include "portalaccount/SameMods.h"
 
 class QSystemTrayIcon;
 
@@ -190,6 +191,11 @@ class Together : public QObject {
     Q_INVOKABLE QVariantList choices(const QVariantMap& game) const;
     Q_INVOKABLE void leave();
     Q_INVOKABLE void copyAddress();
+    // The launcher's Minecraft account this Portal account goes by, for starting a game as nobody else. Empty when it is
+    // not in the launcher any more.
+    static QString minecraftAccount();
+    // A message from the tray while Portal is not in front; during a game only when somebody waits.
+    void tray(const QString& title, const QString& detail, bool alsoWhilePlaying) { notice(title, detail, alsoWhilePlaying); }
     // The page of the pack somebody plays, when it is one from Modrinth or CurseForge.
     Q_INVOKABLE bool openPack(const QVariantMap& game);
 
@@ -220,6 +226,9 @@ class Together : public QObject {
     // A notice of the system, for somebody who has the game in front.
     void notice(const QString& title, const QString& detail, bool alsoWhilePlaying = false);
     void startGame(const QString& instanceId, const QString& address);
+    void compareMods(const PortalAccount::WorldMods& world);
+    // Whose world is being compared with what is here.
+    QString m_comparingFor;
     bool toldDirect(std::function<void()> then);
     std::function<void()> m_afterTold;
     void keepWithAccount();

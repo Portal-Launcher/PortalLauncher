@@ -425,6 +425,11 @@ void Service::signIn()
             fail(tr("Minecraft's sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself."));
             m_onMinecraft = true;
             return;
+        case AccountState::Errored:
+            // Asked too often, or an answer nobody can read. That is no reason to sign in anew.
+            fail(tr("Minecraft's sign-in could not be checked just now, so Portal cannot tell who you are yet. It tries again by itself."));
+            m_onMinecraft = true;
+            return;
         default:
             m_accountStale = true;
             fail(tr("Sign in to your Minecraft account again. Portal uses it to know who you are."), false);
@@ -516,6 +521,7 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
             return;
         if (reply.status == 410) {
             m_box.setNote(m_id, QStringLiteral("known"), QJsonValue());
+            m_box.setNote(m_id, QStringLiteral("door"), QJsonValue());
             m_signingIn = false;
             emit accountGone();
             setEnabled(false);
@@ -528,6 +534,9 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
             return;
         }
         m_token = token;
+        // New on this PC: whoever is on the list was not added here, so nobody comes into a world unasked yet (see WorldDoor).
+        if (!m_box.note(m_id, QStringLiteral("known")).toBool())
+            m_box.setNote(m_id, QStringLiteral("door"), QJsonObject());
         m_box.setNote(m_id, QStringLiteral("known"), true);
         m_box.setToken(m_id, token);
         const QString name = reply.body.value(QStringLiteral("account")).toObject().value(QStringLiteral("name")).toString();
@@ -903,11 +912,13 @@ void Service::lineLost()
     else
         m_lineAgain.start(held(wasUp ? 2 * 1000 + static_cast<int>(QRandomGenerator::global()->bounded(13 * 1000)) : pause));
     // A line that never opens may mean the same; a plain call tells.
-    if (signedOut || m_lineFailures == 3 || m_me.isEmpty())
+    if (signedOut || m_lineFailures % 3 == 0 || m_me.isEmpty())
         refreshMe();
     // Without the line nobody says whether the kept documents moved: they are read to find out.
     if (!settled())
         settle(false, {});
+    if (!wasUp)
+        emit lineFailed();
 }
 
 void Service::flushLine()

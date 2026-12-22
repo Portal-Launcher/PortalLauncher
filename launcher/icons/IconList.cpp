@@ -44,6 +44,7 @@
 #include <QSet>
 #include <QUrl>
 #include "Application.h"
+#include "SafeNames.h"
 #include "icons/IconUtils.h"
 #include "settings/SettingsObject.h"
 
@@ -325,6 +326,11 @@ void IconList::installIcon(const QString& file, const QString& name)
     if (!IconUtils::isIconSuffix(fileinfo.suffix()))
         return;
 
+    // The name can be a pack's, or from the settings of an instance out of a zip.
+    if (!name.isEmpty() && !SafeNames::isPlain(name)) {
+        qWarning() << "Not installing an icon under the name" << name;
+        return;
+    }
     const auto target = FS::getSafePathInRoot(getDirectory(), name.isEmpty() ? fileinfo.fileName() : name);
     if (!target.has_value()) {
         qWarning() << "Installing icon to list -" << target.error();

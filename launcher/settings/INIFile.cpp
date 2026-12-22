@@ -40,45 +40,60 @@
 #include <FileSystem.h>
 
 #include <QDebug>
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QScopeGuard>
 #include <QStringList>
 #include <QTemporaryFile>
 #include <QTextStream>
+#include <QUuid>
 
 #include <QSettings>
 #include <utility>
 #include "Json.h"
+#include "KeptFile.h"
 #include "SetAside.h"
 
 INIFile::INIFile() = default;
 
-bool INIFile::saveFile(const QString& fileName)
+bool INIFile::saveFile(const QString& fileName, int tries)
 {
     if (!contains("ConfigVersion")) {
         insert("ConfigVersion", "1.3");
     }
-    QSettings settingsObj{ fileName, QSettings::Format::IniFormat };
-    settingsObj.setFallbacksEnabled(false);
-    settingsObj.clear();
-
-    for (Iterator iter = begin(); iter != end(); iter++) {
-        settingsObj.setValue(iter.key(), iter.value());
-    }
-
-    settingsObj.sync();
-
-    if (auto status = settingsObj.status(); status != QSettings::Status::NoError) {
-        if (status == QSettings::Status::AccessError) {
-            qCritical() << "An access error occurred while saving INI file" << fileName << "(is the file read-only?)";
-        }
-        if (ASSERT_NEVER(status == QSettings::Status::FormatError)) {
-            qCritical() << "A format error occurred while saving INI file" << fileName << "(this shouldn't be possible!)";
-        }
-
+    auto bytes = written();
+    // The temp folder can be full or gone while the drive of the instances is fine.
+    if (!bytes)
+        bytes = written(QFileInfo(fileName).absolutePath());
+    if (!bytes) {
+        qCritical() << "The settings for" << fileName << "could not be written down";
         return false;
     }
-
+    if (const QString why = KeptFile::save(fileName, *bytes, {}, tries); !why.isEmpty()) {
+        qCritical() << "Could not save INI file" << fileName << ":" << why;
+        return false;
+    }
     return true;
+}
+
+// QSettings keeps what it could not write under the name of the file and writes it later, by itself, over whatever is there
+// by then. So it only ever gets a name of its own, and what it made goes to the real one in one step.
+std::optional<QByteArray> INIFile::written(const QString& folder) const
+{
+    const QString own = (folder.isEmpty() ? QDir::temp() : QDir(folder)).filePath(QStringLiteral("portal-%1.ini").arg(QUuid::createUuid().toString(QUuid::Id128)));
+    const auto cleanUp = qScopeGuard([own] { QFile::remove(own); });
+    {
+        QSettings settingsObj{ own, QSettings::Format::IniFormat };
+        settingsObj.setFallbacksEnabled(false);
+        for (auto iter = begin(); iter != end(); iter++)
+            settingsObj.setValue(iter.key(), iter.value());
+        settingsObj.sync();
+        if (settingsObj.status() != QSettings::Status::NoError)
+            return {};
+    }
+    KeptFile::State state = KeptFile::State::NotRead;
+    return KeptFile::bytesOf(own, &state);
 }
 
 namespace {
@@ -188,33 +203,55 @@ bool readableLine(const QByteArray& raw)
 
 bool INIFile::loadFile(const QString& fileName)
 {
+    return load(fileName) == Load::Read;
+}
+
+INIFile::Load INIFile::load(const QString& fileName, int tries)
+{
+    KeptFile::State state = KeptFile::State::NotRead;
+    const auto bytes = KeptFile::bytesOf(fileName, &state, tries);
+    if (!bytes)
+        return state == KeptFile::State::Missing ? Load::Missing : Load::Unreadable;
+
     // A damaged file is copied aside before anything can write over it, and read as far as it goes:
     // a line that cannot be read loses that line, not the file.
-    QFile raw(fileName);
-    if (raw.exists() && raw.size() == 0) {
-        SetAside::keep(fileName, QObject::tr("It was empty."));
-    } else if (raw.open(QIODevice::ReadOnly)) {
-        const QByteArray data = raw.readAll();
-        raw.close();
-        QList<QByteArray> kept;
-        int dropped = 0;
-        for (const QByteArray& line : data.split('\n')) {
-            if (line.contains('\0') || !readableLine(line))
-                dropped++;
-            else
-                kept.append(line);
-        }
-        if (dropped > 0) {
-            SetAside::keep(fileName, QObject::tr("%n line(s) in it could not be read and were left out.", nullptr, dropped));
-            QTemporaryFile cleaned;
-            if (!cleaned.open())
-                return false;
-            cleaned.write(kept.join('\n'));
-            cleaned.close();
-            return loadReadable(cleaned.fileName(), fileName);
+    QList<QByteArray> kept;
+    int dropped = 0;
+    bool saysSomething = false;
+    for (const QByteArray& line : bytes->split('\n')) {
+        if (line.contains('\0') || !readableLine(line)) {
+            dropped++;
+        } else {
+            kept.append(line);
+            const QByteArray text = line.trimmed();
+            saysSomething = saysSomething || (text.indexOf('=') > 0 && !text.startsWith(';') && !text.startsWith('#'));
         }
     }
-    return loadReadable(fileName, fileName);
+    bool safe = true;
+    if (bytes->isEmpty())
+        safe = SetAside::keep(fileName, QObject::tr("It was empty."));
+    else if (dropped > 0)
+        safe = SetAside::keep(fileName, QObject::tr("%n line(s) in it could not be read and were left out.", nullptr, dropped));
+    m_damaged = safe && (bytes->isEmpty() || dropped > 0);
+    // Without a copy the next save would take what could not be read with it.
+    if (!safe)
+        return Load::Unreadable;
+
+    if (dropped == 0 && loadReadable(fileName, fileName) && (!isEmptyButForVersion() || !saysSomething))
+        return Load::Read;
+    // Lines were left out, or somebody took the file between the two reads. QSettings remembers what it saw under a name, so
+    // what was read above goes to it under one of its own.
+    clear();
+    QTemporaryFile own;
+    if (!own.open() || own.write(kept.join('\n')) < 0)
+        return Load::Unreadable;
+    own.close();
+    return loadReadable(own.fileName(), fileName) ? Load::Read : Load::Unreadable;
+}
+
+bool INIFile::isEmptyButForVersion() const
+{
+    return isEmpty() || (size() == 1 && contains("ConfigVersion"));
 }
 
 bool INIFile::loadReadable(const QString& path, const QString& fileName)
@@ -230,7 +267,7 @@ bool INIFile::loadReadable(const QString& path, const QString& fileName)
         // Lines that look right but QSettings still turned down. What it could read is kept, and so is a copy.
         qCritical() << "A format error occurred while loading INI file" << fileName << "(is the file malformed or corrupted?)";
         if (!fileName.isEmpty())
-            SetAside::keep(fileName, QObject::tr("Parts of it could not be read and were left out."));
+            m_damaged = SetAside::keep(fileName, QObject::tr("Parts of it could not be read and were left out.")) || m_damaged;
     }
     if (!settingsObj.value("ConfigVersion").isValid()) {
         QFile file(path);

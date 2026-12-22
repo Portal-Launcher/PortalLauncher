@@ -18,6 +18,7 @@
 #include "ExtractZipTask.h"
 #include <QtConcurrent>
 #include "FileSystem.h"
+#include "SafeNames.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
 
@@ -64,9 +65,14 @@ auto ExtractZipTask::extractZip() -> Result<>
             auto original_name = relative_file_name;
             setStatus("Unpacking: " + relative_file_name);
 
-            // Fix subdirs/files ending with a / getting transformed into absolute paths
-            if (relative_file_name.startsWith('/'))
-                relative_file_name = relative_file_name.mid(1);
+            // The names are somebody else's: each part becomes one a file here can have, as a colon would name a
+            // part of another file. The slash some start with is no way to the top of the disk.
+            const auto inside = SafeNames::inArchive(relative_file_name);
+            if (!inside) {
+                return std::unexpected(tr("Extracting %1 was cancelled, because it was effectively outside of the target path %2")
+                                           .arg(original_name, target));
+            }
+            relative_file_name = *inside;
 
             // Fix weird "folders with a single file get squashed" thing
             QString sub_path;

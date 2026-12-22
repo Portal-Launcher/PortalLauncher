@@ -86,6 +86,9 @@ class PrismUpdaterApp : public QApplication {
 
     QFileInfo downloadAsset(const GitHubReleaseAsset& asset);
     bool verifyAssetChecksum(const GitHubRelease& release, const GitHubReleaseAsset& asset, const QFileInfo& file);
+#ifdef Q_OS_WIN
+    bool verifySignature(const GitHubRelease& release, const GitHubReleaseAsset& asset, qint64 size, const QString& sha256);
+#endif
     bool callAppImageUpdate();
 
     void moveAndFinishUpdate(QDir target);

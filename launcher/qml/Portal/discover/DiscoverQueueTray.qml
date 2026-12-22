@@ -309,6 +309,8 @@ Item {
                         const left = j.manual.filter(f => !f.optional && f.state === "needed").length
                         return left === 1 ? qsTr("1 file to download by hand") : qsTr("%1 files to download by hand").arg(left)
                     }
+                    if (entry.done && j.missing.length > 0)
+                        return qsTr("Added to %1. Still needs %2").arg(where).arg(Util.names(j.missing))
                     if (entry.done)
                         return j.type === "modpack" ? qsTr("Ready to play") : qsTr("Added to %1").arg(where)
                     return where + (j.alsoInstalls.length > 0 ? qsTr(", with %1 more").arg(j.alsoInstalls.length) : "")
@@ -335,9 +337,9 @@ Item {
                 Icon {
                     visible: entry.done
                     anchors.verticalCenter: parent.verticalCenter
-                    name: "circle-check"
+                    name: entry.job.missing.length > 0 ? "triangle-alert" : "circle-check"
                     size: 16
-                    color: Theme.positive
+                    color: entry.job.missing.length > 0 ? Theme.warning : Theme.positive
                 }
                 IconButton {
                     objectName: "queuePause"
@@ -346,7 +348,7 @@ Item {
                     extent: 28
                     iconName: entry.job.paused ? "play" : "pause"
                     iconSize: 14
-                    tip: entry.job.paused ? qsTr("Resume (P)") : qsTr("Pause (P)")
+                    tip: entry.job.paused ? qsTr("Resume") : qsTr("Pause")
                     onClicked: entry.pauseOrResume()
                 }
                 Button {
@@ -379,7 +381,7 @@ Item {
                     extent: 28
                     iconName: "x"
                     iconSize: 14
-                    tip: entry.done || entry.failed ? qsTr("Dismiss (Delete)") : qsTr("Cancel (Delete)")
+                    tip: entry.done || entry.failed ? qsTr("Dismiss") : qsTr("Cancel")
                     onClicked: entry.stop()
                 }
             }

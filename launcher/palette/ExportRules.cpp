@@ -16,6 +16,17 @@ bool under(const QString& path, const QString& folder)
 
 }  // namespace
 
+bool staysHere(const QString& path)
+{
+    // This install's link to a shared pack: a copy that carried it would claim the same share. Then a search for a
+    // broken mod and an update that are not finished: both are about the files here.
+    return path == QLatin1String("shared-instance.json") || path == QLatin1String(".portal-hunt.json") || under(path, QStringLiteral(".portal-swap"))
+           // Worlds kept going with friends: who may have a copy is up to their owner, not to whoever makes a zip.
+           || under(path, QStringLiteral("shared-worlds"))
+           // Which test version of a friend's pack this is.
+           || path == QLatin1String("portal-test.json");
+}
+
 bool excluded(const QString& path, const QString& game, const Rules& rules)
 {
     const QString name = path.section(QLatin1Char('/'), -1);
@@ -33,8 +44,7 @@ bool excluded(const QString& path, const QString& game, const Rules& rules)
         return true;
 
     if (rules.format == QLatin1String("zip")) {
-        // This install's link to a shared pack: a copy that carried it would claim the same share.
-        if (path == QLatin1String("shared-instance.json"))
+        if (staysHere(path))
             return true;
         if (!rules.backups && under(path, QStringLiteral("backups")))
             return true;

@@ -84,7 +84,7 @@ QByteArray PlayStats::without(const QByteArray& instanceCfg)
         const QByteArray line = instanceCfg.mid(start, end < 0 ? -1 : end - start + 1);
         start += line.size();
         const QByteArray key = line.left(line.indexOf('=')).trimmed();
-        if (key != "totalTimePlayed" && key != "lastTimePlayed" && key != "lastLaunchTime")
+        if (key != "totalTimePlayed" && key != "lastTimePlayed" && key != "lastLaunchTime" && key != "countedSession")
             out.append(line);
     }
     return out;

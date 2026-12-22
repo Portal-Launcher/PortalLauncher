@@ -165,6 +165,12 @@ Changes diffAgainstRemote(const QList<ModrinthShared::ManagedFile>& installed, c
         row.name = stem(file.name);
         row.source = QStringLiteral("upload");
         row.stamp = file.size >= 0 ? QStringLiteral("s:") + QString::number(static_cast<qint64>(file.size)) : QString();
+        // Another upload under the same name and as big is still another file.
+        for (const auto& old : installed) {
+            if (versionIdOfSource(old.source).isEmpty() && baseName(old.rel).compare(file.name, Qt::CaseInsensitive) == 0 &&
+                !ModrinthShared::sameUpload(old, static_cast<qint64>(file.size), ModrinthShared::uploadLink(file.url)))
+                row.stamp += QStringLiteral(" other");
+        }
         row.size = file.size > 0 ? file.size : 0;
         after.insert(QStringLiteral("file:") + file.name.toLower(), row);
     }

@@ -58,6 +58,7 @@ void begin(int argc, char** argv)
 void primary() {}
 void stage(const char*) {}
 void settled() {}
+void closing() {}
 HandOver handOverFailed()
 {
     return HandOver::Quit;
@@ -90,14 +91,14 @@ std::wstring widen(const char* s)
 }
 
 // state, what it was doing, process id
-void writeState(const char* state, unsigned long code = 0)
+void writeState(const char* state, unsigned long code = 0, const char* more = "")
 {
     if (g_stateFile.empty() || g_writing.exchange(true))
         return;
     HANDLE h = CreateFileW(g_stateFile.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (h != INVALID_HANDLE_VALUE) {
         char buf[600];
-        const int n = _snprintf_s(buf, sizeof buf, _TRUNCATE, "%s\n%s\n%lu\n%08lX\n", state, g_stage.load(), GetCurrentProcessId(), code);
+        const int n = _snprintf_s(buf, sizeof buf, _TRUNCATE, "%s\n%s\n%lu\n%08lX\n%s\n", state, g_stage.load(), GetCurrentProcessId(), code, more);
         DWORD written = 0;
         if (n > 0)
             WriteFile(h, buf, static_cast<DWORD>(n), &written, nullptr);
@@ -110,6 +111,7 @@ struct Note {
     std::string state, stage;
     DWORD pid = 0;
     unsigned long code = 0;
+    bool closing = false;  // its window is gone, and it is finishing its work
 };
 
 Note readState()
@@ -122,9 +124,9 @@ Note readState()
     const size_t n = fread(buf, 1, sizeof buf - 1, f);
     fclose(f);
     buf[n] = 0;
-    std::string lines[4];
+    std::string lines[5];
     int at = 0;
-    for (size_t i = 0; i < n && at < 4; i++) {
+    for (size_t i = 0; i < n && at < 5; i++) {
         if (buf[i] == '\n')
             at++;
         else if (buf[i] != '\r')
@@ -134,6 +136,7 @@ Note readState()
     note.stage = lines[1];
     note.pid = static_cast<DWORD>(strtoul(lines[2].c_str(), nullptr, 10));
     note.code = strtoul(lines[3].c_str(), nullptr, 16);
+    note.closing = lines[4] == "closing";
     return note;
 }
 
@@ -682,16 +685,26 @@ void begin(int argc, char** argv)
     }
 }
 
+namespace {
+// Once a second or so has passed with nothing on the screen.
+void showOpening()
+{
+    if (g_settledEvent)
+        return;
+    g_settledEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (g_settledEvent)
+        std::thread(opening).detach();
+}
+}  // namespace
+
 void primary()
 {
     if (g_primary.exchange(true) || g_settled)
         return;
     writeState("starting");
-    g_settledEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (g_settledEvent) {
+    showOpening();
+    if (g_settledEvent)
         std::thread(watch).detach();
-        std::thread(opening).detach();
-    }
 }
 
 void stage(const char* what)
@@ -713,8 +726,47 @@ void settled()
         writeState("open");
 }
 
+namespace {
+HandOver endOthers(const std::vector<DWORD>& others)
+{
+    for (DWORD pid : others) {
+        HANDLE p = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
+        if (!p)
+            continue;
+        TerminateProcess(p, 3);
+        WaitForSingleObject(p, 5000);
+        CloseHandle(p);
+    }
+    return HandOver::StartHere;
+}
+}  // namespace
+
+void closing()
+{
+    settled();
+    if (g_primary)
+        writeState("open", 0, "closing");
+}
+
 HandOver handOverFailed()
 {
+    // One that is closing finishes what it was doing to the player's files, and then this start is the launcher.
+    for (int i = 0; i < 120; i++) {
+        const Note note = readState();
+        const std::vector<DWORD> running = otherPortals();
+        if (!note.closing || std::find(running.begin(), running.end(), note.pid) == running.end())
+            break;
+        if (i == 0)
+            showOpening();
+        Sleep(500);
+    }
+    if (const Note note = readState(); note.closing && alive(note.pid)) {
+        if (ask(L"Portal Launcher is still closing. It may be finishing work on your files, or it may be stuck.\n\n"
+                L"End it and start Portal Launcher again?",
+                MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) != IDYES)
+            return HandOver::Quit;
+        return endOthers(otherPortals());
+    }
     // The other one may only be slow to answer (busy starting): give it a few more seconds.
     for (int i = 0; i < 6; i++) {
         if (otherPortals().empty())
@@ -735,15 +787,7 @@ HandOver handOverFailed()
             L"End it and start Portal Launcher again?",
             MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON1) != IDYES)
         return HandOver::Quit;
-    for (DWORD pid : others) {
-        HANDLE p = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
-        if (!p)
-            continue;
-        TerminateProcess(p, 3);
-        WaitForSingleObject(p, 5000);
-        CloseHandle(p);
-    }
-    return HandOver::StartHere;
+    return endOthers(others);
 }
 
 #endif

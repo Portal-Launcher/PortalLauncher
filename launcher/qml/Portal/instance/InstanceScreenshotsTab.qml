@@ -11,6 +11,8 @@ FocusScope {
     property var host: null
     readonly property var inst: host.instance
     readonly property var shots: host.detail.screenshots
+    // Set by the page: rows come once the tab is finished, and leave before it does (see InstancePage).
+    property bool built: false
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
@@ -63,7 +65,7 @@ FocusScope {
         visible: tab.shots.all.length > 0
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
-        model: tab.rows
+        model: tab.built ? tab.rows : null
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
         cacheBuffer: 400

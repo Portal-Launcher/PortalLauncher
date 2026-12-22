@@ -250,6 +250,25 @@ QString Answer::text(Command::Kind kind) const
     return {};
 }
 
+QStringList argumentsForRestart(const QStringList& given)
+{
+    QStringList kept;
+    for (qsizetype i = 0; i < given.size(); i++) {
+        const QString& arg = given.at(i);
+        if (arg == QLatin1String("--")) {
+            break;
+        } else if (arg == QLatin1String("--classic") || arg == QLatin1String("--safe-mode") || arg == QLatin1String("--alive")) {
+            kept.append(arg);
+        } else if (arg == QLatin1String("--dir") || arg == QLatin1String("-d")) {
+            if (i + 1 < given.size())
+                kept.append({ arg, given.at(++i) });
+        } else if (arg.startsWith(QLatin1String("--dir=")) || (arg.startsWith(QLatin1String("-d")) && !arg.startsWith(QLatin1String("--")))) {
+            kept.append(arg);
+        }
+    }
+    return kept;
+}
+
 QList<QCommandLineOption> options()
 {
     return { { QStringLiteral("list"), QStringLiteral("List the instances") },

@@ -192,3 +192,49 @@ bool knownUnsignedRelease(std::string_view version, uint64_t size, std::string_v
 }
 
 }  // namespace portal::update::detail
+
+namespace portal::update {
+
+std::expected<void, Error> vouchedFor(const FetchedArchive& archive, std::string_view manifest, std::string_view signatures)
+{
+    const auto refused = [](std::string_view message, std::string detail) {
+        return std::unexpected(Error{ std::string(codes::untrusted), std::string(message), false, std::move(detail) });
+    };
+    detail::Digest probe{};
+    if (!detail::fromHex(archive.sha256, probe))
+        return refused("The download could not be checked, so Portal will not install it.", "sha256");
+    const std::string sha = detail::toHex(probe);
+    if (manifest.empty() && signatures.empty()) {
+        if (detail::knownUnsignedRelease(archive.version, archive.size, sha))
+            return {};
+        return refused("This version is not signed by Portal, so it was not installed.", "no signature");
+    }
+    if (!detail::signedByPortal(manifest, signatures))
+        return refused("This version is not signed by Portal, so it was not installed.", "signature");
+
+    std::string version, name, published;
+    uint64_t size = 0;
+    if (const auto doc = json::parse(manifest, nullptr, json::kManifestValues)) {
+        if (const auto newer = detail::newerSchema(*doc)) {
+            version = newer->version;
+            name = newer->archiveName;
+            size = newer->archiveSize;
+            published = newer->archiveSha256;
+        } else if (const auto read = detail::parseManifest(*doc)) {
+            version = read->version;
+            name = read->archiveName;
+            size = read->archiveSize;
+            published = read->archiveSha256;
+        }
+    }
+    if (version.empty())
+        return refused("This version's file list could not be read, so it was not installed.", "file list");
+    // a list signed for another version is no word on this one
+    if (version != archive.version)
+        return refused("This version's file list is another version's, so it was not installed.", "version");
+    if (name != archive.name || size != archive.size || published != sha)
+        return refused("The download is not the one that was published, so it was not installed.", "archive");
+    return {};
+}
+
+}  // namespace portal::update
