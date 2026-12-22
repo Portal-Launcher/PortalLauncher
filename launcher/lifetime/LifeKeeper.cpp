@@ -57,7 +57,7 @@ qint64 now()
 
 Home::SessionRecorder* recorder()
 {
-    return Home::SessionRecorder::ensure(FS::PathCombine(APPLICATION->dataRoot(), "portal-sessions.json"));
+    return Home::SessionRecorder::ensure();
 }
 
 QString packOf(BaseInstance* instance)
