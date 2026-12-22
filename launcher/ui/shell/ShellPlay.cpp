@@ -276,11 +276,9 @@ void Library::launch(QObject* object, const QVariantMap& target)
             return none;
         // An update the PC went off in the middle of is undone before anything is started, signed in or not.
         // One that is running right now, from the Friends page, is no such thing: the task below waits for it.
-        if (!ModrinthShared::PackTurn::get()->busy(inst->instanceRoot())) {
-            if (!ModrinthSharedSyncTask::settleEarlier(inst)) {
-                none.refused = ModrinthSharedSyncTask::halfWayText();
-                return none;
-            }
+        if (const QString half = InstanceReady::whole(inst); !half.isEmpty()) {
+            none.refused = half;
+            return none;
         }
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
         if (!attachment || !attachment->isMember())

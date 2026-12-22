@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ModrinthSharedSyncTask.h"
 
+#include <QTimer>
 #include <QApplication>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -24,6 +25,7 @@
 #include "MMCZip.h"
 #include "ModrinthSharedApi.h"
 #include "ModrinthSharedTurn.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/WorldBackup.h"
@@ -947,6 +949,15 @@ void ModrinthSharedSyncTask::keepWorlds(std::function<void()> next)
 
 void ModrinthSharedSyncTask::swapIn()
 {
+    // Whoever copies or packs this instance right now gets the version it began with, whole.
+    if (FolderSwap::beingRead(m_instance->instanceRoot())) {
+        setStatus(tr("Waiting for a copy of the instance to finish"));
+        QTimer::singleShot(1000, this, [this] {
+            if (!bailIfAborted())
+                swapIn();
+        });
+        return;
+    }
     if (bailIfAborted())
         return;
     if (m_instance->isRunning()) {

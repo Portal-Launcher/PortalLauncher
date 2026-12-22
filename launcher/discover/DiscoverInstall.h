@@ -9,6 +9,8 @@
 #include <memory>
 
 #include "modplatform/ModIndex.h"
+#include <functional>
+
 #include "net/NetJob.h"
 #include "store/ContentSwap.h"
 #include "tasks/Task.h"
@@ -81,7 +83,12 @@ class FilesTask : public Task {
         QString staged;
     };
     void gather();
+    // The files of these steps that have to come from the site, once the store has given what it has.
+    void download(const QList<int>& steps);
     void finishFiles();
+    // Takes these into the store, off this thread, and goes on when it is done.
+    void keepInStore(const QList<int>& steps, std::function<void()> then);
+    void failDownload(const QString& reason);
     void lookForTwins();
     // A mod that is in the instance under another name or from another site, or twice in this very install.
     struct Twins {
@@ -93,6 +100,8 @@ class FilesTask : public Task {
         QSet<int> doubles;
     };
     void putIn(const Twins& twins);
+    // The one moment in which anything the player has is touched.
+    void change(const QStringList& indexDirs);
     QString rootOf(const QString& folder) const;
     std::shared_ptr<ContentSwap> swapFor(const QString& root);
     void failWith(const QString& reason);
@@ -113,6 +122,7 @@ class FilesTask : public Task {
     QString m_gameVersion;
     QString m_loader;
     NetJob::Ptr m_job;
+    Task::Ptr m_storing;
     QList<Failure> m_failures;
     // Steps served from the content pool need no download and no pooling afterwards.
     QList<bool> m_pooled;
