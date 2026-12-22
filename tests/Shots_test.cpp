@@ -286,17 +286,41 @@ class ShotsTest : public QObject {
         const QHash<QString, qint64> pictures{ { kOne, 5'000'000 }, { kTwo, 6'000'000 } };
         const QHash<QString, Place> said{ { kOne, { Place::Kind::Server, "secret.example.net:25570" } }, { kTwo, { Place::Kind::Server, "play.example.net" } } };
         const auto hidden = [](const QString& address) { return address.startsWith("secret."); };
-        Book book(dir.path());
-        book.load();
-        book.learn(said, {}, pictures, {});
-        QVERIFY(book.save().isEmpty());
-        QVERIFY(bytesOf(dir.filePath(Book::kFile)).contains("secret"));
-        QVERIFY(book.hideServers(hidden));
-        QVERIFY(!book.hideServers(hidden));
-        QVERIFY(book.save().isEmpty());
-        QVERIFY(!bytesOf(dir.filePath(Book::kFile)).contains("secret"));
+        const QString file = dir.filePath(Book::kFile);
+        Book open(dir.path(), [](const QString&) { return false; });
+        open.load();
+        open.learn(said, {}, pictures, {});
+        QVERIFY(open.save().isEmpty());
+        const QByteArray before = bytesOf(file);
+        QVERIFY(before.contains("secret"));
 
-        Book again(dir.path());
+        // Made private since.
+        Book book(dir.path(), hidden);
+        book.load();
+        QVERIFY(book.hideServers());
+        QVERIFY(!book.hideServers());
+        QVERIFY(book.save().isEmpty());
+        QVERIFY(!bytesOf(file).contains("secret"));
+
+        // Not to be read at first, and there again when it is saved.
+        QVERIFY(QFile::remove(file) && QDir().mkdir(file));
+        Book late(dir.path(), hidden);
+        late.load();
+        QVERIFY(!late.hideServers());
+        QVERIFY(QDir().rmdir(file) && put(file, before));
+        QVERIFY(late.save().isEmpty());
+        QVERIFY(!bytesOf(file).contains("secret"));
+        QCOMPARE(late.kept(kTwo).place.name, QString("play.example.net"));
+
+        // Learnt just before a save.
+        QVERIFY(QFile::remove(file));
+        Book fresh(dir.path(), hidden);
+        fresh.load();
+        fresh.learn(said, {}, pictures, {});
+        QVERIFY(fresh.save().isEmpty());
+        QVERIFY(!bytesOf(file).contains("secret"));
+
+        Book again(dir.path(), hidden);
         again.load();
         QCOMPARE(again.kept(kOne).place, (Place{ Place::Kind::Server, QString() }));
         QCOMPARE(again.kept(kTwo).place.name, QString("play.example.net"));

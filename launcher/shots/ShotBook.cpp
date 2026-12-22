@@ -9,6 +9,9 @@
 #include <QRegularExpression>
 
 #include <algorithm>
+#include <utility>
+
+#include "PrivateServers.h"
 
 namespace Shots {
 
@@ -59,7 +62,15 @@ bool everyWorldsName(const QString& name)
 
 }  // namespace
 
-Book::Book(const QString& instanceRoot) : m_root(instanceRoot), m_file(QDir(instanceRoot).filePath(QString::fromLatin1(kFile))) {}
+bool Book::keptPrivate(const QString& address)
+{
+    const PrivateServers::Store& store = PrivateServers::Store::get();
+    return store.trouble().isEmpty() && store.hidesHost(address);
+}
+
+Book::Book(const QString& instanceRoot, Hidden hidden)
+    : m_root(instanceRoot), m_file(QDir(instanceRoot).filePath(QString::fromLatin1(kFile))), m_hidden(std::move(hidden))
+{}
 
 bool Book::take(const QByteArray& data)
 {
@@ -228,11 +239,11 @@ QString Book::pictureOf(const QString& folder, const QString& seed) const
     return chosen.seed == seed ? chosen.path : QString();
 }
 
-bool Book::hideServers(const std::function<bool(const QString& address)>& hidden)
+bool Book::hideServers()
 {
     bool any = false;
     for (Kept& kept : m_places) {
-        if (kept.place.kind != Place::Kind::Server || kept.place.name.isEmpty() || !hidden(kept.place.name))
+        if (kept.place.kind != Place::Kind::Server || kept.place.name.isEmpty() || !m_hidden(kept.place.name))
             continue;
         kept.place.name.clear();
         any = true;
@@ -256,6 +267,8 @@ QString Book::save()
         return QStringLiteral("busy");
     if (m_later)
         return {};
+    // The file may have been read only now, with an address in it that is to be gone.
+    hideServers();
     QStringList starred(m_starred.begin(), m_starred.end());
     starred.sort();
     QJsonObject places;

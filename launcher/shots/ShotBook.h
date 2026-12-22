@@ -52,7 +52,13 @@ class Book {
         qint64 until = 0;
     };
 
-    explicit Book(const QString& instanceRoot);
+    // Which servers' addresses are not to be written down.
+    using Hidden = std::function<bool(const QString& address)>;
+    // Those the player keeps private. The game may write another port than the one in the list, so the host alone counts.
+    // None while nobody can say which they are: what is known would be lost for nothing.
+    static bool keptPrivate(const QString& address);
+
+    explicit Book(const QString& instanceRoot, Hidden hidden = keptPrivate);
 
     void load();
     bool starred(const QString& path) const { return m_starred.contains(path); }
@@ -72,13 +78,14 @@ class Book {
     // takes the choice back.
     void pictured(const QString& folder, const QString& seed, const QString& path);
     QString pictureOf(const QString& folder, const QString& seed) const;
-    // Forgets the address of every server `hidden` answers yes for. Its pictures are still from a server, only not from
-    // which. True when there was one.
-    bool hideServers(const std::function<bool(const QString& address)>& hidden);
+    // Forgets the address of every hidden server. Its pictures are still from a server, only not from which. True when
+    // there was one. Every save does it too, for what was read or learnt since.
+    bool hideServers();
     // A picture that is gone for good, and one that has moved.
     void forget(const QStringList& paths);
 
-    // Empty when it worked, else why not. The change is kept in memory either way and goes out with the next save.
+    // Empty when it worked, else why not. The change is kept in memory either way and goes out with the next save. A file
+    // from a later Portal is left as it is, also with a hidden server in it: only that Portal knows what else it says.
     QString save();
 
     // Which world a name in the log means, or nothing when that is not certain: two worlds of that name, or one that was
@@ -93,6 +100,7 @@ class Book {
 
     QString m_root;
     KeptFile m_file;
+    Hidden m_hidden;
     // Written by a later Portal, with things in it this one does not know: read, never written.
     bool m_later = false;
     QSet<QString> m_starred;
