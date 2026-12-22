@@ -19,11 +19,12 @@ case $(uname -m) in
 esac
 
 # From the system: the C and C++ libraries; what a graphics driver brings or stands on (Mesa's and NVIDIA's), because
-# only one of each can be loaded; and what belongs to the system's own fonts and devices, glib included.
+# only one of each can be loaded; and what belongs to the system's own fonts and devices, glib included. Nothing that a
+# desktop can be without (libOpenGL, libwayland-cursor, libsystemd): one of these missing, and Portal starts the old way.
 system='ld-linux|libc|libm|libdl|libpthread|librt|libresolv|libutil|libanl|libmvec|libnss_.*|libstdc\+\+|libgcc_s'
-system+='|libGL|libGLX|libGLdispatch|libOpenGL|libEGL|libGLESv2|libgbm|libdrm|libwayland-.*|libffi'
-system+='|libX11|libX11-xcb|libXau|libXdmcp|libbsd|libmd|libXext|libxcb|libxcb-(dri2|dri3|glx|present|randr|render|shm|sync|xfixes)'
-system+='|libz|libzstd|liblzma|libexpat|libudev|libsystemd|libcap|libgcrypt|libgpg-error|liblz4'
+system+='|libGL|libGLX|libGLdispatch|libEGL|libGLESv2|libgbm|libdrm|libwayland-(client|server|egl)|libffi'
+system+='|libX11|libX11-xcb|libXau|libXdmcp|libbsd|libmd|libXext|libxcb|libxcb-(dri2|dri3|glx|present|randr|shm|sync|xfixes)'
+system+='|libz|libzstd|liblzma|libexpat|libudev'
 system+='|libfontconfig|libfreetype|libpng16|libbrotli.*'
 system+='|libglib-2|libgobject-2|libgio-2|libgmodule-2|libgthread-2|libpcre2-8|libmount|libblkid|libselinux'
 

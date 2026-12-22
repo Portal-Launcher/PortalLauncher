@@ -81,7 +81,7 @@ Item {
             pages.focusPage(page)
     }
 
-    // Ctrl+N, the palette, the Library's button and "Duplicate" all open the one create
+    // Ctrl+N, the palette and the Library's button all open the one create
     // dialog, over whatever page is showing. It is built the first time it is asked for.
     function newInstance(preset) {
         if (!available("library")) {
@@ -93,6 +93,16 @@ Item {
         } else {
             creator.preset = preset || {}
             creator.active = true
+        }
+    }
+
+    // The same dialog from a card, the palette and the instance's own page.
+    function duplicateInstance(instance) {
+        if (duplicator.item) {
+            duplicator.item.show(instance)
+        } else {
+            duplicator.target = instance
+            duplicator.active = true
         }
     }
 
@@ -635,6 +645,8 @@ Item {
                 SourceUpdate.rebuild()
             else if (actionKey.startsWith("library.reveal:"))
                 LibraryJobs.reveal(actionKey.slice(15))
+            else if (actionKey.startsWith("library.openCopy:"))
+                shell.go("instance", { id: actionKey.slice(17) })
             else if (actionKey.startsWith("play.fix:")) {
                 // play.fix:<fix>:<instance id>:<account id>
                 const parts = actionKey.split(":")
@@ -646,6 +658,9 @@ Item {
         target: LibraryFlow
         function onCreateRequested(preset) {
             shell.newInstance(preset)
+        }
+        function onDuplicateRequested(instance) {
+            shell.duplicateInstance(instance)
         }
         function onExportRequested(instance) {
             shell.exportInstance(instance)
@@ -1211,6 +1226,23 @@ Item {
             App.toast("success", qsTr("%1 is ready").arg(instance.name),
                       leftOut.length > 0 ? qsTr("Left out of the zip, to keep your PC safe: %1. Set them yourself in the instance's settings if you trust where it came from.").arg(leftOut)
                                          : instance.fetching ? qsTr("Its game files are downloading in the background. Press Play whenever you like.") : qsTr("Press Play to download the game and start."))
+        }
+    }
+    Loader {
+        id: duplicator
+        property var target: null
+        active: false
+        source: active ? "../instance/InstanceDuplicateDialog.qml" : ""
+        onLoaded: item.show(target)
+    }
+    Connections {
+        target: duplicator.item
+        ignoreUnknownSignals: true
+        function onCopied(made) {
+            if (made)
+                App.toastAction("success", qsTr("Made %1").arg(made.name), "", qsTr("Open"), "library.openCopy:" + made.instanceId)
+            else
+                App.toast("success", qsTr("Copy made"), qsTr("It is in your library."))
         }
     }
     Loader {

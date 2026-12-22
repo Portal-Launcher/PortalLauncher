@@ -744,6 +744,16 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>InstanceLightbox</name>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>Moved %Ln screenshot to the recycle bin</numerusform>
+            <numerusform>Moved %Ln screenshots to the recycle bin</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>InstanceLogsTab</name>
     <message numerus="yes">
         <source>%Ln older lines are not shown here. The log file has the rest.</source>
@@ -849,6 +859,20 @@ Are you sure?</numerusform>
             <numerusform>%Ln other instances use them too</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>Deleted %Ln screenshots</source>
+        <translation>
+            <numerusform>Deleted %Ln screenshot</numerusform>
+            <numerusform>Deleted %Ln screenshots</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots for good?</source>
+        <translation>
+            <numerusform>Delete %Ln screenshot for good?</numerusform>
+            <numerusform>Delete %Ln screenshots for good?</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>InstanceRow</name>
@@ -863,10 +887,24 @@ Are you sure?</numerusform>
 <context>
     <name>InstanceScreenshotsTab</name>
     <message numerus="yes">
-        <source>%Ln screenshots</source>
+        <source>%Ln selected</source>
         <translation>
-            <numerusform>%Ln screenshot</numerusform>
-            <numerusform>%Ln screenshots</numerusform>
+            <numerusform>%Ln selected</numerusform>
+            <numerusform>%Ln selected</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln screenshots</source>
+        <translation>
+            <numerusform>Copy %Ln screenshot</numerusform>
+            <numerusform>Copy %Ln screenshots</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots</source>
+        <translation>
+            <numerusform>Delete %Ln screenshot</numerusform>
+            <numerusform>Delete %Ln screenshots</numerusform>
         </translation>
     </message>
 </context>
@@ -881,12 +919,50 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>InstanceServerRow</name>
+    <message numerus="yes">
+        <source>On now: %1 and %Ln more</source>
+        <translation>
+            <numerusform>On now: %1 and %Ln more</numerusform>
+            <numerusform>On now: %1 and %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Last screenshot here: %1. %Ln in all</numerusform>
+            <numerusform>Last screenshot here: %1. %Ln in all</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>InstanceServersTab</name>
+    <message numerus="yes">
+        <source>Removed %Ln servers</source>
+        <translation>
+            <numerusform>Removed %Ln server</numerusform>
+            <numerusform>Removed %Ln servers</numerusform>
+        </translation>
+    </message>
     <message numerus="yes">
         <source>%Ln servers</source>
         <translation>
             <numerusform>%Ln server</numerusform>
             <numerusform>%Ln servers</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln online</numerusform>
+            <numerusform>%Ln online</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln screenshot from here</numerusform>
+            <numerusform>%Ln screenshots from here</numerusform>
         </translation>
     </message>
 </context>
@@ -903,10 +979,35 @@ Are you sure?</numerusform>
 <context>
     <name>InstanceWorldCard</name>
     <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln screenshot from here</numerusform>
+            <numerusform>%Ln screenshots from here</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>%Ln new in the last 7 days</source>
         <translation>
             <numerusform>%Ln new in the last 7 days</numerusform>
             <numerusform>%Ln new in the last 7 days</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldSheet</name>
+    <message numerus="yes">
+        <source>%Ln kept, last %1</source>
+        <extracomment>How many backups there are and when the last was made: &quot;3 kept, last yesterday&quot;, &quot;1 kept, last 2 hours ago&quot;</extracomment>
+        <translation>
+            <numerusform>%Ln kept, last %1</numerusform>
+            <numerusform>%Ln kept, last %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>%Ln screenshot</numerusform>
+            <numerusform>%Ln screenshots</numerusform>
         </translation>
     </message>
 </context>
@@ -917,6 +1018,13 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln world</numerusform>
             <numerusform>%Ln worlds</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln screenshot from here</numerusform>
+            <numerusform>%Ln screenshots from here</numerusform>
         </translation>
     </message>
 </context>
@@ -1404,6 +1512,44 @@ This may be permanent.</numerusform>
     </message>
 </context>
 <context>
+    <name>Portal::InstanceScreenshots</name>
+    <message numerus="yes">
+        <source>%Ln screenshots copied</source>
+        <translation>
+            <numerusform>%Ln screenshot copied</numerusform>
+            <numerusform>%Ln screenshots copied</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots saved</source>
+        <translation>
+            <numerusform>%Ln screenshot saved</numerusform>
+            <numerusform>%Ln screenshots saved</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %Ln screenshots saved</source>
+        <translation>
+            <numerusform>%1 of %Ln screenshot saved</numerusform>
+            <numerusform>%1 of %Ln screenshots saved</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots could not be deleted</source>
+        <translation>
+            <numerusform>%Ln screenshot could not be deleted</numerusform>
+            <numerusform>%Ln screenshots could not be deleted</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Could not restore %Ln screenshots</source>
+        <translation>
+            <numerusform>Could not restore %Ln screenshot</numerusform>
+            <numerusform>Could not restore %Ln screenshots</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>Portal::InstanceSharing</name>
     <message numerus="yes">
         <source>%Ln files updated</source>
@@ -1424,6 +1570,23 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%Ln removed</numerusform>
             <numerusform>%Ln removed</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::InstanceWorlds</name>
+    <message numerus="yes">
+        <source>Imported %Ln worlds</source>
+        <translation>
+            <numerusform>Imported %Ln world</numerusform>
+            <numerusform>Imported %Ln worlds</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not worlds</source>
+        <translation>
+            <numerusform>%Ln file is not a world</numerusform>
+            <numerusform>%Ln files are not worlds</numerusform>
         </translation>
     </message>
 </context>

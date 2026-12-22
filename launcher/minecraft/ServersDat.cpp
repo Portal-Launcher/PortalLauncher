@@ -34,6 +34,7 @@ Entry entryOf(const nbt::tag_compound& tag)
     entry.icon = stringIn(tag, "icon");
     if (tag.has_key("acceptTextures", nbt::tag_type::Byte))
         entry.acceptTextures = tag.at("acceptTextures").as<nbt::tag_byte>().get() != 0;
+    entry.hidden = tag.has_key("hidden", nbt::tag_type::Byte) && tag.at("hidden").as<nbt::tag_byte>().get() != 0;
     entry.written = std::make_shared<nbt::tag_compound>(tag);
     return entry;
 }
@@ -51,6 +52,10 @@ nbt::tag_compound tagOf(const Entry& entry)
         tag.put("acceptTextures", nbt::tag_byte(static_cast<int8_t>(*entry.acceptTextures ? 1 : 0)));
     else
         tag.erase("acceptTextures");
+    if (entry.hidden)
+        tag.put("hidden", nbt::tag_byte(1));
+    else
+        tag.erase("hidden");
     return tag;
 }
 
@@ -193,8 +198,11 @@ int mergeAppend(const QString& serversDatPath, const QList<Entry>& entries)
         return -1;
 
     QSet<QString> present;
-    for (const Entry& entry : std::as_const(file.servers))
-        present.insert(entry.address.trimmed().toLower());
+    for (const Entry& entry : std::as_const(file.servers)) {
+        // One the menu does not show is not there for the player.
+        if (!entry.hidden)
+            present.insert(entry.address.trimmed().toLower());
+    }
     int added = 0;
     for (const Entry& entry : entries) {
         const QString key = entry.address.trimmed().toLower();
