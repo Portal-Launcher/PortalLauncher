@@ -10,7 +10,9 @@
 #include <algorithm>
 
 #include "FileSystem.h"
+#include "GZip.h"
 #include "SafeNames.h"
+#include "archive/ArchiveReader.h"
 #include "archive/ArchiveWriter.h"
 #include "archive/Staging.h"
 #include "archive/Unpack.h"
@@ -18,17 +20,6 @@
 namespace WorldBackup {
 
 namespace {
-
-/** The newest content change of a world. level.dat is rewritten on every save
- *  and world exit, so it is a reliable, cheap proxy; the folder mtime catches
- *  worlds without one (corrupt or mid-creation). */
-QDateTime worldChangedAt(const QString& worldDir)
-{
-    const QFileInfo levelDat(FS::PathCombine(worldDir, "level.dat"));
-    if (levelDat.exists())
-        return levelDat.lastModified();
-    return QFileInfo(worldDir).lastModified();
-}
 
 struct WorldFile {
     QFileInfo file;
@@ -67,17 +58,44 @@ QList<WorldFile> filesOf(const QString& worldDir)
     return files;
 }
 
+/** The newest content change of a world. The game rewrites level.dat when it saves, but a
+ *  data pack dropped into the world or an edited region file does not touch it, so every
+ *  file is asked. */
+QDateTime worldChangedAt(const QString& worldDir)
+{
+    QDateTime newest;
+    for (const auto& [file, within] : filesOf(worldDir)) {
+        if (const QDateTime changed = file.lastModified(); !newest.isValid() || changed > newest)
+            newest = changed;
+    }
+    return newest.isValid() ? newest : QFileInfo(worldDir).lastModified();
+}
+
+// Whether the newest backup has the world as it is now. A backup carries the time at which it was begun, so what changed
+// while it was being written counts as changed since.
+bool isKept(const QFileInfoList& backups, const QString& worldDir)
+{
+    return !backups.isEmpty() && backups.first().lastModified() > worldChangedAt(worldDir);
+}
+
 bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error)
 {
     const QString worldName = QFileInfo(worldDir).fileName();
     // Write under a temp name first so a half-written zip is never listed as
     // a valid backup.
     const QString tempPath = zipPath + ".part";
+    // By the clock that dates the files of the world, which is not quite the one of the program.
+    QDateTime begun;
+    if (QFile mark(tempPath); mark.open(QIODevice::WriteOnly)) {
+        mark.close();
+        begun = QFileInfo(tempPath).lastModified();
+    }
     {
         MMCZip::ArchiveWriter writer(tempPath);
         if (!writer.open()) {
             if (error)
                 *error = QObject::tr("Could not create %1").arg(tempPath);
+            QFile::remove(tempPath);
             return false;
         }
         for (const auto& [file, within] : filesOf(worldDir)) {
@@ -97,6 +115,8 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error)
             return false;
         }
     }
+    if (QFile finished(tempPath); !begun.isValid() || !finished.open(QIODevice::ReadWrite) || !finished.setFileTime(begun, QFileDevice::FileModificationTime))
+        qWarning() << "The backup" << zipPath << "is dated by its end";
     QFile::remove(zipPath);
     if (!QFile::rename(tempPath, zipPath)) {
         if (error)
@@ -136,7 +156,7 @@ QFileInfoList listBackups(const QString& instanceRoot, const QString& worldFolde
     return dir.entryInfoList({ "*.zip" }, QDir::Files, QDir::Time);  // newest first
 }
 
-bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error)
+bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error, const QString& reason)
 {
     const QString worldName = QFileInfo(worldDir).fileName();
     const QString backupDir = FS::PathCombine(backupsRoot(instanceRoot), worldName);
@@ -145,20 +165,23 @@ bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int ke
             *error = QObject::tr("Could not create the backup folder for %1").arg(worldName);
         return false;
     }
-    // Two in one second would be one, and the first of them may be the one that is being restored.
-    QDateTime when = QDateTime::currentDateTime();
-    auto pathFor = [&backupDir](const QDateTime& time) { return FS::PathCombine(backupDir, time.toString("yyyy-MM-dd-HHmmss") + ".zip"); };
-    while (QFile::exists(pathFor(when)))
-        when = when.addSecs(1);
-    const QString zipPath = pathFor(when);
+    FS::dropLeftParts(backupDir);
+    const QString stamp = QDateTime::currentDateTime().toString("yyyy-MM-dd-HHmmss");
+    const QString tag = reason.isEmpty() ? QString() : '-' + reason;
+    // Two in one second: the second one does not take the place of the first.
+    QString zipPath = FS::PathCombine(backupDir, stamp + tag + ".zip");
+    for (int n = 2; QFile::exists(zipPath); n++)
+        zipPath = FS::PathCombine(backupDir, QString("%1.%2%3.zip").arg(stamp).arg(n).arg(tag));
     if (!zipWorld(worldDir, zipPath, error))
         return false;
-    pruneBackups(backupDir, qMax(1, keep));
+    if (keep != KeepAll && reason.isEmpty())
+        pruneBackups(backupDir, qMax(1, keep));
     return true;
 }
 
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep)
 {
+    settle(worldsDir);
     Result result;
     QDir dir(worldsDir);
     for (const auto& info : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -167,7 +190,7 @@ Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir
         if (!QFile::exists(FS::PathCombine(info.absoluteFilePath(), "level.dat")))
             continue;
         const auto backups = listBackups(instanceRoot, info.fileName());
-        if (!backups.isEmpty() && backups.first().lastModified() >= worldChangedAt(info.absoluteFilePath())) {
+        if (isKept(backups, info.absoluteFilePath())) {
             result.skipped++;
             continue;
         }
@@ -223,21 +246,8 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
         return failed(QObject::tr("It is not known which world this backup belongs to, so nothing was changed."));
     settle(worldsDir);
 
-    // Zip the current state first, so restoring is never a one-way door.
-    const QString worldDir = FS::PathCombine(worldsDir, worldFolderName);
-    const QList<WorldFile> files = filesOf(worldDir);
-    if (!files.isEmpty()) {
-        const auto backups = listBackups(instanceRoot, worldFolderName);
-        const bool kept = !backups.isEmpty() && QFile::exists(FS::PathCombine(worldDir, "level.dat")) &&
-                          std::all_of(files.begin(), files.end(), [saved = backups.first().lastModified()](const WorldFile& entry) {
-                              return entry.file.lastModified() <= saved;
-                          });
-        // keep+1 so this safety snapshot cannot evict the one being restored
-        if (!kept && !backupOneWorld(instanceRoot, worldDir, backups.size() + 2, error))
-            return false;
-    }
-
     // A world that is a link to another place is restored there, and stays a link.
+    const QString worldDir = FS::PathCombine(worldsDir, worldFolderName);
     const QFileInfo place(worldDir);
     MMCZip::Staging work(MMCZip::Staging::folderOf(worldDir));
     if (!work.isValid())
@@ -250,13 +260,39 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
         return failed(unpacked.error());
     if (!unpacked->leftOut.isEmpty())
         qWarning() << "Links in the backup" << zipPath << "were not made again:" << unpacked->leftOut;
-    // The zip stores everything under "<world folder>/".
+    // The zip stores everything under "<world folder>/". The folder may have had another name when it was made.
     const QString from = work.folderFor(worldFolderName);
     if (from.isEmpty() || unpacked->files.isEmpty())
         return failed(QObject::tr("There is no world in this backup, so nothing was changed. Try an older one."));
+
+    // The whole of the backup is there. Now the current state is zipped, so restoring is never a one-way door.
+    if (!filesOf(worldDir).isEmpty() && !isKept(listBackups(instanceRoot, worldFolderName), worldDir) &&
+        !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
+        return false;
     if (const auto swapped = work.swapFolder(from, place.exists() ? QFileInfo(place.canonicalFilePath()).fileName() : worldFolderName); !swapped)
         return failed(swapped.error());
     return true;
+}
+
+QString newestWhole(const QString& instanceRoot, const QString& worldFolderName)
+{
+    const QFileInfoList backups = listBackups(instanceRoot, worldFolderName);
+    for (const QFileInfo& backup : backups) {
+        bool whole = false;
+        MMCZip::ArchiveReader reader(backup.absoluteFilePath());
+        const auto read = reader.parse([&whole](MMCZip::ArchiveReader::File* file) -> ::Result<bool> {
+            if (file->filename().section(QLatin1Char('/'), 1) != QLatin1String("level.dat"))
+                return false;
+            const auto packed = file->readAll();
+            QByteArray level;
+            // An NBT compound with something in it, which is what is left of nothing when a PC goes off while the game saves.
+            whole = packed && GZip::unzip(*packed, level) && level.size() > 16 && level.startsWith('\x0a');
+            return true;
+        });
+        if (read && whole)
+            return backup.absoluteFilePath();
+    }
+    return backups.isEmpty() ? QString() : backups.first().absoluteFilePath();
 }
 
 }  // namespace WorldBackup

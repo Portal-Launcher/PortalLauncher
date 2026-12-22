@@ -165,6 +165,8 @@ struct UndoResult {
     Outcome outcome = Outcome::Ok;
     QString error;
     QStringList restoredFiles;
+    QList<Change> undone;  // the changes that were taken back
+    QList<Change> kept;    // changed again since, so they stay as they are now
 };
 
 /** A shared value with its provenance. */
@@ -188,8 +190,11 @@ class WholeFileMerger {
     virtual std::optional<QByteArray> toShare(const QByteArray& file) { return file; }
 
     /** How many entries of `from` are missing in `into`. 0 means a merge would do
-     *  nothing, negative means `from` could not be read. `into` may not exist. */
+     *  nothing, -1 means `from` could not be read, -2 that `into` could not. `into` may not exist. */
     virtual int missingCount(const QString& from, const QString& into) = 0;
+
+    /** Whether the file is what it should be. One that is not is never taken for a change. */
+    virtual bool readable(const QString& /*path*/) { return true; }
 
     /** Add what is missing. `into` is already backed up when this is called. */
     virtual bool merge(const QString& from, const QString& into, QString* error) = 0;

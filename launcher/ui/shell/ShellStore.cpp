@@ -1,22 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ShellStore.h"
 
-#include <QDateTime>
 #include <QDebug>
-#include <QDir>
-#include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QSaveFile>
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
+
+#include "SetAside.h"
 
 namespace Portal {
 
-Store::Store(const QString& path, QObject* parent) : QObject(parent), m_path(path)
+Store::Store(const QString& path, QObject* parent) : QObject(parent), m_path(path), m_file(path)
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(400);
@@ -31,37 +30,47 @@ Store::~Store()
 
 void Store::load()
 {
-    QFile file(m_path);
-    if (!file.exists())
-        return;
+    const auto data = m_file.read();
+    if (data && !takeIn(*data))
+        damaged();
+    else if (m_file.state() == KeptFile::State::Unreadable)
+        retryLater();
+}
 
-    QByteArray data;
-    const bool readable = file.open(QIODevice::ReadOnly);
-    if (readable)
-        data = file.readAll();
-    file.close();
+void Store::damaged()
+{
+    m_file.damaged();
+    m_setAside = m_file.keptAs();
+    qWarning() << "The library settings" << m_path << "are not valid; starting fresh."
+               << (m_setAside.isEmpty() ? "The old file could not be kept." : "The old file is kept as " + m_setAside);
+    m_notices.append({ QStringLiteral("warning"), tr("Pins and covers could not be loaded"),
+                       m_setAside.isEmpty() ? tr("The settings file was damaged, so Portal started with a clean one.")
+                                            : tr("The settings file was damaged, so Portal started with a clean one. The old one is kept next to it as %1.")
+                                                  .arg(QFileInfo(m_setAside).fileName()) });
+    emit noticesChanged();
+}
 
-    if (!readable || !parse(data)) {
-        const QString why = readable ? QStringLiteral("it is not valid JSON") : file.errorString();
-        // Starting fresh would overwrite it on the next save, so it is moved out of the way first.
-        m_setAside = moveAside(false);
-        qWarning() << "The library settings" << m_path << "could not be read (" << why << "); starting fresh."
-                   << (m_setAside.isEmpty() ? "The old file could not be kept." : "The old file is kept as " + m_setAside);
-        m_pinned.clear();
-        m_covers.clear();
-        m_groups.clear();
-        m_details.clear();
-        m_misc = QJsonObject();
-        m_notices.append({ QStringLiteral("warning"), tr("Pins and covers could not be loaded"),
-                           m_setAside.isEmpty() ? tr("The settings file was damaged, so Portal started with a clean one.")
-                                                : tr("The settings file was damaged, so Portal started with a clean one. The old one is kept next to it as %1.")
-                                                      .arg(QFileInfo(m_setAside).fileName()) });
-    }
+// Whether the file has been seen. When it only can be read now, what it says comes in under what was changed meanwhile.
+bool Store::caughtUp()
+{
+    if (m_file.state() == KeptFile::State::Read || m_file.state() == KeptFile::State::Missing)
+        return true;
+    std::optional<QByteArray> found;
+    const auto look = [&found](const QByteArray& data) {
+        found = data;
+        return true;
+    };
+    if (!(m_dirty ? m_file.ready(look) : m_file.tryAgain(look)))
+        return false;
+    if (found && !takeIn(*found))
+        damaged();
+    emit readAgain();
+    return true;
 }
 
 // False when the data is not a JSON object at all. A file with odd fields is
 // read as far as it makes sense.
-bool Store::parse(const QByteArray& data)
+bool Store::takeIn(const QByteArray& data)
 {
     QJsonParseError error;
     const QJsonDocument doc = QJsonDocument::fromJson(data, &error);
@@ -73,7 +82,7 @@ bool Store::parse(const QByteArray& data)
     if (version > FormatVersion) {
         // Written by a newer launcher. What is understood is used, but the next
         // save would drop what is not, so the file is copied aside first.
-        m_setAside = moveAside(true);
+        SetAside::keep(m_path, {}, &m_setAside);
         qWarning() << "The library settings were saved by a newer version of the launcher (format" << version << ", this one knows"
                    << FormatVersion << "). Kept a copy as" << m_setAside;
         m_notices.append({ QStringLiteral("warning"), tr("These settings come from a newer Portal"),
@@ -85,16 +94,21 @@ bool Store::parse(const QByteArray& data)
 
     const QJsonObject covers = root["covers"].toObject();
     for (auto it = covers.begin(); it != covers.end(); ++it)
-        m_covers.insert(it.key(), it.value().toString());
+        if (!m_covers.contains(it.key()))
+            m_covers.insert(it.key(), it.value().toString());
 
     const QJsonObject groups = root["groups"].toObject();
     for (auto it = groups.begin(); it != groups.end(); ++it) {
+        if (m_groups.contains(it.key()))
+            continue;
         const QJsonObject g = it.value().toObject();
         m_groups.insert(it.key(), { g["icon"].toString(), g["color"].toString() });
     }
 
     const QJsonObject details = root["details"].toObject();
     for (auto it = details.begin(); it != details.end(); ++it) {
+        if (m_details.contains(it.key()))
+            continue;
         const QJsonObject d = it.value().toObject();
         Details out;
         out.mcVersion = d["mc"].toString();
@@ -109,25 +123,12 @@ bool Store::parse(const QByteArray& data)
         m_details.insert(it.key(), out);
     }
 
-    m_misc = root["misc"].toObject();
+    const QJsonObject misc = root["misc"].toObject();
+    for (auto it = misc.begin(); it != misc.end(); ++it) {
+        if (!m_misc.contains(it.key()))
+            m_misc.insert(it.key(), it.value());
+    }
     return true;
-}
-
-// Renames (or copies) the file to <path>.bad, or to a dated name when that is taken.
-QString Store::moveAside(bool copyOnly)
-{
-    QString target = m_path + QStringLiteral(".bad");
-    for (int attempt = 0; QFile::exists(target); attempt++) {
-        target = m_path + QLatin1Char('.') + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss")) +
-                 (attempt > 0 ? QLatin1Char('-') + QString::number(attempt) : QString()) + QStringLiteral(".bad");
-    }
-    if (!copyOnly && QFile::rename(m_path, target))
-        return target;
-    if (QFile::copy(m_path, target)) {
-        // A copy is the next best thing; the original is replaced by the next save anyway.
-        return target;
-    }
-    return {};
 }
 
 QList<Store::Notice> Store::takeNotices()
@@ -175,19 +176,6 @@ QByteArray Store::serialize() const
     return QJsonDocument(root).toJson(QJsonDocument::Compact);
 }
 
-// Empty when it worked, else why not.
-static QString writeStore(const QString& path, const QByteArray& data)
-{
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly))
-        return file.errorString();
-    file.write(data);
-    if (!file.commit())
-        return file.errorString();
-    return {};
-}
-
 bool Store::flush()
 {
     // A write still going on a worker would land after this one and undo it.
@@ -196,7 +184,11 @@ bool Store::flush()
     if (!m_dirty)
         return true;
     m_saveTimer.stop();
-    const QString why = writeStore(m_path, serialize());
+    if (!caughtUp()) {
+        saved(tr("The file that is there cannot be read."));
+        return false;
+    }
+    const QString why = m_file.write(serialize());
     if (why.isEmpty())
         m_dirty = false;
     saved(why);
@@ -205,6 +197,13 @@ bool Store::flush()
 
 void Store::saveInBackground()
 {
+    if (!caughtUp()) {
+        if (m_dirty)
+            saved(tr("The file that is there cannot be read."));
+        else
+            retryLater();
+        return;
+    }
     if (!m_dirty)
         return;
     if (m_writing.isRunning()) {
@@ -213,10 +212,12 @@ void Store::saveInBackground()
     }
     const QByteArray data = serialize();
     m_dirty = false;
-    m_writing = QtConcurrent::run([path = m_path, data] { return writeStore(path, data); });
+    m_writing = QtConcurrent::run([path = m_path, data] { return KeptFile::save(path, data); });
     m_writing.then(this, [this](const QString& why) {
         if (!why.isEmpty())
             m_dirty = true;
+        else
+            m_file.written();
         saved(why);
         if (std::exchange(m_writeAgain, false) && m_dirty && m_failures == 0)
             saveInBackground();
@@ -243,7 +244,7 @@ void Store::saved(const QString& why)
 // Two seconds, then longer, never more than a minute.
 void Store::retryLater()
 {
-    m_saveTimer.start(std::min(60000, 2000 << std::min(m_failures - 1, 5)));
+    m_saveTimer.start(std::min(60000, 2000 << std::clamp(m_failures - 1, 0, 5)));
 }
 
 void Store::touch()

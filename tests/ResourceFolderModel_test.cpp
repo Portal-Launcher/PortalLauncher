@@ -42,6 +42,10 @@
 
 #include <minecraft/mod/ModFolderModel.h>
 #include <minecraft/mod/ResourceFolderModel.h>
+#include <minecraft/mod/tasks/ResourceFolderLoadTask.h>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 
 #define EXEC_UPDATE_TASK(EXEC, VERIFY)                            \
     QSignalSpy spy(&model, &ResourceFolderModel::updateFinished); \
@@ -208,6 +212,68 @@ class ResourceFolderModelTest : public QObject {
         QVERIFY(!res_2.enable(initial_enabled_res_2 ? EnableAction::ENABLE : EnableAction::DISABLE));
         QVERIFY(res_2.enabled() == initial_enabled_res_2);
         QVERIFY(res_2.internalId() == id_2);
+    }
+
+    // The clean-up of what is known about mods that are gone took the mod with it when the file was there under
+    // another spelling, or hidden.
+    void cleaningUpNeverTakesAFile_data()
+    {
+        QTest::addColumn<QString>("file");
+        QTest::addColumn<bool>("hidden");
+        QTest::addColumn<bool>("known");
+        const QString name = QStringLiteral("borderless-mining-1.1.1+1.18.jar");
+        QTest::newRow("as written") << name << false << true;
+        QTest::newRow("switched off") << name + ".disabled" << false << true;
+        QTest::newRow("hidden") << name << true << true;
+        QTest::newRow("gone") << QString() << false << false;
+#ifdef Q_OS_WIN
+        QTest::newRow("another spelling") << QStringLiteral("Borderless-Mining-1.1.1+1.18.jar") << false << true;
+        QTest::newRow("another spelling, switched off") << QStringLiteral("Borderless-Mining-1.1.1+1.18.jar.disabled") << false << true;
+#endif
+    }
+
+    void cleaningUpNeverTakesAFile()
+    {
+        QFETCH(QString, file);
+        QFETCH(bool, hidden);
+        QFETCH(bool, known);
+        QTemporaryDir tmp;
+        QDir mods(tmp.path());
+        QVERIFY(mods.mkdir(".index"));
+        const QDir index(mods.filePath(".index"));
+#ifdef Q_OS_WIN
+        // As the launcher does; elsewhere the dot is enough.
+        QVERIFY(SetFileAttributesW(reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(index.path()).utf16()), FILE_ATTRIBUTE_HIDDEN));
+#endif
+        const QString toml = index.filePath("borderless-mining.pw.toml");
+        QVERIFY(QFile::copy(QFINDTESTDATA("testdata/Packwiz/borderless-mining.pw.toml"), toml));
+        const QString path = mods.filePath(file);
+        if (!file.isEmpty()) {
+            QFile jar(path);
+            QVERIFY(jar.open(QIODevice::WriteOnly));
+            QCOMPARE(jar.write("a mod"), 5);
+        }
+#ifdef Q_OS_WIN
+        if (hidden)
+            QVERIFY(SetFileAttributesW(reinterpret_cast<const wchar_t*>(QDir::toNativeSeparators(path).utf16()), FILE_ATTRIBUTE_HIDDEN));
+#else
+        if (hidden)
+            QSKIP("Only Windows hides a file without renaming it.");
+#endif
+        mods.setFilter(QDir::Readable | QDir::NoDotAndDotDot | QDir::Files | QDir::Dirs);
+        ResourceFolderLoadTask task(mods, index, true, true, [](const QFileInfo& info) { return new Resource(info); });
+        QSignalSpy done(&task, &Task::succeeded);
+        task.start();
+        QVERIFY(done.count() || done.wait(10000));
+
+        QVERIFY(file.isEmpty() || QFileInfo::exists(path));
+        QCOMPARE(QFileInfo::exists(toml), known);
+        if (known && !hidden) {
+            QCOMPARE(task.result()->resources.size(), 1);
+            const auto mod = task.result()->resources.first();
+            QCOMPARE(mod->fileinfo().fileName(), file);
+            QVERIFY(mod->metadata());
+        }
     }
 };
 

@@ -42,7 +42,10 @@
 #include <QObject>
 #include <QSet>
 #include <QSharedPointer>
+#include <QTimer>
 #include <QVariant>
+
+#include "KeptFile.h"
 
 /*!
  * List of available Mojang accounts.
@@ -199,18 +202,24 @@ class AccountList : public QAbstractListModel {
     //! An account without a sign-in says so from the start, instead of asking Microsoft first.
     static void needsSignIn(AccountData* data);
     void setPlainSignIns(bool plain);
-    //! Reads the list if that did not work before. False while it still does not: then nothing may be written either.
+    //! Adds the accounts in `data` to the ones that are here already. False when it is not an account list.
+    bool takeIn(const QByteArray& data);
+    //! Reads the list if that did not work before, and says so. False while it still does not: then nothing may be
+    //! written either.
     bool readLate();
+    void retryLater();
 
     SealedStore* m_sealed = nullptr;
     bool m_settled = false;
     //! Something was read from the other place than the one it is kept in from now on.
     bool m_toMove = false;
     bool m_plainSignIns = false;
-    //! The list file is there and could not be opened, by a virus scanner or a backup say. What is in it is not known.
-    bool m_unread = false;
-    int m_tries = 0;
-    QTimer* m_lateTimer = nullptr;
     //! Entries whose accounts are gone. They go once the list is saved without them.
     QSet<QString> m_gone;
+
+    KeptFile m_file;
+    //! Reads a list that could not be read and saves one that could not be saved.
+    QTimer m_retry;
+    int m_tries = 0;
+    bool m_unsaved = false;
 };

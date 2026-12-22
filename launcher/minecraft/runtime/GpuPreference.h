@@ -79,6 +79,13 @@ class GpuPreference {
      */
     GpuPrefResult applyIfHybrid(AdapterEnumerator& adapters, const QString& exePath);
 
+    /**
+     * What a launch of this program wants: set, or as it was before Portal. When no other game runs (`alone`), what
+     * Portal set for a Java that is no longer the one in use goes back too, so a switched off or moved on player keeps
+     * nothing of it.
+     */
+    GpuPrefResult decide(AdapterEnumerator& adapters, const QString& exePath, bool wanted, bool alone);
+
     /** Every program Portal currently holds a preference for, in normalized form. */
     QStringList programsSetByPortal() const;
 
@@ -100,7 +107,8 @@ class GpuPreference {
         bool hadPrevious = false;
         QString wrote;
     };
-    QMap<QString, Entry> loadStore() const;
+    // `readable` is false when the file is there but cannot be read; nothing may be saved over it then.
+    QMap<QString, Entry> loadStore(bool* readable = nullptr) const;
     bool saveStore(const QMap<QString, Entry>& entries, QString* error) const;
     static QString storeKey(const QString& exePath);
     static GpuPrefValue valueFrom(const QString& pref);

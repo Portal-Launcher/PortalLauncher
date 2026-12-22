@@ -39,6 +39,7 @@
 #include <QIODevice>
 #include <QString>
 #include <QVariant>
+#include <optional>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -46,16 +47,37 @@
 // Sectionless INI parser (for instance config files)
 class INIFile : public QMap<QString, QVariant> {
    public:
+    // Where settings are put together before they go into their file: Portal's own data folder. There can be sign-ins and
+    // passwords in them, and a Portal on a stick must leave none of them on the PC it was used on. To be said once, before
+    // anything is read; until then it is the PC's temp folder. What a Portal that was killed left there goes.
+    static void workIn(const QString& folder);
+
     explicit INIFile();
 
+    enum class Load {
+        Read,
+        Missing,
+        Unreadable,  // there, but another program has it, or the drive could not give it back
+    };
+    // `tries` more than one waits 50 ms between them for whoever has the file.
+    Load load(const QString& fileName, int tries = 5);
+
+    // True only for Load::Read.
     bool loadFile(const QString& fileName);
     bool loadFile(const QByteArray& data);
-    bool saveFile(const QString& fileName);
+    bool saveFile(const QString& fileName, int tries = 5);
 
     QVariant get(const QString& key, QVariant def) const;
     void set(const QString& key, QVariant val);
 
+    // Parts of it could not be read at load(): a copy is kept, and what is here is what could.
+    bool wasDamaged() const { return m_damaged; }
+
    private:
+    bool m_damaged = false;
     // Reads `path`, which is `fileName` itself or a copy with its unreadable lines left out.
     bool loadReadable(const QString& path, const QString& fileName);
+    // The file as it would be saved.
+    std::optional<QByteArray> written() const;
+    bool isEmptyButForVersion() const;
 };

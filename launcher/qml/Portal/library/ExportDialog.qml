@@ -32,14 +32,14 @@ Dialog {
     subtitle: format === "zip" ? qsTr("Everything in one zip that Portal, Prism and MultiMC can import.")
             : format === "mrpack" ? qsTr("A Modrinth pack: mods are listed by where they come from, the rest is packed in.")
             : qsTr("A CurseForge pack: mods are listed by where they come from, the rest is packed in.")
-    width: Math.min(560, parent.width - 48)
+    width: Math.min(560, roomWide - 48)
     dismissable: !busy
 
     // It grows downward from where it opened, so the link that opens the list of files stays under
     // the pointer. The top leaves room for that list, and holds once the dialog is in; it moves up
     // only when the window runs out below.
     property real openTop: -1
-    y: Math.max(24, Math.min(openTop >= 0 ? openTop : Math.round((parent.height - height - picker.room) / 2), parent.height - 24 - height))
+    y: Math.max(24, Math.min(openTop >= 0 ? openTop : Math.round((roomHigh - height - picker.room) / 2), roomHigh - 24 - height))
     onOpened: {
         openTop = y
         privacy.restart()

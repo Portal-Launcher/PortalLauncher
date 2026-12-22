@@ -945,6 +945,8 @@ FocusScope {
                         active: slot.load
                         asynchronous: true
                         source: slot.modelData.source
+                        // Half built, its rows still lie anywhere: a press on the placeholder must not reach one.
+                        enabled: status === Loader.Ready
                         onLoaded: {
                             item.visible = Qt.binding(() => slot.drawn || SettingsUi.filtering)
                             page.cull()

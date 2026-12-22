@@ -66,6 +66,10 @@ class SkinDocument : public QObject {
     Q_INVOKABLE bool load(const QUrl& file);
     // Swaps the whole texture as one undoable edit.
     Q_INVOKABLE bool replace(const QUrl& file);
+    // The same with a 64x64 picture that is at hand, arm style included.
+    void become(const QImage& image, bool slim);
+    // Back to how it was saved last, as one undoable edit.
+    Q_INVOKABLE void revert();
     Q_INVOKABLE bool save(const QUrl& file);
     Q_INVOKABLE void reset();
 

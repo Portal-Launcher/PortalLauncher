@@ -148,6 +148,8 @@ class InstanceHealth : public QObject {
     double m_lastChecked = 0;
     int m_generation = 0;
     bool m_huntWasLive = false;
+    // When the last test's game came up, as written down for this search.
+    double m_huntUpAt = 0;
     QTimer m_soon;
 };
 

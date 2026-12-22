@@ -1,8 +1,14 @@
 #include <QTest>
 
 #include <settings/INIFile.h>
+#include <QDir>
+#include <QFileSystemWatcher>
+#include <QHash>
 #include <QList>
+#include <QScopeGuard>
 #include <QSettings>
+#include <QSignalSpy>
+#include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QVariant>
 #include "FileSystem.h"
@@ -71,6 +77,81 @@ class IniFileTest : public QObject {
         f2.loadFile(filename);
         QCOMPARE(f2.get("a", "NOT SET").toString(), a);
         QCOMPARE(f2.get("b", "NOT SET").toString(), b);
+    }
+
+    // The temp folder cannot be used: here it would be inside a file, which no system allows.
+    void savesWithoutATempFolder()
+    {
+        QTemporaryDir dir;
+        QFile block(dir.filePath("block"));
+        QVERIFY(block.open(QIODevice::WriteOnly));
+        block.close();
+        QHash<const char*, QByteArray> before;
+        for (const char* name : { "TMP", "TEMP", "TMPDIR" }) {
+            before.insert(name, qgetenv(name));
+            qputenv(name, QFile::encodeName(QDir::toNativeSeparators(dir.filePath("block/inside"))));
+        }
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(dir.path());
+        INIFile f;
+        f.set("a", "kept");
+        const bool saved = f.saveFile(dir.filePath("settings.cfg"));
+        for (auto it = before.cbegin(); it != before.cend(); ++it) {
+            if (it.value().isEmpty())
+                qunsetenv(it.key());
+            else
+                qputenv(it.key(), it.value());
+        }
+        QVERIFY(saved);
+        INIFile f2;
+        QVERIFY(f2.loadFile(dir.filePath("settings.cfg")));
+        QCOMPARE(f2.get("a", "NOT SET").toString(), QStringLiteral("kept"));
+        // Nothing is left of putting it together.
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), QStringList({ "block", "settings.cfg" }));
+    }
+
+    // It holds passwords for a moment, so it is made in the data folder, and what a killed Portal left of it goes.
+    void whatWasLeftHalfWrittenGoes()
+    {
+        QTemporaryDir dir;
+        const auto left = [&dir](const QString& name, int secondsAgo) {
+            QFile file(dir.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write("ProxyPass=secret\n");
+            // or writing it at the close dates it anew
+            QVERIFY(file.flush());
+            QVERIFY(file.setFileTime(QDateTime::currentDateTime().addSecs(-secondsAgo), QFileDevice::FileModificationTime));
+        };
+        const QString id(32, QLatin1Char('a'));
+        const QString young(32, QLatin1Char('b'));
+        left("settings." + id + ".part", 3600);
+        left("settings." + young + ".part", 0);  // another Portal's, at this moment
+        left("other." + id + ".part", 3600);
+        left("settings.AbCdEf.part", 3600);
+        left("settings." + id + ".part.lock", 3600);
+        left("settings." + id + ".part.XyZabc", 3600);
+        left("settings.mine.part", 3600);
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(dir.path());
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files),
+                 QStringList({ "other." + id + ".part", "settings." + young + ".part", "settings.mine.part" }));
+    }
+
+    // An instance that is being copied or packed must not meet a file that is gone a moment later.
+    void nothingIsMadeBesideTheFile()
+    {
+        QTemporaryDir work;
+        QTemporaryDir instance;
+        const auto usual = qScopeGuard([] { INIFile::workIn({}); });
+        INIFile::workIn(work.path());
+        QFileSystemWatcher watcher({ work.path() });
+        QSignalSpy used(&watcher, &QFileSystemWatcher::directoryChanged);
+        INIFile f;
+        f.set("a", "kept");
+        QVERIFY(f.saveFile(instance.filePath("instance.cfg")));
+        QTRY_VERIFY(!used.isEmpty());
+        QVERIFY(QDir(work.path()).isEmpty());
+        QCOMPARE(QDir(instance.path()).entryList(QDir::Files | QDir::Hidden), QStringList({ "instance.cfg" }));
     }
 
     void test_SaveLoadLists()

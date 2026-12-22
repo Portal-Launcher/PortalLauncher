@@ -17,7 +17,7 @@ function all() {
         { key: "performance", title: qsTr("Performance"), icon: "gauge", source: "SettingsPanePerformance.qml", estimate: 1363 },
         { key: "mods", title: qsTr("Mods and packs"), icon: "puzzle", source: "SettingsPaneMods.qml", estimate: 900 },
         { key: "folders", title: qsTr("Folders"), icon: "folder-open", source: "SettingsPaneFolders.qml", estimate: 700 },
-        { key: "network", title: qsTr("Network"), icon: "globe", source: "SettingsPaneNetwork.qml", estimate: 760 },
+        { key: "network", title: qsTr("Network"), icon: "globe", source: "SettingsPaneNetwork.qml", estimate: 960 },
         { key: "accounts", title: qsTr("Accounts"), icon: "user-round", source: "SettingsPaneAccounts.qml", estimate: 701 },
         { key: "portal", title: qsTr("Portal account"), icon: "users", source: "SettingsPanePortal.qml", estimate: 1400 },
         { key: "sync", title: qsTr("Sync"), icon: "refresh-cw", source: "SettingsPaneSync.qml", estimate: 600 },

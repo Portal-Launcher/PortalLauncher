@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QDir>
+#include <QHostAddress>
 #include <QRegularExpression>
+#include <QSignalSpy>
+#include <QTcpSocket>
 #include <QTest>
 
 #include <memory>
@@ -126,6 +129,29 @@ class RuntimeLaunchTest : public QObject {
         QVERIFY(!launch->release(&message));
         QVERIFY(!message.isEmpty());
         QVERIFY(!launch->gateHeld());
+    }
+
+    void aHeldGameSaysWhenItsWindowIsLetGo()
+    {
+        RuntimeSwitches switches;
+        switches.boost = true;
+        RuntimeLaunch launch(nullptr, switches, true);
+        QString error;
+        QVERIFY2(launch.startGate(&error), qPrintable(error));
+        launch.setAgent(QStringLiteral("agent.jar"), QString());
+        const QRegularExpressionMatch port = QRegularExpression(QStringLiteral("gatePort=(\\d+)")).match(launch.agentSpec());
+        QVERIFY(port.hasMatch());
+        QSignalSpy released(&launch, &RuntimeLaunch::windowReleased);
+
+        QTcpSocket game;
+        game.connectToHost(QHostAddress(QHostAddress::LocalHost), port.captured(1).toUShort());
+        QVERIFY(game.waitForConnected(5000));
+        game.write("hello " + launch.gateToken().toLatin1() + "\nwaiting 5\n");
+        QTRY_VERIFY(launch.gateHeld());
+        QCOMPARE(released.count(), 0);
+        QVERIFY(launch.release(nullptr));
+        QCOMPARE(released.count(), 1);
+        QVERIFY(!launch.gateHeld());
     }
 };
 

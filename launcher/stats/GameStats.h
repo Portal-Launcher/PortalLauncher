@@ -32,8 +32,9 @@ struct Advancement {
 };
 
 // How long each list of a place is kept once it is read: the views show the first few, and a place of a big modpack
-// can count thousands of items. The whole list is read again when somebody asks for all of it.
-constexpr int kTopKept = 24;
+// can count thousands of items. The whole list is read again when somebody asks for all of it. Several times what is
+// shown: a thing that is far down in every world can be among the first in all of them together.
+constexpr int kTopKept = 48;
 // A file bigger than this is not read. The biggest modpacks write a few megabytes.
 constexpr qint64 kFileAtMost = 16LL * 1024 * 1024;
 
@@ -118,6 +119,8 @@ QList<Place> readGame(const QString& gameRoot, const QStringList& uuids, const Q
 
 // Several places as one: totals, custom counts and top lists added up (each top list cut to `kept`), advancements
 // put together newest first (the same one done in two worlds counts twice: it was earned twice).
+//
+// The time played goes by its name of today, play_time, whichever of the two a place had.
 Place sum(const QList<const Place*>& places, int kept = kTopKept);
 
 // The time a place was played, by the game's own clock, in seconds: play_time, or play_one_minute before 1.17

@@ -14,15 +14,31 @@ namespace SetAside {
 struct Kept {
     QString file;  // the damaged file
     QString copy;  // where the copy went, empty when it could not be made
+    enum class What { Damaged, Unreadable, NotSaved, Newer } what = What::Damaged;  // the middle two: just now, not for good
     QString why;  // in words, for the toast
-    bool closed = false;  // nothing is wrong with it as far as anybody knows: it could not be opened
 };
 
-// Copies `path` aside, once per file per run. Returns the copy's path, or empty when it could not be made.
-QString keep(const QString& path, const QString& why);
+// A name next to `path` for a copy of it: "<name>.bad", or a dated one when that is taken. A copy kept earlier stays.
+QString freeName(const QString& path);
 
-// Says that `path` has not opened for a while, by the same way. Nothing is copied, since nothing could be.
-void unopened(const QString& path, const QString& why);
+// In both: `why` is what the window tells the player; empty says nothing, for a store that tells by itself or a file that
+// means nothing to anybody. `copy` is where it went.
+
+// Copies `path` aside. True when a copy is there: made now, or earlier in this run of the same damaged file. False when none
+// could be made, and then the file must not be written over.
+bool keep(const QString& path, const QString& why, QString* copy = nullptr);
+
+// Renames `path` aside: nothing is left under its own name. Also for a file that cannot be read, and so not copied either.
+bool moveAside(const QString& path, const QString& why, QString* copy = nullptr);
+
+// Tells the window that a file cannot be read just now, once per file per run. Nothing is copied or written.
+void waiting(const QString& path, const QString& why);
+
+// The same for one that a newer Portal wrote: nothing is wrong with it.
+void newer(const QString& path, const QString& why);
+
+// The same for one that cannot be saved.
+void notSaved(const QString& path);
 
 // What was kept since the last call, oldest first.
 QList<Kept> take();

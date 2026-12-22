@@ -28,6 +28,7 @@
 #include <memory>
 #include <system_error>
 
+#include "FileSystem.h"
 #include "Handle.h"
 #include "StringUtils.h"
 
@@ -116,7 +117,7 @@ Result<> ArchiveWriter::addFile(const QString& fileName, const QString& fileDest
     {
         // Windows needs to use this method, thanks I hate it.
 
-        auto widePath = fileInfo.absoluteFilePath().toStdWString();
+        auto widePath = FS::pathForSystem(fileInfo.absoluteFilePath()).toStdWString();
         HANDLE file_handle = CreateFileW(widePath.data(), GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
         if (file_handle == INVALID_HANDLE_VALUE) {
             const auto err = std::error_code(static_cast<int>(GetLastError()), std::system_category());

@@ -26,7 +26,8 @@ Item {
     // but is not waiting on anybody, so it lights no dot.
     readonly property var pending: Library.updates
     readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
-    readonly property int waiting: pending.length + (friendsOn ? Friends.requests.length + Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").length : 0)
+    // More than three of them are one row in the list (see NotificationsPopover), and count as one.
+    readonly property int waiting: (pending.length > 3 ? 1 : pending.length) + (friendsOn ? Friends.requests.length + Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").length : 0)
                                    + (Together.signedIn ? Together.invites.length : 0) + (PortalUpdate.waiting ? 1 : 0)
 
     signal navigate(string page, var args)
@@ -152,13 +153,28 @@ Item {
         height: parent.height
 
         Item {
-            width: 84
+            width: offlineMark.visible ? 84 + offlineMark.width + 2 : 84
             height: parent.height
 
             Row {
                 anchors.centerIn: parent
                 spacing: 2
 
+                // Only while there is no connection. What it means for the person, and the way to find out why.
+                IconButton {
+                    id: offlineMark
+                    objectName: "offlineMark"
+                    visible: Connection.offline
+                    iconName: "wifi-off"
+                    iconColor: Theme.warning
+                    tip: qsTr("No internet. What is installed still plays.")
+                    Accessible.name: qsTr("No internet connection")
+                    Accessible.description: qsTr("What is installed still plays. Opens the connection check.")
+                    onClicked: {
+                        Connection.check()
+                        bar.navigate("settings", { section: "network" })
+                    }
+                }
                 IconButton {
                     id: activityButton
                     objectName: "activityButton"
@@ -211,6 +227,7 @@ Item {
                         onLoaded: {
                             item.objectName = "activityPopover"
                             item.openInstance.connect(bar.openInstance)
+                            item.navigate.connect(bar.navigate)
                         }
                     }
                 }

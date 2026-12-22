@@ -24,6 +24,7 @@
 #include "LaunchController.h"
 #include "LaunchMode.h"
 #include "ShellApp.h"
+#include "minecraft/InstanceReady.h"
 #include "discover/DiscoverMatch.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/auth/AccountList.h"
@@ -169,11 +170,23 @@ QVariantMap Library::playAgainAfterUpdate(const QVariantMap& target, const QStri
     return again;
 }
 
+void Library::press(QObject* object)
+{
+    InstanceItem* item = cast(object);
+    if (!item)
+        return;
+    if (!item->running() && !item->launching())
+        launch(object);
+    else if (!item->justAsked())
+        stop(object);
+}
+
 void Library::launch(QObject* object, const QVariantMap& target)
 {
     InstanceItem* item = cast(object);
     if (!item || !item->instance() || item->running() || item->launching() || m_runs.value(item->instanceId()))
         return;
+    item->noteAsked();
     const QString instanceId = item->instanceId();
     // Files still coming in the background (a new instance): the launch fetches what is missing itself.
     if (item->fetching())
@@ -193,7 +206,8 @@ void Library::launch(QObject* object, const QVariantMap& target)
     // Started by the update that was chosen on the way here: it is not offered again.
     const bool packChecked = target.value(QStringLiteral("packChecked")).toBool();
     // A test of the search for a broken mod: half a pack must never be pulled over or pushed to friends.
-    const bool test = target.value(QStringLiteral("test")).toBool();
+    // Or mods that such a search left off and that cannot go back on: the start then stops and says which.
+    const bool test = target.value(QStringLiteral("test")).toBool() || !InstanceReady::unsettled(item->instance()).isEmpty();
 
     QPointer<InstanceItem> guard(item);
     QPointer<Library> self(this);

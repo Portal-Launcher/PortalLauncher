@@ -69,7 +69,7 @@ Dialog {
             view = pack.updateAvailable ? "review" : "done"
     }
 
-    width: Math.min(640, parent.width - 48)
+    width: Math.min(640, roomWide - 48)
     title: !pack ? "" : view === "confirm" ? (files.length === 1 ? qsTr("Add 1 file that is not from Modrinth?") : qsTr("Add %1 files that are not from Modrinth?").arg(files.length))
          : view === "done" ? qsTr("%1 is up to date").arg(Social.clip(pack.name, 36))
          : view === "leave" ? qsTr("Leave %1?").arg(Social.clip(pack.name, 40))
