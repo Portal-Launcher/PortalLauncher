@@ -129,6 +129,7 @@ class InstanceWorlds : public QObject {
     QString rootDir() const;
     void reload();
     void apply(const QList<QPair<QString, WorldEntry::Facts>>& worlds, const QList<QPair<QString, WorldEntry::Facts>>& gone);
+    bool isShared(const WorldEntry* world) const;
     WorldEntry* entryFor(QObject* object) const;
     // What is being done to a world goes with the world, not with the page that asked: leaving the instance and coming
     // back, or a second page, shows the same and starts nothing beside it. On the interface thread only.

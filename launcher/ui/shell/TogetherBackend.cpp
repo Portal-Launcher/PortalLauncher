@@ -1546,6 +1546,17 @@ void Together::compareMods(const PortalAccount::WorldMods& world)
     mods->look(way, world);
 }
 
+QString Together::minecraftAccount()
+{
+    const AccountList* accounts = APPLICATION->accounts();
+    for (int i = 0; accounts && i < accounts->count(); i++) {
+        const MinecraftAccountPtr account = accounts->at(i);
+        if (account && account->profileId().remove(QLatin1Char('-')).toLower() == Service::get()->id())
+            return account->internalId();
+    }
+    return {};
+}
+
 // The link to the friend is up and waits on this PC; the game goes there as to any server.
 void Together::startGame(const QString& instanceId, const QString& address)
 {
@@ -1558,16 +1569,7 @@ void Together::startGame(const QString& instanceId, const QString& address)
     }
     // The friend's side lets in the Minecraft name this Portal account goes by and nobody else. The game is
     // started as that account, whatever the instance would use by itself.
-    QString accountId;
-    if (AccountList* accounts = APPLICATION->accounts()) {
-        for (int i = 0; i < accounts->count(); i++) {
-            const MinecraftAccountPtr account = accounts->at(i);
-            if (account && account->profileId().remove(QLatin1Char('-')).toLower() == Service::get()->id()) {
-                accountId = account->internalId();
-                break;
-            }
-        }
-    }
+    const QString accountId = minecraftAccount();
     if (accountId.isEmpty()) {
         Worlds::get()->startFailed(instanceId, tr("The Minecraft account you are on Portal with is not in the launcher any more. Add it again in Settings, then join."));
         return;

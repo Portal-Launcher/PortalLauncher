@@ -140,8 +140,16 @@ QString JoinMods::game() const
     return m_world.loader.isEmpty() ? QStringLiteral("Minecraft %1").arg(m_world.minecraft) : QStringLiteral("%1 %2").arg(nameOf(m_world.loader), m_world.minecraft);
 }
 
+// The world as a sentence names it.
+QString JoinMods::placeName() const
+{
+    return m_way.worldName.isEmpty() ? tr("%1's world").arg(m_way.friendName) : m_way.worldName;
+}
+
 QString JoinMods::chosen() const
 {
+    if (!m_way.worldName.isEmpty() && !m_way.anyway)
+        return {};
     // One for another Minecraft version or another loader is no way in at all.
     const InstanceItem* item = m_chosen.id.isEmpty() || !sameGame(m_chosen.of) ? nullptr : m_library->itemFor(m_chosen.id);
     return item ? item->name() : QString();
@@ -251,7 +259,7 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
         // Any other is the player's own business, and there can be a hundred of them to read.
         if (!picked && !here.ours && !here.shared)
             continue;
-        if (picked && way.sure && instance->isRunning()) {
+        if (picked && way.sure && way.worldName.isEmpty() && instance->isRunning()) {
             // The game is up already, and the player chose it; its mods are what they are.
             go(here.id);
             return;
@@ -277,7 +285,10 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
 
 void JoinMods::compared(QList<Here> all)
 {
-    const auto good = [this](const Here& here) {
+    const bool exact = !m_way.worldName.isEmpty();
+    const auto good = [this, exact](const Here& here) {
+        if (exact)
+            return here.of.minecraft == m_world.minecraft && wordOf(here.of.loader) == m_world.loader && here.of.loaderVersion == m_world.loaderVersion && here.apart.same();
         // A world that asks for nothing takes any loader of the same version.
         return here.of.minecraft == m_world.minecraft && here.apart.inTheWay() == 0 && (wordOf(here.of.loader) == m_world.loader || here.apart.extra.isEmpty());
     };
@@ -286,22 +297,23 @@ void JoinMods::compared(QList<Here> all)
         if (here.id == m_way.instanceId) {
             m_chosen = here;
             // Its own pack brings it up to date by itself on the way to the start.
-            if (good(here) || here.shared)
+            if (good(here) || (here.shared && !exact))
                 return go(here.id);
         }
     }
     for (const Here& here : std::as_const(all)) {
-        if (here.shared)
+        if (exact ? here.shared && good(here) : here.shared)
             return go(here.id);
     }
     for (const Here& here : std::as_const(all)) {
-        if (!here.ours)
+        // One the player put mods of their own into since is theirs now, and a world that is opened here wants none of them.
+        if (!here.ours || (exact && here.apart.extra.size() > here.leftOver))
             continue;
         if (good(here) && here.leftOver == 0)
             return go(here.id);
         m_into = here;
         m_targetId = here.id;
-        if (good(here)) {
+        if (good(here) || (exact && here.apart.inTheWay() == 0 && here.of.minecraft == m_world.minecraft && here.of.loaderVersion == m_world.loaderVersion)) {
             // Only what Portal put in itself has to go, so there is nothing to ask.
             const InstanceItem* item = m_library->itemFor(here.id);
             m_targetName = item ? item->name() : QString();
@@ -318,7 +330,7 @@ void JoinMods::compared(QList<Here> all)
         InstanceList* list = APPLICATION->instances();
         for (int i = 0; i < list->count(); i++)
             taken.append(list->at(i)->name());
-        m_targetName = Discovery::freeInstanceName(tr("%1's world").arg(m_way.friendName), taken);
+        m_targetName = Discovery::freeInstanceName(placeName(), taken);
         // Nothing is there yet, so all of it is missing.
         m_into = {};
         m_into.apart = PortalAccount::compareMods(m_world.mods, {});
@@ -483,7 +495,7 @@ void JoinMods::prepare()
         BaseInstance* instance = APPLICATION->instances()->getInstanceById(m_targetId);
         auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
         if (!minecraft)
-            return fail(tr("The instance for %1's world is no longer in your library. Join again, and Portal makes a new one.").arg(m_way.friendName));
+            return fail(tr("The instance for %1 is no longer in your library. Try again, and Portal makes a new one.").arg(placeName()));
         if (minecraft->isRunning())
             return fail(tr("%1 is running. Close it, then try again.").arg(m_targetName));
         if (!loaderUid.isEmpty() && m_into.of.loaderVersion != m_world.loaderVersion) {
@@ -600,7 +612,7 @@ void JoinMods::fill(const QString& instanceId)
     } else {
         if (goesOn)
             discover->cancel(m_lastJob);
-        m_job = discover ? qobject_cast<DiscoverJob*>(discover->addGiven(steps, byHand, rest, instanceId, tr("The mods of %1's world").arg(m_way.friendName))) : nullptr;
+        m_job = discover ? qobject_cast<DiscoverJob*>(discover->addGiven(steps, byHand, rest, instanceId, tr("The mods of %1").arg(placeName()))) : nullptr;
     }
     if (!m_job)
         return fail(tr("It could not be added to the install list."));
@@ -652,8 +664,14 @@ void JoinMods::go(const QString& instanceId)
 
 void JoinMods::goAnyway()
 {
-    if (!m_chosen.id.isEmpty() && (m_phase == QLatin1String("offer") || m_phase == QLatin1String("failed") || m_phase == QLatin1String("asking")))
-        go(m_chosen.id);
+    if (m_chosen.id.isEmpty() || (m_phase != QLatin1String("offer") && m_phase != QLatin1String("failed") && m_phase != QLatin1String("asking")))
+        return;
+    if (!m_way.worldName.isEmpty()) {
+        if (!m_way.anyway)
+            return;
+        m_way.go = m_way.anyway;
+    }
+    go(m_chosen.id);
 }
 
 void JoinMods::turnBack()
@@ -695,12 +713,15 @@ void JoinMods::lab(const QVariantMap& command)
     clear();
     m_way.friendName = command.value(QStringLiteral("name"), QStringLiteral("Juniper")).toString();
     m_way.friendUuid = command.value(QStringLiteral("uuid")).toString();
+    m_way.worldName = command.value(QStringLiteral("world")).toString();
+    if (command.value(QStringLiteral("owner")).toBool())
+        m_way.anyway = [](const QString&) {};
     m_world.minecraft = QStringLiteral("1.21.1");
     m_world.loader = QStringLiteral("fabric");
     m_chosen.id = command.value(QStringLiteral("instance")).toString();
     m_chosen.of.minecraft = m_world.minecraft;
     m_chosen.of.loader = ::Runtime::Loader::Fabric;
-    m_targetName = command.value(QStringLiteral("target"), tr("%1's world").arg(m_way.friendName)).toString();
+    m_targetName = command.value(QStringLiteral("target"), placeName()).toString();
     for (const QVariant& value : command.value(QStringLiteral("mods")).toList()) {
         const QVariantMap one = value.toMap();
         WorldMatch match;

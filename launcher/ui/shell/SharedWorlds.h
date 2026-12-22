@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#pragma once
+
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+#include <QString>
+#include <QStringList>
+#include <QVariantList>
+
+#include <functional>
+
+#include "portalaccount/Keeper.h"
+
+namespace Portal {
+
+class App;
+class InstanceItem;
+class Library;
+class Window;
+
+// Worlds friends keep going together, for the pages: what the card of each says, and what can be pressed on it. The
+// rules and the work are the Keeper's; this starts the game for it, and says to the player what it found out.
+class SharedWorlds : public QObject {
+    Q_OBJECT
+    // The service knows shared worlds, and the player is signed in.
+    Q_PROPERTY(bool available READ available NOTIFY changed)
+    // Which there are. Only told when one comes or goes, so the cards of the others stay as they are.
+    Q_PROPERTY(QStringList ids READ ids NOTIFY idsChanged)
+    // Read it before world(): what that returns is new each time this is.
+    Q_PROPERTY(int revision READ revision NOTIFY changed)
+
+   public:
+    static SharedWorlds* of(Window* window);
+    // Whether this folder among an instance's worlds is a shared one that is out to this PC.
+    static bool isOut(const QString& instanceId, const QString& folder);
+    // Shared worlds in this instance whose newest evening is nowhere else, by name: deleting it would lose that.
+    static QStringList onlyIn(const QString& instanceId);
+
+    bool available() const;
+    QStringList ids() const { return m_ids; }
+    int revision() const { return m_revision; }
+
+    Q_INVOKABLE QVariantMap world(const QString& id) const;
+    Q_INVOKABLE QStringList inInstance(const QString& instanceId) const;
+    // Their folders among Minecraft's worlds, while they are there.
+    Q_INVOKABLE QStringList foldersIn(const QString& instanceId) const;
+    // Everybody it could be: [{ id, name, uuid, may: ""|"play"|"carry", agreed }], those who are in it first.
+    Q_INVOKABLE QVariantList friendsFor(const QString& id) const;
+
+    // people: [{ id, carries }]
+    Q_INVOKABLE void share(const QString& instanceId, const QString& folder, const QString& name, const QVariantList& people);
+    Q_INVOKABLE void let(const QString& id, const QString& who, bool carries);
+    Q_INVOKABLE void unlet(const QString& id, const QString& who);
+    Q_INVOKABLE void agree(const QString& id, bool yes, bool carries);
+    Q_INVOKABLE void end(const QString& id);
+
+    Q_INVOKABLE void play(const QString& id);
+    // The owner, although Portal can't see whether somebody else plays it.
+    Q_INVOKABLE void playUnseen(const QString& id);
+    // The owner, with the instance as it is.
+    Q_INVOKABLE void playAsIs(const QString& id);
+    // Gets the very mods the world has into an instance for it.
+    Q_INVOKABLE void getMods(const QString& id);
+    Q_INVOKABLE void join(const QString& id);
+    Q_INVOKABLE void setPlace(const QString& id, const QString& instanceId);
+    // An instance made for it.
+    Q_INVOKABLE void makePlace(const QString& id);
+    Q_INVOKABLE void goOnWithout(const QString& id);
+    Q_INVOKABLE void useEvening(const QString& id);
+    Q_INVOKABLE void leaveEvening(const QString& id);
+    Q_INVOKABLE void again(const QString& id);
+    Q_INVOKABLE void keepAsOwn(const QString& id);
+    Q_INVOKABLE void forget(const QString& id);
+    // Answers with pastKnown.
+    Q_INVOKABLE void askPast(const QString& id);
+    Q_INVOKABLE void goBack(const QString& id, const QString& mark);
+    // Shows made-up worlds, for scripted runs.
+    Q_INVOKABLE void lab(const QVariantMap& command);
+
+   signals:
+    void changed();
+    void idsChanged();
+    // Something that was asked for is done, or why it is not.
+    void told(const QString& id, const QString& what, const QString& problem);
+    void pastKnown(const QString& id, const QVariantList& evenings);
+    // It has to be said in which instance it is played: [{ instanceId, name, loader, fit }]
+    void placeWanted(const QString& id, const QVariantList& options);
+    // What the world runs is not what the instance has. `scriptsOnly`: the mods are the same.
+    void differs(const QString& id, bool scriptsOnly);
+    // It was pressed on a notice.
+    void showWanted(const QString& id);
+
+   private:
+    SharedWorlds(Window* window, Library* library, App* app);
+    bool mine() const;
+    void follow();
+    void followWork(const QList<PortalAccount::Keeper::Shown>& all);
+    void start(const QString& world, const QString& instanceId, const QString& folder, bool running);
+    void news(const QString& kind, const QString& world, const QString& detail);
+    void lookFor(const QString& id, const PortalAccount::WorldNeeds& needs, bool make);
+    std::function<void(const QString&)> teller(const QString& id, const QString& what);
+    QString nameOf(const QString& id) const;
+    QVariantMap mapOf(const PortalAccount::Keeper::Shown& one) const;
+
+    QPointer<Window> m_window;
+    Library* m_library;
+    App* m_app;
+    QStringList m_ids;
+    int m_revision = 0;
+    // What each world runs, from the last time it was not what is here.
+    QHash<QString, PortalAccount::WorldNeeds> m_needs;
+    // Rows on the list of running work, by world: "keep" while an evening is put away, "give" while it travels.
+    struct Row {
+        QString at;
+        double progress = -1;
+        QString world;
+    };
+    QHash<QString, Row> m_rows;
+    QPointer<InstanceItem> m_started;
+    QMetaObject::Connection m_startWatch;
+    QVariantMap m_lab;
+};
+
+}  // namespace Portal

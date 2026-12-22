@@ -9,6 +9,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QLocale>
 #include <QScopeGuard>
@@ -246,9 +247,21 @@ qint64 SaveList::bytes() const
     return out;
 }
 
+// Whether Windows can have a file of this name. Asked on every system: a world made on Linux goes to friends on Windows,
+// and their launcher would turn down the whole save for one name.
+static bool goesOnWindows(const QString& name)
+{
+    static const QRegularExpression never(QStringLiteral("[\\x00-\\x1f<>:\"\\\\|?*]|[. ]$"));
+    static const QRegularExpression device(QStringLiteral("^(con|prn|aux|nul|conin\\$|conout\\$|(com|lpt)[0-9\\x{b9}\\x{b2}\\x{b3}])\\s*(\\..*)?$"), QRegularExpression::CaseInsensitiveOption);
+    return !never.match(name).hasMatch() && !device.match(name).hasMatch();
+}
+
 bool travels(const QString& path)
 {
     if (path.isEmpty() || path.size() > kLongestPath || !SafeNames::isPlainPath(path) || path.count(QLatin1Char('/')) > 24)
+        return false;
+    const QStringList parts = path.split(QLatin1Char('/'));
+    if (!std::all_of(parts.begin(), parts.end(), goesOnWindows))
         return false;
     static const QSet<QString> programs{ QStringLiteral("exe"),  QStringLiteral("dll"), QStringLiteral("com"),   QStringLiteral("scr"), QStringLiteral("bat"),
                                          QStringLiteral("cmd"),  QStringLiteral("ps1"), QStringLiteral("psm1"),  QStringLiteral("vbs"), QStringLiteral("vbe"),

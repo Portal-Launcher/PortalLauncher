@@ -37,6 +37,8 @@ class JoinMods : public QObject {
     Q_PROPERTY(QString phase READ phase NOTIFY changed)
     Q_PROPERTY(QString friendName READ friendName NOTIFY changed)
     Q_PROPERTY(QString friendUuid READ friendUuid NOTIFY changed)
+    // A world friends keep going together, by its own name; empty for one a friend has open.
+    Q_PROPERTY(QString worldName READ worldName NOTIFY changed)
     // What the world runs: "Fabric 1.21.1".
     Q_PROPERTY(QString game READ game NOTIFY changed)
     // [{ name, version, have, size, where: "modrinth"|"curseforge"|"page"|"notListed"|"unknown", looks, left, page }], what the player has to do something about first.
@@ -68,6 +70,11 @@ class JoinMods : public QObject {
         QString friendId;
         QString friendName;
         QString friendUuid;
+        // For a world friends keep going together. It is opened here, so the mods have to be the very same ones, and
+        // `friendId` is then a name for the world and no person's.
+        QString worldName;
+        // Going in as it is, for the one who may change the world by it. Without this, a named world can't be.
+        std::function<void(const QString& instanceId)> anyway;
         // The instance the player chose; empty when they have none for this game.
         QString instanceId;
         // They said so themselves; otherwise it is the best guess, and stands only when it fits.
@@ -88,6 +95,7 @@ class JoinMods : public QObject {
     QString phase() const { return m_phase; }
     QString friendName() const { return m_way.friendName; }
     QString friendUuid() const { return m_way.friendUuid; }
+    QString worldName() const { return m_way.worldName; }
     QString game() const;
     QVariantList rows() const { return m_rows; }
     int fetchable() const { return m_fetchable; }
@@ -137,6 +145,7 @@ class JoinMods : public QObject {
     };
     static WorldModList::Of ofInstance(BaseInstance* instance);
     bool sameGame(const WorldModList::Of& here) const;
+    QString placeName() const;
     void compared(QList<Here> all);
     void askSites();
     void offer();

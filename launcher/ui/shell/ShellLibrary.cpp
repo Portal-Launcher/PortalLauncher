@@ -49,6 +49,7 @@
 #include "minecraft/launch/MinecraftTarget.h"
 #include "minecraft/sync/SyncService.h"
 #include "playflow/PastedThing.h"
+#include "SharedWorlds.h"
 #include "ShellBin.h"
 #include "ShellNotice.h"
 #include "tasks/SequentialTask.h"
@@ -695,6 +696,13 @@ void Library::remove(QObject* object)
     takeAway(cast(object), false);
 }
 
+void Library::removeAnyway(const QString& instanceId, bool forGood)
+{
+    m_sureOf.insert(instanceId);
+    takeAway(itemFor(instanceId), forGood);
+    m_sureOf.remove(instanceId);
+}
+
 void Library::removeForGood(QObject* object)
 {
     takeAway(cast(object), true);
@@ -712,6 +720,12 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     if (FolderSwap::underWay(instance->instanceRoot())) {
         emit removeFailed(item->name());
         return;
+    }
+    if (!m_sureOf.contains(item->instanceId())) {
+        if (const QStringList worlds = SharedWorlds::onlyIn(item->instanceId()); !worlds.isEmpty()) {
+            emit worldsAtStake(item->instanceId(), item->name(), worlds, forGood);
+            return;
+        }
     }
     Leaving job;
     job.id = item->instanceId();

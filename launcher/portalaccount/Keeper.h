@@ -92,8 +92,13 @@ class Keeper : public QObject {
         // 0 to 1 while something is saved, checked or fetched; -1 when it can't be said.
         double progress = -1;
         qint64 secondsLeft = -1;
-        // To these it is on its way from here right now.
+        // To these it is on its way from here right now, how far the slowest is, and how long that takes.
         QStringList givingTo;
+        double givingProgress = -1;
+        qint64 givingLeft = -1;
+        // The folder among Minecraft's worlds while it is there, and the picture the game made of it.
+        QString folder;
+        QString picture;
         // A sentence about what went wrong last, until it works.
         QString problem;
         // With a question: what is not right about that evening.
@@ -102,12 +107,18 @@ class Keeper : public QObject {
     };
     QList<Shown> worlds() const;
     std::optional<Shown> world(const QString& id) const;
+    // How the service calls this PC, to tell it from another one of the same player.
+    QString device() const { return m_host->device(); }
     // The service knows shared worlds at all.
     bool available() const { return m_available; }
     // Shared worlds that live in this instance, for whoever wants to delete or change it.
     QList<Shown> in(const QString& instanceId) const;
     // Something is on its way to a friend, or an evening is being kept: Portal should not close yet.
     bool working() const;
+    // Every evening that was played here is kept, and told to the others as far as that can be done now.
+    bool settled() const;
+    // The friends who are fetching it from here right now get it another time.
+    void stopGiving(const QString& world);
 
     // ---- for the door of an open world
     struct Open {
@@ -121,8 +132,8 @@ class Keeper : public QObject {
 
     // ---- what the player does. `then` hears an empty sentence when it worked.
     using Told = std::function<void(const QString& problem)>;
-    // Shares a world of an instance here. Nobody is in it yet.
-    void share(const QString& instanceId, const QString& folder, const QString& name, const Told& then);
+    // Shares a world of an instance here, and says under which ID. Nobody is in it yet.
+    QString share(const QString& instanceId, const QString& folder, const QString& name, const Told& then);
     void let(const QString& world, const QString& who, bool carries, const Told& then);
     void unlet(const QString& world, const QString& who, const Told& then);
     void agree(const QString& world, bool yes, bool carries, const Told& then);
@@ -183,6 +194,7 @@ class Keeper : public QObject {
         WorldKeep::KeptWorld::Where where = WorldKeep::KeptWorld::Where::Home;
         std::optional<WorldKeep::KeptWorld::Taken> taken;
         QString folder;           // where the game has it
+        QString picture;
         bool untouched = false;
         QList<QByteArray> waiting;
         QList<QByteArray> marks;  // of what is complete here, newest first
@@ -197,6 +209,9 @@ class Keeper : public QObject {
         qint64 done = 0;
         qint64 total = 0;
         qint64 pace = 0;
+        // Since the first piece moved, and how much was there already.
+        QElapsedTimer since;
+        qint64 before = 0;
     };
     enum class Wish { None, Play, Unseen, Back };
 
@@ -253,6 +268,7 @@ class Keeper : public QObject {
         // Said while this PC was busy with it: who has the newest state, and on which line.
         QList<std::pair<QString, QString>> offers;
         QHash<QString, Giving> giving;
+        qint64 givesFrom = 0;  // nobody gets it from here before this
         Told sharedTold;
     };
     using RoomPtr = std::shared_ptr<Room>;

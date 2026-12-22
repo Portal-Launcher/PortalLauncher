@@ -14,6 +14,9 @@
 
 // The lock belongs to the game that has the world open, and cannot be read meanwhile.
 static const QString OpenWorldLock = QStringLiteral("[\\\\/]session\\.lock$");
+// Worlds kept going with friends belong to the instance they were shared from. A copy of one would only be dead weight:
+// Portal tells it apart by its key, and nobody could play it.
+static const QString SharedWorlds = QStringLiteral("^shared-worlds(?:[\\\\/]|$)");
 
 InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCopyPrefs& prefs)
     : m_origInstance(origInstance)
@@ -24,7 +27,7 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
     , m_linkRecursively(prefs.linkRecursively)
     , m_useClone(prefs.useClone)
 {
-    QString filters = OpenWorldLock;
+    QString filters = OpenWorldLock + QLatin1Char('|') + SharedWorlds;
     if (const QString chosen = prefs.getSelectedFiltersAsRegex(); !chosen.isEmpty())
         filters += "|" + chosen;
     if (m_useLinks || m_useHardLinks)

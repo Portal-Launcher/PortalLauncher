@@ -15,8 +15,15 @@ Dialog {
 
     readonly property string phase: JoinMods.phase
     // A pack from Modrinth or CurseForge has more than its mods: its settings and quests come with the whole of it.
-    readonly property bool wholePack: shownPhase === "offer" && JoinMods.targetNew && String((Together.visit.game || {}).pack || "").length > 0
-    readonly property string friendName: JoinMods.friendName
+    readonly property bool wholePack: shownPhase === "offer" && !carried && JoinMods.targetNew && String((Together.visit.game || {}).pack || "").length > 0
+    // These stay with the words while the window fades out.
+    property string friendName: ""
+    property string worldName: ""
+    // A world friends keep going together goes by its own name, and is opened here instead of joined.
+    readonly property bool carried: worldName.length > 0
+    // Who can say where a mod comes from.
+    readonly property string asked: friendName.length > 0 ? friendName : qsTr("your friends")
+    readonly property string place: carried ? worldName : qsTr("%1's world").arg(friendName)
     readonly property var rows: phase === "byHand" ? JoinMods.manual : JoinMods.rows
     // How many files are still to be fetched by hand; it counts down as Portal finds them.
     readonly property int toFetch: phase === "byHand" ? Math.max(1, rows.filter(one => one.state !== "found").length) : 1
@@ -32,6 +39,8 @@ Dialog {
 
     function follow() {
         if (phase.length > 0) {
+            friendName = JoinMods.friendName
+            worldName = JoinMods.worldName
             shownPhase = phase
             if (!opened)
                 open()
@@ -60,25 +69,25 @@ Dialog {
     // A press beside it would stop what is on its way.
     closePolicy: shownPhase === "getting" || shownPhase === "byHand" ? T.Popup.CloseOnEscape : T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
     width: Math.min(560, parent ? parent.width - 48 : 560)
-    title: shownPhase === "asking" ? qsTr("Looking at what %1's world runs").arg(friendName)
-         : shownPhase === "getting" ? qsTr("Getting ready for %1's world").arg(friendName)
+    title: shownPhase === "asking" ? qsTr("Looking at what %1 runs").arg(place)
+         : shownPhase === "getting" ? qsTr("Getting ready for %1").arg(place)
          : shownPhase === "byHand" ? (toFetch === 1 ? qsTr("One mod has to be downloaded by you") : qsTr("%1 mods have to be downloaded by you").arg(toFetch))
          : shownPhase === "failed" ? qsTr("The mods are not all here yet")
-         : coming > 0 ? qsTr("%1's world runs mods you don't have").arg(friendName)
+         : coming > 0 ? qsTr("%1 runs mods you don't have").arg(place)
          : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
-         : JoinMods.notListed === 1 ? qsTr("Portal can't get a mod of %1's world").arg(friendName)
-         : JoinMods.notListed > 0 ? qsTr("Portal can't get the mods of %1's world").arg(friendName)
-         : qsTr("%1's world needs another instance").arg(friendName)
+         : JoinMods.notListed === 1 ? qsTr("Portal can't get a mod of %1").arg(place)
+         : JoinMods.notListed > 0 ? qsTr("Portal can't get the mods of %1").arg(place)
+         : qsTr("%1 needs another instance").arg(place)
     subtitle: shownPhase === "asking" ? qsTr("It runs %1. Portal is asking Modrinth and CurseForge for the mods you don't have.").arg(JoinMods.game)
             : shownPhase === "getting" ? qsTr("The game starts by itself when everything is here. Your own instances stay as they are.")
             : shownPhase === "byHand" && toFetch === 1 ? qsTr("Its author only allows downloads from CurseForge itself. Open its page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
             : shownPhase === "byHand" ? qsTr("Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
             : shownPhase === "failed" ? JoinMods.problem
             : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can put the same mods into an instance of its own, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
-                                               : qsTr("It runs %1, and something changed since you last played there. Portal brings \"%2\" up to date. Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target))
+                                               : qsTr("It runs %1, and something changed since you played it last. Portal brings \"%2\" up to date. Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target))
             : JoinMods.unknown > 0 ? qsTr("Modrinth or CurseForge did not answer, so Portal can't say where these mods come from.")
-            : JoinMods.notListed === 1 ? qsTr("Neither Modrinth nor CurseForge lists the mod it needs. Ask %1 where it comes from.").arg(friendName)
-            : JoinMods.notListed > 0 ? qsTr("Neither Modrinth nor CurseForge lists them. Ask %1 where they come from.").arg(friendName)
+            : JoinMods.notListed === 1 ? qsTr("Neither Modrinth nor CurseForge lists the mod it needs. Ask %1 where it comes from.").arg(asked)
+            : JoinMods.notListed > 0 ? qsTr("Neither Modrinth nor CurseForge lists them. Ask %1 where they come from.").arg(asked)
             : qsTr("It runs %1. Portal makes an instance for it, \"%2\", and takes you there.").arg(JoinMods.game).arg(JoinMods.target)
 
     Column {
@@ -144,8 +153,8 @@ Dialog {
                 elide: Text.ElideNone
                 lineHeight: 1.3
                 text: JoinMods.notListed > 0
-                      ? (JoinMods.notListed === 1 ? qsTr("1 of them is on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without it. Ask %1 for it.").arg(dialog.friendName)
-                                                  : qsTr("%1 of them are on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without them. Ask %2 for them.").arg(JoinMods.notListed).arg(dialog.friendName))
+                      ? (JoinMods.notListed === 1 ? qsTr("1 of them is on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without it. Ask %1 for it.").arg(dialog.asked)
+                                                  : qsTr("%1 of them are on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without them. Ask %2 for them.").arg(JoinMods.notListed).arg(dialog.asked))
                       : (JoinMods.unknown === 1 ? qsTr("1 of them could not be looked up, because a mod site did not answer.") : qsTr("%1 of them could not be looked up, because a mod site did not answer.").arg(JoinMods.unknown))
             }
         }
@@ -154,7 +163,8 @@ Dialog {
         Label {
             visible: dialog.canGoAsIs && dialog.shownPhase !== "asking" && !dialog.onlyInstance
             width: parent.width
-            text: qsTr("Joining without them uses \"%1\" as it is, and the world may turn you away.").arg(JoinMods.chosen)
+            text: dialog.carried ? qsTr("Playing without them in \"%1\" changes the world for everybody: what those mods added to it is gone.").arg(JoinMods.chosen)
+                                 : qsTr("Joining without them uses \"%1\" as it is, and the world may turn you away.").arg(JoinMods.chosen)
             role: "small"
             color: Theme.textMuted
             wrapMode: Text.WordWrap
@@ -175,7 +185,7 @@ Dialog {
             activeFocusOnTab: contentHeight > height
             keyNavigationEnabled: false
             Accessible.role: Accessible.List
-            Accessible.name: qsTr("Mods of %1's world").arg(dialog.friendName)
+            Accessible.name: qsTr("Mods of %1").arg(dialog.place)
 
             Keys.onDownPressed: contentY = Math.min(contentY + 44, Math.max(0, contentHeight - height))
             Keys.onUpPressed: contentY = Math.max(0, contentY - 44)
@@ -288,7 +298,8 @@ Dialog {
                 }
                 Label {
                     width: parent.width
-                    text: qsTr("They only change your own game, such as performance, maps and lighting. You get in without them.")
+                    text: dialog.carried ? qsTr("They only change your own game, such as performance, maps and lighting. The world is the same without them.")
+                                         : qsTr("They only change your own game, such as performance, maps and lighting. You get in without them.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -315,7 +326,7 @@ Dialog {
         Button {
             objectName: "joinModsAsIs"
             visible: dialog.canGoAsIs
-            text: dialog.onlyInstance ? qsTr("Join as it is") : qsTr("Join without them")
+            text: dialog.carried ? (dialog.onlyInstance ? qsTr("Play as it is") : qsTr("Play without them")) : dialog.onlyInstance ? qsTr("Join as it is") : qsTr("Join without them")
             tip: qsTr("With \"%1\" as it is now").arg(JoinMods.chosen)
             onClicked: JoinMods.goAnyway()
         },
@@ -347,7 +358,7 @@ Dialog {
             variant: "primary"
             iconName: JoinMods.fetchable === 0 && dialog.coming > 0 ? "arrow-right" : "download"
             // Nothing comes by itself: the press only leads to the pages, and says so.
-            text: dialog.coming === 0 ? qsTr("Make it and join") : JoinMods.fetchable === 0 ? (dialog.coming === 1 ? qsTr("Show the download page") : qsTr("Show the download pages"))
+            text: dialog.coming === 0 ? (dialog.carried ? qsTr("Make it and play") : qsTr("Make it and join")) : JoinMods.fetchable === 0 ? (dialog.coming === 1 ? qsTr("Show the download page") : qsTr("Show the download pages"))
                                                              : qsTr("Get %1, %2").arg(dialog.modCount(dialog.coming)).arg(Social.bytes(JoinMods.bytes))
             onClicked: JoinMods.get()
         }

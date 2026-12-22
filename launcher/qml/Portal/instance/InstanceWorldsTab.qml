@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../friends"
 import "../world"
 import "InstanceWords.js" as InstanceWords
 
@@ -30,6 +31,7 @@ Item {
     Component.onCompleted: {
         if (inst)
             Stats.want(inst.instanceId)
+        sortOut()
         findTrial()
     }
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
@@ -38,9 +40,23 @@ Item {
     readonly property int gap: 16
     readonly property int columns: Math.max(1, Math.floor((host.usable + gap) / (300 + gap)))
     readonly property real cardWidth: Math.floor((host.usable - (columns - 1) * gap) / columns)
+    // Worlds friends keep going together stand first. While one is out to this PC its folder is among Minecraft's own;
+    // it has its card already.
+    readonly property var together: SharedWorlds.revision >= 0 && inst ? SharedWorlds.inInstance(inst.instanceId) : []
+    readonly property string togetherKey: together.join() + "|" + (inst ? SharedWorlds.foldersIn(inst.instanceId).join("/").toLowerCase() : "")
+    property var own: []
+    function sortOut() {
+        const folders = inst ? SharedWorlds.foldersIn(inst.instanceId).map(f => f.toLowerCase()) : []
+        own = worlds.all.filter(w => folders.indexOf(w.folder.toLowerCase()) < 0)
+        shared = together
+    }
+    // The same list until one comes or goes, so the cards aren't made again each time something moves on one.
+    property var shared: []
+    onTogetherKeyChanged: sortOut()
+    readonly property int shownCount: shared.length + own.length
     readonly property var rows: {
         const out = []
-        const all = worlds.all
+        const all = shared.map(id => ({ sharedId: id })).concat(own)
         for (let i = 0; i < all.length; i += columns)
             out.push(all.slice(i, i + columns))
         return out
@@ -92,7 +108,10 @@ Item {
     }
     Connections {
         target: tab.worlds
-        function onAllChanged() { tab.findTrial() }
+        function onAllChanged() {
+            tab.sortOut()
+            tab.findTrial()
+        }
     }
 
     function lab(c) {
@@ -120,7 +139,7 @@ Item {
         id: list
         objectName: "worldList"
         anchors.fill: parent
-        visible: tab.worlds.all.length > 0
+        visible: tab.shownCount > 0
         topMargin: tab.host.fullInset + tab.barHeight
         bottomMargin: 28
         model: tab.built ? tab.rows : null
@@ -152,18 +171,34 @@ Item {
                 Repeater {
                     model: tab.columns
 
-                    InstanceWorldCard {
-                        id: cardItem
+                    Item {
+                        id: cell
                         required property int index
+                        readonly property var entry: rowItem.modelData[index] ?? null
+                        readonly property string sharedId: entry && entry.sharedId !== undefined ? entry.sharedId : ""
                         width: tab.cardWidth
-                        world: rowItem.modelData[index] ?? null
-                        counted: world ? tab.counted[world.folder] ?? null : null
-                        showCounted: tab.anyCounted
                         height: tab.cardHeight
-                        menuOpen: worldMenu.opened && worldMenu.target === world
-                        onPlayRequested: tab.worlds.play(world)
-                        onBackupRequested: tab.worlds.backUp(world)
-                        onMenuRequested: anchor => tab.showMenu(world, anchor)
+
+                        Loader {
+                            anchors.fill: parent
+                            active: cell.sharedId.length > 0
+                            sourceComponent: SharedWorldCard {
+                                worldId: cell.sharedId
+                            }
+                        }
+                        InstanceWorldCard {
+                            id: cardItem
+                            anchors.fill: parent
+                            world: cell.sharedId.length > 0 ? null : cell.entry
+                            counted: world ? tab.counted[world.folder] ?? null : null
+                            showCounted: tab.anyCounted
+                            canShare: SharedWorlds.available
+                            onShareRequested: ShareFlow.keepGoing(tab.inst.instanceId, world)
+                            menuOpen: worldMenu.opened && worldMenu.target === world
+                            onPlayRequested: tab.worlds.play(world)
+                            onBackupRequested: tab.worlds.backUp(world)
+                            onMenuRequested: anchor => tab.showMenu(world, anchor)
+                        }
                     }
                 }
             }
@@ -174,7 +209,7 @@ Item {
     // which matters most right after the last world was deleted.
     EmptyList {
         objectName: "noWorlds"
-        visible: tab.worlds.all.length === 0
+        visible: tab.shownCount === 0
         x: tab.host.gutter
         y: tab.host.fullInset + tab.barHeight
         width: tab.columns > 1 ? tab.cardWidth : tab.host.usable
@@ -243,8 +278,8 @@ Item {
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, parent.width - x - barTools.width - tab.host.gutter - 16)
-            text: tab.worlds.all.length === 0 ? qsTr("No worlds")
-                : Format.count(tab.worlds.all.length, qsTr("1 world"), qsTr("%1 worlds")) + "  /  "
+            text: tab.shownCount === 0 ? qsTr("No worlds")
+                : Format.count(tab.shownCount, qsTr("1 world"), qsTr("%1 worlds")) + "  /  "
                   + qsTr("%1 on disk").arg(InstanceWords.bytes(tab.worlds.all.reduce((sum, w) => sum + w.size, 0)))
             color: Theme.textMuted
         }
@@ -308,6 +343,14 @@ Item {
             iconName: "play"
             enabled: worldMenu.free
             onTriggered: tab.worlds.play(worldMenu.target)
+        }
+        MenuItem {
+            objectName: "worldMenuTogether"
+            visible: SharedWorlds.available
+            text: qsTr("Keep it going together")
+            iconName: "users"
+            enabled: worldMenu.free
+            onTriggered: ShareFlow.keepGoing(tab.inst.instanceId, worldMenu.target)
         }
         MenuSeparator {}
         MenuItem {

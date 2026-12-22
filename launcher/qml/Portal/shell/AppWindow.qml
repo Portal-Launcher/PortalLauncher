@@ -91,12 +91,13 @@ Window {
         if (leaveAsk.item.visible)
             return
         leaveAsk.item.quitting = false
+        leaveAsk.item.waiting = false
         leaveAsk.item.open()
     }
     // Once everything asked to stop has stopped, the window closes for good.
     Connections {
         target: Activity
-        enabled: leaveAsk.active && leaveAsk.item.quitting
+        enabled: leaveAsk.active && (leaveAsk.item.quitting || leaveAsk.item.waiting)
         function onCountsChanged() {
             if (Activity.busy > 0)
                 return
@@ -125,14 +126,30 @@ Window {
             property bool quitting: false
             // Everything has stopped and the window closes as soon as this has.
             property bool leaving: false
-            readonly property var titles: Activity.count >= 0 && Activity.busy >= 0 ? Activity.busyTitles() : []
+            // Close when it is done was pressed: nothing is stopped, and nobody has to sit here for it.
+            property bool waiting: false
+            property int tick: 0
+            readonly property var titles: tick >= 0 && Activity.count >= 0 && Activity.busy >= 0 ? Activity.busyTitles() : []
+
+            // What says how long it takes counts down.
+            Timer {
+                interval: 1000
+                repeat: true
+                running: ask.visible
+                onTriggered: ask.tick++
+            }
 
             objectName: "leaveDialog"
-            title: quitting ? qsTr("Stopping") : qsTr("Still working")
-            subtitle: quitting ? qsTr("Portal closes when these have stopped. Anything stopped part way is taken back out.")
+            title: quitting ? qsTr("Stopping") : waiting ? qsTr("Closing when it's done") : qsTr("Still working")
+            subtitle: waiting ? qsTr("You can leave the PC. Portal closes by itself after this:")
+                    : quitting ? qsTr("Portal closes when these have stopped. Anything stopped part way is taken back out.")
                                : Format.count(titles.length, qsTr("Closing now would cut this off:"), qsTr("Closing now would cut these off:"))
             dismissable: !quitting
-            onClosed: if (leaving) Qt.callLater(window.close)
+            onClosed: {
+                waiting = false
+                if (leaving)
+                    Qt.callLater(window.close)
+            }
 
             Repeater {
                 model: ask.titles
@@ -151,6 +168,16 @@ Window {
                     text: qsTr("Stay")
                     enabled: !ask.quitting
                     onClicked: ask.close()
+                },
+                Button {
+                    objectName: "leaveWhenDone"
+                    visible: !ask.quitting && !ask.waiting
+                    text: qsTr("Close when it's done")
+                    onClicked: {
+                        ask.waiting = true
+                        if (Activity.busy === 0)
+                            Qt.callLater(window.leaveNow)
+                    }
                 },
                 Button {
                     objectName: "leaveStop"
