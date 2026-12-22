@@ -59,6 +59,8 @@ class LifeKeeper : public QObject {
 
     // The card a profile is drawn from may go to the account: the player has been told, once, who will see it.
     bool told() const;
+    // What friends would see of the player, made now from what is known here; empty before they said who may.
+    QJsonObject ownCard() const;
     // There is something to show and the player has not been told yet.
     bool tellDue() const;
     void setTold();

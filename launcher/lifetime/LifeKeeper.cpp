@@ -863,6 +863,8 @@ void LifeKeeper::joinAccount()
     PortalAccount::Later::Section card;
     card.name = QStringLiteral("card");
     card.take = [this](const QString& who) { return cardDue(who); };
+    // The first one goes right after the player said who may see it. A friend may be looking already.
+    card.soon = [account](const QString& who) { return account->box().note(who, QStringLiteral("card:sent")).toObject().isEmpty(); };
     card.done = [account](const QString& who, const QJsonValue& sent, const QJsonValue& answer) {
         if (PortalAccount::Later::notNow(answer.toObject().value(QStringLiteral("error")).toString()))
             return;
@@ -906,6 +908,13 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
         return {};
     }
     return card;
+}
+
+QJsonObject LifeKeeper::ownCard() const
+{
+    if (!told() || !sharing(PortalAccount::Service::get()->id()) || plain(PortalAccount::Service::get()->id()) != player())
+        return {};
+    return cardOf(life());
 }
 
 bool LifeKeeper::told() const
