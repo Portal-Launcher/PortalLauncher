@@ -22,7 +22,7 @@ struct Requirement {
     QString name;
     // The lowest version that would do ("0.6.13"), empty when any version would.
     QString minimum;
-    // The version there now, empty when the mod is not there at all.
+    // The version there now, empty when the mod is not there or the log does not say.
     QString present;
 };
 
@@ -43,7 +43,8 @@ struct Finding {
     bool namedCause = true;
     // kind java: the Java release the pack needs.
     int javaNeeded = 0;
-    // kind dependency: who asked for what.
+    // kind dependency: who asked for what. Only mods: Minecraft, a loader or Java asked for this way gives a
+    // mismatch or java finding, because no site has them to get.
     QList<Requirement> requirements;
     // kind driver: "AMD", "NVIDIA" or "Intel" when the log says whose driver, else empty.
     QString driverMaker;
