@@ -2292,8 +2292,13 @@ void InstanceContent::pinTo(QObject* object, const QString& version)
 
     ResourceFolderModel* model = modelFor(item->kind());
     UpdatesBackend* updates = UpdatesBackend::active();
-    if (!minecraft() || !model || !updates || !m_item || m_updating)
+    if (!minecraft() || !model || !updates || !m_item)
         return;
+    if (m_updating) {
+        say(QStringLiteral("error"), tr("Could not change %1").arg(name),
+            tr("%1 is already updating. Pick the version again once that run is done.").arg(m_item->name()));
+        return;
+    }
 
     // The road an update takes: the queue (pause, cancel, a named reason when it fails), the swap that keeps
     // the old file until the new one is checked, and a run in History that puts it back, hold and all.

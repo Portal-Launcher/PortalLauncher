@@ -744,7 +744,11 @@ FocusScope {
                 width: Math.min(440, tab.width - tab.host.gutter * 2 - 50)
                 searchable: true
                 model: tab.log.logs.map(l => l.name)
-                currentIndex: tab.log.logs.findIndex(l => l.id === tab.log.selectedLog)
+                // A new list puts the control on its first row, so this is asked again after one.
+                currentIndex: {
+                    const m = model
+                    return tab.log.logs.findIndex(l => l.id === tab.log.selectedLog)
+                }
                 onActivated: index => {
                     tab.matchCursor = -1
                     tab.levelCursor = -1
