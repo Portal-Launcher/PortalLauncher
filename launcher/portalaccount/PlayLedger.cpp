@@ -29,6 +29,7 @@
 #include "BuildConfig.h"
 #include "InstanceList.h"
 #include "HardwareInfo.h"
+#include "home/HomeRecorder.h"
 #include "Later.h"
 #include "Account.h"
 #include "minecraft/mod/MetadataHandler.h"
@@ -117,17 +118,12 @@ bool hasInstances()
     return launcher && launcher->instances() && launcher->instances()->count() > 0;
 }
 
-// Whether a game was played on this PC before anything of it was counted, by the time Portal keeps for each instance.
-bool hasPlayed()
+// When a game first came up on this PC, by Portal's own history of play; 0 when none did. Not by the time an instance
+// says it was played: that one counts from the start of the process, and comes along with an imported instance.
+qint64 firstPlayed()
 {
     const Application* launcher = APPLICATION_DYN;
-    if (!launcher || !launcher->instances())
-        return false;
-    for (int i = 0; i < launcher->instances()->count(); ++i) {
-        if (launcher->instances()->at(i)->totalTimePlayed() > 0)
-            return true;
-    }
-    return false;
+    return launcher && launcher->instances() ? PlayLedger::firstUp(Portal::Home::SessionRecorder::ensure()->log().sessions()) : 0;
 }
 
 // What the service takes in one round, and what a PC keeps while it cannot send.
@@ -333,7 +329,7 @@ QJsonObject setupOfThisPc()
 
 PlayLedger::PlayLedger(Account* account, Later* later, std::function<bool(const QString&)> wanted, std::function<bool(const QString&)> helps,
                        std::function<bool(const QString&)> names, QObject* parent)
-    : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_helps(std::move(helps)), m_names(std::move(names)), m_today(today)
+    : QObject(parent), m_service(account), m_later(later), m_wanted(std::move(wanted)), m_helps(std::move(helps)), m_names(std::move(names)), m_today(today), m_firstPlayed(firstPlayed)
 {
     s_current = this;
     connect(m_service, &Account::meChanged, this, &PlayLedger::hearHeld);
@@ -544,10 +540,14 @@ QJsonObject PlayLedger::setupNow(const QString& account)
     }
     if (hasInstances() && !m_service->box().note(account, stepsNote()).toObject().contains(QStringLiteral("instance")))
         step(account, QStringLiteral("instance"));
-    // Somebody who said yes after they had played has played: the service must not take them for stuck.
-    if (hasPlayed() && !m_service->box().note(account, stepsNote()).toObject().contains(QStringLiteral("up"))) {
-        step(account, QStringLiteral("play"));
-        step(account, QStringLiteral("up"));
+    // Somebody who said yes after they had played has played: the service must not take them for stuck. Asked only until
+    // Portal has seen them press Play itself: from then on it knows better how far they got.
+    const QJsonObject got = m_service->box().note(account, stepsNote()).toObject();
+    if (!got.contains(QStringLiteral("play")) && !got.contains(QStringLiteral("stopped")) && !got.contains(QStringLiteral("up"))) {
+        if (const qint64 first = m_firstPlayed(); first > 0) {
+            step(account, QStringLiteral("play"), first);
+            step(account, QStringLiteral("up"), first);
+        }
     }
     // Said when it is empty too: nothing done yet is not the same as a launcher that does not say.
     now.insert(QStringLiteral("steps"), m_service->box().note(account, stepsNote()).toObject());
@@ -555,7 +555,18 @@ QJsonObject PlayLedger::setupNow(const QString& account)
     return now;
 }
 
-void PlayLedger::step(const QString& account, const QString& name)
+qint64 PlayLedger::firstUp(const QList<Portal::Home::Session>& sessions)
+{
+    qint64 first = 0;
+    for (const auto& session : sessions) {
+        // The same line as for a start (PlayStats::countStart): one that crashed within a minute never came up.
+        if (session.start > 0 && (session.seconds >= 60 || session.ended == QLatin1String("closed") || session.ended == QLatin1String("killed")))
+            first = first == 0 ? session.start : std::min(first, session.start);
+    }
+    return first;
+}
+
+void PlayLedger::step(const QString& account, const QString& name, qint64 at)
 {
     if (account.isEmpty() || !m_helps(account))
         return;
@@ -564,7 +575,7 @@ void PlayLedger::step(const QString& account, const QString& name)
     if (steps.contains(name) && !(up && steps.contains(QStringLiteral("stopped"))))
         return;
     if (!steps.contains(name))
-        steps.insert(name, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+        steps.insert(name, static_cast<double>(at > 0 ? at : QDateTime::currentMSecsSinceEpoch()));
     if (up)
         steps.remove(QStringLiteral("stopped"));
     m_service->box().setNote(account, stepsNote(), steps);
@@ -606,12 +617,9 @@ QJsonObject PlayLedger::withPc(const QString& account, QJsonObject one) const
     }
     if (!m_parts.cpu.isEmpty())
         say(QStringLiteral("cpu"), m_parts.cpu);
-    // Of several, a game that was gone before it could be looked at is taken to have used the one the last game did.
-    const QString last = m_service->box().note(account, cardNote()).toString();
-    for (const auto& card : m_parts.cards) {
-        if (!card.name.isEmpty() && (m_parts.cards.size() == 1 || card.name == last))
-            say(QStringLiteral("gpu"), card.name);
-    }
+    // Of several, a game that was gone before it could be looked at does not say which it used, and none is guessed.
+    if (m_parts.cards.size() == 1 && !m_parts.cards.first().name.isEmpty())
+        say(QStringLiteral("gpu"), m_parts.cards.first().name);
     return one;
 }
 

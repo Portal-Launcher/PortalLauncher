@@ -9,6 +9,7 @@
 #include <functional>
 
 #include "PcParts.h"
+#include "home/HomeSessions.h"
 #include "PlaySession.h"
 
 namespace PortalAccount {
@@ -75,7 +76,9 @@ class PlayLedger : public QObject {
 
     // How far somebody got who has not played yet: "play" when Play is pressed, "up" when a game came up. The first
     // time of each is kept. What stopped a start counts until one comes up.
-    void step(const QString& account, const QString& name);
+    void step(const QString& account, const QString& name, qint64 at = 0);
+    // When the first of these sessions that got into the game began; 0 when none did.
+    static qint64 firstUp(const QList<Portal::Home::Session>& sessions);
     void stoppedAt(const QString& account, const QString& why);
     // A start of the game: {id, at, minecraft, loader, memoryMb, java, ended, launchMs, gpu, server}. What the PC is
     // goes along. More about it can come until it is sent.
@@ -94,6 +97,7 @@ class PlayLedger : public QObject {
     void setToday(std::function<QString()> today) { m_today = std::move(today); }
     void setSetup(const QJsonObject& setup) { m_setup = setup; }
     void setParts(const PcParts& parts);
+    void setFirstPlayed(std::function<qint64()> first) { m_firstPlayed = std::move(first); }
 
    private:
     void addSections();
@@ -109,6 +113,7 @@ class PlayLedger : public QObject {
     std::function<bool(const QString&)> m_helps;
     std::function<bool(const QString&)> m_names;
     std::function<QString()> m_today;
+    std::function<qint64()> m_firstPlayed;
     QJsonObject m_setup;
     PcParts m_parts;
     bool m_partsKnown = false;

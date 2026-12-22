@@ -2240,6 +2240,48 @@ class PortalAccountTest : public QObject {
         QVERIFY(waiting().isEmpty() && steps().isEmpty());
     }
 
+    // Somebody who said yes after they had played has played, since when they did. A game that died while it started, and
+    // the hours an imported instance brings along, are no game that came up.
+    void knowsWhoHadPlayedBefore()
+    {
+        using Portal::Home::Session;
+        using PortalAccount::PlayLedger;
+        QCOMPARE(PlayLedger::firstUp({}), qint64(0));
+        QCOMPARE(PlayLedger::firstUp({ Session{ "a", 1000, 8, "crashed", {}, {} } }), qint64(0));
+        QCOMPARE(PlayLedger::firstUp({ Session{ "a", 1000, 8, {}, {}, {} } }), qint64(0));
+        QCOMPARE(PlayLedger::firstUp({ Session{ "a", 1000, 8, "crashed", {}, {} }, Session{ "a", 9000, 600, "crashed", {}, {} }, Session{ "b", 5000, 20, "closed", {}, {} } }), qint64(5000));
+
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const QJsonObject said{ { "pc", "" }, { "prefs", QJsonObject{ { "stats", true }, { "help", true }, { "names", QJsonValue::Null } } } };
+        const auto stepsAfter = [&](qint64 first, bool died) {
+            QTemporaryDir dir;
+            FakeAccount account(dir.filePath("box.json"));
+            PortalAccount::Later later(&account);
+            later.setSpread(0, 0);
+            PortalAccount::PlayStats stats(&account, &later);
+            stats.ledger()->setSetup(QJsonObject{ { "ramGb", 16 } });
+            stats.ledger()->setParts(partsOf({}));
+            stats.ledger()->setFirstPlayed([first] { return first; });
+            account.signIn(who, said);
+            if (died) {
+                stats.started("one", known(), dir.path());
+                stats.stopped("one", false, "crash");
+            }
+            later.sendNow();
+            QTest::qWait(50);
+            return account.box().note(who, "help:steps").toObject();
+        };
+        const double day = 1.79e12;
+        QJsonObject steps = stepsAfter(static_cast<qint64>(day), false);
+        QCOMPARE(steps.value("up").toDouble(), day);
+        QCOMPARE(steps.value("play").toDouble(), day);
+        QVERIFY(!stepsAfter(0, false).contains("up"));
+        // What Portal saw itself stands: the first game died, whatever the history says by now.
+        steps = stepsAfter(static_cast<qint64>(day), true);
+        QCOMPARE(steps.value("stopped").toString(), QString("crash"));
+        QVERIFY(!steps.contains("up"));
+    }
+
     // A PC that goes off takes the game and the launcher along: the start is still counted, once, and as what it was.
     void countsTheStartThatTookThePcDown()
     {
@@ -2247,6 +2289,7 @@ class PortalAccountTest : public QObject {
         const QJsonObject said{ { "pc", "" }, { "prefs", QJsonObject{ { "stats", false }, { "help", true }, { "names", true } } } };
         const auto play = [&](PortalAccount::PlayStats& stats, const QString& folder) {
             stats.ledger()->setParts(partsOf({ { "NVIDIA GeForce RTX 3080", {} }, { "AMD Radeon Graphics", {} } }));
+            // The last game ran on this one. That says nothing about a game nobody could look at.
             stats.ledger()->usedCard(who, "NVIDIA GeForce RTX 3080");
             PortalAccount::PlayStats::Launch launch;
             launch.memoryMb = 4096;
@@ -2287,7 +2330,7 @@ class PortalAccountTest : public QObject {
                 QVERIFY(!one.contains("left"));
                 QCOMPARE(one.value("memoryMb").toInt(), 4096);
                 QCOMPARE(one.value("cpu").toString(), QString("AMD Ryzen 7 5800X"));
-                QCOMPARE(one.value("gpu").toString(), QString("NVIDIA GeForce RTX 3080"));
+                QVERIFY(!one.contains("gpu"));
                 QVERIFY(account.box().note(who, "help:openStarts").toObject().isEmpty());
                 QVERIFY(account.box().note(who, "help:steps").toObject().contains("up"));
                 QVERIFY(id.isEmpty() || id == one.value("id").toString());
