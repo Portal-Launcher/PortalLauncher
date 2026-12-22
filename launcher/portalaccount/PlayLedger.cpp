@@ -571,6 +571,8 @@ void PlayLedger::start(const QString& account, const QJsonObject& said)
         one.insert(QStringLiteral("ramGb"), ram);
     if (const QString os = systemName(); !os.isEmpty())
         one.insert(QStringLiteral("os"), os);
+    if (const QString version = launcherVersion(); !version.isEmpty())
+        one.insert(QStringLiteral("launcher"), version);
     if (m_names(account)) {
         if (!m_parts.cpu.isEmpty())
             one.insert(QStringLiteral("cpu"), m_parts.cpu);
