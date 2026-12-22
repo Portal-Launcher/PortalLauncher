@@ -1,0 +1,229 @@
+name: Linux and macOS check
+
+# The packages people download, opened and played on Linux and macOS (tools/platform/README.md): Portal starts, walks
+# through its pages, fetches Java, the game and a loader by itself, and real games reach their title screen and a world.
+# Not on every push: it takes a Mac for most of an hour.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: A release (2.2.0), or the id of a finished Build run
+        type: string
+        required: true
+      linux:
+        type: boolean
+        default: true
+      mac:
+        type: boolean
+        default: true
+      languages:
+        description: Languages for the page walk, as en,de (empty for the ones this version has)
+        type: string
+        default: ''
+  push:
+    branches: [linux-macos]
+    paths: [tools/platform/try.env]
+
+permissions: {}
+
+concurrency:
+  group: platform-check-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  what:
+    name: What to check
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+    outputs:
+      from: ${{ steps.read.outputs.from }}
+      linux: ${{ steps.read.outputs.linux }}
+      mac: ${{ steps.read.outputs.mac }}
+      languages: ${{ steps.read.outputs.languages }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: read
+        env:
+          FROM: ${{ inputs.from }}
+          LINUX: ${{ inputs.linux }}
+          MAC: ${{ inputs.mac }}
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          if [ -n "$FROM" ]; then
+            printf 'from=%s\nlinux=%s\nmac=%s\nlanguages=%s\n' "$FROM" "$LINUX" "$MAC" "$LANGUAGES" | tee -a "$GITHUB_OUTPUT"
+          else
+            grep -E '^(from|linux|mac|languages)=' tools/platform/try.env | tee -a "$GITHUB_OUTPUT"
+          fi
+
+  linux-games:
+    name: Games on Linux
+    needs: what
+    if: ${{ needs.what.outputs.linux == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: A screen, and nothing of Portal's service
+        run: &linux-screen |
+          echo '127.0.0.1 api.portallauncher.com portallauncher.com www.portallauncher.com' | sudo tee -a /etc/hosts
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb xauth openbox imagemagick libgl1 libegl1 libgl1-mesa-dri \
+            mesa-utils xdg-utils x11-xserver-utils sway grim xwayland > /tmp/apt.log || { tail -30 /tmp/apt.log; exit 1; }
+          for n in 91 92; do
+            Xvfb ":$n" -screen 0 1600x1000x24 > "/tmp/xvfb-$n.log" 2>&1 &
+            sleep 1
+            DISPLAY=":$n" openbox > "/tmp/openbox-$n.log" 2>&1 &
+          done
+          sleep 2
+          DISPLAY=:91 glxinfo -B | grep -E 'renderer|core profile version'
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      - name: Play
+        run: |
+          play() { DISPLAY=$1 python3 tools/platform/portal_check.py play --portal "$PORTAL" --out "out/$2" --work "$RUNNER_TEMP/$2" --cases "$3" --port "$4" > "$2.txt" 2>&1; }
+          mkdir -p out
+          play :91 lane1 26.4.1,1.21.1+fabric,1.12.2+forge 25600 & one=$!
+          play :92 lane2 1.20.1+forge,1.16.5,1.7.10 25700 & two=$!
+          bad=0
+          wait $one || bad=1
+          wait $two || bad=1
+          cat lane1.txt lane2.txt
+          exit $bad
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: linux-games
+          path: out/
+
+  linux-window:
+    name: Window, languages, links and other systems on Linux
+    needs: what
+    if: ${{ needs.what.outputs.linux == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      DISPLAY: ':91'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: A screen, and nothing of Portal's service
+        run: *linux-screen
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      # As a file somebody double-clicks: with FUSE as Ubuntu has it, and with Ubuntu's own rule for sandboxes
+      - name: The AppImage as one file
+        if: ${{ !cancelled() }}
+        run: |
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
+          dpkg -l 'libfuse2*' | grep ^ii || echo "no libfuse2 here"
+          "$PORTAL_FILE" --version
+          bash .github/scripts/smoke-packaged-app.sh "$PORTAL_FILE"
+      - name: Pages
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/platform/portal_check.py pages --portal "$PORTAL" --out out --qml "$PORTAL_QML" --together 3 --screen \
+            --languages "${{ needs.what.outputs.languages || 'en_US' }}"
+      - name: The first start in each language, with the fonts this machine has
+        if: ${{ !cancelled() }}
+        run: |
+          for l in zh ja ko ru; do echo "fonts for $l: $(fc-list ":lang=$l" family | sort -u | head -3 | paste -sd';')"; done
+          python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out/first-bare
+          sudo apt-get install -y -q --no-install-recommends fonts-noto-cjk > /dev/null
+          python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out/first-fonts --languages zh,ja,ko
+      - name: Links
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/platform/portal_check.py links --portal "$PORTAL_FILE" --out out
+          cat ~/.local/share/applications/*ortal* || true
+      - name: Wayland
+        if: ${{ !cancelled() }}
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/run" WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+          printf 'output HEADLESS-1 resolution 1600x1000\nxwayland enable\n' > sway.conf
+          env -u DISPLAY sway -c sway.conf > sway.log 2>&1 &
+          sleep 5
+          export WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' | head -1) XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway
+          export DISPLAY=$(ls /tmp/.X11-unix | sed 's/X/:/' | grep -vE ':9[12]$' | tail -1)
+          echo "Wayland $WAYLAND_DISPLAY, Xwayland $DISPLAY"
+          python3 tools/platform/portal_check.py play --portal "$PORTAL" --out out/wayland --cases 1.21.1 --titles-only
+      - name: Other systems
+        if: ${{ !cancelled() }}
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bash tools/platform/linux-systems.sh "$(dirname "$PORTAL")" out/systems
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: linux-window
+          path: out/
+
+  mac:
+    name: macOS
+    needs: what
+    if: ${{ needs.what.outputs.mac == 'true' }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Nothing of Portal's service
+        run: |
+          echo '127.0.0.1 api.portallauncher.com portallauncher.com www.portallauncher.com' | sudo tee -a /etc/hosts
+          sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize
+          /usr/bin/pgrep -q oahd && echo "Rosetta is here" || echo "no Rosetta"
+          /usr/libexec/java_home -V 2>&1 | head -8 || true
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      # What macOS says about a downloaded copy, and what a player does about it
+      - name: Gatekeeper
+        if: ${{ !cancelled() }}
+        run: |
+          app="/Applications/Portal Launcher.app"
+          codesign -dvv "$app" 2>&1 | grep -E 'Identifier|Signature|TeamIdentifier|flags' || true
+          spctl --assess --type execute -vv "$app" 2>&1 || true
+          copy="$RUNNER_TEMP/quarantined/Portal Launcher.app"
+          mkdir -p "$(dirname "$copy")" && ditto "$app" "$copy"
+          xattr -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$copy"
+          mkdir -p out/shots
+          (open "$copy" || true) & sleep 12
+          screencapture -x out/shots/gatekeeper.png || true
+          pgrep -fl "$copy" || echo "macOS did not start the downloaded copy"
+          pkill -f "$copy" || true
+          killall CoreServicesUIAgent || true
+          rm -rf "$RUNNER_TEMP/quarantined"
+      - name: Pages
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/platform/portal_check.py pages --portal "$PORTAL" --out out --qml "$PORTAL_QML" --screen \
+            --languages "${{ needs.what.outputs.languages || 'en_US' }}"
+      - name: The first start in each language
+        if: ${{ !cancelled() }}
+        run: python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out --languages en,de,zh,ja
+      - name: Links
+        if: ${{ !cancelled() }}
+        run: python3 tools/platform/portal_check.py links --portal "$PORTAL" --out out
+      - name: Play
+        if: ${{ !cancelled() }}
+        run: python3 tools/platform/portal_check.py play --portal "$PORTAL" --out out --work "$RUNNER_TEMP/play"
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: macos
+          path: out/
