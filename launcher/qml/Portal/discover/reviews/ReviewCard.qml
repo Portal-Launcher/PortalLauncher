@@ -62,7 +62,7 @@ Item {
                 width: parent.width - (more.visible ? more.width + 8 : 0) - verdict.width - 16
                 height: parent.height
                 by: card.review.by || ({})
-                line: card.facts
+                about: card.facts
             }
             Row {
                 id: verdict
