@@ -314,7 +314,8 @@ class create_link : public QObject {
 
    private:
     bool operator()(const QString& offset, bool dryRun = false);
-    void makeLinkList(const QString& offset);
+    // False when it was told to stop before the list was whole.
+    bool makeLinkList(const QString& offset);
     bool makeLinks();
 
    private:
