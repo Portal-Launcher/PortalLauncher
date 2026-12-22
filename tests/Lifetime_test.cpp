@@ -64,17 +64,17 @@ void read(Ledger& ledger, const QString& origin, const QList<WorldSeen>& worlds,
 
 Life lifeIn(const Ledger& ledger, const QString& player = kMe)
 {
-    return lifeOf(ledger.shares(player, false).values());
+    return lifeOf(ledger.shares(player, false));
 }
 
 // What two PCs know, by way of the account.
 Life together(const Ledger& a, const Ledger& b)
 {
-    QList<Share> shares;
+    QHash<QString, Share> shares;
     for (const Ledger* one : { &a, &b }) {
         const QHash<QString, Share> own = one->shares(kMe, true);
-        for (const Share& share : own)
-            shares.append(Share::fromJson(QJsonDocument::fromJson(QJsonDocument(share.toJson()).toJson()).object()));
+        for (auto it = own.cbegin(); it != own.cend(); ++it)
+            shares.insert(it.key(), Share::fromJson(QJsonDocument::fromJson(QJsonDocument(it->toJson()).toJson()).object()));
     }
     return lifeOf(shares);
 }
@@ -482,13 +482,13 @@ class LifetimeTest : public QObject {
         account.origins.begin()->dated = 40 * kHour;
         account.origins.begin()->mine = 40 * kHour;
         account.months[2024 * 12 + 6] = 30 * kHour;
-        QCOMPARE(lifeOf({ account }).total, 340 * kHour);
+        QCOMPARE(lifeOf({ { "pc", account } }).total, 340 * kHour);
         // Played on after the backup was put back.
         old.add(played("a", 90, 5 * kHour));
         const Share mine = ownIn(old);
         const Share both = Share::merged(mine, account);
         QCOMPARE(Share::merged(account, ownIn(old)), both);
-        QCOMPARE(lifeOf({ both }).total, 345 * kHour);
+        QCOMPARE(lifeOf({ { "pc", both } }).total, 345 * kHour);
         // From then on the record has the account's word for it, and goes on under a new name: what is played now is not
         // for a month the account has more of already.
         const QString before = old.pc();
@@ -500,7 +500,7 @@ class LifetimeTest : public QObject {
         const auto all = [&] {
             QHash<QString, Share> shares = old.shares(kMe, true);
             shares[before] = Share::merged(shares.value(before), account);
-            return lifeOf(shares.values()).total;
+            return lifeOf(shares).total;
         };
         QCOMPARE(all(), 345 * kHour);
         QCOMPARE(lifeIn(old).total, 315 * kHour);
@@ -516,7 +516,7 @@ class LifetimeTest : public QObject {
         there.values = { { "pc", account.toJson() } };
         there.at = { { "pc", 5e11 } };
         const PortalAccount::Merged merged = PortalAccount::mergeKept(here, there, join);
-        QCOMPARE(lifeOf({ Share::fromJson(merged.result.values.value("pc").toObject()) }).total, 345 * kHour);
+        QCOMPARE(lifeOf({ { "pc", Share::fromJson(merged.result.values.value("pc").toObject()) } }).total, 345 * kHour);
         QVERIFY(merged.sendThere);
         QCOMPARE(merged.takeHere, QStringList{ "pc" });
         // Heard and said, it is still.
@@ -527,7 +527,7 @@ class LifetimeTest : public QObject {
         Share emptied;
         emptied.from = kThen + 80 * kDay;
         QVERIFY(old.catchUp(kMe, emptied));
-        QCOMPARE(lifeOf(old.shares(kMe, true).values()).total, 5 * kHour);
+        QCOMPARE(lifeOf(old.shares(kMe, true)).total, 5 * kHour);
     }
 
     void aRestoredRecordOfTwoCountsNobodysHoursTwice()
@@ -543,7 +543,7 @@ class LifetimeTest : public QObject {
         QVERIFY(old.catchUp(kMe, account));
         QHash<QString, Share> hers = old.shares(kSister, true);
         hers[before] = Share::merged(hers.value(before), sisters);
-        QCOMPARE(lifeOf(hers.values()).total, 4 * kHour);
+        QCOMPARE(lifeOf(hers).total, 4 * kHour);
     }
 
     void aLostRecordGoesOnUnderAllItsNames()
@@ -566,7 +566,7 @@ class LifetimeTest : public QObject {
         for (auto it = known.cbegin(); it != known.cend(); ++it)
             shares[it.key()] = Share::merged(shares.value(it.key()), *it);
         QCOMPARE(shares.size(), 2);
-        QCOMPARE(lifeOf(shares.values()).total, 5 * kHour);
+        QCOMPARE(lifeOf(shares).total, 5 * kHour);
         // Names of another PC are not taken over by one that has its own.
         const QString own = again.pc();
         again.onMachine("pc", { "stranger" });
@@ -583,7 +583,7 @@ class LifetimeTest : public QObject {
         const auto with = [](const Ledger& ledger, const QString& name, const Share& account) {
             QHash<QString, Share> shares = ledger.shares(kMe, true);
             shares[name] = Share::merged(account, shares.value(name));
-            return lifeOf(shares.values()).total;
+            return lifeOf(shares).total;
         };
         // A world in Minecraft's own folder is played on after the record went on under a new name.
         Ledger ledger = fresh();
@@ -611,6 +611,24 @@ class LifetimeTest : public QObject {
         QCOMPARE(with(asked, name, known), 48 * kHour);
         QVERIFY(asked.countDoubt("back", 50 * kHour).has_value());
         QCOMPARE(with(asked, name, known), 98 * kHour);
+    }
+
+    void aClosedNameStillSaysWhatOnlyItKnows()
+    {
+        // Played a hundred hours here, so it brought nothing; then this PC's record went back to before there was that
+        // world. The copy of it on another PC brought all of them.
+        Share here;
+        here.worlds.insert("w", { 0, {}, {} });
+        here.months.insert(2024 * 12 + 5, 100 * kHour);
+        here.closed = true;
+        Share later;
+        Share laptop;
+        laptop.worlds.insert("w", { 100 * kHour, {}, {} });
+        QCOMPARE(lifeOf({ { "pc", here }, { "pc-1", later }, { "laptop", laptop } }).total, 100 * kHour);
+        // What this PC says now goes before what it said then.
+        later.worlds.insert("w", { 30 * kHour, {}, {} });
+        QCOMPARE(lifeOf({ { "pc", here }, { "pc-1", later }, { "laptop", laptop } }).total, 130 * kHour);
+        QCOMPARE(lifeOf({ { "pc", here }, { "pc-1", later } }).pcs, 1);
     }
 
     void aRecordOlderThanItsNamesTakesThem()
@@ -743,7 +761,7 @@ class LifetimeTest : public QObject {
         // The old state of it, put back beside it, and the account that still has it by its old name.
         read(ledger, a, { old }, kThen + 3 * kDay);
         QCOMPARE(lifeIn(ledger).total, 82 * kHour);
-        QCOMPARE(lifeOf({ Share::merged(before, ledger.shares(kMe, true).value(ledger.pc())) }).total, 82 * kHour);
+        QCOMPARE(lifeOf({ { "pc", Share::merged(before, ledger.shares(kMe, true).value(ledger.pc())) } }).total, 82 * kHour);
         // Both states found in one look.
         Ledger both = fresh();
         both.look({ instance("a", 0) }, kThen + 3 * kDay);
@@ -865,7 +883,7 @@ class LifetimeTest : public QObject {
         QCOMPARE(there.size(), 2);
         for (auto it = there.cbegin(); it != there.cend(); ++it)
             known.insert(it.key(), known.contains(it.key()) ? Share::merged(known.value(it.key()), it.value()) : it.value());
-        QCOMPARE(lifeOf(known.values()).total, 65 * kHour);
+        QCOMPARE(lifeOf(known).total, 65 * kHour);
     }
 
     void whatWasForgottenIsNotToldAgain()
@@ -878,8 +896,8 @@ class LifetimeTest : public QObject {
         ledger.forget(kMe, kThen + 2 * kDay);
         ledger.add(played("a", 3, 1 * kHour));
         const Share after = ledger.shares(kMe, true).value(ledger.pc());
-        QCOMPARE(lifeOf({ after }).total, kHour);
-        QVERIFY(lifeOf({ after }).counts.isEmpty());
+        QCOMPARE(lifeOf({ { "pc", after } }).total, kHour);
+        QVERIFY(lifeOf({ { "pc", after } }).counts.isEmpty());
         // An old telling does not bring it back; on this PC the player still has it.
         QCOMPARE(Share::merged(before, after), after);
         QCOMPARE(lifeIn(ledger).total, 301 * kHour);

@@ -38,11 +38,12 @@ FocusScope {
         "returning": qsTr("Welcome back")
     })
 
-    // Where each step stands, see SetupBackdrop. The portal has the others to itself.
+    // Where each step stands, see SetupBackdrop. The portal has the others to itself. One night goes by while
+    // Portal is set up: evening, dusk, stars, the works lit from inside, and morning when there is something to play.
     readonly property var places: ({
         "signin": "village-evening",
         "import": "river-dusk",
-        "appearance": "cherry-spring",
+        "appearance": "desert-night",
         "performance": "brass-works",
         "first": "autumn-morning"
     })
@@ -643,6 +644,8 @@ FocusScope {
 
             Button {
                 objectName: "setupBack"
+                // The arrow stands under the first letter of the title, its padding hanging over.
+                x: -leftPadding
                 anchors.verticalCenter: parent.verticalCenter
                 visible: flow.index > 0
                 variant: "ghost"

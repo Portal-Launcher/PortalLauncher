@@ -206,7 +206,8 @@ struct Life {
     QHash<QString, QHash<QString, double>> packCounts;
     QHash<QString, qint64> firsts;
 };
-Life lifeOf(const QList<Share>& shares);
+// By name: the names of one PC are one PC.
+Life lifeOf(const QHash<QString, Share>& shares);
 
 class Ledger {
    public:

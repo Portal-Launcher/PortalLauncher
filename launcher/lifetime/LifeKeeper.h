@@ -104,6 +104,7 @@ class LifeKeeper : public QObject {
     void dirty();
     // Sessions the ledger does not have yet.
     void takeSessions();
+    void settle();
     // Counters, then worlds. An empty id is every instance.
     void lookAt(const QString& instance);
     void lookAtInstances();
@@ -135,7 +136,8 @@ class LifeKeeper : public QObject {
     bool m_readable = true;
     bool m_shared = false;
     bool m_firstRead = false;
-    bool m_tookSessions = false;
+    // The history was read, with every instance there to say whether it counts. Nothing is told before that.
+    bool m_settled = false;
     QTimer m_save;
     QTimer m_settle;
     QTimer m_afterGame;

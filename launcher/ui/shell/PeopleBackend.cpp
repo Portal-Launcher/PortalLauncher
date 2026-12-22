@@ -123,6 +123,7 @@ void PeopleBackend::startOver()
     m_mine.clear();
     m_mineKept.clear();
     m_saving.clear();
+    m_sending = 0;
     m_follows.clear();
     m_followsAsking = false;
     emit mineChanged();
@@ -434,8 +435,11 @@ void PeopleBackend::loadMine()
         m_mine = { { str("state"), str("loading") } };
         emit mineChanged();
     }
-    service()->call(this, "GET", str("/people/me"), {}, [this, account = m_account](const Reply& reply) {
+    service()->call(this, "GET", str("/people/me"), {}, [this, account = m_account, choice = m_choice](const Reply& reply) {
         if (account != m_account)
+            return;
+        // Asked before a choice was made since, whose own answer is newer.
+        if (reply.ok && choice != m_choice)
             return;
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
@@ -476,27 +480,44 @@ void PeopleBackend::change(const QVariantMap& change)
         return;
     if (m_mineKept.isEmpty())
         m_mineKept = m_mine;
-    const int id = ++m_choice;
-    m_saving.append({ id, change });
+    m_saving.append({ ++m_choice, change });
     showMine();
     emit mineChanged();
+    sendChoice();
+}
+
+// One at a time and in the order they were made: two on the way together could each be written over what the other found.
+void PeopleBackend::sendChoice()
+{
+    if (m_sending > 0 || m_saving.isEmpty())
+        return;
+    const auto [id, change] = m_saving.first();
+    m_sending = id;
     QVariantMap body = change;
     // Pins are kept whole, so one changed pin goes with the others.
-    if (change.contains(str("pins")))
-        body.insert(str("pins"), m_mine.value(str("pins")));
-    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, id, account = m_account](const Reply& reply) {
-        if (account != m_account)
+    if (change.contains(str("pins"))) {
+        QVariantMap pins = m_mineKept.value(str("pins")).toMap();
+        pins.insert(change.value(str("pins")).toMap());
+        body.insert(str("pins"), pins);
+    }
+    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, sent = id](const Reply& reply) {
+        // Another account since, or signed out and in again: nobody waits for this one any more.
+        if (sent != m_sending)
             return;
-        m_saving.removeIf([id](const auto& one) { return one.first == id; });
+        m_sending = 0;
+        m_saving.removeFirst();
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
-            return;
+        } else {
+            showMine();
+            // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take
+            // that for the answer.
+            emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
+            emit mineChanged();
+            if (m_mine.value(str("state")) == str("loading"))
+                loadMine();
         }
-        showMine();
-        // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take that
-        // for the answer.
-        emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
-        emit mineChanged();
+        sendChoice();
     });
 }
 
