@@ -176,6 +176,8 @@ Item {
         attended: (over.hovered || Pad.within(stage)) && stage.awake
         interactive: true
         stage: true
+        // The cave is lit from the right, so the figure is too.
+        keyRight: true
         // The bar at the bottom and the tools at the top sit on the picture; the figure is framed between them.
         insetTop: stage.compact ? 30 : 46
         insetBottom: stage.compact ? 58 : 76
@@ -193,7 +195,7 @@ Item {
         elytraSpread: stage.spreadWings
         wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
         // The ground is lit by the figure's own light and falls away into the well behind it.
-        floorColor: Theme.dark ? Theme.hover : Theme.surface
+        floorColor: Theme.dark ? Theme.mix(Theme.hover, Theme.series[0], 0.1) : Theme.surface
         shadowColor: Theme.alpha(Theme.obsidian, Theme.dark ? 0.72 : 0.34)
         rimColor: Theme.dark ? Theme.mix(Theme.text, Theme.accent, 0.35) : Theme.surface
         glowColor: Theme.mix(Theme.onArt, Theme.accent, 0.35)
