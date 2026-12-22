@@ -221,6 +221,29 @@ class ContentSwapTest : public QObject {
     }
 
     // The note is there and unreadable. Every old file has its place again, and none is thrown away.
+    // There are two of them, so one can be damaged and everything still goes back to what it was, the new files included.
+    void oneDamagedNoteChangesNothing()
+    {
+        const QList<QByteArray> damage{ "{\"in\":[\"mods/sod", "", "{}", "null" };
+        for (int cut = 1; cut < 8; cut++) {
+            for (const QByteArray& bytes : damage) {
+                QTemporaryDir dir;
+                player(dir.path());
+                const auto before = tree(dir.path());
+                ContentSwap swap(dir.path());
+                plan(swap);
+                ContentSwap::s_cutAfter = cut;
+                const bool done = swap.apply() == Trouble::None;
+                ContentSwap::s_cutAfter = -1;
+                if (done)
+                    continue;
+                put(dir.path() + "/.portal-swap/plan.json", bytes);
+                QCOMPARE(ContentSwap::recover(dir.path()), Recovered::Done);
+                QCOMPARE(tree(dir.path()), before);
+            }
+        }
+    }
+
     void aDamagedNoteLosesNoOldFile()
     {
         for (int cut = 1; cut < 8; cut++) {
@@ -235,6 +258,7 @@ class ContentSwapTest : public QObject {
             if (done)
                 continue;
             put(dir.path() + "/.portal-swap/plan.json", "{\"in\":[\"mods/sod");
+            put(dir.path() + "/.portal-swap/plan-2.json", "{}");
             QCOMPARE(ContentSwap::recover(dir.path()), Recovered::Done);
             const auto now = tree(dir.path());
             for (auto it = before.begin(); it != before.end(); ++it) {

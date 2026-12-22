@@ -627,13 +627,20 @@ void InstanceHealth::rebuild()
         // Two enabled copies of the same mod: the game refuses to start with both.
         QHash<QString, QList<ContentItem*>> byName;
         QList<ContentItem*> wrong;
+        // What the look at the mods found switched off gets its row from there, so it is said and put right the same way
+        // here and when Play is pressed.
+        const auto toldBelow = [this](const ContentItem* item) {
+            return std::any_of(m_stops.list.cbegin(), m_stops.list.cend(), [item](const ModTrouble& one) {
+                return one.stop.kind == ::Runtime::ModStop::Kind::SwitchedOff && one.stop.byFiles.contains(item->fileName());
+            });
+        };
         for (ContentItem* item : m_content->all()) {
             if (item->kind() != QLatin1String("mod") || !item->enabled())
                 continue;
             if (!item->name().isEmpty())
                 byName[item->name().toLower()].append(item);
             // What the content list itself found wrong with one file: a mod it needs is off, or the file is empty.
-            if (item->trouble() == QLatin1String("needsOff")) {
+            if (item->trouble() == QLatin1String("needsOff") && !toldBelow(item)) {
                 problems.append(QVariantMap{ { "problemId", QStringLiteral("needs:") + item->fileId() },
                                              { "kind", "needs" },
                                              { "severity", "warning" },
@@ -667,10 +674,8 @@ void InstanceHealth::rebuild()
                                          { "detail", tr("%1 are all in the mods folder.").arg(versions.join(QLatin1String(", "))) },
                                          { "fixLabel", tr("Keep the newer one") } });
         }
-        // The rest of what keeps the game from opening. A mod that is switched off has its row above.
+        // What keeps the game from opening.
         for (const ModTrouble& one : std::as_const(m_stops.list)) {
-            if (one.stop.kind == ::Runtime::ModStop::Kind::SwitchedOff)
-                continue;
             // One mod, one row.
             if (one.stop.kind == ::Runtime::ModStop::Kind::Refuses)
                 wrong.removeIf([&one](const ContentItem* item) { return one.stop.byFiles.contains(item->fileName()); });

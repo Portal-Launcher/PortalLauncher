@@ -12,6 +12,8 @@
 #include <QSaveFile>
 #include <QThread>
 
+#include <optional>
+
 #include "SafeNames.h"
 
 namespace {
@@ -35,6 +37,13 @@ QString besideFolder(const QString& root)
 QString planFile(const QString& root)
 {
     return swapFolder(root) + QStringLiteral("/plan.json");
+}
+
+// The same note once more. A drive that damages one file seldom damages both, and without a note nobody knows which of
+// the files that are there are new.
+QString spareFile(const QString& root)
+{
+    return swapFolder(root) + QStringLiteral("/plan-2.json");
 }
 
 // A virus scanner or the search index can hold a new file for a moment. A game holds it for as long as it runs.
@@ -96,6 +105,21 @@ bool removeFile(const QString& path)
     return false;
 }
 
+// The note itself last: as long as it is there, what it says is not done with.
+bool removeNote(const QString& root)
+{
+    return removeFile(spareFile(root)) && removeFile(planFile(root));
+}
+
+// What a note says, or nothing when it is damaged. One that names nothing at all was never written by a swap.
+std::optional<QJsonObject> noteIn(const QByteArray& bytes)
+{
+    const QJsonObject said = QJsonDocument::fromJson(bytes).object();
+    if (!said.value(QStringLiteral("in")).isArray() || !said.value(QStringLiteral("out")).isArray())
+        return {};
+    return said;
+}
+
 // Works from what is on the disk, not from how far the swap thought it was. A file still in `in` was never
 // moved in, so whatever has its place is the player's own. A file no longer there was, and leaves again
 // before the old one comes back.
@@ -151,7 +175,7 @@ bool undo(const QString& root, const Plan& plan)
     return all;
 }
 
-// The note is there and says nothing. What stepped aside is all that is known for certain, and it is the player's: each
+// Both notes are there and say nothing. What stepped aside is all that is known for certain, and it is the player's: each
 // file gets its place again, and what has that place meanwhile waits in `in`, as an undo leaves it.
 bool undoWithoutPlan(const QString& root, const QStringList& beside)
 {
@@ -300,12 +324,14 @@ ContentSwap::Trouble ContentSwap::apply(QString* stuck)
     const QJsonObject note{ { QStringLiteral("in"), QJsonArray::fromStringList(plan.in) },         { QStringLiteral("out"), QJsonArray::fromStringList(plan.out) },
                             { QStringLiteral("renames"), renames },                                { QStringLiteral("over"), QJsonArray::fromStringList(plan.over) },
                             { QStringLiteral("beside"), QJsonArray::fromStringList(plan.beside) }, { QStringLiteral("had"), QJsonArray::fromStringList(plan.had) } };
-    if (!writeAll(planFile(m_root), QJsonDocument(note).toJson(QJsonDocument::Compact)))
+    // The spare first: once the note itself is there the swap has begun.
+    const QByteArray bytes = QJsonDocument(note).toJson(QJsonDocument::Compact);
+    if (!writeAll(spareFile(m_root), bytes) || !writeAll(planFile(m_root), bytes))
         return Trouble::CannotWrite;
     const auto fail = [&](const QString& rel, Trouble why = Trouble::InUse) {
         name(rel);
         // Put back in full, the note has done its work. Otherwise it stays, and recover() finishes the job.
-        if (undo(m_root, plan) && removeFile(planFile(m_root)))
+        if (undo(m_root, plan) && removeNote(m_root))
             return why;
         m_blocked = true;
         return Trouble::HalfWay;
@@ -338,7 +364,7 @@ ContentSwap::Trouble ContentSwap::apply(QString* stuck)
 bool ContentSwap::keep()
 {
     // Without the note it is done: from here on nothing is put back.
-    if (!removeFile(planFile(m_root))) {
+    if (!removeNote(m_root)) {
         m_blocked = recover(m_root) == Recovered::Stuck;
         return false;
     }
@@ -367,15 +393,19 @@ ContentSwap::Recovered ContentSwap::recover(const QString& gameRoot)
         QByteArray bytes;
         if (!readAll(planFile(root), &bytes))
             return Recovered::Stuck;
-        const QJsonDocument note = QJsonDocument::fromJson(bytes);
-        if (!note.isObject()) {
-            qWarning() << "The note of a change to" << root << "is damaged; the old files are put back without it";
-            if (!undoWithoutPlan(root, kBeside) || !removeFile(planFile(root)))
+        std::optional<QJsonObject> note = noteIn(bytes);
+        if (!note && readAll(spareFile(root), &bytes)) {
+            qWarning() << "The note of a change to" << root << "is damaged; its copy is used";
+            note = noteIn(bytes);
+        }
+        if (!note) {
+            qWarning() << "The note of a change to" << root << "and its copy are damaged; the old files are put back without them";
+            if (!undoWithoutPlan(root, kBeside) || !removeNote(root))
                 return Recovered::Stuck;
             QDir(swapFolder(root)).removeRecursively();
             return Recovered::Done;
         }
-        const QJsonObject said = note.object();
+        const QJsonObject said = *note;
         // The note lies in a folder anything on this PC can write to, so its paths are checked like any other.
         const auto paths = [&](const char* key) {
             QStringList out;
@@ -398,7 +428,7 @@ ContentSwap::Recovered ContentSwap::recover(const QString& gameRoot)
                 plan.renames.append({ from, to });
         }
         // Something is still held open: the note stays, and the next try carries on from here.
-        if (!undo(root, plan) || !removeFile(planFile(root)))
+        if (!undo(root, plan) || !removeNote(root))
             return Recovered::Stuck;
     }
     QDir(swapFolder(root)).removeRecursively();

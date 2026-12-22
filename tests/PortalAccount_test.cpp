@@ -738,8 +738,32 @@ class PortalAccountTest : public QObject {
         return out;
     }
 
+    // Asked of a copy, so that asking changes nothing.
+    static bool inBy(WorldDoor door, const QString& id, const QString& audience)
+    {
+        door.setAudience(audience);
+        return door.straightIn(id);
+    }
+    static QString toldBy(WorldDoor door, const QString& audience, const People& people)
+    {
+        door.setAudience(audience);
+        return door.told(people);
+    }
+
     // Everybody who was on the list when this began to be kept is known; who comes onto it later is not, until the
     // person at this PC adds them, accepts them or lets them in.
+    void aDoorNobodySpokeToIsShut()
+    {
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.newWorld();
+        door.meet("ann");
+        door.welcome("ann");
+        QVERIFY(!door.straightIn("ann"));
+        QCOMPARE(door.told(listOf({ "ann" })), QString("off"));
+        door.setAudience("somebody");
+        QVERIFY(!door.straightIn("ann"));
+    }
+
     // Setting it to nobody takes back what was said before, and setting it back does not give it again.
     void nobodyTakesEveryYesBack()
     {
@@ -747,41 +771,42 @@ class PortalAccountTest : public QObject {
         door.newWorld();
         door.welcome("ann");
         door.sendAway("bob");
-        QVERIFY(door.straightIn("ann", "ask"));
-        door.takeBack();
-        QVERIFY(!door.straightIn("ann", "off"));
-        QVERIFY(!door.straightIn("ann", "ask"));
+        QVERIFY(inBy(door, "ann", "ask"));
+        // Nobody, and then open again: the yes from before does not count any more.
+        door.setAudience("off");
+        QVERIFY(!door.straightIn("ann"));
+        QVERIFY(!inBy(door, "ann", "ask"));
         // somebody the person knows comes in again with "friends", and who was sent away still asks
         door.meet("ann");
         door.meet("bob");
-        QVERIFY(door.straightIn("ann", "friends"));
-        QVERIFY(!door.straightIn("bob", "friends"));
+        QVERIFY(inBy(door, "ann", "friends"));
+        QVERIFY(!inBy(door, "bob", "friends"));
     }
 
     void aFriendNobodyAddedHereAsksFirst()
     {
         WorldDoor door = WorldDoor::read(QJsonValue(), listOf({ "ann", "bob" }));
-        QVERIFY(door.straightIn("ann", "friends"));
-        QCOMPARE(door.told("friends", listOf({ "ann", "bob" })), QString("friends"));
+        QVERIFY(inBy(door, "ann", "friends"));
+        QCOMPARE(toldBy(door, "friends", listOf({ "ann", "bob" })), QString("friends"));
         // kept, and read again: the list has grown by somebody this PC knows nothing of
         door = WorldDoor::read(door.json(), listOf({ "ann", "bob", "cat" }));
-        QVERIFY(door.straightIn("bob", "friends"));
-        QVERIFY(!door.straightIn("cat", "friends"));
+        QVERIFY(inBy(door, "bob", "friends"));
+        QVERIFY(!inBy(door, "cat", "friends"));
         // so the service lets everybody ask, or she could not
-        QCOMPARE(door.told("friends", listOf({ "ann", "bob", "cat" })), QString("ask"));
+        QCOMPARE(toldBy(door, "friends", listOf({ "ann", "bob", "cat" })), QString("ask"));
         door.meet("cat");
-        QVERIFY(door.straightIn("cat", "friends"));
-        QCOMPARE(door.told("friends", listOf({ "ann", "bob", "cat" })), QString("friends"));
+        QVERIFY(inBy(door, "cat", "friends"));
+        QCOMPARE(toldBy(door, "friends", listOf({ "ann", "bob", "cat" })), QString("friends"));
         // taken off the list here, and on it again
         door.forget("cat");
-        QVERIFY(!door.straightIn("cat", "friends"));
+        QVERIFY(!inBy(door, "cat", "friends"));
         // a first sign-in on this PC knows nobody
-        QVERIFY(!WorldDoor::read(QJsonObject(), listOf({ "ann" })).straightIn("ann", "friends"));
+        QVERIFY(!inBy(WorldDoor::read(QJsonObject(), listOf({ "ann" })), "ann", "friends"));
         // and the other two audiences are what they were
-        QVERIFY(!door.straightIn("ann", "ask"));
-        QVERIFY(!door.straightIn("ann", "off"));
-        QCOMPARE(door.told("off", listOf({ "dan" })), QString("off"));
-        QCOMPARE(door.told("ask", listOf({ "ann" })), QString("ask"));
+        QVERIFY(!inBy(door, "ann", "ask"));
+        QVERIFY(!inBy(door, "ann", "off"));
+        QCOMPARE(toldBy(door, "off", listOf({ "dan" })), QString("off"));
+        QCOMPARE(toldBy(door, "ask", listOf({ "ann" })), QString("ask"));
     }
 
     // With nothing kept, the list speaks: a friend the service says nobody confirmed in a launcher still asks, and one
@@ -793,10 +818,10 @@ class PortalAccountTest : public QObject {
                                               QJsonObject{ { "id", "bob" }, { "name", "bob" }, { "confirmed", false } },
                                               QJsonObject{ { "id", "cat" }, { "name", "cat" } } } } });
         const WorldDoor door = WorldDoor::read(QJsonValue(), list);
-        QVERIFY(door.straightIn("ann", "friends"));
-        QVERIFY(!door.straightIn("bob", "friends"));
-        QVERIFY(door.straightIn("cat", "friends"));
-        QCOMPARE(door.told("friends", list), QString("ask"));
+        QVERIFY(inBy(door, "ann", "friends"));
+        QVERIFY(!inBy(door, "bob", "friends"));
+        QVERIFY(inBy(door, "cat", "friends"));
+        QCOMPARE(toldBy(door, "friends", list), QString("ask"));
     }
 
     void somebodyAddedByNameIsKnownOnceTheListSaysWho()
@@ -807,8 +832,8 @@ class PortalAccountTest : public QObject {
         const People waiting = listOf({ "eve" }, { QJsonObject{ { "id", "d1" }, { "name", "dan" }, { "created", 1 } } });
         QVERIFY(door.recognise(waiting));
         QVERIFY(!door.recognise(waiting));
-        QVERIFY(door.straightIn("d1", "friends"));
-        QVERIFY(!door.straightIn("eve", "friends"));
+        QVERIFY(inBy(door, "d1", "friends"));
+        QVERIFY(!inBy(door, "eve", "friends"));
     }
 
     void sentAwayLastsUntilTheWorldIsLeft()
@@ -816,22 +841,22 @@ class PortalAccountTest : public QObject {
         const People list = listOf({ "ann", "bob" });
         WorldDoor door = WorldDoor::read(QJsonValue(), list);
         door.sendAway("ann");
-        QVERIFY(!door.straightIn("ann", "friends"));
-        QVERIFY(door.straightIn("bob", "friends"));
-        QCOMPARE(door.told("friends", list), QString("ask"));
+        QVERIFY(!inBy(door, "ann", "friends"));
+        QVERIFY(inBy(door, "bob", "friends"));
+        QCOMPARE(toldBy(door, "friends", list), QString("ask"));
         // asked in again, or let in when they ask
         door.welcome("ann");
-        QVERIFY(door.straightIn("ann", "friends"));
-        QVERIFY(door.straightIn("ann", "ask"));
+        QVERIFY(inBy(door, "ann", "friends"));
+        QVERIFY(inBy(door, "ann", "ask"));
         door.sendAway("ann");
-        QVERIFY(!door.straightIn("ann", "ask"));
+        QVERIFY(!inBy(door, "ann", "ask"));
         door.newWorld();
-        QVERIFY(door.straightIn("ann", "friends"));
-        QVERIFY(!door.straightIn("ann", "ask"));
+        QVERIFY(inBy(door, "ann", "friends"));
+        QVERIFY(!inBy(door, "ann", "ask"));
         // the service may want a yes to them in particular too
         People strict;
         strict.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "state", "offline" }, { "confirmed", false } } } } });
-        QCOMPARE(door.told("friends", strict), QString("ask"));
+        QCOMPARE(toldBy(door, "friends", strict), QString("ask"));
     }
 
     // ---- the world in the game

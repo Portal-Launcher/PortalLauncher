@@ -202,6 +202,16 @@ bool FilesTask::abort()
         m_job->disconnect(this);
         m_job->abort();
     }
+    // Something is being copied into the folder that goes, on another thread. The next one may not have the instance
+    // before that is over.
+    if (m_storing && m_storing->isRunning()) {
+        connect(m_storing.get(), &Task::finished, this, [this] {
+            letGo();
+            emitAborted();
+        });
+        m_storing->abort();
+        return true;
+    }
     letGo();
     emitAborted();
     return true;

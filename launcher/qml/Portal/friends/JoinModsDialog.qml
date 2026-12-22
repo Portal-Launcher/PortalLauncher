@@ -21,6 +21,9 @@ Dialog {
     // How many files are still to be fetched by hand; it counts down as Portal finds them.
     readonly property int toFetch: phase === "byHand" ? Math.max(1, rows.filter(one => one.state !== "found").length) : 1
     readonly property int coming: JoinMods.fetchable + JoinMods.byHand
+    // Only an instance is missing, and nothing has to be fetched or asked for.
+    readonly property bool onlyInstance: coming === 0 && JoinMods.notListed === 0 && JoinMods.unknown === 0
+    readonly property bool canGoAsIs: JoinMods.chosen.length > 0 && (shownPhase === "offer" || shownPhase === "failed" || shownPhase === "asking")
     readonly property bool listed: (phase === "offer" || phase === "byHand") && rows.length > 0
     // The words stay up while the window fades out, when there is nothing behind it any more.
     property string shownPhase: ""
@@ -48,7 +51,7 @@ Dialog {
         case "modrinth": return qsTr("Modrinth")
         case "curseforge": return qsTr("CurseForge")
         case "page": return qsTr("Download on CurseForge's page")
-        case "unknown": return qsTr("Not found out")
+        case "unknown": return qsTr("Could not be checked")
         default: return qsTr("Not listed anywhere")
         }
     }
@@ -147,6 +150,17 @@ Dialog {
             }
         }
 
+        // The way in that is always there, with what it means.
+        Label {
+            visible: dialog.canGoAsIs && dialog.shownPhase !== "asking" && !dialog.onlyInstance
+            width: parent.width
+            text: qsTr("Joining without them uses \"%1\" as it is, and the world may turn you away.").arg(JoinMods.chosen)
+            role: "small"
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+
         ListView {
             id: list
             objectName: "joinModsList"
@@ -183,10 +197,17 @@ Dialog {
                 readonly property bool manual: dialog.phase === "byHand"
                 readonly property string label: manual ? modelData.title : modelData.name
                 readonly property bool found: manual && modelData.state === "found"
+                // Left out by the switch below.
+                readonly property bool left: !manual && modelData.left === true
                 readonly property bool stuck: !manual && (modelData.where === "notListed" || modelData.where === "unknown")
 
                 width: list.width - (list.contentHeight > list.height ? 14 : 0)
                 height: 44
+                opacity: left ? 0.4 : 1
+                Behavior on opacity {
+                    enabled: !Theme.reduceMotion
+                    NumberAnimation { duration: 140 }
+                }
                 Accessible.role: Accessible.ListItem
                 Accessible.name: label + ", " + under.text
 
@@ -214,7 +235,7 @@ Dialog {
                     text: row.manual ? (row.found ? qsTr("Found in your Downloads folder") : row.modelData.name)
                                      : [dialog.whereWords(row.modelData),
                                         row.modelData.have.length > 0 ? qsTr("you have %1, the world %2").arg(row.modelData.have).arg(row.modelData.version || qsTr("another build")) : row.modelData.version,
-                                        row.modelData.looks ? qsTr("only for your screen") : ""].filter(t => t.length > 0).join(" · ")
+                                        row.left ? qsTr("left out") : row.modelData.looks ? qsTr("optional") : ""].filter(t => t.length > 0).join(" · ")
                 }
                 Row {
                     id: end
@@ -262,12 +283,12 @@ Dialog {
 
                 Label {
                     width: parent.width
-                    text: JoinMods.looks === 1 ? qsTr("Also the 1 mod that is only for the screen") : qsTr("Also the %1 mods that are only for the screen").arg(JoinMods.looks)
+                    text: JoinMods.looks === 1 ? qsTr("Also the optional mod") : qsTr("Also the %1 optional mods").arg(JoinMods.looks)
                     role: "strong"
                 }
                 Label {
                     width: parent.width
-                    text: qsTr("Such as performance, maps and lighting. You get in without them.")
+                    text: qsTr("They only change your own game, such as performance, maps and lighting. You get in without them.")
                     role: "small"
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
@@ -279,7 +300,7 @@ Dialog {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 checked: JoinMods.withLooks
-                Accessible.name: qsTr("Also get the mods that are only for the screen")
+                Accessible.name: qsTr("Also get the optional mods")
                 onToggled: JoinMods.withLooks = checked
             }
         }
@@ -293,8 +314,9 @@ Dialog {
         },
         Button {
             objectName: "joinModsAsIs"
-            visible: JoinMods.chosen.length > 0 && (dialog.shownPhase === "offer" || dialog.shownPhase === "failed" || dialog.shownPhase === "asking")
-            text: qsTr("Go in with %1").arg(Social.clip(JoinMods.chosen, 20))
+            visible: dialog.canGoAsIs
+            text: dialog.onlyInstance ? qsTr("Join as it is") : qsTr("Join without them")
+            tip: qsTr("With \"%1\" as it is now").arg(JoinMods.chosen)
             onClicked: JoinMods.goAnyway()
         },
         Button {
@@ -321,10 +343,11 @@ Dialog {
         },
         Button {
             objectName: "joinModsGet"
-            visible: dialog.shownPhase === "offer" && (dialog.coming > 0 || dialog.rows.length === 0)
+            visible: dialog.shownPhase === "offer" && (dialog.coming > 0 || dialog.onlyInstance)
             variant: "primary"
-            iconName: "download"
-            text: dialog.coming === 0 ? qsTr("Make it and join") : JoinMods.fetchable === 0 ? qsTr("Get %1").arg(dialog.modCount(dialog.coming))
+            iconName: JoinMods.fetchable === 0 && dialog.coming > 0 ? "arrow-right" : "download"
+            // Nothing comes by itself: the press only leads to the pages, and says so.
+            text: dialog.coming === 0 ? qsTr("Make it and join") : JoinMods.fetchable === 0 ? (dialog.coming === 1 ? qsTr("Show the download page") : qsTr("Show the download pages"))
                                                              : qsTr("Get %1, %2").arg(dialog.modCount(dialog.coming)).arg(Social.bytes(JoinMods.bytes))
             onClicked: JoinMods.get()
         }

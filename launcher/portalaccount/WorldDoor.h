@@ -36,18 +36,20 @@ class WorldDoor {
     void welcome(const QString& id);
     // Sent away: they ask from now on, whatever was said before.
     void sendAway(const QString& id);
-    // The door was closed to everybody. Opened again, everybody asks again; who was sent away still does as well.
-    void takeBack() { m_welcome.clear(); }
     // Not a friend any more.
     void keepOnly(const People& people);
 
-    // Whether they come in without a question. `audience` is what the person chose.
-    bool straightIn(const QString& id, const QString& audience) const;
+    // What the person chose: "friends", "ask" or "off". Until it is said nobody comes in. "off" takes back every yes
+    // that was given: opened again, everybody asks again, and who was sent away still does as well.
+    void setAudience(const QString& audience);
+    // Whether they come in without a question.
+    bool straightIn(const QString& id) const;
     // Who the service is told may come. With "friends" chosen and somebody on the list who has to ask, it is "ask", so
     // that they can: the launcher answers yes for everybody else by itself.
-    QString told(const QString& audience, const People& people) const;
+    QString told(const People& people) const;
 
    private:
+    QString m_audience = QStringLiteral("off");
     QSet<QString> m_known;
     QSet<QString> m_asked;
     QSet<QString> m_welcome;

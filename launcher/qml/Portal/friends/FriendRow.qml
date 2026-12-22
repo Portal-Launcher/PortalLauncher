@@ -158,15 +158,28 @@ Item {
         opacity: row.presence === "offline" ? 0.55 : 1
     }
 
+    // What the player calls them first and who they are beside it. Else their Minecraft name beside the Modrinth one,
+    // unless it says the same thing twice. Where there is no room for both, the second is the one that stays whole.
     Label {
-        id: nameLabel
+        id: calledLabel
+        readonly property bool calls: row.nick.length > 0 && !row.gone
+        readonly property bool two: calls || (row.minecraftName.length > 0 && row.minecraftName.toLowerCase() !== row.name.toLowerCase())
         x: 58
         y: 10
-        width: Math.min(implicitWidth, Math.max(40, actions.x - x - 12 - marks.width))
-        // What the player calls them first and who they are beside it. Else their Minecraft name beside the
-        // Modrinth one, unless it says the same thing twice.
-        text: row.nick.length > 0 && !row.gone ? row.nick + "  \u00b7  " + row.shownName : row.minecraftName.length > 0 && row.minecraftName.toLowerCase() !== row.name.toLowerCase()
-              ? row.shownName + "  \u00b7  " + row.minecraftName : row.shownName
+        width: two ? Math.min(implicitWidth, Math.max(24, nameLabel.room - nameLabel.implicitWidth)) : 0
+        visible: two
+        text: calls ? row.nick : row.shownName
+        role: "strong"
+        font.weight: Font.DemiBold
+        color: row.presence === "offline" ? Theme.textMuted : Theme.text
+    }
+    Label {
+        id: nameLabel
+        readonly property real room: Math.max(40, actions.x - 58 - 12 - marks.width)
+        x: 58 + calledLabel.width
+        y: 10
+        width: Math.min(implicitWidth, room - calledLabel.width)
+        text: calledLabel.two ? "  \u00b7  " + (calledLabel.calls ? row.shownName : row.minecraftName) : row.shownName
         role: "strong"
         font.weight: Font.DemiBold
         color: row.presence === "offline" ? Theme.textMuted : Theme.text

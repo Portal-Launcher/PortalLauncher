@@ -622,9 +622,11 @@ void Library::stageAsk(QObject* object, const QString& what)
                                              tr("Portal can put %1 of them right by itself.").arg(3),
                                              { QStringLiteral("Fabric API is missing, for Sodium Extra, Litematica and 6 more"), QStringLiteral("MaLiLib is switched off, and Litematica can't run without it"),
                                                QStringLiteral("Cloth Config 11.1.118 is too old for Better Statistics Screen"), QStringLiteral("Old Combat Mod is not made for Minecraft 1.21.1") },
+                                             { QString(), QString(), QString(), tr("Portal found no version that fits. Turn it off to play without it.") },
                                              tr("Fix what Portal can") };
             return PlayRun::ModQuestion{ QStringLiteral("MaLiLib is missing"),
                                          QStringLiteral("Litematica needs version 0.21.0 or newer, and it is not in this instance. The game would stop before it opens."),
+                                         {},
                                          {},
                                          what == QLatin1String("modsStuck") ? QString() : QStringLiteral("Add it and play") };
         };

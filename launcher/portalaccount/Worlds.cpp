@@ -347,20 +347,22 @@ void Worlds::show()
     Service* service = Service::get();
     const QPointer<AgentWorld> world = m_worlds.value(m_here);
     const QString who = audience();
+    // First, whatever else is so: with "off" every yes that was given for this world is taken back here. A door that was
+    // not read yet holds none, and it is not read before the friends list is here.
+    if (m_door)
+        m_door->setAudience(who);
     const bool should = service->online() && world && world->playing() && who != QLatin1String("off") && service->playingInstance() == m_here;
     if (who == QLatin1String("off")) {
         // Nobody may come in: whoever is in goes, and what was opened for them closes.
         if (!m_guests.isEmpty() || m_shown)
             closeWorld(m_here);
         m_knocks.clear();
-        // Every yes that was given for this world goes with it.
-        door().takeBack();
     }
     if (!should) {
         m_retry.stop();
         m_retryPause = 0;
     }
-    const QString say = should ? door().told(who, service->people()) : who;
+    const QString say = should ? door().told(service->people()) : who;
     const QString told = m_here + QLatin1Char('|') + say;
     const bool tell = should && !(m_shown && m_told == told);
     const bool closing = !should && m_shown;
@@ -427,21 +429,26 @@ Worlds::Guest* Worlds::guest(const QString& pass)
     return at == m_guests.end() ? nullptr : &*at;
 }
 
+// Whoever asks the door asks it as the settings are now.
 WorldDoor& Worlds::door()
 {
-    if (m_door)
+    if (m_door) {
+        m_door->setAudience(audience());
         return *m_door;
+    }
     Service* service = Service::get();
     const QJsonValue kept = service->box().note(service->id(), kDoorNote);
     // Nothing to go by yet: the list comes with the line. Until then nobody is known, and nothing is written down.
     if (!kept.isObject() && !service->online()) {
         static WorldDoor nobody;
         nobody = {};
+        nobody.setAudience(audience());
         return nobody;
     }
     m_door = WorldDoor::read(kept, service->people());
     if (!kept.isObject())
         keepDoor();
+    m_door->setAudience(audience());
     return *m_door;
 }
 
@@ -486,7 +493,7 @@ void Worlds::letIn(const QString& pass, const QString& who)
     const Person* person = Service::get()->people().find(who);
     const QString minecraftName = person ? person->name : QString();
     const bool known = !minecraftName.isEmpty();
-    const bool may = m_shown && world && world->playing() && known && door().straightIn(who, allowed);
+    const bool may = m_shown && world && world->playing() && known && door().straightIn(who);
     if (!may) {
         qCWarning(worldsLog) << "turned away somebody the service let through";
         Service::get()->ask(this, message("pass.end", { { QStringLiteral("pass"), pass } }));
@@ -764,7 +771,7 @@ void Worlds::heard(const QJsonObject& said)
         const QString id = text("id");
         // The service has everybody ask because one friend has to. The others are not kept waiting for an answer. Nor is
         // somebody the person here has said yes to for this world already, whose game closed or who went to get mods.
-        if (door().straightIn(text("who"), allowed)) {
+        if (door().straightIn(text("who"))) {
             Service::get()->ask(this, message("knock.answer", { { QStringLiteral("id"), id }, { QStringLiteral("yes"), true } }));
             return;
         }
