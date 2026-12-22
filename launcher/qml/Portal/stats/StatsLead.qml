@@ -16,9 +16,12 @@ T.AbstractButton {
 
     readonly property int pad: width >= 720 ? 32 : 22
     readonly property bool hot: hovered || visualFocus
-    readonly property var parts: Words.spanParts(play.total)
+    // Your life, the number your profile says, where there is one: the instances added up count a copied one
+    // twice and know nothing of a deleted one.
+    readonly property var life: (People.life.total || 0) >= 3600 ? People.life : null
+    readonly property var parts: Words.spanParts(life ? life.total : play.total)
     // The instances' own counters reach back before the history did; that part is said.
-    readonly property real before: play.before !== undefined ? play.before : Math.max(0, (play.total || 0) - (play.seconds || 0))
+    readonly property real before: life ? (life.total || 0) - (life.dated || 0) : play.before !== undefined ? play.before : Math.max(0, (play.total || 0) - (play.seconds || 0))
     readonly property string about: before >= 3600 && (play.first || 0) > 0
         ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
         : (play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(play.sessions)) : ""
@@ -91,7 +94,7 @@ T.AbstractButton {
             spacing: 4
 
             Label {
-                text: qsTr("Played in your library")
+                text: lead.life ? qsTr("Played in all") : qsTr("Played in your library")
                 role: "strong"
                 font.pixelSize: 14
                 color: Theme.onArt
