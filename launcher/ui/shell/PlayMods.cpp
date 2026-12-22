@@ -63,6 +63,8 @@ struct Looked {
     Look look;
     // One that was tried and did not help is not offered a second time.
     QList<Fix> tried;
+    // Asked from the instance page about this one alone (keyOf); no game is about to start.
+    QString only;
 };
 
 struct Read {
@@ -71,6 +73,11 @@ struct Read {
     // SHA-1 of the files that ask for something that is not there.
     QHash<QString, QString> sha1;
 };
+
+QString keyOf(const ModStop& stop)
+{
+    return QString::number(static_cast<int>(stop.kind)) + QLatin1Char(':') + stop.id + QLatin1Char(':') + stop.byFiles.value(0);
+}
 
 // On another thread: the folder, then the jars.
 Read readMods(const QString& instanceId, const QString& modsFolder, const QString& gameFolder, const Runtime::LoaderFacts& facts)
@@ -138,7 +145,9 @@ class LookTask : public Task {
         if (read.stops.isEmpty() || !m_state->library || !m_state->item)
             return settle();
         look.stops = read.stops;
-        look.fixes = QList<QList<Fix>>(read.stops.size());
+        if (const QString only = m_state->only; !only.isEmpty())
+            look.stops.removeIf([&only](const ModStop& stop) { return keyOf(stop) != only; });
+        look.fixes = QList<QList<Fix>>(look.stops.size());
         const QString instanceId = m_state->item->instanceId();
         UpdatesBackend* updates = UpdatesBackend::active();
         const auto offerFor = [&](const QString& file) -> std::optional<Fix> {
@@ -218,7 +227,7 @@ class LookTask : public Task {
         if (m_over)
             return;
         m_over = true;
-        if (m_state->item && !m_state->look.mark.isEmpty())
+        if (m_state->only.isEmpty() && m_state->item && !m_state->look.mark.isEmpty())
             PlayFlow::modsStarting(m_state->item->instanceId(), m_state->look.mark);
         emitSucceeded();
     }
@@ -315,6 +324,8 @@ class FixTask : public Task {
         if (m_steps.isEmpty())
             return emitSucceeded();
         Task* step = m_steps.takeFirst()();
+        if (!step)
+            return emitFailed(Words::tr("Portal found nothing that puts it right by itself. The mod's own page may say more."));
         step->setParent(this);
         m_now = step;
         connect(step, &Task::status, this, &FixTask::setStatus);
@@ -425,7 +436,9 @@ Runtime::LoaderFacts gameFactsOf(const InstanceItem* item)
     return out;
 }
 
-PlayFlow::PlayRun::Mods lookAtMods(Library* library, InstanceItem* item)
+namespace {
+
+PlayFlow::PlayRun::Mods hooksFor(Library* library, InstanceItem* item, const QString& only)
 {
     PlayFlow::PlayRun::Mods out;
     MinecraftInstance* instance = item ? item->instance() : nullptr;
@@ -434,6 +447,7 @@ PlayFlow::PlayRun::Mods lookAtMods(Library* library, InstanceItem* item)
     auto state = std::make_shared<Looked>();
     state->library = library;
     state->item = item;
+    state->only = only;
     out.look = [state]() -> Task* {
         MinecraftInstance* inst = state->item ? state->item->instance() : nullptr;
         if (!inst)
@@ -540,6 +554,56 @@ PlayFlow::PlayRun::Mods lookAtMods(Library* library, InstanceItem* item)
         return task;
     };
     return out;
+}
+
+}  // namespace
+
+PlayFlow::PlayRun::Mods lookAtMods(Library* library, InstanceItem* item)
+{
+    return hooksFor(library, item, {});
+}
+
+ModTroubles modTroubles(const QString& instanceId, const QString& modsFolder, const QString& gameFolder, const Runtime::LoaderFacts& facts, const ModTroubles& known)
+{
+    ModTroubles out;
+    if (facts.loader == Runtime::Loader::Vanilla || facts.minecraftVersion.isEmpty())
+        return out;
+    out.mark = PlayFlow::modsMark(modsFolder, facts);
+    if (PlayFlow::modsProved(instanceId, out.mark))
+        return out;
+    if (out.mark == known.mark)
+        return known;
+    const auto rewritten = Runtime::rewrittenMods(gameFolder, facts.loader);
+    if (!rewritten)
+        return out;
+    for (const ModStop& stop : Runtime::modStops(Runtime::readModFolder(modsFolder), facts, {}, *rewritten)) {
+        ModTrouble one;
+        one.key = keyOf(stop);
+        one.stop = stop;
+        describe(stop, facts.minecraftVersion, &one.title, &one.detail);
+        switch (stop.kind) {
+            case ModStop::Kind::Missing: one.fixLabel = Words::tr("Add it"); break;
+            case ModStop::Kind::SwitchedOff: one.fixLabel = Words::tr("Turn it on"); break;
+            case ModStop::Kind::WrongVersion: one.fixLabel = Words::tr("Update it"); break;
+            case ModStop::Kind::Refuses: one.fixLabel = stop.by.size() > 1 ? Words::tr("Update or turn off") : Words::tr("Update or turn it off"); break;
+            // Which of the two stays is the player's to say.
+            case ModStop::Kind::Clash: break;
+        }
+        out.list.append(one);
+    }
+    return out;
+}
+
+Task* mendMod(Library* library, InstanceItem* item, const QString& key)
+{
+    if (!library || !item || !item->instance() || key.isEmpty())
+        return nullptr;
+    const PlayFlow::PlayRun::Mods hooks = hooksFor(library, item, key);
+    if (!hooks.look || !hooks.fix)
+        return nullptr;
+    auto* task = new FixTask({ hooks.look, hooks.fix });
+    QObject::connect(task, &Task::finished, task, &QObject::deleteLater);
+    return task;
 }
 
 }  // namespace Portal
