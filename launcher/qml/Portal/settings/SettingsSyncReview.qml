@@ -72,7 +72,7 @@ Dialog {
         list.contentY = Math.max(0, Math.min(keep, list.contentHeight - list.height))
     }
 
-    width: Math.min(760, parent.width - 48)
+    width: Math.min(760, roomWide - 48)
     title: qsTr("Review what sync will change")
     subtitle: SettingsSync.source ? qsTr("Settings are copied from %1. Untick anything you want to leave as it is.").arg(SettingsSync.source.name) : ""
     onAboutToShow: {
@@ -312,7 +312,7 @@ Dialog {
                             anchors.right: chevron.left
                             anchors.rightMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
-                            text: groupHead.off === 0 ? Format.count(line.modelData.count, qsTr("1 change"), qsTr("%1 changes"))
+                            text: groupHead.off === 0 ? qsTr("%Ln changes", "", line.modelData.count)
                                                    : qsTr("%1 of %2").arg(line.modelData.count - groupHead.off).arg(line.modelData.count)
                             role: "small"
                             tabular: true
@@ -480,7 +480,7 @@ Dialog {
             variant: "primary"
             enabled: SettingsSync.selectedCount > 0
             text: SettingsSync.selectedCount === 0 ? qsTr("Nothing ticked")
-                : SettingsSync.selectedCount === SettingsSync.pendingCount ? qsTr("Sync %1 in %2").arg(Format.count(SettingsSync.selectedCount, qsTr("1 setting"), qsTr("%1 settings"))).arg(Format.count(review.instanceCount, qsTr("1 instance"), qsTr("%1 instances")))
+                : SettingsSync.selectedCount === SettingsSync.pendingCount ? qsTr("Sync %1 in %2").arg(qsTr("%Ln settings", "", SettingsSync.selectedCount)).arg(qsTr("%Ln instances", "", review.instanceCount))
                 : qsTr("Sync %1 of %2 settings").arg(SettingsSync.selectedCount).arg(SettingsSync.pendingCount)
             onClicked: {
                 SettingsSync.syncNow()

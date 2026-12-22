@@ -16,7 +16,6 @@
 #include <climits>
 
 #include "Application.h"
-#include "FileSystem.h"
 #include "InstanceGoodSets.h"
 #include "InstanceItem.h"
 #include "ShellLibrary.h"
@@ -174,13 +173,14 @@ StatsBackend* StatsBackend::of(Window* window)
 
 Home::SessionRecorder* StatsBackend::recorder() const
 {
-    // The same one Home's week reads: made once for the whole run.
-    return Home::SessionRecorder::ensure(FS::PathCombine(APPLICATION->dataRoot(), "portal-sessions.json"));
+    // The same one Home's week reads: there is one for the whole run.
+    return Home::SessionRecorder::ensure();
 }
 
 bool StatsBackend::historySetAside() const
 {
-    return !recorder()->log().setAsidePath().isEmpty();
+    const Home::SessionLog& log = recorder()->log();
+    return log.blocked() || !log.setAsidePath().isEmpty();
 }
 
 void StatsBackend::armMidnight()

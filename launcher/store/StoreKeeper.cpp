@@ -24,9 +24,10 @@
 
 #include "Application.h"
 #include "BaseInstance.h"
-#include "DesktopServices.h"
 #include "InstanceList.h"
+#include "Leaving.h"
 #include "net/ContentCache.h"
+#include "net/Online.h"
 #include "ui/shell/NoticesBackend.h"
 
 StoreKeeper* StoreKeeper::s_current = nullptr;
@@ -60,48 +61,64 @@ quint64 fingerprint(const QString& root)
     return print;
 }
 
-// One file from the internet, read whole into `into`. Runs on the worker, with its own event loop.
-bool download(QNetworkAccessManager& net, const QUrl& url, const QString& into, const QString& userAgent)
+// Asks for things on the worker, with its own event loop. It gives up at once when Portal closes or the line is gone.
+struct Asker {
+    QNetworkAccessManager net;
+    QString userAgent;
+    std::shared_ptr<std::atomic_bool> stop;
+    std::shared_ptr<std::atomic_bool> silent;
+    // Whether a server said anything at all since this was last cleared.
+    bool answered = false;
+
+    // A download is no reason to keep Portal from closing: what is not finished is dropped.
+    bool over() const { return stop->load() || silent->load() || Leaving::begun(); }
+
+    // What came back, or nothing.
+    QByteArray get(QNetworkRequest request, int limitMs)
+    {
+        if (over())
+            return {};
+        request.setHeader(QNetworkRequest::UserAgentHeader, userAgent);
+        QEventLoop loop;
+        QNetworkReply* reply = net.get(request);
+        QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+        QTimer::singleShot(limitMs, &loop, &QEventLoop::quit);
+        QTimer look;
+        QObject::connect(&look, &QTimer::timeout, &loop, [this, &loop] {
+            if (over())
+                loop.quit();
+        });
+        look.start(100);
+        loop.exec();
+        const bool ok = reply->isFinished() && reply->error() == QNetworkReply::NoError;
+        const bool heard = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() > 0;
+        answered = answered || heard;
+        // Whether that was this server or the line is found out once, instead of waiting for every file.
+        if (!heard && !over())
+            QMetaObject::invokeMethod(qApp, [] { Net::Online::get()->wonder(); }, Qt::QueuedConnection);
+        if (!reply->isFinished())
+            reply->abort();
+        const QByteArray body = ok ? reply->readAll() : QByteArray();
+        reply->deleteLater();
+        return body;
+    }
+};
+
+// One file from the internet, read whole into `into`.
+bool download(Asker& asker, const QUrl& url, const QString& into)
 {
     if (!url.isValid() || url.scheme() != QLatin1String("https"))
         return false;
     QNetworkRequest request(url);
-    request.setHeader(QNetworkRequest::UserAgentHeader, userAgent);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
-    QEventLoop loop;
-    QNetworkReply* reply = net.get(request);
-    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-    QTimer::singleShot(120 * 1000, &loop, &QEventLoop::quit);
-    loop.exec();
-    const bool ok = reply->isFinished() && reply->error() == QNetworkReply::NoError;
-    if (!reply->isFinished())
-        reply->abort();
-    const QByteArray body = ok ? reply->readAll() : QByteArray();
-    reply->deleteLater();
-    if (!ok || body.isEmpty())
+    const QByteArray body = asker.get(request, 120 * 1000);
+    if (body.isEmpty())
         return false;
     QSaveFile file(into);
     if (!file.open(QIODevice::WriteOnly))
         return false;
     file.write(body);
     return file.commit();
-}
-
-QByteArray fetchJson(QNetworkAccessManager& net, const QUrl& url, const QString& userAgent)
-{
-    QNetworkRequest request(url);
-    request.setHeader(QNetworkRequest::UserAgentHeader, userAgent);
-    QEventLoop loop;
-    QNetworkReply* reply = net.get(request);
-    QObject::connect(reply, &QNetworkReply::finished, &loop, &QEventLoop::quit);
-    QTimer::singleShot(30 * 1000, &loop, &QEventLoop::quit);
-    loop.exec();
-    const bool ok = reply->isFinished() && reply->error() == QNetworkReply::NoError;
-    if (!reply->isFinished())
-        reply->abort();
-    const QByteArray body = ok ? reply->readAll() : QByteArray();
-    reply->deleteLater();
-    return body;
 }
 
 // Where the metadata of an instance file says it came from: the .index folder beside the mods
@@ -154,6 +171,16 @@ StoreKeeper::StoreKeeper(InstanceList* instances, QObject* parent)
 {
     s_current = this;
     m_pool.setMaxThreadCount(1);
+    m_silent->store(Net::Online::silent());
+    connect(Net::Online::get(), &Net::Online::changed, this, [this] { m_silent->store(Net::Online::silent()); });
+    // What a check could not fetch, it fetches now.
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        m_edited.unite(std::exchange(m_editedWaiting, {}));
+        if (m_checked && !m_check.waiting.isEmpty())
+            checkFiles();
+        else if (!m_edited.isEmpty() && !m_busy)
+            checkFiles(std::exchange(m_edited, {}));
+    });
     m_userAgent = APPLICATION ? APPLICATION->getUserAgent() : QStringLiteral("PortalLauncher");
 
     m_firstTimer.setSingleShot(true);
@@ -589,23 +616,36 @@ void StoreKeeper::checkFiles(const QSet<QString>& only)
     const auto stop = m_stop;
     const QString userAgent = m_userAgent;
     const QPointer<StoreKeeper> self(this);
-    (void)QtConcurrent::run(&m_pool, [self, stop, all, userAgent, only, keepIn = keptFolder()] {
-        QNetworkAccessManager net;
-        auto fetch = [&net, userAgent](const QString& sha1, const QStringList& names, const QString& into) {
+    (void)QtConcurrent::run(&m_pool, [self, stop, silent = m_silent, all, userAgent, only, keepIn = keptFolder()] {
+        Asker asker;
+        asker.userAgent = userAgent;
+        asker.stop = stop;
+        asker.silent = silent;
+        QSet<QString> unanswered;
+        auto look = [&asker](const QString& sha1, const QStringList& names, const QString& into) {
             // Modrinth knows most files by their SHA-1; the metadata of the instance names the rest.
-            const QByteArray json = fetchJson(net, QUrl(QStringLiteral("https://api.modrinth.com/v2/version_file/%1?algorithm=sha1").arg(sha1)), userAgent);
+            const QByteArray json = asker.get(QNetworkRequest(QUrl(QStringLiteral("https://api.modrinth.com/v2/version_file/%1?algorithm=sha1").arg(sha1))), 30 * 1000);
             const QJsonArray files = QJsonDocument::fromJson(json).object().value(QLatin1String("files")).toArray();
             for (const QJsonValue& value : files) {
                 const QJsonObject file = value.toObject();
                 if (file.value(QLatin1String("hashes")).toObject().value(QLatin1String("sha1")).toString().compare(sha1, Qt::CaseInsensitive) == 0 &&
-                    download(net, QUrl(file.value(QLatin1String("url")).toString()), into, userAgent))
+                    download(asker, QUrl(file.value(QLatin1String("url")).toString()), into))
                     return true;
             }
             for (const QString& name : names) {
                 const QString url = metadataUrl(name);
-                if (!url.isEmpty() && download(net, QUrl(url), into, userAgent))
+                if (!url.isEmpty() && download(asker, QUrl(url), into))
                     return true;
             }
+            return false;
+        };
+        auto fetch = [&](const QString& sha1, const QStringList& names, const QString& into) {
+            asker.answered = false;
+            if (look(sha1, names, into))
+                return true;
+            // Cut off on the way counts too: the servers have it, and the line is what is missing.
+            if (!asker.answered || silent->load())
+                unanswered.insert(sha1);
             return false;
         };
         auto progress = [self](int done, int total) {
@@ -621,7 +661,11 @@ void StoreKeeper::checkFiles(const QSet<QString>& only)
                 },
                 Qt::QueuedConnection);
         };
-        const StoreTakeIn::Check result = StoreTakeIn::check(all, stop.get(), progress, fetch, keepIn, only);
+        StoreTakeIn::Check result = StoreTakeIn::check(all, stop.get(), progress, fetch, keepIn, only);
+        for (const QString& sha1 : std::as_const(unanswered)) {
+            if (result.lost.removeAll(sha1) > 0)
+                result.waiting.append(sha1);
+        }
         QMetaObject::invokeMethod(
             qApp,
             [self, result, whole = only.isEmpty()] {
@@ -631,6 +675,8 @@ void StoreKeeper::checkFiles(const QSet<QString>& only)
                 if (whole) {
                     self->m_check = result;
                     self->m_checked = true;
+                } else {
+                    self->m_editedWaiting = QSet<QString>(result.waiting.cbegin(), result.waiting.cend());
                 }
                 self->tellKept(result);
                 self->m_busy = false;
@@ -653,11 +699,6 @@ void StoreKeeper::tellKept(const StoreTakeIn::Check& check)
 {
     if (check.kept.isEmpty() && check.spoilt.isEmpty())
         return;
-    disconnect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::acted, this, nullptr);
-    connect(Portal::NoticeCentre::get(), &Portal::NoticeCentre::acted, this, [](const QString& action, const QString&) {
-        if (action == QLatin1String("keptFiles"))
-            DesktopServices::openPath(keptFolder());
-    });
     const auto tell = [](const QString& name, const QString& path, const QString& title, const QString& detail) {
         Notices::Notice notice;
         notice.key = QStringLiteral("store.kept.") + name;

@@ -12,6 +12,7 @@ import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +32,8 @@ final class Disk {
     final File dir;
     /** server id -> when the agent (or the player, with the Statistics screen) last asked it for statistics */
     private final Map<String, Long> asked = new LinkedHashMap<>();
+    /** file name -> its newest text, for the files that could not be written yet */
+    private final Map<String, String> late = new LinkedHashMap<>();
 
     Disk(File dir) {
         this.dir = dir;
@@ -56,6 +59,29 @@ final class Disk {
         }
     }
 
+    /**
+     * Writes a file, or keeps its text for {@link #again}: a scanner or Portal itself can have it open for a moment.
+     * False when something is still waiting.
+     */
+    boolean keep(String name, String text) {
+        late.put(name, text);
+        return again();
+    }
+
+    /** Tries the files that could not be written once more. Whether all of them are written now. */
+    boolean again() {
+        for (Iterator<Map.Entry<String, String>> it = late.entrySet().iterator(); it.hasNext();) {
+            Map.Entry<String, String> e = it.next();
+            try {
+                write(e.getKey(), e.getValue());
+                it.remove();
+            } catch (IOException busy) {
+                // it stays for the next time
+            }
+        }
+        return late.isEmpty();
+    }
+
     // When servers were asked
 
     void readState() {
@@ -79,15 +105,23 @@ final class Disk {
         return t == null ? 0 : t.longValue();
     }
 
+    /** Writes down that a server was asked. When that cannot be written it is as if it had not been. */
     void asked(String id, long at) throws IOException {
-        asked.remove(id);
+        Long before = asked.remove(id);
         asked.put(id, Long.valueOf(at));
         while (asked.size() > STATE_AT_MOST)
             asked.remove(asked.keySet().iterator().next());
         StringBuilder out = new StringBuilder("# when the Portal stats agent last asked each server for statistics\n");
         for (Map.Entry<String, Long> e : asked.entrySet())
             out.append(e.getKey()).append(' ').append(e.getValue()).append('\n');
-        write(STATE, out.toString());
+        try {
+            write(STATE, out.toString());
+        } catch (IOException e) {
+            asked.remove(id);
+            if (before != null)
+                asked.put(id, before);
+            throw e;
+        }
     }
 
     // The log: one line when the agent switches itself off, kept short

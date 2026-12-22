@@ -1,26 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceServers.h"
 
-#include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
-
-#include <io/stream_reader.h>
-#include <io/stream_writer.h>
-#include <tag_list.h>
-#include <tag_primitive.h>
-#include <tag_string.h>
-#include <sstream>
 
 #include "Application.h"
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "PrivateServers.h"
+#include "ServerCopies.h"
 #include "ShellLibrary.h"
 #include "ShellNotice.h"
 #include "minecraft/launch/MinecraftTarget.h"
-#include "ui/pages/instance/ServerPingTask.h"
 
 namespace Portal {
 
@@ -54,16 +47,19 @@ void ServerEntry::setUnreachable()
     emit changed();
 }
 
+bool ServerEntry::keptPrivate() const
+{
+    return PrivateServers::contains(m_stored.address);
+}
+
 InstanceServers::InstanceServers(QObject* parent) : QObject(parent), m_watcher(this)
 {
+    connect(&PrivateServers::Store::get(), &PrivateServers::Store::changed, this, &InstanceServers::checkPrivacy);
     // The game rewrites servers.dat when it closes; read it again a moment after.
     m_reload.setSingleShot(true);
     m_reload.setInterval(500);
     connect(&m_reload, &QTimer::timeout, this, [this] {
-        // Not the echo of our own save.
-        if (QDateTime::currentMSecsSinceEpoch() - m_savedAt < 1500)
-            return;
-        load();
+        load(true);
     });
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] {
         // Editors replace the file, which drops it from the watch.
@@ -72,9 +68,15 @@ InstanceServers::InstanceServers(QObject* parent) : QObject(parent), m_watcher(t
         m_reload.start();
     });
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { m_reload.start(); });
-    m_flush.setSingleShot(true);
-    m_flush.setInterval(0);
-    connect(&m_flush, &QTimer::timeout, this, &InstanceServers::flushBatch);
+    connect(&m_pinger, &ServerPinger::busyChanged, this, &InstanceServers::pingingChanged);
+    connect(&m_pinger, &ServerPinger::online, this, [this](const QString& id, const ServerPingTask* said) {
+        if (ServerEntry* server = rowOf(id))
+            server->setOnline(said->m_outputMotd, said->m_outputVersion, said->m_outputOnlinePlayers, said->m_outputMaxPlayers, said->m_outputLatencyMs);
+    });
+    connect(&m_pinger, &ServerPinger::unreachable, this, [this](const QString& id) {
+        if (ServerEntry* server = rowOf(id))
+            server->setUnreachable();
+    });
 }
 
 QObject* InstanceServers::instance() const
@@ -104,8 +106,11 @@ void InstanceServers::setInstance(QObject* instance)
         m_watcher.removePaths(m_watcher.files());
     if (!m_watcher.directories().isEmpty())
         m_watcher.removePaths(m_watcher.directories());
-    stopPinging();
-    m_asked = false;
+    // Rows of the instance before are not this one's, even where the server is the same.
+    m_pinger.clear();
+    for (ServerEntry* gone : entries())
+        gone->deleteLater();
+    m_all.clear();
     m_item = item;
     emit instanceChanged();
     if (m_item) {
@@ -117,64 +122,54 @@ void InstanceServers::setInstance(QObject* instance)
     load();
 }
 
-void InstanceServers::load()
+void InstanceServers::load(bool again)
 {
-    // Rows the page holds stay while the list is read again.
-    QHash<QString, ServerEntry*> old;
-    for (ServerEntry* entry : entries())
-        old.insert(entry->address() + QLatin1Char('\n') + entry->name(), entry);
+    ServersDat::File file(path());
+    if (m_item && file.read(1) == ServersDat::File::State::Unreadable) {
+        // The game or a backup has it open. The rows stay as they are until it can be read, and nothing is saved meanwhile.
+        m_file = file;
+        m_reload.start();
+        emit allChanged();
+        return;
+    }
+    // Our own save comes back this way too.
+    if (again && file.sameAs(m_file))
+        return;
+    m_file = file;
+    showFile();
+}
 
-    QList<ServerEntry::Stored> stored;
-    QFile file(path());
-    if (m_item && file.open(QIODevice::ReadOnly)) {
-        try {
-            std::istringstream stream(std::string(file.readAll().toStdString()));
-            auto pair = nbt::io::read_compound(stream);
-            if (pair.second && pair.second->has_key("servers", nbt::tag_type::List)) {
-                auto& list = pair.second->at("servers").as<nbt::tag_list>();
-                for (auto it = list.begin(); it != list.end(); ++it) {
-                    auto& tag = (*it).as<nbt::tag_compound>();
-                    ServerEntry::Stored s;
-                    if (tag.has_key("ip", nbt::tag_type::String))
-                        s.address = QString::fromUtf8(tag.at("ip").as<nbt::tag_string>().get().c_str());
-                    if (tag.has_key("name", nbt::tag_type::String))
-                        s.name = QString::fromUtf8(tag.at("name").as<nbt::tag_string>().get().c_str());
-                    if (tag.has_key("icon", nbt::tag_type::String))
-                        s.icon = tag.at("icon").as<nbt::tag_string>().get();
-                    if (tag.has_key("acceptTextures", nbt::tag_type::Byte))
-                        s.acceptTextures = tag.at("acceptTextures").as<nbt::tag_byte>().get();
-                    if (tag.has_key("hidden", nbt::tag_type::Byte))
-                        s.hidden = tag.at("hidden").as<nbt::tag_byte>().get();
-                    if (s.name.isEmpty())
-                        s.name = s.address;
-                    stored.append(s);
-                }
-            }
-        } catch (...) {
-            qWarning() << "servers.dat could not be read:" << path();
-        }
+void InstanceServers::showFile()
+{
+
+    // Rows the page holds stay while the list is read again.
+    // The same server can be in the list twice, and each line keeps a row.
+    QMultiHash<QString, ServerEntry*> old;
+    const QList<ServerEntry*> before = entries();
+    for (auto it = before.crbegin(); it != before.crend(); ++it)
+        old.insert((*it)->address() + QLatin1Char('\n') + (*it)->name(), *it);
+
+    QList<ServerEntry::Stored> stored = m_file.servers;
+    for (ServerEntry::Stored& s : stored) {
+        if (s.name.isEmpty())
+            s.name = s.address;
     }
 
     QVariantList next;
-    QList<ServerEntry*> fresh;
     for (const ServerEntry::Stored& s : std::as_const(stored)) {
         ServerEntry* entry = old.take(s.address + QLatin1Char('\n') + s.name);
-        if (!entry) {
+        if (!entry)
             entry = new ServerEntry(QStringLiteral("s%1").arg(++m_serial), this);
-            fresh.append(entry);
-        }
         entry->setStored(s);
         next.append(QVariant::fromValue(entry));
     }
-    for (ServerEntry* gone : std::as_const(old))
+    for (ServerEntry* gone : std::as_const(old)) {
+        m_pinger.forget(gone->serverId());
         gone->deleteLater();
+    }
     m_all = next;
     emit allChanged();
-    if (m_active) {
-        m_asked = true;
-        for (ServerEntry* entry : std::as_const(fresh))
-            ping(entry);
-    }
+    pingUnknown();
 }
 
 void InstanceServers::setActive(bool on)
@@ -183,47 +178,22 @@ void InstanceServers::setActive(bool on)
         return;
     m_active = on;
     emit activeChanged();
-    // The first time the list is on screen for this instance, every server is asked.
-    if (on && !m_asked && !m_all.isEmpty()) {
-        m_asked = true;
-        for (ServerEntry* entry : entries())
-            ping(entry);
-    }
+    pingUnknown();
 }
 
 bool InstanceServers::save()
 {
-    nbt::tag_compound out;
-    nbt::tag_list list;
-    for (ServerEntry* entry : entries()) {
-        const ServerEntry::Stored& s = entry->stored();
-        nbt::tag_compound tag;
-        tag.insert("name", s.name.trimmed().toUtf8().toStdString());
-        tag.insert("ip", s.address.trimmed().toUtf8().toStdString());
-        if (!s.icon.empty())
-            tag.insert("icon", s.icon);
-        if (s.acceptTextures)
-            tag.insert("acceptTextures", nbt::tag_byte(static_cast<int8_t>(*s.acceptTextures)));
-        if (s.hidden)
-            tag.insert("hidden", nbt::tag_byte(static_cast<int8_t>(*s.hidden)));
-        list.push_back(std::move(tag));
-    }
-    out.insert("servers", nbt::value(std::move(list)));
-    try {
-        if (!FS::ensureFilePathExists(path()))
-            return false;
-        std::ostringstream stream;
-        nbt::io::write_tag("", out, stream);
-        const std::string bytes = stream.str();
-        if (!FS::write(path(), QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size())))) {
-            say(QStringLiteral("error"), tr("Could not save the server list"));
-            return false;
-        }
-    } catch (...) {
-        say(QStringLiteral("error"), tr("Could not save the server list"));
+    m_file.servers.clear();
+    for (const ServerEntry* entry : entries())
+        m_file.servers.append(entry->stored());
+    bool joined = false;
+    if (const QString why = m_file.write(&joined); !why.isEmpty()) {
+        say(QStringLiteral("error"), tr("Could not save the server list"), why);
         return false;
     }
-    m_savedAt = QDateTime::currentMSecsSinceEpoch();
+    // The game changed the list as well, and this is what both came to.
+    if (joined)
+        QMetaObject::invokeMethod(this, [this] { showFile(); }, Qt::QueuedConnection);
     if (!m_watcher.files().contains(path()) && QFile::exists(path()))
         m_watcher.addPath(path());
     return true;
@@ -231,78 +201,35 @@ bool InstanceServers::save()
 
 void InstanceServers::ping(ServerEntry* server)
 {
-    if (!server)
-        return;
     server->setPinging();
-    const MinecraftTarget target = MinecraftTarget::parse(server->address(), false);
-    auto* task = new ServerPingTask(target.address, target.port);
-    QPointer<ServerEntry> entry(server);
-    QPointer<InstanceServers> self(this);
-    const int round = m_round;
-    connect(task, &Task::succeeded, this, [entry, task] {
-        if (entry)
-            entry->setOnline(task->m_outputMotd, task->m_outputVersion, task->m_outputOnlinePlayers, task->m_outputMaxPlayers, task->m_outputLatencyMs);
-    });
-    connect(task, &Task::failed, this, [entry](const QString&) {
-        if (entry)
-            entry->setUnreachable();
-    });
-    connect(task, &Task::finished, this, [self, round] {
-        if (self && self->m_round == round)
-            self->finishPinging();
-    });
-    m_outstanding++;
-    if (!m_pinging) {
-        m_pinging = true;
-        emit pingingChanged();
-    }
-    m_batch.append(Task::Ptr(task));
-    // Pings asked for in the same moment share one job, which keeps how many run at once in check.
-    if (!m_flush.isActive())
-        m_flush.start();
+    m_pinger.setAtOnce(APPLICATION->settings()->get("NumberOfConcurrentTasks").toInt());
+    m_pinger.ask(server->serverId(), server->address());
 }
 
-void InstanceServers::flushBatch()
+// Every row the page shows has an answer or a question on its way, whenever and however the row came.
+void InstanceServers::pingUnknown()
 {
-    if (m_batch.isEmpty())
+    if (!m_active)
         return;
-    m_query = ConcurrentTask::Ptr(new ConcurrentTask(QStringLiteral("Query servers status"), APPLICATION->settings()->get("NumberOfConcurrentTasks").toInt()));
-    for (const Task::Ptr& task : std::as_const(m_batch))
-        m_query->addTask(task);
-    m_batch.clear();
-    m_query->start();
-}
-
-void InstanceServers::finishPinging()
-{
-    if (--m_outstanding > 0)
-        return;
-    m_outstanding = 0;
-    m_pinging = false;
-    emit pingingChanged();
-}
-
-void InstanceServers::stopPinging()
-{
-    // Pings still queued are dropped without a word, and the ones on their way no longer count.
-    m_round++;
-    if (m_query)
-        m_query->abort();
-    m_query.reset();
-    m_batch.clear();
-    m_flush.stop();
-    m_outstanding = 0;
-    if (m_pinging) {
-        m_pinging = false;
-        emit pingingChanged();
+    for (ServerEntry* server : entries()) {
+        if (!server->known() && !m_pinger.asking(server->serverId()))
+            ping(server);
     }
+}
+
+ServerEntry* InstanceServers::rowOf(const QString& id) const
+{
+    for (ServerEntry* server : entries()) {
+        if (server->serverId() == id)
+            return server;
+    }
+    return nullptr;
 }
 
 void InstanceServers::refresh()
 {
-    stopPinging();
-    for (ServerEntry* entry : entries())
-        ping(entry);
+    for (ServerEntry* server : entries())
+        ping(server);
 }
 
 QObject* InstanceServers::add(const QString& name, const QString& address)
@@ -349,6 +276,7 @@ void InstanceServers::remove(QObject* object)
     m_all = next;
     save();
     emit allChanged();
+    m_pinger.forget(entry->serverId());
     entry->deleteLater();
 }
 
@@ -376,6 +304,49 @@ void InstanceServers::joinAddress(const QString& address)
 {
     if (m_item && m_item->library() && !address.trimmed().isEmpty())
         m_item->library()->launch(m_item, QVariantMap{ { "server", address.trimmed() } });
+}
+
+QString InstanceServers::privacyTrouble() const
+{
+    return PrivateServers::Store::get().trouble();
+}
+
+bool InstanceServers::isKeptPrivate(const QString& address) const
+{
+    return PrivateServers::contains(address);
+}
+
+bool InstanceServers::keepPrivate(const QString& address, bool on)
+{
+    if (PrivateServers::contains(address) == on && privacyTrouble().isEmpty())
+        return true;
+    QString why;
+    if (!PrivateServers::Store::get().set(address, on, &why)) {
+        say(QStringLiteral("error"), on ? tr("The server could not be kept private") : tr("The server is still kept private"), why);
+        // A switch that moved goes back.
+        checkPrivacy();
+        return false;
+    }
+    if (on && m_item && m_item->library())
+        ServerCopies::of(m_item->library())->find(address, m_item->instanceId(), this, [this, address, item = m_item](const QVariantList& instances) {
+            // Not over the page of another instance.
+            if (!instances.isEmpty() && item == m_item)
+                emit copiesFound(address, instances);
+        });
+    return true;
+}
+
+void InstanceServers::takeOutCopies(const QString& address, const QStringList& instanceIds)
+{
+    if (m_item && m_item->library())
+        ServerCopies::of(m_item->library())->takeOut(address, instanceIds);
+}
+
+void InstanceServers::checkPrivacy()
+{
+    emit privacyChanged();
+    for (ServerEntry* entry : entries())
+        emit entry->changed();
 }
 
 }  // namespace Portal

@@ -194,7 +194,8 @@ public final class UnitMain {
         static final CoverClient INSTANCE = new CoverClient();
         public Object level = new Object();
         public Object screen;
-        public static CoverClient getInstance() { return INSTANCE; }
+        static int looks;
+        public static CoverClient getInstance() { looks++; return INSTANCE; }
         public CoverBuffer getMainRenderTarget() { return new CoverBuffer(); }
     }
     public static final class CoverBuffer { }
@@ -209,7 +210,53 @@ public final class UnitMain {
     public static final class CoverScreenshots {
         public static CoverImage capture(CoverBuffer buffer) { CoverImage.captures++; return new CoverImage(); }
     }
+    /** The way of 1.21.5 and later: the picture comes to a consumer, a frame later. */
+    public static final class LaterScreenshots {
+        static java.util.function.Consumer<Object> waiting;
+        public static void takeScreenshot(CoverBuffer buffer, java.util.function.Consumer<Object> callback) { waiting = callback; }
+        // Not this one, whatever its shape.
+        public static void other(CoverBuffer buffer, java.util.function.Consumer<Object> callback) { throw new IllegalStateException(); }
+    }
+    private static void set(Object cover, String name, Object value) throws Exception {
+        java.lang.reflect.Field field = cover.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(cover, value);
+    }
+    private static Object get(Object cover, String name) throws Exception {
+        java.lang.reflect.Field field = cover.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(cover);
+    }
+    private static void look(Runnable cover) throws Exception {
+        set(cover, "next", 0L);
+        cover.run();
+    }
+    /** An Instrumentation that knows no class of the game and counts how often it is asked. */
+    private static java.lang.instrument.Instrumentation strangerTo(final int[] asked) {
+        return (java.lang.instrument.Instrumentation) java.lang.reflect.Proxy.newProxyInstance(UnitMain.class.getClassLoader(),
+            new Class<?>[] {java.lang.instrument.Instrumentation.class}, new java.lang.reflect.InvocationHandler() {
+                @Override public Object invoke(Object self, Method method, Object[] args) {
+                    if (!method.getName().equals("getAllLoadedClasses")) throw new UnsupportedOperationException(method.getName());
+                    asked[0]++;
+                    return new Class<?>[] {String.class};
+                }
+            });
+    }
+    private static void searchEnds(String name, Class<?>[] shape, Object... rest) throws Exception {
+        int[] asked = new int[1];
+        Object[] args = new Object[rest.length + 1];
+        args[0] = strangerTo(asked);
+        System.arraycopy(rest, 0, args, 1, rest.length);
+        java.lang.reflect.Constructor<?> ctor = Class.forName("io.github.portal_launcher.agent." + name).getDeclaredConstructor(shape);
+        ctor.setAccessible(true);
+        Runnable watcher = (Runnable) ctor.newInstance(args);
+        for (int i = 0; i < 200; i++) look(watcher);
+        check(name + ": the search for the game's classes ends", asked[0] > 0 && asked[0] <= 60);
+    }
     private static void sessionCover() throws Exception {
+        searchEnds("Players", new Class<?>[] {java.lang.instrument.Instrumentation.class});
+        searchEnds("SessionCover", new Class<?>[] {java.lang.instrument.Instrumentation.class, java.nio.file.Path.class},
+            Files.createTempDirectory("portal-cover-none").resolve("last-session.png"));
         Class<?> type = Class.forName("io.github.portal_launcher.agent.SessionCover");
         java.lang.reflect.Constructor<?> ctor = type.getDeclaredConstructor(java.lang.instrument.Instrumentation.class, java.nio.file.Path.class);
         ctor.setAccessible(true);
@@ -225,16 +272,39 @@ public final class UnitMain {
         loadingScreen.start();
         loadingScreen.join();
         check("cover: another thread's frames never touch the game", CoverImage.captures == 0);
-        cover.run();
+        for (int i = 0; i < 1000; i++) cover.run();
+        check("cover: a frame costs nothing between two looks", CoverClient.looks == 1);
+        check("cover: no picture of a world that is still loading", CoverImage.captures == 0);
+        set(cover, "nextPicture", 0L);
+        look(cover);
         check("cover: captures gameplay without writing during play", CoverImage.captures == 1 && !Files.exists(target));
+        for (int i = 0; i < 20; i++) look(cover);
+        check("cover: the next picture is a minute away", CoverImage.captures == 1
+            && (Long) get(cover, "nextPicture") - System.nanoTime() > 50_000_000_000L);
         CoverClient.INSTANCE.screen = new Object();
-        cover.run();
+        set(cover, "nextPicture", 0L);
+        look(cover);
         check("cover: preserves gameplay while a menu is open", CoverImage.captures == 1);
         CoverClient.INSTANCE.level = null;
-        cover.run();
+        look(cover);
         long deadline = System.nanoTime() + 3_000_000_000L;
         while ((!Files.exists(target) || CoverImage.closes == 0) && System.nanoTime() < deadline) Thread.sleep(10);
         check("cover: logout saves a valid image and releases it", Files.exists(target) && javax.imageio.ImageIO.read(target.toFile()) != null && CoverImage.closes == 1);
+        Files.deleteIfExists(target);
+
+        CoverClient.INSTANCE.level = new Object();
+        CoverClient.INSTANCE.screen = null;
+        set(cover, "screenshotClass", LaterScreenshots.class);
+        look(cover);
+        set(cover, "nextPicture", 0L);
+        look(cover);
+        check("cover: asks for a picture that comes later", LaterScreenshots.waiting != null && !(Boolean) get(cover, "unavailable"));
+        if (LaterScreenshots.waiting != null) LaterScreenshots.waiting.accept(new CoverImage());
+        CoverClient.INSTANCE.level = null;
+        look(cover);
+        deadline = System.nanoTime() + 3_000_000_000L;
+        while ((!Files.exists(target) || CoverImage.closes < 2) && System.nanoTime() < deadline) Thread.sleep(10);
+        check("cover: a picture that came later is saved and released", Files.exists(target) && CoverImage.closes == 2);
         Files.deleteIfExists(target);
         Files.deleteIfExists(folder);
     }
@@ -870,6 +940,28 @@ public final class UnitMain {
             door(visit, Integer.parseInt(answer.substring(5)));
         }
         check("world: its end is told", "world closed".equals(visit.leave()));
+
+        // a mod can enter the next world while the one before is still being saved
+        visit = new Visit(false, false, false);
+        visit.enter();
+        final java.util.concurrent.CountDownLatch saved = new java.util.concurrent.CountDownLatch(1);
+        Thread next = new Thread("Server thread") {
+            @Override public void run() {
+                try {
+                    saved.await();
+                } catch (InterruptedException e) {
+                    // done
+                }
+            }
+        };
+        next.setDaemon(true);
+        visit.world.made(new FakeWorld());
+        next.start();
+        String first = visit.in.readLine();
+        check("world: the one before ends when the next is entered", "world closed".equals(first), String.valueOf(first));
+        check("world: and then the next one is told", "world closed".equals(first) && "world open".equals(visit.in.readLine()));
+        saved.countDown();
+        visit.leave();
 
         // the player opened it to the network with Open to LAN: left alone, and not used
         visit = new Visit(false, false, false);

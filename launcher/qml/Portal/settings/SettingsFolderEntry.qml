@@ -19,12 +19,6 @@ Item {
     // The drive answered nothing when it was counted: unplugged, or a share that is down.
     readonly property bool driveGone: folder.drive !== undefined && folder.totalBytes === 0 && folder.instanceCount === 0
 
-    // A folder the system file manager can open.
-    function fileUrl(path) {
-        const forward = String(path).replace(/\\/g, "/")
-        return forward.startsWith("/") ? "file://" + forward : "file:///" + forward
-    }
-
     width: parent ? parent.width : 0
     implicitHeight: words.height + 20
 
@@ -69,7 +63,7 @@ Item {
         Label {
             width: parent.width
             text: (entry.folder.instanceCount === 0 ? qsTr("No instances yet")
-                   : Format.count(entry.folder.instanceCount, qsTr("1 instance"), qsTr("%1 instances")) + (entry.folder.bytes > 0 ? ", " + SettingsText.bytes(entry.folder.bytes) : ""))
+                   : qsTr("%Ln instances", "", entry.folder.instanceCount) + (entry.folder.bytes > 0 ? ", " + SettingsText.bytes(entry.folder.bytes) : ""))
                   + (entry.folder.primary ? ". " + qsTr("New instances go here.") : "")
             role: "small"
             color: Theme.textMuted
@@ -120,7 +114,7 @@ Item {
             iconSize: 14
             enabled: !entry.driveGone
             tip: qsTr("Open in Explorer")
-            onClicked: App.openExternal(entry.fileUrl(entry.folder.path))
+            onClicked: App.openFolder(entry.folder.path)
         }
         Button {
             visible: !entry.folder.primary
@@ -143,7 +137,7 @@ Item {
                 const at = entry.index
                 if (!Settings.removeInstanceFolder(folder.path))
                     return
-                SettingsUi.offerUndo(folder.instanceCount > 0 ? qsTr("Folder removed. %1 left the library, their files are still on disk.").arg(Format.count(folder.instanceCount, qsTr("1 instance"), qsTr("%1 instances")))
+                SettingsUi.offerUndo(folder.instanceCount > 0 ? qsTr("Folder removed. %1 left the library, their files are still on disk.").arg(qsTr("%Ln instances", "", folder.instanceCount))
                                                               : qsTr("Folder removed. Nothing was deleted."),
                                      () => Settings.restoreInstanceFolder(folder, at))
             }

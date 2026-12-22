@@ -23,10 +23,10 @@ FocusScope {
     // What the sort is by decides which fact gets the spare column.
     readonly property string metric: view.sort === "added" || view.sort === "size" || view.sort === "updated" ? view.sort : ""
     readonly property var kindWords: ({
-        "mod": { one: qsTr("1 mod"), many: qsTr("%1 mods"), search: qsTr("Search mods") },
-        "resourcepack": { one: qsTr("1 resource pack"), many: qsTr("%1 resource packs"), search: qsTr("Search resource packs") },
-        "shaderpack": { one: qsTr("1 shader pack"), many: qsTr("%1 shader packs"), search: qsTr("Search shader packs") },
-        "datapack": { one: qsTr("1 data pack"), many: qsTr("%1 data packs"), search: qsTr("Search data packs") }
+        "mod": { count: n => qsTr("%Ln mods", "", n), search: qsTr("Search mods") },
+        "resourcepack": { count: n => qsTr("%Ln resource packs", "", n), search: qsTr("Search resource packs") },
+        "shaderpack": { count: n => qsTr("%Ln shader packs", "", n), search: qsTr("Search shader packs") },
+        "datapack": { count: n => qsTr("%Ln data packs", "", n), search: qsTr("Search data packs") }
     })
 
     // Set by the page once the tab is finished. A tab is built in the background, a little at a
@@ -60,6 +60,14 @@ FocusScope {
             return selectedItems()
         const at = view.itemAt(cursor)
         return at ? [at] : []
+    }
+
+    // The files the row menu, and the tag dialog opened from a menu, are for. Kept by id from the moment
+    // the menu opens: the list goes on changing under it, and the cursor with it.
+    property var acting: []
+
+    function actingItems() {
+        return acting.map(id => content.byId(id)).filter(it => it !== null)
     }
 
     function setCompact(on) {
@@ -116,29 +124,35 @@ FocusScope {
         })
     }
 
-    // A change to many files at once is announced with a way to take it back.
-    function withUndo(message, action) {
+    // A change to many files at once is announced with a way to take it back. `message` is asked once
+    // it is made: a file another program has open stays as it was, which the backend says itself.
+    function withUndo(action, message) {
         const before = content.history.length > 0 ? content.history[0].changeId : ""
         action()
         const after = content.history.length > 0 ? content.history[0].changeId : ""
         if (after !== "" && after !== before)
-            host.offerUndo(message, () => keepScroll(() => content.undo(after)))
+            host.offerUndo(message(), () => keepScroll(() => content.undo(after)))
     }
 
     function switchMany(items, on) {
-        const moved = items.filter(it => it.enabled !== on)
-        if (moved.length === 0)
+        const asked = items.filter(it => it.enabled !== on)
+        if (asked.length === 0)
             return
-        const what = moved.length === 1 ? moved[0].name : qsTr("%1 files").arg(moved.length)
-        withUndo(on ? qsTr("Turned on %1").arg(what) : qsTr("Turned off %1").arg(what), () => content.setEnabled(moved, on))
+        withUndo(() => content.setEnabled(asked, on), () => {
+            const moved = asked.filter(it => it.enabled === on)
+            const what = moved.length === 1 ? moved[0].name : qsTr("%1 files").arg(moved.length)
+            return on ? qsTr("Turned on %1").arg(what) : qsTr("Turned off %1").arg(what)
+        })
     }
 
     function addDropped(urls) {
+        // The backend says so itself then, and one message is enough.
+        const refused = inst !== null && (inst.running || inst.launching)
         const taken = content.addFiles(urls, view.kind)
         if (taken > 0) {
             const changeId = content.history[0].changeId
-            host.offerUndo(Format.count(taken, qsTr("Added 1 file"), qsTr("Added %1 files")), () => keepScroll(() => content.undo(changeId)))
-        } else {
+            host.offerUndo(qsTr("Added %Ln files", "", taken), () => keepScroll(() => content.undo(changeId)))
+        } else if (!refused) {
             App.toast("info", qsTr("Nothing was added"), view.kind === "mod" ? qsTr("Mods are .jar files. Files that are already here are left as they are.")
                                                                              : qsTr("Packs are .zip files. Files that are already here are left as they are."))
         }
@@ -233,17 +247,19 @@ FocusScope {
     }
 
     function removeSelected() {
-        const gone = actionItems()
-        if (gone.length === 0)
+        removeFiles(actionItems())
+    }
+
+    function removeFiles(items) {
+        if (items.length === 0)
             return
-        const before = content.history.length > 0 ? content.history[0].changeId : ""
-        keepScroll(() => content.remove(gone))
-        const after = content.history.length > 0 ? content.history[0].changeId : ""
+        const asked = items.map(it => ({ id: it.fileId, name: it.name }))
         // Nothing went (the game is open, or no file could be moved): the selection stays and nothing is offered.
-        if (after === "" || after === before)
-            return
-        clearSelection()
-        host.offerUndo(gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length), () => keepScroll(() => content.undo(after)))
+        withUndo(() => keepScroll(() => content.remove(items)), () => {
+            const gone = asked.filter(f => content.byId(f.id) === null)
+            clearSelection()
+            return gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length)
+        })
     }
 
     // The keyboard inside the open row's details (its links, chips and buttons): Up and Down walk
@@ -284,6 +300,8 @@ FocusScope {
             clearSelection()
         cursor = index
         rowMenu.target = view.itemAt(index)
+        rowMenu.targetId = rowMenu.target.fileId
+        acting = actionItems().map(it => it.fileId)
         rowMenu.popup(item, x, y)
     }
 
@@ -509,6 +527,12 @@ FocusScope {
             const cursorAt = at(tab.cursorId)
             tab.anchorIndex = at(tab.anchorId)
             tab.cursor = cursorAt >= 0 || was < 0 || view.count === 0 ? cursorAt : Math.min(was, view.count - 1)
+            // The open menu's file may have been swapped for its newer one, or be gone.
+            if (rowMenu.visible) {
+                rowMenu.target = tab.content.byId(rowMenu.targetId)
+                if (rowMenu.target === null)
+                    rowMenu.close()
+            }
         }
         onKindChanged: {
             tab.openId = ""
@@ -536,6 +560,10 @@ FocusScope {
                 next[to] = true
                 tab.setSelection(next)
             }
+            if (tab.acting.indexOf(from) >= 0)
+                tab.acting = tab.acting.map(id => id === from ? to : id)
+            if (rowMenu.targetId === from)
+                rowMenu.targetId = to
             if (tab.openId === from)
                 tab.openId = to
             if (tab.cursorId === from)
@@ -1131,7 +1159,7 @@ FocusScope {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: tab.width > 860 && !tab.content.loading
-                text: view.matchCount === view.filterCounts.all ? Format.count(view.matchCount, tab.kindWords[view.kind].one, tab.kindWords[view.kind].many)
+                text: view.matchCount === view.filterCounts.all ? tab.kindWords[view.kind].count(view.matchCount)
                                                                : qsTr("%1 of %2").arg(InstanceWords.count(view.matchCount)).arg(InstanceWords.count(view.filterCounts.all))
                 role: "small"
                 tabular: true
@@ -1393,18 +1421,19 @@ FocusScope {
                         if (j.paused)
                             return qsTr("Updates paused")
                         if (j.files.some(f => f.state === "placing"))
-                            return Format.count(j.files.length, qsTr("Putting 1 file in place"), qsTr("Putting %1 files in place"))
+                            return qsTr("Putting %Ln files in place", "", j.files.length)
                         {
                             const ready = j.files.filter(f => f.state === "staged" || f.state === "done").length
                             return qsTr("Getting %1 of %2").arg(Math.min(j.files.length, ready + 1)).arg(j.files.length)
                         }
-                    case "unfinished": return Format.count(s.unfinished.count, qsTr("1 update did not finish"), qsTr("%1 updates did not finish"))
+                    case "unfinished": return qsTr("%Ln updates did not finish", "", s.unfinished.count)
                     case "failedRun": return j.doneFiles > 0 ? qsTr("%1 updated, %2 did not").arg(j.doneFiles).arg(j.failedFiles) : qsTr("Nothing was updated")
                     case "pack": return qsTr("%1 %2 is out").arg(s.packName || qsTr("The pack")).arg(s.packUpdate)
                     case "checking": return qsTr("Looking for updates")
                     case "failed": return qsTr("Could not check for updates")
-                    case "waiting": return Format.count(s.count, qsTr("1 update waiting"), qsTr("%1 updates waiting"))
-                    case "current": return qsTr("Everything is up to date")
+                    case "waiting": return qsTr("%Ln updates waiting", "", s.count)
+                    // Files from neither site were not looked for, so nothing is claimed about them.
+                    case "current": return s.untracked > 0 ? qsTr("No updates found") : qsTr("Everything is up to date")
                     }
                     return qsTr("Not looked for updates yet")
                 }
@@ -1413,7 +1442,7 @@ FocusScope {
                 id: detailLine
                 anchors.verticalCenter: parent.verticalCenter
                 width: Math.max(0, parent.width - headline.implicitWidth - 36)
-                visible: tab.width > 900 && text.length > 0
+                visible: (tab.width > 900 || (updates.mode === "current" && updates.state.untracked > 0)) && text.length > 0
                 role: "small"
                 tabular: true
                 color: Theme.textMuted
@@ -1440,9 +1469,9 @@ FocusScope {
                     }
                     case "unfinished": return qsTr("Portal closed before they were in. Nothing was left halfway.")
                     case "failedRun": return j.error + "."
-                    case "pack": return (s.count || 0) > 0 ? Format.count(s.count, qsTr("The pack sets its mods' versions, so it comes first. 1 more update is for a mod you added."), qsTr("The pack sets its mods' versions, so it comes first. %1 more are for mods you added."))
+                    case "pack": return (s.count || 0) > 0 ? qsTr("The pack sets its mods' versions, so it comes first. %Ln more are for mods you added.", "", s.count)
                                                            : qsTr("The pack sets its mods' versions; its update brings them along.")
-                    case "checking": return s.tracked > 0 ? Format.count(s.tracked, qsTr("Asking about 1 file"), qsTr("Asking about %1 files")) : ""
+                    case "checking": return s.tracked > 0 ? qsTr("Asking about %Ln files", "", s.tracked) : ""
                     case "failed": {
                         const again = s.retryAt > Date.now() ? qsTr("It tries again by itself at %1.").arg(new Date(s.retryAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)) : ""
                         return (s.problemText + " " + again).trim()
@@ -1450,9 +1479,9 @@ FocusScope {
                     case "waiting": {
                         const bits = []
                         if (s.held > 0)
-                            bits.push(Format.count(s.held, qsTr("1 more held"), qsTr("%1 more held")))
+                            bits.push(qsTr("%Ln more held", "", s.held))
                         if (s.skipped > 0)
-                            bits.push(Format.count(s.skipped, qsTr("1 skipped"), qsTr("%1 skipped")))
+                            bits.push(qsTr("%Ln skipped", "", s.skipped))
                         const stale = s.state === "failed" || s.state === "waiting"
                         if (stale)
                             bits.push(qsTr("as of the last look"))
@@ -1462,12 +1491,13 @@ FocusScope {
                     }
                     case "current": {
                         const bits = []
-                        if (s.checkedAt > 0)
+                        // In a narrow window there is room for what matters most.
+                        if (s.checkedAt > 0 && tab.width > 900)
                             bits.push(qsTr("Looked %1.").arg(updates.when(s.checkedAt)))
                         if (s.held > 0)
-                            bits.push(Format.count(s.held, qsTr("1 held at its version."), qsTr("%1 held at their versions.")))
+                            bits.push(qsTr("%Ln held at their versions.", "", s.held))
                         if (s.untracked > 0)
-                            bits.push(Format.count(s.untracked, qsTr("1 file is from neither site and is not looked for."), qsTr("%1 files are from neither site and are not looked for.")))
+                            bits.push(qsTr("%Ln files are from neither site and are not looked for.", "", s.untracked))
                         return bits.join(" ")
                     }
                     }
@@ -1697,7 +1727,10 @@ FocusScope {
                         objectName: "newGroup"
                         text: qsTr("New tag...")
                         iconName: "plus"
-                        onTriggered: newGroup.open()
+                        onTriggered: {
+                            tab.acting = tab.selectedItems().map(it => it.fileId)
+                            newGroup.open()
+                        }
                     }
                     MenuItem {
                         text: qsTr("No tag")
@@ -1732,6 +1765,7 @@ FocusScope {
         id: rowMenu
 
         property var target: null
+        property string targetId: ""
         readonly property bool many: tab.selectionCount > 1
         // Opened from the keyboard or a controller, which have no Ctrl or Shift to pick with.
         property bool byKeys: false
@@ -1740,7 +1774,7 @@ FocusScope {
         MenuItem {
             text: rowMenu.target && rowMenu.target.enabled ? qsTr("Disable") : qsTr("Enable")
             iconName: rowMenu.target && rowMenu.target.enabled ? "toggle-left" : "toggle-right"
-            onTriggered: tab.switchMany(tab.actionItems(), !rowMenu.target.enabled)
+            onTriggered: tab.switchMany(tab.actingItems(), !rowMenu.target.enabled)
         }
         // Picking more than one file without Ctrl or Shift, for a controller.
         MenuItem {
@@ -1749,7 +1783,11 @@ FocusScope {
             height: visible ? implicitHeight : 0
             text: qsTr("Select more")
             iconName: "square-check"
-            onTriggered: tab.pickMore(tab.cursor)
+            onTriggered: {
+                const at = view.rowOf(rowMenu.target)
+                if (at >= 0)
+                    tab.pickMore(at)
+            }
         }
         MenuItem {
             objectName: "rowDetails"
@@ -1772,7 +1810,7 @@ FocusScope {
             height: visible ? implicitHeight : 0
             text: rowMenu.target ? qsTr("Update to %1").arg(rowMenu.target.updateVersion) : ""
             iconName: "arrow-up"
-            onTriggered: tab.content.update(tab.actionItems())
+            onTriggered: tab.content.update(tab.actingItems())
         }
         MenuItem {
             visible: rowMenu.target !== null && rowMenu.target.updateVersion.length > 0 && !rowMenu.many
@@ -1793,7 +1831,7 @@ FocusScope {
             height: visible ? implicitHeight : 0
             text: rowMenu.target ? qsTr("Hold at %1").arg(rowMenu.target.version) : ""
             iconName: "pin"
-            onTriggered: tab.content.hold(tab.actionItems(), "")
+            onTriggered: tab.content.hold(tab.actingItems(), "")
         }
         MenuItem {
             objectName: "changeVersion"
@@ -1809,7 +1847,7 @@ FocusScope {
             height: visible ? implicitHeight : 0
             text: qsTr("Unpin")
             iconName: "pin-off"
-            onTriggered: tab.content.unpin(tab.actionItems())
+            onTriggered: tab.content.unpin(tab.actingItems())
         }
         Menu {
             id: rowGroupMenu
@@ -1820,7 +1858,7 @@ FocusScope {
                 text: g,
                 checkable: true,
                 checked: rowMenu.target !== null && rowMenu.target.group === g,
-                run: () => tab.content.setGroup(tab.actionItems(), g)
+                run: () => tab.content.setGroup(tab.actingItems(), g)
             }), { text: qsTr("No tags yet"), enabled: false })
 
             MenuSeparator {}
@@ -1833,7 +1871,7 @@ FocusScope {
                 visible: rowMenu.target !== null && rowMenu.target.group.length > 0
                 text: qsTr("Remove the tag")
                 iconName: "x"
-                onTriggered: tab.content.setGroup(tab.actionItems(), "")
+                onTriggered: tab.content.setGroup(tab.actingItems(), "")
             }
         }
         MenuItem {
@@ -1864,7 +1902,7 @@ FocusScope {
             objectName: "rowRemove"
             iconName: "trash-2"
             destructive: true
-            onTriggered: tab.removeSelected()
+            onTriggered: tab.removeFiles(tab.actingItems())
         }
     }
 
@@ -1896,7 +1934,7 @@ FocusScope {
             const name = groupName.text.trim()
             if (name.length === 0)
                 return
-            tab.content.setGroup(tab.actionItems(), name)
+            tab.content.setGroup(tab.actingItems(), name)
             close()
         }
 

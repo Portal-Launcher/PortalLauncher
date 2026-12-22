@@ -24,6 +24,7 @@ QString PlayRun::phaseName() const
         case Phase::Idle: return QStringLiteral("idle");
         case Phase::Asking: return QStringLiteral("asking");
         case Phase::Updating: return QStringLiteral("updating");
+        case Phase::Checking: return QStringLiteral("checking");
         case Phase::Pushing: return QStringLiteral("pushing");
         case Phase::SigningIn: return QStringLiteral("signingIn");
         case Phase::Starting: return QStringLiteral("starting");
@@ -73,7 +74,7 @@ void PlayRun::next()
         const QString fix = stop.fix;
         const QString fixLabel = stop.fixLabel;
         finish(QStringLiteral("failed"), detail, fix, fixLabel);
-        QVariantMap question{ { "id", QStringLiteral("q%1").arg(++m_serial) },
+        QVariantMap question{ { "id", QStringLiteral("q%1").arg(++s_asked) },
                               { "what", stop.what },
                               { "title", title },
                               { "detail", detail },
@@ -99,6 +100,22 @@ void PlayRun::next()
                     return finish(QStringLiteral("cancelled"));
                 m_accountId = key;
                 m_answered.insert(QStringLiteral("chooseAccount"));
+                next();
+            });
+            return;
+        }
+        if (what == QLatin1String("worldMods")) {
+            choices.append(choice(QStringLiteral("go"), tr("Play anyway"), QStringLiteral("secondary")));
+            choices.append(choice(stop.fix, stop.fixLabel, QStringLiteral("primary")));
+            ask(what, stop.title, stop.detail, {}, choices, [this](const QString& key) {
+                if (key == QLatin1String("worldMods")) {
+                    finish(QStringLiteral("cancelled"));
+                    emit worldModsWanted();
+                    return;
+                }
+                if (key != QLatin1String("go"))
+                    return finish(QStringLiteral("cancelled"));
+                m_answered.insert(QStringLiteral("worldMods"));
                 next();
             });
             return;
@@ -133,6 +150,9 @@ void PlayRun::next()
 
     if (!m_sharedDone)
         return runShared();
+    // After the pack's update, which can bring what was missing, and before the push, so friends get what was put right.
+    if (!m_modsDone)
+        return runMods();
     if (!m_pushDone)
         return runPush();
     if (!m_signedIn && !checked.offline)
@@ -145,15 +165,17 @@ void PlayRun::ask(const QString& what,
                   const QString& detail,
                   const QStringList& items,
                   const QVariantList& choices,
-                  std::function<void(const QString&)> then)
+                  std::function<void(const QString&)> then,
+                  const QStringList& notes)
 {
     setPhase(Phase::Asking);
     m_then = std::move(then);
-    m_question = QVariantMap{ { "id", QStringLiteral("q%1").arg(++m_serial) },
+    m_question = QVariantMap{ { "id", QStringLiteral("q%1").arg(++s_asked) },
                               { "what", what },
                               { "title", title },
                               { "detail", detail },
                               { "items", items },
+                              { "notes", notes },
                               { "choices", choices },
                               { "blocked", false } };
     emit stage(tr("Waiting for you"), -1);
@@ -203,37 +225,100 @@ void PlayRun::watch(Task* task, std::function<void()> done)
 void PlayRun::runShared()
 {
     m_sharedDone = true;
-    const Shared shared = m_hooks.sharedUpdate ? m_hooks.sharedUpdate([this](const QStringList& files, const QStringList& changes, std::function<void(bool)> reply) {
+    const Shared shared = m_hooks.sharedUpdate ? m_hooks.sharedUpdate([this](const ModrinthShared::PackQuestion& question, std::function<void(bool)> reply) {
         QVariantList choices{ choice(QStringLiteral("skip"), tr("Play without the update"), QStringLiteral("secondary")),
-                              choice(QStringLiteral("take"), tr("Add them and play"), QStringLiteral("primary")) };
+                              choice(QStringLiteral("take"), tr("Update and play"), QStringLiteral("primary")) };
         const Phase was = m_phase;
-        const QString detail = files.size() == 1 ? tr("The owner's update adds a file that did not come from Modrinth, so nobody has checked it. Only add it "
-                                                      "if you trust whoever shares this pack.")
-                                                 : tr("The owner's update adds %1 files that did not come from Modrinth, so nobody has checked them. Only add "
-                                                      "them if you trust whoever shares this pack.")
-                                                       .arg(files.size());
-        ask(QStringLiteral("unverified"), files.size() == 1 ? tr("Add 1 file that is not from Modrinth?") : tr("Add %1 files that are not from Modrinth?").arg(files.size()),
-            changes.size() < 2 ? detail : detail + QLatin1Char(' ') + tr("The update changes %1 things in all.").arg(changes.size()),
-            files, choices, [this, was, reply](const QString& key) {
+        QString detail = question.detail() + QLatin1Char(' ') + tr("If you say no, Portal will not ask about this version again. It stays on the Friends page.");
+        if (question.changes.size() > 1)
+            detail += QLatin1Char(' ') + tr("The update changes %1 things in all.").arg(question.changes.size());
+        ask(QStringLiteral("unverified"), question.title(), detail,
+            question.lines(), choices, [this, was, reply](const QString& key) {
                 setPhase(was);
                 emit stage(tr("Updating the shared pack"), -1);
                 reply(key == QLatin1String("take"));
             });
     }) : Shared();
+    if (!shared.refused.isEmpty())
+        return finish(QStringLiteral("failed"), shared.refused);
     if (!shared.task)
         return next();
     setPhase(Phase::Updating);
     emit stage(tr("Updating the shared pack"), -1);
     const auto changes = shared.changes;
-    watch(shared.task, [this, task = QPointer<Task>(shared.task), changes] {
+    const auto trouble = shared.trouble;
+    const auto mustNotPlay = shared.mustNotPlay;
+    watch(shared.task, [this, task = QPointer<Task>(shared.task), changes, trouble, mustNotPlay] {
         if (m_cancelled)
             return finish(QStringLiteral("cancelled"));
-        // An update that did not go through never stops the game: the version on disk is played.
+        // Half of one version and half of another, or nothing at all yet.
+        if (const QString why = mustNotPlay ? mustNotPlay() : QString(); !why.isEmpty())
+            return finish(QStringLiteral("failed"), why);
+        // An update that did not go through never stops the game: the version on disk is whole and is played.
+        // The person hears of it, because friends in the pack may be a version ahead.
+        if (const QString why = trouble ? trouble() : QString(); !why.isEmpty())
+            emit sharedTrouble(why);
         if (task && task->wasSuccessful() && changes) {
             const QStringList log = changes();
             if (!log.isEmpty())
                 emit sharedChanged(log);
         }
+        next();
+    });
+}
+
+void PlayRun::runMods()
+{
+    m_modsDone = true;
+    Task* look = m_hooks.mods.look ? m_hooks.mods.look() : nullptr;
+    if (!look)
+        return next();
+    setPhase(Phase::Checking);
+    emit stage(tr("Looking at the mods"), -1);
+    watch(look, [this] {
+        if (m_cancelled)
+            return finish(QStringLiteral("cancelled"));
+        const ModQuestion question = m_hooks.mods.question ? m_hooks.mods.question() : ModQuestion();
+        question.title.isEmpty() ? next() : askAboutMods(question);
+    });
+}
+
+void PlayRun::askAboutMods(const ModQuestion& question)
+{
+    const bool fixable = !question.fixLabel.isEmpty() && m_hooks.mods.fix;
+    QVariantList choices;
+    if (!fixable)
+        choices.append(choice(QStringLiteral("mods"), tr("Show the mods"), QStringLiteral("secondary"), true));
+    choices.append(choice(QStringLiteral("go"), tr("Play anyway"), fixable ? QStringLiteral("secondary") : QStringLiteral("primary")));
+    if (fixable)
+        choices.append(choice(QStringLiteral("fix"), question.fixLabel, QStringLiteral("primary")));
+    ask(QStringLiteral("mods"), question.title, question.detail, question.items, choices, [this](const QString& key) {
+        if (key == QLatin1String("fix"))
+            return fixMods();
+        if (key != QLatin1String("go"))
+            return finish(QStringLiteral("cancelled"));
+        next();
+    }, question.notes);
+}
+
+void PlayRun::fixMods()
+{
+    Task* fix = m_hooks.mods.fix();
+    if (!fix)
+        return next();
+    setPhase(Phase::Checking);
+    emit stage(tr("Getting the mods ready"), -1);
+    watch(fix, [this, task = QPointer<Task>(fix)] {
+        if (m_cancelled || (task && task->getState() == Task::State::AbortedByUser))
+            return finish(QStringLiteral("cancelled"));
+        if (task && task->getState() == Task::State::Failed) {
+            ModQuestion question;
+            question.title = tr("That did not work");
+            question.detail = task->failReason().trimmed() + QLatin1Char(' ') + tr("Nothing was left half installed.");
+            return askAboutMods(question);
+        }
+        // What was put in can need something itself, and the jars know that.
+        m_modsDone = false;
         next();
     });
 }
@@ -345,9 +430,13 @@ void PlayRun::cancel()
             closeQuestion();
             finish(QStringLiteral("cancelled"));
             return;
-        case Phase::Updating:
-        case Phase::Pushing:
         case Phase::SigningIn:
+            // The check belongs to the account, and others wait for it too: it goes on, and this start no longer follows it.
+            finish(QStringLiteral("cancelled"));
+            return;
+        case Phase::Updating:
+        case Phase::Checking:
+        case Phase::Pushing:
             // A task that cannot stop is left to finish on its own; nothing waits for it.
             if (m_task && m_task->isRunning() && m_task->abort())
                 return;

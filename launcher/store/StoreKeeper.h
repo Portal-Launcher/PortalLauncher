@@ -98,6 +98,8 @@ class StoreKeeper : public QObject {
     QPointer<InstanceList> m_instances;
     QThreadPool m_pool;
     std::shared_ptr<std::atomic_bool> m_stop;
+    // There is no connection. The worker cannot ask that itself.
+    std::shared_ptr<std::atomic_bool> m_silent = std::make_shared<std::atomic_bool>(false);
     std::shared_ptr<Running> m_running;
     QSet<BaseInstance*> m_connected;
     QTimer m_firstTimer;
@@ -121,6 +123,7 @@ class StoreKeeper : public QObject {
     bool m_busy = false;
     bool m_checkPending = false;
     QSet<QString> m_edited;  // stored files somebody wrote into, for a check of just those
+    QSet<QString> m_editedWaiting;  // of those, the ones whose original has to wait for a connection
     // The last pass stopped to leave the disk to a game; it carries on once no game runs.
     bool m_yielded = false;
 

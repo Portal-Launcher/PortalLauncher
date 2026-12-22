@@ -261,7 +261,7 @@ if (Wanted 'bin') {
         if ($undone -ne $start) { Problem 'bin' "undo: $removed then $undone (expected $start)" }
         if ($refused -ne $start) { Problem 'bin' "a refused remove still took it away: $refused (expected $start)" }
         $said = @(Answer $r 'toasts')
-        if (-not ($said | Where-Object { $_.title -like '*moved to the recycle bin' -and $_.key -eq 'library.undoRemove' })) { Problem 'bin' 'no toast with Undo after the remove' }
+        if (-not ($said | Where-Object { $_.title -like '*moved to the recycle bin' -and $_.key -like 'library.undoRemove:*' })) { Problem 'bin' 'no toast with Undo after the remove' }
         foreach ($id in 'gen-0002', 'gen-0003') {
             if (-not (Test-Path (Join-Path $fixture "instances\$id\instance.cfg"))) { Problem 'bin' "$id is not back where it was" }
         }

@@ -91,6 +91,8 @@ Person Person::read(const QJsonObject& from)
     out.id = text(from, "id");
     out.name = text(from, "name");
     out.friendsSince = number(from, "friendsSince");
+    // a service that does not say it lets every friend in
+    out.confirmed = from.value(QStringLiteral("confirmed")).toBool(true);
     out.readPresence(from);
     return out;
 }
@@ -98,6 +100,7 @@ Person Person::read(const QJsonObject& from)
 void People::reset(const QJsonObject& all)
 {
     clear();
+    m_loaded = true;
     for (const auto& value : all.value(QStringLiteral("friends")).toArray())
         m_friends.append(Person::read(value.toObject()));
     m_whereKnown = false;

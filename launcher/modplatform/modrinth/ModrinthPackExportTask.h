@@ -20,8 +20,10 @@
 
 #include <QFuture>
 #include <QFutureWatcher>
+#include <QHash>
 #include "BaseInstance.h"
 #include "MMCZip.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
@@ -37,6 +39,9 @@ class ModrinthPackExportTask : public Task {
                            MinecraftInstance* instance,
                            const QString& output,
                            MMCZip::FilterFileFunction filter);
+
+    // Files of the game folder that go in with other bytes than their own. The filter leaves the files themselves out.
+    void setInstead(const QHash<QString, QByteArray>& contents) { m_instead = contents; }
 
     // Only the list is wanted, not the archive: nothing is written, and index() and leftOut() hold the result.
     void setIndexOnly(bool on) { m_indexOnly = on; }
@@ -62,11 +67,14 @@ class ModrinthPackExportTask : public Task {
     const QString name, version, summary;
     const bool optionalFiles;
     MinecraftInstance* instance;
+    // An update of the instance waits until this is packed.
+    std::unique_ptr<FolderSwap::Reading> m_reading;
     const QDir gameRoot;
     const QString output;
     const MMCZip::FilterFileFunction filter;
 
     QFileInfoList files;
+    QHash<QString, QByteArray> m_instead;
     bool m_indexOnly = false;
     QByteArray m_index;
     QStringList m_leftOut;

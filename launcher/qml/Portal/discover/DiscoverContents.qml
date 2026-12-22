@@ -23,11 +23,11 @@ Item {
     }
     readonly property string summary: {
         const parts = []
-        const words = { mod: [qsTr("1 mod"), qsTr("%1 mods")], resourcepack: [qsTr("1 resource pack"), qsTr("%1 resource packs")],
-                        shader: [qsTr("1 shader"), qsTr("%1 shaders")], datapack: [qsTr("1 data pack"), qsTr("%1 data packs")] }
+        const words = { mod: n => qsTr("%Ln mods", "", n), resourcepack: n => qsTr("%Ln resource packs", "", n),
+                        shader: n => qsTr("%Ln shaders", "", n), datapack: n => qsTr("%Ln data packs", "", n) }
         for (const key of ["mod", "resourcepack", "shader", "datapack"]) {
             if (kinds[key])
-                parts.push(Format.count(kinds[key], words[key][0], words[key][1]))
+                parts.push(words[key](kinds[key]))
         }
         return parts.join("  /  ")
     }
@@ -84,6 +84,13 @@ Item {
         iconName: "wifi-off"
         title: qsTr("Can't read what is inside")
         detail: qsTr("Modrinth did not answer. The pack itself can still be installed.")
+
+        Button {
+            objectName: "packContentsRetry"
+            iconName: "refresh-cw"
+            text: qsTr("Try again")
+            onClicked: Discover.retryPackContents()
+        }
     }
 
     GridView {

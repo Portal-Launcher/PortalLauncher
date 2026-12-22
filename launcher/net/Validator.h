@@ -48,5 +48,7 @@ class Validator {
     virtual void write(const QByteArray& data) = 0;
     virtual void abort() = 0;
     virtual Result<> validate() = 0;
+    // Asked after every write: an error ends the download right there.
+    virtual Result<> soFar() const { return {}; }
 };
 }  // namespace Net

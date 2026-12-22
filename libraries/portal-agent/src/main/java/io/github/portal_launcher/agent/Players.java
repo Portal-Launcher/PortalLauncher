@@ -17,6 +17,7 @@ final class Players implements Runnable {
     private final Thread gameThread = Thread.currentThread();
     private Class<?> clientClass;
     private long next;
+    private int searches;
     private final Map<UUID, String> names = new HashMap<UUID, String>();
     private final Map<UUID, Long> reported = new HashMap<UUID, Long>();
 
@@ -40,11 +41,14 @@ final class Players implements Runnable {
     @Override
     public void run() {
         if (Thread.currentThread() != gameThread) return;
+        // Not found by any name so far: looking for it walks every loaded class, so that is not done all game long.
+        if (clientClass == null && searches >= SessionCover.SEARCHES) return;
         long now = System.nanoTime();
         if (now < next) return;
         next = now + 5_000_000_000L;
         try {
             if (clientClass == null) {
+                searches++;
                 for (Class<?> type : instrumentation.getAllLoadedClasses()) {
                     String name = type.getName();
                     if (name.equals("net.minecraft.client.Minecraft") ||

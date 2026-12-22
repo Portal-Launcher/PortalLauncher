@@ -9,6 +9,11 @@ SetupStep {
     id: step
 
     property bool changing: false
+    // Whether the account has an answer is known once it is signed in; asked once, the question stays to be changed.
+    property bool asks: false
+    readonly property bool unanswered: Together.available && Together.enabled && Together.state !== "connecting" && Together.helpKnown && Together.helpAnswer.length === 0
+    onUnansweredChanged: if (unanswered) asks = true
+    Component.onCompleted: asks = unanswered
 
     bare: true
     footer: false
@@ -44,8 +49,8 @@ SetupStep {
         Repeater {
             model: [
                 { icon: "check", text: qsTr("Everything you had is here: %1 and %2, untouched.")
-                    .arg(Format.count(Setup.existing.instances, qsTr("1 instance"), qsTr("%1 instances")))
-                    .arg(Format.count(Setup.existing.accounts, qsTr("1 account"), qsTr("%1 accounts"))) },
+                    .arg(qsTr("%Ln instances", "", Setup.existing.instances))
+                    .arg(qsTr("%Ln accounts", "", Setup.existing.accounts)) },
                 { icon: "layout-grid", text: qsTr("The library, instance pages and settings are rebuilt. The game starts the way it always did.") }
             ]
 
@@ -124,6 +129,65 @@ SetupStep {
                 spacing: 14
                 visible: step.changing || parent.height > 52
                 enabled: step.changing
+            }
+        }
+
+        Item {
+            visible: step.asks
+            width: 1
+            height: 10
+        }
+
+        // Somebody who came from before the question is asked it here, and may leave it: unanswered, nothing is sent.
+        Panel {
+            visible: step.asks
+            width: parent.width
+            height: askWords.height + 28
+
+            Column {
+                id: askWords
+                x: 14
+                y: 14
+                width: parent.width - x - askButtons.width - 26
+                spacing: 2
+
+                Label {
+                    width: parent.width
+                    text: qsTr("Help make Portal better?")
+                    role: "strong"
+                }
+                Label {
+                    width: parent.width
+                    text: qsTr("Sends which features you use, what kind of PC you have, and what crashed. Change it any time in Settings.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                    lineHeight: 1.25
+                }
+            }
+            Row {
+                id: askButtons
+                anchors.right: parent.right
+                anchors.rightMargin: 9
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+
+                Repeater {
+                    model: [{ answer: "yes", text: qsTr("Yes") }, { answer: "no", text: qsTr("No") }]
+
+                    Button {
+                        required property var modelData
+                        readonly property bool chosen: Together.helpAnswer === modelData.answer
+
+                        objectName: "returningHelp-" + modelData.answer
+                        size: "sm"
+                        iconName: chosen ? "check" : ""
+                        text: modelData.text
+                        Accessible.name: chosen ? qsTr("%1, chosen").arg(modelData.text) : modelData.text
+                        onClicked: Together.answerHelp(modelData.answer === "yes")
+                    }
+                }
             }
         }
 

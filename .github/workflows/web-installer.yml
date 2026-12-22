@@ -13,6 +13,9 @@ name: Web installer
 # published file with a different one unless "replace" is ticked, and the sha256 of what is published is kept in
 # installer/PUBLISHED.txt. A launcher tag never runs this workflow.
 #
+# Replacing it takes one more step, straight after: the website's production build stops unless the published file has
+# the sha256 in portal-web's site.config.mjs (installer.sha256), so put the new one there and push.
+#
 # Signed or not, by decision. With code signing set up (vars.CI_HAS_ACCESS_TO_AZURE), only the signed file is ever
 # published. Without it, which is how it stands (no certificate; signed installs come from the Microsoft Store), the
 # unsigned file is published only when the run ticks "unsigned": SmartScreen's reputation then builds on that one
@@ -46,7 +49,7 @@ on:
   workflow_dispatch:
     inputs:
       replace:
-        description: Replace the published installer with a different file (it starts its SmartScreen reputation over)
+        description: Replace the published installer (its SmartScreen reputation starts over; then update installer.sha256 in portal-web)
         type: boolean
         default: false
       unsigned:
@@ -69,6 +72,11 @@ jobs:
   program:
     name: Portal Installer
     runs-on: windows-2022
+    # The program this run built and tested, by its number and checksum: whoever takes it on takes exactly this one,
+    # not whatever stands under its name by then.
+    outputs:
+      id: ${{ steps.keep.outputs.artifact-id }}
+      sha256: ${{ steps.built.outputs.sha256 }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -153,12 +161,35 @@ jobs:
         run: installer/host/tests/as-standard-user.ps1 -Exe build/installer/test/PortalLauncherInstaller.exe -Out C:\PortalInstallerTests -Window -Interop
 
       # The tests above run the test builds. Every run also runs the very bytes that ship (no hooks; in a run that
-      # may publish, Portal's own keys), as a standard user, against the real GitHub: --help, a quiet install of
-      # 2.1.2 (from before manifests, so any keys install it), its removal. The publish job runs them again on the
-      # file it uploads.
+      # may publish, Portal's own keys), as a standard user, against the real GitHub (tests/smoke-shipped.ps1): a
+      # quiet install of 2.1.2, an update to the newest signed release checked file by file against its manifest, a
+      # repair, a removal. Until a signed release is out, the update is skipped with a word saying so (publishing
+      # too: the installer goes out before the first signed release, by decision). The publish job runs it again on
+      # the file it uploads.
       - name: The file that ships, as people run it
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}   # for the script's own look at the releases; the installer asks without one
+        timeout-minutes: 35
         run: installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Out C:\PortalShipSmokeOut
+
+      # The engine checks certificate revocation and must go on (soft fail) when Windows cannot get an answer, in
+      # good time: the same smoke test with the revocation servers the chains name refused, then silently dropped
+      # (tests/revocation-offline.ps1), each as a new standard user with nothing cached, and no second try. The engine
+      # gives a chain's lookups 5 s together (about 7 s a process dropped, under 1 s refused, against 18 s for the
+      # whole test when they answer), so the limits are tight enough that a slower fallback shows.
+      - name: The file that ships, with revocation servers refused
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        timeout-minutes: 10
+        run: installer/host/tests/revocation-offline.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Mode refused -LimitSeconds 120
+      - name: The file that ships, with revocation servers dropped
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        timeout-minutes: 10
+        run: installer/host/tests/revocation-offline.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Mode dropped -LimitSeconds 180
 
       # upload-artifact keeps files under one root: the results come beside the build first
       - name: Gather the test results
@@ -176,7 +207,13 @@ jobs:
             build/installer/test/**
           if-no-files-found: ignore
 
+      - name: Its checksum
+        id: built
+        shell: bash
+        run: echo "sha256=$(sha256sum build/installer/host/PortalLauncherInstaller.exe | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - name: Keep
+        id: keep
         uses: actions/upload-artifact@v7.0.2
         with:
           name: PortalLauncherInstaller-program
@@ -199,10 +236,20 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    outputs:
+      id: ${{ steps.keep.outputs.artifact-id }}
+      sha256: ${{ steps.signed.outputs.sha256 }}
     steps:
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: PortalLauncherInstaller-program
+          artifact-ids: ${{ needs.program.outputs.id }}
+      - name: It is the program this run built
+        shell: bash
+        env:
+          WANT: ${{ needs.program.outputs.sha256 }}
+        run: |
+          [ -n "$WANT" ] && echo "$WANT *PortalLauncherInstaller.exe" | sha256sum -c - ||
+            { echo "::error::This is not the program the build made ($WANT)"; exit 1; }
       - name: Login to Azure
         uses: azure/login@v3.1.0
         with:
@@ -234,7 +281,12 @@ jobs:
         run: |
           $sig = Get-AuthenticodeSignature PortalLauncherInstaller.exe
           if ($sig.Status -ne 'Valid') { echo "::error::signature: $($sig.Status)"; exit 1 }
+      - name: Its checksum
+        id: signed
+        shell: bash
+        run: echo "sha256=$(sha256sum PortalLauncherInstaller.exe | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7.0.2
+        id: keep
         with:
           name: PortalLauncherInstaller-program-signed
           path: PortalLauncherInstaller.exe
@@ -250,6 +302,9 @@ jobs:
     runs-on: windows-2022
     permissions:
       contents: write
+      # Both required by actions/attest-build-provenance
+      id-token: write
+      attestations: write
     steps:
       - name: Signed or unsigned
         id: kind
@@ -258,6 +313,10 @@ jobs:
           SIGNING: ${{ vars.CI_HAS_ACCESS_TO_AZURE != '' }}
           SIGNED: ${{ needs.sign-program.result }}
           UNSIGNED: ${{ inputs.unsigned }}
+          SIGNED_ID: ${{ needs.sign-program.outputs.id }}
+          SIGNED_SHA256: ${{ needs.sign-program.outputs.sha256 }}
+          PLAIN_ID: ${{ needs.program.outputs.id }}
+          PLAIN_SHA256: ${{ needs.program.outputs.sha256 }}
         run: |
           if [ "$SIGNING" = "true" ]; then
             if [ "$UNSIGNED" = "true" ]; then
@@ -265,7 +324,7 @@ jobs:
               exit 1
             fi
             if [ "$SIGNED" != "success" ]; then echo "::error::Signing did not succeed ($SIGNED): nothing is published."; exit 1; fi
-            echo "artifact=PortalLauncherInstaller-program-signed" >> "$GITHUB_OUTPUT"
+            printf 'id=%s\nsha256=%s\n' "$SIGNED_ID" "$SIGNED_SHA256" >> "$GITHUB_OUTPUT"
             echo "signed=true" >> "$GITHUB_OUTPUT"
             echo "Publishing the signed installer."
           else
@@ -273,7 +332,7 @@ jobs:
               echo "::error::Code signing is not set up. To publish the installer unsigned, which is the plan until signed installs come from the Microsoft Store, run again with \"unsigned\" ticked."
               exit 1
             fi
-            echo "artifact=PortalLauncherInstaller-program" >> "$GITHUB_OUTPUT"
+            printf 'id=%s\nsha256=%s\n' "$PLAIN_ID" "$PLAIN_SHA256" >> "$GITHUB_OUTPUT"
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "Publishing the installer unsigned, as asked: its SmartScreen reputation builds on this file's hash."
           fi
@@ -286,7 +345,14 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v8.0.2
         with:
-          name: ${{ steps.kind.outputs.artifact }}
+          artifact-ids: ${{ steps.kind.outputs.id }}
+      - name: It is the program this run built
+        shell: bash
+        env:
+          WANT: ${{ steps.kind.outputs.sha256 }}
+        run: |
+          [ -n "$WANT" ] && echo "$WANT *PortalLauncherInstaller.exe" | sha256sum -c - ||
+            { echo "::error::This is not the program that was built and tested ($WANT)"; exit 1; }
       # Checked again here, on the very file that goes up: signed and time stamped, or, by choice, not signed at all
       # (never a broken or half signature).
       - name: Check the signature
@@ -312,6 +378,9 @@ jobs:
       # The very file that goes up, run once more as people run it.
       - name: The file that goes up, as people run it
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        timeout-minutes: 35
         run: installer/host/tests/as-standard-user.ps1 -Script smoke-shipped.ps1 -Exe PortalLauncherInstaller.exe -Out C:\PortalShipSmokeOut
       # The same file for years: a different one goes up only when the run says so on purpose.
       - name: Refuse to replace the published installer by accident
@@ -333,7 +402,13 @@ jobs:
             echo "::error::A different installer is published (${live:-$recorded}). Run again with \"replace\" ticked to replace it on purpose."
             exit 1
           fi
-          printf '### Published\n\nRecord this in installer/PUBLISHED.txt: `%s`\n' "$new" >> "$GITHUB_STEP_SUMMARY"
+          printf '### Published\n\nRecord this in installer/PUBLISHED.txt, and in portal-web as installer.sha256 in site.config.mjs (the website does not build until it matches): `%s`\n' "$new" >> "$GITHUB_STEP_SUMMARY"
+      # A record anyone can check that this file came from this workflow on this repository's main:
+      # gh attestation verify PortalLauncherInstaller.exe --repo <this repository>
+      - name: Attest where it was built
+        uses: actions/attest-build-provenance@v4.2.2
+        with:
+          subject-path: PortalLauncherInstaller.exe
       - name: Put it on the installer release
         shell: bash
         env:

@@ -118,11 +118,25 @@ $keepsAccessLists = $drive.DriveFormat -eq 'NTFS' -or $drive.DriveFormat -eq 'Re
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Stop-WithMessage 'gh is not installed: https://cli.github.com' }
 $null = Invoke-Gh auth status --hostname github.com
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'gh is not signed in: run gh auth login first.' }
-$null = Invoke-Gh secret list --repo $Repo
+$repoSecrets = @(Invoke-Gh secret list --repo $Repo)
 if ($LASTEXITCODE -ne 0) { Stop-WithMessage "gh cannot read the secrets of $Repo with this sign-in: it needs admin rights there." }
+# A secret of the repository itself is one every workflow, branch and pull request may read: the key is never one.
+if ($repoSecrets -match '^PORTAL_MANIFEST_KEY\s') {
+    Stop-WithMessage ("PORTAL_MANIFEST_KEY is a secret of the repository $Repo itself, which every workflow can read. Delete " +
+        "it (gh secret delete PORTAL_MANIFEST_KEY --repo $Repo): the key belongs to the $Environment environment alone. " +
+        'Nothing is made.')
+}
 # The secret is there once the keys are made: then the header was put back to the tests' keys by mistake, and new
-# keys would strand every install, as no engine out there trusts them.
+# keys would strand every install, as no engine out there trusts them. A list that cannot be read is no answer,
+# unless the environment is not there yet (the first run).
 $existing = @(Invoke-Gh secret list --env $Environment --repo $Repo)
+if ($LASTEXITCODE -ne 0) {
+    $null = Invoke-Gh api "repos/$Repo/environments/$Environment" --silent
+    if ($LASTEXITCODE -eq 0) {
+        Stop-WithMessage "gh cannot read the secrets of the $Environment environment of $Repo, so it cannot tell whether keys were made. Nothing is made."
+    }
+    $existing = @()
+}
 if ($existing -match '^PORTAL_MANIFEST_KEY\s') {
     Stop-WithMessage ("PORTAL_MANIFEST_KEY is already a secret of ${Environment}: Portal's keys were made, and every engine " +
         'out there trusts them. Put them back with "git checkout bd3e3b084 -- libraries/portal-update/src/manifest-keys.h"; ' +

@@ -22,8 +22,6 @@ Item {
     readonly property bool launching: launch.starting
     readonly property bool running: launch.running
     readonly property bool failed: launch.phase === "failed"
-    // The press that started a launch is not also the one that cancels it.
-    property double pressedAt: 0
     readonly property bool idle: !launching && !running
     readonly property color dark: Theme.alpha(Theme.obsidian, 0.88)
     // Nothing to start: no instance yet, or one whose version file cannot be read. A game already
@@ -70,16 +68,7 @@ Item {
         Accessible.name: launcher.running ? qsTr("Stop") : launcher.launching ? qsTr("Cancel launch, %1").arg(launcher.launch.stage) : qsTr("Play")
         Accessible.description: launcher.launch.sentence
 
-        onClicked: {
-            if (!launcher.instance)
-                return
-            if (launcher.idle) {
-                launcher.pressedAt = Date.now()
-                Library.launch(launcher.instance)
-            } else if (Date.now() - launcher.pressedAt > 600) {
-                Library.stop(launcher.instance)
-            }
-        }
+        onClicked: Library.press(launcher.instance)
 
         Behavior on scale {
             NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }

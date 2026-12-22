@@ -1,10 +1,12 @@
 #pragma once
 
 #include <QDir>
+#include <QJsonObject>
 #include <cstdint>
 #include "settings/SettingsObject.h"
 #include "tasks/Task.h"
 
+class BaseInstance;
 class MinecraftInstance;
 
 /* Helpers */
@@ -41,6 +43,12 @@ class InstanceTask : public Task {
 
     QString originalInstanceID() const { return m_originalInstanceId; };
 
+    // For an update: the files of the old version that go, by their full path, and what the settings take from the new one.
+    QStringList filesToRemove() const { return m_filesToRemove; }
+    QJsonObject afterUpdate() const { return m_afterUpdate; }
+    // The player agreed that the old version's worlds go, so the new version's may take their place.
+    bool replacesWorlds() const { return m_shouldDeleteSaves == ShouldDeleteSaves::Yes; }
+
     QString modifiedName() const;
     QString originalName() const;
     QString name() const;
@@ -53,6 +61,12 @@ class InstanceTask : public Task {
 
    protected:
     void setOverride(bool override, const QString& instanceIdToOverride = {});
+    // The import task hands its work to the task of the pack's own format, and answers for it.
+    void takeOverrideFrom(const InstanceTask& other);
+    // The instance this updates, or nothing: it can be deleted at any time while the update downloads.
+    BaseInstance* instanceToOverride() const;
+    // What the instance's settings take from the new version once it is in place. `newName` is empty to keep the name.
+    void setAfterUpdate(const BaseInstance* instance, const BaseInstance* newVersion, const QString& newName);
 
     void scheduleToDelete(QWidget* parent, const QDir& dir, const QString& path, bool checkDisabled = false);
     void downloadFiles(MinecraftInstance* inst);
@@ -80,6 +94,7 @@ class InstanceTask : public Task {
     QString m_modifiedName;
 
     QStringList m_filesToRemove;
+    QJsonObject m_afterUpdate;
     ShouldDeleteSaves m_shouldDeleteSaves{};
 
     Task::Ptr m_gameFilesTask;

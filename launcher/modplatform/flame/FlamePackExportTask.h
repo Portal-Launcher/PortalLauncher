@@ -19,7 +19,9 @@
 
 #pragma once
 
+#include <QHash>
 #include "MMCZip.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/flame/FlameAPI.h"
 #include "tasks/Task.h"
@@ -33,6 +35,8 @@ struct FlamePackExportOptions {
     QString output;
     MMCZip::FilterFileFunction filter;
     int recommendedRAM;
+    // Files of the game folder that go in with other bytes than their own. The filter leaves the files themselves out.
+    QHash<QString, QByteArray> instead = {};
 };
 
 class FlamePackExportTask : public Task {
@@ -68,6 +72,8 @@ class FlamePackExportTask : public Task {
     };
 
     FlamePackExportOptions m_options;
+    // An update of the instance waits until this is packed.
+    std::unique_ptr<FolderSwap::Reading> m_reading;
     QDir m_gameRoot;
 
     QFileInfoList m_files;

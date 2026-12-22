@@ -197,15 +197,15 @@ void NoticeCentre::show(const Notices::Saying& saying)
     if (!front && !App::current()->headless()) {
         if (!m_note) {
             m_note = new DesktopNote(this);
-            connect(m_note, &DesktopNote::pressed, this, [this] {
+            connect(m_note, &DesktopNote::pressed, this, [this](const QString& about) {
                 if (Window::active())
                     Window::active()->raise();
-                pressed(m_said.key.isEmpty() ? LIST : OPEN + m_said.key);
+                pressed(about);
             });
             connect(m_note, &DesktopNote::refused, this, [this] { showHere(m_said); });
         }
         m_said = saying;
-        if (m_note->show(saying.title, saying.detail))
+        if (m_note->show(saying.title, saying.detail, saying.key.isEmpty() ? LIST : OPEN + saying.key))
             return;
     }
     showHere(saying);

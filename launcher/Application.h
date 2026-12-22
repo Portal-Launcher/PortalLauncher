@@ -54,12 +54,14 @@
 
 class LaunchController;
 class LocalPeer;
+class QLockFile;
 class InstanceWindow;
 class MainWindow;
 class ViewLogWindow;
 class GenericPageProvider;
 class QFile;
 class HttpMetaCache;
+class SealedStore;
 class SettingsObject;
 class InstanceList;
 class AccountList;
@@ -181,6 +183,10 @@ class Application : public QApplication {
 
     bool isPortable() const { return m_portable; }
 
+    /// How the sign-ins and keys on this PC are kept: "sealed", "unopened" (sealed, but something did not open),
+    /// "unsealed" (Windows has not sealed all of them), "portable" or "file".
+    QString signInKeeping() const;
+
     Capabilities capabilities() const { return m_capabilities; }
 
     /*!
@@ -228,7 +234,8 @@ class Application : public QApplication {
                 std::shared_ptr<MinecraftTarget> targetToJoin = nullptr,
                 shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
                 const QString& offlineName = QString(),
-                bool warm = false);
+                bool warm = false,
+                QString* why = nullptr);
     /// Lets a game started with warm = true open its window (Portal Runtime, keep the game ready)
     bool releaseWarm(const QString& instanceId, QString* message = nullptr);
     bool kill(BaseInstance* instance);
@@ -259,7 +266,10 @@ class Application : public QApplication {
                                       shared_qobject_ptr<MinecraftAccount> accountToUse,
                                       const QString& offlineName,
                                       bool warm,
-                                      bool quiet);
+                                      bool quiet,
+                                      QString* why);
+    // Shows the window and says there why the game asked for from outside (a shortcut, a link) did not start.
+    void sayNotStarted(const QString& why);
 
    private:
     // displayName is what the question calls the old launcher (name when empty).
@@ -277,6 +287,11 @@ class Application : public QApplication {
     // sets the fatal error message and m_status to Failed.
     void showFatalErrorMessage(const QString& title, const QString& content);
 
+    // Portal is on the screen, or was asked to do something without a window. The sign-ins move to the sealed file only
+    // now: after a start that fails, somebody may go back to the version before, which reads them where they were.
+    void reachedOpen();
+    void settleSignIns();
+
    private:
     void addRunningInstance();
     /** stoppedId: instance that just stopped, excluded when re-deriving what
@@ -289,6 +304,10 @@ class Application : public QApplication {
     mutable QMutex m_qsaveResourcesMutex;
 
    private:
+    // Outlives the accounts and the settings, which keep what they know in it until the end.
+    std::unique_ptr<SealedStore> m_sealed;
+    bool m_opened = false;
+
     std::unique_ptr<QNetworkAccessManager> m_network;
 
     std::unique_ptr<ExternalUpdater> m_updater;
@@ -342,6 +361,9 @@ class Application : public QApplication {
 
     // peer launcher instance connector - used to implement single instance launcher and signalling
     LocalPeer* m_peerInstance = nullptr;
+    // Held for as long as Portal runs, by whichever version has the data folder open.
+    std::unique_ptr<QLockFile> m_dataLock;
+    bool holdDataFolder();
 
    public:
     QString m_detectedGLFWPath;

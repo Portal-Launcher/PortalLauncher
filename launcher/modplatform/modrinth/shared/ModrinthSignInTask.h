@@ -8,6 +8,7 @@
  */
 #pragma once
 
+#include <QPointer>
 #include <QTcpServer>
 #include <QTcpSocket>
 
@@ -28,10 +29,13 @@ class ModrinthSignInTask : public Task {
     void onNewConnection();
 
    private:
-    void handleCode(const QString& code);
+    void handleCode(const QString& code, QTcpSocket* socket);
+    void reply(QTcpSocket* socket, const QByteArray& answer);
 
     QTcpServer* m_server = nullptr;
     bool m_done = false;
     bool m_aborted = false;
-    int m_connectionCount = 0;
+    bool m_checking = false;
+    int m_open = 0;
+    int m_tried = 0;
 };

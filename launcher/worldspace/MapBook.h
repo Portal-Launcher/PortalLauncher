@@ -51,6 +51,7 @@ struct RegionLook {
     std::array<ChunkFact, CHUNKS> facts{};
     QList<Heavy> heavy;  // the biggest few
     bool good = false;
+    bool away = false;  // not read, because that would download it
     // For the shares of the whole world.
     qint64 used = 0;
     qint64 spare = 0;  // room in the file no chunk uses
@@ -101,6 +102,14 @@ class MapBook {
 
     // One chunk, for the pointer over it. Nothing when it is not there or not read.
     std::optional<ChunkFact> factAt(int dimension, int chunkX, int chunkZ);
+
+    // The chunk somebody was near for longest, and for about how many seconds. Nothing when it is not said anywhere.
+    struct Longest {
+        int chunkX = 0;
+        int chunkZ = 0;
+        qint64 seconds = 0;
+    };
+    std::optional<Longest> longest(int dimension);
 
     static constexpr int TILE = 512;
 

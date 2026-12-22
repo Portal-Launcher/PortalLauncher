@@ -5,6 +5,7 @@
 #include <QHash>
 #include <QObject>
 #include <QPointer>
+
 #include <QTimer>
 #include <QUrl>
 #include <QVariantList>
@@ -112,7 +113,7 @@ class InstanceWorlds : public QObject {
     static QString reasonOf(const QString& fileName);
     static QString tagged(const QString& fileName, const QString& reason);
     // Backs up one world and says why in the file's name; such a backup is never pruned. Any thread. Returns what went wrong.
-    static QString backUpAs(const QString& instanceRoot, const QString& worldDir, const QString& reason, int keep);
+    static QString backUpAs(const QString& instanceRoot, const QString& worldDir, const QString& reason);
     // An error as a message can show it: every path in it shortened to its last part.
     static QString plainReason(const QString& error);
 
@@ -120,6 +121,8 @@ class InstanceWorlds : public QObject {
     void instanceChanged();
     void allChanged();
     void importingChanged();
+    // A world the page deleted is gone, and is in `removed` now: restoreRemoved can bring it back.
+    void worldRemoved(QObject* world, const QString& name);
 
    private:
     QString savesDir() const;
@@ -127,6 +130,12 @@ class InstanceWorlds : public QObject {
     void reload();
     void apply(const QList<QPair<QString, WorldEntry::Facts>>& worlds, const QList<QPair<QString, WorldEntry::Facts>>& gone);
     WorldEntry* entryFor(QObject* object) const;
+    // What is being done to a world goes with the world, not with the page that asked: leaving the instance and coming
+    // back, or a second page, shows the same and starts nothing beside it. On the interface thread only.
+    static void setBusy(const QString& saves, const QString& folder, const QString& what);
+    static QString busyWith(const QString& saves, const QString& folder);
+    // Every world folder the game could read, whether or not it was made by it.
+    bool holds(const QString& folder) const;
     void work(WorldEntry* world, const QString& what, const QString& failed, std::function<QString()> job, std::function<void()> after = {});
 
     QPointer<InstanceItem> m_item;
@@ -138,6 +147,8 @@ class InstanceWorlds : public QObject {
     int m_importing = 0;
     // Where a deleted world sits in the recycle bin this session.
     QHash<QString, QString> m_inBin;
+    // Worlds that were just deleted here (folder and name), until the list has been read without them.
+    QHash<QString, QString> m_deleted;
 };
 
 }  // namespace Portal

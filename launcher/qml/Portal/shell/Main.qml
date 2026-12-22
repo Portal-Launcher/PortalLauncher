@@ -144,6 +144,9 @@ Item {
         case "memory":
             go("instance", { id: instanceId, tab: "settings" })
             break
+        case "mods":
+            go("instance", { id: instanceId, tab: "content" })
+            break
         case "files":
             Library.repairGameFiles(Library.byId(instanceId))
             break
@@ -168,6 +171,16 @@ Item {
             go("instance", { id: instanceId })
     }
 
+    // What a page can be told to do as it opens. An order is carried out once: the history keeps the
+    // place without it, so Back never gives it again, and the same one given twice is carried out twice.
+    readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction", "changeGame", "onlyUpdates"]
+    function placeOf(args) {
+        const place = Object.assign({}, args || {})
+        for (const order of orders)
+            delete place[order]
+        return place
+    }
+
     function go(name, args) {
         // Not a page: the one way a run-out Minecraft sign-in is renewed, wherever it is offered.
         if (name === "signInAgain") {
@@ -188,7 +201,15 @@ Item {
                 App.openLegacy("settings")
             return
         }
-        if (trailIndex >= 0 && name === page && JSON.stringify(args || {}) === JSON.stringify(pageArgs)) {
+        const place = JSON.stringify(placeOf(args))
+        const ordered = place !== JSON.stringify(args || {})
+        const here = trailIndex >= 0 && name === page && place === JSON.stringify(placeOf(pageArgs))
+        if (here && ordered) {
+            // Something to do where the window already is: no new step in the history either.
+            show(name, args)
+            return
+        }
+        if (here) {
             // Asked for the page that is showing: no new step in the history, and the page goes back to its top
             // (Friends closes a profile that is open over its list).
             const it = pages.itemFor(name)
@@ -197,7 +218,7 @@ Item {
             return
         }
         const cut = trail.slice(0, trailIndex + 1)
-        cut.push({ page: name, args: args || {} })
+        cut.push({ page: name, args: placeOf(args) })
         trail = cut
         trailIndex = cut.length - 1
         show(name, args)
@@ -260,7 +281,7 @@ Item {
             return
         }
         const next = trail.slice()
-        next[trailIndex] = { page: name, args: args || {} }
+        next[trailIndex] = { page: name, args: placeOf(args) }
         trail = next
         show(name, args)
     }
@@ -555,7 +576,7 @@ Item {
 
     // LB and RB on a page with no tabs: the page before or after it in the sidebar.
     function stepPage(step) {
-        const list = ["home", "library", "discover", "wardrobe", "friends", "settings"].filter(available)
+        const list = ["home", "library", "discover", "wardrobe", "friends", "stats", "settings"].filter(available)
         const here = list.indexOf(page === "instance" ? "library" : page)
         const to = list[Math.max(0, Math.min(list.length - 1, here + step))]
         if (!to || to === page)
@@ -610,7 +631,7 @@ Item {
     // The message that offers Undo cannot take keyboard focus, so this does it.
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: toasts.hasAction && (toasts.actionKey === "library.undoRemove" || toasts.actionKey.startsWith("instance.undo:"))
+        enabled: toasts.hasAction && (toasts.actionKey.startsWith("library.undoRemove:") || toasts.actionKey.startsWith("instance.undo:"))
         onActivated: toasts.runAction()
     }
     Shortcut {
@@ -646,9 +667,9 @@ Item {
     // Removing an instance sends it to the recycle bin; the toast takes it back.
     Connections {
         target: Library
-        function onRemoved(name, undoable) {
-            if (undoable)
-                App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), "", qsTr("Undo"), "library.undoRemove")
+        function onRemoved(name, removal) {
+            if (removal > 0)
+                App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
             else
                 App.toast("info", qsTr("%1 was deleted").arg(name))
         }
@@ -665,12 +686,16 @@ Item {
         function onUndoFailed(name) {
             App.toast("error", qsTr("%1 could not be restored").arg(name), qsTr("It is still in the recycle bin. Restore it from there."))
         }
+        function onSettingsKept(name, folder) {
+            // Revealing opens the folder a path is in.
+            App.toastAction("info", qsTr("Your older settings for %1 are kept").arg(name), qsTr("The update changed the same files, so yours were copied first."), qsTr("Show in folder"), "library.reveal:" + folder + "/.")
+        }
     }
     Connections {
         target: App
         function onToastActionTriggered(actionKey) {
-            if (actionKey === "library.undoRemove")
-                Library.undoRemove()
+            if (actionKey.startsWith("library.undoRemove:"))
+                Library.undoRemove(Number(actionKey.slice(19)))
             else if (actionKey.startsWith("library.reveal:"))
                 LibraryJobs.reveal(actionKey.slice(15))
             else if (actionKey.startsWith("play.fix:")) {
@@ -708,6 +733,19 @@ Item {
         property real amount: Theme.dark ? 0.036 : 0.03
         property vector2d size: Qt.vector2d(width, height)
         fragmentShader: "../shaders/grain.frag.qsb"
+    }
+
+    // Lies over the window only in the moment after an instance was pressed, and lets every press
+    // through but the second one of a double click.
+    MouseArea {
+        anchors.fill: parent
+        z: 100
+        enabled: SecondPress.instance !== null
+        acceptedButtons: Qt.LeftButton
+        onPressed: mouse => {
+            const p = mapToItem(null, mouse.x, mouse.y)
+            mouse.accepted = SecondPress.take(p.x, p.y)
+        }
     }
 
     // Files, links and codes dropped anywhere or pasted with Ctrl V. Under everything, so a
@@ -910,7 +948,16 @@ Item {
                     // would show its parts arriving.
                     visible: shown || held
                     z: current ? 1 : 0
-                    source: shell.visited[name] === true ? shell.sources[name] : ""
+                    property bool dropped: false
+                    source: shell.visited[name] === true && !dropped ? shell.sources[name] : ""
+                    onStatusChanged: if (status === Loader.Error) console.warn("The page", name, "could not be loaded")
+
+                    function again() {
+                        dropped = true
+                        Qt.callLater(() => dropped = false)
+                        if (current)
+                            Qt.callLater(pages.turn)
+                    }
                     // Every page comes in the same way, whether it was kept or just built.
                     onShownChanged: {
                         if (!shown)
@@ -956,6 +1003,7 @@ Item {
                     }
 
                     onLoaded: {
+                        pages.tries = 0
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
@@ -990,6 +1038,33 @@ Item {
                     }
                     transform: Translate { id: rise }
                 }
+            }
+
+            // The page asked for cannot be loaded.
+            readonly property bool broken: {
+                for (let i = 0; i < repeater.count; i++) {
+                    const loader = repeater.itemAt(i)
+                    if (loader && loader.current)
+                        return loader.status === Loader.Error
+                }
+                return false
+            }
+            onBrokenChanged: if (broken) { lateTimer.stop(); holding = "" }
+            // How often a page was asked for anew without one coming.
+            property int tries: 0
+            // Made from what the window already has, and not from a file: a file could fail to load just as the page did.
+            Loader {
+                anchors.fill: parent
+                z: 2
+                active: pages.broken
+                sourceComponent: PageTrouble {
+                    again: pages.tries > 0
+                    onAgainRequested: {
+                        pages.tries++
+                        pages.slotFor(shell.page).again()
+                    }
+                }
+                onLoaded: item.takeFocus()
             }
 
             // Shown in place of a page that takes longer than a blink to build. Until then
@@ -1502,7 +1577,7 @@ Item {
         case "background": forceBackground = c.on; break
         case "trash": Library.trashWorks = c.on; break
         case "removeId": Library.remove(Library.byId(c.id)); break
-        case "undoRemove": Library.undoRemove(); break
+        case "undoRemove": Library.undoRemove(c.removal || 0); break
         case "copyNow": Library.create({ from: "instance", sourceId: c.id, name: c.name, copyWorlds: true }); break
         case "activity": return JSON.stringify({ busy: Activity.busy, failed: Activity.failed, idle: Activity.busy === 0, jobs: Activity.snapshot() })
         case "notice": Notices.post(c.notice); break
@@ -1537,6 +1612,11 @@ Item {
                 return JSON.stringify(LayoutProbe.popups(Window.window.contentItem, c.limit || 40))
             const root = c.object ? LayoutProbe.find(Window.window.contentItem, c.object) : frontPage()
             return JSON.stringify(root ? LayoutProbe.probe(root, c.limit || 40) : [{ kind: "missing", what: c.object || page }])
+        }
+        // Whether an item is on screen, for a script's `until`: friends, search results and pages come when they come.
+        case "there": {
+            const item = LayoutProbe.find(Window.window.contentItem, c.object)
+            return JSON.stringify({ there: !!item && item.visible && item.width > 0 })
         }
         // The page's Tab stops in the order Tab takes them.
         case "padState": {
@@ -1585,7 +1665,7 @@ Item {
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
-        case "friends": case "sharing": case "share": case "packUpdate":
+        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods":
             if (social.item) {
                 social.item.lab(c)
             } else {

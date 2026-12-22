@@ -89,6 +89,15 @@ class PortalPerfTest : public QObject {
         // Once it is done, saves are immediate again.
         settings.set("name", "third");
         QCOMPARE(readBack("name"), QStringLiteral("third"));
+
+        // Somebody else holding the saves for a moment meanwhile does not write past the worker, and loses nothing.
+        settings.setInBackground("uuid", "def");
+        {
+            const SettingsObject::Lock lock(&settings);
+            settings.set("name", "fourth");
+        }
+        QTRY_COMPARE(readBack("name"), QStringLiteral("fourth"));
+        QCOMPARE(readBack("uuid"), QStringLiteral("def"));
     }
 };
 

@@ -172,12 +172,13 @@ class CliTest : public QObject {
         QCOMPARE(launch.offlineName, QStringLiteral("Alex"));
 
         const Command out = parse({ "--export", "alpha", "--output", "backups/a", "--leave-out", "minecraft\\saves\\", "--leave-out",
-                                    "minecraft/saves", "--leave-out", "notes.txt", "--no-playtime", "--overwrite" });
+                                    "minecraft/saves", "--leave-out", "notes.txt", "--no-playtime", "--overwrite", "--include-private" });
         QVERIFY2(out.problem.isEmpty(), qPrintable(out.problem));
         QCOMPARE(out.kind, Command::Kind::Export);
         QCOMPARE(out.output, QDir::cleanPath(QDir(QDir::tempPath()).absoluteFilePath("backups/a")) + ".zip");
         QCOMPARE(out.leaveOut, (QStringList{ "minecraft/saves", "notes.txt" }));
-        QVERIFY(!out.playtime && out.overwrite);
+        QVERIFY(!out.playtime && out.overwrite && out.includePrivate);
+        QVERIFY(!parse({ "--export", "alpha", "--output", "a.zip" }).includePrivate);
         QVERIFY(parse({ "--export", "alpha", "--output", "a.ZIP" }).output.endsWith("/a.ZIP"));
         QVERIFY(parse({ "--export", "alpha", "--output", "a.zip" }).playtime);
 
@@ -197,6 +198,7 @@ class CliTest : public QObject {
         QTest::newRow("export without a file") << QStringList{ "--export", "a" };
         QTest::newRow("output without export") << QStringList{ "--list", "--output", "x" };
         QTest::newRow("leave out without export") << QStringList{ "--info", "a", "--leave-out", "x" };
+        QTest::newRow("private without export") << QStringList{ "--list", "--include-private" };
         QTest::newRow("name without import") << QStringList{ "--list", "--name", "x" };
         QTest::newRow("leaving the folder") << QStringList{ "--export", "a", "--output", "x", "--leave-out", "../other" };
         QTest::newRow("a whole path") << QStringList{ "--export", "a", "--output", "x", "--leave-out", "C:\\Users" };
@@ -378,6 +380,20 @@ class CliTest : public QObject {
         QCOMPARE(exported(places, command).exit, int(Cli::NotFound));
         QVERIFY(QDir(dir.path()).mkdir("out"));
 
+        // Not while its files are half of one version and half of the next, nor with mods a search has switched off.
+        const QString alpha = dir.filePath("instances/alpha");
+        put(alpha + "/.portal-swap/swap.json", "{}");
+        const Answer half = exported(places, command);
+        QCOMPARE(half.exit, int(Cli::Failed));
+        QVERIFY(half.problem.contains("update"));
+        QVERIFY(QFile::exists(alpha + "/.portal-swap/swap.json"));
+        QVERIFY(QDir(alpha + "/.portal-swap").removeRecursively());
+        put(alpha + "/.portal-hunt.json", js("{'applied':true,'off':['b.jar']}"));
+        QCOMPARE(exported(places, command).exit, int(Cli::Failed));
+        // One that has put everything back is no obstacle, and stays here.
+        put(alpha + "/.portal-hunt.json", js("{'applied':false}"));
+        QVERIFY(!QFile::exists(command.output));
+
         const Answer first = exported(places, command);
         QVERIFY2(first.exit == Cli::Ok, qPrintable(first.problem));
         QCOMPARE(first.data.value("file").toString(), command.output);
@@ -416,6 +432,38 @@ class CliTest : public QObject {
         QCOMPARE(Cli::instances(places).first().playedSeconds, qint64(45000));
     }
 
+    void privateFilesStayUnlessAskedFor()
+    {
+        QTemporaryDir dir;
+        const Cli::Places places = library(dir);
+        // Made up.
+        const QByteArray value = QByteArray("q7Zk2mXw") + "9RtB4vNc";
+        put(dir.filePath("instances/alpha/minecraft/config/db.yml"), "a: 1\npass" + QByteArray("word: ") + value + "\n");
+        put(dir.filePath("instances/alpha/minecraft/accounts.json"), "{}");
+        Command command;
+        command.kind = Command::Kind::Export;
+        command.target = "alpha";
+        command.output = dir.filePath("a.zip");
+        const Answer without = exported(places, command);
+        QVERIFY2(without.exit == Cli::Ok, qPrintable(without.problem));
+        QVERIFY(!zipFiles(command.output).contains("minecraft/config/db.yml"));
+        QVERIFY(!zipFiles(command.output).contains("minecraft/accounts.json"));
+        QCOMPARE(without.data.value("heldBack").toArray().size(), 2);
+        const QString said = without.text(Command::Kind::Export);
+        QVERIFY2(said.contains("minecraft/config/db.yml, line 2: a password. The pack may need it"), qPrintable(said));
+        QVERIFY(said.contains("--include-private"));
+        QVERIFY(!said.contains(QString::fromLatin1(value)) && !without.json().contains(value));
+
+        command.includePrivate = true;
+        command.overwrite = true;
+        const Answer with = exported(places, command);
+        QVERIFY2(with.exit == Cli::Ok, qPrintable(with.problem));
+        QVERIFY(zipFiles(command.output).contains("minecraft/config/db.yml"));
+        QVERIFY(zipFiles(command.output).contains("minecraft/accounts.json"));
+        QVERIFY(!with.data.contains("heldBack"));
+        QVERIFY(with.text(Command::Kind::Export).contains("Taken along"));
+    }
+
     void commandsTravel()
     {
         Command command;
@@ -425,13 +473,14 @@ class CliTest : public QObject {
         command.leaveOut = QStringList{ "minecraft/saves" };
         command.playtime = false;
         command.overwrite = true;
+        command.includePrivate = true;
         QJsonObject wire = command.toJson();
         const Command back = Command::fromJson(wire);
         QCOMPARE(back.kind, Command::Kind::Export);
         QCOMPARE(back.target, command.target);
         QCOMPARE(back.output, command.output);
         QCOMPARE(back.leaveOut, command.leaveOut);
-        QVERIFY(!back.playtime && back.overwrite);
+        QVERIFY(!back.playtime && back.overwrite && back.includePrivate);
         // What arrives is checked again.
         wire.insert("leaveOut", QJsonArray{ "../../etc", "ok/this", 5 });
         wire.insert("kind", "format-disk");

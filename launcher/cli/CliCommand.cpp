@@ -4,6 +4,7 @@
 #include <QCommandLineParser>
 #include <QDateTime>
 #include <QDir>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
@@ -47,6 +48,59 @@ QStringList strings(const QJsonValue& value)
     QStringList out;
     for (const QJsonValue& entry : value.toArray())
         out.append(entry.toString());
+    return out;
+}
+
+// What a file was held back for, by the names SecretScan gives.
+QString kindWords(const QString& kind)
+{
+    static const QHash<QString, QString> words = {
+        { QStringLiteral("environment"), QStringLiteral("passwords and keys of a program") },
+        { QStringLiteral("privateKey"), QStringLiteral("a private key") },
+        { QStringLiteral("keyStore"), QStringLiteral("a store of keys") },
+        { QStringLiteral("accounts"), QStringLiteral("signed-in accounts") },
+        { QStringLiteral("savedSignIn"), QStringLiteral("saved sign-ins") },
+        { QStringLiteral("token"), QStringLiteral("a sign-in token or key") },
+        { QStringLiteral("webhook"), QStringLiteral("a Discord webhook") },
+        { QStringLiteral("password"), QStringLiteral("a password") },
+        { QStringLiteral("addressPassword"), QStringLiteral("an address with a password in it") },
+    };
+    return words.value(kind, QStringLiteral("something private"));
+}
+
+// The files of an export that may hold something private, one on each line, and what else stayed out.
+QString privateWords(const QJsonObject& data)
+{
+    const auto rows = [](const QJsonArray& files) {
+        QString out;
+        for (const QJsonValue& value : files) {
+            const QJsonObject file = value.toObject();
+            const int line = file.value(QLatin1String("line")).toInt();
+            const int more = file.value(QLatin1String("more")).toInt();
+            out += QStringLiteral("  ") + file.value(QLatin1String("file")).toString();
+            if (line > 0)
+                out += QStringLiteral(", line %1").arg(line);
+            out += QStringLiteral(": ") + kindWords(file.value(QLatin1String("kind")).toString());
+            if (more > 0)
+                out += QStringLiteral(" (and %1 more)").arg(more);
+            if (file.value(QLatin1String("mayBeNeeded")).toBool())
+                out += QStringLiteral(". The pack may need it");
+            out += QLatin1Char('\n');
+        }
+        return out;
+    };
+    QString out;
+    const QJsonArray held = data.value(QLatin1String("heldBack")).toArray();
+    const QJsonArray taken = data.value(QLatin1String("includedPrivate")).toArray();
+    const QStringList tooBig = strings(data.value(QLatin1String("notLookedInto")));
+    if (!held.isEmpty())
+        out += QStringLiteral("Left out, as they may hold something private (--include-private takes them too):\n") + rows(held);
+    if (!taken.isEmpty())
+        out += QStringLiteral("Taken along, though they may hold something private:\n") + rows(taken);
+    if (!tooBig.isEmpty())
+        out += QStringLiteral("Could not be looked through for passwords and keys:\n  ") + tooBig.join(QStringLiteral("\n  ")) + QLatin1Char('\n');
+    if (data.value(QLatin1String("privateServersLeftOut")).toBool())
+        out += QStringLiteral("The servers you keep private were left out.\n");
     return out;
 }
 
@@ -127,6 +181,7 @@ QJsonObject Command::toJson() const
              { QStringLiteral("leaveOut"), QJsonArray::fromStringList(leaveOut) },
              { QStringLiteral("playtime"), playtime },
              { QStringLiteral("overwrite"), overwrite },
+             { QStringLiteral("includePrivate"), includePrivate },
              { QStringLiteral("name"), name },
              { QStringLiteral("group"), group } };
 }
@@ -144,6 +199,7 @@ Command Command::fromJson(const QJsonObject& object)
     }
     out.playtime = object.value(QLatin1String("playtime")).toBool(true);
     out.overwrite = object.value(QLatin1String("overwrite")).toBool(false);
+    out.includePrivate = object.value(QLatin1String("includePrivate")).toBool(false);
     out.name = object.value(QLatin1String("name")).toString();
     out.group = object.value(QLatin1String("group")).toString();
     return out;
@@ -243,7 +299,8 @@ QString Answer::text(Command::Kind kind) const
             return QStringLiteral("Exported %1 to %2 (%3).\n")
                 .arg(instance.value(QLatin1String("name")).toString(),
                      QDir::toNativeSeparators(data.value(QLatin1String("file")).toString()),
-                     QLocale::c().formattedDataSize(data.value(QLatin1String("bytes")).toInteger(), 1, QLocale::DataSizeTraditionalFormat));
+                     QLocale::c().formattedDataSize(data.value(QLatin1String("bytes")).toInteger(), 1, QLocale::DataSizeTraditionalFormat)) +
+                   privateWords(data);
         case Command::Kind::None:
             break;
     }
@@ -261,6 +318,7 @@ QList<QCommandLineOption> options()
                QStringLiteral("path") },
              { QStringLiteral("no-playtime"), QStringLiteral("Keep the play time out of the --export") },
              { QStringLiteral("overwrite"), QStringLiteral("Let --export replace a file that is there") },
+             { QStringLiteral("include-private"), QStringLiteral("Let --export take files that may hold passwords or keys") },
              { QStringLiteral("import-instance"), QStringLiteral("Add an instance from a zip or pack file without opening a window"),
                QStringLiteral("file") },
              { QStringLiteral("name"), QStringLiteral("What --import-instance calls the instance"), QStringLiteral("name") },
@@ -301,7 +359,7 @@ Command read(const QCommandLineParser& parser, const QString& cwd)
         if (parser.isSet(option) && out.kind != kind)
             wrong(QStringLiteral("--%1 only goes with --%2.").arg(option, QLatin1String(with)));
     };
-    for (const char* option : { "output", "leave-out", "no-playtime", "overwrite" })
+    for (const char* option : { "output", "leave-out", "no-playtime", "overwrite", "include-private" })
         only(QLatin1String(option), Command::Kind::Export, "export");
     for (const char* option : { "name", "group" })
         only(QLatin1String(option), Command::Kind::Import, "import-instance");
@@ -334,6 +392,7 @@ Command read(const QCommandLineParser& parser, const QString& cwd)
         }
         out.playtime = !parser.isSet(QStringLiteral("no-playtime"));
         out.overwrite = parser.isSet(QStringLiteral("overwrite"));
+        out.includePrivate = parser.isSet(QStringLiteral("include-private"));
     } else if (out.kind == Command::Kind::Import) {
         out.target = QDir::cleanPath(from.absoluteFilePath(out.target));
         out.name = parser.value(QStringLiteral("name")).trimmed();
@@ -363,6 +422,7 @@ Instances
       --leave-out <path>        Leave a file or folder out, like minecraft/saves. Can be given more than once.
       --no-playtime             Keep the play time out of the file.
       --overwrite               Replace the file if it is there already.
+      --include-private         Take files that may hold passwords or keys too. They are left out and named otherwise.
   --import-instance <file>    Add an instance from a zip or a pack file, without opening a window.
       --name <name>             What to call it. The name of the file when left out.
       --group <group>           The group to put it in.

@@ -2,5 +2,8 @@
 # antivirus reputation build up on it (tools/dev/INSTALLER.md, "One exe that never changes"). The sha256 of each
 # file published on the "installer" release goes on its own line below, newest last, with the date and the commit.
 # The web-installer workflow refuses to publish a different file unless it is run with "replace" ticked.
+# The website checks it too: put the new sha256 in portal-web's site.config.mjs (installer.sha256) at the same time, or
+# its production build stops.
 #
 b357aa0c09153870ab3404e82776281867851dbc16b740b529fcd2ec3fe843fc  2026-12-20  5e26cfb3b  unsigned, replaces the NSIS web installer (run 50619800361)
+fba09538fd73ad1566908c3c893ccc3a2896b68493d920cfd0eb696f037c8218  2026-12-22  b805bbdde  unsigned, quicker when the revocation servers do not answer (run 51002920315)

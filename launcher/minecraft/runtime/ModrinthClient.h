@@ -20,11 +20,14 @@
 #include <QByteArray>
 #include <QElapsedTimer>
 #include <QHash>
+#include <QNetworkReply>
+#include <QSet>
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include <QString>
 #include <QUrl>
 
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -50,6 +53,10 @@ class ModrinthClient : public ModrinthSource, public LooksAhead {
         /** Empty turns the cache off. */
         QString cacheDir;
         qint64 cacheSeconds = 6 * 60 * 60;
+        /** Off: nobody is asked, and answers of any age do. */
+        bool online = true;
+        /** Looked at while waiting. Once it says yes, whatever is under way is dropped and nothing more is asked. */
+        std::function<bool()> stop;
     };
 
     struct Response {
@@ -73,7 +80,11 @@ class ModrinthClient : public ModrinthSource, public LooksAhead {
      */
     void lookAhead(const QList<ModrinthFile>& files) override;
 
-    /** One GET with the pacing, cache and retry rules above. */
+    /**
+     * One GET with the pacing, cache and retry rules above. A host that gave no answer at all, retries included, is
+     * not asked again by this client: with the network gone, twenty mods would each wait for it on their own. What it
+     * once said, however long ago, is then used instead.
+     */
     Response get(const QUrl& url);
 
     QUrl projectUrl(const QString& idOrSlug) const;
@@ -100,8 +111,13 @@ class ModrinthClient : public ModrinthSource, public LooksAhead {
     std::optional<LoaderNeeds> knownNeeds(const ModrinthFile& file) const;
     void keepNeeds(const ModrinthFile& file, const LoaderNeeds& needs);
     void pace();
+    bool stopped() const { return m_config.stop && m_config.stop(); }
+    /** Whether asking there is of no use: offline, stopped, or it has not answered before. */
+    bool pointless(const QUrl& url) const { return !m_config.online || stopped() || m_silent.contains(url.host()); }
+    void waitFor(int milliseconds) const;
+    void waitFor(QNetworkReply* reply) const;
     QString cachePath(const QUrl& url) const;
-    bool readCache(const QUrl& url, QByteArray& body) const;
+    bool readCache(const QUrl& url, QByteArray& body, bool ofAnyAge = false) const;
     void writeCache(const QUrl& url, const QByteArray& body) const;
     void forgetCache(const QUrl& url) const;
 
@@ -111,6 +127,7 @@ class ModrinthClient : public ModrinthSource, public LooksAhead {
     QElapsedTimer m_sinceLastRequest;
     bool m_requestedBefore = false;
     int m_networkRequests = 0;
+    QSet<QString> m_silent;
     /** Jars looked into by this client, by address: also those without a hash, or with no cache folder. */
     QHash<QString, LoaderNeeds> m_lookedInto;
 };

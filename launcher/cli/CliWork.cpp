@@ -9,23 +9,22 @@
 #include <QPointer>
 #include <QUrl>
 #include <QtConcurrentRun>
-#include <filesystem>
 #include <memory>
 #include <optional>
-#include <system_error>
 
 #include "Application.h"
 #include "BuildConfig.h"
 #include "CliTalk.h"
+#include "ExportSift.h"
 #include "InstanceCfgRules.h"
 #include "InstanceImportTask.h"
 #include "InstanceList.h"
-#include "MMCZip.h"
 #include "PlayStats.h"
-#include "StringUtils.h"
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
+#include "crashfix/ModHold.h"
 #include "icons/IconUtils.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "settings/Setting.h"
 #include "settings/SettingsObject.h"
@@ -51,16 +50,6 @@ QSet<QString> runningNow()
             out.insert(library->at(i)->id());
     }
     return out;
-}
-
-// Puts the finished zip where it belongs in one step. A file that is there already is replaced by it,
-// and stays whole and as it was when that cannot be done.
-bool putInPlace(const QString& part, const QString& output)
-{
-    std::error_code problem;
-    std::filesystem::rename(std::filesystem::path(StringUtils::toStdString(part)), std::filesystem::path(StringUtils::toStdString(output)),
-                            problem);
-    return !problem;
 }
 
 }  // namespace
@@ -118,6 +107,25 @@ ExportPlan planExport(const Places& places, const Command& command)
         return plan;
     }
     const Instance& instance = all.at(found.index);
+    plan.reading = std::make_shared<FolderSwap::Reading>(instance.root);
+    // Portal may be open and at work on it, so nothing is put right from here.
+    if (const QString why = FolderSwap::claimedBy(instance.root); !why.isEmpty()) {
+        plan.answer = Answer::failed(Failed, QStringLiteral("%1: %2").arg(instance.name, why));
+        return plan;
+    }
+    if (FolderSwap::unfinished(instance.root)) {
+        plan.answer = Answer::failed(Failed, QStringLiteral("An update of %1 is not finished. Open Portal, then try again.").arg(instance.name));
+        return plan;
+    }
+    if (!ModHold::readable(instance.root)) {
+        plan.answer = Answer::failed(Failed, QStringLiteral("%1: %2").arg(instance.name, ModHold::reason(ModHold::Answer::Unread, {})));
+        return plan;
+    }
+    if (ModHold::held(instance.root)) {
+        plan.answer = Answer::failed(
+            Failed, QStringLiteral("A search for a broken mod has mods of %1 switched off. Finish or stop it in Portal, then try again.").arg(instance.name));
+        return plan;
+    }
     const QFileInfo output(command.output);
     if (output.exists() && !command.overwrite) {
         plan.answer = Answer::failed(Failed,
@@ -135,17 +143,28 @@ ExportPlan planExport(const Places& places, const Command& command)
     const QString game = root.relativeFilePath(instance.gameRoot);
     const QSet<QString> leaveOut(command.leaveOut.begin(), command.leaveOut.end());
     const QString partName = QFileInfo(command.output + QStringLiteral(".part")).absoluteFilePath();
-    const bool listed = MMCZip::collectFileListRecursively(instance.root, nullptr, &plan.files, [&](const QFileInfo& entry) {
+    ExportSift::Ask ask;
+    ask.root = instance.root;
+    // The zip gets one of its own, see below.
+    ask.made = { QStringLiteral("instance.cfg") };
+    ask.excluded = [&](const QFileInfo& entry) {
         const QString path = root.relativeFilePath(entry.absoluteFilePath());
         // An export into the instance's own folder would otherwise pack an older one, or itself.
         if (entry.absoluteFilePath() == output.absoluteFilePath() || entry.absoluteFilePath() == partName)
             return true;
         return Portal::InstanceTransfer::leftOutOfZip(path, game, true, true, true) || ExportTree::covers(leaveOut, path);
-    });
-    if (!listed) {
+    };
+    ExportSift::Answer sifted = ExportSift::sift(ask);
+    if (!sifted.listed) {
         plan.answer = Answer::failed(Failed, QStringLiteral("The folder of %1 could not be read.").arg(instance.name));
         return plan;
     }
+    if (command.includePrivate) {
+        const QStringList held = sifted.held.keys();
+        sifted.include(QSet<QString>(held.begin(), held.end()));
+    }
+    plan.files = sifted.files;
+    plan.extra = sifted.instead;
 
     // The zip never takes the instance.cfg that is on disk. It gets one with the keys that describe the game and
     // nothing of this PC or its person: no commands, environment, Java path, account or play time. Which keys
@@ -179,6 +198,20 @@ ExportPlan planExport(const Places& places, const Command& command)
             plan.extra.insert(QFileInfo(icon).fileName(), file.readAll());
     }
     plan.answer.data.insert(QStringLiteral("instance"), instance.toJson(false));
+    // Which files, where in them and of what kind. Never what stands there.
+    QJsonArray named;
+    for (const SecretScan::Found& one : std::as_const(sifted.secrets.found))
+        named.append(QJsonObject{ { QStringLiteral("file"), one.path },
+                                  { QStringLiteral("kind"), SecretScan::id(one.kind) },
+                                  { QStringLiteral("line"), one.line },
+                                  { QStringLiteral("more"), one.more },
+                                  { QStringLiteral("mayBeNeeded"), one.mayBeNeeded } });
+    if (!named.isEmpty())
+        plan.answer.data.insert(command.includePrivate ? QStringLiteral("includedPrivate") : QStringLiteral("heldBack"), named);
+    if (!sifted.secrets.notLookedInto.isEmpty())
+        plan.answer.data.insert(QStringLiteral("notLookedInto"), QJsonArray::fromStringList(sifted.secrets.notLookedInto));
+    if (!sifted.serverFiles.isEmpty() || !sifted.instead.isEmpty())
+        plan.answer.data.insert(QStringLiteral("privateServersLeftOut"), true);
     return plan;
 }
 
@@ -188,37 +221,23 @@ void runExport(const ExportPlan& plan, QObject* context, const std::function<voi
         done(plan.answer);
         return;
     }
-    const QString part = plan.output + QStringLiteral(".part");
-    QFile::remove(part);
-    auto* task = new MMCZip::ExportToZipTask(part, plan.root, plan.files, QString(), true);
+    auto* task = new MMCZip::ExportToZipTask(plan.output, plan.root, plan.files, QString(), true);
+    task->keepUntilDone(plan.reading);
     task->setParent(context);
     task->setExcludeFiles(plan.extra.keys());
     for (auto it = plan.extra.begin(); it != plan.extra.end(); ++it)
         task->addExtraFile(it.key(), it.value());
     const QString output = plan.output;
     Answer answer = plan.answer;
-    QObject::connect(task, &Task::succeeded, context, [part, output, answer, done]() mutable {
-        // Never "remove the old one, then rename": a rename that fails after that leaves neither.
-        if (!putInPlace(part, output)) {
-            const bool hadOne = QFileInfo::exists(output);
-            QFile::remove(part);
-            done(Answer::failed(Failed, hadOne ? QStringLiteral("%1 could not be replaced. The file that was there is untouched.")
-                                                     .arg(QDir::toNativeSeparators(output))
-                                               : QStringLiteral("%1 could not be written.").arg(QDir::toNativeSeparators(output))));
-            return;
-        }
+    QObject::connect(task, &Task::succeeded, context, [output, answer, done]() mutable {
         answer.data.insert(QStringLiteral("file"), output);
         answer.data.insert(QStringLiteral("bytes"), QFileInfo(output).size());
         done(answer);
     });
-    QObject::connect(task, &Task::failed, context, [part, done](const QString& reason) {
-        QFile::remove(part);
+    QObject::connect(task, &Task::failed, context, [done](const QString& reason) {
         done(Answer::failed(Failed, reason.isEmpty() ? QStringLiteral("The export did not work.") : reason));
     });
-    QObject::connect(task, &Task::aborted, context, [part, done] {
-        QFile::remove(part);
-        done(Answer::failed(Failed, QStringLiteral("The export was stopped.")));
-    });
+    QObject::connect(task, &Task::aborted, context, [done] { done(Answer::failed(Failed, QStringLiteral("The export was stopped."))); });
     QObject::connect(task, &Task::finished, task, &QObject::deleteLater);
     task->start();
 }

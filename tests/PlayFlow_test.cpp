@@ -52,6 +52,9 @@ struct Rig {
     QVariantList people;
     HandTask* shared = nullptr;
     QStringList sharedLog;
+    QString sharedWhy;
+    QString sharedStop;
+    QString sharedRefused;
     PlayRun::Asker asker;
     HandTask* push = nullptr;
     HandTask* signIn = nullptr;
@@ -71,6 +74,9 @@ struct Rig {
             PlayRun::Shared result;
             result.task = shared;
             result.changes = [this] { return sharedLog; };
+            result.trouble = [this] { return sharedWhy; };
+            result.mustNotPlay = [this] { return sharedStop; };
+            result.refused = sharedRefused;
             return result;
         };
         out.sharedPush = [this]() -> Task* { return push; };
@@ -206,7 +212,9 @@ class PlayFlowTest : public QObject {
     void failuresPointAtTheirFix()
     {
         QCOMPARE(fixForReason(QStringLiteral("Java path is not valid.")), QStringLiteral("java"));
-        QCOMPARE(fixForReason(QStringLiteral("'Steve' has expired and needs to be reauthenticated")), QStringLiteral("signInAgain"));
+        // What LaunchController says when the sign-in is what is missing.
+        QCOMPARE(fixForReason(QStringLiteral("The sign-in for Steve has run out. Sign in again to play.")), QStringLiteral("signInAgain"));
+        QCOMPARE(fixForReason(QStringLiteral("The sign-in for Steve was made for another launcher. Sign in again to play.")), QStringLiteral("signInAgain"));
         QCOMPARE(fixForReason(QStringLiteral("Not enough RAM available to launch this instance")), QStringLiteral("memory"));
         // A file's own name can hold any of the other words.
         QCOMPARE(fixForReason(QStringLiteral("Some game files are damaged: java-objc-bridge-1.1.jar.")), QStringLiteral("files"));
@@ -526,6 +534,35 @@ class PlayFlowTest : public QObject {
         QCOMPARE(rig.starts, 1);
     }
 
+    void modsThatDidNotComeAlongAreAskedAbout()
+    {
+        Rig rig;
+        rig.facts.modsMissing = true;
+        rig.facts.maxMemory = 16384;
+        rig.facts.availableMemory = 1024;
+        rig.startWhy = QStringLiteral("stop here");
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            QSignalSpy wanted(&run, &PlayRun::worldModsWanted);
+            run.begin();
+            const QVariantMap question = asked.at(0).at(0).toMap();
+            QCOMPARE(question.value("what").toString(), QStringLiteral("worldMods"));
+            QCOMPARE(choiceKeys(question), QStringLiteral("go,worldMods"));
+            run.answer(question.value("id").toString(), QStringLiteral("worldMods"));
+            QCOMPARE(wanted.count(), 1);
+            QCOMPARE(rig.starts, 0);
+        }
+        {
+            PlayRun run(rig.hooks());
+            QSignalSpy asked(&run, &PlayRun::asked);
+            run.begin();
+            run.answer(asked.at(0).at(0).toMap().value("id").toString(), QStringLiteral("go"));
+            // Said once, and then the next one's turn.
+            QCOMPARE(asked.at(1).at(0).toMap().value("what").toString(), QStringLiteral("memory"));
+        }
+    }
+
     void aWaitingPackUpdateOffersBothWays()
     {
         Rig rig;
@@ -618,6 +655,50 @@ class PlayFlowTest : public QObject {
         QCOMPARE(rig.starts, 1);
     }
 
+    // The game starts on the version that was there, and nothing claims it is the newest.
+    void aSharedUpdateThatFailedIsSaid()
+    {
+        Rig rig;
+        HandTask shared;
+        rig.shared = &shared;
+        rig.sharedWhy = QStringLiteral("The network went away.");
+        rig.startWhy = QStringLiteral("stop here");
+        PlayRun run(rig.hooks());
+        QSignalSpy changed(&run, &PlayRun::sharedChanged);
+        QSignalSpy trouble(&run, &PlayRun::sharedTrouble);
+        run.begin();
+        shared.succeed();
+        QCOMPARE(changed.count(), 0);
+        QCOMPARE(trouble.count(), 1);
+        QCOMPARE(trouble.at(0).at(0).toString(), rig.sharedWhy);
+        QCOMPARE(rig.starts, 1);
+    }
+
+    // Part one version and part another, or never installed: nothing is started, and it says why.
+    void aPackThatIsNotWholeIsNotStarted()
+    {
+        for (const bool afterTask : { true, false }) {
+            Rig rig;
+            HandTask shared;
+            const QString why = QStringLiteral("Half of it is there.");
+            if (afterTask) {
+                rig.shared = &shared;
+                rig.sharedStop = why;
+            } else {
+                rig.sharedRefused = why;
+            }
+            PlayRun run(rig.hooks());
+            QSignalSpy ended(&run, &PlayRun::ended);
+            run.begin();
+            if (afterTask)
+                shared.succeed();
+            QCOMPARE(rig.starts, 0);
+            QCOMPARE(ended.count(), 1);
+            QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("failed"));
+            QCOMPARE(ended.at(0).at(1).toString(), why);
+        }
+    }
+
     void unverifiedFilesAreAskedInTheWindow()
     {
         Rig rig;
@@ -629,7 +710,11 @@ class PlayFlowTest : public QObject {
         run.begin();
         bool taken = false;
         bool answered = false;
-        rig.asker({ QStringLiteral("secret.jar") }, { QStringLiteral("Added: secret.jar") }, [&](bool take) {
+        ModrinthShared::PackQuestion pack;
+        pack.files = { QStringLiteral("secret.jar") };
+        pack.settings = 3;
+        pack.changes = { QStringLiteral("Added: secret.jar") };
+        rig.asker(pack, [&](bool take) {
             answered = true;
             taken = take;
         });
@@ -770,6 +855,24 @@ class PlayFlowTest : public QObject {
         QCOMPARE(ended.count(), 1);
         QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("cancelled"));
         // The sign-in finishing later starts nothing.
+        check.succeed();
+        QCOMPARE(rig.starts, 0);
+        QCOMPARE(ended.count(), 1);
+    }
+
+    // The check is the account's own, and another start may be waiting for the same one.
+    void cancelWhileSigningInLeavesTheCheckAlone()
+    {
+        Rig rig;
+        HandTask check;
+        rig.signIn = &check;
+        PlayRun run(rig.hooks());
+        QSignalSpy ended(&run, &PlayRun::ended);
+        run.begin();
+        run.cancel();
+        QCOMPARE(ended.count(), 1);
+        QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("cancelled"));
+        QVERIFY(check.isRunning());
         check.succeed();
         QCOMPARE(rig.starts, 0);
         QCOMPARE(ended.count(), 1);

@@ -14,6 +14,13 @@
 // Puts together what a trial found out, in words for the player: what works, what would be lost, and what nobody can tell.
 namespace WorldTest {
 
+// A mod with a version for this that only a person may download.
+struct ByHand {
+    QString title;
+    QString file;  // the one the player has now; empty when another mod asks for this one
+    QString page;  // where it is to be had
+};
+
 struct Facts {
     QString version;  // "Minecraft 1.21.5" or "All the Mods 10, 3.1"
 
@@ -24,8 +31,7 @@ struct Facts {
     QHash<QString, QString> titles;  // file name -> the mod's name
     QStringList without;             // mods with no version for it
     QStringList unsure;              // files no site knows, tried as they are
-    QStringList byHand;              // mods only a person may download, so they were not in the copy
-    QSet<QString> byHandFiles;       // the files the player has of those
+    QList<ByHand> byHand;            // these were not in the copy
 
     enum class End {
         Entered,   // the player stood in the world
@@ -46,13 +52,15 @@ struct Facts {
 };
 
 struct Line {
-    QString tone;  // good, loss, note, unknown
+    QString tone;  // fetch (by the player), loss, good, unknown, note
     QString title;
     QString detail;
+    QString page = {};  // a web page that goes with it
 };
 
 struct Verdict {
-    QString outcome;  // works, loses, fails, unsure
+    // works, loses, fails, unsure, or "part": it was tried without a mod the world has something of
+    QString outcome;
     QString title;
     QString detail;
     QList<Line> lines;
