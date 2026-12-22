@@ -44,22 +44,6 @@ bool isHex(const QString& text, int length)
     return text.size() == length && std::all_of(text.begin(), text.end(), [](QChar c) { return (c >= u'0' && c <= u'9') || (c >= u'a' && c <= u'f'); });
 }
 
-// The name of a file in the mods folder and nothing else, on every system Portal runs on.
-bool isJarName(const QString& name)
-{
-    if (name.size() < 5 || name.size() > 200 || !name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive) || name.startsWith(u'.') || name.startsWith(u' '))
-        return false;
-    for (const QChar c : name) {
-        const QChar::Category kind = c.category();
-        if (kind == QChar::Other_Control || kind == QChar::Other_Format || kind == QChar::Separator_Line || kind == QChar::Separator_Paragraph
-            || QStringLiteral("/\\:*?\"<>|").contains(c))
-            return false;
-    }
-    // Windows opens a device for these, whatever comes after the dot.
-    static const QRegularExpression device(QStringLiteral("^(con|prn|aux|nul|com[0-9\\x{B9}\\x{B2}\\x{B3}]|lpt[0-9\\x{B9}\\x{B2}\\x{B3}]|conin\\$|conout\\$) *(\\.|$)"), QRegularExpression::CaseInsensitiveOption);
-    return !device.match(name).hasMatch();
-}
-
 const QHash<QString, WorldMod::Side>& sides()
 {
     static const QHash<QString, WorldMod::Side> all{ { str("both"), WorldMod::Side::Both }, { str("client"), WorldMod::Side::Client }, { str("server"), WorldMod::Side::Server } };
@@ -77,6 +61,8 @@ QJsonObject written(const WorldMod& mod)
     put("n", mod.name);
     put("v", mod.version);
     put("h5", mod.sha512);
+    if (mod.fingerprint != 0)
+        out.insert(str("m"), double(mod.fingerprint));
     put("s", sides().key(mod.side));
     return out;
 }
@@ -94,11 +80,26 @@ QString plainId(QString id)
 
 }  // namespace
 
-QString sharedMark(const QString& sharedPackId)
+bool isJarName(const QString& name)
 {
-    if (sharedPackId.isEmpty())
+    if (name.size() < 5 || name.size() > 200 || !name.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive) || name.startsWith(u'.') || name.startsWith(u' '))
+        return false;
+    for (const QChar c : name) {
+        const QChar::Category kind = c.category();
+        if (kind == QChar::Other_Control || kind == QChar::Other_Format || kind == QChar::Separator_Line || kind == QChar::Separator_Paragraph
+            || QStringLiteral("/\\:*?\"<>|").contains(c))
+            return false;
+    }
+    // Windows opens a device for these, whatever comes after the dot.
+    static const QRegularExpression device(QStringLiteral("^(con|prn|aux|nul|com[0-9\\x{B9}\\x{B2}\\x{B3}]|lpt[0-9\\x{B9}\\x{B2}\\x{B3}]|conin\\$|conout\\$) *(\\.|$)"), QRegularExpression::CaseInsensitiveOption);
+    return !device.match(name).hasMatch();
+}
+
+QString sharedMark(const QString& sharedPackId, const QString& salt)
+{
+    if (sharedPackId.isEmpty() || salt.isEmpty())
         return {};
-    return QString::fromLatin1(QCryptographicHash::hash("portal shared pack\n" + sharedPackId.toUtf8(), QCryptographicHash::Sha256).toHex());
+    return QString::fromLatin1(QCryptographicHash::hash("portal shared pack\n" + salt.toUtf8() + '\n' + sharedPackId.toUtf8(), QCryptographicHash::Sha256).toHex());
 }
 
 QList<QByteArray> tellMods(const WorldMods& world)
@@ -111,7 +112,8 @@ QList<QByteArray> tellMods(const WorldMods& world)
                          { str("minecraft"), world.minecraft },
                          { str("loader"), world.loader },
                          { str("loaderVersion"), world.loaderVersion },
-                         { str("shared"), world.shared } }));
+                         { str("shared"), world.shared },
+                         { str("salt"), world.salt } }));
     QJsonArray part;
     qsizetype size = 0;
     const auto send = [&] {
@@ -134,6 +136,39 @@ QList<QByteArray> tellMods(const WorldMods& world)
     return fits ? out : QList<QByteArray>();
 }
 
+QByteArray tellNoMods()
+{
+    return compact({ { str("t"), str("mods.none") } });
+}
+
+QByteArray askMods()
+{
+    return compact({ { str("t"), str("mods?") } });
+}
+
+QByteArray tellGetting(int percent)
+{
+    return compact({ { str("t"), str("getting") }, { str("percent"), std::clamp(percent, 0, 100) } });
+}
+
+FriendSays readFriend(const QByteArray& message)
+{
+    // Nothing a friend's launcher says is long.
+    if (message.size() > 1024)
+        return {};
+    const QJsonObject said = QJsonDocument::fromJson(message).object();
+    const QString kind = said.value(str("t")).toString();
+    if (kind.isEmpty())
+        return {};
+    if (kind == QLatin1String("mods?"))
+        return { FriendSays::Kind::AskMods, 0 };
+    if (kind == QLatin1String("getting")) {
+        const int percent = said.value(str("percent")).toInt(-1);
+        return percent < 0 || percent > 100 ? FriendSays{} : FriendSays{ FriendSays::Kind::Getting, percent };
+    }
+    return { FriendSays::Kind::Other, 0 };
+}
+
 ModsHeard::State ModsHeard::bad()
 {
     m_world = {};
@@ -151,6 +186,8 @@ bool ModsHeard::take(const QJsonObject& said)
     if (!isJarName(mod.file) || !isHex(mod.sha1, 40) || (!mod.sha512.isEmpty() && !isHex(mod.sha512, 128)) || !(size > 0 && size <= kLargest))
         return false;
     mod.size = qint64(size);
+    if (const double mark = said.value(str("m")).toDouble(); mark >= 1 && mark <= 4294967295.0)
+        mod.fingerprint = quint32(mark);
     mod.id = words(said.value(str("i")), 100);
     mod.name = words(said.value(str("n")), 100);
     mod.version = words(said.value(str("v")), 60);
@@ -168,6 +205,8 @@ ModsHeard::State ModsHeard::hear(const QByteArray& message)
         return bad();
     const QJsonObject said = QJsonDocument::fromJson(message).object();
     const QString kind = said.value(str("t")).toString();
+    if (m_expected < 0 && kind == QLatin1String("mods.none"))
+        return m_state = State::None;
     if (m_expected < 0) {
         const int count = said.value(str("count")).toInt(-1);
         if (kind != QLatin1String("mods") || count < 0 || count > kMods)
@@ -175,14 +214,16 @@ ModsHeard::State ModsHeard::hear(const QByteArray& message)
         static const QStringList loaders{ QString(), str("fabric"), str("quilt"), str("forge"), str("neoforge") };
         static const QRegularExpression version(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9 ._+-]{0,59}$"));
         const QString shared = said.value(str("shared")).toString();
+        const QString salt = said.value(str("salt")).toString();
         m_world.minecraft = said.value(str("minecraft")).toString();
         m_world.loader = said.value(str("loader")).toString();
         m_world.loaderVersion = said.value(str("loaderVersion")).toString();
         // These choose what is installed, so they are what they should be or the list is worth nothing.
         if (!version.match(m_world.minecraft).hasMatch() || !loaders.contains(m_world.loader)
-            || (!m_world.loaderVersion.isEmpty() && !version.match(m_world.loaderVersion).hasMatch()) || (!shared.isEmpty() && !isHex(shared, 64)))
+            || (!m_world.loaderVersion.isEmpty() && !version.match(m_world.loaderVersion).hasMatch()) || (!shared.isEmpty() && (!isHex(shared, 64) || !isHex(salt, 32))))
             return bad();
         m_world.shared = shared;
+        m_world.salt = shared.isEmpty() ? QString() : salt;
         m_expected = count;
     } else {
         const QJsonArray mods = said.value(str("mods")).toArray();

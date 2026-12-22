@@ -1,0 +1,305 @@
+import QtQuick
+import Portal
+import Portal.Backend
+import "Social.js" as Social
+
+// On the way into a friend's world that runs mods you do not have: which ones, where they come from and how much
+// it is, and one press that gets them into an instance of their own. Nothing is fetched before that press.
+// It opens and closes with JoinMods; closing it by hand is turning back.
+Dialog {
+    id: dialog
+
+    readonly property string phase: JoinMods.phase
+    readonly property string friendName: JoinMods.friendName
+    readonly property var rows: phase === "byHand" ? JoinMods.manual : JoinMods.rows
+    readonly property int coming: JoinMods.fetchable + JoinMods.byHand
+    readonly property bool listed: (phase === "offer" || phase === "byHand") && rows.length > 0
+    // The words stay up while the window fades out, when there is nothing behind it any more.
+    property string shownPhase: ""
+    onPhaseChanged: follow()
+    Component.onCompleted: follow()
+
+    function follow() {
+        if (phase.length > 0) {
+            shownPhase = phase
+            if (!opened)
+                open()
+        } else if (visible) {
+            close()
+        }
+    }
+    // Escape and a press beside it. Everything else ends by the phase, which is empty by then.
+    onClosed: if (JoinMods.phase.length > 0) JoinMods.turnBack()
+
+    function modCount(n) {
+        return n === 1 ? qsTr("1 mod") : qsTr("%1 mods").arg(n)
+    }
+
+    function whereWords(row) {
+        switch (row.where) {
+        case "modrinth": return qsTr("Modrinth")
+        case "curseforge": return qsTr("CurseForge")
+        case "page": return qsTr("Download on CurseForge's page")
+        case "unknown": return qsTr("Not found out")
+        default: return qsTr("Not listed anywhere")
+        }
+    }
+
+    objectName: "joinModsDialog"
+    width: Math.min(560, parent ? parent.width - 48 : 560)
+    title: shownPhase === "asking" ? qsTr("Looking at what %1's world runs").arg(friendName)
+         : shownPhase === "getting" ? qsTr("Getting ready for %1's world").arg(friendName)
+         : shownPhase === "byHand" ? (rows.length === 1 ? qsTr("One mod has to be downloaded by you") : qsTr("%1 mods have to be downloaded by you").arg(rows.length))
+         : shownPhase === "failed" ? qsTr("The mods are not all here yet")
+         : coming > 0 ? qsTr("%1's world runs mods you don't have").arg(friendName)
+         : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
+         : JoinMods.notListed > 0 ? qsTr("Portal can't get the mods of %1's world").arg(friendName)
+         : qsTr("%1's world needs another instance").arg(friendName)
+    subtitle: shownPhase === "asking" ? qsTr("It runs %1. Portal is asking Modrinth and CurseForge for the mods you don't have.").arg(JoinMods.game)
+            : shownPhase === "getting" ? qsTr("The game starts by itself when everything is here. Your own instances stay as they are.")
+            : shownPhase === "byHand" ? qsTr("Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
+            : shownPhase === "failed" ? JoinMods.problem
+            : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can put the same mods into an instance of its own, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
+                                               : qsTr("It runs %1, and something changed since you last played there. Portal brings \"%2\" up to date. Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target))
+            : JoinMods.unknown > 0 ? qsTr("Modrinth or CurseForge did not answer, so Portal can't say where these mods come from.")
+            : JoinMods.notListed > 0 ? qsTr("Neither Modrinth nor CurseForge lists them. Ask %1 where they come from.").arg(friendName)
+            : qsTr("It runs %1. Portal makes an instance for it, \"%2\", and takes you there.").arg(JoinMods.game).arg(JoinMods.target)
+
+    Column {
+        width: parent ? parent.width : 0
+        spacing: 12
+
+        // Asking and getting: how far it is.
+        Column {
+            visible: dialog.shownPhase === "asking" || dialog.shownPhase === "getting"
+            width: parent.width
+            spacing: 10
+
+            ProgressBar {
+                objectName: "joinModsBar"
+                width: parent.width
+                height: 6
+                value: dialog.shownPhase === "getting" ? JoinMods.progress : 0
+                indeterminate: visible && value <= 0
+            }
+            Item {
+                visible: dialog.shownPhase === "getting"
+                width: parent.width
+                height: stageWords.height
+
+                Label {
+                    id: stageWords
+                    width: parent.width - 60
+                    text: JoinMods.stage
+                    role: "small"
+                    color: Theme.textMuted
+                }
+                Label {
+                    anchors.right: parent.right
+                    text: JoinMods.progress > 0 ? Math.round(JoinMods.progress * 100) + "%" : ""
+                    role: "small"
+                    tabular: true
+                    color: Theme.textMuted
+                }
+            }
+        }
+
+        // What cannot come along, before the list: it decides whether going there makes sense.
+        Rectangle {
+            visible: dialog.shownPhase === "offer" && dialog.coming > 0 && (JoinMods.notListed > 0 || JoinMods.unknown > 0)
+            width: parent.width
+            height: visible ? warnWords.height + 24 : 0
+            radius: Theme.radius
+            color: Theme.raised
+
+            Icon {
+                x: 12
+                y: 12
+                size: 18
+                name: "alert-triangle"
+                color: Theme.warning
+            }
+            Label {
+                id: warnWords
+                x: 42
+                y: 12
+                width: parent.width - 54
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+                text: JoinMods.notListed > 0
+                      ? (JoinMods.notListed === 1 ? qsTr("1 of them is on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without it. Ask %1 for it.").arg(dialog.friendName)
+                                                  : qsTr("%1 of them are on neither Modrinth nor CurseForge, and Portal doesn't fetch what they don't list. You may not get in without them. Ask %2 for them.").arg(JoinMods.notListed).arg(dialog.friendName))
+                      : (JoinMods.unknown === 1 ? qsTr("1 of them could not be looked up, because a mod site did not answer.") : qsTr("%1 of them could not be looked up, because a mod site did not answer.").arg(JoinMods.unknown))
+            }
+        }
+
+        ListView {
+            id: list
+            objectName: "joinModsList"
+            visible: dialog.listed
+            width: parent.width
+            // Whole rows, and half of one more as a sign that there are more.
+            readonly property int fits: Math.max(3, Math.floor(((dialog.parent ? dialog.parent.height : 720) - 440) / 44))
+            height: visible ? (count <= fits ? count * 44 : fits * 44 + 22) : 0
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: dialog.listed ? dialog.rows : []
+            activeFocusOnTab: contentHeight > height
+            keyNavigationEnabled: false
+            Accessible.role: Accessible.List
+            Accessible.name: qsTr("Mods of %1's world").arg(dialog.friendName)
+
+            Keys.onDownPressed: contentY = Math.min(contentY + 44, Math.max(0, contentHeight - height))
+            Keys.onUpPressed: contentY = Math.max(0, contentY - 44)
+
+            SmoothWheel {
+                flickable: list
+            }
+            ScrollBar.vertical: ScrollBar {
+                persistent: true
+            }
+            FocusRing {
+                visible: list.activeFocus
+                ringRadius: Theme.radius
+            }
+
+            delegate: Item {
+                id: row
+                required property var modelData
+                readonly property bool manual: dialog.phase === "byHand"
+                readonly property string label: manual ? modelData.title : modelData.name
+                readonly property bool found: manual && modelData.state === "found"
+                readonly property bool stuck: !manual && (modelData.where === "notListed" || modelData.where === "unknown")
+
+                width: list.width - (list.contentHeight > list.height ? 14 : 0)
+                height: 44
+                Accessible.role: Accessible.ListItem
+                Accessible.name: label + ", " + under.text
+
+                PixelGlyph {
+                    y: 8
+                    width: 28
+                    height: 28
+                    cornerRadius: 7
+                    name: row.label
+                }
+                Label {
+                    x: 40
+                    y: 4
+                    width: parent.width - 40 - end.width - 10
+                    text: row.label
+                    role: "strong"
+                }
+                Label {
+                    id: under
+                    x: 40
+                    y: 23
+                    width: parent.width - 40 - end.width - 10
+                    role: "small"
+                    color: row.stuck ? Theme.warning : Theme.textMuted
+                    text: row.manual ? (row.found ? qsTr("Found in your Downloads folder") : row.modelData.name)
+                                     : [dialog.whereWords(row.modelData),
+                                        row.modelData.have.length > 0 ? qsTr("you have %1, the world %2").arg(row.modelData.have).arg(row.modelData.version || qsTr("another build")) : row.modelData.version,
+                                        row.modelData.looks ? qsTr("only for your screen") : ""].filter(t => t.length > 0).join(" · ")
+                }
+                Row {
+                    id: end
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+
+                    Label {
+                        visible: !row.manual && !row.stuck
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.manual ? "" : Social.bytes(row.modelData.size)
+                        role: "small"
+                        tabular: true
+                        color: Theme.textMuted
+                    }
+                    Icon {
+                        visible: row.found
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 18
+                        name: "check"
+                        color: Theme.success
+                    }
+                    Button {
+                        objectName: row.manual ? "joinModsPage-" + row.modelData.id : ""
+                        visible: row.manual && !row.found
+                        size: "sm"
+                        iconName: "external-link"
+                        text: qsTr("Open page")
+                        Accessible.name: qsTr("Open the page of %1").arg(row.label)
+                        onClicked: JoinMods.openPage(row.modelData.url)
+                    }
+                }
+            }
+        }
+
+        Item {
+            visible: dialog.shownPhase === "offer" && JoinMods.looks > 0
+            width: parent.width
+            height: visible ? Math.max(looksWords.height, 24) : 0
+
+            Column {
+                id: looksWords
+                width: parent.width - 58
+                spacing: 2
+
+                Label {
+                    width: parent.width
+                    text: JoinMods.looks === 1 ? qsTr("Also the 1 mod that is only for the screen") : qsTr("Also the %1 mods that are only for the screen").arg(JoinMods.looks)
+                    role: "strong"
+                }
+                Label {
+                    width: parent.width
+                    text: qsTr("Such as performance, maps and lighting. You get in without them.")
+                    role: "small"
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+            }
+            Switch {
+                objectName: "joinModsLooks"
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                checked: JoinMods.withLooks
+                Accessible.name: qsTr("Also get the mods that are only for the screen")
+                onToggled: JoinMods.withLooks = checked
+            }
+        }
+    }
+
+    actions: [
+        Button {
+            objectName: "joinModsBack"
+            text: dialog.shownPhase === "getting" || dialog.shownPhase === "byHand" ? qsTr("Stop") : qsTr("Not now")
+            onClicked: JoinMods.turnBack()
+        },
+        Button {
+            objectName: "joinModsAsIs"
+            visible: JoinMods.chosen.length > 0 && (dialog.shownPhase === "offer" || dialog.shownPhase === "failed" || dialog.shownPhase === "asking")
+            text: qsTr("Go in with %1").arg(Social.clip(JoinMods.chosen, 22))
+            onClicked: JoinMods.goAnyway()
+        },
+        Button {
+            objectName: "joinModsAgain"
+            visible: dialog.shownPhase === "failed" || (dialog.shownPhase === "offer" && JoinMods.unknown > 0)
+            variant: dialog.shownPhase === "failed" || dialog.coming === 0 ? "primary" : "secondary"
+            iconName: "refresh-cw"
+            text: qsTr("Try again")
+            onClicked: JoinMods.again()
+        },
+        Button {
+            objectName: "joinModsGet"
+            visible: dialog.shownPhase === "offer" && (dialog.coming > 0 || dialog.rows.length === 0)
+            variant: "primary"
+            iconName: "download"
+            text: dialog.coming === 0 ? qsTr("Make it and join") : JoinMods.fetchable === 0 ? qsTr("Get %1").arg(dialog.modCount(dialog.coming))
+                                                             : qsTr("Get %1, %2").arg(dialog.modCount(dialog.coming)).arg(Social.bytes(JoinMods.bytes))
+            onClicked: JoinMods.get()
+        }
+    ]
+}

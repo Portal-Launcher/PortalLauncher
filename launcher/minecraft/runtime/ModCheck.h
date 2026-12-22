@@ -35,6 +35,8 @@ struct ModSays {
     QList<LoaderNeeds::Need> needs;
     /** Forge and NeoForge: mods it can do without, but not in another version than this. */
     QList<LoaderNeeds::Need> orWithout;
+    /** It says itself that it only does something for whoever has it: a world does not ask for it. */
+    bool clientOnly = false;
     /** Mods it does not start beside, in these versions. No range at all is any version. */
     QList<LoaderNeeds::Need> breaks;
 };

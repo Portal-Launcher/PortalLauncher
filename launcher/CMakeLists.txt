@@ -1089,6 +1089,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/PeopleApi.h
     portalaccount/PlayerSignature.cpp
     portalaccount/PlayerSignature.h
+    minecraft/WorldModList.cpp
+    minecraft/WorldModList.h
     portalaccount/SameMods.cpp
     portalaccount/SameMods.h
     portalaccount/Service.cpp
@@ -1579,6 +1581,8 @@ SET(LAUNCHER_SOURCES
     discover/DiscoverFetch.h
     discover/DiscoverInstall.cpp
     discover/DiscoverInstall.h
+    discover/WorldModsFind.cpp
+    discover/WorldModsFind.h
     discover/DiscoverMatch.cpp
     discover/DiscoverMatch.h
     discover/DiscoverParse.cpp
@@ -1746,6 +1750,8 @@ set(LAUNCHER_SOURCES
     playflow/ProtocolKey.h
     ui/shell/PlayWayIn.cpp
     ui/shell/PlayWayIn.h
+    ui/shell/JoinMods.cpp
+    ui/shell/JoinMods.h
     ui/shell/PlayMods.cpp
     ui/shell/PlayMods.h
     ui/shell/ShellPlay.cpp

@@ -55,6 +55,7 @@ std::optional<QList<ModSays>> fabricMods(const QByteArray& contents, QStringList
     // One for servers only does nothing here, so it neither helps nor stops anything.
     if (root.value(QLatin1String("environment")).toString() == QLatin1String("server"))
         return QList<ModSays>();
+    mod.clientOnly = root.value(QLatin1String("environment")).toString() == QLatin1String("client");
     mod.name = root.value(QLatin1String("name")).toString();
     mod.version = root.value(QLatin1String("version")).toString();
     for (const QJsonValue& other : root.value(QLatin1String("provides")).toArray())
@@ -92,6 +93,7 @@ std::optional<QList<ModSays>> tomlMods(const QByteArray& contents)
         const auto* value = table[key].as_string();
         return value ? QString::fromStdString(value->get()) : QString();
     };
+    const auto* sideOnly = root["clientSideOnly"].as_boolean();
     QList<ModSays> out;
     const toml::array* mods = root["mods"].as_array();
     if (!mods)
@@ -106,6 +108,8 @@ std::optional<QList<ModSays>> tomlMods(const QByteArray& contents)
         mod.version = text(*table, "version");
         if (mod.id.isEmpty())
             continue;
+        const QString shown = text(*table, "displayTest").toUpper();
+        mod.clientOnly = (sideOnly && sideOnly->get()) || shown == QLatin1String("IGNORE_ALL_VERSION") || shown == QLatin1String("NONE");
         const toml::table* all = root["dependencies"].as_table();
         const toml::array* list = all ? (*all)[mod.id.toStdString()].as_array() : nullptr;
         for (qsizetype i = 0; list && i < static_cast<qsizetype>(list->size()); ++i) {
