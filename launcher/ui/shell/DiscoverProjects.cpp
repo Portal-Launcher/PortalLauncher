@@ -1434,6 +1434,10 @@ QVariantMap Discover::packBack(const QString& key) const
     if (!file.open(QIODevice::ReadOnly))
         return {};
     QVariantMap back = QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
+    // An id is letters and digits on either site. Anything else is not one, and would become part of an address.
+    static const QRegularExpression id(QStringLiteral("^[A-Za-z0-9]{1,24}\\z"));
+    if (!id.match(back.value(QStringLiteral("versionId")).toString()).hasMatch())
+        return {};
     // Written for this pack and for a version the instance is not already on.
     if (back.value(QStringLiteral("project")).toString() != key || back.value(QStringLiteral("versionId")).toString().isEmpty() ||
         back.value(QStringLiteral("versionId")).toString() == instance->getManagedPackVersionID())

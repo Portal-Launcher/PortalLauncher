@@ -9,9 +9,13 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcess>
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <functional>
+
+#include "SafeNames.h"
 #include "discover/DiscoverHide.h"
 #include "updates/UpdateFacts.h"
 #include "updates/UpdateSwap.h"
@@ -139,6 +143,7 @@ class UpdatesTest : public QObject {
             journal.steps.append(step(QStringLiteral("lithium"), QStringLiteral("lithium-0.13.jar.disabled"), QStringLiteral("lithium-0.14.jar.disabled")));
             journal.save();
         }
+        Home home() const { return { QStringLiteral("x"), dir.path(), { mods } }; }
         // Writes the index entry the way the launcher does: by slug, naming the new file.
         static bool index(const SwapStep& step)
         {
@@ -518,13 +523,13 @@ class UpdatesTest : public QObject {
         QCOMPARE(swapOne(bench.journal, 1, ops), FileProblem::None);
         QVERIFY(snapshot(bench.mods) != before);
         // From the journal on disk, as a later start of the launcher would.
-        std::optional<Journal> loaded = Journal::load(bench.journal.dir);
+        std::optional<Journal> loaded = Journal::load(bench.journal.dir, bench.home());
         QVERIFY(loaded.has_value());
         QStringList problems;
         QVERIFY(undo(*loaded, ops, &problems));
         QVERIFY(problems.isEmpty());
         QCOMPARE(snapshot(bench.mods), before);
-        QCOMPARE(Journal::load(bench.journal.dir)->state, QStringLiteral("undone"));
+        QCOMPARE(Journal::load(bench.journal.dir, bench.home())->state, QStringLiteral("undone"));
     }
 
     void undoTakesAModSwitchedOffSinceAlongToo()
@@ -555,7 +560,7 @@ class UpdatesTest : public QObject {
         bench.journal.steps[1].state = QStringLiteral("in");
         bench.journal.save();
 
-        std::optional<Journal> found = Journal::load(bench.journal.dir);
+        std::optional<Journal> found = Journal::load(bench.journal.dir, bench.home());
         QVERIFY(found.has_value());
         QCOMPARE(repair(*found, FileOps::real(Bench::index)), 2);
         QCOMPARE(snapshot(bench.mods), before);
@@ -566,6 +571,237 @@ class UpdatesTest : public QObject {
         // Finishing it then works as any run does.
         QCOMPARE(swapOne(*found, 1, FileOps::real(Bench::index)), FileProblem::None);
         QVERIFY(QDir(bench.mods).exists("lithium-0.14.jar.disabled"));
+    }
+
+    // A run that was cut off with the old file set aside, as 2.2.0 writes it, in an instance folder called `name`.
+    // `edit` changes what the file on disk says.
+    struct CutOff {
+        QTemporaryDir dir;
+        QString root;
+        QString mods;
+        QString run;
+        explicit CutOff(const std::function<void(QJsonObject& journal, QJsonObject& step)>& edit = {})
+        {
+            root = dir.filePath(QStringLiteral("instances/Before"));
+            place();
+            write(run + QStringLiteral("/kept/0/sodium-0.6.0.jar"), "old sodium");
+            write(run + QStringLiteral("/new/0-sodium-0.6.5.jar"), "new sodium");
+            write(mods + QStringLiteral("/keep-me.jar"), "untouched");
+            write(mods + QStringLiteral("/.index/sodium.pw.toml"), toml(QStringLiteral("sodium-0.6.0.jar"), QStringLiteral("0.6.0")).toUtf8());
+            QJsonObject step{ { "key", "sodium" },   { "title", "Sodium" },
+                              { "folder", mods },    { "indexDir", mods + QStringLiteral("/.index") },
+                              { "oldName", "sodium-0.6.0.jar" }, { "newName", "sodium-0.6.5.jar" },
+                              { "staged", run + QStringLiteral("/new/0-sodium-0.6.5.jar") },
+                              { "state", "out" } };
+            QJsonObject journal{ { "formatVersion", 1 }, { "id", "run-1" }, { "instanceId", "Before" }, { "state", "running" } };
+            if (edit)
+                edit(journal, step);
+            journal.insert(QStringLiteral("steps"), QJsonArray{ step });
+            write(run + QStringLiteral("/run.json"), QJsonDocument(journal).toJson());
+        }
+        void place()
+        {
+            mods = root + QStringLiteral("/minecraft/mods");
+            run = root + QStringLiteral("/.portal-updates/run-1");
+        }
+        Home home() const { return { QFileInfo(root).fileName(), root, { mods } }; }
+    };
+
+    void aRunFollowsItsInstanceToAnotherFolder()
+    {
+        CutOff cut;
+        const QString was = cut.root;
+        cut.root = cut.dir.filePath(QStringLiteral("instances/Renamed since"));
+        cut.place();
+        QVERIFY(QDir().rename(was, cut.root));
+        std::optional<Journal> found = Journal::load(cut.run, cut.home());
+        QVERIFY(found.has_value());
+        QCOMPARE(found->instanceId, QStringLiteral("Renamed since"));
+        QCOMPARE(repair(*found, FileOps::real(Bench::index)), 1);
+        QCOMPARE(read(cut.mods + "/sodium-0.6.0.jar"), QByteArray("old sodium"));
+        QVERIFY(QFileInfo::exists(found->steps.at(0).staged));
+        QVERIFY(found->steps.at(0).staged.startsWith(cut.root));
+        // Nothing appears where the instance used to be
+        QVERIFY(!QFileInfo::exists(was));
+    }
+
+    void aCopiedInstanceNeverTouchesTheOneItWasCopiedFrom()
+    {
+        CutOff cut;
+        const QString from = cut.root;
+        cut.root = cut.dir.filePath(QStringLiteral("instances/Copy"));
+        cut.place();
+        for (const QString& file : { QStringLiteral("/.portal-updates/run-1/run.json"), QStringLiteral("/.portal-updates/run-1/kept/0/sodium-0.6.0.jar"),
+                                     QStringLiteral("/minecraft/mods/keep-me.jar") })
+            write(cut.root + file, read(from + file));
+        const auto before = snapshot(from);
+        std::optional<Journal> found = Journal::load(cut.run, cut.home());
+        QVERIFY(found.has_value());
+        QCOMPARE(repair(*found, FileOps::real(Bench::index)), 1);
+        QCOMPARE(read(cut.mods + "/sodium-0.6.0.jar"), QByteArray("old sodium"));
+        QCOMPARE(snapshot(from), before);
+    }
+
+    void aRunIsOnlyReadForItsOwnFolders_data()
+    {
+        QTest::addColumn<QString>("field");
+        QTest::addColumn<QString>("value");
+        QTest::newRow("another folder") << "folder" << "%1/elsewhere";
+        QTest::newRow("a folder beside it") << "folder" << "%2/minecraft/mods/../../../../elsewhere";
+        QTest::newRow("the instance itself, where its settings are") << "folder" << "%2";
+        QTest::newRow("a folder that only starts the same") << "folder" << "%2/minecraft/mods-other";
+        QTest::newRow("no folder") << "folder" << "";
+        QTest::newRow("a relative folder") << "folder" << "elsewhere";
+        QTest::newRow("old name leads out") << "oldName" << "../../../../elsewhere/a.jar";
+        QTest::newRow("new name leads out") << "newName" << "../../../../elsewhere/a.jar";
+        QTest::newRow("back slashes") << "newName" << "..\\..\\a.jar";
+        QTest::newRow("no new name") << "newName" << "";
+        QTest::newRow("only dots") << "oldName" << "..";
+        QTest::newRow("saved index entry leads out") << "indexBefore" << "../../a.pw.toml";
+        QTest::newRow("written index entry leads out") << "indexAfter" << "../../a.pw.toml";
+        QTest::newRow("an index entry that is another file") << "indexAfter" << "keep-me.jar";
+#ifdef Q_OS_WIN32
+        QTest::newRow("a stream") << "newName" << "a.jar:hidden";
+        QTest::newRow("a drive") << "newName" << "C:a.jar";
+#endif
+    }
+
+    void aRunIsOnlyReadForItsOwnFolders()
+    {
+        QFETCH(QString, field);
+        QFETCH(QString, value);
+        QString base;
+        CutOff cut([&](QJsonObject&, QJsonObject& step) {
+            if (field.startsWith(QLatin1String("index")))
+                step.insert(field, QJsonArray{ value });
+            else
+                step.insert(field, value);
+        });
+        if (value.contains(QLatin1Char('%'))) {
+            QJsonObject journal = QJsonDocument::fromJson(read(cut.run + "/run.json")).object();
+            QJsonObject step = journal.value("steps").toArray().at(0).toObject();
+            step.insert(field, QString(value).replace("%1", cut.dir.path()).replace("%2", cut.root));
+            journal.insert("steps", QJsonArray{ step });
+            write(cut.run + "/run.json", QJsonDocument(journal).toJson());
+        }
+        QDir().mkpath(cut.dir.filePath("elsewhere"));
+        const auto before = snapshot(cut.dir.path());
+        bool foreign = false;
+        QVERIFY(!Journal::load(cut.run, cut.home(), &foreign).has_value());
+        QVERIFY(foreign);
+        QCOMPARE(snapshot(cut.dir.path()), before);
+    }
+
+    void aFetchedFileIsOnlyEverTheRunsOwn()
+    {
+        // The rest is in order; the fetched file is said to be somebody's document.
+        CutOff cut([](QJsonObject&, QJsonObject& step) { step.insert("staged", "C:/Users/somebody/Documents/letter.txt"); });
+        std::optional<Journal> found = Journal::load(cut.run, cut.home());
+        QVERIFY(found.has_value());
+        QCOMPARE(found->steps.at(0).staged, cut.run + "/new/letter.txt");
+    }
+
+    void aLinkOutOfTheInstanceIsNotItsOwn()
+    {
+        CutOff cut;
+        const QString outside = cut.dir.filePath("elsewhere");
+        QDir().mkpath(outside);
+        const QString link = cut.root + "/linked";
+#ifdef Q_OS_WIN32
+        QProcess make;
+        make.start("cmd.exe", { "/c", "mklink", "/J", QDir::toNativeSeparators(link), QDir::toNativeSeparators(outside) });
+        QVERIFY(make.waitForFinished() && make.exitCode() == 0);
+#else
+        QVERIFY(QFile::link(outside, link));
+#endif
+        QVERIFY(SafeNames::isInside(cut.root, cut.root + "/minecraft/not/there/yet"));
+        QVERIFY(!SafeNames::isInside(cut.root, link));
+        QVERIFY(!SafeNames::isInside(cut.root, link + "/not/there/yet"));
+        QVERIFY(SafeNames::sameFolder(link, outside));
+        // Mods that a person keeps on another disk are still this instance's mods.
+        const Home home{ "Before", cut.root, { link } };
+        QJsonObject journal = QJsonDocument::fromJson(read(cut.run + "/run.json")).object();
+        QJsonObject step = journal.value("steps").toArray().at(0).toObject();
+        step.insert("folder", link);
+        journal.insert("steps", QJsonArray{ step });
+        write(cut.run + "/run.json", QJsonDocument(journal).toJson());
+        QVERIFY(Journal::load(cut.run, home).has_value());
+        QVERIFY(!Journal::load(cut.run, cut.home()).has_value());
+        QDir().rmdir(link);
+        QFile::remove(link);
+    }
+
+    void aNameFromASiteStaysInItsFolder_data()
+    {
+        QTest::addColumn<QString>("given");
+        QTest::addColumn<QString>("kept");
+        QTest::newRow("as it is") << "sodium-fabric-0.6.5+mc1.21.1.jar" << "sodium-fabric-0.6.5+mc1.21.1.jar";
+        QTest::newRow("spaces and brackets") << "[Fabric] My Mod (1.0).jar" << "[Fabric] My Mod (1.0).jar";
+        QTest::newRow("another language") << QString::fromUtf8("\u5149\u5f71 v2.zip") << QString::fromUtf8("\u5149\u5f71 v2.zip");
+        QTest::newRow("up and out") << "../../Startup/a.bat" << "..-..-Startup-a.bat";
+        QTest::newRow("back slashes") << "..\\..\\a.jar" << "..-..-a.jar";
+        QTest::newRow("a drive") << "C:\\a.jar" << "C--a.jar";
+        QTest::newRow("a device") << "nul.jar" << "_nul.jar";
+        QTest::newRow("dots at the end") << "a.jar. ." << "a.jar";
+        QTest::newRow("read backwards") << QString::fromUtf8("a\u202egpj.exe") << "a-gpj.exe";
+        QTest::newRow("nothing left") << ".." << "unnamed";
+    }
+
+    void aNameFromASiteStaysInItsFolder()
+    {
+        QFETCH(QString, given);
+        QFETCH(QString, kept);
+        QCOMPARE(SafeNames::plain(given), kept);
+        QVERIFY(kept.isEmpty() || SafeNames::isPlain(kept));
+        const Build modrinth = modrinthBuild({ { "id", "v1" }, { "project_id", "p1" }, { "version_number", "1" },
+                                               { "files", QJsonArray{ QJsonObject{ { "filename", given }, { "url", "https://cdn.modrinth.com/a" }, { "primary", true } } } } });
+        QCOMPARE(modrinth.fileName, kept);
+        QCOMPARE(flameBuild({ { "id", 1 }, { "modId", 2 }, { "fileName", given } }).fileName, kept);
+    }
+
+    void anArchivesEntriesStayInTheirFolder()
+    {
+        QCOMPARE(SafeNames::inArchive("config/a b.json"), std::optional<QString>("config/a b.json"));
+        QCOMPARE(SafeNames::inArchive("./mods//a.jar"), std::optional<QString>("mods/a.jar"));
+        QCOMPARE(SafeNames::inArchive("/etc/x"), std::optional<QString>("etc/x"));
+        QCOMPARE(SafeNames::inArchive("config/"), std::optional<QString>("config/"));
+        QCOMPARE(SafeNames::inArchive(""), std::optional<QString>(""));
+        QVERIFY(!SafeNames::inArchive("../x"));
+        QVERIFY(!SafeNames::inArchive("mods/../../x"));
+#ifdef Q_OS_WIN32
+        // a part of another file, a device, and a name Windows would shorten into another one
+        QCOMPARE(SafeNames::inArchive("mods/a.jar:b"), std::optional<QString>("mods/a.jar-b"));
+        QCOMPARE(SafeNames::inArchive("C:/a"), std::optional<QString>("C-/a"));
+        QCOMPARE(SafeNames::inArchive("nul.txt/a."), std::optional<QString>("_nul.txt/a"));
+#endif
+    }
+
+    void whatTheLauncherWasDoingStaysOutOfAnImport()
+    {
+        CutOff cut;
+        write(cut.root + "/.portal-hunt.json", "{}");
+        write(cut.root + "/portal-pack-back.json", "{}");
+        write(cut.root + "/portal-pins.json", "{}");
+        write(cut.root + "/instance.cfg", "name=x");
+        // Plans for files that go in together lie in the game folder, whichever of its two names it has.
+        write(cut.root + "/.minecraft/.portal-swap/plan.json", "{}");
+        write(cut.root + "/minecraft/.portal-swap/plan.json", "{}");
+        write(cut.root + "/minecraft/options.txt", "lang:en");
+        QStringList found;
+        QVERIFY(SafeNames::removeOwnWorkFiles(cut.root, &found));
+        found.sort();
+        QCOMPARE(found, QStringList({ ".portal-hunt.json", ".portal-swap", ".portal-swap", ".portal-updates", "portal-pack-back.json" }));
+        QVERIFY(!QFileInfo::exists(cut.root + "/.portal-updates"));
+        QVERIFY(!QFileInfo::exists(cut.root + "/.minecraft/.portal-swap"));
+        QVERIFY(!QFileInfo::exists(cut.root + "/minecraft/.portal-swap"));
+        QCOMPARE(read(cut.root + "/minecraft/options.txt"), QByteArray("lang:en"));
+        // What a person set, and the pack itself, come along.
+        QVERIFY(QFileInfo::exists(cut.root + "/portal-pins.json"));
+        QVERIFY(QFileInfo::exists(cut.root + "/instance.cfg"));
+        QCOMPARE(read(cut.mods + "/keep-me.jar"), QByteArray("untouched"));
+        found.clear();
+        QVERIFY(SafeNames::removeOwnWorkFiles(cut.root, &found));
+        QVERIFY(found.isEmpty());
     }
 
     void finishingACutOffRunKeepsWhatItHadFetched()
@@ -582,7 +818,7 @@ class UpdatesTest : public QObject {
             QVERIFY(step.staged.startsWith(next.newDir() + QLatin1Char('/')));
             QCOMPARE(read(step.staged), QByteArray("new " + step.key.toUtf8()));
         }
-        std::optional<Journal> saved = Journal::load(next.dir);
+        std::optional<Journal> saved = Journal::load(next.dir, bench.home());
         QVERIFY(saved.has_value());
         QCOMPARE(saved->state, QStringLiteral("running"));
         QCOMPARE(saved->unfinishedCount(), 2);
@@ -600,7 +836,7 @@ class UpdatesTest : public QObject {
         QCOMPARE(next.steps.at(0).key, QStringLiteral("lithium"));
         QCOMPARE(next.steps.at(0).state, QStringLiteral("staged"));
         QVERIFY(QFileInfo::exists(next.steps.at(0).staged));
-        std::optional<Journal> old = Journal::load(bench.journal.dir);
+        std::optional<Journal> old = Journal::load(bench.journal.dir, bench.home());
         QVERIFY(old.has_value());
         QCOMPARE(old->state, QStringLiteral("done"));
         QCOMPARE(old->steps.size(), 1);
