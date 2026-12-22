@@ -175,6 +175,7 @@ class PeopleApi : public SocialApi {
         packs()->removeMembers(ctx, packId, userIds, std::move(cb));
     }
     void latestVersion(QObject* ctx, const QString& packId, Callback cb) override { packs()->latestVersion(ctx, packId, std::move(cb)); }
+    void packVersion(QObject* ctx, const QString& packId, int number, Callback cb) override { packs()->packVersion(ctx, packId, number, std::move(cb)); }
     void instanceInfo(QObject* ctx, const QString& packId, Callback cb) override { packs()->instanceInfo(ctx, packId, std::move(cb)); }
     void createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb) override
     {
