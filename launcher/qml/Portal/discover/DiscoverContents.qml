@@ -84,6 +84,13 @@ Item {
         iconName: "wifi-off"
         title: qsTr("Can't read what is inside")
         detail: qsTr("Modrinth did not answer. The pack itself can still be installed.")
+
+        Button {
+            objectName: "packContentsRetry"
+            iconName: "refresh-cw"
+            text: qsTr("Try again")
+            onClicked: Discover.retryPackContents()
+        }
     }
 
     GridView {

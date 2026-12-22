@@ -703,6 +703,65 @@ class SealedStoreTest : public QObject {
         QCOMPARE(list.at(1)->accountState(), AccountState::Expired);
     }
 
+    // Signed in again to an account the list has, and out of it again, both while the list was out of reach.
+    void whoSignedOutDoesNotComeBackWithTheList()
+    {
+        Folder folder;
+        folder.write({ account(kAlex, "Alex", "a"), account(kBea, "Bea", "b") });
+#ifdef Q_OS_WIN
+        const HANDLE held = CreateFileW(reinterpret_cast<const wchar_t*>(folder.list.utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+#else
+        const auto rights = QFile::permissions(folder.list);
+        QVERIFY(QFile::setPermissions(folder.list, {}));
+        if (QFile(folder.list).open(QIODevice::ReadOnly))
+            QSKIP("nothing is out of reach for this user");
+#endif
+        AccountList list;
+        QSignalSpy leaving(&list, &AccountList::accountLeaving);
+        list.setListFilePath(folder.list, true);
+        QVERIFY(!list.loadList());
+        QVERIFY(!list.wasRead());
+        QJsonObject alex = account(kAlex, "Alex", "new");
+        list.addAccount(MinecraftAccount::loadFromJsonV3(alex));
+        list.removeAccount(list.index(0));
+        QCOMPARE(leaving.size(), 1);
+        QCOMPARE(leaving.at(0).at(0).toString(), kAlex);
+#ifdef Q_OS_WIN
+        CloseHandle(held);
+#else
+        QVERIFY(QFile::setPermissions(folder.list, rights));
+#endif
+        QTRY_COMPARE_WITH_TIMEOUT(list.count(), 1, 15000);
+        QCOMPARE(list.at(0)->profileId(), kBea);
+        QVERIFY(list.wasRead());
+        QTRY_VERIFY_WITH_TIMEOUT(!bytesOf(folder.list).contains("Alex"), 15000);
+        QVERIFY(bytesOf(folder.list).contains("Bea"));
+    }
+
+    // Copies of a damaged list were made with everybody in them. Signing out goes through those too.
+    void signingOutCleansTheCopies()
+    {
+        Folder folder;
+        folder.write({ account(kAlex, "Alex", "a"), account(kBea, "Bea", "b") });
+        const QString copy = folder.list + ".bad";
+        const QString torn = folder.list + ".20260101-120000.bad";
+        QVERIFY(QFile::copy(folder.list, copy));
+        put(torn, bytesOf(folder.list).chopped(20));
+        put(folder.dir.filePath("other.json.bad"), "secret-a");
+        AccountList list;
+        list.setListFilePath(folder.list, true);
+        QVERIFY(list.loadList());
+        list.removeAccount(list.index(0));
+        QVERIFY(!bytesOf(copy).contains("Alex"));
+        QVERIFY(!bytesOf(copy).contains("secret-a"));
+        QVERIFY(bytesOf(copy).contains("Bea"));
+        QVERIFY(!QFile::exists(torn));
+        QCOMPARE(bytesOf(folder.dir.filePath("other.json.bad")), QByteArray("secret-a"));
+        list.removeAccount(list.index(0));
+        QVERIFY(!QFile::exists(copy));
+    }
+
     // A virus scanner or a backup can have the list open for a moment. What is in it is not gone then.
     void aListThatCannotBeReadIsNotWrittenOver()
     {

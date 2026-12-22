@@ -2,12 +2,11 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "Social.js" as Social
-import "../Format.js" as Format
 
 // A pack you joined, from the member's side. When the owner pushed an update
 // it shows their note and exactly what changes before anything is applied,
-// lets you choose the optional mods, and asks separately about files that
-// do not come from Modrinth.
+// and lets you choose the optional mods. What nobody has checked, and what of
+// yours makes room, is asked about once everything is here and nothing has gone in.
 Dialog {
     id: dialog
 
@@ -20,6 +19,12 @@ Dialog {
     readonly property string ownerName: pack && pack.ownerName.length > 0 ? pack.ownerName : qsTr("The owner")
     readonly property bool firstInstall: update !== null && update.firstInstall === true
     readonly property var files: update ? update.externalFiles : []
+    // Everything is here and waits for a yes.
+    readonly property var question: pack ? pack.question : ({})
+    readonly property bool asking: question.title !== undefined
+    // Answered with no: it closes as it is and shows nothing else on the way out.
+    property bool refused: false
+    readonly property bool settingsCome: update !== null && update.settings === true
     readonly property var instance: Library.revision >= 0 && pack ? Library.byId(pack.instanceId) : null
     readonly property int changeCount: update ? update.added.length + update.updated.length + update.removed.length : 0
     readonly property real room: parent ? parent.height - 48 - 140 : 480
@@ -28,7 +33,7 @@ Dialog {
     // As tall as the content, or as tall as whole rows fit: the review never
     // rests with a change or an optional mod cut in half.
     readonly property real reviewViewport: guard.fit(room - chrome)
-    readonly property real wanted: view === "review" ? reviewViewport + chrome : view === "confirm" ? 300 : view === "leave" ? 170 : 210
+    readonly property real wanted: view === "review" ? reviewViewport + chrome : view === "confirm" ? Theme.controlHeight + 16 + (question.rows && question.rows.length > 0 ? Math.min(240, 10 + question.rows.length * 48) : 0) : view === "leave" ? 170 : view === "done" ? 210 + (doneList.visible ? doneList.height + 14 : 0) : 210
     readonly property real bodyHeight: Math.max(170, Math.min(wanted, room))
     // What must not be cut at the top or bottom of the scrolling part, in its own coordinates.
     readonly property var snapRows: {
@@ -56,7 +61,8 @@ Dialog {
 
     function show(target) {
         pack = target
-        view = "review"
+        refused = false
+        view = asking ? "confirm" : target && target.busy === "updating" ? "working" : "review"
         if (!opened)
             open()
     }
@@ -70,34 +76,49 @@ Dialog {
     }
 
     width: Math.min(640, roomWide - 48)
-    title: !pack ? "" : view === "confirm" ? qsTr("Add %Ln files that are not from Modrinth?", "", files.length)
+    title: !pack ? "" : view === "confirm" ? (question.title || "")
          : view === "done" ? qsTr("%1 is up to date").arg(Social.clip(pack.name, 36))
          : view === "leave" ? qsTr("Leave %1?").arg(Social.clip(pack.name, 40))
          : firstInstall ? qsTr("Finish installing %1").arg(Social.clip(pack.name, 32)) : update || view === "working" ? qsTr("Update for %1").arg(Social.clip(pack.name, 38))
          : Social.clip(pack.name, 48)
-    subtitle: !pack ? "" : view === "confirm" ? qsTr("These did not come from Modrinth. %1 uploaded them, and nobody else has checked them. Only add them if you trust whoever shares this pack.").arg(dialog.ownerName)
+    subtitle: !pack ? "" : view === "confirm" ? (question.detail || "")
             : view === "done" ? qsTr("You are on version %1, the newest one.").arg(pack.version)
             : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
-            : view === "working" ? qsTr("Your worlds and settings are not touched.")
+            : view === "working" ? qsTr("Your worlds and your own mods stay. Nothing changes until everything is here.")
             : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
+            : pack.declined ? qsTr("You said no to version %1, so Play leaves it alone. You can still bring it in here.").arg(update.version)
             // Starting the pack pulls the owner's version in before the game opens, so this is
             // where to look at it first, not the only way it can arrive.
             : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
             : update ? qsTr("%1 pushed version %2. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version)
+            : pack.ended ? qsTr("This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.")
+            : pack.unchecked ? qsTr("You are on version %1. Whether there is a newer one could not be found out just now.").arg(pack.version)
             : pack.ownerUploading ? qsTr("You are on version %1. A newer one is still being uploaded.").arg(pack.version)
             : pack.ownerName.length > 0 ? qsTr("Shared by %1. You are on version %2.").arg(pack.ownerName).arg(pack.version)
             : qsTr("You are on version %1.").arg(pack.version)
 
     onViewChanged: swap.restart()
-    onClosed: pack = null
+    onClosed: {
+        // No answer is no yes: what was fetched goes, and this version is offered again.
+        if (asking)
+            Sharing.cancelUpdate(pack)
+        pack = null
+        const next = Sharing.waitingPack()
+        if (next)
+            Qt.callLater(() => dialog.show(next))
+    }
 
     Connections {
         target: dialog.pack
         ignoreUnknownSignals: true
         function onBusyChanged() {
-            if (dialog.pack.busy === "" && dialog.view === "working")
+            if (dialog.pack.busy === "" && !dialog.refused && (dialog.view === "working" || dialog.view === "confirm"))
                 // Still waiting means it did not go through; the reason is in a message.
                 dialog.view = dialog.pack.updateAvailable ? "review" : "done"
+        }
+        function onQuestionChanged() {
+            if (dialog.asking)
+                dialog.view = "confirm"
         }
     }
 
@@ -140,7 +161,8 @@ Dialog {
                     anchors.top: parent.top
                     anchors.bottom: crashShare.top
                     anchors.bottomMargin: 12
-                    width: parent.width
+                    // The scroll bar has its place in the dialog's padding, so the rows end where the buttons do.
+                    width: parent.width + 12
                     clip: true
                     contentHeight: reviewColumn.height
                     boundsBehavior: Flickable.StopAtBounds
@@ -458,7 +480,7 @@ Dialog {
                         onClicked: dialog.view = "leave"
                     }
                     Row {
-                        visible: dialog.update !== null && dialog.files.length > 0
+                        visible: dialog.update !== null && (dialog.files.length > 0 || dialog.settingsCome)
                         anchors.left: parent.left
                         anchors.right: reviewButtons.left
                         anchors.rightMargin: 12
@@ -473,7 +495,8 @@ Dialog {
                         }
                         Label {
                             width: parent.width - 23
-                            text: qsTr("%Ln files are not from Modrinth. You are asked about them next.", "", dialog.files.length)
+                            text: dialog.files.length > 0 ? qsTr("%Ln files are not from Modrinth. You are asked about them next.", "", dialog.files.length)
+                                 : qsTr("The owner's settings come along. You are asked before any of them change.")
                             role: "small"
                             color: Theme.textMuted
                             anchors.verticalCenter: parent.verticalCenter
@@ -500,16 +523,15 @@ Dialog {
                             objectName: "packUpdateNow"
                             visible: dialog.update !== null
                             variant: "primary"
-                            iconName: dialog.files.length > 0 ? "" : "download"
-                            trailingIconName: dialog.files.length > 0 ? "arrow-right" : ""
-                            text: dialog.files.length > 0 ? qsTr("Continue") : qsTr("Update now")
-                            onClicked: dialog.files.length > 0 ? dialog.view = "confirm" : dialog.apply()
+                            iconName: "download"
+                            text: qsTr("Update now")
+                            onClicked: dialog.apply()
                         }
                     }
                 }
             }
 
-            // Confirm: files that are not from Modrinth.
+            // Confirm: what nobody has checked, and what of yours makes room.
             Item {
                 anchors.fill: parent
                 visible: dialog.view === "confirm"
@@ -519,26 +541,42 @@ Dialog {
                     anchors.bottom: confirmFooter.top
                     anchors.bottomMargin: 16
                     width: parent.width
+                    visible: extraList.count > 0
                     radius: Theme.radiusLg
                     color: Theme.window
                     border.width: 1
                     border.color: Theme.alpha(Theme.warning, 0.4)
 
-                    Column {
-                        y: 4
-                        width: parent.width
+                    ListView {
+                        id: extraList
+                        objectName: "packConfirmFiles"
+                        anchors.fill: parent
+                        anchors.topMargin: 4
+                        anchors.bottomMargin: 4
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: contentHeight > height
+                        activeFocusOnTab: interactive
+                        keyNavigationEnabled: true
+                        model: dialog.question.rows || []
+                        Accessible.role: Accessible.List
+                        Accessible.name: qsTr("What this version brings and replaces")
 
-                        Repeater {
-                            model: dialog.files
+                        SmoothWheel {
+                            flickable: extraList
+                        }
+                        ScrollBar.vertical: ScrollBar {}
 
-                            Item {
+                        delegate: Item {
                                 id: extra
 
                                 required property var modelData
                                 required property int index
 
-                                width: parent.width
+                                width: ListView.view.width
                                 height: 48
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: modelData.name + ", " + modelData.what
 
                                 Rectangle {
                                     visible: extra.index > 0
@@ -565,7 +603,7 @@ Dialog {
                                 Label {
                                     x: 54
                                     y: 8
-                                    width: parent.width - 54 - 90
+                                    width: parent.width - 54 - 16
                                     text: extra.modelData.name
                                     font.family: Theme.fontMono
                                     font.pixelSize: 12
@@ -573,20 +611,10 @@ Dialog {
                                 Label {
                                     x: 54
                                     y: 27
-                                    text: extra.modelData.kind
+                                    text: extra.modelData.what
                                     role: "small"
                                     color: Theme.textDim
                                 }
-                                Label {
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 16
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: Social.bytes(extra.modelData.size)
-                                    role: "small"
-                                    tabular: true
-                                    color: Theme.textMuted
-                                }
-                            }
                         }
                     }
                 }
@@ -597,27 +625,28 @@ Dialog {
                     width: parent.width
                     height: Theme.controlHeight
 
-                    Button {
-                        objectName: "packConfirmBack"
-                        iconName: "arrow-left"
-                        variant: "ghost"
-                        text: qsTr("Back")
-                        onClicked: dialog.view = "review"
-                    }
                     Row {
                         anchors.right: parent.right
                         spacing: 8
 
                         Button {
+                            objectName: "packConfirmNo"
                             text: qsTr("Do not update")
-                            onClicked: dialog.close()
+                            onClicked: {
+                                dialog.refused = true
+                                Sharing.answerUpdate(dialog.pack, false)
+                                dialog.close()
+                            }
                         }
                         Button {
                             objectName: "packConfirmAdd"
                             variant: "primary"
                             iconName: "shield-check"
-                            text: dialog.files.length === 1 ? qsTr("Add the file and update") : qsTr("Add the files and update")
-                            onClicked: dialog.apply()
+                            text: dialog.question.yes || ""
+                            onClicked: {
+                                dialog.view = "working"
+                                Sharing.answerUpdate(dialog.pack, true)
+                            }
                         }
                     }
                 }
@@ -641,15 +670,24 @@ Dialog {
                     width: parent.width
                     height: 6
                     value: dialog.pack ? dialog.pack.progress : 0
+                    indeterminate: dialog.view === "working" && value <= 0
                 }
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: dialog.pack ? Math.round(dialog.pack.progress * 100) + "%" : ""
+                    text: dialog.pack && dialog.pack.progress > 0 ? Math.round(dialog.pack.progress * 100) + "%" : ""
                     role: "small"
                     tabular: true
                     color: Theme.textMuted
                 }
+            }
+            Button {
+                objectName: "packUpdateCancel"
+                visible: dialog.view === "working"
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                text: qsTr("Cancel")
+                onClicked: Sharing.cancelUpdate(dialog.pack)
             }
 
             // Done
@@ -683,6 +721,22 @@ Dialog {
                         horizontalAlignment: Text.AlignHCenter
                         text: qsTr("Ready to play with everyone again.")
                         color: Theme.textMuted
+                    }
+                    Item { width: 1; height: 14; visible: doneList.visible }
+                    // What happened to things of your own comes first in this list.
+                    Label {
+                        id: doneList
+                        objectName: "packDoneList"
+                        readonly property var lines: dialog.pack && dialog.pack.lastChangelog.length > 0 ? dialog.pack.lastChangelog.split("\n") : []
+                        visible: lines.length > 0
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: lines.slice(0, 4).concat(lines.length > 4 ? [qsTr("and %Ln more", "", lines.length - 4)] : []).join("\n")
+                        role: "small"
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
                     }
                 }
                 Row {

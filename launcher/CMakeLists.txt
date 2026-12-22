@@ -168,6 +168,7 @@ set(NET_SOURCES
     net/PasteUpload.cpp
     net/PasteUpload.h
     net/Sink.h
+    net/SizeValidator.h
     net/Validator.h
     net/HeaderProxy.h
     net/RawHeaderProxy.h
@@ -489,6 +490,8 @@ set(RUNTIME_SOURCES
     minecraft/runtime/LoaderNeeds.h
     minecraft/runtime/McVersion.cpp
     minecraft/runtime/McVersion.h
+    minecraft/runtime/ModCheck.cpp
+    minecraft/runtime/ModCheck.h
     minecraft/runtime/ModResolver.cpp
     minecraft/runtime/ModResolver.h
     minecraft/runtime/ModTable.cpp
@@ -706,8 +709,14 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthSharedJoinTask.h
     modplatform/modrinth/shared/ModrinthSharedPublishTask.cpp
     modplatform/modrinth/shared/ModrinthSharedPublishTask.h
+    modplatform/modrinth/shared/PackQuestion.cpp
+    modplatform/modrinth/shared/PackQuestion.h
+    modplatform/modrinth/shared/ModrinthSharedSettle.cpp
+    modplatform/modrinth/shared/ModrinthSharedSettle.h
     modplatform/modrinth/shared/ModrinthSharedSyncTask.cpp
     modplatform/modrinth/shared/ModrinthSharedSyncTask.h
+    modplatform/modrinth/shared/ModrinthSharedTurn.cpp
+    modplatform/modrinth/shared/ModrinthSharedTurn.h
     modplatform/modrinth/shared/ModrinthFriends.cpp
     modplatform/modrinth/shared/ModrinthFriends.h
     modplatform/modrinth/shared/ModrinthJoinFlow.cpp
@@ -1149,6 +1158,12 @@ SET(LAUNCHER_SOURCES
     portalaccount/PeopleApi.h
     portalaccount/PlayerSignature.cpp
     portalaccount/PlayerSignature.h
+    minecraft/WorldModList.cpp
+    minecraft/WorldModList.h
+    portalaccount/SameMods.cpp
+    portalaccount/WorldTalk.cpp
+    portalaccount/WorldTalk.h
+    portalaccount/SameMods.h
     portalaccount/Service.cpp
     portalaccount/Service.h
     portalaccount/AccountStore.cpp
@@ -1649,6 +1664,8 @@ SET(LAUNCHER_SOURCES
     discover/DiscoverFetch.h
     discover/DiscoverInstall.cpp
     discover/DiscoverInstall.h
+    discover/WorldModsFind.cpp
+    discover/WorldModsFind.h
     discover/DiscoverMatch.cpp
     discover/DiscoverMatch.h
     discover/DiscoverParse.cpp
@@ -1670,6 +1687,7 @@ SET(LAUNCHER_SOURCES
     ui/shell/DiscoverList.cpp
     ui/shell/DiscoverList.h
     ui/shell/DiscoverProjects.cpp
+    ui/shell/DiscoverMissing.cpp
     ui/shell/DiscoverQueue.cpp
     onboarding/FirstRun.cpp
     onboarding/FirstRun.h
@@ -1710,6 +1728,8 @@ SET(LAUNCHER_SOURCES
     # The shared mod store: every mod and pack kept once, whatever number of instances have it
     store/CloudFolders.cpp
     store/CloudFolders.h
+    store/ContentSwap.cpp
+    store/ContentSwap.h
     store/FolderMove.cpp
     store/FolderMove.h
     store/StoreFiles.cpp
@@ -1766,6 +1786,8 @@ set(LAUNCHER_SOURCES
     ui/shell/FriendsLinks.h
     ui/shell/FriendsManifest.cpp
     ui/shell/FriendsManifest.h
+    ui/shell/FriendNotes.cpp
+    ui/shell/FriendNotes.h
     ui/shell/FriendsPackInvite.h
     ui/shell/FriendsSharing.cpp
     ui/shell/FriendsSharing.h
@@ -1809,10 +1831,16 @@ set(LAUNCHER_SOURCES
     playflow/PastedThing.h
     playflow/PlayRun.cpp
     playflow/PlayRun.h
+    playflow/ProvedMods.cpp
+    playflow/ProvedMods.h
     playflow/ProtocolKey.cpp
     playflow/ProtocolKey.h
     ui/shell/PlayWayIn.cpp
     ui/shell/PlayWayIn.h
+    ui/shell/JoinMods.cpp
+    ui/shell/JoinMods.h
+    ui/shell/PlayMods.cpp
+    ui/shell/PlayMods.h
     ui/shell/ShellPlay.cpp
 )
 

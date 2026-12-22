@@ -19,7 +19,7 @@ T.Popup {
     function openFor(target, anchor, version) {
         hit = target
         versionId = version || ""
-        rows = Discover.targets(target.id)
+        rows = Discover.targets(target.id, versionId)
         filter.clear()
         refresh()
         const host = picker.parent
@@ -313,20 +313,13 @@ T.Popup {
                                 if (!r.compatible)
                                     return r.reason
                                 if (option.stale)
-                                    return option.current ? qsTr("Update to %1").arg(r.latest) : qsTr("Has %1").arg(r.installed)
+                                    return option.current ? (picker.versionId !== "" ? qsTr("Change to %1") : qsTr("Update to %1")).arg(r.latest) : qsTr("Has %1").arg(r.installed)
                                 if (option.has)
                                     return qsTr("Has %1").arg(r.installed)
                                 return option.current ? qsTr("Install") : ""
                             }
                             role: option.modelData.compatible && option.current && option.usable ? "strong" : "small"
                             color: !option.modelData.compatible ? Theme.textDim : option.usable && option.current ? Theme.accentText : Theme.textMuted
-                        }
-                        Icon {
-                            visible: option.usable && option.current
-                            name: "corner-down-left"
-                            size: 13
-                            color: Theme.accentText
-                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
                 }

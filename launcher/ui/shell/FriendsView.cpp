@@ -62,8 +62,12 @@ QHash<int, QByteArray> FriendsView::roleNames() const
              { WorldRole, "world" },
              { DetailRole, "detail" },
              { ArtIdRole, "artId" },
+             { PublicPackRole, "publicPack" },
              { IdleRole, "idle" },
-             { GoneRole, "gone" } };
+             { GoneRole, "gone" },
+             { NickRole, "nick" },
+             { FavoriteRole, "favorite" },
+             { BellRole, "bell" } };
 }
 
 QVariant FriendsView::data(const QModelIndex& index, int role) const
@@ -94,8 +98,12 @@ QVariant FriendsView::data(const QModelIndex& index, int role) const
         case WorldRole: return row.world;
         case DetailRole: return row.detail;
         case ArtIdRole: return row.artId;
+        case PublicPackRole: return row.publicPack;
         case IdleRole: return row.idle;
         case GoneRole: return row.gone;
+        case NickRole: return row.nick;
+        case FavoriteRole: return row.favorite;
+        case BellRole: return row.bell;
         default: return {};
     }
 }
@@ -124,8 +132,12 @@ QVariantMap FriendsView::toMap(const Row& row)
                         { QStringLiteral("world"), row.world },
                         { QStringLiteral("detail"), row.detail },
                         { QStringLiteral("artId"), row.artId },
+                        { QStringLiteral("publicPack"), row.publicPack },
                         { QStringLiteral("idle"), row.idle },
-                        { QStringLiteral("gone"), row.gone } };
+                        { QStringLiteral("gone"), row.gone },
+                        { QStringLiteral("nick"), row.nick },
+                        { QStringLiteral("favorite"), row.favorite },
+                        { QStringLiteral("bell"), row.bell } };
 }
 
 QVariant FriendsView::get(int row) const
@@ -158,6 +170,15 @@ void FriendsView::setSearch(const QString& search)
     m_search = search;
     m_words = search.toLower().split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
     emit searchChanged();
+    rebuild(false);
+}
+
+void FriendsView::setLabel(const QString& label)
+{
+    if (label == m_label)
+        return;
+    m_label = label;
+    emit labelChanged();
     rebuild(false);
 }
 
@@ -194,7 +215,10 @@ QList<FriendsView::Row> FriendsView::wanted()
     if (m_source && m_source->signedIn()) {
         for (const QVariant& value : m_source->all()) {
             const QVariantMap person = value.toMap();
-            if (!matches(person.value(QStringLiteral("name")).toString() + QLatin1Char(' ') + person.value(QStringLiteral("minecraftName")).toString(), person.value(QStringLiteral("playing")).toString()))
+            if (m_label == QLatin1String("*") ? !person.value(QStringLiteral("favorite")).toBool()
+                                              : !m_label.isEmpty() && !person.value(QStringLiteral("labels")).toStringList().contains(m_label))
+                continue;
+            if (!matches(person.value(QStringLiteral("name")).toString() + QLatin1Char(' ') + person.value(QStringLiteral("nick")).toString() + QLatin1Char(' ') + person.value(QStringLiteral("minecraftName")).toString(), person.value(QStringLiteral("playing")).toString()))
                 continue;
             const QString presence = person.value(QStringLiteral("presence")).toString();
             (presence == QLatin1String("playing") ? playing : presence == QLatin1String("online") ? online : offline).append(person);
@@ -202,15 +226,21 @@ QList<FriendsView::Row> FriendsView::wanted()
     }
     m_matchCount = static_cast<int>(playing.size() + online.size() + offline.size());
 
-    const auto byName = [](const QVariantMap& a, const QVariantMap& b) {
-        return a.value(QStringLiteral("name")).toString().compare(b.value(QStringLiteral("name")).toString(), Qt::CaseInsensitive) < 0;
+    const auto called = [](const QVariantMap& person) {
+        const QString nick = person.value(QStringLiteral("nick")).toString();
+        return nick.isEmpty() ? person.value(QStringLiteral("name")).toString() : nick;
     };
+    const auto byName = [&](const QVariantMap& a, const QVariantMap& b) { return called(a).compare(called(b), Qt::CaseInsensitive) < 0; };
     std::sort(online.begin(), online.end(), byName);
     std::sort(offline.begin(), offline.end(), [&](const QVariantMap& a, const QVariantMap& b) {
         const double la = a.value(QStringLiteral("lastSeen")).toDouble();
         const double lb = b.value(QStringLiteral("lastSeen")).toDouble();
         return la != lb ? la > lb : byName(a, b);
     });
+    // Favourites first in each section, in the order they had.
+    const auto dearer = [](const QVariantMap& a, const QVariantMap& b) { return a.value(QStringLiteral("favorite")).toBool() && !b.value(QStringLiteral("favorite")).toBool(); };
+    std::stable_sort(online.begin(), online.end(), dearer);
+    std::stable_sort(offline.begin(), offline.end(), dearer);
 
     const double now = static_cast<double>(QDateTime::currentMSecsSinceEpoch());
     QList<Row> out;
@@ -223,7 +253,7 @@ QList<FriendsView::Row> FriendsView::wanted()
         if (section.list->isEmpty())
             continue;
         const QString name = QString::fromLatin1(section.section);
-        const bool folded = m_folded.value(name).toBool() && m_search.isEmpty();
+        const bool folded = m_folded.value(name).toBool() && m_search.isEmpty() && m_label.isEmpty();
         Row header;
         header.key = QStringLiteral("section:") + name;
         header.kind = QStringLiteral("header");
@@ -253,8 +283,12 @@ QList<FriendsView::Row> FriendsView::wanted()
             row.world = person.value(QStringLiteral("world")).toString();
             row.detail = person.value(QStringLiteral("detail")).toString();
             row.artId = person.value(QStringLiteral("artId")).toString();
+            row.publicPack = person.value(QStringLiteral("publicPack")).toString();
             row.idle = person.value(QStringLiteral("idle")).toBool();
             row.gone = person.value(QStringLiteral("gone")).toBool();
+            row.nick = person.value(QStringLiteral("nick")).toString();
+            row.favorite = person.value(QStringLiteral("favorite")).toBool();
+            row.bell = person.value(QStringLiteral("bell")).toBool();
             const auto was = m_lastPresence.constFind(row.key);
             row.flashAt = was != m_lastPresence.constEnd() && *was != row.presence ? now : 0;
             seen.insert(row.key, row.presence);
@@ -303,11 +337,13 @@ QList<FriendsView::Row> FriendsView::sessionRows(const QList<Row>& people)
                 row.detail = person->detail;
             if (row.artId.isEmpty())
                 row.artId = person->artId;
+            if (row.publicPack.isEmpty())
+                row.publicPack = person->publicPack;
             row.since = std::max(row.since, person->since);
             // Whoever just came in washes the whole card once.
             row.flashAt = std::max(row.flashAt, person->flashAt);
             row.members.append(QVariantMap{ { QStringLiteral("userId"), person->userId },
-                                            { QStringLiteral("name"), person->name },
+                                            { QStringLiteral("name"), person->nick.isEmpty() ? person->name : person->nick },
                                             { QStringLiteral("avatar"), person->avatar },
                                             { QStringLiteral("minecraftName"), person->minecraftName },
                                             { QStringLiteral("minecraftUuid"), person->minecraftUuid } });
@@ -322,7 +358,8 @@ bool FriendsView::same(const Row& a, const Row& b)
     return a.key == b.key && a.kind == b.kind && a.section == b.section && a.count == b.count && a.folded == b.folded && a.userId == b.userId &&
            a.name == b.name && a.avatar == b.avatar && a.minecraftName == b.minecraftName && a.minecraftUuid == b.minecraftUuid && a.presence == b.presence && a.playing == b.playing && a.instanceId == b.instanceId &&
            a.inviteId == b.inviteId && a.server == b.server && a.since == b.since && a.lastSeen == b.lastSeen && a.flashAt == b.flashAt && a.members == b.members && a.world == b.world &&
-           a.detail == b.detail && a.artId == b.artId && a.idle == b.idle && a.gone == b.gone;
+           a.detail == b.detail && a.artId == b.artId && a.publicPack == b.publicPack && a.idle == b.idle && a.gone == b.gone &&
+           a.nick == b.nick && a.favorite == b.favorite && a.bell == b.bell;
 }
 
 void FriendsView::rebuild(bool inPlace)

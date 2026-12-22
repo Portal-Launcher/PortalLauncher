@@ -4,8 +4,9 @@ import Portal.Backend
 import "Social.js" as Social
 
 // Everyone in game in the same thing, as one card: what it is, who is in it,
-// and one way in. The picture is your copy of the pack; a pack you do not
-// have shows no picture rather than a made up one.
+// and one way in. The picture is your copy of the pack, or the pack's own icon
+// when you do not have it; one nobody can look up shows no picture rather than
+// a made up one.
 Item {
     id: card
 
@@ -18,6 +19,8 @@ Item {
     property string world: ""
     property string detail: ""
     property string artId: ""
+    // The pack they play when anybody can get it, as its site knows it.
+    property string publicPack: ""
     property int since: 0
     property double flashAt: 0
     property bool current: false
@@ -63,6 +66,7 @@ Item {
     readonly property bool canJoin: (world.length > 0 && Together.canJoinWorlds) || instance !== null || invite !== null
     // For the picture only: your own instance that is the same game.
     readonly property var pictured: instance !== null ? instance : artId.length > 0 && Library.revision >= 0 ? Library.byId(artId) : null
+    readonly property var known: pictured === null && publicPack.length > 0 && Discover.revision >= 0 ? Discover.packNamed(publicPack) : null
     readonly property bool hot: hover.hovered || current || menuUserId.length > 0
     readonly property string reason: world === "open" ? qsTr("Their world is open to friends")
                                    : world === "ask" ? qsTr("In their own world. Ask, and they can let you in.")
@@ -148,7 +152,7 @@ Item {
         // Only figures earn the step. Faces that would be bare initials repeat the ones beside the names: then the
         // words take the room instead.
         readonly property bool figures: card.members.some(m => String(m.minecraftUuid || "").length > 0 || String(m.avatar || "").length > 0)
-        visible: card.pictured === null && card.width >= 480 && figures
+        visible: card.pictured === null && card.width >= 480 && (figures || packIcon.loaded)
         x: 10
         anchors.verticalCenter: parent.verticalCenter
         width: visible ? 128 : 0
@@ -157,8 +161,18 @@ Item {
         color: Theme.sunken
         clip: true
 
+        DiscoverIcon {
+            id: packIcon
+            anchors.centerIn: parent
+            visible: loaded
+            size: 56
+            source: card.known ? card.known.icon : ""
+            name: card.known ? card.known.title : ""
+        }
+
         Row {
             id: crowd
+            visible: !packIcon.loaded
             // Smaller the more there are, so three still stand whole on the step.
             readonly property int shown: Math.min(3, card.members.length)
             readonly property int face: shown >= 3 ? 42 : shown === 2 ? 50 : 56
@@ -365,9 +379,10 @@ Item {
             objectName: card.members.length > 0 ? "sessionFind-" + card.members[0].userId : ""
             size: "sm"
             variant: "ghost"
-            iconName: "search"
-            text: qsTr("Find this pack")
-            tip: qsTr("Search Discover for %1").arg(card.title)
+            iconName: card.publicPack.length > 0 ? "download" : "search"
+            text: card.publicPack.length > 0 ? qsTr("Get this pack") : qsTr("Find this pack")
+            tip: card.publicPack.length > 0 ? qsTr("Opens %1 in Discover, at the version they play").arg(card.known ? card.known.title : card.title)
+                                            : qsTr("Search Discover for %1").arg(card.title)
             property bool padArrows: card.keyList !== null
             Keys.onPressed: event => card.walk(event)
             onClicked: card.findRequested()

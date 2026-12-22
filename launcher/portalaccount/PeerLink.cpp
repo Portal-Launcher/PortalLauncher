@@ -15,6 +15,7 @@
 #include "Leaving.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 
 #ifdef PORTAL_PEER_LINK
@@ -146,7 +147,7 @@ LoginCheck modernLogin(const QByteArray& first, const QString& name)
         return LoginCheck::No;
     // A look at the server list. The world answers once and closes; a login cannot follow on the same connection.
     if (next == 1)
-        return LoginCheck::Yes;
+        return LoginCheck::Look;
     // 2 is a login, 3 the same after being sent on from another server (1.20.5).
     if (next != 2 && next != 3)
         return LoginCheck::No;
@@ -205,7 +206,7 @@ LoginCheck loginNamed(const QByteArray& first, const QString& name)
         if (first.size() < 3)
             return LoginCheck::More;
         if (static_cast<quint8>(first.at(1)) == 0x01 && static_cast<quint8>(first.at(2)) == 0xFA)
-            return LoginCheck::Yes;
+            return LoginCheck::Look;
     }
     return modernLogin(first, name);
 }
@@ -241,6 +242,49 @@ QStringList candidateNotes(const QJsonArray& candidates)
     return notes;
 }
 
+Line measured(Line line, int delay, int& best, int& slow)
+{
+    if (delay < 0)
+        return line;
+    if (best < 0 || delay < best)
+        best = delay;
+    // Three in a row, so one hiccup is not news. Coming back to normal is taken at once.
+    slow = delay > best + 80 && delay > 2 * best ? slow + 1 : 0;
+    line.busy = slow >= 3;
+    // Within a tenth, or five milliseconds, it is the same line to a player.
+    if (line.delay < 0 || std::abs(delay - line.delay) > std::max(5, line.delay / 10))
+        line.delay = delay;
+    return line;
+}
+
+Stuck whyStuck(bool heard, bool ownOutside, bool theirOutside)
+{
+    if (!heard)
+        return Stuck::Silent;
+    if (!ownOutside)
+        return Stuck::OwnNetwork;
+    return theirOutside ? Stuck::BothWays : Stuck::TheirNetwork;
+}
+
+QString stuckWords(Stuck why, const QString& host)
+{
+    switch (why) {
+        case Stuck::Silent:
+            return PeerLink::tr("%1's launcher did not answer. They may have just closed it or lost their connection.").arg(host);
+        case Stuck::OwnNetwork:
+            return PeerLink::tr("Your network blocks direct connections. School, work and hotel networks often do, and some VPNs. Turning the VPN off "
+                                "or using your phone's hotspot usually works.");
+        case Stuck::TheirNetwork:
+            return PeerLink::tr("%1's network blocks direct connections. It usually works when they turn off their VPN or use a phone's hotspot.").arg(host);
+        case Stuck::BothWays:
+            return PeerLink::tr("Your router and %1's do not let the two PCs meet. It is enough when one of you uses a phone's hotspot or another network.")
+                .arg(host);
+        case Stuck::No:
+            break;
+    }
+    return PeerLink::tr("Your PCs could not reach each other. A phone's hotspot or another network often works.");
+}
+
 #ifndef PORTAL_PEER_LINK
 
 bool PeerLink::supported()
@@ -263,6 +307,7 @@ void PeerLink::hear(const QString&) {}
 void PeerLink::worldAt(quint16) {}
 void PeerLink::doorOpen(quint16) {}
 void PeerLink::doorShut(quint16) {}
+void PeerLink::tell(const QList<QByteArray>&) {}
 void PeerLink::hangUp()
 {
     end({});
@@ -290,10 +335,31 @@ constexpr qsizetype kMostInbox = 8 * 1024 * 1024;
 // A login says who it is well within this.
 constexpr qsizetype kMostLogin = 4096;
 constexpr int kPatience = 30 * 1000;
+constexpr int kMeasureEvery = 3 * 1000;
 // How long a connection waits for the world's door. The world answers within five seconds or not at all.
 constexpr int kDoorPatience = 10 * 1000;
 // A game has one connection, and one more for a moment when it looks at the server list.
 constexpr qsizetype kMostPipes = 8;
+
+// What the library says, for the log. It names the addresses of both PCs, and those belong in nobody's log: every word
+// with a digit or two colons in it goes, which leaves what kind of trouble it was.
+QString kindOf(const char* said)
+{
+    static const QRegularExpression numbers(QStringLiteral("\\S*(?:\\d|:[0-9A-Fa-f]*:)\\S*"));
+    return QString::fromUtf8(said).left(400).replace(numbers, QStringLiteral("~"));
+}
+
+// Whether a server outside told this PC how it looks from there, or carries its traffic. Without either, nobody
+// outside its own network can find it.
+bool seenFromOutside(const rtc::Candidate& candidate)
+{
+    return candidate.type() == rtc::Candidate::Type::ServerReflexive || candidate.type() == rtc::Candidate::Type::Relayed;
+}
+
+bool atHome(const QHostAddress& address)
+{
+    return address.isLoopback() || address.isLinkLocal() || address.isUniqueLocalUnicast() || address.isPrivateUse();
+}
 
 // Every link there is, so that none is left when their thread stops.
 struct Live {
@@ -363,7 +429,7 @@ QThread* linkThread()
 {
     QPointer<LinkThread>& made = holder();
     if (made.isNull()) {
-        rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel, const std::string& text) { qCDebug(linkLog) << QString::fromStdString(text); });
+        rtc::InitLogger(rtc::LogLevel::Warning, [](rtc::LogLevel, const std::string& text) { qCDebug(linkLog) << kindOf(text.c_str()); });
         made = new LinkThread(qApp);
         // Worlds says goodbye first and then calls endAll() itself. This is for a program that ends without it.
         QObject::connect(qApp, &QCoreApplication::aboutToQuit, made.data(), [] { PeerLink::endAll(); });
@@ -477,7 +543,7 @@ void Pipe::toFriend()
             m_channel->send(reinterpret_cast<const rtc::byte*>(m_chunk.constData()), static_cast<size_t>(got));
         }
     } catch (const std::exception& error) {
-        qCDebug(linkLog) << "send:" << error.what();
+        qCDebug(linkLog) << "send:" << kindOf(error.what());
         finish();
         return;
     }
@@ -515,6 +581,7 @@ bool Pipe::check()
         return false;
     }
     m_guarded = false;
+    m_login = answer == LoginCheck::Yes;
     emit passed();
     return !m_finished;
 }
@@ -593,8 +660,17 @@ PeerLink* PeerLink::make(Side side, const QList<MeetingPoint>& points)
     return link;
 }
 
-PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points) : m_side(side), m_points(points), m_noteTimer(this), m_patience(this)
+struct PeerLink::Ear {
+    QMutex lock;
+    PeerLink* link = nullptr;
+    int heard = 0;
+    bool shut = false;
+};
+
+PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points)
+    : m_side(side), m_points(points), m_noteTimer(this), m_patience(this), m_measure(this), m_ear(std::make_shared<Ear>())
 {
+    m_ear->link = this;
     {
         const QMutexLocker locker(&live().lock);
         live().links.append(this);
@@ -606,6 +682,8 @@ PeerLink::PeerLink(Side side, const QList<MeetingPoint>& points) : m_side(side),
     m_patience.setSingleShot(true);
     m_patience.setInterval(kPatience);
     connect(&m_patience, &QTimer::timeout, this, [this] { end(QStringLiteral("unreachable")); });
+    m_measure.setInterval(kMeasureEvery);
+    connect(&m_measure, &QTimer::timeout, this, &PeerLink::measure);
 }
 
 PeerLink::~PeerLink()
@@ -613,6 +691,10 @@ PeerLink::~PeerLink()
     {
         const QMutexLocker locker(&live().lock);
         live().links.removeAll(this);
+    }
+    {
+        const QMutexLocker locker(&m_ear->lock);
+        m_ear->link = nullptr;
     }
     if (m_control)
         m_control->resetCallbacks();
@@ -649,7 +731,7 @@ void PeerLink::start()
     try {
         m_peer = std::make_shared<rtc::PeerConnection>(config);
     } catch (const std::exception& error) {
-        qCWarning(linkLog) << "connection:" << error.what();
+        qCWarning(linkLog) << "connection:" << kindOf(error.what());
         end(QStringLiteral("unreachable"));
         return;
     }
@@ -662,9 +744,11 @@ void PeerLink::start()
     m_peer->onLocalCandidate([this](const rtc::Candidate& candidate) {
         const QJsonObject one{ { QStringLiteral("at"), QString::fromStdString(candidate.candidate()) },
                                { QStringLiteral("mid"), QString::fromStdString(candidate.mid()) } };
+        const bool outside = seenFromOutside(candidate);
         QMetaObject::invokeMethod(
             this,
-            [this, one] {
+            [this, one, outside] {
+                m_ownOutside = m_ownOutside || outside;
                 m_candidates.append(one);
                 if (!m_noteTimer.isActive())
                     m_noteTimer.start();
@@ -672,6 +756,18 @@ void PeerLink::start()
             Qt::QueuedConnection);
     });
     m_peer->onStateChange([this](rtc::PeerConnection::State state) {
+        // Not over yet: a router that restarts or a Wi-Fi that changes can come back within the library's patience.
+        if (state == rtc::PeerConnection::State::Disconnected || state == rtc::PeerConnection::State::Connected) {
+            QMetaObject::invokeMethod(
+                this,
+                [this, quiet = state == rtc::PeerConnection::State::Disconnected] {
+                    Line line = m_line;
+                    line.quiet = quiet;
+                    if (m_up)
+                        setLine(line);
+                },
+                Qt::QueuedConnection);
+        }
         if (state != rtc::PeerConnection::State::Failed && state != rtc::PeerConnection::State::Closed)
             return;
         QMetaObject::invokeMethod(this, [this] { end(m_up ? QStringLiteral("lost") : QStringLiteral("unreachable")); }, Qt::QueuedConnection);
@@ -681,12 +777,72 @@ void PeerLink::start()
     if (m_side == Side::Host) {
         m_peer->onDataChannel([this](const std::shared_ptr<rtc::DataChannel>& channel) {
             QMetaObject::invokeMethod(this, [this, channel] { opened(channel); }, Qt::QueuedConnection);
+            // Now and not in opened(): whatever comes without somebody listening is kept by the library, unread.
+            if (channel->label() == "portal")
+                listen(channel);
         });
         return;
     }
+    // A host opens none. One that comes all the same is somebody else's program, and what it sends would be kept by the
+    // library unread: it is closed right here, on the library's thread, and the link is over.
+    m_peer->onDataChannel([this](const std::shared_ptr<rtc::DataChannel>& channel) {
+        channel->onMessage([](const rtc::message_variant&) {});
+        channel->close();
+        QMetaObject::invokeMethod(
+            this,
+            [this] {
+                qCWarning(linkLog) << "the host opened a channel, which no launcher does";
+                end(QStringLiteral("lost"));
+            },
+            Qt::QueuedConnection);
+    });
     // The first channel carries nothing. Having one starts the connection, and it opening is how both sides know it works.
     m_control = m_peer->createDataChannel("portal");
+    listen(m_control);
     m_control->onOpen([this] { QMetaObject::invokeMethod(this, &PeerLink::up, Qt::QueuedConnection); });
+}
+
+// The channel beside the game. It is short and small by nature, so anything long or endless is not a launcher.
+void PeerLink::listen(const std::shared_ptr<rtc::DataChannel>& channel)
+{
+    channel->onMessage([ear = m_ear](rtc::message_variant data) {
+        const QMutexLocker locker(&ear->lock);
+        if (!ear->link || ear->shut)
+            return;
+        QByteArray words;
+        if (const auto* text = std::get_if<std::string>(&data); text && text->size() <= static_cast<size_t>(kLongestWord))
+            words = QByteArray(text->data(), static_cast<qsizetype>(text->size()));
+        // Counted here, so what is too much is never even queued on the link's thread.
+        ear->shut = words.isEmpty() || ++ear->heard > kMostWords;
+        QMetaObject::invokeMethod(
+            ear->link,
+            [link = ear->link, words, shut = ear->shut] {
+                if (shut) {
+                    qCWarning(linkLog) << "the other side said something no launcher says";
+                    link->end(QStringLiteral("lost"));
+                } else if (!link->m_ended) {
+                    emit link->told(words);
+                }
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void PeerLink::tell(const QList<QByteArray>& words)
+{
+    if (!m_up || m_ended || !m_control || m_said + words.size() > kMostWords)
+        return;
+    try {
+        for (const QByteArray& one : words) {
+            if (one.isEmpty() || one.size() > kLongestWord)
+                return;
+            ++m_said;
+            m_control->send(one.toStdString());
+        }
+    } catch (const std::exception& error) {
+        // The channel closing under it is the link ending, which is said elsewhere.
+        qCDebug(linkLog) << "tell:" << kindOf(error.what());
+    }
 }
 
 void PeerLink::flushNotes()
@@ -711,15 +867,19 @@ void PeerLink::hear(const QString& text)
             if (type != (m_side == Side::Host ? QLatin1String("offer") : QLatin1String("answer")))
                 return;
             m_peer->setRemoteDescription(rtc::Description(sdp, type.toStdString()));
+            m_heard = true;
+            // Addresses that were known early travel inside it.
+            m_theirOutside = m_theirOutside || sdp.find(" typ srflx") != std::string::npos || sdp.find(" typ relay") != std::string::npos;
         }
         for (const auto& value : note.value(QStringLiteral("candidates")).toArray()) {
             const QJsonObject one = value.toObject();
-            m_peer->addRemoteCandidate(
-                rtc::Candidate(one.value(QStringLiteral("at")).toString().toStdString(), one.value(QStringLiteral("mid")).toString().toStdString()));
+            const rtc::Candidate theirs(one.value(QStringLiteral("at")).toString().toStdString(), one.value(QStringLiteral("mid")).toString().toStdString());
+            m_theirOutside = m_theirOutside || seenFromOutside(theirs);
+            m_peer->addRemoteCandidate(theirs);
         }
     } catch (const std::exception& error) {
         // one bad note is not the end; the patience timer is
-        qCDebug(linkLog) << "note:" << error.what();
+        qCDebug(linkLog) << "note:" << kindOf(error.what());
     }
 }
 
@@ -731,9 +891,17 @@ void PeerLink::up()
     m_patience.stop();
     rtc::Candidate local;
     rtc::Candidate remote;
-    if (m_peer->getSelectedCandidatePair(&local, &remote))
-        qCInfo(linkLog) << "connected" << (local.type() == rtc::Candidate::Type::Relayed || remote.type() == rtc::Candidate::Type::Relayed ? "through the relay" : "directly");
+    Line line;
+    if (m_peer->getSelectedCandidatePair(&local, &remote)) {
+        const bool relayed = local.type() == rtc::Candidate::Type::Relayed || remote.type() == rtc::Candidate::Type::Relayed;
+        const QHostAddress there(QString::fromStdString(remote.address().value_or(std::string())));
+        line.way = relayed ? Line::Way::Relayed : atHome(there) ? Line::Way::SameNetwork : Line::Way::Direct;
+        qCInfo(linkLog) << "connected" << (relayed ? "through the relay" : "directly");
+    }
     emit connected();
+    m_line = line;
+    emit lineIs(line);
+    m_measure.start();
     if (m_side == Side::Host)
         return;
 
@@ -750,7 +918,7 @@ void PeerLink::up()
                 addPipe(pipe);
                 pipe->attach(socket);
             } catch (const std::exception& error) {
-                qCWarning(linkLog) << "channel:" << error.what();
+                qCWarning(linkLog) << "channel:" << kindOf(error.what());
                 socket->abort();
                 socket->deleteLater();
             }
@@ -772,6 +940,13 @@ void PeerLink::opened(const std::shared_ptr<rtc::DataChannel>& channel)
         return;
     }
     if (channel->label() == "portal") {
+        // A launcher opens one of these.
+        if (m_control) {
+            channel->resetCallbacks();
+            channel->close();
+            end(QStringLiteral("lost"));
+            return;
+        }
         m_control = channel;
         up();
         return;
@@ -833,7 +1008,7 @@ void PeerLink::connectToWorld(Pipe* pipe)
             doorShut(from);
         }
     });
-    emit wantsDoor(from);
+    emit wantsDoor(from, pipe->isLogin());
 }
 
 void PeerLink::doorOpen(quint16 from)
@@ -859,7 +1034,9 @@ void PeerLink::worldAt(quint16 port)
     m_world = port;
     if (port == 0)
         return;
-    for (Pipe* pipe : std::as_const(m_pipes)) {
+    // A copy: one that finds no port to come from closes at once, and leaves the list.
+    const QList<Pipe*> pipes = m_pipes;
+    for (Pipe* pipe : pipes) {
         if (!pipe->attached() && pipe->mayPass())
             connectToWorld(pipe);
     }
@@ -870,12 +1047,33 @@ void PeerLink::hangUp()
     end({});
 }
 
+void PeerLink::measure()
+{
+    if (!m_up || m_ended)
+        return;
+    const auto delay = m_peer->rtt();
+    // While nothing comes through, the last number is an old one.
+    if (delay && !m_line.quiet)
+        setLine(measured(m_line, static_cast<int>(std::min<long long>(delay->count(), 9999)), m_best, m_slow));
+}
+
+void PeerLink::setLine(const Line& line)
+{
+    if (m_ended || line == m_line)
+        return;
+    m_line = line;
+    emit lineIs(line);
+}
+
 void PeerLink::end(const QString& reason)
 {
     if (std::exchange(m_ended, true))
         return;
     m_patience.stop();
     m_noteTimer.stop();
+    m_measure.stop();
+    if (reason == QLatin1String("unreachable"))
+        emit stuck(whyStuck(m_heard, m_ownOutside, m_theirOutside));
     if (m_door)
         m_door->close();
     const QList<Pipe*> pipes = m_pipes;
