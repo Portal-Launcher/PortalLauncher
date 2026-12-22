@@ -60,6 +60,8 @@
 #include "ThemeShare.h"
 #include "DiagnosticsBackend.h"
 #include "NoticesBackend.h"
+#include "WorldMapImages.h"
+#include "WorldSpaceBackend.h"
 #include "UpdatesBackend.h"
 #include "FavoritesBackend.h"
 #include "CreatorsBackend.h"
@@ -114,6 +116,7 @@ void registerBackend()
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
+    WorldSpaceView::registerTypes(uri);
     qmlRegisterType<InstancePackNotes>(uri, 1, 0, "InstancePackNotes");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
@@ -268,6 +271,7 @@ bool Window::load()
     m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
     SkinKit::registerProviders(m_engine);
     m_engine->addImageProvider(QStringLiteral("discover"), new DiscoverImageProvider);
+    m_engine->addImageProvider(QStringLiteral("worldmap"), new WorldMapImages);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.

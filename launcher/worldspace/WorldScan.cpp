@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "WorldScan.h"
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QPointer>
+#include <QThread>
+
+#include <algorithm>
+#include <cmath>
+
+#include "BlockTextures.h"
+
+namespace WorldSpace {
+
+namespace {
+
+constexpr int HEAVIEST = 24;
+// Room for the maps of all worlds together.
+constexpr qint64 MOST_ON_DISK = 256LL * 1024 * 1024;
+
+QString folderFor(const QString& cache, const QString& world)
+{
+    const QFileInfo info(world);
+    const QString real = info.canonicalFilePath().isEmpty() ? info.absoluteFilePath() : info.canonicalFilePath();
+    return QDir(cache).filePath(QString::fromLatin1(QCryptographicHash::hash(real.toUtf8(), QCryptographicHash::Sha1).toHex().first(20)));
+}
+
+}  // namespace
+
+WorldScan::WorldScan(QString world, QStringList jars, const QString& cache, QObject* parent)
+    : QObject(parent)
+    , m_world(std::move(world))
+    , m_jars(std::move(jars))
+    , m_cache(cache)
+    , m_book(std::make_shared<MapBook>(folderFor(cache, m_world)))
+    , m_shared(std::make_shared<Shared>())
+{
+    m_pool.setMaxThreadCount(std::clamp(QThread::idealThreadCount() / 2 - 1, 1, 3));
+    m_pool.setThreadPriority(QThread::LowestPriority);
+}
+
+WorldScan::~WorldScan()
+{
+    m_shared->stop = true;
+    // A chunk takes a millisecond; the pool may not go before its threads are done with it.
+    m_pool.waitForDone();
+}
+
+WorldScan::Totals WorldScan::totals(int dimension) const
+{
+    const QMutexLocker locked(&m_shared->lock);
+    return m_shared->totals.value(dimension);
+}
+
+void WorldScan::pause()
+{
+    m_shared->stop = true;
+    m_running = false;
+}
+
+void WorldScan::start()
+{
+    if (m_running || m_finished)
+        return;
+    // Those that were told to stop finish their chunk first, or two would count the same region.
+    m_pool.waitForDone();
+    m_shared->stop = false;
+    m_running = true;
+    if (m_listed) {
+        work();
+        return;
+    }
+    const QPointer<WorldScan> self(this);
+    const auto shared = m_shared;
+    m_pool.start([self, shared, world = m_world, book = m_book, cache = m_cache] {
+        const Lock state = lockOf(world);
+        Content content = contentOf(world, &shared->stop);
+        const LevelFacts facts = readLevel(world);
+        if (shared->stop)
+            return;
+        // Says that this world's map was looked at, so it is not among the first to go.
+        QDir().mkpath(book->folder());
+        if (QFile used(QDir(book->folder()).filePath(QStringLiteral("used"))); used.open(QIODevice::WriteOnly))
+            used.write(world.toUtf8());
+        MapBook::trim(cache, MOST_ON_DISK, book->folder());
+        QMetaObject::invokeMethod(
+            self.data(),
+            [self, state, content = std::move(content), facts] {
+                if (!self || self->m_listed)
+                    return;
+                self->m_state = state;
+                self->m_content = content;
+                self->m_facts = facts;
+                self->m_listed = true;
+                self->begin();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void WorldScan::begin()
+{
+    // The place people know is where they came into the world, so the map grows from there.
+    QList<Work> todo;
+    for (qsizetype d = 0; d < m_content.dimensions.size(); d++) {
+        const Dimension& dimension = m_content.dimensions.at(d);
+        const double scale = dimension.id == QLatin1String("minecraft:the_nether") ? 8.0 : 1.0;
+        const double midX = dimension.id == QLatin1String("minecraft:the_end") ? 0 : m_facts.spawnX / scale / 512.0 - 0.5;
+        const double midZ = dimension.id == QLatin1String("minecraft:the_end") ? 0 : m_facts.spawnZ / scale / 512.0 - 0.5;
+        QList<RegionFile> land = dimension.land;
+        std::sort(land.begin(), land.end(), [midX, midZ](const RegionFile& a, const RegionFile& b) {
+            return std::hypot(a.place.x - midX, a.place.z - midZ) < std::hypot(b.place.x - midX, b.place.z - midZ);
+        });
+        for (const RegionFile& file : std::as_const(land))
+            todo.append({ static_cast<int>(d), file });
+    }
+    // Taken from the end.
+    std::reverse(todo.begin(), todo.end());
+    {
+        const QMutexLocker locked(&m_shared->lock);
+        m_shared->todo = todo;
+        m_shared->totals = QList<Totals>(m_content.dimensions.size());
+        for (qsizetype d = 0; d < m_content.dimensions.size(); d++)
+            m_shared->totals[d].all = static_cast<int>(m_content.dimensions.at(d).land.size());
+    }
+    emit listed();
+    if (m_running)
+        work();
+}
+
+void WorldScan::work()
+{
+    const QPointer<WorldScan> self(this);
+    const auto shared = m_shared;
+    const auto end = [self] {
+        if (!self || !self->m_running)
+            return;
+        self->m_running = false;
+        {
+            const QMutexLocker locked(&self->m_shared->lock);
+            self->m_finished = self->m_shared->todo.isEmpty();
+        }
+        emit self->ended();
+    };
+    // While the world is open what is kept can be shown, and nothing of it is read.
+    const bool open = m_state != Lock::Free;
+
+    m_pool.start([self, shared, book = m_book, jars = m_jars, colours = QDir(m_cache).filePath(QStringLiteral("../block-colours")), world = m_world, open, end,
+                  pool = &m_pool] {
+        // What is kept comes first and all at once: a world looked at before is there in a moment.
+        QList<Work> todo;
+        {
+            const QMutexLocker locked(&shared->lock);
+            todo = shared->todo;
+        }
+        const auto count = [shared](int dimension, const RegionLook& look) {
+            const QMutexLocker locked(&shared->lock);
+            Totals& all = shared->totals[dimension];
+            all.regions++;
+            all.failed += look.good ? 0 : 1;
+            all.chunks += look.chunks;
+            all.damaged += look.damaged;
+            all.spare += look.spare;
+            all.heavy.append(look.heavy);
+            std::sort(all.heavy.begin(), all.heavy.end(), [](const Heavy& a, const Heavy& b) { return a.bytes > b.bytes; });
+            if (all.heavy.size() > HEAVIEST)
+                all.heavy.resize(HEAVIEST);
+        };
+        const auto say = [self](int dimension, RegionPlace place) {
+            QMetaObject::invokeMethod(
+                self.data(),
+                [self, dimension, place] {
+                    if (!self)
+                        return;
+                    emit self->regionReady(dimension, place.x, place.z);
+                    emit self->progressed();
+                },
+                Qt::QueuedConnection);
+        };
+        QList<Work> left;
+        for (qsizetype i = todo.size() - 1; i >= 0; i--) {
+            if (shared->stop) {
+                left.append(todo.at(i));
+                continue;
+            }
+            RegionLook look;
+            if (book->recall(todo.at(i).dimension, todo.at(i).file, &look)) {
+                count(todo.at(i).dimension, look);
+                say(todo.at(i).dimension, todo.at(i).file.place);
+            } else {
+                left.append(todo.at(i));
+            }
+        }
+        std::reverse(left.begin(), left.end());
+        {
+            const QMutexLocker locked(&shared->lock);
+            shared->todo = left;
+        }
+        if (shared->stop)
+            return;
+        if (left.isEmpty() || open) {
+            QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
+            return;
+        }
+        if (shared->colours.isEmpty()) {
+            Colours learned = coloursFrom(jars, colours, &shared->stop);
+            QHash<int, QByteArray> numbers = numbersOf(world);
+            const QMutexLocker locked(&shared->lock);
+            shared->colours = std::move(learned);
+            shared->numbers = std::move(numbers);
+        }
+        if (shared->stop)
+            return;
+
+        const auto reader = [self, shared, book, end, count, say] {
+            Colours learned;
+            QHash<int, QByteArray> numbers;
+            {
+                const QMutexLocker locked(&shared->lock);
+                learned = shared->colours;
+                numbers = shared->numbers;
+            }
+            Blocks blocks(learned, numbers);
+            while (!shared->stop) {
+                Work next;
+                {
+                    const QMutexLocker locked(&shared->lock);
+                    if (shared->todo.isEmpty())
+                        break;
+                    next = shared->todo.takeLast();
+                }
+                const RegionLook look = lookAt(next.file, blocks, &shared->stop);
+                if (shared->stop && !look.good) {
+                    // Half read is not read: it is the first one next time.
+                    const QMutexLocker locked(&shared->lock);
+                    shared->todo.append(next);
+                    break;
+                }
+                if (look.good)
+                    book->put(next.dimension, next.file, look);
+                count(next.dimension, look);
+                say(next.dimension, next.file.place);
+            }
+            if (--shared->left == 0 && !shared->stop)
+                QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
+        };
+        const int readers = static_cast<int>(std::min<qsizetype>(pool->maxThreadCount(), left.size()));
+        shared->left = readers;
+        for (int i = 1; i < readers; i++)
+            pool->start(reader);
+        reader();
+    });
+}
+
+}  // namespace WorldSpace
