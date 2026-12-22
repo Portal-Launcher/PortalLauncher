@@ -168,6 +168,7 @@ PackCrew::PackCrew(Window* window, Library* library, App* app) : QObject(window)
         if (Service::get()->signedIn())
             return;
         m_asked = false;
+        m_said.clear();
         m_packs.clear();
         ++m_revision;
         emit changed();
@@ -246,9 +247,8 @@ void PackCrew::call(const QByteArray& verb, const QString& path, const QJsonObje
         emit told(share, what, tr("Sign in to Portal first."));
         return;
     }
-    Service::get()->call(this, verb, path, body, [this, share, what, then, keyed = body.contains(str("key"))](const Reply& reply) {
-        if (keyed)
-            answeredFor(reply);
+    Service::get()->call(this, verb, path, body, [this, share, what, then, key = body.value(str("key")).toString()](const Reply& reply) {
+        answeredFor(key, reply);
         if (!reply.ok) {
             emit told(share, what, !reply.message.isEmpty() ? reply.message : tr("Portal could not be reached. Try again in a moment."));
             return;
@@ -264,15 +264,16 @@ void PackCrew::call(const QByteArray& verb, const QString& path, const QJsonObje
 QString PackCrew::keyFor(const QString& list, const QJsonObject& what)
 {
     const QByteArray text = list.toLatin1() + QJsonDocument(what).toJson(QJsonDocument::Compact);
-    if (m_said.first != text || m_said.second.isEmpty())
-        m_said = { text, newWord() };
-    return m_said.second;
+    QString& key = m_said[text];
+    if (key.isEmpty())
+        key = newWord();
+    return key;
 }
 
-void PackCrew::answeredFor(const Reply& reply)
+void PackCrew::answeredFor(const QString& key, const Reply& reply)
 {
     if (reply.ok || (reply.status >= 400 && reply.status < 500))
-        m_said = {};
+        m_said.removeIf([&](const auto& it) { return it.value() == key; });
 }
 
 void PackCrew::refresh()
@@ -385,6 +386,9 @@ void PackCrew::read(const QString& list, const QJsonObject& body)
         set.by = from.value(str("by")).toString();
         set.version = from.value(str("version")).toInt();
         set.direct = from.value(str("direct")).toBool();
+        // It did arrive. Wanted once more, it is a new one.
+        if (const QString key = from.value(str("key")).toString(); !key.isEmpty())
+            m_said.removeIf([&](const auto& it) { return it.value() == key; });
         const QJsonArray items = from.value(str("items")).toArray();
         for (int i = 0; i < items.size(); i++) {
             if (const auto change = PackChange::read(items.at(i).toObject())) {
@@ -534,11 +538,13 @@ QVariantMap PackCrew::setMap(const Set& set, PackNow* running) const
     QVariantList items;
     int waiting = 0;
     int live = 0;
+    bool ending = false;
     for (const auto& [index, change] : set.items) {
         QVariantMap item = changeMap(change);
         item.insert(str("index"), index);
         item.insert(str("state"), change.is == PackChange::Is::Open ? str("waiting") : change.is == PackChange::Is::In ? str("in") : change.is == PackChange::Is::No ? str("no") : change.is == PackChange::Is::Live ? str("live") : str("back"));
         live += change.is == PackChange::Is::Live ? 1 : 0;
+        ending = ending || (change.is == PackChange::Is::Live && change.until > 0);
         item.insert(str("version"), change.inVersion);
         waiting += change.is == PackChange::Is::Open ? 1 : 0;
         if (change.is == PackChange::Is::Open || (change.is == PackChange::Is::Live && running)) {
@@ -561,6 +567,7 @@ QVariantMap PackCrew::setMap(const Set& set, PackNow* running) const
              { str("waiting"), waiting },
              { str("direct"), set.direct },
              { str("live"), live },
+             { str("ending"), ending },
              { str("items"), items } };
 }
 
@@ -1259,9 +1266,10 @@ void PackCrew::sendLive(Sending sending)
     QJsonObject body{ { str("rev"), one->rev }, { str("base"), std::max(0, shared->version()) }, { str("items"), items }, { str("why"), sending.why } };
     if (!sending.ends.isEmpty())
         body.insert(str("ends"), sending.ends);
-    body.insert(str("key"), keyFor(one->id, { { str("items"), items } }));
-    Service::get()->call(this, "POST", QStringLiteral("/packs/%1/live").arg(one->id), body, [this, sending, share, list = one->id](const Reply& reply) mutable {
-        answeredFor(reply);
+    const QString key = keyFor(one->id, { { str("items"), items } });
+    body.insert(str("key"), key);
+    Service::get()->call(this, "POST", QStringLiteral("/packs/%1/live").arg(one->id), body, [this, sending, share, key, list = one->id](const Reply& reply) mutable {
+        answeredFor(key, reply);
         if (reply.ok) {
             m_compared.remove(sending.instanceId);
             lookAt(list);
@@ -1650,6 +1658,14 @@ void PackCrew::choose(const QString& share, int number, int index)
     decline(share, others);
 }
 
+void PackCrew::keepLive(const QString& share)
+{
+    const Pack* one = packOf(share);
+    if (!one || !one->mine || one->sets.isEmpty())
+        return;
+    call("PUT", QStringLiteral("/packs/%1/live/%2").arg(one->id).arg(one->sets.constLast().n), { { str("version"), 0 } }, share, str("keep"));
+}
+
 void PackCrew::takeLive(const QString& share)
 {
     const Pack* one = packOf(share);
@@ -1949,6 +1965,8 @@ void PackCrew::goOut()
         Service::get()->call(this, "PUT", QStringLiteral("/packs/%1/live/%2").arg(one->id).arg(m_work.stopLive), { { str("version"), std::max(0, shared->version()) + 1 } }, [this, turn = m_turn](const Reply& reply) {
             if (turn != m_turn)
                 return;
+            if (reply.status == 409)
+                return stop(tr("There is a newer version of this pack than the one here, so nothing went out to your friends. Get that one first, then go back."));
             // Without this their changes would lie over the earlier version.
             if (!reply.ok && reply.status != 404)
                 return stop(tr("Portal did not answer, so nothing went out to your friends. Your own copy is back at the earlier version already. Go back once more in a moment to send it."));
