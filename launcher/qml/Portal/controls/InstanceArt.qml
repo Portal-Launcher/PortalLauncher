@@ -78,7 +78,7 @@ Item {
     // The sky over it: night above, and the light low down where the land meets it. A land with one
     // flat colour behind it looked cut out; under a sky it stands somewhere.
     readonly property color skyHigh: Theme.mix(Theme.obsidian, ink, 0.1)
-    readonly property color skyLow: Theme.mix(Theme.obsidian, ink, 0.46)
+    readonly property color skyLow: Theme.mix(Theme.obsidian, ink, 0.36)
     // False where the icon stands beside the picture already: a pack's logo there would say it twice.
     // A picture the player chose themselves shows either way.
     property bool marked: true

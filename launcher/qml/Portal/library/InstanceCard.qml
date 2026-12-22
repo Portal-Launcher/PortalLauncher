@@ -366,6 +366,7 @@ Item {
         spacing: 7
 
         Label {
+            id: noteLabel
             visible: card.note.length > 0
             width: Math.min(implicitWidth, card.width - 49)
             text: card.note
@@ -385,6 +386,17 @@ Item {
             color: card.instance ? Theme.loaderColor(card.instance.loader) : Theme.textDim
         }
     }
+    // With a note in its place, what it runs stands at the end of the line, where there is room.
+    Label {
+        anchors.right: parent.right
+        anchors.rightMargin: 2
+        y: card.coverHeight + 33
+        visible: card.note.length > 0 && versionRow.visible && card.instance !== null && card.instance.versionKnown && implicitWidth < card.width - 65 - noteLabel.width
+        text: card.instance ? card.instance.mcVersion + "  " + card.instance.loader : ""
+        role: "small"
+        color: Theme.textDim
+    }
+
     // The last four weeks of play, beside the version, when there was any.
     StatsSparkline {
         anchors.right: parent.right

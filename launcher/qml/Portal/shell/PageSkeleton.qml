@@ -64,8 +64,8 @@ Item {
     Block {
         visible: skeleton.page !== "instance" && skeleton.page !== "home"
         x: skeleton.gutter
-        y: 34
-        width: 124
+        y: skeleton.page === "library" ? 29 : 34
+        width: skeleton.page === "library" ? 98 : 124
         height: 30
         radius: Theme.radiusSm
     }
@@ -73,11 +73,18 @@ Item {
     // Library: the search field beside the title, the count and tools under them, and cards.
     Block {
         visible: skeleton.page === "library"
-        x: skeleton.gutter + 128
+        x: skeleton.gutter + 120
         y: 22
-        width: Math.max(120, skeleton.width - x - skeleton.gutter - 172)
+        width: Math.max(120, skeleton.width - x - skeleton.gutter - 174)
         height: 44
         radius: 10
+    }
+    Block {
+        visible: skeleton.page === "library"
+        x: skeleton.width - skeleton.gutter - 160
+        y: 23
+        width: 160
+        height: 42
     }
     Block {
         visible: skeleton.page === "library"
@@ -95,7 +102,7 @@ Item {
 
             nth: index
             x: skeleton.gutter + (index % skeleton.columns) * (skeleton.cardWidth + skeleton.gap)
-            y: 150 + Math.floor(index / skeleton.columns) * (skeleton.cardHeight + 22)
+            y: 144 + Math.floor(index / skeleton.columns) * (skeleton.cardHeight + 22)
             width: skeleton.cardWidth
             height: skeleton.cardHeight
             visible: y < skeleton.height
