@@ -1677,13 +1677,17 @@ class PortalAccountTest : public QObject {
             return std::any_of(account.bundles.cbegin(), account.bundles.cend(), [&part](const QJsonObject& one) { return one.contains(part); });
         };
 
+        QSignalSpy rounds(&later, &PortalAccount::Later::sent);
+
         // Nobody has answered: the session is kept for the year, without that it crashed or what it ran with.
         account.signIn(who, said(true, QJsonValue::Null));
         QVERIFY(stats.helpAnswer().isNull());
         PortalAccount::PlayLedger::count("discover.open");
         crash("one");
         later.sendNow();
-        QTRY_COMPARE(account.plays.size(), 1);
+        // Until the first round is answered, no second one goes out.
+        QTRY_COMPARE(rounds.size(), 1);
+        QCOMPARE(account.plays.size(), 1);
         const QJsonObject play = account.plays.at(0).toObject();
         QCOMPARE(play.value("pack").toString(), QString("Cobblestone Nights"));
         for (const char* key : { "crashed", "crash", "ended", "fixed", "memoryMb", "java" })
