@@ -279,7 +279,7 @@ Column {
         readonly property int here: Together.guests.filter(g => g.playing).length
         readonly property string place: instance ? qsTr("Your world in %1").arg(instance.name) : qsTr("Your world")
 
-        title: here === 0 ? place : here === 1 ? qsTr("%1, with 1 friend in it").arg(place) : qsTr("%1, with %2 friends in it").arg(place).arg(here)
+        title: here === 0 ? place : qsTr("%1, with %Ln friends in it", "", here).arg(place)
         detail: Together.audience === "off" ? qsTr("Nobody can join. Friends do not see that it could be joined, and nobody can ask.")
               : Together.audience === "friends" ? qsTr("Friends you added on this PC come in without asking. Anybody else on your list asks once.")
               : qsTr("Friends can ask to come in. A yes counts until you leave this world.")
