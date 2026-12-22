@@ -405,9 +405,19 @@ Adoption adopt(const QString& path, const QString& knownSha1)
     const QString entry = QDir(folder).filePath(sha1EntryName(out.sha1));
     out.entry = entry;
 
-    // One that came from a shared file by a program that copies its rights along is nobody's but this instance's.
-    if (id->links <= 1)
+    if (id->links <= 1) {
+#ifdef Q_OS_WIN
+        // One that came from a shared file by a program that copies its rights along is nobody's but this instance's.
         StoreGuard::settle(path);
+#else
+        // Here Portal's own mark looks like the one a player sets. Theirs stays, and the file with it.
+        if (StoreGuard::isClosed(path)) {
+            out.what = Adoption::Kept;
+            out.why = StoreFiles::Link::ReadOnly;
+            return out;
+        }
+#endif
+    }
 
     {
         QMutexLocker locker(&lock());

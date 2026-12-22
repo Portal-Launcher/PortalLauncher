@@ -720,6 +720,8 @@ QVariantMap Storage::fileCheck() const
     for (const auto& [name, path] : check.kept)
         kept.append(name);
     out.insert("kept", kept);
+    out.insert("spoilt", static_cast<int>(check.spoilt.size()));
+    out.insert("busy", static_cast<int>(check.busy.size()));
     return out;
 }
 
