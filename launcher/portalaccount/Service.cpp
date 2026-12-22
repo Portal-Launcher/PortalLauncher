@@ -392,10 +392,8 @@ void Service::dropStrangers()
     QSet<QString> here;
     for (int i = 0; i < APPLICATION->accounts()->count(); i++)
         here.insert(APPLICATION->accounts()->at(i)->profileId().remove(QLatin1Char('-')).toLower());
-    for (const QString& id : m_box.accounts()) {
-        if (!here.contains(id))
-            accountLeft(id);
-    }
+    for (const QString& id : m_box.strangers(here))
+        accountLeft(id);
 }
 
 void Service::endSession(const QString& token)
