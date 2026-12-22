@@ -1,5 +1,6 @@
 import QtQuick
 import Portal
+import Portal.Backend
 
 // One part of a profile: its name, what goes beside the name, and what it says. On your own page the audience of the
 // part stands at the right end.
@@ -15,6 +16,8 @@ Column {
     default property alias body: content.data
 
     readonly property bool mine: page !== null && page.editing && part.length > 0
+    // Not kept with the account, it cannot be shown to anybody, whoever was chosen.
+    readonly property bool here: mine && People.life.kept === false && ["hours", "stats", "packs"].includes(part)
 
     width: parent ? parent.width : 0
     spacing: 0
@@ -48,7 +51,20 @@ Column {
             active: section.mine
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            sourceComponent: AudienceChip {
+            sourceComponent: section.here ? onlyYou : choice
+        }
+        Component {
+            id: onlyYou
+            Label {
+                rightPadding: 10
+                text: qsTr("Only you")
+                role: "small"
+                color: Theme.textDim
+            }
+        }
+        Component {
+            id: choice
+            AudienceChip {
                 objectName: "audience-" + section.part
                 about: section.about
                 usual: section.page ? section.page.usual : ""

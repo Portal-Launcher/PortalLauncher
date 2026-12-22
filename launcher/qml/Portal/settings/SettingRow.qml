@@ -371,8 +371,10 @@ FocusScope {
             }
             Column {
                 id: noteSlot
-                visible: !row.locked && implicitHeight > topPadding
+                // Never hidden for having nothing in it: a note inside something hidden is not counted when it comes.
+                visible: !row.locked
                 width: parent.width
+                height: implicitHeight > topPadding ? implicitHeight : 0
                 topPadding: children.length > 0 ? 3 : 0
                 spacing: 6
             }

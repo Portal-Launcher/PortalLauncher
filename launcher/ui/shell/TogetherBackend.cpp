@@ -169,6 +169,8 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
     connect(service, &Service::stateChanged, this, &Together::accountChanged);
     connect(service, &Service::lineChanged, this, &Together::accountChanged);
     connect(service, &Service::meChanged, this, &Together::accountChanged);
+    connect(service, &Service::shownChanged, this, &Together::shownChanged);
+    connect(this, &Together::accountChanged, this, &Together::shownChanged);
     connect(service, &Service::accountGone, this, [this] {
         if (mine())
             toast(str("info"), tr("Your Portal account was deleted"),
@@ -360,6 +362,17 @@ QString Together::name() const
 QString Together::uuid() const
 {
     return available() ? PortalSocial::dashedUuid(Service::get()->id()) : QString();
+}
+
+QVariantMap Together::shown() const
+{
+    if (!online() || prefs().value(str("presence")).toString() == QLatin1String("nobody"))
+        return { { str("state"), str("offline") } };
+    const Service* service = Service::get();
+    const PortalAccount::Game game = service->playing();
+    if (game.valid() && APPLICATION->settings()->get("ShowWhatIPlay").toBool())
+        return { { str("state"), str("playing") }, { str("playing"), game.name } };
+    return { { str("state"), service->away() ? str("away") : str("online") } };
 }
 
 bool Together::online() const

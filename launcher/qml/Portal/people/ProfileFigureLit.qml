@@ -33,7 +33,7 @@ Item {
 
     // A cape is on the back, so the figure turns round to show it, and back again after.
     onCapePickedChanged: capePicked ? view.turnTo(204, 10) : view.resetView()
-    onWingsChanged: if (!capePicked) wings ? view.turnTo(208, 12) : view.resetView()
+    onWingsChanged: if (!capePicked) wings ? view.turnTo(232, 12) : view.resetView()
 
     function padScroll(x, y) {
         view.turnBy(x * 3, -y * 1.5)
@@ -90,9 +90,9 @@ Item {
         insetBottom: lit.free ? 30 : 14
         insetLeft: -spill
         insetRight: lit.width - lit.stand - spillRight
-        // Wings are the player too: open, they stay off the words.
-        property real spill: lit.free ? 0 : lit.wings ? 130 : 110
-        property real spillRight: lit.free ? 0 : lit.wings ? 36 : 110
+        // Open wings stay off the words. The far one may run a little out of the window: the player stays large.
+        property real spill: lit.free ? 0 : lit.wings ? 236 : 110
+        property real spillRight: lit.free ? 0 : lit.wings ? 90 : 110
         Behavior on spill { enabled: !Theme.reduceMotion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
         Behavior on spillRight { enabled: !Theme.reduceMotion; NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
         // The words are on their right, and so is the light: it is on the face.
@@ -102,7 +102,7 @@ Item {
         homeYaw: 26
         homePitch: 7
         maximumZoom: 2.5
-        wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
+        wingColor: Theme.mix(Theme.accent, Theme.inkPale, 0.62)
         floorColor: Theme.dark ? Theme.mix(Theme.surface, lit.fillLight, 0.12) : Theme.mix(Theme.mix(Theme.window, lit.fillLight, 0.12), Theme.text, 0.05)
         shadowColor: Theme.alpha(Theme.dark ? Theme.obsidian : Theme.mix(Theme.obsidian, lit.fillLight, 0.3), Theme.dark ? 0.72 : 0.32)
         rimColor: Theme.dark ? lit.keyLight : Theme.surface

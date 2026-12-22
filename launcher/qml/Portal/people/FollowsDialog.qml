@@ -107,6 +107,7 @@ Dialog {
         }
         Button {
             objectName: "followsChoose"
+            variant: "primary"
             visible: follows.followers && !follows.loading && !follows.failed && follows.shown.length === 0
             text: qsTr("Choose who sees what")
             onClicked: {
@@ -122,11 +123,6 @@ Dialog {
             text: qsTr("Try again")
             iconName: "refresh-cw"
             onClicked: People.loadFollows(follows.followers)
-        },
-        Button {
-            objectName: "followsDone"
-            text: qsTr("Done")
-            onClicked: follows.close()
         }
     ]
 }
