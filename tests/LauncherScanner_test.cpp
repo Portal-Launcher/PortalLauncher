@@ -182,8 +182,11 @@ class LauncherScannerTest : public QObject {
             writeFile(FS::PathCombine(inst, "instance.cfg"), "[General]\nConfigVersion=1.3\nInstanceType=OneSix\n" + line + "\n");
             return parseMultiMCInstance(inst, Source::Prism).name;
         };
-        QCOMPARE(nameOf("a", R"(name="Cobblemon, with friends")"), QStringLiteral("Cobblemon, with friends"));
-        QCOMPARE(nameOf("b", R"(name="The \"best\" pack; ever=1")"), QStringLiteral("The \"best\" pack; ever=1"));
+        // Raw strings inside the macros are more than moc can read.
+        const QByteArray quoted = "name=\"Cobblemon, with friends\"";
+        const QByteArray escaped = "name=\"The \\\"best\\\" pack; ever=1\"";
+        QCOMPARE(nameOf("a", quoted), QStringLiteral("Cobblemon, with friends"));
+        QCOMPARE(nameOf("b", escaped), QStringLiteral("The \"best\" pack; ever=1"));
         QCOMPARE(nameOf("c", "name=Plain"), QStringLiteral("Plain"));
         QCOMPARE(nameOf("d", "iconKey=x"), QStringLiteral("d"));
         QCOMPARE(QDir(FS::PathCombine(dir.path(), "instances", "a")).entryList(QDir::Files), QStringList{ "instance.cfg" });

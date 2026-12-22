@@ -75,15 +75,15 @@ File::State File::read(int tries)
         const auto root = nbt::io::read_compound(in).second;
         if (!root)
             return m_state;
-        QList<Entry> found;
+        QList<Entry> entries;
         if (root->has_key("servers", nbt::tag_type::List)) {
             const auto& list = root->at("servers").as<nbt::tag_list>();
             for (const auto& value : list) {
                 if (value.get_type() == nbt::tag_type::Compound)
-                    found.append(entryOf(value.as<nbt::tag_compound>()));
+                    entries.append(entryOf(value.as<nbt::tag_compound>()));
             }
         }
-        servers = found;
+        servers = entries;
         m_written = std::make_shared<nbt::tag_compound>(*root);
         m_state = State::Read;
     } catch (const std::exception& error) {
