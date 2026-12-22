@@ -302,6 +302,7 @@ def cmd_status(args) -> None:
             print(f"{code:12} {c['percent']:5.1f}%  {c['translated']}/{c['total']}" + ("  (Prism's file)" if c.get("from") else ""))
 
 
+RUN_ON = re.compile(r"%L?\d(?:\d|%L?\d)")
 PLACEHOLDER = re.compile(r"%L?(?:\d{1,2}|n)")
 # Only real markup counts: "<PROFILE ID>" in a message is a word in angle brackets, not a tag.
 TAG = re.compile(r"</?(a|b|i|u|s|br|p|ul|ol|li|span|div|font|code|pre|tt|img|small|big|strong|em|table|tr|td|th|hr|"
@@ -323,6 +324,9 @@ def problems(m: Message, value: str, code: str) -> list[str]:
         pass  # Portal's own windows show no keyboard accelerators; a lost & only drops an underline in the classic window
     if m.source[:1].isspace() != value[:1].isspace() or m.source[-1:].isspace() != value[-1:].isspace():
         found.append("spaces at the start or end differ")
+    # "%2%1" is filled in one after the other: once %1 is "24", "%224" is read as place 22.
+    if RUN_ON.search(value) and not RUN_ON.search(m.source):
+        found.append("two placeholders touch, put a space or a word between them")
     if m.source.endswith("\n") != value.endswith("\n"):
         found.append("line break at the end differs")
     return found
