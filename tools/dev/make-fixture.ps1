@@ -911,11 +911,13 @@ $account = [ordered]@{
     accounts      = @(
         [ordered]@{
             type        = 'MSA'
+            # A lab build takes this player's sign-in as good (AuthFlow.cpp); no other build knows the word.
+            'msa-client-id' = 'lab-player'
             active      = $true
             entitlement = [ordered]@{ ownsMinecraft = $true; canPlayMinecraft = $true }
             profile     = [ordered]@{
                 id    = '00000000000040008000000000000001'
-                name  = 'FixturePlayer'
+                name  = 'WrenHollow'
                 skin  = [ordered]@{ id = 'fixture'; url = ''; variant = 'CLASSIC'; data = (New-FixtureSkin) }
                 capes = @()
             }

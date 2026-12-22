@@ -113,7 +113,7 @@ $people = [ordered]@{
 }
 function Id([string]$key) { $people[$key][0] }
 
-$users = @([ordered]@{ id = $me; username = 'FixturePlayer'; avatar_url = 'face-05.png' })
+$users = @([ordered]@{ id = $me; username = 'WrenHollow'; avatar_url = 'face-05.png' })
 foreach ($key in $people.Keys) {
     $users += [ordered]@{ id = $people[$key][0]; username = $people[$key][1]; avatar_url = $people[$key][2] }
 }
@@ -299,7 +299,7 @@ $presence = New-Object Collections.ArrayList
 
 $out = Join-Path $Fixture 'friends-replies'
 if (Test-Path -LiteralPath $out) { Remove-Item -LiteralPath $out -Recurse -Force }
-$meObject = [ordered]@{ id = $me; username = 'FixturePlayer'; avatar_url = 'face-05.png' }
+$meObject = [ordered]@{ id = $me; username = 'WrenHollow'; avatar_url = 'face-05.png' }
 $catalog = [ordered]@{ versions = @($versions); projects = @($projects); files = $fileMap }
 
 $real = Join-Path $out 'real'
