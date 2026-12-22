@@ -813,16 +813,17 @@ Item {
 
                     IconButton {
                         objectName: "favoritesOnly"
-                        visible: page.tab === "skins"
+                        // With no skins there is nothing to narrow down or put in order.
+                        visible: page.tab === "skins" && Wardrobe.skins.length > 0
                         iconName: "star"
                         active: page.favoritesOnly
-                        tip: page.favoritesOnly ? qsTr("Show every skin") : qsTr("Show favourites only")
+                        tip: page.favoritesOnly ? qsTr("Show every skin") : qsTr("Show favorites only")
                         onClicked: page.favoritesOnly = !page.favoritesOnly
                     }
                     IconButton {
                         id: sortButton
                         objectName: "sortButton"
-                        visible: page.tab === "skins"
+                        visible: page.tab === "skins" && Wardrobe.skins.length > 0
                         iconName: "arrow-up-down"
                         active: page.sortBy !== "recent"
                         tip: qsTr("Order")
@@ -883,7 +884,6 @@ Item {
                                 objectName: "addFromClipboard"
                                 text: qsTr("Paste from the clipboard")
                                 iconName: "clipboard-paste"
-                                shortcut: "Ctrl+V"
                                 onTriggered: page.paste()
                             }
                             MenuItem {
@@ -1005,7 +1005,7 @@ Item {
 
                         IconButton {
                             iconName: "star"
-                            tip: qsTr("Favourite, or not")
+                            tip: qsTr("Favorite, or not")
                             onClicked: page.favoriteMarked()
                         }
                         Button {
@@ -1195,7 +1195,7 @@ Item {
                     visible: page.tab === "skins" && Wardrobe.skins.length > 0 && page.shownSkins.length === 0
                     quiet: true
                     iconName: search.text.trim().length > 0 ? "search-x" : "star"
-                    title: search.text.trim().length > 0 ? qsTr("No skin is called \"%1\"").arg(search.text.trim()) : qsTr("No favourites yet")
+                    title: search.text.trim().length > 0 ? qsTr("No skin is called \"%1\"").arg(search.text.trim()) : qsTr("No favorites yet")
                     detail: search.text.trim().length > 0 ? qsTr("The filter looks at skin names only.") : qsTr("Press the star on a skin to keep it here.")
 
                     Button {
@@ -1287,7 +1287,6 @@ Item {
             text: qsTr("Wear")
             iconName: "shirt"
             enabled: Wardrobe.signedIn && !Wardrobe.applying && !Wardrobe.loading
-            shortcut: "Enter"
             onTriggered: {
                 page.select(skinMenu.skin.skinId)
                 page.wear()
@@ -1302,7 +1301,7 @@ Item {
         // The star on a card shows under the pointer; from the keyboard or a controller it is here.
         MenuItem {
             objectName: "skinMenuFavorite"
-            text: skinMenu.skin && skinMenu.skin.favorite === true ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+            text: skinMenu.skin && skinMenu.skin.favorite === true ? qsTr("Remove from favorites") : qsTr("Add to favorites")
             iconName: "star"
             onTriggered: Wardrobe.setFavorite(skinMenu.skin.skinId, !(skinMenu.skin.favorite === true))
         }
@@ -1321,7 +1320,6 @@ Item {
             objectName: "skinMenuRename"
             text: qsTr("Rename")
             iconName: "pen-line"
-            shortcut: "F2"
             onTriggered: page.askName("rename", qsTr("Rename skin"), qsTr("Rename"), skinMenu.skin.name, skinMenu.skin)
         }
         MenuItem {
@@ -1347,7 +1345,6 @@ Item {
             text: qsTr("Delete")
             iconName: "trash-2"
             destructive: true
-            shortcut: "Del"
             onTriggered: deleteDialog.show(skinMenu.skin)
         }
     }
@@ -1524,7 +1521,6 @@ Item {
             text: qsTr("Wear")
             iconName: "shirt"
             enabled: historyMenu.entry !== null && !historyMenu.entry.wearing && Wardrobe.signedIn && !Wardrobe.applying && !Wardrobe.loading
-            shortcut: "Enter"
             onTriggered: page.wearFromHistory(historyMenu.key)
         }
         MenuItem {
@@ -1551,7 +1547,6 @@ Item {
             text: qsTr("Remove from the history")
             iconName: "trash-2"
             destructive: true
-            shortcut: "Del"
             onTriggered: page.history.remove(historyMenu.key)
         }
     }
