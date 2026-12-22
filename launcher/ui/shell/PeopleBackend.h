@@ -161,8 +161,9 @@ class PeopleBackend : public QObject {
     QVariantMap m_mineKept;
     QList<QPair<int, QVariantMap>> m_saving;  // choices on their way, in order
     int m_choice = 0;
-    int m_answered = 0;  // the latest choice the account has answered
+    int m_sending = 0;  // the one the account is asked about right now
     void showMine();
+    void sendChoice();
     QVariantMap m_follows;
     bool m_followsAsking = false;
     QHash<QString, QVariantMap> m_packs;
