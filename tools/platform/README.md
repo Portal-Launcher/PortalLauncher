@@ -16,6 +16,7 @@ gives a job up after a while without having started it; run that job again.
 | `portal_check.py pages` | walks through Portal's pages in each language, takes a picture of each and lists every text that does not fit |
 | `portal_check.py first` | the very first start on a computer set to each language |
 | `portal_check.py links` | asks the system to open the links a website has for Portal |
+| `portal_check.py update` | an AppImage changes itself into a published version with its own updater, and opens again |
 | `linux-systems.sh` | the AppImage on Ubuntu, Debian, Fedora, Arch and openSUSE, in containers |
 | `fetch-package.sh` | gets the package of a release or of a Build run |
 
