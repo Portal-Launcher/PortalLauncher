@@ -65,8 +65,15 @@ if (-not $Run) {
 
 $deadline = [DateTime]::UtcNow.AddMinutes($WaitMinutes)
 while ($true) {
-    $state = Invoke-RestMethod -Uri "$api/actions/runs/$Run" -Headers $headers
-    $jobs = (Invoke-RestMethod -Uri "$api/actions/runs/$Run/jobs?per_page=100" -Headers $headers).jobs
+    # A line that is gone for a moment is no reason to stop watching a build that goes on without it.
+    try {
+        $state = Invoke-RestMethod -Uri "$api/actions/runs/$Run" -Headers $headers
+        $jobs = (Invoke-RestMethod -Uri "$api/actions/runs/$Run/jobs?per_page=100" -Headers $headers).jobs
+    } catch {
+        if ([DateTime]::UtcNow -gt $deadline) { throw }
+        Start-Sleep -Seconds 30
+        continue
+    }
     # "Build (Windows-MSVC)", or "Windows / Build" once each platform is a workflow of its own.
     $build = $jobs | Where-Object { $_.name -match 'Windows' -and $_.name -notmatch 'Test' } | Select-Object -First 1
     if ($build -and $build.status -eq 'completed') { break }
