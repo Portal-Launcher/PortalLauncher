@@ -1840,6 +1840,8 @@ set(LAUNCHER_SOURCES
     ui/shell/UpdatesBackend.h
     notices/NoticeBook.cpp
     notices/NoticeBook.h
+    ui/shell/DesktopNote.cpp
+    ui/shell/DesktopNote.h
     ui/shell/NoticesBackend.cpp
     ui/shell/NoticesBackend.h
     # What takes up space in a world, and its map

@@ -14,11 +14,11 @@
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
 
-class QSystemTrayIcon;
 
 namespace Portal {
 
 class App;
+class DesktopNote;
 class InstanceItem;
 class Library;
 class Window;
@@ -250,7 +250,7 @@ class Together : public QObject {
     QSet<QString> m_autoLinkTried;
     bool m_watchingPacks = false;
     App* m_app;
-    QSystemTrayIcon* m_tray = nullptr;
+    DesktopNote* m_note = nullptr;
     QPointer<InstanceItem> m_started;
     QMetaObject::Connection m_startWatch;
     QString m_bringing;
