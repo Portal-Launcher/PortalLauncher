@@ -154,7 +154,7 @@ void ModrinthSharedSyncTask::executeTask()
 
 QString ModrinthSharedSyncTask::halfWayText()
 {
-    return tr("A change to this instance's files stopped half way, and a file that has to go back is held by another program. Close what may be using it and "
+    return tr("A change to this instance's files stopped halfway, and a file that has to go back is held by another program. Close what may be using it and "
               "try again: the files are put right first.");
 }
 
@@ -1094,8 +1094,8 @@ void ModrinthSharedSyncTask::swapIn()
     for (const QString& rel : std::as_const(m_settled.own))
         m_yours.append(tr("%1 is the owner's now; yours is in this instance's backups folder").arg(QFileInfo(rel).fileName()));
     if (!m_settled.refused.isEmpty())
-        m_yours.append(m_settled.refused.size() == 1 ? tr("Left out: %1, which is not a settings file").arg(m_settled.refused.first())
-                                                     : tr("Left out: %Ln files among the settings that are not settings", "", m_settled.refused.size()));
+        m_yours.append(m_settled.refused.size() == 1 ? tr("Left out: %1, which is not a config file").arg(m_settled.refused.first())
+                                                     : tr("Left out: %Ln files that are not config files", "", m_settled.refused.size()));
     for (const auto& own : std::as_const(m_settled.doubles))
         m_yours.append(tr("Switched off your own copy of %1, because the pack has it too").arg(own.name));
     finish();

@@ -387,7 +387,7 @@ FocusScope {
                     objectName: "profileFavorite"
                     iconName: "star"
                     active: profile.who.favorite === true
-                    tip: profile.who.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                    tip: profile.who.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                     onClicked: Friends.notes.setFavorite(profile.userId, !profile.who.favorite)
                 }
                 IconButton {

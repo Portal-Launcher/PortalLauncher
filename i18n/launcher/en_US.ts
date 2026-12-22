@@ -1075,24 +1075,24 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>This version changes %Ln settings files, and nobody else has checked them.</source>
+        <source>This version changes %Ln config files, and nobody else has checked them.</source>
         <translation>
-            <numerusform>This version changes %Ln settings file, and nobody else has checked it.</numerusform>
-            <numerusform>This version changes %Ln settings files, and nobody else has checked them.</numerusform>
+            <numerusform>This version changes %Ln config file, and nobody else has checked it.</numerusform>
+            <numerusform>This version changes %Ln config files, and nobody else has checked them.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln settings files come along, which nobody has checked either.</source>
+        <source>%Ln config files come along, which nobody has checked either.</source>
         <translation>
-            <numerusform>%Ln settings file comes along, which nobody has checked either.</numerusform>
-            <numerusform>%Ln settings files come along, which nobody has checked either.</numerusform>
+            <numerusform>%Ln config file comes along, which nobody has checked either.</numerusform>
+            <numerusform>%Ln config files come along, which nobody has checked either.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</source>
+        <source>You changed %Ln of the config files yourself; your versions are kept in this instance&apos;s backups folder.</source>
         <translation>
-            <numerusform>You changed %Ln of the settings files yourself; your version is kept in this instance&apos;s backups folder.</numerusform>
-            <numerusform>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>You changed %Ln of the config files yourself; your version is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>You changed %Ln of the config files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1127,10 +1127,10 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>%Ln config files that are too big or not settings files</source>
+        <source>%Ln files that are too big or not config files</source>
         <translation>
-            <numerusform>%Ln config file that is too big or not a settings file</numerusform>
-            <numerusform>%Ln config files that are too big or not settings files</numerusform>
+            <numerusform>%Ln file that is too big or not a config file</numerusform>
+            <numerusform>%Ln files that are too big or not config files</numerusform>
         </translation>
     </message>
 </context>
@@ -1186,10 +1186,10 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <source>Left out: %Ln files among the settings that are not settings</source>
+        <source>Left out: %Ln files that are not config files</source>
         <translation>
-            <numerusform>Left out: %Ln file among the settings that is not a setting</numerusform>
-            <numerusform>Left out: %Ln files among the settings that are not settings</numerusform>
+            <numerusform>Left out: %Ln file that is not a config file</numerusform>
+            <numerusform>Left out: %Ln files that are not config files</numerusform>
         </translation>
     </message>
 </context>

@@ -1149,7 +1149,7 @@ void PackCrew::fill(const PackNow& now, const QList<Discovery::WorldMatch>& foun
     Discover* discover = Discover::ensure(m_library, m_app, m_library->parent());
     m_job = discover ? qobject_cast<DiscoverJob*>(discover->addGiven(steps, {}, rest, m_work.instanceId, tr("Changes to %1").arg(instance->name()))) : nullptr;
     if (!m_job)
-        return stop(tr("It could not be added to the install list."));
+        return stop(tr("It could not be added to the install queue."));
     connect(m_job, &DiscoverJob::changed, this, &PackCrew::watch);
     connect(m_job, &DiscoverJob::phaseChanged, this, &PackCrew::watch);
     connect(m_job, &QObject::destroyed, this, [this, turn = m_turn] {
