@@ -207,6 +207,10 @@ hand with installed builds.
   launcher keeps how its last start went in `%LOCALAPPDATA%\PortalLauncher\startup.txt`. A run killed at its
   timeout would leave a failed start in the person's own file, and their Portal would then ask about safe mode.
   Start a lab launcher any other way only with `LOCALAPPDATA` pointed at a scratch folder too.
+- **No run waits for a person.** A start that takes over 25 seconds (a busy PC) makes the launcher ask whether to
+  keep waiting. In a scripted run a lab build answers its startup questions itself and writes them to `stderr.txt`;
+  for lab builds made before 2026-12-22, `run-ui-script.ps1` answers for its own launcher and says so in its output.
+  A lab launcher started without the runner and without `PORTAL_UI_SCRIPT` still asks, so start it through the runner.
 - A lab build is as old as the commit it was made from (`lab.txt` beside the exe
   says which). After C++ changes, make a new one before believing a picture.
 - Keep run output out of the repository: `_gate\` is ignored, anything else is not.
