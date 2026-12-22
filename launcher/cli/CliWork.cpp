@@ -9,10 +9,8 @@
 #include <QPointer>
 #include <QUrl>
 #include <QtConcurrentRun>
-#include <filesystem>
 #include <memory>
 #include <optional>
-#include <system_error>
 
 #include "Application.h"
 #include "BuildConfig.h"
@@ -22,7 +20,6 @@
 #include "InstanceList.h"
 #include "MMCZip.h"
 #include "PlayStats.h"
-#include "StringUtils.h"
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
 #include "icons/IconUtils.h"
@@ -51,16 +48,6 @@ QSet<QString> runningNow()
             out.insert(library->at(i)->id());
     }
     return out;
-}
-
-// Puts the finished zip where it belongs in one step. A file that is there already is replaced by it,
-// and stays whole and as it was when that cannot be done.
-bool putInPlace(const QString& part, const QString& output)
-{
-    std::error_code problem;
-    std::filesystem::rename(std::filesystem::path(StringUtils::toStdString(part)), std::filesystem::path(StringUtils::toStdString(output)),
-                            problem);
-    return !problem;
 }
 
 }  // namespace
@@ -188,37 +175,22 @@ void runExport(const ExportPlan& plan, QObject* context, const std::function<voi
         done(plan.answer);
         return;
     }
-    const QString part = plan.output + QStringLiteral(".part");
-    QFile::remove(part);
-    auto* task = new MMCZip::ExportToZipTask(part, plan.root, plan.files, QString(), true);
+    auto* task = new MMCZip::ExportToZipTask(plan.output, plan.root, plan.files, QString(), true);
     task->setParent(context);
     task->setExcludeFiles(plan.extra.keys());
     for (auto it = plan.extra.begin(); it != plan.extra.end(); ++it)
         task->addExtraFile(it.key(), it.value());
     const QString output = plan.output;
     Answer answer = plan.answer;
-    QObject::connect(task, &Task::succeeded, context, [part, output, answer, done]() mutable {
-        // Never "remove the old one, then rename": a rename that fails after that leaves neither.
-        if (!putInPlace(part, output)) {
-            const bool hadOne = QFileInfo::exists(output);
-            QFile::remove(part);
-            done(Answer::failed(Failed, hadOne ? QStringLiteral("%1 could not be replaced. The file that was there is untouched.")
-                                                     .arg(QDir::toNativeSeparators(output))
-                                               : QStringLiteral("%1 could not be written.").arg(QDir::toNativeSeparators(output))));
-            return;
-        }
+    QObject::connect(task, &Task::succeeded, context, [output, answer, done]() mutable {
         answer.data.insert(QStringLiteral("file"), output);
         answer.data.insert(QStringLiteral("bytes"), QFileInfo(output).size());
         done(answer);
     });
-    QObject::connect(task, &Task::failed, context, [part, done](const QString& reason) {
-        QFile::remove(part);
+    QObject::connect(task, &Task::failed, context, [done](const QString& reason) {
         done(Answer::failed(Failed, reason.isEmpty() ? QStringLiteral("The export did not work.") : reason));
     });
-    QObject::connect(task, &Task::aborted, context, [part, done] {
-        QFile::remove(part);
-        done(Answer::failed(Failed, QStringLiteral("The export was stopped.")));
-    });
+    QObject::connect(task, &Task::aborted, context, [done] { done(Answer::failed(Failed, QStringLiteral("The export was stopped."))); });
     QObject::connect(task, &Task::finished, task, &QObject::deleteLater);
     task->start();
 }

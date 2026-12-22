@@ -50,7 +50,9 @@
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTextStream>
+#include <QThread>
 #include <QUrl>
+#include <QUuid>
 #include <QtNetwork>
 #include <algorithm>
 #include <system_error>
@@ -206,16 +208,28 @@ void copyFolderAttributes(const QString& src, const QString& dst, const QString&
 }
 #endif
 
+const QString kMoved = QStringLiteral(".moved-");
+const QString kPart = QStringLiteral(".part-");
+
+// A move is made or it is not. Copying first and then finding out that the original cannot go would leave two halves:
+// so the original is taken away under another name in one step, and only what stands under that name is deleted.
 bool moveByCopy(const QString& source, const QString& dest)
 {
-    if (!FS::copy(source, dest)()) {  // copy
+    if (!FS::copyWhole(source, dest)) {
         qDebug() << "Copy of" << source << "to" << dest << "failed!";
         return false;
     }
-    if (!FS::deletePath(source)) {  // remove original
-        qDebug() << "Deletion of" << source << "failed!";
+    const QFileInfo info(source);
+    const QString away = info.dir().filePath(kMoved + QUuid::createUuid().toString(QUuid::Id128).left(8));
+    std::error_code err;
+    fs::rename(StringUtils::toStdString(source), StringUtils::toStdString(away), err);
+    if (err) {
+        qDebug() << "The original" << source << "cannot be taken away:" << QString::fromStdString(err.message());
+        FS::deletePath(dest);
         return false;
-    };
+    }
+    if (!FS::deletePath(away))
+        qWarning() << "Moved" << source << "but the original could not be cleared whole. What is left of it is in" << away;
     return true;
 }
 
@@ -286,6 +300,20 @@ Result<> write(const QString& filename, const QByteArray& data)
         return std::unexpected("Error while committing data to " + filename + ": " + file.errorString());
     }
     return {};
+}
+
+Result<> replaceFile(const QString& finished, const QString& target)
+{
+    std::error_code err;
+    for (int attempt = 0; attempt < 6; attempt++) {
+        if (attempt > 0)
+            QThread::msleep(50);
+        err.clear();
+        fs::rename(StringUtils::toStdString(finished), StringUtils::toStdString(target), err);
+        if (!err)
+            return {};
+    }
+    return std::unexpected(QString::fromStdString(err.message()));
 }
 
 Result<> appendSafe(const QString& filename, const QByteArray& data)
@@ -388,6 +416,37 @@ bool ensureFolderPathExists(const QString& folderPathName)
     return ensureFolderPathExistsImpl(QFileInfo(folderPathName));
 }
 
+namespace {
+// Drives keep times with different precision; two seconds is the coarsest (FAT).
+bool sameTime(const QFileInfo& a, const QFileInfo& b)
+{
+    return qAbs(a.lastModified().msecsTo(b.lastModified())) <= 2000;
+}
+}  // namespace
+
+bool isUnfinished(const QString& name)
+{
+    return name.startsWith(kMoved) || name.startsWith(kPart);
+}
+
+bool copyWhole(const QString& source, const QString& dest)
+{
+    if (QFileInfo::exists(dest) || !ensureFilePathExists(dest))
+        return false;
+    const QFileInfo info(dest);
+    const QString part = info.dir().filePath(kPart + QUuid::createUuid().toString(QUuid::Id128).left(8));
+    FS::copy all(source, part);
+    all.copyDirectories(true);
+    std::error_code err;
+    if (all() && QFileInfo::exists(part)) {
+        fs::rename(StringUtils::toStdString(part), StringUtils::toStdString(dest), err);
+        if (!err)
+            return true;
+    }
+    deletePath(part);
+    return false;
+}
+
 /**
  * @brief Copies a directory and it's contents from src to dest
  * @param offset subdirectory form src to copy to dest
@@ -409,8 +468,6 @@ bool copy::operator()(const QString& offset, bool dryRun)
     auto src = PathCombine(m_src.absolutePath(), offset);
     auto dst = PathCombine(m_dst.absolutePath(), offset);
 
-    std::error_code err;
-
     fs::copy_options opt = copy_opts::none;
 
     // The default behavior is to follow symlinks
@@ -423,47 +480,45 @@ bool copy::operator()(const QString& offset, bool dryRun)
     }
 
     // Function that'll do the actual copying
-    auto copyFile = [this, dryRun, src, dst, opt, &err](const QString& srcPath, const QString& relativeDstPath) {
+    auto copyFile = [this, dryRun, src, dst, opt](const QString& srcPath, const QString& relativeDstPath) {
         if (m_matcher && (m_matcher(relativeDstPath) != m_whitelist)) {
             return;
         }
 
         auto dstPath = PathCombine(dst, relativeDstPath);
-        if (dryRun) {
-            std::error_code sizeErr;
-            const auto srcStdPath = StringUtils::toStdString(srcPath);
-            if (fs::is_regular_file(srcStdPath, sizeErr)) {
-                const auto size = fs::file_size(srcStdPath, sizeErr);
-                if (!sizeErr)
-                    m_bytes += static_cast<qint64>(size);
-            }
-        }
-        if (!dryRun && m_skipSame) {
-            std::error_code sameErr;
-            const auto srcStdPath = StringUtils::toStdString(srcPath);
-            const auto dstStdPath = StringUtils::toStdString(dstPath);
-            if (fs::is_regular_file(srcStdPath, sameErr) && fs::is_regular_file(dstStdPath, sameErr)) {
-                const auto srcSize = fs::file_size(srcStdPath, sameErr);
-                const auto dstSize = sameErr ? 0 : fs::file_size(dstStdPath, sameErr);
-                if (!sameErr && srcSize == dstSize) {
-                    m_copied++;
+        // Of this file alone: one that failed is not made good by the next one that worked.
+        std::error_code err;
+        const QFileInfo srcInfo(srcPath);
+        if (m_skipSame && srcInfo.isFile()) {
+            const QFileInfo dstInfo(dstPath);
+            if (dstInfo.isFile() && (m_keepExisting || (srcInfo.size() == dstInfo.size() && sameTime(srcInfo, dstInfo)))) {
+                m_copied++;
+                if (!dryRun)
                     emit fileCopied(relativeDstPath);
-                    return;
-                }
+                return;
             }
         }
+        if (dryRun && srcInfo.isFile())
+            m_bytes += srcInfo.size();
         if (!dryRun) {
             auto srcStdPath = StringUtils::toStdString(srcPath);
 #ifdef Q_OS_WIN32
-            if (fs::is_symlink(srcStdPath)) {
-                auto symlinkTarget = QString(fs::read_symlink(srcStdPath).c_str());
+            std::error_code looking;
+            const bool isLink = fs::is_symlink(srcStdPath, looking);
+            const bool isFolder = fs::is_directory(srcStdPath, looking);
+            if (isLink) {
+                auto symlinkTarget = QString(fs::read_symlink(srcStdPath, looking).c_str());
 
                 LinkPair link = { .src = symlinkTarget, .dst = dstPath };
                 m_symlinksToCopy.append(link);
             }
+#else
+            std::error_code looking;
+            const bool isLink = fs::is_symlink(srcStdPath, looking);
+            const bool isFolder = fs::is_directory(srcStdPath, looking);
 #endif
 
-            if (fs::is_directory(srcStdPath) && !fs::is_symlink(srcStdPath)) {
+            if (isFolder && !isLink) {
                 ensureFolderPathExists(dstPath);
             } else {
                 ensureFilePathExists(dstPath);
@@ -479,12 +534,25 @@ bool copy::operator()(const QString& offset, bool dryRun)
             // Behavior varies on OS, on windows symlink directories seem to get follow/deep copied regardless of copy_opts flags,
             // so skip them now (don't copy them with fs::copy but with privileged FS::create_link later)
             // On linux symlink directories get correctly copied as symlinks if the flag is set, so only skip non symlink dirs
-            bool skip = fs::is_directory(srcStdPath) && !fs::is_symlink(srcStdPath);
+            bool skip = isFolder && !isLink;
 #ifdef Q_OS_WIN32
-            skip = fs::is_directory(srcStdPath) || fs::is_symlink(srcStdPath);
+            skip = isFolder || isLink;
 #endif
-            if (!skip) {
-                fs::copy(StringUtils::toStdString(srcPath), StringUtils::toStdString(dstPath), opt, err);
+            if (!skip && m_skipSame && srcInfo.isFile() && !isLink) {
+                const QString part = dstPath + QStringLiteral(".portal-part");
+                fs::copy(srcStdPath, StringUtils::toStdString(part), copy_opts::overwrite_existing, err);
+                if (!err) {
+                    // Windows takes the time along; elsewhere the copy would look like another file the next time.
+                    std::error_code dated;
+                    fs::last_write_time(StringUtils::toStdString(part), fs::last_write_time(srcStdPath, dated), dated);
+                    fs::rename(StringUtils::toStdString(part), StringUtils::toStdString(dstPath), err);
+                }
+                if (err) {
+                    std::error_code ignored;
+                    fs::remove(StringUtils::toStdString(part), ignored);
+                }
+            } else if (!skip) {
+                fs::copy(srcStdPath, StringUtils::toStdString(dstPath), opt, err);
             }
         }
         if (err) {
@@ -536,7 +604,7 @@ bool copy::operator()(const QString& offset, bool dryRun)
     }
 #endif
 
-    return err.value() == 0 && !thereWereErrors;
+    return m_failedPaths.isEmpty() && !thereWereErrors;
 }
 
 /// qDebug print support for the LinkPair struct

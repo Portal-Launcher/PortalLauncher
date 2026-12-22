@@ -937,6 +937,13 @@ void Storage::restore(const QString& asked)
     (void)QtConcurrent::run([self, info, archiveId] {
         QString error;
         const bool ok = PortalSettings::restoreArchive(info, &error);
+        // Unpacked and counted, the archive has done its work. The recycle bin keeps it a while longer.
+        if (ok) {
+            for (const QString& path : PortalSettings::filesOfArchive(info)) {
+                if (!Bin::toBin(path))
+                    QFile::remove(path);
+            }
+        }
         QMetaObject::invokeMethod(
             qApp,
             [self, info, archiveId, ok, error] {

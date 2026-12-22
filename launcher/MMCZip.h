@@ -62,9 +62,15 @@ Result<> createModdedJar(QString sourceJarPath, QString targetJarPath, const QLi
 #endif
 
 /**
+ * What happens to a name inside an archive that has unusual characters in it. An archive Portal packed itself holds names
+ * that were on this disk before, and a mod or a world that comes back under another name is not back.
+ */
+enum class Names { Cleaned, AsPacked };
+
+/**
  * Extract a subdirectory from an archive
  */
-Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target);
+Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target, Names names = Names::Cleaned);
 
 /**
  * Extract a whole archive.
@@ -73,7 +79,7 @@ Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, con
  * \param dir The directory to extract to, the current directory if left empty.
  * \return On success, the list of the full paths of the files extracted
  */
-Result<QStringList> extractDir(QString fileCompressed, QString dir);
+Result<QStringList> extractDir(QString fileCompressed, QString dir, Names names = Names::Cleaned);
 
 /**
  * Extract a subdirectory from an archive

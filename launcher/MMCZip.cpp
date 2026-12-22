@@ -54,6 +54,7 @@ using FilterFunction = std::function<bool(const QString&)>;
 Result<> mergeZipFiles(ArchiveWriter& into, QFileInfo from, QSet<QString>& contained, const FilterFunction& filter = nullptr)
 {
     ArchiveReader r(from.absoluteFilePath());
+    r.takeWhatIsThere();
     return r.parse([&into, &contained, &filter, from](ArchiveReader::File* f) {
         auto filename = f->filename();
         if (filter && !filter(filename)) {
@@ -166,7 +167,7 @@ Result<> createModdedJar(QString sourceJarPath, QString targetJarPath, const QLi
 #endif
 
 // ours
-Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target)
+Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target, Names names)
 {
     auto target_top_dir = QUrl::fromLocalFile(target);
 
@@ -207,14 +208,14 @@ Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, con
     };
     const QString diskRoot = realTarget.isEmpty() ? target : realTarget;
 
-    if (const auto result = zip->parse([&subdir, &target, &target_top_dir, ext, &extracted, &onDisk, &diskRoot](ArchiveReader::File* f) -> Result<> {
-            QString file_name = f->filename();
-            file_name = FS::RemoveInvalidPathChars(file_name);
+    if (const auto result = zip->parse([names, &subdir, &target, &target_top_dir, ext, &extracted, &onDisk, &diskRoot](ArchiveReader::File* f) -> Result<> {
+            // The folder to take is named as the archive names it; only what is written to the disk is cleaned.
+            const QString file_name = f->filename();
             if (!file_name.startsWith(subdir)) {
                 return f->skip();
             }
-
-            auto relative_file_name = QDir::fromNativeSeparators(file_name.mid(subdir.size()));
+            const QString inside = file_name.mid(subdir.size());
+            auto relative_file_name = QDir::fromNativeSeparators(names == Names::Cleaned ? FS::RemoveInvalidPathChars(inside) : inside);
             auto original_name = relative_file_name;
 
             // Fix subdirs/files ending with a / getting transformed into absolute paths
@@ -258,7 +259,7 @@ Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, con
 }
 
 // ours
-Result<QStringList> extractDir(QString fileCompressed, QString dir)
+Result<QStringList> extractDir(QString fileCompressed, QString dir, Names names)
 {
     // check if this is a minimum size empty zip file...
     QFileInfo fileInfo(fileCompressed);
@@ -266,7 +267,7 @@ Result<QStringList> extractDir(QString fileCompressed, QString dir)
         return QStringList();
     }
     ArchiveReader zip(fileCompressed);
-    return extractSubDir(&zip, "", dir);
+    return extractSubDir(&zip, "", dir, names);
 }
 
 // ours

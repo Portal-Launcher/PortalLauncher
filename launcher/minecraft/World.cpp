@@ -52,6 +52,8 @@
 
 #include <optional>
 
+#include "Filter.h"
+
 #include "FileSystem.h"
 #include "PSaveFile.h"
 #include "archive/ArchiveReader.h"
@@ -289,6 +291,7 @@ void World::readFromFS(const QFileInfo& file)
 void World::readFromZip(const QFileInfo& file)
 {
     MMCZip::ArchiveReader r(file.absoluteFilePath());
+    r.takeWhatIsThere();
 
     m_isValid = false;
     if (const auto result = r.parse([this](MMCZip::ArchiveReader::File* file) -> Result<bool> {
@@ -312,17 +315,28 @@ void World::readFromZip(const QFileInfo& file)
 
 bool World::install(const QString& to, const QString& name)
 {
-    auto finalPath = FS::PathCombine(to, FS::DirNameFromString(m_actualName, { to }));
+    const QString folder = FS::DirNameFromString(m_actualName, { to });
+    if (folder.isEmpty())
+        return false;
+    auto finalPath = FS::PathCombine(to, folder);
     if (!FS::ensureFolderPathExists(finalPath)) {
         return false;
     }
     bool ok = false;
     if (m_containerFile.isFile()) {
         MMCZip::ArchiveReader zip(m_containerFile.absoluteFilePath());
-        ok = !MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath);
+        const auto unpacked = MMCZip::extractSubDir(&zip, m_containerOffsetPath, finalPath);
+        ok = unpacked && !unpacked->isEmpty();
+        if (!unpacked)
+            qWarning() << "Failed to unpack the world" << m_containerFile.absoluteFilePath() << ":" << unpacked.error();
     } else if (m_containerFile.isDir()) {
         QString from = m_containerFile.filePath();
-        ok = FS::copy(from, finalPath)();
+        // The lock belongs to the game that has the world open, and cannot be read meanwhile.
+        ok = FS::copy(from, finalPath).matcher(Filters::equals("session.lock"))();
+    }
+    if (!ok) {
+        // The folder was made for this world a moment ago. Part of a world is not left to look like one.
+        FS::deletePath(finalPath);
     }
 
     if (ok && !name.isEmpty() && m_actualName != name) {

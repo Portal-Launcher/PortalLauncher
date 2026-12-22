@@ -497,6 +497,7 @@ std::shared_ptr<const Names> gameNames(const QString& clientJar)
         }
     }
     MMCZip::ArchiveReader jar(file.absoluteFilePath());
+    jar.takeWhatIsThere();
     const auto lang = jar.readFile(QStringLiteral("assets/minecraft/lang/en_us.json"));
     auto names = std::make_shared<const Names>(lang ? namesFromLang(lang.value()) : Names());
     const QMutexLocker locked(&lock);

@@ -786,6 +786,7 @@ void InstanceContent::probeIcons()
                 there = QFile::exists(QDir(want.path).filePath(want.entry));
             } else {
                 MMCZip::ArchiveReader zip(want.path);
+                zip.takeWhatIsThere();
                 there = zip.goToFile(want.entry).has_value();
             }
             result.insert(iconKey(want.path, want.entry), there);
@@ -940,6 +941,7 @@ void InstanceContent::probeAuthors()
                     return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
                 }
                 MMCZip::ArchiveReader zip(path);
+                zip.takeWhatIsThere();
                 return zip.readFile(entry).value_or(QByteArray());
             };
             const QJsonObject meta = QJsonDocument::fromJson(readEntry(QStringLiteral("pack.mcmeta"))).object();
@@ -993,6 +995,7 @@ void InstanceContent::probeAuthors()
         if (!hashes.isEmpty()) {
             for (auto it = bundledBy.begin(); it != bundledBy.end(); ++it) {
                 MMCZip::ArchiveReader mod(it.key());
+                mod.takeWhatIsThere();
                 const auto walked = mod.parse([&](MMCZip::ArchiveReader::File* file) -> Result<bool> {
                     if (!file->filename().endsWith(QStringLiteral(".zip"), Qt::CaseInsensitive)) {
                         TRY(file->skip())

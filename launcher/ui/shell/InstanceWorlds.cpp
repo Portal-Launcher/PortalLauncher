@@ -105,6 +105,7 @@ QVariantList backupsOf(const QString& root, const QString& folder)
 // Runs on a worker thread.
 QList<Found> scanSaves(const QString& saves, const QString& root)
 {
+    WorldBackup::finishInterrupted(saves);
     QList<Found> out;
     const QDir dir(saves);
     for (const QFileInfo& entry : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -410,23 +411,12 @@ void InstanceWorlds::backUp(QObject* world)
     const QString dir = QDir(savesDir()).filePath(entry->folder());
     const QString folder = entry->folder();
     const QString name = entry->name();
-    const int keep = m_item->instance()->settings()->get(QStringLiteral("WorldBackupKeep")).toInt();
     work(
         entry, QStringLiteral("backup"), tr("%1 was not backed up").arg(name),
-        [root, dir, folder, keep] {
-            QStringList before;
-            for (const QFileInfo& zip : WorldBackup::listBackups(root, folder))
-                before.append(zip.fileName());
+        [root, dir] {
             QString error;
-            // Counted with the ones already there: a backup somebody asked for is never the one pruned.
-            if (!WorldBackup::backupOneWorld(root, dir, std::max(keep, static_cast<int>(before.size()) + 1), &error))
+            if (!WorldBackup::backupOneWorld(root, dir, WorldBackup::KeepAll, &error, QStringLiteral("manual")))
                 return error.isEmpty() ? InstanceWorlds::tr("The backup could not be written.") : error;
-            for (const QFileInfo& zip : WorldBackup::listBackups(root, folder)) {
-                if (!before.contains(zip.fileName())) {
-                    QFile::rename(zip.absoluteFilePath(), zip.absoluteDir().filePath(InstanceWorlds::tagged(zip.fileName(), QStringLiteral("manual"))));
-                    break;
-                }
-            }
             return QString();
         },
         [name] { say(QStringLiteral("success"), tr("Backed up %1").arg(name)); });
@@ -449,19 +439,9 @@ void InstanceWorlds::restore(QObject* world, const QString& backupId)
     work(
         entry, QStringLiteral("restore"), tr("%1 was not restored").arg(name),
         [root, saves, folder, zip] {
-            QStringList before;
-            for (const QFileInfo& file : WorldBackup::listBackups(root, folder))
-                before.append(file.fileName());
             QString error;
             if (!WorldBackup::restoreBackup(root, saves, folder, zip, &error))
                 return error.isEmpty() ? InstanceWorlds::tr("The backup could not be restored.") : error;
-            // restoreBackup keeps the world as it was first; say so in its name.
-            for (const QFileInfo& file : WorldBackup::listBackups(root, folder)) {
-                if (!before.contains(file.fileName())) {
-                    QFile::rename(file.absoluteFilePath(), file.absoluteDir().filePath(InstanceWorlds::tagged(file.fileName(), QStringLiteral("restore"))));
-                    break;
-                }
-            }
             return QString();
         },
         [name] { say(QStringLiteral("success"), tr("Restored %1").arg(name), tr("The world as it was before is kept as a new backup.")); });
@@ -486,9 +466,12 @@ void InstanceWorlds::copyTo(QObject* world, QObject* target)
             QDir().mkpath(targetSaves);
             const QString to = QDir(targetSaves).filePath(uniqueName(QDir(targetSaves), folder));
             FS::copy copier(from, to);
-            copier.followSymlinks(false).copyDirectories(true);
-            if (!copier())
-                return InstanceWorlds::tr("The world could not be copied completely.");
+            copier.followSymlinks(false).copyDirectories(true).matcher(Filters::equals("session.lock"));
+            if (!copier()) {
+                // The name was free a moment ago: this is only what was copied.
+                FS::deletePath(to);
+                return InstanceWorlds::tr("The world could not be copied completely, so nothing was added.");
+            }
             return QString();
         },
         [name, targetName] { say(QStringLiteral("success"), tr("Copied %1").arg(name), tr("It is now in %1 as well.").arg(targetName)); });
@@ -539,6 +522,7 @@ void InstanceWorlds::importFrom(const QVariantList& files)
     (void)QtConcurrent::run([self, paths, saves] {
         QStringList done;
         QStringList refused;
+        QStringList broken;
         for (const QString& path : paths) {
             World world{ QFileInfo(path) };
             // The name and where the world sits inside a zip are only known once it has been read.
@@ -547,26 +531,14 @@ void InstanceWorlds::importFrom(const QVariantList& files)
                 refused.append(QFileInfo(path).fileName());
                 continue;
             }
-            // What install() answers is not to be trusted for a zip, so the saves folder is asked instead:
-            // a world came in when there is a folder with a level.dat that was not there before.
-            auto worldsIn = [&saves] {
-                QSet<QString> names;
-                for (const QString& name : QDir(saves).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-                    if (QFile::exists(QDir(saves).filePath(name + QStringLiteral("/level.dat"))))
-                        names.insert(name);
-                }
-                return names;
-            };
-            const QSet<QString> before = worldsIn();
-            world.install(saves);
-            if (worldsIn() != before)
+            if (world.install(saves))
                 done.append(world.name().isEmpty() ? QFileInfo(path).completeBaseName() : world.name());
             else
-                refused.append(QFileInfo(path).fileName());
+                broken.append(QFileInfo(path).fileName());
         }
         QMetaObject::invokeMethod(
             qApp,
-            [self, done, refused] {
+            [self, done, refused, broken] {
                 if (!self)
                     return;
                 self->m_importing--;
@@ -579,6 +551,10 @@ void InstanceWorlds::importFrom(const QVariantList& files)
                     say(QStringLiteral("error"),
                         refused.size() == 1 ? tr("%1 is not a world").arg(refused.first()) : tr("%1 files are not worlds").arg(refused.size()),
                         tr("A world is a folder with a level.dat in it, or a .zip of one."));
+                if (!broken.isEmpty())
+                    say(QStringLiteral("error"),
+                        broken.size() == 1 ? tr("%1 was not imported").arg(broken.first()) : tr("%1 worlds were not imported").arg(broken.size()),
+                        tr("The file is damaged, or there is no room for the world. Nothing was added."));
             },
             Qt::QueuedConnection);
     });
@@ -599,18 +575,9 @@ void InstanceWorlds::remove(QObject* world)
     QPointer<InstanceWorlds> self(this);
     work(entry, QStringLiteral("backup"), tr("%1 was not deleted").arg(entry->name()), [root, dir, folder, self] {
         // A copy goes into the backups first, so the world stays restorable after the bin is emptied.
-        QStringList before;
-        for (const QFileInfo& zip : WorldBackup::listBackups(root, folder))
-            before.append(zip.fileName());
         QString error;
-        if (!WorldBackup::backupOneWorld(root, dir, static_cast<int>(before.size()) + 1, &error))
+        if (!WorldBackup::backupOneWorld(root, dir, WorldBackup::KeepAll, &error, QStringLiteral("deleted")))
             return error.isEmpty() ? InstanceWorlds::tr("The world could not be backed up, so it was not deleted.") : error;
-        for (const QFileInfo& zip : WorldBackup::listBackups(root, folder)) {
-            if (!before.contains(zip.fileName())) {
-                QFile::rename(zip.absoluteFilePath(), zip.absoluteDir().filePath(InstanceWorlds::tagged(zip.fileName(), QStringLiteral("deleted"))));
-                break;
-            }
-        }
         QString inBin;
         if (!Bin::toBin(dir, &inBin) && !FS::deletePath(dir))
             return InstanceWorlds::tr("The world could not be deleted.");

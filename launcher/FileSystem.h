@@ -58,6 +58,12 @@ namespace FS {
 Result<> write(const QString& filename, const QByteArray& data);
 
 /**
+ * Puts a finished file in the place of another in one step: `target` is the old file or the new one, never part of
+ * either. A program that has the old one open for a moment is waited for, a quarter of a second at most.
+ */
+Result<> replaceFile(const QString& finished, const QString& target);
+
+/**
  * append data to a file safely
  */
 Result<> appendSafe(const QString& filename, const QByteArray& data);
@@ -140,19 +146,28 @@ class copy : public QObject {
         return *this;
     }
     /**
-     * Leaves a file alone when the destination already has one of the same size, and counts it as copied:
-     * a copy that was stopped part way picks up where it was instead of failing on what it already did.
+     * Leaves a file alone when the destination already has the same one (size and time), and counts it as copied:
+     * a copy that was stopped part way picks up where it was instead of failing on what it already did. Each file gets
+     * its own name only when it is whole: Windows gives a file its full size before the first byte is in it.
      */
     copy& skipSame(const bool skipSame)
     {
         m_skipSame = skipSame;
         return *this;
     }
+    /**
+     * With skipSame: never touches a file the destination has already, whatever is in it.
+     */
+    copy& keepExisting(const bool keep)
+    {
+        m_keepExisting = keep;
+        return *this;
+    }
 
     bool operator()(bool dryRun = false) { return operator()(QString(), dryRun); }
 
     qsizetype totalCopied() const { return m_copied; }
-    // what a dry run found to copy, in bytes
+    // what a dry run found to copy, in bytes; what skipSame leaves alone is not in it
     qint64 totalBytes() const { return m_bytes; }
     qsizetype totalFailed() const { return m_failedPaths.length(); }
     QStringList failed() const { return m_failedPaths; }
@@ -173,6 +188,7 @@ class copy : public QObject {
     bool m_whitelist = false;
     bool m_overwrite = false;
     bool m_skipSame = false;
+    bool m_keepExisting = false;
     qint64 m_bytes = 0;
     QDir m_src;
     QDir m_dst;
@@ -312,6 +328,13 @@ class create_link : public QObject {
  *
  */
 bool move(const QString& source, const QString& dest);
+
+/**
+ * Copies a file or folder to a name that is free, all of it or none of it: until everything is there it has another name.
+ */
+bool copyWhole(const QString& source, const QString& dest);
+// Whether a folder of this name is one move() or copyWhole() is still filling or clearing, or left behind when it stopped.
+bool isUnfinished(const QString& name);
 
 /**
  * Delete a folder recursively
