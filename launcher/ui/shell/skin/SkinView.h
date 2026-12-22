@@ -84,6 +84,8 @@ class SkinView : public QQuickRhiItem {
     // Ground under the feet that reaches a little way round them, or (stage) one that runs back into the dark.
     Q_PROPERTY(bool floor MEMBER m_floor NOTIFY framingChanged)
     Q_PROPERTY(bool stage MEMBER m_stage NOTIFY framingChanged)
+    // The camera stays as it is for somebody who stands, whatever they do: a leap and open wings may leave the frame.
+    Q_PROPERTY(bool steady MEMBER m_steady NOTIFY framingChanged)
     Q_PROPERTY(QColor glowColor MEMBER m_glowColor NOTIFY appearanceChanged)
     // Pixels at the top and bottom of the item that other things sit on. The figure is framed in what is left.
     Q_PROPERTY(qreal insetTop MEMBER m_insetTop NOTIFY framingChanged)
@@ -388,6 +390,7 @@ class SkinView : public QQuickRhiItem {
     int m_framesDrawn = 0;
     bool m_floor = false;
     bool m_stage = false;
+    bool m_steady = false;
     qreal m_insetTop = 0;
     qreal m_insetBottom = 0;
     qreal m_insetLeft = 0;

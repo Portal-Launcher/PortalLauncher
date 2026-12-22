@@ -26,7 +26,7 @@ FocusScope {
     readonly property var other: answer.them || null
     readonly property var both: me && other ? Compare.packsOfBoth(me, other) : []
     readonly property var packs: {
-        const out = [{ key: "", title: qsTr("Everything you played") }]
+        const out = [{ key: "", title: qsTr("Everything") }]
         for (const key of both) {
             // Its name comes from where it is published, a moment later.
             const about = People.revision >= 0 ? People.pack(key) : ({})

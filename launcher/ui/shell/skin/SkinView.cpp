@@ -694,10 +694,12 @@ SkinKit::Camera SkinView::camera(const QSizeF& size, bool framed) const
     camera.pitch = m_pitch;
     camera.zoom = m_zoom;
     camera.pan = m_pan;
-    camera.tall = m_joints.tall;
-    camera.wide = m_joints.wide;
-    camera.mid = m_joints.mid;
-    if (wingsOut())
+    const SkinKit::Joints standing;
+    const SkinKit::Joints& fits = m_steady ? standing : m_joints;
+    camera.tall = fits.tall;
+    camera.wide = fits.wide;
+    camera.mid = fits.mid;
+    if (wingsOut() && !m_steady)
         camera.wide = std::max(camera.wide, 26.0f + 38.0f * m_wings);
     if (framed && (m_floor || m_stage)) {
         // Room under the feet for the floor to be seen as a floor.
