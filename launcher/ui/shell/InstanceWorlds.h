@@ -111,6 +111,8 @@ class InstanceWorlds : public QObject {
     // Names a backup file after why it was made, and reads the reason back.
     static QString reasonOf(const QString& fileName);
     static QString tagged(const QString& fileName, const QString& reason);
+    // Backs up one world and says why in the file's name; such a backup is never pruned. Any thread. Returns what went wrong.
+    static QString backUpAs(const QString& instanceRoot, const QString& worldDir, const QString& reason, int keep);
     // An error as a message can show it: every path in it shortened to its last part.
     static QString plainReason(const QString& error);
 

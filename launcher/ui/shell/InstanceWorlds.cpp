@@ -195,7 +195,7 @@ void WorldEntry::setBackups(const QVariantList& backups)
 
 QString InstanceWorlds::reasonOf(const QString& fileName)
 {
-    for (const QString& reason : { QStringLiteral("manual"), QStringLiteral("deleted"), QStringLiteral("restore") }) {
+    for (const QString& reason : { QStringLiteral("manual"), QStringLiteral("deleted"), QStringLiteral("restore"), QStringLiteral("update") }) {
         if (fileName.endsWith(QLatin1Char('-') + reason + QLatin1String(".zip")))
             return reason;
     }
@@ -401,6 +401,25 @@ void InstanceWorlds::work(WorldEntry* world, const QString& what, const QString&
     });
 }
 
+QString InstanceWorlds::backUpAs(const QString& root, const QString& worldDir, const QString& reason, int keep)
+{
+    const QString folder = QFileInfo(worldDir).fileName();
+    QStringList before;
+    for (const QFileInfo& zip : WorldBackup::listBackups(root, folder))
+        before.append(zip.fileName());
+    QString error;
+    // Counted with the ones already there: a backup somebody asked for is never the one pruned.
+    if (!WorldBackup::backupOneWorld(root, worldDir, std::max(keep, static_cast<int>(before.size()) + 1), &error))
+        return error.isEmpty() ? tr("The backup could not be written.") : error;
+    for (const QFileInfo& zip : WorldBackup::listBackups(root, folder)) {
+        if (!before.contains(zip.fileName())) {
+            QFile::rename(zip.absoluteFilePath(), zip.absoluteDir().filePath(tagged(zip.fileName(), reason)));
+            break;
+        }
+    }
+    return {};
+}
+
 void InstanceWorlds::backUp(QObject* world)
 {
     WorldEntry* entry = entryFor(world);
@@ -408,27 +427,11 @@ void InstanceWorlds::backUp(QObject* world)
         return;
     const QString root = rootDir();
     const QString dir = QDir(savesDir()).filePath(entry->folder());
-    const QString folder = entry->folder();
     const QString name = entry->name();
     const int keep = m_item->instance()->settings()->get(QStringLiteral("WorldBackupKeep")).toInt();
     work(
         entry, QStringLiteral("backup"), tr("%1 was not backed up").arg(name),
-        [root, dir, folder, keep] {
-            QStringList before;
-            for (const QFileInfo& zip : WorldBackup::listBackups(root, folder))
-                before.append(zip.fileName());
-            QString error;
-            // Counted with the ones already there: a backup somebody asked for is never the one pruned.
-            if (!WorldBackup::backupOneWorld(root, dir, std::max(keep, static_cast<int>(before.size()) + 1), &error))
-                return error.isEmpty() ? InstanceWorlds::tr("The backup could not be written.") : error;
-            for (const QFileInfo& zip : WorldBackup::listBackups(root, folder)) {
-                if (!before.contains(zip.fileName())) {
-                    QFile::rename(zip.absoluteFilePath(), zip.absoluteDir().filePath(InstanceWorlds::tagged(zip.fileName(), QStringLiteral("manual"))));
-                    break;
-                }
-            }
-            return QString();
-        },
+        [root, dir, keep] { return InstanceWorlds::backUpAs(root, dir, QStringLiteral("manual"), keep); },
         [name] { say(QStringLiteral("success"), tr("Backed up %1").arg(name)); });
 }
 

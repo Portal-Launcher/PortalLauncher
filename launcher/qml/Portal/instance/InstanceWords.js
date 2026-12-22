@@ -65,6 +65,7 @@ function backupReason(reason) {
     case "update": return qsTr("Before a mod update")
     case "deleted": return qsTr("You deleted this world")
     case "restore": return qsTr("Before you restored another one")
+    case "update": return qsTr("Before the version changed")
     default: return qsTr("Before launch")
     }
 }

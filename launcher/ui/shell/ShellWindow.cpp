@@ -62,6 +62,7 @@
 #include "NoticesBackend.h"
 #include "WorldMapImages.h"
 #include "WorldSpaceBackend.h"
+#include "WorldTrialBackend.h"
 #include "UpdatesBackend.h"
 #include "FavoritesBackend.h"
 #include "CreatorsBackend.h"
@@ -117,6 +118,7 @@ void registerBackend()
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
     WorldSpaceView::registerTypes(uri);
+    WorldTrialView::registerTypes(uri);
     qmlRegisterType<InstancePackNotes>(uri, 1, 0, "InstancePackNotes");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
