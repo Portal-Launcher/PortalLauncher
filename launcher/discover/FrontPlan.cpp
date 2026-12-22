@@ -201,17 +201,21 @@ QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const st
     QVariantList out;
     QSet<QString> used;
     QSet<QString> makers;
-    const auto take = [&](const QVariant& entry) {
+    // Everything up here says why it is here. What its own shelf left unsaid, the shelf says.
+    const auto take = [&](const QVariant& entry, const QString& reason) {
         const QVariantMap hit = hitOf(entry);
         if (out.size() >= most || hit.isEmpty() || !pictured(hit) || used.contains(sameName(hit)) || makers.contains(makerOf(hit)) || have(hit))
             return false;
         used.insert(sameName(hit));
         makers.insert(makerOf(hit));
-        out.append(entry);
+        QVariantMap row = entry.toMap();
+        if (row.value(QStringLiteral("why")).toString().isEmpty())
+            row.insert(QStringLiteral("why"), reason);
+        out.append(row);
         return true;
     };
     for (const QVariant& entry : picked)
-        take(entry);
+        take(entry, QString());
     // One from each shelf in turn, so the five are not five of the same.
     QList<qsizetype> at(from.size(), 0);
     bool moved = true;
@@ -219,7 +223,7 @@ QVariantList lead(const QVariantList& picked, const QList<Shelf>& from, const st
         moved = false;
         for (qsizetype i = 0; i < from.size() && out.size() < most; i++) {
             while (at[i] < from.at(i).entries.size()) {
-                if (take(from.at(i).entries.at(at[i]++))) {
+                if (take(from.at(i).entries.at(at[i]++), from.at(i).reason)) {
                     moved = true;
                     break;
                 }

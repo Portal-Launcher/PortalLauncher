@@ -3,8 +3,9 @@ import Portal
 import Portal.Backend
 import ".."
 
-// The small plates at the top of a picture: which site it is from and the star on the left,
-// what you already have of it on the right.
+// The small plates at the top of a picture. What you already have of it is always said, on the right.
+// The star is there once it is given, and comes up with the site's name when you are on the card:
+// a mark on every picture would be the loudest thing on the page and say the least.
 Item {
     id: tag
 
@@ -12,32 +13,16 @@ Item {
     required property var card
     property bool hot: false
     property real inset: 12
-    property bool labelled: false
+    // False where the page has its own place for the star and the site.
+    property bool starred: true
 
     anchors.fill: parent
 
+    // The star keeps its place when the site comes up beside it.
     Rectangle {
-        id: site
+        id: kept
+        visible: tag.starred && (star.on || tag.hot)
         x: tag.inset
-        y: tag.inset
-        width: origin.width + 14
-        height: 24
-        radius: Theme.radiusSm
-        color: Theme.artTag
-
-        DiscoverSourceMark {
-            id: origin
-            anchors.centerIn: parent
-            source: tag.hit ? tag.hit.source : ""
-            alsoOn: tag.hit ? tag.hit.alsoOn : ""
-            size: 13
-            labelled: tag.labelled
-            labelColor: Theme.onArt
-        }
-    }
-    Rectangle {
-        visible: star.on || tag.hot
-        x: site.x + site.width + 6
         y: tag.inset
         width: 24
         height: 24
@@ -52,6 +37,25 @@ Item {
             glyphSize: 14
             onArt: true
             hit: tag.hit
+        }
+    }
+    Rectangle {
+        visible: tag.starred && tag.hot
+        x: kept.x + kept.width + 6
+        y: tag.inset
+        width: origin.width + 14
+        height: 24
+        radius: Theme.radiusSm
+        color: Theme.artTag
+
+        DiscoverSourceMark {
+            id: origin
+            anchors.centerIn: parent
+            source: tag.hit ? tag.hit.source : ""
+            alsoOn: tag.hit ? tag.hit.alsoOn : ""
+            size: 13
+            labelled: true
+            labelColor: Theme.onArt
         }
     }
     Rectangle {

@@ -301,6 +301,7 @@ void StorefrontBackend::show(const QString& type, const Page& page)
     rememberAll(sections);
     m_pages.insert(type, page);
     m_shown.insert(type, sections);
+    m_stamps.insert(type, ++m_lastStamp);
 }
 
 QVariantMap StorefrontBackend::page(const QString& type) const
