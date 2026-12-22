@@ -113,6 +113,19 @@ void Housekeeper::forget(const QString& instanceRoot)
         Qt::QueuedConnection);
 }
 
+void Housekeeper::borrowed(MinecraftInstance* instance)
+{
+    Home home;
+    if (!s_current || !instance || !s_current->needsOf(instance, home))
+        return;
+    s_current->load();
+    // Known, and needed by no one: what another instance needs as well stays with that one.
+    const QString root = QDir::cleanPath(instance->instanceRoot());
+    s_current->m_ledger.saw(root, home);
+    s_current->m_ledger.forget(root);
+    s_current->m_save.start(2000);
+}
+
 void Housekeeper::start(int delayMs)
 {
     // The file itself is read when it is needed, not while the window comes up.
@@ -261,6 +274,18 @@ bool Housekeeper::resolve(const Place& place)
     auto* instance = m_instances ? dynamic_cast<MinecraftInstance*>(m_instances->getInstanceById(place.id)) : nullptr;
     if (!instance || place.stamp.isEmpty())
         return false;
+    Home home;
+    home.name = place.name;
+    home.stamp = place.stamp;
+    home.java = place.java;
+    if (!needsOf(instance, home))
+        return false;
+    m_ledger.saw(place.root, home);
+    return true;
+}
+
+bool Housekeeper::needsOf(MinecraftInstance* instance, Home& home) const
+{
     PackProfile* pack = instance->getPackProfile();
     if (!pack || !pack->isLoaded() || pack->getCurrentTask() || pack->rowCount() == 0)
         return false;
@@ -274,10 +299,6 @@ bool Housekeeper::resolve(const Place& place)
     if (!profile || !profile->getMainJar() || !profile->getMinecraftAssets() || profile->getProblemSeverity() == ProblemSeverity::Error)
         return false;
 
-    Home home;
-    home.name = place.name;
-    home.stamp = place.stamp;
-    home.java = place.java;
     home.majors = profile->getCompatibleJavaMajors();
     const QString root = dataRoot();
     for (const GameFiles::Wanted& wanted : LibrariesTask::wantedFiles(instance)) {
@@ -303,7 +324,6 @@ bool Housekeeper::resolve(const Place& place)
         need.url = assets->url;
         home.needs.append(need);
     }
-    m_ledger.saw(place.root, home);
     return true;
 }
 
