@@ -169,7 +169,9 @@ Column {
 
     Item {
         id: factSlot
-        visible: !SettingsUi.filtering && childrenRect.height > 0
+        // Not by its height: hidden, a grid of facts has none, and would wait for this for good. A column leaves out
+        // what has no height by itself.
+        visible: !SettingsUi.filtering
         width: parent.width
         height: childrenRect.height
     }

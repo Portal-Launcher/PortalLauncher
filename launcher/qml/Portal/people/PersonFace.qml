@@ -10,8 +10,7 @@ Item {
     property string uuid
     property string name
     property real size: 36
-    property string presence: ""
-    property color ringColor: Theme.window
+    property string presence: ""      // "offline" stands back; how they are is said in words beside it
 
     property var skin: ({})
     Binding {
@@ -32,6 +31,7 @@ Item {
 
     width: size
     height: size
+    opacity: presence === "offline" ? 0.55 : 1
 
     Avatar {
         anchors.fill: parent
@@ -45,17 +45,5 @@ Item {
         size: face.size
         file: face.skin.file ?? ""
         slim: face.skin.slim === true
-    }
-    Rectangle {
-        visible: face.presence === "online" || face.presence === "playing"
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: -2
-        width: Math.max(9, Math.round(face.size * 0.28))
-        height: width
-        radius: width / 2
-        color: Theme.positive
-        border.width: 2
-        border.color: face.ringColor
     }
 }

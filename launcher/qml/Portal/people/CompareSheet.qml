@@ -4,8 +4,9 @@ import Portal.Backend
 import "PeopleWords.js" as PeopleWords
 import "Compare.js" as Compare
 
-// Two players beside each other: what they did together, and what each of them is. Everything is told by what somebody
-// does for an hour of play, so forty hours have as much to say as four thousand, and nothing here is a score.
+// Two players on one floor, turned to each other, each in their own light. Between them stands what they have together,
+// as one sum; under each stands what that one is. Everything is told by what somebody does for an hour of play, so forty
+// hours have as much to say as four thousand, and nothing here is a score.
 Dialog {
     id: sheet
     objectName: "compareSheet"
@@ -24,25 +25,12 @@ Dialog {
     readonly property var other: answer.them || null
     readonly property var both: me && other ? Compare.packsOfBoth(me, other) : []
     readonly property var story: me && other ? Compare.story(me, other, pack) : null
+    readonly property bool untold: People.life.tell === true
+    // Nothing of yours is there to stand beside theirs: that is yours to change, so the way there is here.
+    readonly property bool mineMissing: story !== null && story.me.length === 0
 
     title: qsTr("You and %1").arg(them)
-    subtitle: ""
-    width: Math.min(720, parent ? parent.width - 48 : 720)
-
-    Row {
-        visible: sheet.answer.state === "loading"
-        spacing: 10
-        Spinner { size: 16; running: parent.visible }
-        Label { text: qsTr("Getting both sides") ; color: Theme.textMuted }
-    }
-    Label {
-        visible: sheet.answer.state === "offline" || sheet.answer.state === "failed"
-        width: parent.width
-        text: sheet.answer.state === "offline" ? qsTr("Portal can't be reached right now.") : (sheet.answer.message || "")
-        color: Theme.textMuted
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
-    }
+    width: Math.min(900, parent ? parent.width - 48 : 900)
 
     Flow {
         width: parent.width
@@ -70,71 +58,152 @@ Dialog {
         }
     }
 
-    // Together: one sum, never two numbers against each other.
-    Column {
-        visible: sheet.story !== null && sheet.story.together.length > 0
+    Item {
+        id: stage
         width: parent.width
-        spacing: 4
-        topPadding: 6
+        // As tall as the window has room for beside the words.
+        height: Math.max(180, Math.min(330, (sheet.parent ? sheet.parent.height : 800) - 480))
+        readonly property real stand: Math.round(width * 0.36)
 
-        Label { text: qsTr("Together"); role: "title" }
-        Repeater {
-            model: sheet.story ? sheet.story.together : []
+        CompareFigure {
+            id: mineFigure
+            anchors.fill: parent
+            uuid: People.myId
+            name: People.myName
+            stand: stage.stand
+            running: sheet.opened
+        }
+        CompareFigure {
+            id: theirFigure
+            anchors.fill: parent
+            left: false
+            uuid: sheet.page ? sheet.page.personId : ""
+            name: sheet.them
+            stand: stage.stand
+            running: sheet.opened
+        }
 
-            Row {
-                required property var modelData
-                spacing: 8
-                Label { id: sum; text: modelData.number; role: "display"; tabular: true; color: sheet.page ? sheet.page.tone : Theme.text }
-                Label { anchors.baseline: sum.baseline; text: modelData.label; color: Theme.textMuted }
+        // Together: one sum, never two numbers against each other.
+        Column {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(120, stage.width - 2 * stage.stand + 40)
+            spacing: 2
+
+            Spinner {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: sheet.answer.state === "loading"
+                size: 22
+                running: visible
+                Accessible.name: qsTr("Getting both sides")
+            }
+            Label {
+                visible: sheet.answer.state === "offline" || sheet.answer.state === "failed"
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: sheet.answer.state === "offline" ? qsTr("Portal can't be reached right now.") : (sheet.answer.message || "")
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            Repeater {
+                model: sheet.story ? sheet.story.together : []
+
+                Column {
+                    id: sum
+                    required property var modelData
+                    required property int index
+                    width: parent.width
+                    topPadding: index === 0 ? 0 : 12
+
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: sum.modelData.number
+                        role: sum.index === 0 ? "hero" : "heading"
+                        fontSizeMode: Text.HorizontalFit
+                        minimumPixelSize: 18
+                        tabular: true
+                    }
+                    Label {
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: sum.modelData.label
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                    }
+                }
             }
         }
     }
 
     Row {
-        visible: sheet.story !== null
         width: parent.width
-        spacing: 28
-        topPadding: 10
+        spacing: 32
         bottomPadding: 6
 
         Repeater {
-            model: sheet.story ? [{ id: People.myId, name: qsTr("You"), says: sheet.story.me }, { id: sheet.page.personId, name: sheet.them, says: sheet.story.them }] : []
+            model: [
+                { left: true, name: qsTr("You"), says: sheet.story ? sheet.story.me : [] },
+                { left: false, name: sheet.them, says: sheet.story ? sheet.story.them : [] }
+            ]
 
             Column {
                 id: side
                 required property var modelData
-                width: (parent.width - 28) / 2
-                spacing: 10
+                readonly property int edge: modelData.left ? Text.AlignLeft : Text.AlignRight
+                readonly property color tone: modelData.left ? mineFigure.tone : theirFigure.tone
+                width: (parent.width - 32) / 2
+                spacing: 12
 
-                Row {
-                    spacing: 10
-                    PersonFace { size: 44; uuid: side.modelData.id; name: side.modelData.id === People.myId ? People.myName : side.modelData.name; ringColor: Theme.surface }
-                    Label { anchors.verticalCenter: parent.verticalCenter; text: side.modelData.name; role: "heading"; width: Math.min(implicitWidth, side.width - 54) }
+                Label {
+                    width: parent.width
+                    height: 40
+                    horizontalAlignment: side.edge
+                    verticalAlignment: Text.AlignBottom
+                    text: side.modelData.name
+                    role: "display"
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 16
+                    Accessible.role: Accessible.Heading
                 }
                 Repeater {
                     model: side.modelData.says
 
-                    Row {
+                    Column {
+                        id: one
                         required property var modelData
                         width: side.width
-                        spacing: 10
-                        Icon { y: 2; name: modelData.icon; size: 16; color: sheet.page ? sheet.page.tone : Theme.accentText }
-                        Column {
-                            width: parent.width - 26
-                            Label { width: parent.width; text: modelData.title; role: "strong"; wrapMode: Text.WordWrap; elide: Text.ElideNone }
-                            Label { width: parent.width; text: modelData.detail; role: "small"; color: Theme.textDim; wrapMode: Text.WordWrap; elide: Text.ElideNone }
-                        }
+                        spacing: 1
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: one.modelData.title + ". " + one.modelData.detail
+
+                        Label { width: parent.width; horizontalAlignment: side.edge; text: one.modelData.title; role: "title"; color: side.tone; wrapMode: Text.WordWrap; elide: Text.ElideNone }
+                        Label { width: parent.width; horizontalAlignment: side.edge; visible: text.length > 0; text: one.modelData.detail; color: Theme.textMuted; wrapMode: Text.WordWrap; elide: Text.ElideNone }
                     }
                 }
                 Label {
-                    visible: side.modelData.says.length === 0
+                    visible: sheet.story !== null && side.modelData.says.length === 0
                     width: parent.width
-                    text: side.modelData.id === People.myId && People.life.tell === true ? qsTr("Nothing of yours has been sent yet. Your own profile asks you first who may see it.")
-                        : side.modelData.id === People.myId ? qsTr("Your statistics are hidden from friends, or there is not enough played yet.")
-                                                            : qsTr("They hide their statistics, or have not played enough yet.")
-                    color: Theme.textDim
+                    horizontalAlignment: side.edge
+                    text: !side.modelData.left ? qsTr("They hide their statistics, or have not played enough yet.")
+                        : sheet.untold ? qsTr("Your side is empty because you have not said yet who may see your profile.")
+                                       : qsTr("Your statistics are hidden from friends, or there is not enough played yet.")
+                    color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
+                    lineHeight: 1.25
+                }
+                Button {
+                    objectName: "compareChoose"
+                    visible: side.modelData.left && sheet.mineMissing
+                    text: qsTr("Choose who sees this")
+                    onClicked: {
+                        const page = sheet.page
+                        sheet.close()
+                        page.navigate("person", { id: "me", name: People.myName, edit: true })
+                    }
                 }
             }
         }

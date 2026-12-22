@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Portal
 import Portal.Backend
 import "PeopleWords.js" as PeopleWords
@@ -62,8 +63,15 @@ FocusScope {
 
     // Your own hours come from this PC's record, which knows the last hour played; everybody else gets the card.
     readonly property var record: own && seenAs === "self" && (People.life.total || 0) >= 3600 ? People.life : null
-    readonly property var life: record ? { total: record.total, since: record.since, years: record.years } : facts.hours || null
-    readonly property var traits: ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n)).filter(t => t !== null)
+    readonly property var life: record ? { total: record.total, since: record.since, years: record.years, months: record.months } : facts.hours || null
+    // The hours with a date and those from before, when there are both.
+    readonly property var split: life ? PeopleWords.split(life, stranger) : null
+    // Hours the player has to say something about, or worlds nobody has read: Statistics asks.
+    readonly property bool moreHours: own && seenAs === "self" && !editing && ((People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0 || (People.life.unnamed || 0) >= 3600)
+    readonly property var traits: {
+        const roads = {}
+        return ((record && record.card && record.card.best) || facts.best || []).map(b => PeopleWords.trait(b.key, b.n, roads)).filter(t => t !== null).slice(0, 4)
+    }
     readonly property var firsts: (record && record.card && record.card.firsts) || facts.firsts || []
     readonly property var packs: facts.packs || []
     readonly property var capes: {
@@ -126,9 +134,9 @@ FocusScope {
             return
         page.navigate("discover", { projectId: key.startsWith("curseforge:") ? "cf:" + key.slice(11) : key.slice(9), type: "modpack" })
     }
-    function edit(on) {
-        // Leaving the choices is having made them.
-        if (editing && !on && People.life.tell === true)
+    // `agreed`: Done was pressed. Leaving any other way says nothing about who may see it, so that stays to be asked.
+    function edit(on, agreed) {
+        if (editing && !on && agreed && People.life.tell === true)
             People.toldWhoSees()
         editing = on
         if (on) {
@@ -158,8 +166,11 @@ FocusScope {
         page.forceActiveFocus()
         reveal = 1
     }
-    // Opened: `byKey` shows where the keyboard is, `toCompare` came from somebody's question.
-    function arrive(byKey, toCompare) {
+    // Opened: `byKey` shows where the keyboard is, `toCompare` came from somebody's question, `toEdit` from a page that
+    // needs you to choose who sees what.
+    function arrive(byKey, toCompare, toEdit) {
+        if (toEdit && own && People.available)
+            Qt.callLater(() => page.edit(true))
         if (byKey)
             back.forceActiveFocus(Qt.TabFocusReason)
         if (toCompare && comparing.length > 0)
@@ -301,7 +312,7 @@ FocusScope {
                 variant: page.editing ? "primary" : "secondary"
                 iconName: page.editing ? "check" : "pencil"
                 text: page.editing ? qsTr("Done") : qsTr("Edit")
-                onClicked: page.edit(!page.editing)
+                onClicked: page.edit(!page.editing, true)
             }
         }
     }
@@ -318,6 +329,16 @@ FocusScope {
         contentHeight: body.height + 48
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+
+        // Only once something has gone up under the bar.
+        readonly property bool fades: !page.narrow && contentY > 0
+        layer.enabled: fades
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: fade
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1
+        }
 
         SmoothWheel { flickable: side }
         ScrollBar.vertical: ScrollBar {}
@@ -398,19 +419,11 @@ FocusScope {
                 spacing: 8
                 visible: standing.text.length > 0
 
-                Rectangle {
-                    visible: page.friend !== null && page.friend.presence !== "offline" && Friends.presenceKnown
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: Theme.positive
-                    anchors.verticalCenter: parent.verticalCenter
-                }
                 Label {
                     id: standing
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, parent.width - 16)
-                    color: Theme.textMuted
+                    width: Math.min(implicitWidth, parent.width)
+                    color: page.friend !== null && page.friend.presence === "playing" ? Theme.text : Theme.textMuted
                     text: {
                         if (page.own)
                             return page.seenAs === "friend" ? qsTr("What a friend sees") : page.seenAs === "everyone" ? qsTr("What anybody on Portal sees") : ""
@@ -611,7 +624,7 @@ FocusScope {
                         Button {
                             objectName: "personTold"
                             variant: "primary"
-                            text: qsTr("Fine")
+                            text: qsTr("Show my friends")
                             onClicked: People.toldWhoSees()
                         }
                         Button {
@@ -649,7 +662,7 @@ FocusScope {
                 spacing: 4
 
                 Label {
-                    text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing here for everyone")
+                    text: page.isFriend ? qsTr("Nothing here for friends yet") : qsTr("Nothing public here")
                     role: "title"
                 }
                 Label {
@@ -698,10 +711,17 @@ FocusScope {
                     }
                     Label {
                         anchors.baseline: bigHours.baseline
-                        text: page.life && page.life.since > 0 ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
+                        text: page.life && page.life.since > 0 && !page.split ? qsTr("hours since %1").arg(PeopleWords.month(page.life.since)) : qsTr("hours")
                         role: "heading"
                         color: Theme.textMuted
                     }
+                }
+                Label {
+                    objectName: "lifeSplit"
+                    visible: page.split !== null
+                    width: parent.width
+                    text: page.split ? qsTr("%1 since %2, %3 from before").arg(PeopleWords.hours(page.split.dated)).arg(PeopleWords.month(page.life.since)).arg(PeopleWords.hours(page.split.before)) : ""
+                    color: Theme.textMuted
                 }
                 Label {
                     visible: page.life === null && page.firsts.length === 0
@@ -709,26 +729,29 @@ FocusScope {
                     text: qsTr("Your hours show here once Portal has counted some.")
                     color: Theme.textDim
                 }
-                Item { width: 1; height: 6; visible: lifeLine.visible }
+                Item { width: 1; height: 12; visible: lifeLine.visible }
                 LifeLine {
                     id: lifeLine
                     objectName: "personLifeLine"
                     width: parent.width
                     visible: page.life !== null && page.life.years !== undefined || page.firsts.length > 0
                     years: page.life && page.life.years ? page.life.years : ({})
-                    total: page.life ? page.life.total : 0
+                    months: page.life && page.life.months ? page.life.months : ({})
                     since: page.life && page.life.since ? page.life.since : 0
                     firsts: page.firsts
                     tone: page.tone
                     byMonth: page.stranger
                 }
-                Item { width: 1; height: 24; visible: lifeSources.visible }
-                LifeSources {
-                    id: lifeSources
-                    width: parent.width
-                    visible: page.own && page.seenAs === "self" && !page.editing && (People.life.total !== undefined)
-                    life: People.life
-                    tone: page.tone
+                Item { width: 1; height: 14; visible: page.moreHours }
+                Button {
+                    objectName: "personMoreHours"
+                    x: -10
+                    visible: page.moreHours
+                    variant: "ghost"
+                    size: "sm"
+                    iconName: "clock"
+                    text: qsTr("There may be more hours of yours")
+                    onClicked: page.navigate("stats", {})
                 }
                 Item { width: 1; height: 36 }
             }
@@ -750,7 +773,7 @@ FocusScope {
                     rowSpacing: 16
 
                     Repeater {
-                        model: page.traits.slice(0, 4)
+                        model: page.traits
 
                         Column {
                             id: trait
@@ -952,22 +975,23 @@ FocusScope {
                 width: parent.width
                 text: qsTr("Last brought up to date %1").arg(PeopleWords.dayAgo(page.facts.at || 0))
                 role: "small"
-                color: Theme.textDim
+                color: Theme.textMuted
             }
         }
     }
 
-    // The list fades out under the bar instead of being cut by it.
+    // How much of the list shows by how far down it is: it goes out under the bar, over whatever light is behind it.
     Rectangle {
+        id: fade
         x: side.x
         y: side.y
         width: side.width
-        height: 20
-        visible: !page.narrow
-        opacity: Math.min(1, side.contentY / 24)
+        height: side.height
+        visible: false
+        layer.enabled: side.fades
         gradient: Gradient {
-            GradientStop { position: 0; color: Theme.window }
-            GradientStop { position: 1; color: Theme.alpha(Theme.window, 0) }
+            GradientStop { position: 0; color: Theme.alpha(Theme.obsidian, 1 - Math.min(1, side.contentY / 24)) }
+            GradientStop { position: Math.min(1, 28 / Math.max(1, side.height)); color: Theme.obsidian }
         }
     }
 

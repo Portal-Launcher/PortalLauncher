@@ -161,10 +161,10 @@ void LifeKeeper::load()
     name.close();
     m_ledger.onMachine(machine(), named.size() == 2 && named.first() == machine() ? named.last() : QString());
     if (const QStringList current{ machine(), m_ledger.pc() }; m_readable && named != current) {
-        QSaveFile file(namePath);
-        if (file.open(QIODevice::WriteOnly)) {
-            file.write(current.join(QLatin1Char(' ')).toLatin1());
-            file.commit();
+        QSaveFile kept(namePath);
+        if (kept.open(QIODevice::WriteOnly)) {
+            kept.write(current.join(QLatin1Char(' ')).toLatin1());
+            kept.commit();
         }
     }
     QFile seen(m_path + QStringLiteral(".seen"));

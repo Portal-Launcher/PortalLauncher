@@ -80,9 +80,11 @@ Item {
         attended: (over.hovered || Pad.within(lit)) && Window.active
         interactive: true
         floor: true
-        insetTop: 70
-        insetBottom: 30
-        insetRight: lit.width - lit.stand
+        // The head is where the name is. The floor may run out of the window on the left: the player is what counts.
+        insetTop: lit.free ? 70 : 78
+        insetBottom: lit.free ? 30 : 14
+        insetLeft: lit.free ? 0 : -110
+        insetRight: lit.width - lit.stand - (lit.free ? 0 : 110)
         // The words are on their right, and so is the light: it is on the face.
         keyRight: true
         yaw: 26
@@ -91,8 +93,8 @@ Item {
         homePitch: 7
         maximumZoom: 2.5
         wingColor: Theme.mix(Theme.textDim, Theme.inkPale, Theme.dark ? 0.2 : 0.3)
-        floorColor: Theme.dark ? Theme.mix(Theme.surface, lit.fillLight, 0.12) : Theme.mix(Theme.surface, lit.fillLight, 0.14)
-        shadowColor: Theme.alpha(Theme.obsidian, Theme.dark ? 0.72 : 0.34)
+        floorColor: Theme.dark ? Theme.mix(Theme.surface, lit.fillLight, 0.12) : Theme.mix(Theme.mix(Theme.window, lit.fillLight, 0.12), Theme.text, 0.05)
+        shadowColor: Theme.alpha(Theme.dark ? Theme.obsidian : Theme.mix(Theme.obsidian, lit.fillLight, 0.3), Theme.dark ? 0.72 : 0.32)
         rimColor: Theme.dark ? lit.keyLight : Theme.surface
         glowColor: Theme.mix(Theme.onArt, lit.keyLight, 0.4)
         placeholderColor: Theme.dark ? Theme.mix(Theme.mix(Theme.raised, Theme.text, 0.22), lit.keyLight, 0.34)

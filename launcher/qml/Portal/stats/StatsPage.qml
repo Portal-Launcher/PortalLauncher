@@ -264,10 +264,13 @@ Item {
                         width: parent.cellWidth
                         big: true
                         label: qsTr("Played")
-                        value: Words.spanParts(page.play.total)[0]
-                        unit: Words.spanParts(page.play.total)[1]
+                        // Your life, the number your profile says, where there is one: the instances added up count a
+                        // copied one twice and know nothing of a deleted one.
+                        readonly property var life: (People.life.total || 0) >= 3600 ? People.life : null
+                        value: Words.spanParts(life ? life.total : page.play.total)[0]
+                        unit: Words.spanParts(life ? life.total : page.play.total)[1]
                         // The instances' own counters reach back before the history did; that part is said.
-                        readonly property real before: page.play.before !== undefined ? page.play.before : Math.max(0, (page.play.total || 0) - (page.play.seconds || 0))
+                        readonly property real before: life ? (life.total || 0) - (life.dated || 0) : page.play.before !== undefined ? page.play.before : Math.max(0, (page.play.total || 0) - (page.play.seconds || 0))
                         detail: before >= 3600 && (page.play.first || 0) > 0 ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(page.play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
                               : (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
                     }
@@ -308,7 +311,7 @@ Item {
             // Everything ever played, on every PC and in instances long gone: more than the instances here can tell.
             Loader {
                 width: parent.width
-                active: page.built && People.life !== undefined && (People.life.total || 0) >= 3600
+                active: page.built && People.life !== undefined && ((People.life.total || 0) >= 3600 || (People.life.unnamed || 0) >= 3600 || (People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0)
                 visible: active
                 asynchronous: true
                 sourceComponent: InstancePanel {
@@ -318,15 +321,10 @@ Item {
                     note: People.life.since > 0 ? qsTr("Since %1").arg(PeopleWords.month(People.life.since)) : ""
                     spacing: 14
 
-                    Label {
-                        text: PeopleWords.hoursLong(People.life.total)
-                        role: "display"
-                        tabular: true
-                    }
                     LifeLine {
                         width: parent.width
                         years: People.life.years || ({})
-                        total: People.life.total || 0
+                        months: People.life.months || ({})
                         since: People.life.since || 0
                         firsts: (People.life.card || {}).firsts || []
                         tone: Theme.series[0]

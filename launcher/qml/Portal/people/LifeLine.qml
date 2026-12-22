@@ -2,48 +2,66 @@ import QtQuick
 import Portal
 import "PeopleWords.js" as PeopleWords
 
-// A life in Minecraft as one picture: a bar for every year on one ground, the fullest year named. Under it stand the
-// firsts, as things, each with when it was; pointing at one shows its year. Read the years with the pointer or the
-// arrow keys.
+// A life in Minecraft as one picture: a bar for every year on one ground, the fullest named. A life of under three years
+// is told by the month, as far as the months are known; with fewer than three bars there is no picture, and the firsts
+// carry it. Under it stand the firsts, as things: pointing at one shows its bar, and pointing at a bar lifts its firsts.
+// Read the bars with the pointer or the arrow keys.
 Column {
     id: line
 
     property var years: ({})           // { "2019": seconds }
+    property var months: ({})          // { "24303": seconds }, year * 12 + month from 0; only your own record has them
     property var firsts: []            // [{ key, at }]
-    property real total: 0            // all of the hours, also those without a year
     property real since: 0
     property color tone: Theme.accent
     property bool byMonth: false       // strangers get the month of a date, not the day
 
     readonly property int now: new Date().getFullYear()
-    readonly property var marks: firsts.map(f => ({ key: f.key, at: f.at, year: new Date(f.at).getFullYear(), about: PeopleWords.first(f.key) }))
-                                       .filter(f => f.about !== null && f.at > 0).sort((a, b) => a.at - b.at)
+    readonly property var marks: firsts.map(f => ({ key: f.key, at: f.at, about: PeopleWords.first(f.key) })).filter(f => f.about !== null && f.at > 0).sort((a, b) => a.at - b.at)
+    readonly property var played: Object.keys(years).map(Number).filter(y => years[y] > 0)
+    readonly property int firstYear: Math.min(now, since > 0 ? new Date(since).getFullYear() : now, ...played, ...marks.map(m => new Date(m.at).getFullYear()))
+    readonly property bool byYear: now - firstYear >= 2
+
+    // [{ at: which year or month, seconds, name: how it is said, tick: under the bar, year: a second line under it }]
     readonly property var all: {
-        const keys = Object.keys(years).map(Number).filter(y => years[y] > 0)
-        const first = Math.min(now, since > 0 ? new Date(since).getFullYear() : now, ...keys, ...marks.map(m => m.year))
         const out = []
-        for (let y = first; y <= now; y++)
-            out.push({ year: y, seconds: years[y] || 0 })
-        return out
+        if (byYear) {
+            if (played.length === 0)
+                return out
+            for (let y = firstYear; y <= now; y++)
+                out.push({ at: y, seconds: years[y] || 0, name: String(y), tick: String(y), brief: "'" + String(y).slice(2), year: "" })
+            return out
+        }
+        const known = Object.keys(months).map(Number).filter(m => months[m] > 0)
+        if (known.length === 0)
+            return out
+        const today = new Date()
+        for (let m = Math.min(...known); m <= today.getFullYear() * 12 + today.getMonth(); m++) {
+            const day = new Date(Math.floor(m / 12), m % 12, 1)
+            const tick = day.toLocaleDateString(Qt.locale(), "MMM")
+            out.push({ at: m, seconds: months[m] || 0, name: day.toLocaleDateString(Qt.locale(), "MMMM yyyy"), tick: tick, brief: tick, year: out.length === 0 || m % 12 === 0 ? String(day.getFullYear()) : "" })
+        }
+        return out.length < 3 ? [] : out
     }
     readonly property int n: all.length
     readonly property real peak: all.reduce((m, y) => Math.max(m, y.seconds), 1)
     readonly property int fullest: all.findIndex(y => y.seconds === peak)
-    readonly property bool hasYears: Object.keys(years).length > 0
-
-    // Rounded ones never add up exactly, so little is not worth a word.
-    readonly property real rest: Math.floor(total / 3600) - Math.floor(Object.values(years).reduce((sum, s) => sum + s, 0) / 3600)
 
     property int hovered: -1
     property int picked: -1
-    property int pointed: -1           // the year of the first under the pointer
+    property int pointed: -1           // the bar of the first under the pointer
     readonly property int shown: plot.activeFocus ? picked : hovered >= 0 ? hovered : pointed
 
+    function barOf(at) {
+        const day = new Date(at)
+        const which = byYear ? day.getFullYear() : day.getFullYear() * 12 + day.getMonth()
+        return all.findIndex(y => y.at === which)
+    }
     function say(i) {
         if (i < 0 || i >= n)
             return ""
         const y = all[i]
-        return y.seconds < 3600 ? qsTr("%1: not played").arg(y.year) : qsTr("%1: %2").arg(y.year).arg(PeopleWords.hoursLong(y.seconds))
+        return y.seconds < 60 ? qsTr("%1: not played").arg(y.name) : qsTr("%1: %2").arg(y.name).arg(PeopleWords.hoursLong(y.seconds))
     }
 
     spacing: 0
@@ -53,17 +71,30 @@ Column {
         readonly property int barsHeight: 112
         readonly property int floorY: barsHeight + 26
         // Whole pixels, so every bar is as sharp as the next. A short life does not get bars like doors.
-        readonly property real slot: line.n > 0 ? Math.min(92, width / line.n) : width
+        readonly property real slot: line.n > 0 ? Math.min(line.byYear ? 92 : 62, width / line.n) : width
         readonly property int wide: Math.max(3, Math.round(slot - Math.max(2, Math.min(10, slot * 0.16))))
+        // A name under every bar while there is room for it, else under every second or fourth, counted back from now.
+        readonly property int every: slot >= (line.byYear ? 42 : 34) ? 1 : slot >= 21 ? 2 : 4
 
-        visible: line.hasYears
+        visible: line.n > 0
         width: parent.width
-        height: floorY + 26
+        height: floorY + (line.byYear ? 26 : 40)
         activeFocusOnTab: visible
 
+        // Over its own bar and clear of every other one it is wider than.
+        function clearOf(from, to) {
+            let tall = 0
+            for (let i = 0; i < line.n; i++) {
+                const x = Math.round(i * slot)
+                if (x < to && x + wide > from)
+                    tall = Math.max(tall, line.all[i].seconds)
+            }
+            return floorY - (tall > 0 ? Math.max(4, Math.round(barsHeight * tall / line.peak)) : 0)
+        }
+
         Accessible.role: Accessible.Chart
-        Accessible.name: qsTr("Hours by year")
-        Accessible.description: line.shown >= 0 ? line.say(line.shown) : line.all.filter(y => y.seconds >= 3600).map(y => qsTr("%1: %2").arg(y.year).arg(PeopleWords.hoursLong(y.seconds))).join(". ")
+        Accessible.name: line.byYear ? qsTr("Hours by year") : qsTr("Hours by month")
+        Accessible.description: line.shown >= 0 ? line.say(line.shown) : line.all.filter(y => y.seconds >= 3600).map(y => qsTr("%1: %2").arg(y.name).arg(PeopleWords.hoursLong(y.seconds))).join(". ")
 
         onActiveFocusChanged: line.picked = activeFocus ? line.n - 1 : -1
         Connections {
@@ -95,7 +126,7 @@ Column {
         }
 
         Repeater {
-            model: line.hasYears ? line.all : []
+            model: line.all
 
             Item {
                 id: year
@@ -113,7 +144,6 @@ Column {
                 height: plot.height
 
                 Rectangle {
-                    id: bar
                     y: plot.floorY - height
                     width: parent.width
                     height: Math.round(year.tall * grow)
@@ -133,23 +163,31 @@ Column {
                     }
                 }
                 Label {
-                    // Over its own bar, and never past the ends of the row.
+                    // Never past the ends of the row.
                     x: Math.max(-year.x, Math.min(plot.width - year.x - width, (year.width - width) / 2))
-                    y: bar.y - height - 5
+                    y: visible ? plot.clearOf(year.x + x - 4, year.x + x + width + 4) - height - 5 : 0
                     visible: year.said && (year.modelData.seconds >= 3600 || year.lit)
-                    text: year.modelData.seconds < 3600 ? qsTr("Not played") : qsTr("%1 hours").arg(PeopleWords.hours(year.modelData.seconds))
+                    text: year.modelData.seconds < 60 ? qsTr("Not played") : PeopleWords.hoursLong(year.modelData.seconds)
                     role: "strong"
                     tabular: true
                 }
                 Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: plot.floorY + 8
-                    // Every year while there is room for it, else every second or fourth, counted back from now.
-                    visible: year.lit || (line.n - 1 - year.index) % (plot.slot >= 42 ? 1 : plot.slot >= 21 ? 2 : 4) === 0
-                    text: plot.slot >= 42 ? year.modelData.year : "'" + String(year.modelData.year).slice(2)
+                    visible: year.lit || (line.n - 1 - year.index) % plot.every === 0
+                    text: plot.every === 1 ? year.modelData.tick : year.modelData.brief
                     font.family: Theme.fontMono
                     font.pixelSize: 11
                     color: year.lit ? Theme.text : Theme.textMuted
+                }
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: plot.floorY + 23
+                    visible: text.length > 0
+                    text: year.modelData.year
+                    font.family: Theme.fontMono
+                    font.pixelSize: 11
+                    color: Theme.textMuted
                 }
             }
         }
@@ -165,19 +203,7 @@ Column {
         }
     }
 
-    Label {
-        objectName: "lifeRest"
-        visible: line.hasYears && line.rest >= Math.max(1, line.total / 3600 * (line.byMonth ? 0.1 : 0.01))
-        width: parent.width
-        topPadding: 10
-        text: visible ? qsTr("%1 more from before Portal kept dates").arg(PeopleWords.hoursLong(line.rest * 3600)) : ""
-        role: "small"
-        color: Theme.textMuted
-        wrapMode: Text.WordWrap
-        elide: Text.ElideNone
-    }
-
-    Item { width: 1; height: 22; visible: line.hasYears && line.marks.length > 0 }
+    Item { width: 1; height: 22; visible: line.n > 0 && line.marks.length > 0 }
 
     Grid {
         id: shelf
@@ -194,6 +220,9 @@ Column {
             Item {
                 id: first
                 required property var modelData
+                readonly property int bar: line.barOf(modelData.at)
+                // Held up by the pointer, or by the bar it belongs to.
+                readonly property bool lifted: over.hovered || bar >= 0 && bar === line.shown
 
                 width: Math.floor((shelf.width - (shelf.columns - 1) * shelf.columnSpacing) / shelf.columns)
                 height: 48
@@ -209,7 +238,7 @@ Column {
                     sourceSize: Qt.size(160, 160)
                     mipmap: true
                     asynchronous: true
-                    scale: over.hovered && !Theme.reduceMotion ? 1.12 : 1
+                    scale: first.lifted && !Theme.reduceMotion ? 1.14 : 1
                     Behavior on scale { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
                 }
                 Column {
@@ -229,12 +258,12 @@ Column {
                         width: parent.width
                         text: line.byMonth ? PeopleWords.month(first.modelData.at) : PeopleWords.day(first.modelData.at)
                         role: "small"
-                        color: Theme.textMuted
+                        color: first.lifted ? Theme.text : Theme.textMuted
                     }
                 }
                 HoverHandler {
                     id: over
-                    onHoveredChanged: line.pointed = hovered ? line.all.findIndex(y => y.year === first.modelData.year) : -1
+                    onHoveredChanged: line.pointed = hovered ? first.bar : -1
                 }
             }
         }

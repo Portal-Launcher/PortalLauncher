@@ -27,8 +27,7 @@ SettingsSection {
     readonly property string signInPlace: Accounts.signInUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
 
     facts: SettingsFacts {
-        visible: Together.available
-        height: visible ? implicitHeight : 0
+        height: Together.available ? implicitHeight : 0
         SettingsFact {
             label: qsTr("Portal account")
             display: false
@@ -393,10 +392,11 @@ SettingsSection {
             description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish signing in in your browser.")
                        : linked && here ? qsTr("Connected as %1. Packs you share are kept there. Portal looked at your Modrinth friends once, when you connected, and does not look again.").arg(who)
                        : linked ? qsTr("Connected as %1. Portal keeps the name and not the sign-in, so sign in here too to share packs from this PC.").arg(who)
-                       : here && pane.uses && !connects ? qsTr("Signed in on this PC as %1. You can connect it to Portal once Portal is back.").arg(who)
+                       : here && pane.uses && !connects ? (pane.step === "noAccount" ? qsTr("Signed in on this PC as %1. You can connect it to Portal once you add a Minecraft account.") : pane.step === "connecting" ? qsTr("Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.") : qsTr("Signed in on this PC as %1. You can connect it to Portal once Portal is back.")).arg(who)
                        : here && pane.uses ? qsTr("Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.").arg(who)
                        : here ? qsTr("Signed in as %1. Friends see you under this name, and packs you share are kept there.").arg(who)
-                       : pane.uses && !connects ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once Portal is back.")
+                       : pane.uses && !connects && pane.step === "noAccount" ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once you add a Minecraft account.")
+                       : pane.uses && !connects && pane.step !== "connecting" ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once Portal is back.")
                        : pane.uses ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Connecting also looks at your Modrinth friends once: the ones who connect theirs too become friends here.")
                        : qsTr("Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.")
             keywords: "modrinth connect link friends import shared packs sharing account sign in sign out log out"
