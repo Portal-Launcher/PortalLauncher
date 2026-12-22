@@ -61,10 +61,10 @@ class Book {
     Kept kept(const QString& path) const { return m_places.value(path); }
     const QHash<QString, Stamp>& logs() const { return m_logs; }
 
-    // What newly read logs said. `pictures` is every picture there is (path to when it was taken), `worlds` every world,
-    // `ended` when the log that names a picture was last written to.
-    void learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>& logs, const QHash<QString, qint64>& pictures, const QList<World>& worlds,
-               const QHash<QString, qint64>& ended = {});
+    // The worlds there are now. One that is deleted later is still remembered by its name. True when one was new.
+    bool met(const QList<World>& worlds);
+    // What newly read logs said. `pictures` is every picture there is (path to when it was taken), `worlds` every world.
+    void learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>& logs, const QHash<QString, qint64>& pictures, const QList<World>& worlds);
     // A world gets another name; logs that are read later still call it by this one.
     void renamed(const QString& folder, const QString& formerName, qint64 when);
     // A picture that is gone for good, and one that has moved.
@@ -75,8 +75,10 @@ class Book {
 
     // Which world a name in the log means, or nothing when that is not certain: two worlds of that name, or one that was
     // made after the picture or not played since. "New World" comes back with every new world somebody makes and deletes,
-    // so there the world also has to be the one that was played last when the log ended.
-    static std::optional<World> worldOf(const QString& name, qint64 taken, const QList<World>& worlds, const QHash<QString, QList<Former>>& formerNames, qint64 ended = 0);
+    // and so may any name in `gone` (names of worlds that are not there any more). There the world also has to have been
+    // saved for the last time when the player left the one in the picture, at `left`; 0 when the log does not say.
+    static std::optional<World> worldOf(const QString& name, qint64 taken, const QList<World>& worlds, const QHash<QString, QList<Former>>& formerNames, qint64 left = 0,
+                                        const QSet<QString>& gone = {});
 
    private:
     bool take(const QByteArray& data);
@@ -91,6 +93,8 @@ class Book {
     QHash<QString, Kept> m_places;
     QHash<QString, Stamp> m_logs;
     QHash<QString, QList<Former>> m_former;
+    // The seeds of every world Portal has seen by a name, for the names people think of themselves.
+    QHash<QString, QSet<QString>> m_met;
 };
 
 }  // namespace Shots

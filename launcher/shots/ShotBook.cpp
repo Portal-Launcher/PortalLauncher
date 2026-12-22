@@ -17,8 +17,8 @@ namespace {
 constexpr int kFormat = 1;
 // A world's folder is made a moment before the game says anything in it, and drives round their times.
 constexpr qint64 kSlack = 60'000;
-// The game writes to its log for a while after it has closed the world.
-constexpr qint64 kSameEvening = 10 * 60'000;
+// Between the world's own note of when it was saved and the log's: a big one takes a while.
+constexpr qint64 kSameSave = 3 * 60'000;
 
 const std::pair<Place::Kind, const char*> kKinds[] = {
     { Place::Kind::World, "world" }, { Place::Kind::Server, "server" }, { Place::Kind::Friend, "friend" }, { Place::Kind::Realms, "realms" }
@@ -98,6 +98,11 @@ bool Book::take(const QByteArray& data)
         }
         m_former.insert(it.key(), names);
     }
+    const QJsonObject met = root.value("worlds").toObject();
+    for (auto it = met.begin(); it != met.end(); ++it) {
+        for (const QJsonValue& seed : it->toArray())
+            m_met[it.key()].insert(seed.toString());
+    }
     return true;
 }
 
@@ -120,7 +125,7 @@ void Book::star(const QStringList& paths, bool on)
     }
 }
 
-std::optional<Book::World> Book::worldOf(const QString& name, qint64 taken, const QList<World>& worlds, const QHash<QString, QList<Former>>& formerNames, qint64 ended)
+std::optional<Book::World> Book::worldOf(const QString& name, qint64 taken, const QList<World>& worlds, const QHash<QString, QList<Former>>& formerNames, qint64 left, const QSet<QString>& gone)
 {
     std::optional<World> found;
     for (const World& world : worlds) {
@@ -142,13 +147,34 @@ std::optional<Book::World> Book::worldOf(const QString& name, qint64 taken, cons
     // Without knowing which world it is and when it was made and played, it could be another one of the same name.
     if (!found || found->seed.isEmpty() || found->made <= 0 || taken + kSlack < found->made || taken > found->lastPlayed + kSlack)
         return std::nullopt;
-    if (everyWorldsName(name) && (ended <= 0 || qAbs(ended - found->lastPlayed) > kSameEvening))
+    if ((everyWorldsName(name) || gone.contains(name)) && (left <= 0 || qAbs(left - found->lastPlayed) > kSameSave))
         return std::nullopt;
     return found;
 }
 
-void Book::learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>& logs, const QHash<QString, qint64>& pictures, const QList<World>& worlds, const QHash<QString, qint64>& ended)
+bool Book::met(const QList<World>& worlds)
 {
+    bool fresh = false;
+    for (const World& world : worlds) {
+        if (world.seed.isEmpty() || everyWorldsName(world.name) || m_met.value(world.name).contains(world.seed))
+            continue;
+        m_met[world.name].insert(world.seed);
+        fresh = true;
+    }
+    return fresh;
+}
+
+void Book::learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>& logs, const QHash<QString, qint64>& pictures, const QList<World>& worlds)
+{
+    met(worlds);
+    QSet<QString> seeds;
+    for (const World& world : worlds)
+        seeds.insert(world.seed);
+    QSet<QString> gone;
+    for (auto it = m_met.cbegin(); it != m_met.cend(); ++it) {
+        if (!seeds.contains(it.value()))
+            gone.insert(it.key());
+    }
     // The log only says the file's name. One that is there twice could be either.
     QHash<QString, QString> byName;
     QSet<QString> twice;
@@ -167,7 +193,8 @@ void Book::learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>&
             continue;
         Kept kept{ *it, {}, {} };
         if (it->kind == Place::Kind::World) {
-            if (const auto world = worldOf(it->name, pictures.value(path), worlds, m_former, ended.value(it.key()))) {
+            const qint64 taken = pictures.value(path);
+            if (const auto world = worldOf(it->name, taken, worlds, m_former, it->stayed < 0 ? 0 : taken + it->stayed, gone)) {
                 kept.folder = world->folder;
                 kept.seed = world->seed;
             }
@@ -223,7 +250,13 @@ QString Book::save()
             names.append(QJsonObject{ { "name", one.name }, { "until", one.until } });
         former.insert(it.key(), names);
     }
-    const QJsonObject root{ { "formatVersion", kFormat }, { "favorites", QJsonArray::fromStringList(starred) }, { "places", places }, { "logs", logs }, { "formerNames", former } };
+    QJsonObject met;
+    for (auto it = m_met.cbegin(); it != m_met.cend(); ++it) {
+        QStringList seeds(it->cbegin(), it->cend());
+        seeds.sort();
+        met.insert(it.key(), QJsonArray::fromStringList(seeds));
+    }
+    const QJsonObject root{ { "formatVersion", kFormat }, { "favorites", QJsonArray::fromStringList(starred) }, { "places", places }, { "logs", logs }, { "formerNames", former }, { "worlds", met } };
     const QString why = m_file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
     if (why.isEmpty())
         m_unstarred.clear();

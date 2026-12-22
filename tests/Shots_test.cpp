@@ -205,6 +205,51 @@ class ShotsTest : public QObject {
         QVERIFY(folder("New World", { fresh }, {}, later + 86'400'000).isEmpty());
         QCOMPARE(folder("New World", { fresh }, {}, later + 60'000), QString("New World"));
         QVERIFY(folder("Neue Welt (3)", { { "x", "Neue Welt (3)", 1'000'000'000, "42", later } }).isEmpty());
+        // So was one that is gone now.
+        QVERIFY(!Book::worldOf("Home", taken, { home }, {}, 0, { "Home" }));
+        QVERIFY(!Book::worldOf("Home", taken, { home }, {}, later - 86'400'000, { "Home" }));
+        QVERIFY(Book::worldOf("Home", taken, { home }, {}, later - 60'000, { "Home" }).has_value());
+    }
+
+    void theLogSaysWhenTheWorldWasLeft()
+    {
+        const QString start = "[Server thread/INFO]: Starting integrated minecraft server version 1.21.1";
+        const QString saving = "[Server thread/INFO]: Saving chunks for level 'ServerLevel[Home]'/minecraft:overworld";
+        const QString picture = "[Render thread/INFO]: [CHAT] Saved screenshot as ";
+        // Saved before the picture, twice after it (over midnight), and then another world.
+        auto found = read({ "[23:40:00] " + start, "[23:45:00] " + saving, "[23:50:00] " + picture + kOne, "[23:55:00] " + saving, "[00:10:00] [Server thread/INFO]: Stopping server",
+                            "[00:10:02] " + saving, "[00:20:00] " + start, "[00:30:00] " + picture + kTwo, "[00:31:00] " + saving });
+        QCOMPARE(found.value(kOne).stayed, qint64(20 * 60'000 + 2'000));
+        QCOMPARE(found.value(kTwo).stayed, qint64(60'000));
+        // Named only by the save after it, and the way some loaders write the time.
+        found = read({ "[22Dec2026 14:00:00.123] " + start, "[22Dec2026 14:01:00.123] " + picture + kOne, "[22Dec2026 14:03:00.123] " + saving });
+        QCOMPARE(found.value(kOne).stayed, qint64(2 * 60'000));
+        found = read({ start, picture + kOne, saving });
+        QCOMPARE(found.value(kOne).stayed, qint64(-1));
+    }
+
+    void aWorldThatWasSeenAndIsGoneMakesItsNameUnsure()
+    {
+        QTemporaryDir dir;
+        const Book::World old{ "Castle", "Castle", 1'000'000, "1", 900'000'000 };
+        const Book::World gone{ "Castle (2)", "Castle", 400'000'000, "2", 500'000'000 };
+        const QHash<QString, qint64> pictures{ { kOne, 450'000'000 }, { kTwo, 899'000'000 } };
+        {
+            Book book(dir.path());
+            QVERIFY(book.met({ old, gone }));
+            QVERIFY(!book.met({ old, gone }));
+            QVERIFY(book.save().isEmpty());
+        }
+        Book book(dir.path());
+        book.load();
+        book.learn({ { kOne, { Place::Kind::World, "Castle", 50'000'000 } }, { kTwo, { Place::Kind::World, "Castle", 1'000'000 } } }, {}, pictures, { old });
+        QCOMPARE(book.kept(kOne).place.name, QString("Castle"));
+        QVERIFY(book.kept(kOne).folder.isEmpty());
+        QCOMPARE(book.kept(kTwo).folder, QString("Castle"));
+        // With both there the name alone does not say which, and nothing is guessed.
+        Book both(dir.filePath("both"));
+        both.learn({ { kOne, { Place::Kind::World, "Castle", 50'000'000 } } }, {}, pictures, { old, gone });
+        QVERIFY(both.kept(kOne).folder.isEmpty());
     }
 
     void whatIsKnownOutlivesTheLogsAndTheName()
