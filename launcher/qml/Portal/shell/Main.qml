@@ -866,7 +866,16 @@ Item {
                     // would show its parts arriving.
                     visible: shown || held
                     z: current ? 1 : 0
-                    source: shell.visited[name] === true ? shell.sources[name] : ""
+                    property bool dropped: false
+                    source: shell.visited[name] === true && !dropped ? shell.sources[name] : ""
+                    onStatusChanged: if (status === Loader.Error) console.warn("The page", name, "could not be loaded")
+
+                    function again() {
+                        dropped = true
+                        Qt.callLater(() => dropped = false)
+                        if (current)
+                            Qt.callLater(pages.turn)
+                    }
                     // Every page comes in the same way, whether it was kept or just built.
                     onShownChanged: {
                         if (!shown)
@@ -940,6 +949,27 @@ Item {
                         NumberAnimation { target: rise; property: "y"; from: Theme.rise; to: 0; duration: Theme.normal; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                     }
                     transform: Translate { id: rise }
+                }
+            }
+
+            // The page asked for cannot be loaded.
+            readonly property bool broken: {
+                for (let i = 0; i < repeater.count; i++) {
+                    const loader = repeater.itemAt(i)
+                    if (loader && loader.current)
+                        return loader.status === Loader.Error
+                }
+                return false
+            }
+            onBrokenChanged: if (broken) { lateTimer.stop(); holding = "" }
+            Loader {
+                anchors.fill: parent
+                z: 2
+                active: pages.broken
+                source: active ? "PageTrouble.qml" : ""
+                onLoaded: {
+                    item.againRequested.connect(() => pages.slotFor(shell.page).again())
+                    item.takeFocus()
                 }
             }
 
