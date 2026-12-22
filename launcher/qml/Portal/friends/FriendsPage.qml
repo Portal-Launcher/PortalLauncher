@@ -980,6 +980,11 @@ Item {
                 return -1
             return page.columnOf(from + by, there.kind, there.section) === page.columnOf(from, here.kind, here.section) + by ? from + by : -1
         }
+        function menuHere() {
+            const item = list.itemAtIndex(list.currentIndex)
+            if (item)
+                page.showRowMenu(list.currentIndex, item.face, item.face.width - 230, 50)
+        }
         function goTo(index) {
             list.currentIndex = index
             const row = page.rowAt(index)
@@ -1028,7 +1033,7 @@ Item {
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
                 page.activate(list.currentIndex)
             } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
-                page.showRowMenu(list.currentIndex, list.itemAtIndex(list.currentIndex), list.width - 230, 50)
+                list.menuHere()
             } else if (event.key === Qt.Key_Delete) {
                 page.askRemove(list.currentIndex)
             } else if (event.key === Qt.Key_J) {
@@ -1036,7 +1041,7 @@ Item {
             } else if (event.key === Qt.Key_I) {
                 const item = list.itemAtIndex(list.currentIndex)
                 if (item)
-                    page.showInviteMenu(list.currentIndex, item)
+                    page.showInviteMenu(list.currentIndex, item.face)
             } else {
                 return
             }
@@ -1091,6 +1096,8 @@ Item {
             width: list.width
             readonly property bool lead: kind === "session" && index === 1 && page.leads
             readonly property int column: page.columnOf(index, kind, section)
+            // What a menu opened from the keyboard hangs on: the row itself, wherever it stands.
+            readonly property Item face: friendSlot.item || sessionSlot.item || slot
             // The right one of two friends on a line takes no height of its own and hangs beside the left one.
             height: kind === "header" ? (index > 0 ? 72 : 48) : kind === "session" ? (lead ? page.leadHeight : 112) : column > 0 ? 0 : 62
 
