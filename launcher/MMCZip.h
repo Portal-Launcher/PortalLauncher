@@ -48,6 +48,7 @@
 
 #include "Result.h"
 #include "archive/ArchiveReader.h"
+#include "archive/ArchiveRules.h"
 
 class Mod;
 
@@ -61,10 +62,17 @@ using FilterFileFunction = std::function<bool(const QFileInfo&)>;
 Result<> createModdedJar(QString sourceJarPath, QString targetJarPath, const QList<Mod*>& mods);
 #endif
 
+// These three go through archive/Unpack: nothing lands in the target before all of it could be unpacked, files of the same
+// name are replaced and the others stay, and a failure leaves the target as it was. Who made the archive decides what may
+// be in it (ArchiveRules::Source); without saying, it is a stranger's.
+
 /**
  * Extract a subdirectory from an archive
  */
-Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, const QString& target);
+Result<QStringList> extractSubDir(ArchiveReader* zip,
+                                  const QString& subdir,
+                                  const QString& target,
+                                  ArchiveRules::Source source = ArchiveRules::Source::Stranger);
 
 /**
  * Extract a whole archive.
@@ -73,13 +81,7 @@ Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, con
  * \param dir The directory to extract to, the current directory if left empty.
  * \return On success, the list of the full paths of the files extracted
  */
-Result<QStringList> extractDir(QString fileCompressed, QString dir);
-
-/**
- * Extract an archive Portal packed itself. Its names were on this disk before and are kept as they are: extractDir changes
- * unusual characters, and a mod or a world that comes back under another name is not back.
- */
-Result<QStringList> restoreDir(const QString& fileCompressed, const QString& dir);
+Result<QStringList> extractDir(QString fileCompressed, QString dir, ArchiveRules::Source source = ArchiveRules::Source::Stranger);
 
 /**
  * Extract a subdirectory from an archive
@@ -89,17 +91,23 @@ Result<QStringList> restoreDir(const QString& fileCompressed, const QString& dir
  * \param dir The directory to extract to, the current directory if left empty.
  * \return On success, the list of the full paths of the files extracted
  */
-Result<QStringList> extractDir(QString fileCompressed, QString subdir, QString dir);
+Result<QStringList> extractDir(QString fileCompressed,
+                               QString subdir,
+                               QString dir,
+                               ArchiveRules::Source source = ArchiveRules::Source::Stranger);
 
 /**
- * Extract a single file from an archive into a directory
+ * Extract a single file from an archive
  *
  * \param fileCompressed The name of the archive.
  * \param file The file within the archive to extract
- * \param dir The directory to extract to, the current directory if left empty.
+ * \param target The path of the file to write
  * \return the result of the operation
  */
-Result<> extractFile(QString fileCompressed, QString file, QString dir);
+Result<> extractFile(QString fileCompressed,
+                     QString file,
+                     QString target,
+                     ArchiveRules::Source source = ArchiveRules::Source::Stranger);
 
 /**
  * Populate a QFileInfoList with a directory tree recursively, while allowing to excludeFilter what shouldn't be included.

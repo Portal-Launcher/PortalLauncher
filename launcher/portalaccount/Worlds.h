@@ -49,6 +49,10 @@ class Worlds : public QObject {
     // Whether this build can go into a friend's world at all. False in a build without the connection
     // library: then nothing should offer to join, and join() says why if it is asked anyway.
     static bool canJoin() { return PeerLink::supported(); }
+    // The part of Portal that opens a world goes into the game as it starts. False once a game had to start without it,
+    // because it was missing or not the one this Portal came with, until one starts with it again.
+    bool canOpen() const { return m_canOpen; }
+    void setCanOpen(bool can);
     void attach(const QString& instanceId, AgentWorld* world);
     void gameStopped(const QString& instanceId);
 
@@ -183,6 +187,7 @@ class Worlds : public QObject {
     QStringList m_entered;
     QString m_here;  // the instance whose world is the one friends hear of
     bool m_shown = false;
+    bool m_canOpen = true;
     // What the service was last told: the instance and who may come in. Nothing is said twice.
     QString m_told;
     // A world.open the service could not take yet is asked again, with a longer pause each time.

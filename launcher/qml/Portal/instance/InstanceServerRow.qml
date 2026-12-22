@@ -13,9 +13,11 @@ Item {
     signal joinRequested()
     signal editRequested()
     signal removeRequested()
+    signal privateRequested(bool on)
 
     readonly property bool hot: hover.hovered
     readonly property string status: server ? server.status : ""
+    readonly property bool keptPrivate: server !== null && server.keptPrivate
     // The game calls every server "Minecraft Server" until someone names it, so one with that name goes by its address.
     readonly property bool unnamed: server !== null && (String(server.name).trim().length === 0 || String(server.name).trim() === "Minecraft Server")
     readonly property int bars: !server || status !== "online" ? 0 : server.ping < 50 ? 5 : server.ping < 100 ? 4 : server.ping < 160 ? 3 : server.ping < 260 ? 2 : 1
@@ -24,8 +26,9 @@ Item {
 
     Accessible.role: Accessible.ListItem
     Accessible.name: !server ? "" : unnamed ? server.address : server.name
-    Accessible.description: status === "online" ? qsTr("%1 of %2 players, %3 ms").arg(server.players).arg(server.maxPlayers).arg(server.ping)
-                          : status === "pinging" ? qsTr("Pinging") : qsTr("Unreachable")
+    Accessible.description: keptPrivate ? qsTr("%1. Kept private").arg(statusWords) : statusWords
+    readonly property string statusWords: status === "online" ? qsTr("%1 of %2 players, %3 ms").arg(server.players).arg(server.maxPlayers).arg(server.ping)
+                                        : status === "pinging" ? qsTr("Pinging") : qsTr("Unreachable")
 
     HoverHandler {
         id: hover
@@ -82,8 +85,26 @@ Item {
         role: "strong"
         color: row.status === "unreachable" ? Theme.textMuted : Theme.text
     }
-    Label {
+    Icon {
+        id: privateMark
         anchors.left: nameLabel.right
+        anchors.leftMargin: 8
+        anchors.verticalCenter: nameLabel.verticalCenter
+        visible: row.keptPrivate
+        name: "eye-off"
+        size: 13
+        color: Theme.textMuted
+
+        HoverHandler {
+            id: overMark
+        }
+        Tip {
+            text: qsTr("Kept private")
+            shown: overMark.hovered
+        }
+    }
+    Label {
+        anchors.left: row.keptPrivate ? privateMark.right : nameLabel.right
         anchors.leftMargin: 10
         anchors.baseline: nameLabel.baseline
         visible: !row.unnamed
@@ -214,13 +235,23 @@ Item {
 
         Item {
             anchors.verticalCenter: parent.verticalCenter
-            width: 62
+            width: 94
             height: 30
 
             Loader {
                 active: row.hot || row.current
                 sourceComponent: Row {
                     spacing: 2
+                    IconButton {
+                        objectName: "serverPrivate"
+                        extent: 30
+                        iconName: "eye-off"
+                        iconSize: 15
+                        active: row.keptPrivate
+                        quiet: true
+                        tip: row.keptPrivate ? qsTr("Stop keeping private") : qsTr("Keep private")
+                        onClicked: row.privateRequested(!row.keptPrivate)
+                    }
                     IconButton {
                         extent: 30
                         iconName: "pencil"

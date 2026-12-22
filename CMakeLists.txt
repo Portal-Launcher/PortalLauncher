@@ -259,6 +259,12 @@ option(Launcher_UI_DRIVER "Build the scripted, invisible driver for the new inte
 if(Launcher_UI_DRIVER AND DEFINED ENV{GITHUB_EVENT_NAME} AND NOT "$ENV{GITHUB_EVENT_NAME}" STREQUAL "workflow_dispatch")
     message(FATAL_ERROR "Launcher_UI_DRIVER is for lab builds started by hand, never for $ENV{GITHUB_EVENT_NAME} builds")
 endif()
+# For a launcher built from source on one's own PC: "Check for updates" can then run an upgrade script that person has
+# pointed Settings at, which builds it again. Without it nothing in the launcher starts such a script.
+option(Launcher_SOURCE_UPDATES "Let a build made from source update itself through an upgrade script" OFF)
+if(Launcher_SOURCE_UPDATES AND DEFINED ENV{GITHUB_EVENT_NAME} AND NOT "$ENV{GITHUB_EVENT_NAME}" STREQUAL "workflow_dispatch")
+    message(FATAL_ERROR "Launcher_SOURCE_UPDATES is for builds on one's own PC, never for $ENV{GITHUB_EVENT_NAME} builds")
+endif()
 # On by default here: every build of the fork treats warnings as errors, not only CI.
 option(Launcher_WARNING_AS_ERROR "Treat compiler/linker warnings as errors (-Werror)" ON)
 

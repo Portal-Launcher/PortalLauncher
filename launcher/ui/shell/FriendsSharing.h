@@ -24,6 +24,8 @@
 #include "portalsocial/SocialJson.h"
 #include "tasks/Task.h"
 
+class ModrinthSharedPublishTask;
+
 namespace Portal {
 
 class App;
@@ -69,6 +71,8 @@ class SharedPack : public QObject {
     Q_PROPERTY(QVariantMap changes READ changes NOTIFY changed)
     Q_PROPERTY(int changeCount READ changeCount NOTIFY changed)
     Q_PROPERTY(bool changesKnown READ changesKnown NOTIFY changed)
+    // Owner: config files the last push left here because they look like they hold a secret. [{ path, why }]
+    Q_PROPERTY(QVariantList held READ held NOTIFY changed)
     // Member: an update the owner pushed that you have not applied yet, or null.
     Q_PROPERTY(QVariant update READ update NOTIFY changed)
     Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY changed)
@@ -114,6 +118,7 @@ class SharedPack : public QObject {
     QVariantMap changes() const { return m_changes; }
     int changeCount() const;
     bool changesKnown() const { return m_changesKnown; }
+    QVariantList held() const;
     QVariant update() const;
     bool updateAvailable() const { return !m_update.isEmpty(); }
     bool declined() const { return updateAvailable() && m_attachment.declinedVersion >= 0 && m_attachment.declinedVersion == m_update.value(QStringLiteral("version"), -1).toInt() && m_attachment.declinedLive == m_update.value(QStringLiteral("live")).toString(); }
@@ -292,10 +297,17 @@ class Sharing : public QObject {
     // The same invite as a portal:// address, which opens this launcher straight away.
     Q_INVOKABLE QString portalLink(QObject* pack) const;
     Q_INVOKABLE void invite(QObject* pack, const QStringList& userIds);
+    // Owner: a server you keep private that the pack, as friends get it now, may still list: it was in the pack's server
+    // list when you last sent it, and made private since. By name; empty when there is none.
+    Q_INVOKABLE QString privateServerIn(QObject* pack) const;
     Q_INVOKABLE void cancelInvite(QObject* pack, const QString& userId);
     Q_INVOKABLE void removeMember(QObject* pack, const QString& userId);
     // Owner: send what changed since the last push. Follow pack.busy, pack.progress and pack.stage.
     Q_INVOKABLE void push(QObject* pack, const QString& changelog = QString());
+    // The files that were left here may go with the next push, and with every one after it.
+    Q_INVOKABLE void letHeldGo(QObject* pack);
+    // Says once that a file stayed here. For every way a push is started.
+    static void tellHeld(const ModrinthSharedPublishTask* task, const QString& name);
     // Owner: members keep their copy as a normal instance. Cannot be undone.
     Q_INVOKABLE void stop(QObject* pack);
     // Member: apply the waiting update. Files in it that Modrinth cannot vouch for must have been

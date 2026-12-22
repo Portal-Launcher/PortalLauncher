@@ -45,7 +45,6 @@
 #include "InstanceList.h"
 #include "Json.h"
 #include "SettingsDiscord.h"
-#include "cli/CliCommand.h"
 #include "SettingsMore.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"

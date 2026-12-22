@@ -3,6 +3,7 @@
 
 #include "java/JavaMetadata.h"
 #include "ui/shell/SettingsJavaGet.h"
+#include "ui/shell/SettingsSourceUpdate.h"
 #include "updater/ForkUpdater.h"
 
 namespace {
@@ -77,6 +78,22 @@ class PolishFrontTest : public QObject {
         QTest::newRow("ten after nine") << "1.0.10" << "1.0.9" << true;
         QTest::newRow("not a version") << "nightly" << "1.0.8" << false;
         QTest::newRow("empty") << "" << "1.0.8" << false;
+    }
+
+    // A script that rebuilds the launcher is only for a build made with the option for it; a Mac offers the download.
+    void updatesFromSourceOnlyWhereBuiltIn()
+    {
+        Portal::SourceUpdate update;
+#if defined(Q_OS_MACOS)
+        QCOMPARE(update.way(), QString("download"));
+#elif defined(PORTAL_SOURCE_UPDATES)
+        QCOMPARE(update.way(), QString("script"));
+#else
+        QCOMPARE(update.way(), QString());
+#endif
+        // Without an answer that something newer is out, nothing starts.
+        update.rebuild();
+        QCOMPARE(update.state(), QString("idle"));
     }
 
     void releaseNewerThanTheBuild()

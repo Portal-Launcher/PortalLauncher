@@ -203,6 +203,7 @@ Item {
                             id: jobCount
                             anchors.centerIn: parent
                             text: Activity.failed > 0 ? "!" : String(Activity.busy)
+                            textFormat: Text.PlainText
                             color: Activity.failed > 0 ? Theme.dangerInk : Theme.accentInk
                             font.pixelSize: 9
                             font.weight: Font.Bold
