@@ -63,6 +63,15 @@ namespace fs = std::filesystem;
 
 #include "MMCZip.h"
 
+#ifdef Q_OS_WIN
+#include <algorithm>
+#include <array>
+
+#if __has_include(<portal/update.h>)
+#include <portal/update.h>
+#endif
+#endif
+
 /** output to the log file */
 void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
@@ -913,8 +922,63 @@ bool PrismUpdaterApp::verifyAssetChecksum(const GitHubRelease& release, const Gi
         return false;
     }
     logUpdate(tr("Checksum verified for %1.").arg(asset.name));
-    return true;
+#ifdef Q_OS_WIN
+    return verifySignature(release, asset, file.size(), actual);
+#else
+    return true;  // only Portal's Windows releases are signed
+#endif
 }
+
+#ifdef Q_OS_WIN
+bool PrismUpdaterApp::verifySignature(const GitHubRelease& release, const GitHubReleaseAsset& asset, qint64 size, const QString& sha256)
+{
+    // The checksum above is from the same page as the download, so it says no more than that it arrived whole.
+    // That it is Portal's is said by the signed list of its files, or by the engine's own list of the zips from
+    // before there were signatures.
+    const QString page = QStringLiteral("https://github.com/Portal-Launcher/PortalLauncher/releases");
+#if __has_include(<portal/update.h>)
+    std::array<QByteArray, 2> parts;  // the list, and its signatures
+    const std::array<QString, 2> names = { QStringLiteral("portal-files.json"), QStringLiteral("portal-files.json.sig") };
+    for (size_t i = 0; i < names.size(); i++) {
+        const auto found = std::ranges::find_if(release.assets, [&](const GitHubReleaseAsset& one) { return one.name == names.at(i); });
+        if (found == release.assets.end())
+            continue;
+        const QFileInfo fetched = downloadAsset(*found);
+        if (fetched.filePath().isEmpty())
+            return false;  // what went wrong is already on screen
+        parts.at(i) = FS::read(fetched.absoluteFilePath()).value_or(QByteArray());
+        QFile::remove(fetched.absoluteFilePath());
+        if (parts.at(i).isEmpty()) {
+            showFatalErrorMessage(tr("Download Failed"), tr("Part of the update could not be read, so nothing was installed. Your launcher is "
+                                                            "unchanged. Check your connection and try again."));
+            return false;
+        }
+    }
+    const auto word = portal::update::vouchedFor({ .version = release.tag_name.toStdString(),
+                                                   .name = asset.name.toStdString(),
+                                                   .size = static_cast<uint64_t>(size),
+                                                   .sha256 = sha256.toStdString() },
+                                                 parts.at(0).toStdString(), parts.at(1).toStdString());
+    if (word) {
+        logUpdate(tr("%1 is signed by Portal.").arg(asset.name));
+        return true;
+    }
+    logUpdate(tr("Not installing %1: %2").arg(asset.name, QString::fromStdString(word.error().code + ' ' + word.error().detail)));
+    showFatalErrorMessage(tr("Update Not Installed"),
+                          tr("%1 Your launcher is unchanged.\n\nYou can get Portal from its releases page: %2")
+                              .arg(QString::fromStdString(word.error().message), page));
+#else
+    Q_UNUSED(release)
+    Q_UNUSED(size)
+    Q_UNUSED(sha256)
+    logUpdate(tr("This build cannot check who made %1; not installing it.").arg(asset.name));
+    showFatalErrorMessage(tr("Update Not Installed"), tr("This build of Portal cannot check who made the download, so nothing was installed and your launcher is "
+                                                         "unchanged.\n\nYou can get Portal from its releases page: %1")
+                                                          .arg(page));
+#endif
+    return false;
+}
+#endif
 
 QFileInfo PrismUpdaterApp::downloadAsset(const GitHubReleaseAsset& asset)
 {

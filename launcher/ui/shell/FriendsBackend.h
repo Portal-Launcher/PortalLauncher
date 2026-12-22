@@ -295,6 +295,8 @@ class Friends : public QObject {
     QSet<QString> m_removing;
     // Whose list is on the page: see person().
     QString m_person;
+    // Those of them who came into this PC's world without asking, which an Undo gives back.
+    QSet<QString> m_knownBefore;
     // Links taken off a moment ago, for the Undo on their toast.
     QHash<QString, QJsonObject> m_unlinked;
     // The Minecraft name each linked friend was shown with, to notice a new one.

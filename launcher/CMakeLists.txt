@@ -72,6 +72,19 @@ set(CORE_SOURCES
     FileSystem.h
     FileSystem.cpp
 
+    # Pages that strangers wrote, for Qt's own text
+    WebAddress.h
+    CleanHtml.h
+    CleanHtml.cpp
+
+    # File names and folders that somebody else wrote down
+    SafeNames.h
+    SafeNames.cpp
+
+    # Portal starting itself again
+    Restart.h
+    Restart.cpp
+
     # Damaged settings files are copied aside before anything writes over them
     KeptFile.h
     KeptFile.cpp
@@ -143,6 +156,7 @@ set(NET_SOURCES
     net/HeaderProxy.h
     net/RawHeaderProxy.h
     net/ApiHeaderProxy.h
+    net/NetworkAccess.h
     net/ApiRequest.h
     net/Request.cpp
     net/Request.h
@@ -673,6 +687,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthFriends.h
     modplatform/modrinth/shared/ModrinthJoinFlow.cpp
     modplatform/modrinth/shared/ModrinthJoinFlow.h
+    modplatform/modrinth/shared/ModrinthSignInAnswer.cpp
+    modplatform/modrinth/shared/ModrinthSignInAnswer.h
     modplatform/modrinth/shared/ModrinthSignInTask.cpp
     modplatform/modrinth/shared/ModrinthSignInTask.h
     updater/ForkUpdater.cpp
@@ -731,6 +747,7 @@ set(LINKEXE_SOURCES
     Result.h
     StringUtils.h
     StringUtils.cpp
+    WebAddress.h
     DesktopServices.h
     DesktopServices.cpp
 )
@@ -788,8 +805,14 @@ set(PRISMUPDATER_SOURCES
     net/Sink.h
     net/Validator.h
     net/HeaderProxy.h
+    net/NetworkAccess.h
     net/RawHeaderProxy.h
 
+    WebAddress.h
+    CleanHtml.h
+    CleanHtml.cpp
+    ui/widgets/PageView.h
+    ui/widgets/PageView.cpp
     ui/dialogs/ProgressDialog.cpp
     ui/dialogs/ProgressDialog.h
     ui/widgets/SubTaskProgressBar.h
@@ -1103,6 +1126,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/AccountStore.h
     portalaccount/Later.cpp
     portalaccount/Later.h
+    portalaccount/WorldDoor.cpp
+    portalaccount/WorldDoor.h
     portalaccount/Worlds.cpp
     portalaccount/Account.h
     portalaccount/Account.cpp
@@ -1447,6 +1472,8 @@ SET(LAUNCHER_SOURCES
     ui/widgets/PageContainer.cpp
     ui/widgets/PageContainer.h
     ui/widgets/PageContainer_p.h
+    ui/widgets/PageView.h
+    ui/widgets/PageView.cpp
     ui/widgets/ProjectDescriptionPage.h
     ui/widgets/ProjectDescriptionPage.cpp
     ui/widgets/VariableSizedImageObject.h
@@ -2267,6 +2294,10 @@ if(Launcher_BUILD_UPDATER)
         target_link_libraries(prism_updater_logic PkgConfig::libarchive)
     else()
         target_link_libraries(prism_updater_logic LibArchive::LibArchive)
+    endif()
+    # What says that a download is Portal's
+    if(TARGET portal_update)
+        target_link_libraries(prism_updater_logic portal_update)
     endif()
 
     add_executable("${Launcher_Name}_updater" WIN32 updater/prismupdater/updater_main.cpp)

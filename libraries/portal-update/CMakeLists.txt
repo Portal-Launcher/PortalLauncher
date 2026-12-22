@@ -121,7 +121,7 @@ if(BUILD_TESTING)
             manifest_tampered disk_full locked running crash_recovery file_to_folder links legacy zip_variants releases_fallback adopt
             uninstall busy_and_discard path_rules damaged_staging killed rollback_failed cancel hostile_offsets fuzz trust empty_only
             resume_landed interrupted odd_paths elevated contended held_programs journals legacy_real legacy_bad_sum locked_staged formats_last denied throwing_progress
-            signatures unsigned_releases no_ranges_plan settle killed_undo wrong_content_range long_outage
+            signatures unsigned_releases vouched no_ranges_plan settle killed_undo wrong_content_range long_outage
             plan_keeps_settings)
         add_test(NAME portal_update.${case} COMMAND portal_update_tests ${case})
         set_tests_properties(portal_update.${case} PROPERTIES TIMEOUT 180 LABELS portal-update)

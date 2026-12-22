@@ -43,6 +43,7 @@
 #include "PlayStats.h"
 
 #include "QObjectPtr.h"
+#include "SafeNames.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ExtractZipTask.h"
 #include "icons/IconList.h"

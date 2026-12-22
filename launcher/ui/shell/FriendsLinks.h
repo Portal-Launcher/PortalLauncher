@@ -4,6 +4,7 @@
 #include <QList>
 #include <QString>
 #include <QUrl>
+#include <QVariantList>
 
 namespace Portal {
 
@@ -28,6 +29,10 @@ QString inviteOutcome(bool ok, int status, const QString& packId, bool alreadyHa
 // What came of sending a friend request, from Modrinth's answer: "sent", "notFound",
 // "limited" (too many requests for now) or "offline".
 QString requestOutcome(bool ok, int status);
+
+// Whether adding `name` has nothing left to do: they are on the friends list, and the service does not wait for a yes
+// from this account to them ("confirmed" is false then).
+bool alreadyFriends(const QVariantList& friends, const QString& name);
 
 }  // namespace FriendsLinks
 

@@ -511,6 +511,7 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
             return;
         if (reply.status == 410) {
             m_box.setNote(m_id, QStringLiteral("known"), QJsonValue());
+            m_box.setNote(m_id, QStringLiteral("door"), QJsonValue());
             m_signingIn = false;
             emit accountGone();
             setEnabled(false);
@@ -523,6 +524,9 @@ void Service::finishSignIn(const QJsonObject& answer, const QJsonObject& profile
             return;
         }
         m_token = token;
+        // New on this PC: whoever is on the list was not added here, so nobody comes into a world unasked yet (see WorldDoor).
+        if (!m_box.note(m_id, QStringLiteral("known")).toBool())
+            m_box.setNote(m_id, QStringLiteral("door"), QJsonObject());
         m_box.setNote(m_id, QStringLiteral("known"), true);
         m_box.setToken(m_id, token);
         const QString name = reply.body.value(QStringLiteral("account")).toObject().value(QStringLiteral("name")).toString();

@@ -41,6 +41,7 @@
 #endif
 
 #include "Application.h"
+#include "Restart.h"
 #include "StartupGuard.h"
 #include "diag/CrashGuard.h"
 #ifdef PORTAL_SIGN_IN
@@ -55,6 +56,8 @@ int main(int argc, char* argv[])
 {
     // Before anything else, so a crash while Portal starts leaves a report too.
     CrashGuard::install();
+    // Started by a Portal that is closing: nothing below looks for another one before that one is gone.
+    Restart::waitForTheOneBefore(argc, argv);
     // Then the start-up guard, which hands every crash on to the report above: Portal says so when it cannot open, and offers safe mode.
     StartupGuard::begin(argc, argv);
 #ifdef PORTAL_SIGN_IN

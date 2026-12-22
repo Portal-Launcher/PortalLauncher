@@ -6,6 +6,7 @@
 #include <QTest>
 
 #include "java/JavaCare.h"
+#include "java/download/ManifestDownloadTask.h"
 
 // The launcher's own Java folder: what is found in it, which builds are replaced, where new ones come from and
 // how they get their place.
@@ -46,6 +47,34 @@ class JavaCareTest : public QObject {
     }
 
    private slots:
+    void aBuildStaysInItsFolder_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("target");
+        QTest::addColumn<bool>("fine");
+        QTest::newRow("a file") << "bin/javaw.exe" << "" << true;
+        QTest::newRow("a link beside it") << "legal/java.xml/LICENSE" << "../java.base/LICENSE" << true;
+        QTest::newRow("a file above") << "../javaw.exe" << "" << false;
+        QTest::newRow("a file above, later on") << "bin/../../javaw.exe" << "" << false;
+        QTest::newRow("a whole path") << "/javaw.exe" << "" << false;
+        QTest::newRow("a link above") << "bin/java" << "../../java" << false;
+        QTest::newRow("a link to a whole path") << "bin/java" << "/usr/bin/java" << false;
+#ifdef Q_OS_WIN
+        QTest::newRow("on a drive") << "C:/javaw.exe" << "" << false;
+        QTest::newRow("the other slash") << "..\\javaw.exe" << "" << false;
+#endif
+    }
+
+    void aBuildStaysInItsFolder()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, target);
+        QFETCH(bool, fine);
+        QJsonObject files{ { "release", QJsonObject{ { "type", "file" } } } };
+        files[name] = target.isEmpty() ? QJsonObject{ { "type", "file" } } : QJsonObject{ { "type", "link" }, { "target", target } };
+        QCOMPARE(Java::ManifestDownloadTask::strayEntry(files), fine ? QString() : name);
+    }
+
     void releaseFileIsRead()
     {
         const auto release = JavaCare::parseRelease("IMPLEMENTOR=\"Azul Systems, Inc.\"\r\nJAVA_RUNTIME_VERSION=\"25.0.5+1\"\r\nJAVA_VERSION=\"25.0.5\"\r\n");

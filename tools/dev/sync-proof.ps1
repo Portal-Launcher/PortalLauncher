@@ -69,8 +69,8 @@ function Invoke-Ui([string]$name, $steps) {
     $script = Join-Path $dir 'steps.json'
     [IO.File]::WriteAllText($script, (ConvertTo-Json -InputObject $steps -Depth 6), $utf8)
     $runner = Join-Path $PSScriptRoot 'run-ui-script.ps1'
-    if ($FromSource) { & $runner -Fixture $fixture -Script $script -Out $dir -FromSource | Out-File (Join-Path $dir 'run.log') -Encoding utf8 }
-    else { & $runner -Fixture $fixture -Script $script -Out $dir | Out-File (Join-Path $dir 'run.log') -Encoding utf8 }
+    if ($FromSource) { & $runner -Fixture $fixture -Script $script -Out $dir -Plain -FromSource | Out-File (Join-Path $dir 'run.log') -Encoding utf8 }
+    else { & $runner -Fixture $fixture -Script $script -Out $dir -Plain | Out-File (Join-Path $dir 'run.log') -Encoding utf8 }
     return $dir
 }
 

@@ -30,7 +30,7 @@ $ids = @($server.Id) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=
 $before = $env:PORTAL_CONTENT_STANDIN
 try {
     $env:PORTAL_CONTENT_STANDIN = "http://127.0.0.1:$Port"
-    & (Join-Path $PSScriptRoot 'run-ui-script.ps1') -Fixture $Fixture -Script (Join-Path $PSScriptRoot 'long-names-walk.json') -Out $Out -TimeoutSec $TimeoutSec | Out-Host
+    & (Join-Path $PSScriptRoot 'run-ui-script.ps1') -Fixture $Fixture -Script (Join-Path $PSScriptRoot 'long-names-walk.json') -Out $Out -Plain -TimeoutSec $TimeoutSec | Out-Host
 } finally {
     $env:PORTAL_CONTENT_STANDIN = $before
     foreach ($id in $ids) {

@@ -19,6 +19,7 @@
 #include <algorithm>
 
 #include "minecraft/AgentWorld.h"
+#include "portalaccount/WorldDoor.h"
 #include "portalaccount/Account.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
@@ -36,6 +37,13 @@
 #include "portalaccount/AccountStore.h"
 #include "portalaccount/StatsAgent.h"
 #include "portalsocial/SocialJson.h"
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using namespace PortalAccount;
 
@@ -498,6 +506,63 @@ class PortalAccountTest : public QObject {
 #endif
     }
 
+    // A damaged file is copied aside before it is written over.
+    void aDamagedFileIsKept()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        const QByteArray damaged = "{\"half\":{\"token\":\"abc";
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(damaged) == damaged.size());
+        file.close();
+        AccountStore box(path);
+        box.setToken(kAlice, QStringLiteral("alice-token"));
+        QCOMPARE(AccountStore(path).token(kAlice), QStringLiteral("alice-token"));
+        QByteArrayList others;
+        for (const QFileInfo& one : QDir(dir.path()).entryInfoList(QDir::Files)) {
+            QFile other(one.filePath());
+            QVERIFY(other.open(QIODevice::ReadOnly));
+            others.append(other.readAll());
+        }
+        QVERIFY(others.contains(damaged));
+    }
+
+    // One that cannot be read for a moment is not taken for an empty one: what was in it is there afterwards.
+    void aFileThatCannotBeReadIsNotWrittenOver()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        {
+            AccountStore box(path);
+            box.setToken(kAlice, QStringLiteral("alice-token"));
+            box.setToken(kBob, QStringLiteral("bob-token"));
+        }
+#ifdef Q_OS_WIN
+        const HANDLE held = CreateFileW(reinterpret_cast<const wchar_t*>(path.utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+#else
+        const auto before = QFile::permissions(path);
+        QVERIFY(QFile::setPermissions(path, {}));
+        if (QFile(path).open(QIODevice::ReadOnly))
+            QSKIP("nothing is out of reach for this user");
+#endif
+        AccountStore box(path);
+        QVERIFY(box.token(kAlice).isEmpty());
+        box.setToken(kBob, {});
+#ifdef Q_OS_WIN
+        CloseHandle(held);
+#else
+        QVERIFY(QFile::setPermissions(path, before));
+#endif
+        box.setNote(kBob, QStringLiteral("asked"), true);
+        box.flush();
+        const AccountStore again(path);
+        QCOMPARE(again.token(kAlice), QStringLiteral("alice-token"));
+        QVERIFY(again.token(kBob).isEmpty());
+        QCOMPARE(again.note(kBob, QStringLiteral("asked")), QJsonValue(true));
+        QCOMPARE(box.token(kAlice), QStringLiteral("alice-token"));
+    }
+
     // ---- people
 
     void followsTheLine()
@@ -573,6 +638,13 @@ class PortalAccountTest : public QObject {
         QVERIFY(!entries.at(1).accepted && entries.at(1).incoming);
         QCOMPARE(entries.at(1).sentAt, 2000);
         QVERIFY(!entries.at(2).accepted && !entries.at(2).incoming);
+        // Who the service still wants a yes for is told on, and saying nothing about it means none is needed.
+        QVERIFY(entries.at(0).confirmed);
+        People one;
+        one.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "confirmed", false } } } } });
+        const auto unsure = PortalSocial::parseFriendList(friendListJson(one, kAlice), kAlice);
+        QCOMPARE(unsure.size(), 1);
+        QVERIFY(!unsure.at(0).confirmed);
     }
 
     // ---- which instance joins
@@ -605,7 +677,125 @@ class PortalAccountTest : public QObject {
         QVERIFY(matchInstance(Game(), { here("a", "Old", "", "", "") }).id.isEmpty());
     }
 
+    // ---- who comes into the world here
+
+    static People listOf(const QStringList& ids, const QJsonArray& outgoing = {})
+    {
+        QJsonArray friends;
+        for (const QString& id : ids)
+            friends.append(QJsonObject{ { "id", id }, { "name", id }, { "state", "offline" } });
+        People out;
+        out.reset({ { "friends", friends }, { "outgoing", outgoing } });
+        return out;
+    }
+
+    // Everybody who was on the list when this began to be kept is known; who comes onto it later is not, until the
+    // person at this PC adds them, accepts them or lets them in.
+    void aFriendNobodyAddedHereAsksFirst()
+    {
+        WorldDoor door = WorldDoor::read(QJsonValue(), listOf({ "ann", "bob" }));
+        QVERIFY(door.straightIn("ann", "friends"));
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob" })), QString("friends"));
+        // kept, and read again: the list has grown by somebody this PC knows nothing of
+        door = WorldDoor::read(door.json(), listOf({ "ann", "bob", "cat" }));
+        QVERIFY(door.straightIn("bob", "friends"));
+        QVERIFY(!door.straightIn("cat", "friends"));
+        // so the service lets everybody ask, or she could not
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob", "cat" })), QString("ask"));
+        door.meet("cat");
+        QVERIFY(door.straightIn("cat", "friends"));
+        QCOMPARE(door.told("friends", listOf({ "ann", "bob", "cat" })), QString("friends"));
+        // taken off the list here, and on it again
+        door.forget("cat");
+        QVERIFY(!door.straightIn("cat", "friends"));
+        // a first sign-in on this PC knows nobody
+        QVERIFY(!WorldDoor::read(QJsonObject(), listOf({ "ann" })).straightIn("ann", "friends"));
+        // and the other two audiences are what they were
+        QVERIFY(!door.straightIn("ann", "ask"));
+        QVERIFY(!door.straightIn("ann", "off"));
+        QCOMPARE(door.told("off", listOf({ "dan" })), QString("off"));
+        QCOMPARE(door.told("ask", listOf({ "ann" })), QString("ask"));
+    }
+
+    // With nothing kept, the list speaks: a friend the service says nobody confirmed in a launcher still asks, and one
+    // it says nothing about (as before it kept this) is known.
+    void aLostNoteDoesNotMakeEverybodyKnown()
+    {
+        People list;
+        list.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "confirmed", true } },
+                                              QJsonObject{ { "id", "bob" }, { "name", "bob" }, { "confirmed", false } },
+                                              QJsonObject{ { "id", "cat" }, { "name", "cat" } } } } });
+        const WorldDoor door = WorldDoor::read(QJsonValue(), list);
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(!door.straightIn("bob", "friends"));
+        QVERIFY(door.straightIn("cat", "friends"));
+        QCOMPARE(door.told("friends", list), QString("ask"));
+    }
+
+    void somebodyAddedByNameIsKnownOnceTheListSaysWho()
+    {
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.asked(" Dan ");
+        door = WorldDoor::read(door.json(), People());
+        const People waiting = listOf({ "eve" }, { QJsonObject{ { "id", "d1" }, { "name", "dan" }, { "created", 1 } } });
+        QVERIFY(door.recognise(waiting));
+        QVERIFY(!door.recognise(waiting));
+        QVERIFY(door.straightIn("d1", "friends"));
+        QVERIFY(!door.straightIn("eve", "friends"));
+    }
+
+    void sentAwayLastsUntilTheWorldIsLeft()
+    {
+        const People list = listOf({ "ann", "bob" });
+        WorldDoor door = WorldDoor::read(QJsonValue(), list);
+        door.sendAway("ann");
+        QVERIFY(!door.straightIn("ann", "friends"));
+        QVERIFY(door.straightIn("bob", "friends"));
+        QCOMPARE(door.told("friends", list), QString("ask"));
+        // asked in again, or let in when they ask
+        door.welcome("ann");
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(door.straightIn("ann", "ask"));
+        door.sendAway("ann");
+        QVERIFY(!door.straightIn("ann", "ask"));
+        door.newWorld();
+        QVERIFY(door.straightIn("ann", "friends"));
+        QVERIFY(!door.straightIn("ann", "ask"));
+        // the service may want a yes to them in particular too
+        People strict;
+        strict.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "state", "offline" }, { "confirmed", false } } } } });
+        QCOMPARE(door.told("friends", strict), QString("ask"));
+    }
+
     // ---- the world in the game
+
+    // A mod can enter a world while the one before is still being saved. The two are never taken for one.
+    void theNextWorldEndsTheOneBefore()
+    {
+        QTemporaryDir keys;
+        AgentWorld world;
+        QString error;
+        QVERIFY2(world.listen(keys.path(), &error), qPrintable(error));
+        const QStringList options = world.agentOptions().split(QLatin1Char(','));
+        QFile keyFile(options.at(0).section(QLatin1Char('='), 1));
+        QVERIFY(keyFile.open(QIODevice::ReadOnly));
+        const QByteArray token = keyFile.readAll();
+        keyFile.close();
+        QList<bool> said;
+        connect(&world, &AgentWorld::playingChanged, this, [&] { said.append(world.playing()); });
+        QTcpSocket game;
+        game.connectToHost(QHostAddress::LocalHost, options.at(1).section(QLatin1Char('='), 1).toUShort());
+        QVERIFY(game.waitForConnected());
+        game.write("hello " + token + "\nworld open\n");
+        QTRY_COMPARE(said, QList<bool>{ true });
+        world.open();
+        QTRY_VERIFY(game.canReadLine());
+        game.write("port 54321\n");
+        QTRY_COMPARE(world.port(), 54321);
+        game.write("world open\n");
+        QTRY_COMPARE(said, (QList<bool>{ true, false, true }));
+        QCOMPARE(world.port(), 0);
+    }
 
     void opensTheWorldOnlyForItsOwnGame()
     {

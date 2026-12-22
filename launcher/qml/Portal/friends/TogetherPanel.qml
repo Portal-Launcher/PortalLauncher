@@ -89,7 +89,8 @@ Column {
             who: modelData.name
             uuid: modelData.uuid || ""
             title: qsTr("%1 wants to join your world").arg(modelData.name)
-            detail: qsTr("They come into the world you are playing now. You can send them away at any time.")
+            detail: modelData.first ? qsTr("You have not added them on this PC, so Portal asks you once. Let in, they come in without asking from then on.")
+                                    : qsTr("They come into the world you are playing now. You can send them away at any time.")
             // Counted to when both PCs end the question, so the bar runs out when the answer stops counting.
             timeLeft: modelData.expires > modelData.at ? (modelData.expires - panel.now) / (modelData.expires - modelData.at)
                                                        : 1 - (panel.now - modelData.at) / panel.knockLife
@@ -265,7 +266,7 @@ Column {
 
         title: here === 0 ? place : here === 1 ? qsTr("%1, with 1 friend in it").arg(place) : qsTr("%1, with %2 friends in it").arg(place).arg(here)
         detail: Together.audience === "off" ? qsTr("Nobody can join. Friends do not see that it could be joined, and nobody can ask.")
-              : Together.audience === "friends" ? qsTr("Friends come in without asking. It opens for the first one who does.")
+              : Together.audience === "friends" ? qsTr("Friends you added on this PC come in without asking. Anybody else on your list asks once.")
               : qsTr("Friends can ask to come in, and you answer each time.")
 
         extra: [

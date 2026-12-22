@@ -91,6 +91,8 @@ Person Person::read(const QJsonObject& from)
     out.id = text(from, "id");
     out.name = text(from, "name");
     out.friendsSince = number(from, "friendsSince");
+    // a service that does not say it lets every friend in
+    out.confirmed = from.value(QStringLiteral("confirmed")).toBool(true);
     out.readPresence(from);
     return out;
 }
