@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "FriendsPlayers.h"
 
+#include "KeptFile.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -267,6 +269,11 @@ PlayerWatch::PlayerWatch(QObject* parent) : QObject(parent)
     if (QCoreApplication::instance())
         connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &PlayerWatch::flush);
 
+    readLog(0);
+}
+
+void PlayerWatch::readLog(int tries)
+{
     const QString folder = m_folder;
     (void)QtConcurrent::run([folder] {
         PlayerLog log(folder);
@@ -281,7 +288,13 @@ PlayerWatch::PlayerWatch(QObject* parent) : QObject(parent)
             }
         }
         return std::make_pair(log, how);
-    }).then(this, [this](const std::pair<PlayerLog, PlayerLog::Loaded>& result) { loaded(result.first, result.second); });
+    }).then(this, [this, tries](const std::pair<PlayerLog, PlayerLog::Loaded>& result) {
+        // Another program has it. What was seen before is worth half a minute of waiting; after that this run only looks.
+        if (result.second == PlayerLog::Loaded::Busy && tries < 6)
+            QTimer::singleShot(5000, this, [this, tries] { readLog(tries + 1); });
+        else
+            loaded(result.first, result.second);
+    });
 }
 
 PlayerWatch::~PlayerWatch()
@@ -728,12 +741,7 @@ void PlayerWatch::writeNow()
     m_log.markSaved();
     (void)QtConcurrent::run(&m_writer, [path, data] {
         QDir().mkpath(QFileInfo(path).absolutePath());
-        QSaveFile file(path);
-        if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size()) {
-            file.cancelWriting();
-            return false;
-        }
-        return file.commit();
+        return KeptFile::save(path, data).isEmpty();
     }).then(this, [this](bool ok) {
         if (ok) {
             m_failedWrites = 0;

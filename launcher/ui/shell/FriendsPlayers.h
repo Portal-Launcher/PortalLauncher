@@ -131,6 +131,7 @@ class PlayerWatch : public QObject {
         int frames = 1;
     };
 
+    void readLog(int tries);
     void loaded(const PortalSocial::PlayerLog& log, PortalSocial::PlayerLog::Loaded how);
     void enqueue(const QString& plain, bool soon);
     void pump();

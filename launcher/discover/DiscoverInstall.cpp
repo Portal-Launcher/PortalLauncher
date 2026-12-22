@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QTimer>
 #include <QtConcurrentRun>
 
 #include <algorithm>
@@ -15,6 +16,7 @@
 #include "minecraft/mod/MetadataHandler.h"
 #include "minecraft/runtime/ModCheck.h"
 #include "modplatform/helpers/HashUtils.h"
+#include "minecraft/FolderSwap.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
@@ -280,6 +282,8 @@ void FilesTask::gather()
         }
     }
 
+    QList<int> toGet;
+    QList<ContentCache::Wanted> wanted;
     for (int i = 0; i < m_steps.size(); i++) {
         const InstallStep& step = m_steps.at(i);
         const QString path = m_places.at(i).staged;
@@ -291,74 +295,118 @@ void FilesTask::gather()
             }
             continue;
         }
-        // Another instance may already hold this exact file.
-        if (hasHash(step.version)) {
-            const QString cached = ContentCache::find(step.version.hashType, step.version.hash);
-            if (!cached.isEmpty() && ContentCache::deploy(cached, path, step.version.hashType, step.version.hash)) {
+        toGet.append(i);
+        if (hasHash(step.version))
+            wanted.append({ path, step.version.hashType, step.version.hash });
+    }
+    if (wanted.isEmpty()) {
+        download(toGet);
+        return;
+    }
+    // Another instance may already hold these exact files. Each is read whole on its way, so not on this thread.
+    auto* taking = new ContentCache::TakeTask(wanted);
+    m_storing.reset(taking);
+    connect(taking, &Task::finished, this, [this, taking, toGet] {
+        if (m_over)
+            return;
+        QList<int> left;
+        for (const int i : toGet) {
+            if (taking->taken().contains(m_places.at(i).staged))
                 m_pooled[i] = true;
-                continue;
-            }
+            else
+                left.append(i);
         }
-        if (!m_job) {
-            m_job.reset(new NetJob(QStringLiteral("Discover files"), APPLICATION->network()));
-            // The page reports a failure itself; the older retry window must not open.
-            m_job->setAskRetry(false);
-        }
+        download(left);
+    });
+    taking->start();
+}
+
+void FilesTask::download(const QList<int>& steps)
+{
+    if (steps.isEmpty()) {
+        finishFiles();
+        return;
+    }
+    m_job.reset(new NetJob(QStringLiteral("Discover files"), APPLICATION->network()));
+    // The page reports a failure itself; the older retry window must not open.
+    m_job->setAskRetry(false);
+    for (const int i : steps) {
+        const InstallStep& step = m_steps.at(i);
         Net::ModrinthDownloadMeta meta{ .reason = step.dependency ? QStringLiteral("dependency") : QStringLiteral("standalone"),
                                         .gameVersion = m_gameVersion,
                                         .loader = m_loader,
                                         .dependentOn = step.dependentOn };
-        auto action = Net::ApiRequest::makeFile(step.version.downloadUrl, path, Net::Request::Option::NoOptions, meta);
+        auto action = Net::ApiRequest::makeFile(step.version.downloadUrl, m_places.at(i).staged, Net::Request::Option::NoOptions, meta);
         addValidator(action.get(), step.version);
         m_stepOf.insert(action.get(), i);
         m_job->addNetAction(action);
     }
-    if (!m_job) {
-        finishFiles();
-        return;
-    }
-
     connect(m_job.get(), &NetJob::progress, this, [this](qint64 current, qint64 total) { setProgress(current, total); });
     connect(m_job.get(), &NetJob::succeeded, this, &FilesTask::finishFiles);
-    connect(m_job.get(), &NetJob::failed, this, [this](const QString& reason) {
-        QSet<int> missing;
-        for (Net::Request* request : m_job->getFailedActions()) {
-            Failure failure;
-            failure.step = m_stepOf.value(request, -1);
-            failure.status = request ? request->replyStatusCode() : 0;
-            failure.problem = request ? request->sinkProblem() : QString();
-            missing.insert(failure.step);
-            m_failures.append(failure);
-        }
-        // What did arrive is kept for the next try, in the store and not in the instance.
-        for (int i = 0; i < m_steps.size(); i++) {
-            const InstallStep& step = m_steps.at(i);
-            if (!m_pooled.value(i) && !missing.contains(i) && step.local.isEmpty() && hasHash(step.version) && QFile::exists(m_places.at(i).staged))
-                ContentCache::store(step.version.hashType, step.version.hash, m_places.at(i).staged);
-        }
-        // Said by whatever would not take the file, which is what the player can do something about.
-        const auto here = std::find_if(m_failures.cbegin(), m_failures.cend(), [](const Failure& failure) { return !failure.problem.isEmpty(); });
-        if (here != m_failures.cend()) {
-            failWith(here->problem);
-            return;
-        }
+    connect(m_job.get(), &NetJob::failed, this, &FilesTask::failDownload);
+    m_job->start();
+}
+
+void FilesTask::keepInStore(const QList<int>& steps, std::function<void()> then)
+{
+    QList<ContentCache::Wanted> files;
+    for (const int i : steps)
+        files.append({ m_places.at(i).staged, m_steps.at(i).version.hashType, m_steps.at(i).version.hash });
+    if (files.isEmpty()) {
+        then();
+        return;
+    }
+    m_storing.reset(new ContentCache::KeepTask(files));
+    connect(m_storing.get(), &Task::finished, this, [this, then = std::move(then)] {
+        if (!m_over)
+            then();
+    });
+    m_storing->start();
+}
+
+void FilesTask::failDownload(const QString& reason)
+{
+    if (m_over)
+        return;
+    QSet<int> missing;
+    for (Net::Request* request : m_job->getFailedActions()) {
+        Failure failure;
+        failure.step = m_stepOf.value(request, -1);
+        failure.status = request ? request->replyStatusCode() : 0;
+        failure.problem = request ? request->sinkProblem() : QString();
+        missing.insert(failure.step);
+        m_failures.append(failure);
+    }
+    // Said by whatever would not take the file, which is what the player can do something about.
+    const auto here = std::find_if(m_failures.cbegin(), m_failures.cend(), [](const Failure& failure) { return !failure.problem.isEmpty(); });
+    QString why;
+    if (here != m_failures.cend()) {
+        why = here->problem;
+    } else {
         const int first = m_failures.isEmpty() ? -1 : m_failures.constFirst().step;
         const QString title = first >= 0 ? m_steps.at(first).title : tr("A file");
-        failWith(downloadProblem(title, m_failures.isEmpty() ? 0 : m_failures.constFirst().status, reason));
-    });
-    m_job->start();
+        why = downloadProblem(title, m_failures.isEmpty() ? 0 : m_failures.constFirst().status, reason);
+    }
+    // What did arrive is kept for the next try, in the store and not in the instance.
+    QList<int> arrived;
+    for (int i = 0; i < m_steps.size(); i++) {
+        const InstallStep& step = m_steps.at(i);
+        if (!m_pooled.value(i) && !missing.contains(i) && step.local.isEmpty() && hasHash(step.version) && QFile::exists(m_places.at(i).staged))
+            arrived.append(i);
+    }
+    keepInStore(arrived, [this, why] { failWith(why); });
 }
 
 void FilesTask::finishFiles()
 {
     if (m_over)
         return;
+    QList<int> fresh;
     for (int i = 0; i < m_steps.size(); i++) {
-        const InstallStep& step = m_steps.at(i);
-        if (!m_pooled.value(i) && hasHash(step.version))
-            ContentCache::store(step.version.hashType, step.version.hash, m_places.at(i).staged);
+        if (!m_pooled.value(i) && hasHash(m_steps.at(i).version))
+            fresh.append(i);
     }
-    lookForTwins();
+    keepInStore(fresh, [this] { lookForTwins(); });
 }
 
 // One mod can be there from the other site, under another file name, or put in by hand, and two favorites can need
@@ -489,6 +537,19 @@ void FilesTask::putIn(const Twins& twins)
         swapFor(root)->rename(relativeTo(root, rest.folder, rest.fileName), relativeTo(root, rest.folder, rest.fileName + kOff));
     }
 
+    change(indexDirs);
+}
+
+void FilesTask::change(const QStringList& indexDirs)
+{
+    if (m_over)
+        return;
+    // Whoever copies or packs this instance right now gets it as it was when they began.
+    if (!m_instanceRoot.isEmpty() && FolderSwap::beingRead(m_instanceRoot)) {
+        setStatus(tr("Waiting for a copy of the instance to finish"));
+        QTimer::singleShot(1000, this, [this, indexDirs] { change(indexDirs); });
+        return;
+    }
     for (const auto& swap : std::as_const(m_swaps)) {
         QString file;
         const ContentSwap::Trouble trouble = swap->isEmpty() ? ContentSwap::Trouble::None : swap->apply(&file);

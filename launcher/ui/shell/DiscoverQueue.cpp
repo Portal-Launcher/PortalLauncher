@@ -33,6 +33,8 @@
 #include "discover/DiscoverFetch.h"
 #include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "ui/dialogs/BlockedModsDialog.h"
@@ -1047,9 +1049,12 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
     }
     if (auto* instance = dynamic_cast<MinecraftInstance*>(item->instance())) {
         // What was cut off earlier is put right first, with the list of what the instance is made of.
-        if (!ModrinthShared::PackTurn::get()->busy(instance->instanceRoot()) && !ModrinthSharedSyncTask::settleEarlier(instance)) {
-            failJob(job, ModrinthSharedSyncTask::halfWayText());
-            return;
+        // A new version of the whole pack that goes in right now is waited for by the task itself.
+        if (!FolderSwap::underWay(instance->instanceRoot())) {
+            if (const QString half = InstanceReady::whole(instance); !half.isEmpty()) {
+                failJob(job, half);
+                return;
+            }
         }
         task->setInstance(instance->instanceRoot(), instance->gameRoot());
     }

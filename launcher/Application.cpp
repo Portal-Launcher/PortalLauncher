@@ -2435,8 +2435,8 @@ bool Application::launch(MinecraftInstance* instance,
             QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), why);
             return false;
         };
-        if (!ModrinthShared::PackTurn::get()->busy(instance->instanceRoot()) && !ModrinthSharedSyncTask::settleEarlier(instance))
-            return refuse(ModrinthSharedSyncTask::halfWayText());
+        if (const QString half = InstanceReady::whole(instance); !half.isEmpty())
+            return refuse(half);
         if (!test && ModrinthShared::isSignedIn()) {
             if (auto attachment = ModrinthShared::Attachment::load(instance->instanceRoot())) {
                 if (attachment->isMember()) {

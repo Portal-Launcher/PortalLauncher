@@ -9,6 +9,8 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/sync/SyncService.h"
+#include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "settings/SettingsObject.h"
 
 namespace InstanceReady {
@@ -22,9 +24,16 @@ QString whole(BaseInstance* instance)
         if (auto* minecraft = dynamic_cast<MinecraftInstance*>(instance))
             minecraft->componentsChangedOnDisk();
     }
-    if (why.isEmpty() && takeUpdate(instance))
+    if (!why.isEmpty())
+        return why;
+    if (takeUpdate(instance))
         FolderSwap::finish(root);
-    return why;
+    // The same for a change of some of its files. One that is running right now is no such thing: whoever starts the game
+    // waits for it.
+    if (auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+        minecraft && !ModrinthShared::PackTurn::get()->busy(root) && !ModrinthSharedSyncTask::settleEarlier(minecraft))
+        return ModrinthSharedSyncTask::halfWayText();
+    return {};
 }
 
 QString unsettled(BaseInstance* instance)

@@ -3,6 +3,11 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QTimer>
+
+#include <utility>
+
+#include "minecraft/FolderSwap.h"
 
 namespace ModrinthShared {
 
@@ -20,8 +25,14 @@ bool PackTurn::take(const QString& instanceRoot, QObject* who, std::function<voi
     // gone without a word, cancelled in the middle for one: its turn is over
     connect(who, &QObject::destroyed, this, &PackTurn::done, Qt::UniqueConnection);
     Line& line = m_lines[key];
-    if (line.now) {
+    line.root = instanceRoot;
+    if (line.now || !line.next.isEmpty()) {
         line.next.append({ who, std::move(go) });
+        return true;
+    }
+    if (FolderSwap::underWay(instanceRoot)) {
+        line.next.append({ who, std::move(go) });
+        lookAgain(key);
         return true;
     }
     line.now = who;
@@ -47,6 +58,10 @@ void PackTurn::advance(const QString& key)
     const auto at = m_lines.find(key);
     if (at == m_lines.end() || at->now)
         return;
+    if (!at->next.isEmpty() && FolderSwap::underWay(at->root)) {
+        lookAgain(key);
+        return;
+    }
     while (!at->next.isEmpty()) {
         const Waiting one = at->next.takeFirst();
         if (!one.who)
@@ -56,6 +71,18 @@ void PackTurn::advance(const QString& key)
         return;
     }
     m_lines.erase(at);
+}
+
+void PackTurn::lookAgain(const QString& key)
+{
+    if (std::exchange(m_lines[key].looking, true))
+        return;
+    QTimer::singleShot(500, this, [this, key] {
+        if (const auto at = m_lines.find(key); at != m_lines.end()) {
+            at->looking = false;
+            advance(key);
+        }
+    });
 }
 
 bool PackTurn::busy(const QString& instanceRoot) const
