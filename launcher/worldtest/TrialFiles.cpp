@@ -68,13 +68,13 @@ bool copyOne(const CopyPlan::Item& item, bool sharing, QString* error)
 {
     // Drives that can share the content of two files until one is changed do so: it is as good as a copy and takes no time.
     std::error_code failed;
-    if (sharing && item.size > 0 && FS::clone_file(item.from, item.to, failed))
-        return true;
-    QFile::remove(item.to);
-    QFile from(item.from);
-    if (!from.copy(item.to)) {
-        *error = from.errorString();
-        return false;
+    if (!sharing || item.size <= 0 || !FS::clone_file(item.from, item.to, failed)) {
+        QFile::remove(item.to);
+        QFile from(item.from);
+        if (!from.copy(item.to)) {
+            *error = from.errorString();
+            return false;
+        }
     }
     // Shared mods may not be written to, and the copy takes that over on some systems. This one is nobody else's.
     QFile::setPermissions(item.to, QFile::permissions(item.to) | QFileDevice::ReadOwner | QFileDevice::WriteOwner);
