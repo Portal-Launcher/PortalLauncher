@@ -1046,12 +1046,29 @@ class LifetimeTest : public QObject {
         place.kind = QStringLiteral("world");
         place.mode = QStringLiteral("creative");
         place.totals = { { "mined", 9000 }, { "placed", 4000 } };
-        place.custom = { { "minecraft:fly_one_cm", 1e9 }, { "minecraft:aviate_one_cm", 1e9 } };
+        place.custom = { { "minecraft:fly_one_cm", 1e9 }, { "minecraft:aviate_one_cm", 1e9 }, { "minecraft:play_time", 72000 } };
         const QHash<QString, double> creative = traitsOf(place);
-        QCOMPARE(creative.size(), 1);
-        QCOMPARE(creative.value("placed"), 4000.0);
+        QCOMPARE(creative, (QHash<QString, double>{ { "placed", 4000 }, { "built", 3600 } }));
         place.mode = QStringLiteral("survival");
         QCOMPARE(traitsOf(place).value("flown"), 1e9);
+        QCOMPARE(traitsOf(place).value("counted"), 3600.0);
+    }
+
+    // What an hour brings is worked out from the hours that have counts, and those are hours: hidden with them.
+    void theTimeTheCountsTookGoesWithTheHours()
+    {
+        Life life;
+        life.total = 900 * kHour;
+        life.counts = { { "mined", 5000 }, { "counted", 40.0 * kHour }, { "built", 60.0 * kHour } };
+        life.packs = { { "modrinth:one", 50 * kHour } };
+        life.packCounts = { { "modrinth:one", { { "mined", 3 }, { "counted", 30.0 * kHour } } } };
+        const QJsonObject card = cardOf(life);
+        QCOMPARE(card.value("hours").toObject().value("counted").toInteger(), 40 * kHour);
+        QCOMPARE(card.value("hours").toObject().value("built").toInteger(), 60 * kHour);
+        QCOMPARE(card.value("stats").toObject(), (QJsonObject{ { "mined", 5000 } }));
+        const QJsonObject pack = card.value("packs").toArray().at(0).toObject();
+        QCOMPARE(pack.value("counted").toInteger(), 30 * kHour);
+        QCOMPARE(pack.value("stats").toObject(), (QJsonObject{ { "mined", 3 } }));
     }
 
     void aWorldIsKnownByItsSeedAndItsFirstDay()
@@ -1070,6 +1087,8 @@ class LifetimeTest : public QObject {
             life.years.insert(year, 250 * kHour);
         for (const char* trait : { "mined", "placed", "crafted", "walked", "flown", "sailed", "ridden", "swum", "killed", "fished", "bred", "traded", "enchanted", "slept", "jumped", "raids", "advancements", "deaths" })
             life.counts.insert(trait, 9.1e14);
+        life.counts.insert("counted", 3.9e8);
+        life.counts.insert("built", 3.9e8);
         for (int i = 0; i < 60; ++i) {
             const QString pack = QStringLiteral("curseforge:%1").arg(1000000 + i);
             life.packs.insert(pack, (i + 1) * kHour);
@@ -1078,9 +1097,9 @@ class LifetimeTest : public QObject {
         for (const char* first : { "world", "diamonds", "nether", "end", "dragon", "elytra", "wither", "beacon", "netherite" })
             life.firsts.insert(first, kThen);
         const QJsonObject card = cardOf(life);
-        QVERIFY(QJsonDocument(card).toJson(QJsonDocument::Compact).size() <= 6 * 1024);
+        QVERIFY(QJsonDocument(card).toJson(QJsonDocument::Compact).size() <= 10 * 1024);
         QCOMPARE(card.value("packs").toArray().size(), 12);
-        QCOMPARE(card.value("firsts").toArray().size(), 8);
+        QCOMPARE(card.value("firsts").toArray().size(), 9);
         QVERIFY(cardOf({}).isEmpty());
     }
 
