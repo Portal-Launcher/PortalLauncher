@@ -2,6 +2,7 @@
 #include "DiscoverMatch.h"
 
 #include <QCoreApplication>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <cmath>
@@ -364,6 +365,15 @@ void mergeHits(QVariantList& out,
         if (!state.byName.contains(name))
             state.byName.insert(name, static_cast<int>(out.size()) - 1);
     }
+}
+
+QString packKey(const QString& said)
+{
+    static const QRegularExpression shape(QStringLiteral("^(?:(modrinth):([A-Za-z0-9_-]{1,64})|(flame):([0-9]{1,12}))(?::[^/]*)?$"));
+    const QRegularExpressionMatch match = shape.match(said);
+    if (!match.hasMatch())
+        return {};
+    return match.captured(1).isEmpty() ? projectKey(QStringLiteral("curseforge"), match.captured(4)) : projectKey(QStringLiteral("modrinth"), match.captured(2));
 }
 
 }  // namespace Discovery

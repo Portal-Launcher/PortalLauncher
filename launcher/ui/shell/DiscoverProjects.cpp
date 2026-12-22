@@ -164,6 +164,26 @@ void Discover::nameProjects(const QStringList& keys, std::function<void(bool ok)
         QMetaObject::invokeMethod(this, [finished] { (*finished)(true); }, Qt::QueuedConnection);
 }
 
+QVariant Discover::packNamed(const QString& pack)
+{
+    const QString key = Discovery::packKey(pack);
+    if (key.isEmpty())
+        return jsNull();
+    if (m_hits.contains(key))
+        return m_hits.value(key);
+    // Every card asks again whenever anything here changes, so a site that did not answer is left alone for a while.
+    constexpr qint64 kAskAgainAfter = 10 * 60 * 1000;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    if (!m_packsAsked.contains(key) || now - m_packsAsked.value(key) > kAskAgainAfter) {
+        m_packsAsked.insert(key, now);
+        nameProjects({ key }, [this, key](bool) {
+            if (m_hits.contains(key))
+                bump();
+        });
+    }
+    return jsNull();
+}
+
 // ---- the project page ----
 //
 // A page is loaded in parts, each by its own request, and each part is published the
