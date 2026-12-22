@@ -28,7 +28,7 @@ Item {
         y: heading.height + 58
         width: parent.width
         height: Math.max(0, skeleton.height - y)
-        radius: Theme.radius
+        radius: Theme.radiusLg
         color: Theme.surface
         clip: true
 

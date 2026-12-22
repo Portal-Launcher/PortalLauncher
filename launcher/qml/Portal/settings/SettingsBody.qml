@@ -38,7 +38,8 @@ FocusScope {
     readonly property int railGap: Layout.railGap(width)
     readonly property real columnX: Layout.columnX(width)
     readonly property real columnWidth: Layout.columnWidth(width)
-    readonly property int topPad: 30
+    // The capitals of a section's name start level with those of the page's own.
+    readonly property int topPad: 16
 
     // estimate is the height of the section at the widest column, used until it is built.
     // Performance is all about the runtime boost, Sync about settings sync and Portal account about the account service. Each is left out

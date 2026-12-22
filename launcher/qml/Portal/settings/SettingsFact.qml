@@ -32,17 +32,16 @@ Item {
 
     Item {
         id: artSlot
-        y: words.y + valueText.y + Math.round((valueText.height - height) / 2)
+        y: words.y + valueText.y + valueText.height - height - 5
         width: childrenRect.width
         height: childrenRect.height
     }
 
     Column {
         id: words
-        x: artSlot.width > 0 ? artSlot.width + 12 : 0
         // A second line of facts keeps clear of the first.
         y: fact.y > 0 ? 20 : 0
-        width: fact.width - x - fact.gap
+        width: fact.width - fact.gap
         spacing: 5
 
         Label {
@@ -54,7 +53,12 @@ Item {
         }
         Label {
             id: valueText
-            width: parent.width
+            x: artSlot.width > 0 ? artSlot.width + 12 : 0
+            width: parent.width - x
+            // Large or small, the values of a line stand on one line.
+            height: 40
+            verticalAlignment: Text.AlignBottom
+            bottomPadding: fact.display ? 0 : 5
             text: fact.value
             role: fact.display ? "display" : "title"
             font.pixelSize: fact.display ? 30 : 16
