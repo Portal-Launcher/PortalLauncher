@@ -26,6 +26,10 @@ Item {
     readonly property var pendingUpdates: detail.content.updatable
     readonly property int heldUpdates: detail.content.heldCount
 
+    // Read once for the whole tab: every read of the list copies all of it, and there can be thousands.
+    readonly property var shotList: detail.screenshots.all
+    readonly property int shotCount: shotList.length
+
     // After a crash: the last set that closed the game cleanly, and what going back would change.
     readonly property var lastGood: detail.health.lastGood
     readonly property var goodDiff: detail.health.lastGoodDiff
@@ -90,7 +94,7 @@ Item {
 
     function probe() {
         return { rows: rowKeys, blocked: blocked, healthKnown: healthKnown, crashWay: crashWay, crashWays: crashWays.map(w => w.key), goodDiff: goodDiff.length,
-                 members: sharing.members.length, worlds: detail.worlds.all.length, screenshots: detail.screenshots.all.length, pack: pack,
+                 members: sharing.members.length, worlds: detail.worlds.all.length, screenshots: tab.shotCount, pack: pack,
                  packNotes: { state: packNotes.state, version: packNotes.version, forUpdate: packNotes.forUpdate, update: packNotes.updateVersion, length: packNotes.notes.length } }
     }
 
@@ -734,7 +738,7 @@ Item {
             Column {
                 id: shots
                 objectName: "overviewShots"
-                visible: tab.detail.screenshots.all.length > 0
+                visible: tab.shotCount > 0
                 width: parent.width
                 spacing: 10
 
@@ -742,7 +746,7 @@ Item {
                 // The newest picture large, the ones before it in pairs beside it.
                 readonly property int columns: inner >= 880 ? 4 : 3
                 readonly property int placed: 1 + (columns - 2) * 2
-                readonly property bool mosaic: tab.detail.screenshots.all.length >= placed
+                readonly property bool mosaic: tab.shotCount >= placed
                 readonly property real cellWidth: Math.floor((inner - (columns - 1) * 8) / columns)
                 readonly property real cellHeight: Math.round(cellWidth * 9 / 16)
 
@@ -788,7 +792,7 @@ Item {
 
                     Button {
                         variant: "ghost"
-                        text: Format.count(tab.detail.screenshots.all.length, qsTr("Open"), qsTr("All %1"))
+                        text: Format.count(tab.shotCount, qsTr("Open"), qsTr("All %1"))
                         trailingIconName: "arrow-right"
                         Accessible.name: qsTr("All screenshots")
                         onClicked: tab.host.openTab("screenshots")
@@ -801,7 +805,7 @@ Item {
                     height: shots.cellHeight * 2 + 8
 
                     Repeater {
-                        model: shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
+                        model: shots.mosaic ? tab.shotList.slice(0, shots.placed) : []
 
                         Shot {
                             readonly property int place: index - 1
@@ -821,7 +825,7 @@ Item {
                     spacing: 8
 
                     Repeater {
-                        model: shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
+                        model: shots.mosaic ? [] : tab.shotList.slice(0, strip.fit)
 
                         Shot {
                             width: strip.thumbWidth
@@ -835,7 +839,7 @@ Item {
             EmptyList {
                 objectName: "overviewNothingYet"
                 visible: tab.detail.ready.worlds === true && tab.detail.ready.screenshots === true
-                         && tab.detail.worlds.all.length === 0 && tab.detail.screenshots.all.length === 0
+                         && tab.detail.worlds.all.length === 0 && tab.shotCount === 0
                 width: parent.width
                 stacked: false
                 text: qsTr("No worlds or screenshots yet")
