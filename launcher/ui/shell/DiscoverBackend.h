@@ -164,6 +164,9 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_INVOKABLE void loadFront(const QString& type);
 
     Q_INVOKABLE QVariant hit(const QString& projectId) const;
+    // The same for a pack as a friend's game names it, "modrinth:<project>:<version>". Null until its site
+    // has said what it is, which is asked once; `revision` moves when it has.
+    Q_INVOKABLE QVariant packNamed(const QString& pack);
     Q_INVOKABLE void openProject(const QString& projectId, const QString& instanceId);
     // The page was left: what it still waits for is called off.
     Q_INVOKABLE void closeProject();
@@ -532,6 +535,8 @@ class Discover : public QObject, public Discovery::Prompts {
 
     // instances
     QHash<QString, Content> m_content;
+    // Packs whose site was asked what they are, and when.
+    QHash<QString, qint64> m_packsAsked;
     int m_revision = 0;
     QTimer m_revisionTimer;
     qint64 m_allScannedAt = 0;

@@ -1513,13 +1513,13 @@ void Together::copyAddress()
 bool Together::openPack(const QVariantMap& game)
 {
     const QStringList parts = game.value(str("pack")).toString().split(QLatin1Char(':'));
-    if (parts.size() < 2 || !m_app)
+    if (!m_app)
         return false;
-    const bool flame = parts.at(0) == QLatin1String("flame");
-    if (!flame && parts.at(0) != QLatin1String("modrinth"))
+    const QString key = Discovery::packKey(game.value(str("pack")).toString());
+    if (key.isEmpty())
         return false;
     // The version the friend plays, not the newest: a world only takes who has the same mods.
-    emit m_app->navigateRequested(str("discover"), { { str("projectId"), Discovery::projectKey(flame ? str("curseforge") : str("modrinth"), parts.at(1)) },
+    emit m_app->navigateRequested(str("discover"), { { str("projectId"), key },
                                                     { str("type"), str("modpack") },
                                                     { str("projectTab"), str("versions") },
                                                     { str("pick"), !parts.value(2).isEmpty() },

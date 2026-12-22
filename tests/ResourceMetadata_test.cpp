@@ -5,6 +5,7 @@
 
 #include "archive/ArchiveWriter.h"
 #include "discover/DiscoverInstall.h"
+#include "discover/DiscoverMatch.h"
 #include "minecraft/mod/MetadataHandler.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "minecraft/mod/tasks/LocalResourceUpdateTask.h"
@@ -190,6 +191,16 @@ class ResourceMetadataTest : public QObject {
         }
         QVERIFY(!QFileInfo::exists(game + "/escaped.jar"));
         QVERIFY(mods(game).isEmpty());
+    }
+
+    void aFriendsPackIsOnlyEverAnId()
+    {
+        QCOMPARE(Discovery::packKey("modrinth:AABBCCDD:1.2.3"), Discovery::projectKey("modrinth", "AABBCCDD"));
+        QCOMPARE(Discovery::packKey("flame:925200:5000000"), Discovery::projectKey("curseforge", "925200"));
+        QCOMPARE(Discovery::packKey("modrinth:AABBCCDD"), Discovery::projectKey("modrinth", "AABBCCDD"));
+        for (const QString& said : { QString(), QString("modrinth"), QString("modrinth:"), QString("modrinth:a/../../b:1"), QString("modrinth:a\"]&x=:1"), QString("flame:abc:1"),
+                                     QString("elsewhere:AABBCCDD:1") })
+            QVERIFY2(Discovery::packKey(said).isEmpty(), qPrintable(said));
     }
 
     void changingVersionKeepsSourceAndPackHistory_data()

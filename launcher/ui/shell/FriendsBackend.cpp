@@ -37,6 +37,7 @@
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
+#include "discover/DiscoverMatch.h"
 #include "modplatform/modrinth/shared/ModrinthFriends.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSignInTask.h"
@@ -1114,6 +1115,7 @@ void Friends::rebuildPeople(bool quiet)
                 const QString loader = PortalAccount::loaderTitle(game.loader);
                 person.insert(QStringLiteral("detail"), loader.isEmpty() ? game.minecraft : game.minecraft + QStringLiteral(" \u00B7 ") + loader);
                 person.insert(QStringLiteral("artId"), lookAlike(game));
+                person.insert(QStringLiteral("publicPack"), Discovery::packKey(game.pack).isEmpty() ? QString() : game.pack);
             }
             person.insert(QStringLiteral("idle"), more.value(QStringLiteral("idle")));
             person.insert(QStringLiteral("world"), more.value(QStringLiteral("world")));

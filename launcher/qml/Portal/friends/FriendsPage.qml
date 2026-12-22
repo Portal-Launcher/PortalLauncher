@@ -240,7 +240,10 @@ Item {
         rowMenu.popup(anchor, x, y)
     }
 
-    function find(title) {
+    // The pack itself when it is known, else whatever goes by that name.
+    function find(title, publicPack) {
+        if (publicPack && Together.openPack({ pack: publicPack }))
+            return
         page.navigate("discover", { type: "modpack", query: title })
     }
 
@@ -274,7 +277,7 @@ Item {
         else if (Friends.canJoin(f))
             Friends.join(f.userId)
         else
-            page.find(r.name)
+            page.find(r.name, r.publicPack)
     }
 
     // J on a row: join what they are playing, when that can be done.
@@ -885,6 +888,7 @@ Item {
             required property string world
             required property string detail
             required property string artId
+            required property string publicPack
             required property bool idle
             required property bool gone
 
@@ -936,6 +940,7 @@ Item {
                     world: slot.world
                     detail: slot.detail
                     artId: slot.artId
+                    publicPack: slot.publicPack
                     since: slot.since
                     flashAt: slot.flashAt
                     current: slot.current
@@ -955,7 +960,7 @@ Item {
                     onFocusEntered: slot.entered()
                     onMemberMenuRequested: (userId, anchor, x, y) => page.showMenuFor(userId, anchor, x, y)
                     onMemberProfileRequested: userId => page.openProfile(userId, false)
-                    onFindRequested: page.find(slot.name)
+                    onFindRequested: page.find(slot.name, slot.publicPack)
                 }
             }
             Loader {

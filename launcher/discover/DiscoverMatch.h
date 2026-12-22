@@ -22,6 +22,10 @@ QString projectKey(const QString& source, const QString& id);
 QString sourceOfKey(const QString& key);
 QString rawIdOfKey(const QString& key);
 
+// The project behind a pack as a friend's game names it, "modrinth:<project>:<version>". That comes from
+// somebody else's PC and ends up in addresses, so anything that does not look like an id gives nothing.
+QString packKey(const QString& said);
+
 // One thing an instance has, as its .index folder describes it.
 struct Installed {
     QString key;

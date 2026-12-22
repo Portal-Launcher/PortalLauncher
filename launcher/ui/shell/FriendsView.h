@@ -59,6 +59,7 @@ class FriendsView : public QAbstractListModel {
         WorldRole,
         DetailRole,
         ArtIdRole,
+        PublicPackRole,
         IdleRole,
         GoneRole
     };
@@ -119,6 +120,8 @@ class FriendsView : public QAbstractListModel {
         QString world;   // "open" or "ask": you can come into the world they are in
         QString detail;  // "1.21.1 · Fabric", when the service says it
         QString artId;   // your own instance that looks like what they play, for its picture only
+        // "modrinth:<project>:<version>" when what they play is a pack anybody can get.
+        QString publicPack;
         bool idle = false;
         bool gone = false;  // the account behind them was deleted
         QString packId;  // only read while sessions are made
