@@ -514,7 +514,8 @@ int worldsWith(const Pc& pc, const QByteArray& what)
 
 }  // namespace
 
-constexpr int kWait = 60000;
+// A run in which all of them fail still has to end before it is cut off.
+constexpr int kWait = 30000;
 
 class KeeperTest : public QObject {
     Q_OBJECT
@@ -611,7 +612,7 @@ class KeeperTest : public QObject {
         // Ann comes on, and has it without doing anything.
         ann.start();
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
-        QVERIFY(ann.told("arrived"));
+        QTRY_VERIFY_WITH_TIMEOUT(ann.told("arrived"), kWait);
         ann.keeper->play(id);
         QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
         QCOMPARE(get(ann.played() + "/data/built.txt"), QByteArray("a hut\na tower\n"));
@@ -943,6 +944,28 @@ class KeeperTest : public QObject {
         ann.keeper->worldEntered("pack");
         QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
         QCOMPARE(ann.keeper->openIn("pack").world, QString());
+    }
+
+    void aWorldWithoutACardStaysClosed()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        const QString world = ann.played();
+        ann.cut();
+        // What Portal keeps about it can't be read, and the service doesn't say it either.
+        put(ann.dir.path() + "/data/" + id + ".place", "{");
+        service.worlds.clear();
+        ann.start();
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->openIn("pack").known, kWait);
+        put(world + "/session.lock", "x");
+        ann.lock = std::make_unique<WorldSpace::WorldHold>(world);
+        QVERIFY(ann.lock->held());
+        ann.keeper->worldEntered("pack");
+        QTest::qWait(3000);
+        QVERIFY(!ann.keeper->openIn("pack").known);
     }
 
     void deletedInTheGamesOwnList()

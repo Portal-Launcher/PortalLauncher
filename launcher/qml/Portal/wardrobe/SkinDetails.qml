@@ -114,7 +114,7 @@ Item {
                     objectName: "detailsFavorite"
                     iconName: "star"
                     active: details.skin ? details.skin.favorite === true : false
-                    tip: active ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                    tip: active ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                     onClicked: details.favoriteToggled()
                 }
                 Button {

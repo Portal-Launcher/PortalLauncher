@@ -313,7 +313,7 @@ Item {
         }
         MenuItem {
             objectName: "friendFavorite"
-            text: rowMenu.friend && rowMenu.friend.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+            text: rowMenu.friend && rowMenu.friend.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
             iconName: "star"
             onTriggered: Friends.notes.setFavorite(rowMenu.friend.userId, !rowMenu.friend.favorite)
         }
@@ -803,7 +803,7 @@ Item {
             objectName: "labelFilter-" + modelData
             quiet: true
             iconName: modelData === "*" ? "star" : ""
-            text: modelData === "*" ? qsTr("Favourites") : modelData
+            text: modelData === "*" ? qsTr("Favorites") : modelData
             checked: view.label === modelData
             onActiveFocusChanged: if (activeFocus) labels.positionViewAtIndex(labels.names.indexOf(modelData), ListView.Contain)
             onClicked: {

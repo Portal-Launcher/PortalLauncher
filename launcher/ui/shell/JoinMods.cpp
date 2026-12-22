@@ -636,7 +636,7 @@ void JoinMods::fill(const QString& instanceId)
         m_job = discover ? qobject_cast<DiscoverJob*>(discover->addGiven(steps, byHand, rest, instanceId, tr("The mods of %1").arg(placeName()))) : nullptr;
     }
     if (!m_job)
-        return fail(tr("It could not be added to the install list."));
+        return fail(tr("It could not be added to the install queue."));
     m_lastJob = m_job;
     m_lastFiles = files;
     connect(m_job, &DiscoverJob::changed, this, &JoinMods::watchJob);
