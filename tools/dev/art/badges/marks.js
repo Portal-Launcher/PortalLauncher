@@ -20,6 +20,6 @@ export const marks = {
     g.fillStyle = ramp(g, onLight ? [[0, '#6b52b0'], [1, '#33225e']] : [[0, '#ffffff'], [1, '#b9add9']], 12, 1, 4, 15);
     // one outline, so that nothing shows between the parts
     g.beginPath(); shape(8, 6, 11, 9, 9.5, 9.5, 11, 11, 9, 13, 7, 11, 6, 12, 8, 14, 6, 16, 2, 12); g.fill();
-    g.save(); g.translate(11, 5); g.rotate(Math.PI / 4); poly(g, 6, 4.7, 0, 0); g.fill(); poly(g, 6, 2.6, 0, 0); g.fillStyle = '#8f2bff'; g.fill(); g.restore();
+    g.save(); g.translate(11, 5); g.rotate(Math.PI / 4); poly(g, 6, 4.7, 0, 0); g.fill(); poly(g, 6, 2.6, 0, 0); g.fillStyle = onLight ? '#e6b5ff' : '#8f2bff'; g.fill(); g.restore();
   },
 };
