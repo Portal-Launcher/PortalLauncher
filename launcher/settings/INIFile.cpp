@@ -42,6 +42,7 @@
 #include <QDebug>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QScopeGuard>
 #include <QStringList>
 #include <QTemporaryFile>
@@ -61,7 +62,10 @@ bool INIFile::saveFile(const QString& fileName, int tries)
     if (!contains("ConfigVersion")) {
         insert("ConfigVersion", "1.3");
     }
-    const auto bytes = written();
+    auto bytes = written();
+    // The temp folder can be full or gone while the drive of the instances is fine.
+    if (!bytes)
+        bytes = written(QFileInfo(fileName).absolutePath());
     if (!bytes) {
         qCritical() << "The settings for" << fileName << "could not be written down";
         return false;
@@ -75,9 +79,9 @@ bool INIFile::saveFile(const QString& fileName, int tries)
 
 // QSettings keeps what it could not write under the name of the file and writes it later, by itself, over whatever is there
 // by then. So it only ever gets a name of its own, and what it made goes to the real one in one step.
-std::optional<QByteArray> INIFile::written() const
+std::optional<QByteArray> INIFile::written(const QString& folder) const
 {
-    const QString own = QDir::temp().filePath(QStringLiteral("portal-%1.ini").arg(QUuid::createUuid().toString(QUuid::Id128)));
+    const QString own = (folder.isEmpty() ? QDir::temp() : QDir(folder)).filePath(QStringLiteral("portal-%1.ini").arg(QUuid::createUuid().toString(QUuid::Id128)));
     const auto cleanUp = qScopeGuard([own] { QFile::remove(own); });
     {
         QSettings settingsObj{ own, QSettings::Format::IniFormat };
