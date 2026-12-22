@@ -522,7 +522,11 @@ SettingsSection {
             }
         }
 
-        SettingsDriveRow {}
+        SettingsDriveRow {
+            label: qsTr("Google Drive")
+            keywords: "google drive connect cloud storage shared world offline host friends disconnect delete"
+            answers: qsTr("play while the host is offline; disconnect google drive; where are shared worlds kept")
+        }
 
         SettingRow {
             id: offlineRow

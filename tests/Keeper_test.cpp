@@ -114,6 +114,20 @@ class FakeService {
                 one.tell({ { "t", "keep" }, { "world", shown(w, one.account) } });
         }
     }
+    // The others hear it when the line of whoever has a world is gone.
+    void hungUp(QObject* host)
+    {
+        const Line* line = lineOf(host);
+        if (!line)
+            return;
+        const QString account = line->account;
+        const QString device = line->device;
+        lines.removeIf([host](const Line& one) { return one.host == host; });
+        for (const auto& [id, w] : worlds) {
+            if (w.holder == account && w.device == device)
+                changed(w);
+        }
+    }
     Line* lineOf(QObject* host)
     {
         const auto it = std::find_if(lines.begin(), lines.end(), [&](const Line& one) { return one.host == host; });
@@ -352,7 +366,7 @@ class Host : public KeeperHost {
                                          });
                                      } });
         else
-            m_service->lines.removeIf([this](const FakeService::Line& one) { return one.host == this; });
+            m_service->hungUp(this);
         emit lineChanged();
     }
     bool running = false;
@@ -767,7 +781,8 @@ class KeeperTest : public QObject {
         // The same again, and this time Mia plays meanwhile.
         QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Free, kWait);
         mia.host->setOnline(true);
-        QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        // With the bridge. Before that she still sees the evening she knew.
+        QTRY_VERIFY_WITH_TIMEOUT(mia.card(id).world.save && mia.card(id).world.save->number == 2 && mia.is(id) == Is::Free, kWait);
         ann.host->setOnline(false);
         ann.keeper->playUnseen(id);
         QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 2, kWait);
@@ -785,6 +800,19 @@ class KeeperTest : public QObject {
         QCOMPARE(worldsWith(ann, "a well"), 1);
         QCOMPARE(service.worlds[id].saves.size(), 2);
         QCOMPARE(service.worlds[id].holder, kMia);
+    }
+
+    void playIsPressedWhileTheLineIsNew()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        const QString id = shared(service, ann, {});
+        ann.host->setOnline(false);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.is(id), Is::Offline, kWait);
+        ann.host->setOnline(true);
+        ann.keeper->play(id);
+        QTRY_COMPARE_WITH_TIMEOUT(ann.started->size(), 1, kWait);
+        QCOMPARE(service.worlds[id].holder, kAnn);
     }
 
     void takenOffTheList()
@@ -1106,6 +1134,7 @@ class KeeperTest : public QObject {
         mia.start();
         QTRY_COMPARE_WITH_TIMEOUT(worldsWith(mia, "a mill"), 1, kWait);
         QTRY_COMPARE_WITH_TIMEOUT(mia.is(id), Is::Free, kWait);
+        said = "waiting";
         ann.keeper->bringBack(id, ann.card(id).world.aside.constFirst().batch, [&](const QString& problem) { said = problem; });
         QTRY_COMPARE_WITH_TIMEOUT(said, QString(), kWait);
         QCOMPARE(service.worlds[id].saves.constLast().mark, mark);
