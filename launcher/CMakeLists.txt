@@ -1477,6 +1477,9 @@ SET(LAUNCHER_SOURCES
     stats/GameStats.h
     stats/PlayHistory.cpp
     stats/PlayHistory.h
+    # People: what players show of themselves
+    ui/shell/PeopleBackend.cpp
+    ui/shell/PeopleBackend.h
     ui/shell/StatsBackend.cpp
     ui/shell/StatsBackend.h
     # Wardrobe: the 3D skin viewer and editor document, then the backend and the code under it

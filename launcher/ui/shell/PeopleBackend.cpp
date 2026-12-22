@@ -1,0 +1,611 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "PeopleBackend.h"
+
+#include <QDateTime>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QUrl>
+
+#include <algorithm>
+#include <utility>
+
+#include "FriendsPlayers.h"
+#include "NoticesBackend.h"
+#include "ShellApp.h"
+#include "ShellWindow.h"
+#include "discover/DiscoverFetch.h"
+#include "discover/DiscoverParse.h"
+#include "portalaccount/Service.h"
+#include "portalsocial/PlayerLog.h"
+
+namespace Portal {
+
+using PortalAccount::Reply;
+using PortalAccount::Service;
+
+namespace {
+
+QString str(const char* text)
+{
+    return QString::fromLatin1(text);
+}
+
+qint64 now()
+{
+    return QDateTime::currentMSecsSinceEpoch();
+}
+
+Service* service()
+{
+    return Service::available() ? Service::get() : nullptr;
+}
+
+}  // namespace
+
+PeopleBackend* PeopleBackend::of(Window* window)
+{
+    if (!window || !window->app())
+        return nullptr;
+    if (auto* there = window->findChild<PeopleBackend*>(QString(), Qt::FindDirectChildrenOnly))
+        return there;
+    return new PeopleBackend(window->app(), window);
+}
+
+PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app(app)
+{
+    m_packsSoon.setSingleShot(true);
+    m_packsSoon.setInterval(30);
+    connect(&m_packsSoon, &QTimer::timeout, this, &PeopleBackend::lookUpPacks);
+
+    Service* at = service();
+    if (!at)
+        return;
+    m_account = at->id();
+    connect(at, &Service::stateChanged, this, [this, at] {
+        if (at->id() != m_account)
+            startOver();
+        emit accountChanged();
+        bump();
+    });
+    connect(at, &Service::meChanged, this, &PeopleBackend::accountChanged);
+    // Somebody came, went or was blocked: what they show this player is another thing now.
+    connect(at, &Service::heard, this, [this](const QJsonObject& message) {
+        const QString kind = message.value(str("t")).toString();
+        const QString id = message.value(str("id")).toString();
+        if (kind == QLatin1String("friend") || kind == QLatin1String("friend.gone") || kind == QLatin1String("compare")) {
+            m_people.remove(id);
+            m_comparisons.remove(id);
+            bump();
+        }
+        if (kind == QLatin1String("compare") || kind == QLatin1String("hello") || kind == QLatin1String("friend.gone")) {
+            emit comparesChanged();
+            noticeAsking();
+        }
+    });
+    noticeAsking();
+}
+
+bool PeopleBackend::available() const
+{
+    return service() && service()->signedIn();
+}
+
+QString PeopleBackend::myId() const
+{
+    return service() ? service()->id() : QString();
+}
+
+QString PeopleBackend::myName() const
+{
+    return service() ? service()->name() : QString();
+}
+
+// Another account: nothing one player was shown is shown to the next.
+void PeopleBackend::startOver()
+{
+    m_account = myId();
+    m_people.clear();
+    m_comparisons.clear();
+    m_views.clear();
+    m_mine.clear();
+    m_mineKept.clear();
+    m_saving = 0;
+    m_follows.clear();
+    m_followsAsking = false;
+    emit mineChanged();
+    emit followsChanged();
+    emit comparesChanged();
+    noticeAsking();
+}
+
+// Several answers in one turn redraw once.
+void PeopleBackend::bump()
+{
+    if (m_bumping)
+        return;
+    m_bumping = true;
+    QMetaObject::invokeMethod(
+        this,
+        [this] {
+            m_bumping = false;
+            m_revision++;
+            emit changed();
+        },
+        Qt::QueuedConnection);
+}
+
+void PeopleBackend::say(const QString& kind, const QString& title, const QString& detail)
+{
+    if (m_app)
+        m_app->toast(kind, title, detail);
+}
+
+void PeopleBackend::sayProblem(const QString& title, const Reply& reply)
+{
+    say(str("error"), title, reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
+}
+
+// ---------------------------------------------------------------------------
+// Looking at people
+
+void PeopleBackend::open(const QString& id, const QString& name)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (!plain.isEmpty())
+        emit openRequested(plain, name);
+}
+
+QVariantMap PeopleBackend::show(const Answer& answer, const QString& part) const
+{
+    QVariantMap out{ { str("state"), answer.state }, { str("message"), answer.message }, { str("at"), static_cast<double>(answer.at) } };
+    if (part.isEmpty())
+        out.insert(answer.body);
+    else
+        out.insert(part, answer.body.value(part));
+    return out;
+}
+
+// Asks for one thing and keeps the answer. A question that is on its way is not asked twice, and one that failed is
+// asked again by itself only after a while.
+void PeopleBackend::ask(Answers& into, const QString& key, const QString& path)
+{
+    if (into.size() >= kKept && !into.contains(key)) {
+        const auto oldest = std::min_element(into.cbegin(), into.cend(), [](const Answer& a, const Answer& b) { return a.asked < b.asked; });
+        into.erase(oldest);
+    }
+    Answer& answer = into[key];
+    if (answer.asking)
+        return;
+    answer.asking = true;
+    answer.asked = now();
+    if (answer.body.isEmpty())
+        answer.state = str("loading");
+    const QString account = m_account;
+    Answers* const table = &into;
+    // A turn later: this is reached from a binding, which must not change what it reads.
+    QMetaObject::invokeMethod(
+        this,
+        [this, account, key, path, table] {
+            if (!available() || account != m_account)
+                return;
+            service()->call(this, "GET", path, {}, [this, account, key, table](const Reply& reply) {
+                if (account != m_account)
+                    return;
+                const auto at = table->find(key);
+                if (at == table->end())
+                    return;
+                at->asking = false;
+                if (reply.ok) {
+                    at->state = str("ready");
+                    at->message.clear();
+                    at->at = now();
+                    at->body = reply.body.toVariantMap();
+                } else {
+                    at->state = reply.status == 0 ? str("offline") : str("failed");
+                    at->message = reply.message;
+                    // The service answered that there is nothing: what was shown before is not shown any more.
+                    if (reply.status == 404)
+                        at->body.clear();
+                }
+                bump();
+            });
+        },
+        Qt::QueuedConnection);
+}
+
+QVariantMap PeopleBackend::person(const QString& id)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (plain.isEmpty() || !available())
+        return { { str("state"), str("off") } };
+    const auto known = m_people.constFind(plain);
+    if (known == m_people.cend() || (!known->asking && now() - known->asked > kFreshMs))
+        ask(m_people, plain, str("/people/") + plain);
+    return show(m_people.value(plain), str("profile"));
+}
+
+void PeopleBackend::refresh(const QString& id)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (plain.isEmpty() || !available())
+        return;
+    ask(m_people, plain, str("/people/") + plain);
+    bump();
+}
+
+void PeopleBackend::report(const QString& id, const QString& why)
+{
+    if (!available())
+        return;
+    service()->call(this, "POST", QStringLiteral("/people/%1/report").arg(PortalSocial::plainUuid(id)), { { str("why"), why } }, [this](const Reply& reply) {
+        if (reply.ok)
+            say(str("success"), tr("Reported"), tr("Somebody at Portal looks at it. The player is not told who reported them."));
+        else
+            sayProblem(tr("The report could not be sent"), reply);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Following
+
+void PeopleBackend::follow(const QString& id, const QString& name, bool on)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (plain.isEmpty() || !available())
+        return;
+    const auto show = [this, plain](bool follows) {
+        const auto at = m_people.find(plain);
+        if (at != m_people.end()) {
+            QVariantMap profile = at->body.value(str("profile")).toMap();
+            profile.insert(str("follows"), follows);
+            at->body.insert(str("profile"), profile);
+        }
+        bump();
+    };
+    show(on);
+    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        if (!reply.ok) {
+            show(!on);
+            sayProblem(on ? tr("You could not follow %1").arg(name) : tr("%1 is still followed").arg(name), reply);
+            return;
+        }
+        if (on)
+            say(str("success"), tr("Following %1").arg(name), tr("Their public reviews come first in Discover. They can see that you follow them."));
+        if (!m_follows.isEmpty())
+            loadFollows(false);
+    });
+}
+
+void PeopleBackend::dropFollower(const QString& id)
+{
+    if (!available())
+        return;
+    const QString plain = PortalSocial::plainUuid(id);
+    service()->call(this, "DELETE", str("/followers/") + plain, {}, [this](const Reply& reply) {
+        if (!reply.ok)
+            sayProblem(tr("They could not be taken off your followers"), reply);
+        loadFollows(false);
+    });
+}
+
+void PeopleBackend::loadFollows(bool seen)
+{
+    if (!available() || m_followsAsking)
+        return;
+    m_followsAsking = true;
+    if (m_follows.isEmpty()) {
+        m_follows = { { str("state"), str("loading") } };
+        emit followsChanged();
+    }
+    service()->call(this, "GET", seen ? str("/follows?seen=1") : str("/follows"), {}, [this, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        m_followsAsking = false;
+        if (reply.ok) {
+            m_follows = reply.body.toVariantMap();
+            const QVariantList followers = m_follows.value(str("followers")).toList();
+            m_follows.insert(str("fresh"), static_cast<int>(std::count_if(followers.cbegin(), followers.cend(), [](const QVariant& one) { return one.toMap().value(QStringLiteral("isNew")).toBool(); })));
+            m_follows.insert(str("state"), str("ready"));
+        } else {
+            m_follows.insert(str("state"), reply.status == 0 ? str("offline") : str("failed"));
+        }
+        emit followsChanged();
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Comparing
+
+QVariantList PeopleBackend::compares() const
+{
+    QVariantList out;
+    if (!available())
+        return out;
+    for (const PortalAccount::Comparing& one : service()->people().comparing())
+        out.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.name }, { str("state"), one.state } });
+    return out;
+}
+
+QString PeopleBackend::comparing(const QString& id) const
+{
+    if (!available())
+        return {};
+    const QString plain = PortalSocial::plainUuid(id);
+    for (const PortalAccount::Comparing& one : service()->people().comparing()) {
+        if (one.id == plain)
+            return one.state;
+    }
+    return {};
+}
+
+void PeopleBackend::compare(const QString& id, const QString& name, bool on)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (plain.isEmpty() || !available())
+        return;
+    const QString before = comparing(plain);
+    service()->call(this, on ? "PUT" : "DELETE", str("/compares/") + plain, {}, [this, plain, name, on, before, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        if (!reply.ok) {
+            sayProblem(on ? tr("%1 could not be asked").arg(name) : tr("That did not go through"), reply);
+            return;
+        }
+        const QString state = on ? reply.body.value(str("state")).toString() : QString();
+        service()->comparingAnswered(plain, name, state);
+        m_comparisons.remove(plain);
+        m_people.remove(plain);
+        emit comparesChanged();
+        noticeAsking();
+        bump();
+        if (state == QLatin1String("asked"))
+            say(str("success"), tr("Asked %1").arg(name), tr("You both see it once they say yes."));
+        else if (!on && before == QLatin1String("on"))
+            say(str("info"), tr("You and %1 no longer compare").arg(name), tr("It is gone for both of you."));
+    });
+}
+
+QVariantMap PeopleBackend::comparison(const QString& id)
+{
+    const QString plain = PortalSocial::plainUuid(id);
+    if (comparing(plain) != QLatin1String("on"))
+        return { { str("state"), str("off") } };
+    const auto known = m_comparisons.constFind(plain);
+    if (known == m_comparisons.cend() || (!known->asking && now() - known->asked > kFreshMs))
+        ask(m_comparisons, plain, str("/compares/") + plain);
+    return show(m_comparisons.value(plain), {});
+}
+
+// A friend who asks waits for an answer, so it is on the bell until there is one.
+void PeopleBackend::noticeAsking()
+{
+    QVariantList rows;
+    for (const QVariant& value : compares()) {
+        const QVariantMap one = value.toMap();
+        if (one.value(str("state")).toString() != QLatin1String("asks"))
+            continue;
+        const QString name = one.value(str("name")).toString();
+        rows.append(QVariantMap{ { str("key"), str("compare.") + one.value(str("id")).toString() },
+                                 { str("stamp"), str("asks") },
+                                 { str("act"), str("answer") },
+                                 { str("weight"), str("soon") },
+                                 { str("title"), tr("%1 wants to compare with you").arg(name) },
+                                 { str("detail"), tr("Only if you say yes, and either of you can stop it.") },
+                                 { str("button"), tr("Look") },
+                                 { str("page"), str("friends") },
+                                 { str("args"), QVariantMap{ { str("compare"), one.value(str("id")) }, { str("name"), name } } } });
+    }
+    NoticeCentre::get()->publish(str("compare"), rows);
+}
+
+// ---------------------------------------------------------------------------
+// Your own
+
+void PeopleBackend::takeMine(const QVariantMap& body)
+{
+    m_mineKept = body;
+    m_mineKept.insert(str("state"), str("ready"));
+    // While another change is on its way, what it chose stays on screen.
+    if (m_saving == 0)
+        m_mine = m_mineKept;
+    m_views.clear();
+    emit mineChanged();
+    bump();
+}
+
+void PeopleBackend::loadMine()
+{
+    if (!available())
+        return;
+    if (m_mine.isEmpty()) {
+        m_mine = { { str("state"), str("loading") } };
+        emit mineChanged();
+    }
+    service()->call(this, "GET", str("/people/me"), {}, [this, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        if (reply.ok) {
+            takeMine(reply.body.toVariantMap());
+            return;
+        }
+        m_mine.insert(str("state"), reply.status == 0 ? str("offline") : str("failed"));
+        m_mine.insert(str("message"), reply.message);
+        emit mineChanged();
+    });
+}
+
+void PeopleBackend::change(const QVariantMap& change)
+{
+    if (!available())
+        return;
+    if (m_mineKept.isEmpty())
+        m_mineKept = m_mine;
+    const auto merged = [&](const char* key) {
+        QVariantMap value = m_mine.value(str(key)).toMap();
+        const QVariantMap next = change.value(str(key)).toMap();
+        for (auto it = next.cbegin(); it != next.cend(); ++it)
+            value.insert(it.key(), it.value());
+        return value;
+    };
+    for (const char* key : { "who", "pins" }) {
+        if (change.contains(str(key)))
+            m_mine.insert(str(key), merged(key));
+    }
+    if (change.contains(str("words"))) {
+        QVariantMap profile = m_mine.value(str("profile")).toMap();
+        profile.insert(str("words"), change.value(str("words")));
+        m_mine.insert(str("profile"), profile);
+        m_mine.insert(str("wordsHidden"), false);
+    }
+    m_saving++;
+    m_mine.insert(str("saving"), true);
+    emit mineChanged();
+    QVariantMap body = change;
+    // Pins are kept whole, so one changed pin goes with the others.
+    if (change.contains(str("pins")))
+        body.insert(str("pins"), m_mine.value(str("pins")));
+    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, account = m_account](const Reply& reply) {
+        if (account != m_account)
+            return;
+        m_saving--;
+        if (reply.ok) {
+            takeMine(reply.body.toVariantMap());
+            return;
+        }
+        if (m_saving == 0)
+            m_mine = m_mineKept;
+        emit mineChanged();
+        emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
+    });
+}
+
+QVariantMap PeopleBackend::seenAs(const QString& who)
+{
+    if (!available())
+        return { { str("state"), str("off") } };
+    if (!m_views.contains(who))
+        ask(m_views, who, str("/people/me?as=") + who);
+    return show(m_views.value(who), str("profile"));
+}
+
+// ---------------------------------------------------------------------------
+// Packs and capes
+
+QVariantMap PeopleBackend::pack(const QString& key)
+{
+    const auto known = m_packs.constFind(key);
+    if (known != m_packs.cend())
+        return *known;
+    if (!key.startsWith(QLatin1String("modrinth:")) && !key.startsWith(QLatin1String("curseforge:")))
+        return { { str("state"), str("unknown") } };
+    if (!m_packsWanted.contains(key)) {
+        m_packsWanted.append(key);
+        QMetaObject::invokeMethod(&m_packsSoon, qOverload<>(&QTimer::start), Qt::QueuedConnection);
+    }
+    return { { str("state"), str("loading") } };
+}
+
+void PeopleBackend::lookUpPacks()
+{
+    QStringList modrinth;
+    QJsonArray curseforge;
+    const QStringList wanted = std::exchange(m_packsWanted, {});
+    for (const QString& key : wanted) {
+        const QString id = key.section(QLatin1Char(':'), 1);
+        m_packs.insert(key, QVariantMap{ { str("state"), str("loading") } });
+        if (key.startsWith(QLatin1String("modrinth:")))
+            modrinth.append(id);
+        else
+            curseforge.append(id.toLongLong());
+    }
+    const auto take = [this](const QStringList& asked, const QHash<QString, QVariantMap>& found, const Discovery::Reply& reply) {
+        for (const QString& key : asked) {
+            if (found.contains(key))
+                m_packs.insert(key, found.value(key));
+            else if (reply.ok)
+                m_packs.insert(key, QVariantMap{ { str("state"), str("unknown") } });
+            else
+                // Not reached: asked again the next time somebody looks.
+                m_packs.remove(key);
+        }
+        if (reply.ok)
+            bump();
+    };
+    const auto entry = [](const QVariantMap& hit) {
+        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) } };
+    };
+    if (!modrinth.isEmpty()) {
+        const QString ids = QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(modrinth)).toJson(QJsonDocument::Compact));
+        QUrl url(Discovery::modrinthBase() + str("/projects?ids=") + QString::fromLatin1(QUrl::toPercentEncoding(ids)), QUrl::StrictMode);
+        QStringList keys;
+        for (const QString& id : modrinth)
+            keys.append(str("modrinth:") + id);
+        Discovery::fetch(this, url, [take, entry, keys](const Discovery::Reply& reply) {
+            QHash<QString, QVariantMap> found;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
+                const QJsonObject project = value.toObject();
+                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack"))));
+            }
+            take(keys, found, reply);
+        });
+    }
+    if (!curseforge.isEmpty()) {
+        QStringList keys;
+        for (const QJsonValue& id : std::as_const(curseforge))
+            keys.append(str("curseforge:") + QString::number(id.toInteger()));
+        const QByteArray body = QJsonDocument(QJsonObject{ { str("modIds"), curseforge } }).toJson(QJsonDocument::Compact);
+        Discovery::fetchPost(this, QUrl(Discovery::curseforgeBase() + str("/mods")), body, [take, entry, keys](const Discovery::Reply& reply) {
+            QHash<QString, QVariantMap> found;
+            for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(str("data")).toArray()) {
+                const QJsonObject project = value.toObject();
+                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack"))));
+            }
+            take(keys, found, reply);
+        });
+    }
+}
+
+QUrl PeopleBackend::cape(const QString& hash)
+{
+    const auto known = m_capes.constFind(hash);
+    if (known != m_capes.cend())
+        return *known;
+    if (!m_capesAsked.contains(hash)) {
+        m_capesAsked.insert(hash);
+        QMetaObject::invokeMethod(
+            this,
+            [this, hash] {
+                PlayerWatch::instance()->wantCape(hash, this, [this, hash](const QString& file) {
+                    if (file.isEmpty())
+                        return;
+                    m_capes.insert(hash, QUrl::fromLocalFile(file));
+                    bump();
+                });
+            },
+            Qt::QueuedConnection);
+    }
+    return {};
+}
+
+#ifdef LAUNCHER_UI_DRIVER
+void PeopleBackend::lab(const QVariantMap& command)
+{
+    if (command.contains(str("person"))) {
+        Answer answer;
+        answer.state = command.value(str("state"), str("ready")).toString();
+        answer.at = answer.asked = now();
+        answer.body = { { str("profile"), command.value(str("profile")) } };
+        // "loading" stays: nothing is asked.
+        answer.asking = answer.state == QLatin1String("loading");
+        m_people.insert(PortalSocial::plainUuid(command.value(str("person")).toString()), answer);
+        bump();
+    }
+    if (command.contains(str("mine")))
+        takeMine(command.value(str("mine")).toMap());
+}
+#endif
+
+}  // namespace Portal
