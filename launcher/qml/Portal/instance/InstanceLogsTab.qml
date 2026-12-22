@@ -967,7 +967,7 @@ FocusScope {
     Dialog {
         id: uploadAsk
         objectName: "uploadAsk"
-        width: Math.min(500, parent.width - 48)
+        width: Math.min(500, roomWide - 48)
         title: qsTr("Upload this log to %1?").arg(tab.log.uploadHost)
 
         Label {
@@ -1019,7 +1019,7 @@ FocusScope {
     Dialog {
         id: lineAsk
         objectName: "lineAsk"
-        width: Math.min(360, parent.width - 48)
+        width: Math.min(360, roomWide - 48)
         title: qsTr("Go to line")
 
         readonly property int number: lineField.text.length > 0 ? parseInt(lineField.text) : 0
