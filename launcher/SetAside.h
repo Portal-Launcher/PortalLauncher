@@ -15,10 +15,14 @@ struct Kept {
     QString file;  // the damaged file
     QString copy;  // where the copy went, empty when it could not be made
     QString why;  // in words, for the toast
+    bool closed = false;  // nothing is wrong with it as far as anybody knows: it could not be opened
 };
 
 // Copies `path` aside, once per file per run. Returns the copy's path, or empty when it could not be made.
 QString keep(const QString& path, const QString& why);
+
+// Says that `path` has not opened for a while, by the same way. Nothing is copied, since nothing could be.
+void unopened(const QString& path, const QString& why);
 
 // What was kept since the last call, oldest first.
 QList<Kept> take();

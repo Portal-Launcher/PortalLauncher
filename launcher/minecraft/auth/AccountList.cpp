@@ -493,11 +493,29 @@ bool AccountList::loadList()
     QFile file(m_listFilePath);
 
     // Try to open the file and fail if we can't.
-    // TODO: We should probably report this error to the user.
     if (!file.open(QIODevice::ReadOnly)) {
         qCritical() << QString("Failed to read the account list file %1 (%2).").arg(m_listFilePath).arg(file.errorString()).toUtf8();
+        // One that is there is asked for again until it opens, and nothing is written over it before.
+        m_unread = file.exists();
+        if (m_unread) {
+            if (!m_lateTimer) {
+                m_lateTimer = new QTimer(this);
+                m_lateTimer->setSingleShot(true);
+                connect(m_lateTimer, &QTimer::timeout, this, [this] {
+                    if (!m_unread)
+                        return;
+                    if (readLate())
+                        fillQueue();
+                    else if (++m_tries == 3)
+                        SetAside::unopened(m_listFilePath, tr("Another program is using it, so your accounts are not shown yet. They are safe, and "
+                                                              "Portal keeps trying."));
+                });
+            }
+            m_lateTimer->start(3000);
+        }
         return false;
     }
+    m_unread = false;
 
     // Read the file and close it.
     QByteArray jsonData = file.readAll();
@@ -548,7 +566,8 @@ bool AccountList::loadV3(QJsonObject& root)
             connect(account.get(), &MinecraftAccount::changed, this, &AccountList::accountChanged);
             connect(account.get(), &MinecraftAccount::activityChanged, this, &AccountList::accountActivityChanged);
             m_accounts.append(account);
-            if (accountObj.value("active").toBool(false)) {
+            // Whoever signed in while the list could not be read has chosen since.
+            if (accountObj.value("active").toBool(false) && !m_defaultAccount) {
                 m_defaultAccount = account;
             }
         } else {
@@ -556,6 +575,22 @@ bool AccountList::loadV3(QJsonObject& root)
         }
     }
     endResetModel();
+    return true;
+}
+
+bool AccountList::readLate()
+{
+    if (!m_unread)
+        return true;
+    const bool more = !m_accounts.isEmpty();
+    loadList();
+    if (m_unread)
+        return false;
+    qInfo() << "The account list could be read after all.";
+    emit listChanged();
+    emit defaultAccountChanged();
+    if (m_autosave && (more || (m_settled && m_toMove)))
+        saveList();
     return true;
 }
 
@@ -638,6 +673,11 @@ bool AccountList::saveList()
 {
     if (m_listFilePath.isEmpty()) {
         qCritical() << "Can't save Mojang account list. No file path given and no default set.";
+        return false;
+    }
+
+    if (!readLate()) {
+        qWarning() << "The account list could not be read, so it is not written over.";
         return false;
     }
 
