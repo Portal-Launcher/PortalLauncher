@@ -389,7 +389,7 @@ void Service::accountLeft(const QString& profileId)
     endSession(id == m_id && !m_token.isEmpty() ? m_token : m_box.token(id));
     m_box.forget(id);
     forgetDriveOf(id);
-    emit accountGone(id);
+    emit accountDropped(id);
 }
 
 void Service::dropStrangers()
@@ -400,10 +400,8 @@ void Service::dropStrangers()
     QSet<QString> here;
     for (int i = 0; i < APPLICATION->accounts()->count(); i++)
         here.insert(APPLICATION->accounts()->at(i)->profileId().remove(QLatin1Char('-')).toLower());
-    for (const QString& id : m_box.accounts()) {
-        if (!here.contains(id))
-            accountLeft(id);
-    }
+    for (const QString& id : m_box.strangers(here))
+        accountLeft(id);
 }
 
 void Service::endSession(const QString& token)
