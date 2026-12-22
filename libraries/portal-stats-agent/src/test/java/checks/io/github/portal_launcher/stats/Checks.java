@@ -31,6 +31,7 @@ public final class Checks {
         schedule();
         if (System.getProperty("checks.game") != null) {
             visits();
+            oldVisits();
             startup();
         }
         System.out.println(passed + " passed, " + failed + " failed");
@@ -62,6 +63,18 @@ public final class Checks {
         { "command.new" }, { "action.requestStats" }, { "listener.send", "common.send" },
     };
 
+    /** What takes the place of some of those in older games: before 1.13, before 1.12 and before 1.8.5. */
+    static boolean without(String version, String[] need) {
+        String key = need[0];
+        return before(version, "1.13") && (key.equals("counter.stats") || key.equals("criteria.name"))
+            || before(version, "1.12") && (key.equals("listener.advancements") || key.startsWith("advancements.") || key.equals("holder.id")
+                || key.startsWith("progress.") || key.startsWith("criterion."))
+            || before(version, "1.8.5") && key.equals("server.isRealm");
+    }
+
+    static final String[] NEEDED_BEFORE_1_13 = { "counter.oldStats", "stat.id", "statValue.get" };
+    static final String[] NEEDED_IN_1_7_10 = { "item.registry", "registry.byId", "registry.name" };
+
     static List<String> versions() throws Exception {
         List<String> out = new ArrayList<>();
         BufferedReader r = new BufferedReader(new InputStreamReader(table("names.txt"), StandardCharsets.UTF_8));
@@ -88,17 +101,30 @@ public final class Checks {
         return Checks.class.getResourceAsStream("/portal-stats/" + name);
     }
 
+    static final List<String> NO_FORGE = Arrays.asList("1.8.1", "1.8.2", "1.8.3", "1.8.4", "1.8.5", "1.8.6", "1.8.7", "1.9.1", "1.9.3", "1.10.1");
+
     static void table() throws Exception {
         List<String> versions = versions();
-        check(versions.contains("1.14.4") && versions.contains("1.20.1") && versions.contains("1.21.1") && versions.contains("26.1"),
-            "the table has the versions from 1.14.4 on: " + versions);
+        for (String v : new String[] { "1.7.10", "1.8", "1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2", "1.13.2", "1.14", "1.14.4", "1.15.2", "1.16.5",
+                 "1.17.1", "1.18.2", "1.19.2", "1.20.1", "1.21.1", "26.1" })
+            check(versions.contains(v), "the table has " + v + ": " + versions);
         for (String v : versions) {
             Names n = Names.read(table("names.txt"), v);
             check(n != null && v.equals(n.version), v + " reads");
             if (n == null)
                 continue;
-            boolean obfuscated = !n.className(Game.MINECRAFT, Names.OBF).equals(Game.MINECRAFT);
+            boolean obfuscated = !n.className(Game.MINECRAFT, Names.OBF).equals(Game.MINECRAFT) || before(v, "1.14");
+            if (before(v, "1.13")) {
+                for (String k : NEEDED_BEFORE_1_13)
+                    check(n.has(k), v + " has " + k);
+            }
+            if (before(v, "1.14"))
+                check(n.has("mc.addTask"), v + " has mc.addTask");
+            for (String k : NEEDED_IN_1_7_10)
+                check(n.has(k) == v.equals("1.7.10"), v + ": " + k + " in 1.7.10 alone");
             for (String[] need : NEEDED) {
+                if (without(v, need))
+                    continue;
                 String key = null;
                 for (String k : need) {
                     if (key == null && n.has(k))
@@ -109,7 +135,7 @@ public final class Checks {
                     continue;
                 Names.Member m = n.member(key);
                 // every naming the version runs with has the member and every class in its descriptor
-                int[] namings = obfuscated ? new int[] { Names.OBF, Names.INTERMEDIARY, Names.MOJANG } : new int[] { Names.OBF, Names.MOJANG };
+                int[] namings = obfuscated ? before(v, "1.14") ? new int[] { Names.OBF } : new int[] { Names.OBF, Names.INTERMEDIARY, Names.MOJANG } : new int[] { Names.OBF, Names.MOJANG };
                 for (int naming : namings) {
                     check(m.name(naming) != null, v + " " + key + " has a name in naming " + naming);
                     check(n.className(m.owner, naming) != null && n.descriptor(m.desc, naming) != null,
@@ -117,9 +143,10 @@ public final class Checks {
                 }
             }
         }
+        // the releases Forge was never made for: no SRG names, and no Forge that would want them
         // Forge runs with SRG member names up to 1.20.4 (from 1.20.5 on, Mojang's): before 1.17 the old func_ and field_ ones
         for (String v : versions) {
-            if (before(v, "1.20.5")) {
+            if (before(v, "1.20.5") && !NO_FORGE.contains(v)) {
                 Names n = Names.read(table("names.txt"), v);
                 for (String[] need : NEEDED) {
                     for (String k : need) {
@@ -151,7 +178,12 @@ public final class Checks {
         Names u = Names.read(table("names.txt"), "26.1");
         same(u.className(Game.MINECRAFT, Names.OBF), Game.MINECRAFT, "26.1 is not obfuscated");
         same(u.className(Game.MINECRAFT, Names.INTERMEDIARY), null, "26.1 has no intermediary");
-        same(Names.read(table("names.txt"), "1.13.2"), null, "a version before the table");
+        Names oldest = Names.read(table("names.txt"), "1.7.10");
+        same(oldest.className(Game.MINECRAFT, Names.OBF), "bao", "1.7.10 Minecraft, obfuscated");
+        same(oldest.className("net/minecraft/client/player/LocalPlayer", Names.SRG), "net/minecraft/client/entity/EntityClientPlayerMP",
+            "1.7.10 has a class of its own for a player on a server");
+        same(oldest.member("player.stats").name(Names.OBF), "m", "1.7.10 the player's statistics, obfuscated");
+        same(Names.read(table("names.txt"), "1.7.9"), null, "a version before the table");
         same(Names.read(table("names.txt"), "99.1"), null, "a version after it");
         same(Names.read(null, "1.20.1"), null, "no table");
     }
@@ -276,7 +308,7 @@ public final class Checks {
 
     // The schedule
 
-    static void schedule() {
+    static void schedule() throws Exception {
         Watch w = new Watch(null, StatsAgent.Options.parse(""));
         long now = 1_800_000_000_000L;
         for (int i = 0; i < 200; i++) {
@@ -300,6 +332,7 @@ public final class Checks {
         same(Watch.startedWith("net.minecraft.client.main.Main --server --port 1"), null, "an empty one");
         same(Watch.startedWith(null), null, "a JVM that does not say");
         same(Watch.versionId("{\n  \"id\": \"1.21.4\",\n  \"name\": \"1.21.4\"}"), "1.21.4", "the version of version.json");
+        same(Watch.versionId("{\"id\": \"1.14 / 5dac5567e13e46bdb0c1d90aa8d8b3f7\", \"name\": \"1.14\"}"), "1.14", "1.14 writes its build behind it");
         StatsAgent.Options o = StatsAgent.Options.parse("requests=off,dir=/tmp/x,quick");
         check(!o.requests && o.quick && o.dir != null && !o.off, "options");
         check(StatsAgent.Options.parse(null).requests && StatsAgent.Options.parse("what=ever").requests, "no options, unknown options");
@@ -313,17 +346,37 @@ public final class Checks {
             && !Watch.modLauncher("net.fabricmc.loader.impl.launch.knot.KnotClassLoader", Names.INTERMEDIARY, Names.INTERMEDIARY)
             && !Watch.modLauncher("jdk.internal.loader.ClassLoaders$AppClassLoader", Names.MOJANG, Names.MOJANG)
             && !Watch.modLauncher(null, Names.OBF, Names.OBF), "Forge and NeoForge are told from the others");
-        check(Watch.moddedPlayed("forge", "1.20.1") && Watch.moddedPlayed("neoforge", "1.21.1")
-            && Watch.moddedPlayed("forge", "1.21.1") && Watch.moddedPlayed("neoforge", "1.21.4") && Watch.moddedPlayed("forge", "1.19.2")
-            && !Watch.moddedPlayed("forge", "1.18.2") && !Watch.moddedPlayed("forge", "1.16.5")
-            && !Watch.moddedPlayed(null, "1.20.1") && !Watch.moddedPlayed("forge", null),
-            "Forge and NeoForge from 1.19 on, the loader told by its own class; nothing when neither is told");
-        check(Watch.playedFrom("1.17", "1.17") && Watch.playedFrom("1.17.1", "1.17") && Watch.playedFrom("1.21.11", "1.17")
-            && Watch.playedFrom("26.1", "1.17") && !Watch.playedFrom("1.16.5", "1.17") && !Watch.playedFrom("1.14.4", "1.17")
-            && !Watch.playedFrom("24w14a", "1.17") && !Watch.playedFrom("1.21-pre1", "1.17"), "the versions played with the agent");
-        check(Watch.playedFrom("1.19", Watch.PLAYED_FROM) && Watch.playedFrom("1.19.2", Watch.PLAYED_FROM)
-            && !Watch.playedFrom("1.18.2", Watch.PLAYED_FROM) && !Watch.playedFrom("1.17.1", Watch.PLAYED_FROM),
-            "the agent goes into 1.19 and newer, as played in the real-game check");
+        String list = "# a comment\nvanilla 1.21.4 played\nforge 1.20.1 played\nfabric 1.20 like 1.20.1\n";
+        check(played(list, "vanilla", "1.21.4") && played(list, "forge", "1.20.1") && played(list, "fabric", "1.20")
+            && !played(list, "forge", "1.21.4") && !played(list, "vanilla", "1.21") && !played(list, null, "1.20.1")
+            && !played(list, "#", "a") && !Watch.played(null, "vanilla", "1.21.4"), "only a loader and version that is on the list");
+        List<String> known = versions();
+        BufferedReader r = new BufferedReader(new InputStreamReader(table("played.txt"), StandardCharsets.UTF_8));
+        List<String> played = new ArrayList<>(), like = new ArrayList<>();
+        for (String l; (l = r.readLine()) != null;) {
+            if (l.startsWith("#"))
+                continue;
+            String[] x = l.split(" ");
+            check(x.length == 3 && x[2].equals("played") || x.length == 4 && x[2].equals("like"), "a line of played.txt: " + l);
+            check(Arrays.asList("vanilla", "fabric", "quilt", "forge", "neoforge").contains(x[0]) && known.contains(x[1]),
+                "played.txt names a loader and a version of the table: " + l);
+            (x.length == 3 ? played : like).add(x[0] + " " + x[1]);
+            if (x.length == 4)
+                like.set(like.size() - 1, x[0] + " " + x[3]);
+        }
+        r.close();
+        check(!played.isEmpty() && played.containsAll(like), "every \"like\" leans on a version that was played with that loader");
+        same(Watch.trailingNumber("stat.mineBlock.1"), 1, "a block's number");
+        same(Watch.trailingNumber("stat.useItem.4096"), 4096, "an item's");
+        same(Watch.trailingNumber("stat.mineBlock.minecraft.stone"), -1, "a name is no number");
+        same(Watch.trailingNumber("stat.killEntity.1"), -1, "nor is a mob");
+        same(Watch.trailingNumber("stat.jump"), -1, "nor a plain count");
+        StatsAgent.Options told = StatsAgent.Options.parse("mc=1.12.2,loader=forge");
+        check("1.12.2".equals(told.mc) && "forge".equals(told.loader) && !told.any && told.first == 0 && !told.time, "what the launcher says about the game");
+    }
+
+    static boolean played(String list, String loader, String version) throws Exception {
+        return Watch.played(new java.io.ByteArrayInputStream(list.getBytes(StandardCharsets.UTF_8)), loader, version);
     }
 
     // Visits by the stand-in game
@@ -341,10 +394,16 @@ public final class Checks {
     }
 
     static Run run(String version, String agentOptions, String... props) throws Exception {
+        return run(version, "checks.game", agentOptions, props);
+    }
+
+    /** @param version what the game's version.json says; null for a game that has none (before 1.14) */
+    static Run run(String version, String gameJar, String agentOptions, String... props) throws Exception {
         File root = Files.createTempDirectory("portal-stats-visit").toFile();
         File versionDir = new File(root, "version");
         versionDir.mkdirs();
-        Files.write(new File(versionDir, "version.json").toPath(), ("{\"id\": \"" + version + "\", \"stable\": true}").getBytes(StandardCharsets.UTF_8));
+        if (version != null)
+            Files.write(new File(versionDir, "version.json").toPath(), ("{\"id\": \"" + version + "\", \"stable\": true}").getBytes(StandardCharsets.UTF_8));
         File game = new File(root, "game");
         game.mkdirs();
         String java = System.getProperty("checks.java", new File(System.getProperty("java.home"), "bin/java").getPath());
@@ -352,7 +411,7 @@ public final class Checks {
         for (String p : props)
             cmd.add("-D" + p);
         cmd.add("-javaagent:" + System.getProperty("checks.agent") + "=quick" + (agentOptions.isEmpty() ? "" : "," + agentOptions));
-        cmd.addAll(Arrays.asList("-cp", versionDir + File.pathSeparator + System.getProperty("checks.game"), "net.minecraft.client.main.Main",
+        cmd.addAll(Arrays.asList("-cp", versionDir + File.pathSeparator + System.getProperty(gameJar), "net.minecraft.client.main.Main",
             game.getPath(), new File(root, "report.txt").getPath()));
         Process p = new ProcessBuilder(cmd).directory(game).redirectErrorStream(true).start(); // a launcher starts the game in its folder
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -452,11 +511,11 @@ public final class Checks {
         check(unknown.log != null && unknown.log.contains("off: Minecraft 9.9 is not one the agent knows"), "and says so in its log: " + unknown.log);
         same(unknown.output, "", "and nothing in the game's output");
 
-        Run older = run("1.16.5", "");
-        same(older.exit, 0, "a version older than the ones played: the game ends as it would");
-        check(older.report.contains("requests=0 ") && older.report.contains("tasks=0 "), "a version older than the ones played: nothing at all");
-        check(older.log != null && older.log.contains("off: Minecraft 1.16.5 is older than the versions played with the agent"),
-            "and says so in its log: " + older.log);
+        Run unplayed = run("26.1", "loader=quilt");
+        same(unplayed.exit, 0, "a loader and version that was not played: the game ends as it would");
+        check(unplayed.report.contains("requests=0 ") && unplayed.report.contains("tasks=0 "), "a loader and version that was not played: nothing at all");
+        check(unplayed.log != null && unplayed.log.contains("off: quilt 26.1 is not one the agent was played with"),
+            "and says so in its log: " + unplayed.log);
 
         Run broken = run("26.1", "", "fake.throw=true");
         System.out.println("throwing game: " + broken.report);
@@ -470,5 +529,33 @@ public final class Checks {
         System.out.println("a player of years (3000 statistics, 1000 advancements): " + big.report);
         String b = big.file(name);
         check(b != null && b.contains("\"minecraft:block_2999\":") && b.contains("\"somemod:quest_999\":"), "every statistic and advancement");
+    }
+
+    /** A game like 1.7.10 under Forge: no version.json, "Client thread", blocks and items by number, no advancements. */
+    static void oldVisits() throws Exception {
+        String name = "server-" + Place.hash("server play.example.com:25565") + ".json";
+        String other = "server-" + Place.hash("server other.example.com:25565") + ".json";
+        Run r = run(null, "checks.oldgame", "any,mc=1.7.10");
+        System.out.println("old visit: " + r.report + " " + r.log);
+        same(r.exit, 0, "1.7.10: the game ends as it would");
+        same(r.output, "", "1.7.10: nothing in the game's output");
+        same(r.log, null, "1.7.10: nothing went wrong");
+        check(r.report.contains("requests=2 ") && r.report.contains("offThread=0 ") && r.report.contains("taskThrew=0"),
+            "1.7.10: each server asked once, on the game's thread: " + r.report);
+        String a = r.file(name), b = r.file(other);
+        String head = "\"flat\":{\"achievement.openInventory\":1,\"stat.jump\":7,\"stat.killEntity.CaveSpider\":2,";
+        check(a != null && a.contains(head + "\"stat.mineBlock.minecraft.stone\":12,\"stat.mineBlock.thaumcraft.blockCustomOre\":3}"),
+            "1.7.10: numbers become the names this server has for them, one without a name is left out: " + a);
+        check(b != null && b.contains(head + "\"stat.mineBlock.ic2.blockOreCopper\":5,\"stat.mineBlock.minecraft.stone\":12}"),
+            "1.7.10: the same number is another item on another server: " + b);
+        check(a != null && !a.contains("the_pc_s_own") && b != null && !b.contains("the_pc_s_own"),
+            "1.7.10: never by the numbers this PC has outside a server");
+
+        Run untold = run(null, "checks.oldgame", "any");
+        check(untold.log != null && untold.log.contains("does not say which version") && untold.report.contains("requests=0 "),
+            "a game that does not say its version, with a launcher that does not either: nothing at all: " + untold.log);
+        Run unplayed = run(null, "checks.oldgame", "mc=1.7.10,loader=vanilla");
+        check(unplayed.log != null && unplayed.log.contains("off: forge 1.7.10 is not one") || unplayed.report.contains("requests=2 "),
+            "the game's own loader decides, not what was said: " + unplayed.log);
     }
 }
