@@ -247,12 +247,22 @@ void LifeKeeper::begin()
     if (PortalAccount::Service::available())
         joinAccount();
     // Not while the first window is being put together.
-    QTimer::singleShot(12000, this, [this] {
-        takeSessions();
-        lookAt({});
-        if (ownFolder() && !m_worldsWaiting.contains(kOwnFolder))
-            m_worldsWaiting.append(kOwnFolder);
-    });
+    QTimer::singleShot(12000, this, &LifeKeeper::settle);
+}
+
+void LifeKeeper::settle()
+{
+    if (!APPLICATION->instances()->isLoaded()) {
+        connect(APPLICATION->instances(), &InstanceList::loaded, this, &LifeKeeper::settle, Qt::SingleShotConnection);
+        return;
+    }
+    takeSessions();
+    lookAt({});
+    if (ownFolder() && !m_worldsWaiting.contains(kOwnFolder))
+        m_worldsWaiting.append(kOwnFolder);
+    m_settled = true;
+    if (m_hearAgain)
+        m_hearAgain();
 }
 
 QStringList LifeKeeper::players() const
@@ -362,7 +372,6 @@ void LifeKeeper::lookAtHands()
 
 void LifeKeeper::takeSessions()
 {
-    m_tookSessions = true;
     // A PC that wakes up and a game that ends in the same moment: the gap is seen before the session is taken.
     if (m_handsTimer.isActive() && now() - m_lookedAt > Hands::kLookEvery)
         lookAtHands();
@@ -724,13 +733,7 @@ const Life& LifeKeeper::life() const
             shares.insert(it.key(), Share::merged(*here, there));
         }
     }
-    QSet<QString> pcs;
-    for (auto it = shares.cbegin(); it != shares.cend(); ++it) {
-        if (!it->months.isEmpty() || !it->origins.isEmpty())
-            pcs.insert(Ledger::pcOf(it.key()));
-    }
-    m_life = lifeOf(shares.values());
-    m_life->pcs = static_cast<int>(pcs.size());
+    m_life = lifeOf(shares);
     m_lifeOf = who;
     return *m_life;
 }
@@ -745,9 +748,6 @@ void LifeKeeper::heed(const QString& account, const QJsonObject& there, bool hea
 {
     if (!m_readable || there.isEmpty())
         return;
-    // The history first: whose sessions are news to the account can be said only once they are all here.
-    if (!m_tookSessions)
-        takeSessions();
     const QString name = m_ledger.pc();
     if (!m_ledger.catchUp(plain(account), Share::fromJson(there)))
         return;
@@ -771,7 +771,7 @@ QJsonObject LifeKeeper::toldShares()
 {
     PortalAccount::Service* account = PortalAccount::Service::get();
     const QString id = account->id();
-    if (std::exchange(m_heeded, id) != id) {
+    if (m_settled && std::exchange(m_heeded, id) != id) {
         for (const QJsonObject& known : { account->box().note(id, QStringLiteral("life:told")).toObject().value(QStringLiteral("pcs")).toObject(),
                                           account->box().note(id, QStringLiteral("life:pcs")).toObject() })
             heed(id, known.value(m_ledger.pc()).toObject(), false);
@@ -791,7 +791,7 @@ QJsonObject LifeKeeper::toldShares()
     };
     // Nothing is told before the first look is over: a first number that is half is one everybody saw.
     // And nothing new while the record can't be read: it would be told, and not written down.
-    if (m_firstRead || !m_readable || (!was.isEmpty() && now() - at < kTellEvery && now() >= at)) {
+    if (!m_settled || m_firstRead || !m_readable || (!was.isEmpty() && now() - at < kTellEvery && now() >= at)) {
         QJsonObject out;
         for (auto it = was.constBegin(); it != was.constEnd(); ++it)
             out.insert(it.key(), grown(it.key(), it.value().toObject()));
@@ -822,7 +822,7 @@ void LifeKeeper::joinAccount()
     PortalAccount::AccountSync::Source life;
     life.key = QStringLiteral("life");
     life.always = true;
-    life.ready = [this, account] { return sharing(account->id()); };
+    life.ready = [this, account] { return m_settled && sharing(account->id()); };
     life.read = [this] { return toldShares(); };
     life.apply = [this, account](const QJsonObject& changed) {
         QJsonObject pcs = account->box().note(account->id(), QStringLiteral("life:pcs")).toObject();
@@ -891,9 +891,9 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
     const QJsonObject own = toldShares();
     for (auto it = own.constBegin(); it != own.constEnd(); ++it)
         pcs.insert(it.key(), it.value());
-    QList<Share> shares;
+    QHash<QString, Share> shares;
     for (auto it = pcs.constBegin(); it != pcs.constEnd(); ++it)
-        shares.append(Share::fromJson(it.value().toObject()));
+        shares.insert(it.key(), Share::fromJson(it.value().toObject()));
     const QJsonObject card = cardOf(lifeOf(shares));
     if (card.isEmpty())
         return {};
