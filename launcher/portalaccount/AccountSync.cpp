@@ -38,7 +38,7 @@ QJsonObject Kept::json() const
     return out;
 }
 
-Merged mergeKept(const Kept& here, const Kept& there, const Join& join)
+Merged mergeKept(const Kept& here, const Kept& there, const KeepBoth& join)
 {
     Merged merged;
     merged.result = there;
