@@ -59,6 +59,8 @@ set(CORE_SOURCES
     SecretScan.cpp
     PrivateServers.h
     PrivateServers.cpp
+    ExportSift.h
+    ExportSift.cpp
     InstanceImportTask.h
     InstanceImportTask.cpp
 
@@ -1324,6 +1326,8 @@ SET(LAUNCHER_SOURCES
     ui/dialogs/CustomMessageBox.h
     ui/dialogs/ExportInstanceDialog.cpp
     ui/dialogs/ExportInstanceDialog.h
+    ui/dialogs/ExportSiftDialog.cpp
+    ui/dialogs/ExportSiftDialog.h
     ui/dialogs/ExportPackDialog.cpp
     ui/dialogs/ExportPackDialog.h
     ui/dialogs/ExportToModListDialog.cpp
@@ -1651,6 +1655,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceGoodSets.h
     ui/shell/InstanceGame.cpp
     ui/shell/InstanceGame.h
+    ui/shell/ExportSecrets.cpp
+    ui/shell/ExportSecrets.h
     ui/shell/InstanceExportFiles.cpp
     ui/shell/InstanceExportFiles.h
     ui/shell/InstanceTransfer.cpp

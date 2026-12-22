@@ -36,6 +36,9 @@ bool excluded(const QString& path, const QString& game, const Rules& rules)
         // This install's link to a shared pack: a copy that carried it would claim the same share.
         if (path == QLatin1String("shared-instance.json"))
             return true;
+        // Server lists as they were before one kept private was taken out: they hold its address.
+        if (under(path, QStringLiteral("backups/servers")))
+            return true;
         if (!rules.backups && under(path, QStringLiteral("backups")))
             return true;
         return false;
