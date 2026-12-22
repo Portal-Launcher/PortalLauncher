@@ -215,6 +215,8 @@ ModrinthClient::Response ModrinthClient::get(const QUrl& url)
         const int pause = response.status == 429 ? std::min(std::max(resetSeconds, 1) * 1000, m_config.maxRateLimitWaitMs)
                                                  : m_config.retryBackoffMs * (attempt + 1);
         waitFor(pause);
+        if (stopped())
+            return lastKnown();
     }
     return response;
 }

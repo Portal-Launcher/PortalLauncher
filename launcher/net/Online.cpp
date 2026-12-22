@@ -57,7 +57,8 @@ bool Online::unplugged()
 Online::Online(QObject* parent) : QObject(parent)
 {
     listenToSystem();
-    if (QNetworkAccessManager* network = APPLICATION->network())
+    auto* app = APPLICATION_DYN;
+    if (QNetworkAccessManager* network = app ? app->network() : nullptr)
         connect(network, &QNetworkAccessManager::finished, this, &Online::answered);
     weigh();
 }
