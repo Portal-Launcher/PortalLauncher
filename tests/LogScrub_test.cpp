@@ -34,6 +34,7 @@ class LogScrubTest : public QObject {
         row("argument with equals", "--accessToken=abc123 --version", "--accessToken=<token> --version");
         row("already censored", "--accessToken <ACCESS TOKEN> --version 1", "--accessToken <ACCESS TOKEN> --version 1");
         row("old session", "--session token:aaaaaaaabbbb:0a1b2c3d4e5f60718293a4b5c6d7e8f9 x", "--session <token> x");
+        row("sign-in code", "\"device_code\" :  \"Zq7xxxxxxxxxxxx\"", "\"device_code\" :  \"<token>\"");
         row("session id", "(Session ID is token:aaaaaaaabbbb:0a1b2c3d4e5f60718293a4b5c6d7e8f9)", "(Session ID is <token>)");
         row("no session", "Session ID is not valid", "Session ID is not valid");
         row("json", R"({"accessToken":"abc","x":1})", R"({"accessToken":"<token>","x":1})");

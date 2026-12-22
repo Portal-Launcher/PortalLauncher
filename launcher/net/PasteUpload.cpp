@@ -46,7 +46,6 @@
 #include <QNetworkRequest>
 #include <QUrlQuery>
 #include "Json.h"
-#include "logs/AnonymizeLog.h"
 #include "net/RPCSink.h"
 #include "net/RawHeaderProxy.h"
 
@@ -78,8 +77,6 @@ QString Type::endpointPath() const
 
 std::pair<Net::Request::Ptr, QString*> Type::make(QString log, QString baseUrl) const
 {
-    anonymizeLog(log);
-
     if (baseUrl.isEmpty()) {
         baseUrl = defaultBase();
     }
