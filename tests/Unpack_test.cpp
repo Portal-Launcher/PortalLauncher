@@ -556,6 +556,22 @@ class UnpackTest : public QObject {
         QCOMPARE(read(dir.filePath("target/sub/c.txt")), QByteArray("new"));
         QCOMPARE(read(dir.filePath("target/d.txt")), QByteArray("mine"));
     }
+
+    // Minecraft made a new world of that name before Portal came back to it. Both are worlds, so both are in the list.
+    void theWorldFromBeforeGoesBesideANewOne()
+    {
+        QTemporaryDir dir;
+        const QString root = leftover(dir.path(), swapPlan());
+        QVERIFY(write(root + "/new/World/level.dat", "restored"));
+        QVERIFY(write(root + "/old/World/level.dat", "before"));
+        QVERIFY(write(dir.filePath("World/level.dat"), "since"));
+        QVERIFY(write(dir.filePath("World (2)/level.dat"), "another"));
+        WorldBackup::settle(dir.path());
+        QCOMPARE(read(dir.filePath("World/level.dat")), QByteArray("since"));
+        QCOMPARE(read(dir.filePath("World (2)/level.dat")), QByteArray("another"));
+        QCOMPARE(read(dir.filePath("World (3)/level.dat")), QByteArray("before"));
+        QVERIFY(!WorldBackup::needsSettling(dir.path()));
+    }
 };
 
 QTEST_GUILESS_MAIN(UnpackTest)

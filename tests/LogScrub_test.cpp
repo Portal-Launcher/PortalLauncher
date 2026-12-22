@@ -220,6 +220,17 @@ class LogScrubTest : public QObject {
             QVERIFY2(timer.elapsed() < 4000, qPrintable(line.left(20) + QString::number(timer.elapsed())));
         }
     }
+
+    // It has no word in it that gives it away, so the quick look has to see its shape.
+    void aBotsTokenIsHidden()
+    {
+        // put together here, so that nothing in this file looks like one
+        const QString token = QStringLiteral("M") + QString(11, 'T') + "4" + QString(11, 'z') + '.' + QString(6, 'G') + '.' + QString(38, 'k');
+        QCOMPARE(LogScrub::secrets("[bridge] starting with " + token + " now"), QStringLiteral("[bridge] starting with <token> now"));
+        QCOMPARE(LogScrub::hide("[bridge] starting with " + token, {}), QStringLiteral("[bridge] starting with <token>"));
+        const QString plain = QStringLiteral("at net.minecraft.client.renderer.chunk.ChunkRenderDispatcher.upload(ChunkRenderDispatcher.java:42)");
+        QCOMPARE(LogScrub::secrets(plain), plain);
+    }
 };
 
 QTEST_GUILESS_MAIN(LogScrubTest)

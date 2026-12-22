@@ -220,8 +220,17 @@ bool finish(const QString& root, const Plan& plan)
         // Nothing was moved yet, or everything was.
         if (!isThere(old))
             return true;
-        if (isThere(place))
-            return !isThere(fresh);
+        if (isThere(place)) {
+            if (!isThere(fresh))
+                return true;
+            // Something else has the name by now. What was there before goes beside it, where the person sees it.
+            for (int i = 2; i < 100; i++) {
+                const QString beside = QStringLiteral("%1 (%2)").arg(place).arg(i);
+                if (!isThere(beside))
+                    return moveTo(old, beside);
+            }
+            return false;
+        }
         return (isThere(fresh) && moveTo(fresh, place)) || moveTo(old, place);
     }
 

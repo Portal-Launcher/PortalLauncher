@@ -86,6 +86,7 @@ const QList<Rule>& tokenRules()
     };
     static const QList<Rule> rest = {
         { SecretShapes::webhook(), QStringLiteral("<token>") },
+        { SecretShapes::discordBot(), QStringLiteral("<token>") },
         { SecretShapes::passwordInAddress(), QStringLiteral("\\1<token>@") },
         { QRegularExpression(QStringLiteral("(--(?:xuid|clientId)[ ,=]++)(?!<)[^\\s,\\]]+"), kAnyCase), QStringLiteral("\\1<id>") },
         // The keys the launcher gives Portal's agent in the game, in the launch line.
@@ -228,6 +229,20 @@ Known ofThisPc()
     return known;
 }
 
+namespace {
+// A Discord bot's token has no word in it to look for, only its two dots six letters apart.
+bool dotsOfABot(const QString& input)
+{
+    if (input.size() < 58)
+        return false;
+    for (qsizetype at = input.indexOf(QLatin1Char('.'), 23); at >= 0 && at + 7 < input.size(); at = input.indexOf(QLatin1Char('.'), at + 1)) {
+        if (input.at(at + 7) == QLatin1Char('.'))
+            return true;
+    }
+    return false;
+}
+}  // namespace
+
 QString secrets(const QString& input)
 {
     // Every rule above needs one of these words first. A line without any is let through without a single expression run,
@@ -248,7 +263,7 @@ QString secrets(const QString& input)
             break;
         suspicious = input.contains(needle, Qt::CaseInsensitive);
     }
-    if (!suspicious)
+    if (!suspicious && !dotsOfABot(input))
         return input;
     QString text = input;
     for (const Rule& rule : tokenRules())
