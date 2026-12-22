@@ -259,15 +259,26 @@ Item {
         }
     }
 
-    // Friends: the filter field, people down the left, packs on the right.
-    readonly property real friendsRail: Math.round(Math.max(288, Math.min(400, (width - gutter * 2) * 0.36)))
+    // Friends: the filter, who is playing as a wide picture, the people under it, packs on the right.
+    readonly property real friendsBase: Math.round(Math.max(288, Math.min(400, (width - gutter * 2) * 0.36)))
+    readonly property real friendsList: Math.min(width - gutter * 2 - friendsBase - 28, 940)
+    readonly property real friendsRail: Math.min(600, width - gutter * 2 - friendsList - 28)
+    readonly property bool friendsWide: friendsList >= 540
+    readonly property real friendsTop: friendsWide && height >= 560 ? 140 + 48 + 212 + 48 : 188
 
     Block {
         visible: skeleton.page === "friends"
-        x: skeleton.gutter
-        y: 86
-        width: 280
+        x: skeleton.gutter + (skeleton.friendsWide ? 120 : 0)
+        y: 80
+        width: 260
         height: Theme.controlHeight
+    }
+    Panel {
+        visible: skeleton.page === "friends" && skeleton.friendsTop > 200
+        x: skeleton.gutter
+        y: 192
+        width: skeleton.friendsList
+        height: 204
     }
     Repeater {
         model: skeleton.page === "friends" ? 8 : 0
@@ -276,26 +287,26 @@ Item {
             required property int index
 
             x: skeleton.gutter
-            y: 152 + index * 56
-            width: skeleton.width - skeleton.gutter * 3 - skeleton.friendsRail
-            height: 56
+            y: skeleton.friendsTop + index * 62
+            width: skeleton.friendsList
+            height: 62
             visible: y < skeleton.height
 
             Block {
                 y: 10
-                width: 36
-                height: 36
+                width: 42
+                height: 42
             }
             Block {
-                x: 48
-                y: 12
+                x: 56
+                y: 15
                 width: 96 + (index * 53) % 70
                 height: 13
                 radius: Theme.radiusSm
             }
             Block {
-                x: 48
-                y: 32
+                x: 56
+                y: 36
                 width: 150 + (index * 31) % 90
                 height: 11
                 radius: Theme.radiusSm
@@ -308,10 +319,10 @@ Item {
         Panel {
             required property int index
 
-            x: skeleton.width - skeleton.gutter - skeleton.friendsRail
-            y: 138 + index * 118
+            x: skeleton.gutter + skeleton.friendsList + 28
+            y: 188 + index * 134
             width: skeleton.friendsRail
-            height: 104
+            height: 118
         }
     }
 
