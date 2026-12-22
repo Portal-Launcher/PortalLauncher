@@ -80,6 +80,8 @@ QtObject {
         case "queued":
             if (!j)
                 return ""
+            if (j.waitingFor === "internet")
+                return qsTr("Goes on by itself once you are back online")
             return j.instanceName !== "" ? qsTr("For %1").arg(j.instanceName) : qsTr("Waiting for its turn")
         case "working":
             if (!j)
@@ -103,7 +105,7 @@ QtObject {
         switch (kind) {
         case "installed": return pack ? qsTr("In your library") : qsTr("Installed")
         case "incompatible": return info.reason || ""
-        case "queued": return qsTr("Queued")
+        case "queued": return job && job.waitingFor === "internet" ? qsTr("Waiting for internet") : qsTr("Queued")
         case "working": return job ? Util.stageTitle(job.stage) : ""
         case "blocked": return qsTr("Waiting for files")
         case "failed": return job && job.kind === "update" ? qsTr("Update failed") : qsTr("Install failed")

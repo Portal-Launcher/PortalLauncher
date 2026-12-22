@@ -2285,7 +2285,7 @@ if(Launcher_BUILD_UPDATER)
     add_library(prism_updater_logic STATIC ${PRISMUPDATER_SOURCES} ${TASKS_SOURCES})
     target_include_directories(prism_updater_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
     # The updater never writes into an instance, so it does without the store and its file rights.
-    target_compile_definitions(prism_updater_logic PRIVATE LAUNCHER_NO_STORE)
+    target_compile_definitions(prism_updater_logic PUBLIC LAUNCHER_NO_STORE)
 
     if(${Launcher_USE_PCH})
         target_precompile_headers(prism_updater_logic PRIVATE ${PRECOMPILED_HEADERS})

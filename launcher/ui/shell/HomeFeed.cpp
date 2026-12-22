@@ -23,6 +23,7 @@
 #include "home/HomeRecorder.h"
 #include "home/HomeSessions.h"
 #include "minecraft/launch/MinecraftTarget.h"
+#include "net/Online.h"
 #include "ui/pages/instance/ServerPingTask.h"
 
 namespace Portal {
@@ -54,6 +55,13 @@ Feed::Feed(Library* library, App* app, QObject* parent) : QObject(parent), m_lib
     m_publishTimer.setSingleShot(true);
     m_publishTimer.setInterval(120);
     connect(&m_publishTimer, &QTimer::timeout, this, &Feed::publish);
+
+    // "No answer" was about this PC's connection, not about the servers.
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        for (Ping& ping : m_pings)
+            ping.asked = 0;
+        ensurePings(true);
+    });
 
     m_scanTimer.setSingleShot(true);
     m_scanTimer.setInterval(0);

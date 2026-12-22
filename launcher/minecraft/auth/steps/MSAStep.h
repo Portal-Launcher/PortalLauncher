@@ -54,6 +54,7 @@ class MSAStep : public AuthStep {
 
    private:
     bool m_silent;
+    bool m_answered = false;
     QString m_clientId;
     QOAuth2AuthorizationCodeFlow m_oauth2;
 };
