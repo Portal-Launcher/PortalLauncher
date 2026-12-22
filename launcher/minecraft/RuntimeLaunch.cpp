@@ -28,6 +28,7 @@
 #include "minecraft/mod/ShaderPackFolderModel.h"
 #include "minecraft/runtime/GpuAdapters.h"
 #include "minecraft/runtime/LaunchStore.h"
+#include "playflow/ProvedMods.h"
 #include "settings/SettingsObject.h"
 
 RuntimeSwitches RuntimeSwitches::read(SettingsObject* settings)
@@ -400,6 +401,10 @@ QStringList RuntimeLaunch::processEnded()
     const Runtime::LaunchTimeline timeline = m_timeline.timeline();
     if (timeline.markers.isEmpty())
         return out;
+
+    // It got all the way: whatever its jars say, this set of mods starts.
+    if (std::any_of(timeline.markers.cbegin(), timeline.markers.cend(), [](const Runtime::LaunchMarker& marker) { return marker.event == Runtime::LaunchEvent::TitleScreen; }))
+        PlayFlow::modsReached(m_instance->id());
 
     QStringList parts;
     for (const Runtime::LaunchMarker& marker : timeline.markers)

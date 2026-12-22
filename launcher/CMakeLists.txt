@@ -1600,6 +1600,7 @@ SET(LAUNCHER_SOURCES
     ui/shell/DiscoverList.cpp
     ui/shell/DiscoverList.h
     ui/shell/DiscoverProjects.cpp
+    ui/shell/DiscoverMissing.cpp
     ui/shell/DiscoverQueue.cpp
     onboarding/FirstRun.cpp
     onboarding/FirstRun.h
@@ -1737,10 +1738,14 @@ set(LAUNCHER_SOURCES
     playflow/PastedThing.h
     playflow/PlayRun.cpp
     playflow/PlayRun.h
+    playflow/ProvedMods.cpp
+    playflow/ProvedMods.h
     playflow/ProtocolKey.cpp
     playflow/ProtocolKey.h
     ui/shell/PlayWayIn.cpp
     ui/shell/PlayWayIn.h
+    ui/shell/PlayMods.cpp
+    ui/shell/PlayMods.h
     ui/shell/ShellPlay.cpp
 )
 

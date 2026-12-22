@@ -246,6 +246,11 @@ class Discover : public QObject, public Discovery::Prompts {
     void reopenExternal(DiscoverJob* job);
     // The one for a window, made when first needed, by the page or by anything else.
     static Discover* ensure(Library* library, App* app, QObject* window);
+    // What these files, by SHA-1, say on Modrinth they cannot run without and this instance does not have.
+    // Empty when nothing is known, or nobody could be asked.
+    void whatTheyNeed(const QString& instanceId, const QStringList& sha1, std::function<void(const QHash<QString, QList<Discovery::Require>>&)> done);
+    // Puts those in on the way to a start. The start says how it went, so the queue does not say it as well.
+    QObject* addForPlay(const QStringList& keys, const QString& instanceId, const QString& title);
 
     // For Favorites (FavoritesDiscover.cpp): takes in what was saved of a project not seen this
     // session, without writing over what Discover knows; whether an instance has a mod that loads
@@ -462,6 +467,7 @@ class Discover : public QObject, public Discovery::Prompts {
     void resumeIfReady(const std::shared_ptr<Run>& run);
     void changed();
     std::shared_ptr<Run> runOf(QObject* job) const;
+    void markForPlay(const std::shared_ptr<Run>& run);
     void askPackPlan(const QString& key, const QString& fromId, const QString& toId);
     QVariantMap packVersionRow(const QString& key, const QString& versionId) const;
     void askPackContents(const QString& contentsKey, const QStringList& ids);

@@ -24,6 +24,7 @@ QString PlayRun::phaseName() const
         case Phase::Idle: return QStringLiteral("idle");
         case Phase::Asking: return QStringLiteral("asking");
         case Phase::Updating: return QStringLiteral("updating");
+        case Phase::Checking: return QStringLiteral("checking");
         case Phase::Pushing: return QStringLiteral("pushing");
         case Phase::SigningIn: return QStringLiteral("signingIn");
         case Phase::Starting: return QStringLiteral("starting");
@@ -133,6 +134,9 @@ void PlayRun::next()
 
     if (!m_sharedDone)
         return runShared();
+    // After the pack's update, which can bring what was missing, and before the push, so friends get what was put right.
+    if (!m_modsDone)
+        return runMods();
     if (!m_pushDone)
         return runPush();
     if (!m_signedIn && !checked.offline)
@@ -251,6 +255,62 @@ void PlayRun::runShared()
     });
 }
 
+void PlayRun::runMods()
+{
+    m_modsDone = true;
+    Task* look = m_hooks.mods.look ? m_hooks.mods.look() : nullptr;
+    if (!look)
+        return next();
+    setPhase(Phase::Checking);
+    emit stage(tr("Looking at the mods"), -1);
+    watch(look, [this] {
+        if (m_cancelled)
+            return finish(QStringLiteral("cancelled"));
+        const ModQuestion question = m_hooks.mods.question ? m_hooks.mods.question() : ModQuestion();
+        question.title.isEmpty() ? next() : askAboutMods(question);
+    });
+}
+
+void PlayRun::askAboutMods(const ModQuestion& question)
+{
+    const bool fixable = !question.fixLabel.isEmpty() && m_hooks.mods.fix;
+    QVariantList choices;
+    if (!fixable)
+        choices.append(choice(QStringLiteral("mods"), tr("Show the mods"), QStringLiteral("secondary"), true));
+    choices.append(choice(QStringLiteral("go"), tr("Play anyway"), fixable ? QStringLiteral("secondary") : QStringLiteral("primary")));
+    if (fixable)
+        choices.append(choice(QStringLiteral("fix"), question.fixLabel, QStringLiteral("primary")));
+    ask(QStringLiteral("mods"), question.title, question.detail, question.items, choices, [this](const QString& key) {
+        if (key == QLatin1String("fix"))
+            return fixMods();
+        if (key != QLatin1String("go"))
+            return finish(QStringLiteral("cancelled"));
+        next();
+    });
+}
+
+void PlayRun::fixMods()
+{
+    Task* fix = m_hooks.mods.fix();
+    if (!fix)
+        return next();
+    setPhase(Phase::Checking);
+    emit stage(tr("Getting the mods ready"), -1);
+    watch(fix, [this, task = QPointer<Task>(fix)] {
+        if (m_cancelled || (task && task->getState() == Task::State::AbortedByUser))
+            return finish(QStringLiteral("cancelled"));
+        if (task && task->getState() == Task::State::Failed) {
+            ModQuestion question;
+            question.title = tr("That did not work");
+            question.detail = task->failReason().trimmed() + QLatin1Char(' ') + tr("Nothing was left half installed.");
+            return askAboutMods(question);
+        }
+        // What was put in can need something itself, and the jars know that.
+        m_modsDone = false;
+        next();
+    });
+}
+
 void PlayRun::runPush()
 {
     m_pushDone = true;
@@ -346,6 +406,7 @@ void PlayRun::cancel()
             finish(QStringLiteral("cancelled"));
             return;
         case Phase::Updating:
+        case Phase::Checking:
         case Phase::Pushing:
             // A task that cannot stop is left to finish on its own; nothing waits for it.
             if (m_task && m_task->isRunning() && m_task->abort())
