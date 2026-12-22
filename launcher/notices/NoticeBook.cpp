@@ -258,6 +258,9 @@ std::optional<Saying> Book::say(qint64 now)
         if (past.said || entry->notice.weight != Weight::Now)
             continue;
         past.said = true;
+        // It was read in the list before there was a moment to say it.
+        if (past.seen)
+            continue;
         // Its own card came up when it happened. During a game no card does.
         if (entry->notice.ownCard && !entry->whilePlaying)
             continue;

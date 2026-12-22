@@ -960,7 +960,7 @@ QVariantMap Discover::changelog(const QString& projectId, const QString& version
     const QString version = QString::fromLatin1(QUrl::toPercentEncoding(versionId));
     const QString url = flame ? Discovery::curseforgeBase() + QStringLiteral("/mods/") + Discovery::rawIdOfKey(projectId) + QStringLiteral("/files/") + version + QStringLiteral("/changelog")
                               : Discovery::modrinthBase() + QStringLiteral("/version/") + version;
-    Discovery::fetch(this, apiUrl(url), [this, id, flame](const Discovery::Reply& reply) {
+    Discovery::fetchKept(this, apiUrl(url), [this, id, flame](const Discovery::Reply& reply) {
         Changelog entry;
         entry.state = reply.ok ? QStringLiteral("ready") : QStringLiteral("error");
         if (reply.ok) {

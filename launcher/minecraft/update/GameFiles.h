@@ -32,6 +32,8 @@ struct Wanted {
     QString md5;
     // Its place in the launcher's record of downloads, empty for files that came another way.
     QString record;
+    // Where it can be fetched again, when that is known.
+    QString url;
 };
 
 enum class Trouble {

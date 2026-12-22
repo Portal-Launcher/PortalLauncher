@@ -57,6 +57,10 @@ class PlayRun : public QObject {
     void answer(const QString& questionId, const QString& choice);
     // Stops the start wherever it is. Once the game is up it stops the game.
     void cancel();
+    // Nothing gets through any more: what still waits for a server is let go, and the game starts from what is here.
+    void lineLost();
+    // It waits for a server.
+    bool waitsForServer() const { return m_phase == Phase::Updating || m_phase == Phase::Pushing || m_phase == Phase::SigningIn; }
     // The window saw the game window come up.
     void gameCameUp();
 
@@ -107,6 +111,7 @@ class PlayRun : public QObject {
     bool m_pushDone = false;
     bool m_signedIn = false;
     bool m_cancelled = false;
+    bool m_lineLost = false;
     bool m_up = false;
     bool m_over = false;
     int m_serial = 0;

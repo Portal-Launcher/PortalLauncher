@@ -267,7 +267,7 @@ void PackArt::ask(const QString& type, const QStringList& projects)
         QUrlQuery query;
         query.addQueryItem(QStringLiteral("ids"), QString::fromUtf8(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(ids).toJson(QJsonDocument::Compact)))));
         url.setQuery(query);
-        Discovery::fetch(this, url, done);
+        Discovery::fetchKept(this, url, done);
         return;
     }
     QJsonArray ids;

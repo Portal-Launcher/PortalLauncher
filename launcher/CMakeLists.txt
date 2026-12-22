@@ -144,6 +144,12 @@ set(NET_SOURCES
     net/RawHeaderProxy.h
     net/ApiHeaderProxy.h
     net/ApiRequest.h
+    net/Online.cpp
+    net/Online.h
+    net/LineCheck.cpp
+    net/LineCheck.h
+    net/SpeedLimit.cpp
+    net/SpeedLimit.h
     net/Request.cpp
     net/Request.h
     net/RPCSink.h
@@ -1632,6 +1638,14 @@ SET(LAUNCHER_SOURCES
     store/FolderMove.h
     store/StoreFiles.cpp
     store/StoreFiles.h
+    care/GameLedger.cpp
+    care/GameLedger.h
+    care/Housekeeper.cpp
+    care/Housekeeper.h
+    care/TidyFiles.cpp
+    care/TidyFiles.h
+    store/StoreGuard.cpp
+    store/StoreGuard.h
     store/StoreTakeIn.cpp
     store/StoreTakeIn.h
     store/StoreKeeper.cpp
@@ -1828,6 +1842,45 @@ set(LAUNCHER_SOURCES
     notices/NoticeBook.h
     ui/shell/NoticesBackend.cpp
     ui/shell/NoticesBackend.h
+    # What takes up space in a world, and its map
+    worldspace/BlockTextures.cpp
+    worldspace/BlockTextures.h
+    worldspace/Blocks.cpp
+    worldspace/Blocks.h
+    worldspace/ChunkLook.cpp
+    worldspace/ChunkLook.h
+    worldspace/MapBook.cpp
+    worldspace/MapBook.h
+    worldspace/Nbt.cpp
+    worldspace/Nbt.h
+    worldspace/HeavyPlaces.cpp
+    worldspace/HeavyPlaces.h
+    worldspace/PackTighter.cpp
+    worldspace/PackTighter.h
+    worldspace/Region.cpp
+    worldspace/Region.h
+    worldspace/WorldFiles.cpp
+    worldspace/WorldFiles.h
+    worldspace/WorldIds.cpp
+    worldspace/WorldIds.h
+    worldspace/WorldScan.cpp
+    worldspace/WorldScan.h
+    worldtest/TrialFiles.cpp
+    worldtest/TrialFiles.h
+    worldtest/TrialLog.cpp
+    worldtest/TrialLog.h
+    worldtest/TrialMods.cpp
+    worldtest/TrialMods.h
+    worldtest/TrialVerdict.cpp
+    worldtest/TrialVerdict.h
+    worldtest/WorldTrial.cpp
+    worldtest/WorldTrial.h
+    ui/shell/WorldMapImages.cpp
+    ui/shell/WorldMapImages.h
+    ui/shell/WorldSpaceBackend.cpp
+    ui/shell/WorldSpaceBackend.h
+    ui/shell/WorldTrialBackend.cpp
+    ui/shell/WorldTrialBackend.h
     ui/shell/UpdatesRun.cpp
     ui/shell/UpdatesRun.h
     discover/DiscoverHide.cpp
@@ -1852,6 +1905,8 @@ set(LAUNCHER_SOURCES
     diag/CrashGuard.h
     diag/CrashReport.cpp
     diag/CrashReport.h
+    ui/shell/ConnectionBackend.cpp
+    ui/shell/ConnectionBackend.h
     ui/shell/DiagnosticsBackend.cpp
     ui/shell/DiagnosticsBackend.h
     ui/shell/InstanceHunt.cpp
@@ -2233,6 +2288,8 @@ if(Launcher_BUILD_UPDATER)
     # Updater
     add_library(prism_updater_logic STATIC ${PRISMUPDATER_SOURCES} ${TASKS_SOURCES})
     target_include_directories(prism_updater_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    # The updater never writes into an instance, so it does without the store and its file rights.
+    target_compile_definitions(prism_updater_logic PUBLIC LAUNCHER_NO_STORE)
 
     if(${Launcher_USE_PCH})
         target_precompile_headers(prism_updater_logic PRIVATE ${PRECOMPILED_HEADERS})
@@ -2386,7 +2443,7 @@ if(WIN32 OR (UNIX AND APPLE))
     if(WIN32)
         # Qt Sql pulls in every database driver plugin; only SQLite is used (Modrinth App import).
         # --qmldir makes windeployqt read the interface's QML and ship only the QML modules it imports.
-        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/qml\" --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
+        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir \"${CMAKE_CURRENT_SOURCE_DIR}/qml\" --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic --exclude-plugins qsqlodbc,qsqlpsql,qsqlibase,qsqlmimer,qsqloci,qsqlmysql")
     else()
         # The same for macdeployqt: the interface is compiled in, so the QML modules it imports
         # are only found by reading its source. They land in Contents/Resources/qml.

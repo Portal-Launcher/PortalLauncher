@@ -1014,6 +1014,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("NumberOfConcurrentDownloads", 6);
         m_settings->registerSetting("NetworkRetryLimit", 2);
         m_settings->registerSetting("RequestTimeout", 15);
+        // KiB a second for all downloads together, 0 for none; and when it holds: "always" or "playing".
+        m_settings->registerSetting("DownloadLimit", 0);
+        m_settings->registerSetting("DownloadLimitWhen", "always");
 
         QString defaultMonospace;
         int defaultSize = 11;
@@ -1199,6 +1202,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("ShowGameTime", true);
         m_settings->registerSetting("ShowGlobalGameTime", true);
         m_settings->registerSetting("RecordGameTime", true);
+        // Portal removes what it fetched and nothing needs any more, see care/Housekeeper.h
+        m_settings->registerSetting("AutoHousekeeping", true);
         m_settings->registerSetting("ShowGameTimeWithoutDays", false);
 
         // Minecraft mods
@@ -2325,6 +2330,10 @@ LaunchController* Application::startController(MinecraftInstance* instance,
     }
     connect(controller, &LaunchController::finished, this, &Application::controllerFinished);
     addRunningInstance();
+    if (instance->isTrial()) {
+        QMetaObject::invokeMethod(controller, &Task::start, Qt::QueuedConnection);
+        return controller;
+    }
     // Let Modrinth friends see what we are playing.
     if (ModrinthShared::isSignedIn()) {
         ModrinthFriends::get()->ensureConnected();

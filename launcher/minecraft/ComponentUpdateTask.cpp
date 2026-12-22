@@ -135,8 +135,12 @@ static LoadResult loadComponent(ComponentPtr component, Task::Ptr& loadTask, Net
             loadTask->start();
             if (netmode == Net::Mode::Online)
                 result = LoadResult::RequiresRemote;
-            else if (metaVersion->isLoaded())
+            // Without a connection nothing can say whether the file here is the newest one. It is the one the game was
+            // started with, and it could be read.
+            else if (metaVersion->isLoaded() || metaVersion->status() != Meta::BaseEntity::LoadStatus::NotLoaded) {
+                component->m_loaded = true;
                 result = LoadResult::LoadedLocal;
+            }
             else
                 result = LoadResult::Failed;
         }

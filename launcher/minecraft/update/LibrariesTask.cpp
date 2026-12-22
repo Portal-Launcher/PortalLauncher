@@ -57,6 +57,7 @@ QList<GameFiles::Wanted> LibrariesTask::wantedFiles(MinecraftInstance* inst)
                     continue;
                 }
                 wanted.record = storage;
+                wanted.url = file.url;
                 wanted.path = FS::PathCombine(metacache->getBasePath("libraries"), storage);
                 // One that is asked for anew on every start may differ from its description.
                 if (!lib->isAlwaysStale()) {

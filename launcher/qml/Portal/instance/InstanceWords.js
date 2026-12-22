@@ -62,7 +62,7 @@ function day(ms) {
 function backupReason(reason) {
     switch (reason) {
     case "manual": return qsTr("You made this one")
-    case "update": return qsTr("Before a mod update")
+    case "update": return qsTr("Before an update")
     case "deleted": return qsTr("You deleted this world")
     case "restore": return qsTr("Before you restored another one")
     default: return qsTr("Before launch")

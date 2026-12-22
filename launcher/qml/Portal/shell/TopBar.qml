@@ -153,13 +153,29 @@ Item {
         height: parent.height
 
         Item {
-            width: 84
+            width: offlineMark.visible ? 84 + offlineMark.width + 2 : 84
             height: parent.height
 
             Row {
                 anchors.centerIn: parent
                 spacing: 2
 
+                // Only while nothing gets through. What it means for the person, and the way to find out why.
+                IconButton {
+                    id: offlineMark
+                    objectName: "offlineMark"
+                    readonly property string words: Connection.offline ? qsTr("No internet") : Connection.signInPage ? qsTr("This network wants you to sign in first") : qsTr("The internet does not answer")
+                    visible: Connection.offline || Connection.troubled
+                    iconName: "wifi-off"
+                    iconColor: Theme.warning
+                    tip: qsTr("%1. What is installed still plays.").arg(words)
+                    Accessible.name: words
+                    Accessible.description: qsTr("What is installed still plays. Opens the connection check.")
+                    onClicked: {
+                        Connection.check()
+                        bar.navigate("settings", { section: "network" })
+                    }
+                }
                 IconButton {
                     id: activityButton
                     objectName: "activityButton"
@@ -211,6 +227,7 @@ Item {
                         onLoaded: {
                             item.objectName = "activityPopover"
                             item.openInstance.connect(bar.openInstance)
+                            item.navigate.connect(bar.navigate)
                         }
                     }
                 }

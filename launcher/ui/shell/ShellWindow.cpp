@@ -58,8 +58,12 @@
 #include "TogetherBackend.h"
 #include "SyncedFolders.h"
 #include "ThemeShare.h"
+#include "ConnectionBackend.h"
 #include "DiagnosticsBackend.h"
 #include "NoticesBackend.h"
+#include "WorldMapImages.h"
+#include "WorldSpaceBackend.h"
+#include "WorldTrialBackend.h"
 #include "UpdatesBackend.h"
 #include "FavoritesBackend.h"
 #include "CreatorsBackend.h"
@@ -114,6 +118,8 @@ void registerBackend()
     qmlRegisterType<LibraryView>(uri, 1, 0, "LibraryView");
     qmlRegisterType<InstanceDetail>(uri, 1, 0, "InstanceDetail");
     qmlRegisterType<InstanceContentView>(uri, 1, 0, "InstanceContentView");
+    WorldSpaceView::registerTypes(uri);
+    WorldTrialView::registerTypes(uri);
     qmlRegisterType<InstancePackNotes>(uri, 1, 0, "InstancePackNotes");
     qmlRegisterUncreatableType<ContentItem>(uri, 1, 0, "InstanceContentItem", QStringLiteral("Files come from the instance's content"));
     qmlRegisterUncreatableType<InstanceItem>(uri, 1, 0, "Instance", QStringLiteral("Instances come from Library"));
@@ -157,6 +163,7 @@ void registerBackend()
     qmlRegisterSingletonType<SyncedFolders>(uri, 1, 0, "SyncedFolders", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(SyncedFolders::of(Window::active())); });
     qmlRegisterSingletonType<WayIn>(uri, 1, 0, "WayIn", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Window::active() ? Window::active()->wayIn() : nullptr); });
     qmlRegisterSingletonType<ThemeShare>(uri, 1, 0, "ThemeShare", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(ThemeShare::of(Window::active())); });
+    qmlRegisterSingletonType<Connection>(uri, 1, 0, "Connection", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Connection::of(Window::active())); });
     qmlRegisterSingletonType<Diagnostics>(uri, 1, 0, "Diagnostics", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Diagnostics::of(Window::active())); });
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
@@ -217,6 +224,8 @@ bool Window::load()
     m_catalog = new Catalog(m_library, this);
     m_setup = new Setup(this);
     m_feed = new Feed(m_library, m_app, this);
+    // The servers on Home are asked again as soon as there is something to ask them through.
+    connect(Connection::of(this), &Connection::cameBack, m_feed, &Feed::refresh);
     m_settings = new Settings(m_app, m_library, this);
     m_storage = new Storage(m_app, m_library, this);
     m_runtime = new Runtime(this);
@@ -268,6 +277,7 @@ bool Window::load()
     m_engine->addImageProvider(QStringLiteral("content"), new ContentImageProvider);
     SkinKit::registerProviders(m_engine);
     m_engine->addImageProvider(QStringLiteral("discover"), new DiscoverImageProvider);
+    m_engine->addImageProvider(QStringLiteral("worldmap"), new WorldMapImages);
 #ifdef LAUNCHER_UI_DRIVER
     // A scripted run: nothing may open outside the window, so the older
     // dialogs and the browser are left alone.
