@@ -789,7 +789,7 @@ SettingsSection {
                                         parts.push(kept.leftOut === 1 ? qsTr("1 more only on the PC it came from") : qsTr("%1 more only on the PC it came from").arg(kept.leftOut))
                                     if (kept.here)
                                         parts.push(qsTr("saved from this PC"))
-                                    return parts.join(" \u00b7 ")
+                                    return parts.join(", ")
                                 }
                             }
                         }
