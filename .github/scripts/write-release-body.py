@@ -6,9 +6,12 @@ notes (one opening paragraph and "What's new") go above the marker. The
 generated part is the download and install guide, one section per operating
 system with a direct link, and the "checking for updates" note at the end.
 
-The checksum of every download is embedded as an HTML comment. The in-app
-updater reads the zip's checksum from there (ReleaseChecksum.h), so nothing
-has to be attached to the release beside the downloads themselves.
+The checksum of every download is there twice: as a list people can see, and
+as lines in an HTML comment. The in-app updater reads the zip's checksum from
+those lines (ReleaseChecksum.h), so nothing has to be attached to the release
+beside the downloads themselves; Portal 2.2.0 and older read nothing else, so
+they cannot update to a release whose notes lost them. The updater after 2.2.0
+reads the list too, and refuses a release whose two say different things.
 
 Usage: write-release-body.py <version> <owner/repo> <checksums-file>
   checksums-file: `sha256sum` output, one "<hex>  <file>" line per download
@@ -71,7 +74,15 @@ UPDATES = """
 
 Windows installs update themselves{linux}: the launcher checks once a day, or press Check now under Settings > General any time. Settings, instances and accounts all carry over.{mac}
 
+## Checksums
+
+The SHA-256 of each download, to check a file by hand (`certutil -hashfile <file> SHA256` on Windows, `shasum -a 256 <file>` on macOS, `sha256sum <file>` on Linux):
+
+{visible}
+
 <!--
+  Portal checks an update against these lines before installing it. Portal 2.2.0 and older read nothing else, so
+  without them they cannot update to this release: leave them as they are, beside the list above.
 {checksums}
 -->
 """
@@ -89,11 +100,13 @@ def main() -> int:
     version, repo, checksums_path = sys.argv[1:4]
     base = f"https://github.com/{repo}/releases/download/{version}"
     lines = []
+    visible = []
     with open(checksums_path, encoding="utf-8") as handle:
         for raw in handle:
             parts = raw.split()
             if len(parts) >= 2:
                 lines.append(f"sha256 {parts[1].lstrip('*')} {parts[0].lower()}")
+                visible.append(f"- `{parts[1].lstrip('*')}`: `{parts[0].lower()}`")
     if not lines:
         print("::error::No checksums to embed in the release body", file=sys.stderr)
         return 1
@@ -112,7 +125,8 @@ def main() -> int:
         out += NOT_YET.replace("{names}", " and ".join(missing)).replace("{them}", "them" if len(missing) > 1 else "it")
     out += UPDATES.replace("{linux}", LINUX_UPDATES if linux else "").replace("{mac}", MAC_UPDATES if mac else "")
     out = out.replace("{releases}", f"https://github.com/{repo}/releases")
-    out = out.replace("{version}", version).replace("{base}", base).replace("{checksums}", "\n".join(lines))
+    out = out.replace("{version}", version).replace("{base}", base)
+    out = out.replace("{visible}", "\n".join(visible)).replace("{checksums}", "\n".join(lines))
     sys.stdout.write(out)
     return 0
 
