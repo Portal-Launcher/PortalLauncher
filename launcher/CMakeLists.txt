@@ -138,7 +138,7 @@ set(CORE_SOURCES
     # Assertion helper
     AssertHelpers.h
 )
-if (UNIX AND NOT CYGWIN AND NOT APPLE)
+if (UNIX AND NOT CYGWIN)
     set(CORE_SOURCES
     ${CORE_SOURCES}
 
