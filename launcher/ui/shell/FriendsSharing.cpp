@@ -772,7 +772,6 @@ void Sharing::runJob()
     job->m_announced = 0;
     job->m_error.clear();
     job->m_stage.clear();
-    m_jobStartedAt = nowMs();
     for (int i = 0; i < job->m_files->count(); i++)
         job->m_files->set(i, QStringLiteral("status"), QStringLiteral("waiting"));
     job->setPhase(QStringLiteral("packing"));
@@ -897,13 +896,6 @@ void Sharing::mintLink(const QString& instanceId, int days, int maxUses, std::fu
     });
 }
 
-namespace {
-QList<ServersDat::Entry> serversOf(const QString& gameRoot)
-{
-    return ServersDat::read(QDir(gameRoot).filePath(QStringLiteral("servers.dat")));
-}
-}  // namespace
-
 void Sharing::finishShare(const QString& instanceId)
 {
     BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
@@ -915,7 +907,6 @@ void Sharing::finishShare(const QString& instanceId)
     // Written down now, because nothing else remembers when the push went out or what was in it.
     ShareNotes notes = ShareNotes::load(instance->instanceRoot());
     notes.lastPushAt = nowMs();
-    notes.sentServers(serversOf(instance->gameRoot()), m_jobStartedAt, PrivateServers::Store::get());
     if (const auto attachment = Attachment::load(instance->instanceRoot())) {
         if (auto* manifest = m_manifests.value(instanceId)) {
             notes.snapshot = snapshotOf(manifest->items());
@@ -996,7 +987,8 @@ QString Sharing::privateServerIn(QObject* object) const
     const BaseInstance* instance = APPLICATION->instances()->getInstanceById(pack->m_instanceId);
     if (!instance)
         return {};
-    return pack->m_notes.privateSince(serversOf(instance->gameRoot()), kept);
+    // read now, since a push that started with a game wrote its own
+    return ShareNotes::load(instance->instanceRoot()).privateSince(ServersDat::read(QDir(instance->gameRoot()).filePath(QStringLiteral("servers.dat"))), kept);
 }
 
 void Sharing::invite(QObject* object, const QStringList& userIds)
@@ -1140,7 +1132,6 @@ void Sharing::push(QObject* object, const QString&)
     task->setParent(this);
     pack->m_task = task;
     QPointer<SharedPack> guard(pack);
-    const double startedAt = nowMs();
     auto uploads = std::make_shared<int>(0);
     connect(task, &Task::status, this, [this, guard](const QString& status) {
         if (guard)
@@ -1159,12 +1150,10 @@ void Sharing::push(QObject* object, const QString&)
             fraction = 0.33 + 0.67 * static_cast<double>(current) / static_cast<double>(total);
         setBusy(guard, guard->m_busy, std::max(guard->m_progress, std::min(1.0, fraction)), guard->m_stage);
     });
-    connect(task, &Task::succeeded, this, [this, guard, startedAt] {
+    connect(task, &Task::succeeded, this, [this, guard] {
         if (!guard)
             return;
         ShareNotes notes = ShareNotes::load(guard->m_root);
-        if (const BaseInstance* instance = APPLICATION->instances()->getInstanceById(guard->m_instanceId))
-            notes.sentServers(serversOf(instance->gameRoot()), startedAt, PrivateServers::Store::get());
         const auto attachment = Attachment::load(guard->m_root);
         if (attachment && attachment->appliedVersion != guard->m_attachment.appliedVersion) {
             notes.lastPushAt = nowMs();

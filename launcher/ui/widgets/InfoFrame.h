@@ -53,11 +53,8 @@ class InfoFrame : public QFrame {
     InfoFrame(QWidget* parent = nullptr);
     ~InfoFrame() override;
 
-    void setName(QString text = {});
-    void setDescription(QString text = {});
-    void setImage(QPixmap img = {});
-    void setLicense(QString text = {});
-    void setIssueTracker(QString text = {});
+    /// Any words, from wherever: they are shown as they are.
+    void setWords(const QString& name, const QString& description);
 
     void clear();
 
@@ -78,6 +75,12 @@ class InfoFrame : public QFrame {
     void boxClosed(int result);
 
    private:
+    // These take HTML, so only what went through renderColorCodes() and linkTo() may come here.
+    void setName(QString text = {});
+    void setDescription(QString text = {});
+    void setImage(QPixmap img = {});
+    void setLicense(QString text = {});
+    void setIssueTracker(QString text = {});
     /// What fits, with a link to the rest at its end. `whole` keeps all of it for then.
     static QString shortened(const QString& html, QString& whole);
     void updateHiddenState();

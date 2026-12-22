@@ -290,13 +290,13 @@ class PrivateServersTest : public QObject {
         Store store(dir.filePath("p.json"));
         const QList<ServersDat::Entry> all{ { "One", "one.example.com" }, { "Home", "home.example.com" } };
         PortalSocial::ShareNotes notes;
-        notes.sentServers(all, 1000, store);
+        notes.sentServers(PrivateServers::without(all, store), 1000);
         QCOMPARE(notes.privateSince({}, store), QString());
         QVERIFY(store.set("home.example.com", true));
         notes = PortalSocial::ShareNotes::fromJson(notes.toJson());
         QCOMPARE(notes.privateSince({}, store), QStringLiteral("Home"));
         // The next one goes without it, and then nobody has it any more.
-        notes.sentServers(all, static_cast<double>(QDateTime::currentMSecsSinceEpoch()) + 60000, store);
+        notes.sentServers(PrivateServers::without(all, store), 2000);
         notes = PortalSocial::ShareNotes::fromJson(notes.toJson());
         QCOMPARE(notes.privateSince(all, store), QString());
 

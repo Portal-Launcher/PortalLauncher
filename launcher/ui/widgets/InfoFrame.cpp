@@ -238,6 +238,12 @@ void InfoFrame::updateWithTexturePack(TexturePack& texture_pack)
     }
 }
 
+void InfoFrame::setWords(const QString& name, const QString& description)
+{
+    setName(renderColorCodes(name));
+    setDescription(renderColorCodes(description.trimmed()));
+}
+
 void InfoFrame::clear()
 {
     setName();

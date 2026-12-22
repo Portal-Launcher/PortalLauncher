@@ -17,16 +17,11 @@ QString ShareNotes::filePath(const QString& instanceRoot)
     return QDir(instanceRoot).filePath(QStringLiteral("portal-share.json"));
 }
 
-void ShareNotes::sentServers(const QList<ServersDat::Entry>& now, double startedAt, const PrivateServers::Store& kept)
+void ShareNotes::sentServers(const QList<ServersDat::Entry>& sent, double at)
 {
-    serversAt = startedAt;
+    serversAt = at;
     serversKnown = true;
-    servers.clear();
-    for (const ServersDat::Entry& entry : now) {
-        // One made private while the push ran may have gone out all the same.
-        if (!kept.contains(entry.address) || static_cast<double>(kept.since(entry.address)) >= startedAt)
-            servers.append(entry);
-    }
+    servers = sent;
 }
 
 QString ShareNotes::privateSince(const QList<ServersDat::Entry>& now, const PrivateServers::Store& kept) const

@@ -261,8 +261,7 @@ class CleanHtmlTest : public QObject {
         InfoFrame frame;
         // once as it is, and once with more than fits
         for (const QString& text : { page, page + QString(400, QLatin1Char('x')) }) {
-            frame.setName(InfoFrame::renderColorCodes(text));
-            frame.setDescription(InfoFrame::renderColorCodes(text));
+            frame.setWords(text, text);
             const auto* name = frame.findChild<QLabel*>("nameLabel");
             const auto* description = frame.findChild<QLabel*>("descriptionLabel");
             QVERIFY(name && description);
@@ -282,6 +281,9 @@ class CleanHtmlTest : public QObject {
         const Asking quoted(InfoFrame::linkTo("https://example.org/\"><img src=\"file://192.0.2.1/a.png\">", "Mod"));
         QCOMPARE(foreign(quoted), QStringList());
         QCOMPARE(quoted.toPlainText(), QString("Mod"));
+        InfoFrame frame;
+        frame.setWords("Forge has issues!", "Error: one\nWarning: two\n");
+        QCOMPARE(Asking(frame.findChild<QLabel*>("descriptionLabel")->text()).toPlainText(), QString("Error: one\nWarning: two"));
         QCOMPARE(Asking(InfoFrame::renderColorCodes("a < b & §lbold§r\nnext")).toPlainText(), QString("a < b & bold\nnext"));
     }
 
