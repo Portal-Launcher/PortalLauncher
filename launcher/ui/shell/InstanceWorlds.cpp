@@ -34,11 +34,10 @@
 #include "ShellNotice.h"
 #include "minecraft/MinecraftInstance.h"
 #include "archive/ArchiveReader.h"
-#include "minecraft/Library.h"
-#include "minecraft/PackProfile.h"
 #include "minecraft/World.h"
 #include "minecraft/WorldBackup.h"
 #include "minecraft/WorldEdit.h"
+#include "net/HttpMetaCache.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -305,7 +304,16 @@ void InstanceWorlds::setInstance(QObject* instance)
         return;
     if (!m_watcher.directories().isEmpty())
         m_watcher.removePaths(m_watcher.directories());
+    if (m_item)
+        disconnect(m_item, &InstanceItem::detailsChanged, this, nullptr);
     m_item = item;
+    // Another version of the game: a world can be too new for it now, or no longer.
+    if (m_item) {
+        connect(m_item, &InstanceItem::detailsChanged, this, [this] {
+            if (m_item && m_item->mcVersion() != m_version)
+                reload();
+        });
+    }
     qDeleteAll(findChildren<WorldEntry*>(QString(), Qt::FindDirectChildrenOnly));
     m_all.clear();
     m_removed.clear();
@@ -327,17 +335,10 @@ void InstanceWorlds::reload()
     const int generation = ++m_generation;
     const QString saves = savesDir();
     const QString root = rootDir();
-    QString clientJar;
-    if (auto* inst = dynamic_cast<MinecraftInstance*>(m_item->instance())) {
-        if (const auto profile = inst->getPackProfile()->getProfile()) {
-            if (const LibraryPtr main = profile->getMainJar()) {
-                QStringList jars, native, native32, native64;
-                main->getApplicableFiles(inst->runtimeContext(), jars, native, native32, native64, inst->getLocalLibraryPath());
-                if (!jars.isEmpty())
-                    clientJar = QFileInfo(jars.first()).absoluteFilePath();
-            }
-        }
-    }
+    // Where the game itself is kept. By the version alone: what the instance is made of may not have been read yet.
+    m_version = m_item->mcVersion();
+    const QString clientJar =
+        m_version.isEmpty() ? QString() : QDir(APPLICATION->metacache()->getBasePath(QStringLiteral("libraries"))).filePath(QStringLiteral("com/mojang/minecraft/%1/minecraft-%1-client.jar").arg(m_version));
     QPointer<InstanceWorlds> self(this);
     (void)QtConcurrent::run([self, saves, root, clientJar, generation] {
         const QList<Found> worlds = scanSaves(saves, root, clientJar);
