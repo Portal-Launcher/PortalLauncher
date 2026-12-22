@@ -478,8 +478,8 @@ Dialog {
             elide: Text.ElideNone
             lineHeight: 1.3
             text: !sheet.hasResult ? ""
-                : view.result.stale && view.left === 0 ? qsTr("Tried on %1 %2. %3").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase()).arg(sheet.whyOver(view.result.over))
-                : qsTr("Tried on %1 %2.").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase())
+                : view.result.stale && view.left === 0 ? qsTr("Tried on %1, %2. %3").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase()).arg(sheet.whyOver(view.result.over))
+                : qsTr("Tried on %1, %2.").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase())
         }
     }
 
@@ -490,9 +490,9 @@ Dialog {
 
         Label {
             width: parent.width
-            text: sheet.others.length === 0 ? qsTr("Changing for real backs the world up first. There is no way back to %1 but that backup.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                : sheet.others.length === 1 ? qsTr("Changing for real moves the whole instance, with the 1 other world in it. There is no way back to %1 but the backups.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                : qsTr("Changing for real moves the whole instance, with the %1 other worlds in it. There is no way back to %2 but the backups.").arg(sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
+            text: sheet.others.length === 0 ? qsTr("Changing for real backs the world up first. That backup is the only way back to %1.").arg(sheet.instance ? sheet.instance.mcVersion : "")
+                : sheet.others.length === 1 ? qsTr("Changing for real moves the whole instance, with the 1 other world in it. The backups are the only way back to %1.").arg(sheet.instance ? sheet.instance.mcVersion : "")
+                : qsTr("Changing for real moves the whole instance, with the %1 other worlds in it. The backups are the only way back to %2.").arg(sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
