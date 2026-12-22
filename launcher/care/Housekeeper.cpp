@@ -361,7 +361,9 @@ void Housekeeper::tidy()
             if (name == QLatin1String("content") || name == QLatin1String("world-maps") || name == QLatin1String("block-colours"))
                 continue;
             const bool pictures = name == QLatin1String("discover-images");
-            result.downloads += trim(part.filePath(), pictures ? PICTURE_DAYS : CACHE_DAYS, pictures ? PICTURES_MOST : 0, *gate);
+            // Discover's front page as it was last: small, and what it opens with when there is no internet, for however long.
+            const QStringList keep = name == QLatin1String("discover") ? QStringList{ QStringLiteral("front"), QStringLiteral("store-") } : QStringList();
+            result.downloads += trim(part.filePath(), pictures ? PICTURE_DAYS : CACHE_DAYS, pictures ? PICTURES_MOST : 0, *gate, keep);
         }
         for (const GameLedger::Thing& thing : due) {
             Outcome outcome = Outcome::NotOurs;
