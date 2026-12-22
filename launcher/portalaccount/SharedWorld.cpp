@@ -88,9 +88,12 @@ std::optional<SharedWorld> SharedWorld::read(const QJsonObject& from)
     }
     out.placed = from.value(QStringLiteral("placed")).toBool();
     out.print = markFrom(from.value(QStringLiteral("print")));
-    if (const QJsonObject aside = from.value(QStringLiteral("aside")).toObject(); !aside.isEmpty()) {
-        out.asideBatch = static_cast<int>(std::min<qint64>(whole(aside.value(QStringLiteral("batch"))), 1 << 30));
-        out.asideSaves = static_cast<int>(std::min<qint64>(whole(aside.value(QStringLiteral("saves"))), 1 << 30));
+    for (const auto& value : from.value(QStringLiteral("aside")).toArray()) {
+        const QJsonObject one = value.toObject();
+        const SharedWorld::Aside aside{ static_cast<int>(std::min<qint64>(whole(one.value(QStringLiteral("batch"))), 1 << 30)),
+                                        static_cast<int>(std::min<qint64>(whole(one.value(QStringLiteral("saves"))), 1 << 30)), whole(one.value(QStringLiteral("at"))) };
+        if (aside.saves > 0)
+            out.aside.append(aside);
     }
     return out;
 }

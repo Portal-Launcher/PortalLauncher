@@ -69,9 +69,14 @@ struct SharedWorld {
     bool placed = false;
     // Which key it is sealed with there. Empty while its owner has made none.
     QByteArray print;
-    // Evenings somebody went on without, which the owner can still put back.
-    int asideBatch = -1;
-    int asideSaves = 0;
+    // Evenings somebody went on without, which the owner can still put back: each time that happened, the last one first.
+    struct Aside {
+        int batch = 0;
+        int saves = 0;
+        qint64 at = 0;
+        bool operator==(const Aside& other) const = default;
+    };
+    QList<Aside> aside;
 
     bool mine() const { return may == May::Owner; }
     bool carries() const { return may != May::Play; }

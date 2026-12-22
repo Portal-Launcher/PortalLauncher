@@ -75,7 +75,7 @@ Dialog {
             }
         case "undo":
             return {
-                title: world.aside === 1 ? qsTr("Put that evening back?") : qsTr("Put %1 back?").arg(Words.evenings(world.aside || 0)),
+                title: !extra || extra.saves === 1 ? qsTr("Put that evening back?") : qsTr("Put %1 back?").arg(Words.evenings(extra.saves)),
                 text: qsTr("%1 goes on from where it was before somebody went on without it, for everybody. What was played since is kept beside it in the same way, so you can change your mind.").arg(name),
                 stay: qsTr("Cancel"), go: qsTr("Put back"), look: "primary"
             }
@@ -118,7 +118,7 @@ Dialog {
         case "alone": if (yes) SharedWorlds.playUnseen(id); break
         case "question": if (yes) SharedWorlds.useEvening(id); else SharedWorlds.leaveEvening(id); break
         case "back": if (yes) SharedWorlds.goBack(id, extra.mark); break
-        case "undo": if (yes) SharedWorlds.bringBack(id); break
+        case "undo": if (yes && extra) SharedWorlds.bringBack(id, extra.batch); break
         case "end": if (yes) SharedWorlds.end(id); break
         case "leave": if (yes) SharedWorlds.agree(id, false, false); break
         case "over":
