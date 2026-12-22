@@ -46,7 +46,7 @@
     </layout>
    </item>
    <item row="1" column="0">
-    <widget class="PageView" name="textBrowser">
+    <widget class="PageTextView" name="textBrowser">
      <property name="acceptRichText">
       <bool>true</bool>
      </property>
@@ -59,9 +59,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>PageView</class>
+   <class>PageTextView</class>
    <extends>QTextBrowser</extends>
-   <header>ui/widgets/PageView.h</header>
+   <header>ui/widgets/PageTextView.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

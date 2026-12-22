@@ -817,8 +817,8 @@ set(PRISMUPDATER_SOURCES
     WebAddress.h
     CleanHtml.h
     CleanHtml.cpp
-    ui/widgets/PageView.h
-    ui/widgets/PageView.cpp
+    ui/widgets/PageTextView.h
+    ui/widgets/PageTextView.cpp
     ui/dialogs/ProgressDialog.cpp
     ui/dialogs/ProgressDialog.h
     ui/widgets/SubTaskProgressBar.h
@@ -1472,8 +1472,8 @@ SET(LAUNCHER_SOURCES
     ui/widgets/PageContainer.cpp
     ui/widgets/PageContainer.h
     ui/widgets/PageContainer_p.h
-    ui/widgets/PageView.h
-    ui/widgets/PageView.cpp
+    ui/widgets/PageTextView.h
+    ui/widgets/PageTextView.cpp
     ui/widgets/ProjectDescriptionPage.h
     ui/widgets/ProjectDescriptionPage.cpp
     ui/widgets/VariableSizedImageObject.h

@@ -5,11 +5,11 @@
 
 // Shows a page that somebody else wrote. Whatever it is given is written anew first (CleanHtml), so what it can name is
 // the web, and the only thing it can do is link there.
-class PageView : public QTextBrowser {
+class PageTextView : public QTextBrowser {
     Q_OBJECT
 
    public:
-    explicit PageView(QWidget* parent = nullptr) : QTextBrowser(parent) {}
+    explicit PageTextView(QWidget* parent = nullptr) : QTextBrowser(parent) {}
 
    public slots:
     void setHtml(const QString& html);
@@ -18,7 +18,7 @@ class PageView : public QTextBrowser {
 
    protected:
     // A view that fetches the pictures of a page itself says so; without that they are left out.
-    explicit PageView(bool pictures, QWidget* parent) : QTextBrowser(parent), m_pictures(pictures) {}
+    explicit PageTextView(bool pictures, QWidget* parent) : QTextBrowser(parent), m_pictures(pictures) {}
 
     // Nothing is read from this PC or the network while the page is laid out.
     QVariant loadResource(int type, const QUrl& name) override;
