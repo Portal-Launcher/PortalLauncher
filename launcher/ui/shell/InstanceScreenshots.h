@@ -73,13 +73,16 @@ class InstanceScreenshots : public QObject {
     // What a drag out of the window carries.
     Q_INVOKABLE QString uriList(const QStringList& ids) const;
 
-    // To the recycle bin, on a worker: `removed` says when it is done. What the bin does not take stays where it is, and `refused` says which.
+    // To the recycle bin. They leave the list at once and `removed` says when it is done; what the bin does not take
+    // comes back to the list, and `refused` says which.
     Q_INVOKABLE void remove(const QStringList& ids);
     // Only for what the bin refused, once the player has been asked.
     Q_INVOKABLE void removeForGood(const QStringList& ids);
     // Brings back the pictures that `removed` gave this number for, when the recycle bin still has them.
     Q_INVOKABLE bool undoRemove(int token);
 
+    // What the player calls the servers of this instance, by serverKey.
+    void setServerNames(const QHash<QString, QString>& names);
     // A world of this instance goes by another name from now on.
     void worldRenamed(const QString& root, const QString& folder, const QString& formerName);
 
@@ -142,8 +145,10 @@ class InstanceScreenshots : public QObject {
     };
     void binned(const QString& root, const QList<Binned>& gone, const QList<Binned>& stayed, bool undoable);
     QHash<int, QList<Binned>> m_binned;
-    // On their way to the bin.
-    QSet<QString> m_leaving;
+    // On their way to the bin, by path.
+    QHash<QString, Shot> m_leaving;
+    // What the player calls the servers, by their key.
+    QHash<QString, QString> m_serverNames;
     struct Picture {
         QString worldDir;
         QByteArray before;

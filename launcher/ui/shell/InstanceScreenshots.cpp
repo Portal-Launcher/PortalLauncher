@@ -254,6 +254,7 @@ void InstanceScreenshots::reload()
                 if (!self || generation != self->m_generation)
                     return;
                 self->m_shots = shots;
+                self->m_shots.removeIf([&self](const Shot& shot) { return self->m_leaving.contains(shot.path); });
                 self->m_worlds = worlds;
                 self->m_loading = false;
                 // New pictures show up in the folder or in one below it.
@@ -366,7 +367,7 @@ void InstanceScreenshots::show()
                 break;
             case Shots::Place::Kind::Server:
                 key = serverKey(kept.place.name);
-                name = kept.place.name;
+                name = m_serverNames.value(key, kept.place.name);
                 break;
             case Shots::Place::Kind::Friend:
                 key = QStringLiteral("friend:");
@@ -426,6 +427,15 @@ void InstanceScreenshots::favorite(const QStringList& ids, bool on)
     showFavorites();
     if (m_book->later())
         say(QStringLiteral("error"), tr("Favorites cannot be kept here"), tr("A newer version of Portal keeps them in a way this one cannot write."));
+}
+
+void InstanceScreenshots::setServerNames(const QHash<QString, QString>& names)
+{
+    if (names == m_serverNames)
+        return;
+    m_serverNames = names;
+    if (!m_shots.isEmpty())
+        show();
 }
 
 void InstanceScreenshots::worldRenamed(const QString& root, const QString& folder, const QString& formerName)
@@ -617,15 +627,18 @@ void InstanceScreenshots::dropFromList(const QStringList& ids)
 void InstanceScreenshots::remove(const QStringList& ids)
 {
     QList<Binned> leaving;
+    QStringList known;
     for (const QString& id : ids) {
-        const QString file = pathFor(id);
-        if (file.isEmpty() || m_leaving.contains(file))
+        const auto shot = std::find_if(m_shots.cbegin(), m_shots.cend(), [&id](const Shot& one) { return one.id == id; });
+        if (shot == m_shots.cend() || m_leaving.contains(shot->path))
             continue;
-        m_leaving.insert(file);
-        leaving.append({ file, {}, id, m_root, m_book && m_book->starred(id) });
+        m_leaving.insert(shot->path, *shot);
+        leaving.append({ shot->path, {}, id, m_root, m_book && m_book->starred(id) });
+        known.append(id);
     }
     if (leaving.isEmpty())
         return;
+    dropFromList(known);
     // The bin takes its time with each of them.
     QPointer<InstanceScreenshots> self(this);
     (void)QtConcurrent::run([self, leaving, root = m_root] {
@@ -655,26 +668,25 @@ void InstanceScreenshots::remove(const QStringList& ids)
 
 void InstanceScreenshots::binned(const QString& root, const QList<Binned>& gone, const QList<Binned>& stayed, bool undoable)
 {
-    for (const QList<Binned>& list : { gone, stayed }) {
-        for (const Binned& one : list)
-            m_leaving.remove(one.path);
-    }
+    for (const Binned& one : gone)
+        m_leaving.remove(one.path);
+    QList<Shot> back;
+    for (const Binned& one : stayed)
+        back.append(m_leaving.take(one.path));
     if (!gone.isEmpty()) {
         QStringList ids;
-        QList<Binned> back;
+        QList<Binned> known;
         for (const Binned& one : gone) {
             ids.append(one.id);
             if (!one.inBin.isEmpty())
-                back.append(one);
+                known.append(one);
         }
         int token = 0;
-        if (undoable && !back.isEmpty()) {
+        if (undoable && !known.isEmpty()) {
             token = ++m_lastToken;
-            m_binned.insert(token, back);
+            m_binned.insert(token, known);
         }
         inBook(root, [&ids](Shots::Book& book) { book.star(ids, false); });
-        if (root == m_root)
-            dropFromList(ids);
         emit removed(ids.size() == 1 ? ids.first().section(QLatin1Char('/'), -1) : QString(), static_cast<int>(ids.size()), token);
     }
     if (stayed.isEmpty())
@@ -684,8 +696,13 @@ void InstanceScreenshots::binned(const QString& root, const QList<Binned>& gone,
         return;
     }
     QStringList ids;
-    for (const Binned& one : stayed)
-        ids.append(one.id);
+    for (const Shot& shot : std::as_const(back)) {
+        ids.append(shot.id);
+        if (pathFor(shot.id).isEmpty())
+            m_shots.append(shot);
+    }
+    std::stable_sort(m_shots.begin(), m_shots.end(), [](const Shot& a, const Shot& b) { return a.taken > b.taken; });
+    show();
     emit refused(ids);
 }
 

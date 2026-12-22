@@ -73,6 +73,7 @@ InstanceServers::InstanceServers(QObject* parent) : QObject(parent), m_watcher(t
         if (ServerEntry* server = rowOf(id))
             server->setOnline(said->m_outputMotd, said->m_outputVersion, said->m_outputOnlinePlayers, said->m_outputMaxPlayers, said->m_outputLatencyMs, said->m_outputSample);
     });
+    connect(this, &InstanceServers::allChanged, this, &InstanceServers::namesChanged);
     m_again.setInterval(60'000);
     connect(&m_again, &QTimer::timeout, this, [this] {
         if (!m_pinger.busy())
@@ -87,6 +88,17 @@ InstanceServers::InstanceServers(QObject* parent) : QObject(parent), m_watcher(t
 QObject* InstanceServers::instance() const
 {
     return m_item;
+}
+
+QHash<QString, QString> InstanceServers::names() const
+{
+    QHash<QString, QString> out;
+    for (const ServerEntry* server : entries()) {
+        const QString name = server->name().trimmed();
+        if (!name.isEmpty() && name != server->address() && name != QLatin1String("Minecraft Server") && !out.contains(server->address()))
+            out.insert(server->address(), name);
+    }
+    return out;
 }
 
 QList<ServerEntry*> InstanceServers::entries() const
@@ -272,6 +284,7 @@ void InstanceServers::edit(QObject* object, const QString& name, const QString& 
     s.name = name.trimmed().isEmpty() ? s.address : name.trimmed();
     entry->setStored(s);
     save();
+    emit namesChanged();
     if (moved)
         ping(entry, true);
 }

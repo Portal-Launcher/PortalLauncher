@@ -397,6 +397,7 @@ Item {
         Menu {
             id: copyMenu
             title: qsTr("Copy to another instance")
+            iconName: "arrow-right-left"
             enabled: worldMenu.free
             // Every other instance, made a few at a time while the world's menu is open: a library can be long.
             Instantiator {

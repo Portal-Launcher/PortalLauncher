@@ -48,6 +48,13 @@ InstanceDetail::InstanceDetail(QObject* parent)
     m_health->setSettings(m_settings);
     m_health->setSharing(m_sharing);
     connect(m_worlds, &InstanceWorlds::worldRenamed, m_screenshots, &InstanceScreenshots::worldRenamed);
+    connect(m_servers, &InstanceServers::namesChanged, m_screenshots, [this] {
+        QHash<QString, QString> names;
+        const auto known = m_servers->names();
+        for (auto it = known.cbegin(); it != known.cend(); ++it)
+            names.insert(InstanceScreenshots::serverKey(it.key()), it.value());
+        m_screenshots->setServerNames(names);
+    });
     m_step.setSingleShot(true);
     connect(&m_step, &QTimer::timeout, this, &InstanceDetail::bindNext);
 }
