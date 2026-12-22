@@ -199,6 +199,10 @@ class Request : public Task {
     QTimer m_retryTimer;
 
     int m_redirectCount = 0;
+    /// Where the request set out from while it follows a redirect; the next try starts there again.
+    QUrl m_home;
+    bool m_following = false;
+    bool m_leftHome = false;
 
     /// How long the answer may go quiet before it is given up, and whether that is what stopped it.
     int m_transferTimeoutMs = 0;
