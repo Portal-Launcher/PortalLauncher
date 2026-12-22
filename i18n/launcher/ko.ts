@@ -156,7 +156,7 @@
     </message>
     <message>
         <source>Failed to extract configs: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>설정 파일을 풀지 못했어요: %1</translation>
     </message>
     <message>
         <source>Selecting optional mods...</source>
@@ -298,7 +298,7 @@
     <name>AccountList</name>
     <message>
         <source>Your accounts are safe in it, and Portal keeps trying. Until it opens, a new sign-in lasts only while Portal is open. Another program may be using it, or your PC does not let Portal read it.</source>
-        <translation type="unfinished"></translation>
+        <translation>계정은 이 파일에 안전하게 있고, Portal이 계속 열어 볼게요. 열릴 때까지 새 로그인은 Portal이 켜져 있는 동안만 유지돼요. 다른 프로그램이 쓰고 있거나, PC에서 Portal이 읽지 못하게 막고 있을 수 있어요.</translation>
     </message>
     <message>
         <source>MSA</source>
@@ -341,7 +341,7 @@
     </message>
     <message>
         <source>There is no sign-in saved for this account. Sign in again to use it.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 계정에 저장된 로그인 정보가 없어요. 사용하려면 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>It could not be read, so you are signed out. Sign in again to carry on.</source>
@@ -349,7 +349,7 @@
     </message>
     <message>
         <source>Aborted</source>
-        <translation type="unfinished">중단됨</translation>
+        <translation>중단됨</translation>
     </message>
 </context>
 <context>
@@ -445,23 +445,23 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>No internet connection</source>
-        <translation type="unfinished">인터넷 연결 없음</translation>
+        <translation>인터넷 연결 없음</translation>
     </message>
     <message>
         <source>The servers do not answer</source>
-        <translation type="unfinished"></translation>
+        <translation>서버가 응답하지 않아요</translation>
     </message>
     <message>
         <source>Held to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1(으)로 제한 중</translation>
     </message>
     <message>
         <source>Find out why</source>
-        <translation type="unfinished"></translation>
+        <translation>원인 알아보기</translation>
     </message>
     <message>
         <source>Change</source>
-        <translation type="unfinished">변경</translation>
+        <translation>변경</translation>
     </message>
     <message>
         <source>Waiting its turn</source>
@@ -711,7 +711,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     <name>AnonymizeLogTask</name>
     <message>
         <source>Taking names, sign-ins and addresses out of the log</source>
-        <translation type="unfinished"></translation>
+        <translation>로그에서 이름, 로그인 정보, 주소를 빼는 중</translation>
     </message>
 </context>
 <context>
@@ -984,11 +984,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>The shortcut plays as %1, and no account here has that name. Sign in with it, or make the shortcut again.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 바로 가기는 %1(으)로 플레이하는데, 여기에는 그 이름의 계정이 없어요. 그 계정으로 로그인하거나 바로 가기를 다시 만드세요.</translation>
     </message>
     <message>
         <source>There is no instance &quot;%1&quot; here any more. It may have been removed or renamed.</source>
-        <translation type="unfinished"></translation>
+        <translation>&quot;%1&quot; 인스턴스가 이제 여기에 없어요. 삭제됐거나 이름이 바뀌었을 수 있어요.</translation>
     </message>
     <message>
         <source>there is no instance with the id %1</source>
@@ -1000,7 +1000,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>The game did not start</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 시작되지 않았어요</translation>
     </message>
     <message>
         <source>Pack update available</source>
@@ -1044,19 +1044,19 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Your data was not copied whole.</source>
-        <translation type="unfinished"></translation>
+        <translation>데이터를 전부 복사하지는 못했어요.</translation>
     </message>
     <message>
         <source>The copy was stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>복사가 중지됐어요.</translation>
     </message>
     <message>
         <source>The old folder is as it was. If a file is in use, close the program that uses it and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>이전 폴더는 그대로 있어요. 사용 중인 파일이 있으면 그 파일을 쓰는 프로그램을 닫고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Open without it</source>
-        <translation type="unfinished"></translation>
+        <translation>없이 열기</translation>
     </message>
     <message>
         <source>Portal is updating itself. Play once that is done.</source>
@@ -1080,51 +1080,51 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 cannot read its settings right now.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금은 %1에서 설정을 읽을 수 없어요.</translation>
     </message>
     <message>
         <source>Another program may have the file open. Close it and try again. Nothing has been changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 프로그램이 파일을 열고 있을 수 있어요. 닫고 다시 시도하세요. 아무것도 바뀌지 않았어요.</translation>
     </message>
     <message>
         <source>Try again</source>
-        <translation type="unfinished">다시 시도</translation>
+        <translation>다시 시도</translation>
     </message>
     <message>
         <source>Start with new settings</source>
-        <translation type="unfinished"></translation>
+        <translation>새 설정으로 시작</translation>
     </message>
     <message>
         <source>The old file is kept next to the new one.</source>
-        <translation type="unfinished"></translation>
+        <translation>이전 파일은 새 파일 옆에 보관돼요.</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="unfinished">닫기</translation>
+        <translation>닫기</translation>
     </message>
     <message>
         <source>It could not be read, so Portal started with new settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽을 수 없어서 Portal이 새 설정으로 시작했어요.</translation>
     </message>
     <message>
         <source>Another %1 is using this folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 %1에서 이 폴더를 쓰고 있어요.</translation>
     </message>
     <message>
         <source>%1 on %2 is using this folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>%2의 %1에서 이 폴더를 쓰고 있어요.</translation>
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>동시에 두 개를 쓰면 서로의 설정, 계정, 인스턴스를 덮어쓸 수 있어요. 다른 쪽을 닫고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation type="unfinished"></translation>
+        <translation>동시에 두 개를 쓰면 서로의 설정, 계정, 인스턴스를 덮어쓸 수 있어요. 다른 쪽을 닫고 다시 시도하세요. 열어 둔 채로 그 PC가 꺼졌다면 그래도 열어도 돼요.</translation>
     </message>
     <message>
         <source>Open anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>그래도 열기</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -1132,7 +1132,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 was copying your data from %2 when it stopped, and you have used %1 since. Copy the files that are still missing? Nothing you have now is replaced, but worlds and mods you deleted since then come back.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1에서 %2의 데이터를 복사하던 중에 멈췄고, 그 뒤로 %1을(를) 계속 사용했어요. 아직 없는 파일을 복사할까요? 지금 있는 건 바뀌지 않지만, 그 뒤에 삭제한 세계와 모드는 다시 돌아와요.</translation>
     </message>
     <message>
         <source>%1 was copying your data from %2 when it stopped. Pick up where it left off? What was already copied is kept.</source>
@@ -1893,11 +1893,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Check the connection</source>
-        <translation type="unfinished"></translation>
+        <translation>연결 확인</translation>
     </message>
     <message>
         <source>Find out why a download or a sign-in fails</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드나 로그인이 안 되는 원인 알아보기</translation>
     </message>
     <message>
         <source>Free up disk space</source>
@@ -1921,11 +1921,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Portal help</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 도움말</translation>
     </message>
     <message>
         <source>Guides and answers on portallauncher.com</source>
-        <translation type="unfinished"></translation>
+        <translation>portallauncher.com의 가이드와 답변</translation>
     </message>
     <message>
         <source>Report a problem</source>
@@ -1937,11 +1937,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Ask in Portal&apos;s Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal Discord에서 질문하기</translation>
     </message>
     <message>
         <source>Quick questions and people to play with</source>
-        <translation type="unfinished"></translation>
+        <translation>간단한 질문을 하거나 같이 플레이할 사람 찾기</translation>
     </message>
     <message>
         <source>About Portal</source>
@@ -1969,99 +1969,99 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Open %1&apos;s folder</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 폴더 열기</translation>
     </message>
     <message>
         <source>folder files explorer directory</source>
-        <translation type="unfinished"></translation>
+        <translation>폴더 파일 탐색기 디렉터리</translation>
     </message>
     <message>
         <source>Mods and packs of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 모드와 팩</translation>
     </message>
     <message>
         <source>content mods resource packs shaders update</source>
-        <translation type="unfinished"></translation>
+        <translation>콘텐츠 모드 리소스 팩 셰이더 업데이트</translation>
     </message>
     <message>
         <source>Worlds of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 세계</translation>
     </message>
     <message>
         <source>worlds saves backup</source>
-        <translation type="unfinished"></translation>
+        <translation>세계 월드 저장 백업</translation>
     </message>
     <message>
         <source>Servers of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 서버</translation>
     </message>
     <message>
         <source>servers</source>
-        <translation type="unfinished"></translation>
+        <translation>서버</translation>
     </message>
     <message>
         <source>Screenshots of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 스크린샷</translation>
     </message>
     <message>
         <source>screenshots pictures</source>
-        <translation type="unfinished"></translation>
+        <translation>스크린샷 사진 캡처</translation>
     </message>
     <message>
         <source>Logs of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 로그</translation>
     </message>
     <message>
         <source>logs crash report</source>
-        <translation type="unfinished"></translation>
+        <translation>로그 크래시 리포트 튕김</translation>
     </message>
     <message>
         <source>Settings of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 설정</translation>
     </message>
     <message>
         <source>settings memory java options</source>
-        <translation type="unfinished"></translation>
+        <translation>설정 메모리 java 옵션</translation>
     </message>
     <message>
         <source>Change the version of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 버전 변경</translation>
     </message>
     <message>
         <source>version minecraft loader fabric forge neoforge quilt change</source>
-        <translation type="unfinished"></translation>
+        <translation>버전 minecraft 로더 fabric forge neoforge quilt 변경</translation>
     </message>
     <message>
         <source>Desktop shortcut to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 바탕 화면 바로 가기</translation>
     </message>
     <message>
         <source>shortcut desktop icon</source>
-        <translation type="unfinished"></translation>
+        <translation>바로가기 바탕화면 아이콘</translation>
     </message>
     <message>
         <source>Export %1</source>
-        <translation type="unfinished">%1 내보내기</translation>
+        <translation>%1 내보내기</translation>
     </message>
     <message>
         <source>export zip mrpack</source>
-        <translation type="unfinished"></translation>
+        <translation>내보내기 zip mrpack</translation>
     </message>
     <message>
         <source>Duplicate %1</source>
-        <translation type="unfinished">%1 복제</translation>
+        <translation>%1 복제</translation>
     </message>
     <message>
         <source>duplicate copy clone</source>
-        <translation type="unfinished"></translation>
+        <translation>복제 복사 사본</translation>
     </message>
     <message>
         <source>Share %1 with friends</source>
-        <translation type="unfinished"></translation>
+        <translation>친구에게 %1 공유</translation>
     </message>
     <message>
         <source>share friends send</source>
-        <translation type="unfinished"></translation>
+        <translation>공유 친구 보내기</translation>
     </message>
     <message>
         <source>Home</source>
@@ -2085,7 +2085,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Statistics</source>
-        <translation type="unfinished">통계</translation>
+        <translation>통계</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -2197,7 +2197,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>With an instance</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스 작업</translation>
     </message>
     <message>
         <source>Pages</source>
@@ -2653,7 +2653,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Finishing a world restore…</source>
-        <translation type="unfinished"></translation>
+        <translation>세계 복원을 마무리하는 중…</translation>
     </message>
 </context>
 <context>
@@ -2983,15 +2983,15 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>instance</source>
-        <translation>instance</translation>
+        <translation>인스턴스</translation>
     </message>
     <message>
         <source>world</source>
-        <translation>world</translation>
+        <translation>세계</translation>
     </message>
     <message>
         <source>server</source>
-        <translation>server</translation>
+        <translation>서버</translation>
     </message>
 </context>
 <context>
@@ -3029,7 +3029,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Releases</source>
-        <translation>릴리스</translation>
+        <translation>정식 버전</translation>
     </message>
     <message>
         <source>Snapshots</source>
@@ -3100,7 +3100,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 files could not be copied, the first being %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>파일 %1개를 복사하지 못했어요. 첫 번째 파일: %2</translation>
     </message>
 </context>
 <context>
@@ -5508,7 +5508,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Release</source>
-        <translation>릴리스</translation>
+        <translation>정식 버전</translation>
     </message>
     <message>
         <source>Beta</source>
@@ -5978,7 +5978,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation type="unfinished">%1의 설정(instance.cfg)을 읽지 못해서 아무것도 내보내지 않았어요.</translation>
+        <translation>%1의 설정(instance.cfg)을 읽을 수 없어서 아무것도 내보내지 않았어요.</translation>
     </message>
 </context>
 <context>
@@ -6064,135 +6064,135 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <name>ExportPrivate</name>
     <message numerus="yes">
         <source>%1 and %n more</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%1 외 %n개</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n file(s) may hold something private and stay on this PC</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>민감한 정보가 있을 수 있는 파일 %n개는 이 PC에 남아요</numerusform>
         </translation>
     </message>
     <message>
         <source>Looking for passwords, keys and sign-ins</source>
-        <translation type="unfinished"></translation>
+        <translation>비밀번호, 키, 로그인 정보를 찾는 중</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="unfinished">중지</translation>
+        <translation>중지</translation>
     </message>
     <message>
         <source>Nothing private found</source>
-        <translation type="unfinished"></translation>
+        <translation>민감한 정보 없음</translation>
     </message>
     <message>
         <source>Not looked through for passwords and keys yet. That happens before the file is written.</source>
-        <translation type="unfinished"></translation>
+        <translation>비밀번호나 키가 있는지 아직 살펴보지 않았어요. 파일을 만들기 전에 살펴봐요.</translation>
     </message>
     <message>
         <source>Look now</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 살펴보기</translation>
     </message>
     <message>
         <source>The files could not be looked through. Is the drive they are on connected?</source>
-        <translation type="unfinished"></translation>
+        <translation>파일을 살펴보지 못했어요. 파일이 있는 드라이브가 연결돼 있나요?</translation>
     </message>
     <message>
         <source>Try again</source>
-        <translation type="unfinished">다시 시도</translation>
+        <translation>다시 시도</translation>
     </message>
     <message>
         <source>These may hold something private</source>
-        <translation type="unfinished"></translation>
+        <translation>민감한 정보가 있을 수 있어요</translation>
     </message>
     <message>
         <source>Nothing was written yet. They stay on this PC unless you include them. Export again when you have looked.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 아무것도 저장하지 않았어요. 포함하지 않으면 이 PC에 남아요. 확인한 뒤 다시 내보내세요.</translation>
     </message>
     <message>
         <source>They stay on this PC unless you include them.</source>
-        <translation type="unfinished"></translation>
+        <translation>포함하지 않으면 이 PC에 남아요.</translation>
     </message>
     <message>
         <source>Files that may hold something private</source>
-        <translation type="unfinished"></translation>
+        <translation>민감한 정보가 있을 수 있는 파일</translation>
     </message>
     <message>
         <source>%1. The pack may need this file to work.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1. 이 파일이 있어야 팩이 작동할 수도 있어요.</translation>
     </message>
     <message>
         <source>Include anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>그래도 포함</translation>
     </message>
     <message>
         <source>Include %1 anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>그래도 %1 포함</translation>
     </message>
     <message>
         <source>Show fewer</source>
-        <translation type="unfinished">간단히 보기</translation>
+        <translation>간단히 보기</translation>
     </message>
     <message>
         <source>Show all %1</source>
-        <translation type="unfinished">%1개 모두 보기</translation>
+        <translation>%1개 모두 보기</translation>
     </message>
     <message>
         <source>Could not look through %1. Leave them out if you are not sure what is in them.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 살펴보지 못했어요. 무엇이 들어 있는지 확실하지 않으면 빼 두세요.</translation>
     </message>
     <message>
         <source>Servers you keep private stay out</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개로 둔 서버는 빠져요</translation>
     </message>
 </context>
 <context>
     <name>ExportSift::SiftTask</name>
     <message>
         <source>Looking for private files</source>
-        <translation type="unfinished"></translation>
+        <translation>민감한 파일을 찾는 중</translation>
     </message>
 </context>
 <context>
     <name>ExportSiftDialog</name>
     <message>
         <source>These may hold something private</source>
-        <translation type="unfinished"></translation>
+        <translation>민감한 정보가 있을 수 있어요</translation>
     </message>
     <message>
         <source>These files stay on this PC. Tick one to include it anyway.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 파일들은 이 PC에 남아요. 그래도 포함하려면 체크하세요.</translation>
     </message>
     <message>
         <source>%1. The pack may need this file to work.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1. 이 파일이 있어야 팩이 작동할 수도 있어요.</translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
-        <translation type="unfinished">
+        <translation>
             <numerusform>외 %n개</numerusform>
         </translation>
     </message>
     <message>
         <source>Could not look through: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>살펴보지 못함: %1</translation>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished">내보내기</translation>
+        <translation>내보내기</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished">취소</translation>
+        <translation>취소</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="unfinished">오류</translation>
+        <translation>오류</translation>
     </message>
     <message>
         <source>The instance folder could not be read.</source>
-        <translation type="unfinished">인스턴스 폴더를 읽지 못했어요.</translation>
+        <translation>인스턴스 폴더를 읽을 수 없어요.</translation>
     </message>
 </context>
 <context>
@@ -6638,7 +6638,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Failed to find pack version %1</source>
-        <translation>팩 버전 %1을 찾지 못함</translation>
+        <translation>팩 버전 %1을(를) 찾지 못함</translation>
     </message>
     <message>
         <source>Could not understand pack manifest:
@@ -7419,16 +7419,17 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The instance was removed while its update was being prepared.</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트를 준비하는 동안 인스턴스가 삭제됐어요.</translation>
     </message>
     <message>
         <source>CurseForge did not say which files the old version had, so nothing was changed. Try again in a moment.
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>CurseForge에서 이전 버전에 어떤 파일이 있었는지 알려 주지 않아서 아무것도 바꾸지 않았어요. 잠시 후 다시 시도하세요.
+%1</translation>
     </message>
     <message>
         <source>Copying Blocked Mods...</source>
-        <translation>차단된 모드 복사중...</translation>
+        <translation>차단된 모드 복사 중...</translation>
     </message>
     <message>
         <source>Copying Blocked Mods (%1 out of %2 are done)</source>
@@ -7655,51 +7656,51 @@ Are you sure you want to do this?</source>
     <name>FolderSwap</name>
     <message>
         <source>The copy could not be finished.</source>
-        <translation type="unfinished"></translation>
+        <translation>복사를 끝내지 못했어요.</translation>
     </message>
     <message>
         <source>The folder for it could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation>넣을 폴더를 만들지 못했어요.</translation>
     </message>
     <message>
         <source>%1 could not be moved: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 옮기지 못했어요: %2</translation>
     </message>
     <message>
         <source>Another program has it open.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 프로그램이 열고 있어요.</translation>
     </message>
     <message>
         <source>It is being updated right now. That takes a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 업데이트 중이에요. 잠시만 기다리세요.</translation>
     </message>
     <message>
         <source>An update of it was interrupted, and its old files could not all be put back. %1 Close whatever has the file open, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트가 중단됐고, 이전 파일을 모두 되돌리지는 못했어요. %1 파일을 열고 있는 프로그램을 닫고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>An earlier update of it is not finished yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>이전 업데이트가 아직 끝나지 않았어요.</translation>
     </message>
     <message>
         <source>Its folder is not there anymore.</source>
-        <translation type="unfinished"></translation>
+        <translation>폴더가 더 이상 없어요.</translation>
     </message>
     <message>
         <source>%1 is a folder here, and a file in the new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1은(는) 여기서는 폴더인데 새 버전에서는 파일이에요.</translation>
     </message>
     <message>
         <source>%1 is a file here, and a folder in the new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1은(는) 여기서는 파일인데 새 버전에서는 폴더예요.</translation>
     </message>
     <message>
         <source>Nothing can be written into its folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>폴더에 쓸 수 없어요.</translation>
     </message>
     <message>
         <source>Some old files are still set aside; they go back as soon as they can be moved.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 따로 치워 둔 이전 파일이 있어요. 옮길 수 있게 되면 바로 되돌려요.</translation>
     </message>
 </context>
 <context>
@@ -8640,11 +8641,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Portal&apos;s friends are down for everyone</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 친구 기능에 전체 장애가 생겼어요</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in is down for everyone</source>
-        <translation type="unfinished"></translation>
+        <translation>Minecraft 로그인에 전체 장애가 생겼어요</translation>
     </message>
     <message>
         <source>Portal could not sign you in</source>
@@ -8680,11 +8681,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>It isn&apos;t your PC or your connection: Portal&apos;s own service isn&apos;t answering anyone right now. Friends come back by themselves as soon as it does, and your games keep working.</source>
-        <translation type="unfinished"></translation>
+        <translation>PC나 인터넷 연결 문제가 아니에요. 지금 Portal 서비스가 누구에게도 응답하지 않아요. 서비스가 돌아오면 친구도 저절로 돌아오고, 게임은 계속 할 수 있어요.</translation>
     </message>
     <message>
         <source>Microsoft&apos;s sign-in isn&apos;t answering anyone right now, so Portal can&apos;t tell who you are yet. Nothing on this PC needs fixing, and Portal tries again by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 Microsoft 로그인이 누구에게도 응답하지 않아서 Portal이 아직 누구인지 확인할 수 없어요. 이 PC에서 고칠 건 없고, Portal이 자동으로 다시 시도해요.</translation>
     </message>
     <message>
         <source>Check your connection, then try again.</source>
@@ -8712,7 +8713,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>See Portal&apos;s status</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 상태 보기</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -9453,55 +9454,55 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>HelpStep</name>
     <message>
         <source>Help make Portal better?</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 개선에 참여할까요?</translation>
     </message>
     <message>
         <source>Portal can send a little about how it runs for you, so what breaks or goes unused can be found and fixed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 어떻게 작동하는지 조금만 보내면, 고장 나거나 쓰이지 않는 부분을 찾아 고칠 수 있어요.</translation>
     </message>
     <message>
         <source>Which features you use</source>
-        <translation type="unfinished"></translation>
+        <translation>사용하는 기능</translation>
     </message>
     <message>
         <source>How many times a day, such as opening Discover or updating a pack.</source>
-        <translation type="unfinished"></translation>
+        <translation>탐색을 열거나 팩을 업데이트하는 것 같은 기능을 하루에 몇 번 썼는지.</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
-        <translation type="unfinished"></translation>
+        <translation>PC 종류</translation>
     </message>
     <message>
         <source>System, memory and how much the game gets, processor cores, graphics brand, screens and Java, with Portal&apos;s version and your country.</source>
-        <translation type="unfinished"></translation>
+        <translation>시스템, 메모리와 게임에 할당한 양, 프로세서 코어 수, 그래픽 제조사, 화면, Java, Portal 버전, 국가.</translation>
     </message>
     <message>
         <source>How your games end</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 어떻게 끝났는지</translation>
     </message>
     <message>
         <source>For a crash also when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked.</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 튕겼다면 그 시각, Minecraft 버전과 로더, 종료 코드, 원인으로 짚은 모드, 해결 기능으로 고쳐졌는지도 보내요.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 관리자가 계정과 함께 볼 수 있어요. 파일, 로그, 채팅은 절대 보내지 않아요. 답변은 설정에서 언제든 바꿀 수 있어요.</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금은 Portal이 계정에 연결돼 있지 않아서, 연결될 때까지 답변을 이 PC에 보관해요.</translation>
     </message>
     <message>
         <source>Yes, help</source>
-        <translation type="unfinished"></translation>
+        <translation>참여하기</translation>
     </message>
     <message>
         <source>No, thanks</source>
-        <translation type="unfinished"></translation>
+        <translation>참여 안 함</translation>
     </message>
     <message>
         <source>%1, chosen</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, 선택됨</translation>
     </message>
 </context>
 <context>
@@ -10018,11 +10019,11 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Portal&apos;s friends are down for everyone right now. They come back by themselves.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 Portal 친구 기능에 전체 장애가 생겼어요. 복구되면 저절로 돌아와요.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in is down for everyone right now, so friends are not shown.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 Minecraft 로그인에 전체 장애가 생겨서 친구가 표시되지 않아요.</translation>
     </message>
     <message>
         <source>Portal could not sign you in, so friends are not shown.</source>
@@ -10054,7 +10055,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>See status</source>
-        <translation type="unfinished"></translation>
+        <translation>상태 보기</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -10304,7 +10305,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     <name>INISettingsObject</name>
     <message>
         <source>Another program may have it open. Portal keeps trying, and what you change waits until then.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 프로그램이 열고 있을 수 있어요. Portal이 계속 시도하고, 바꾼 내용은 그때까지 기다려요.</translation>
     </message>
 </context>
 <context>
@@ -10355,7 +10356,7 @@ Shared instances are not reviewed by Modrinth - only accept invites from people 
     </message>
     <message>
         <source>Open Folder</source>
-        <translation>폴더 보기</translation>
+        <translation>폴더 열기</translation>
     </message>
     <message>
         <source>Select Icons</source>
@@ -11141,7 +11142,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Release</source>
-        <translation>릴리스</translation>
+        <translation>정식 버전</translation>
     </message>
     <message>
         <source>Out %1</source>
@@ -11782,7 +11783,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>No updates found</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트 없음</translation>
     </message>
     <message>
         <source>Not looked for updates yet</source>
@@ -12242,7 +12243,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>The settings of the copy could not be read. Another program may have them open; try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>사본의 설정을 읽을 수 없어요. 다른 프로그램이 열고 있을 수 있으니 잠시 후 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -12400,7 +12401,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished">내보내기</translation>
+        <translation>내보내기</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -12662,7 +12663,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Everything here can be undone</source>
-        <translation type="unfinished"></translation>
+        <translation>여기 있는 건 모두 실행 취소할 수 있어요</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -12690,7 +12691,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Nothing to undo. Updates stay listed here, other changes until you open another instance.</source>
-        <translation type="unfinished"></translation>
+        <translation>실행 취소할 게 없어요. 업데이트는 여기에 계속 남고, 다른 변경은 다른 인스턴스를 열 때까지 남아요.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -12791,7 +12792,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Reading how it went.</source>
-        <translation type="unfinished"></translation>
+        <translation>결과를 읽는 중이에요.</translation>
     </message>
     <message>
         <source>The game is starting with this set.</source>
@@ -12948,7 +12949,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>This pack carries notes of another launcher that could not be taken out, so nothing was imported.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 팩에 뺄 수 없는 다른 런처의 정보가 들어 있어서 아무것도 가져오지 않았어요.</translation>
     </message>
     <message>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
@@ -13109,23 +13110,23 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Instances show without the groups in it. Once a group is saved here, the file is kept next to it under another name.</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스가 이 파일의 그룹 없이 표시돼요. 여기서 그룹을 저장하면 이 파일은 다른 이름으로 옆에 보관돼요.</translation>
     </message>
     <message>
         <source>Your groups are in it. Another program may have it open; Portal keeps trying.</source>
-        <translation type="unfinished"></translation>
+        <translation>그룹은 이 파일에 있어요. 다른 프로그램이 열고 있을 수 있어요. Portal이 계속 시도할게요.</translation>
     </message>
     <message>
         <source>It is no longer in the library.</source>
-        <translation type="unfinished"></translation>
+        <translation>더 이상 라이브러리에 없어요.</translation>
     </message>
     <message>
         <source>A file of the new version is open in another program. Close it, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>새 버전의 파일을 다른 프로그램이 열고 있어요. 닫고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>The settings you changed could not be copied somewhere safe first.</source>
-        <translation type="unfinished"></translation>
+        <translation>바꾼 설정을 먼저 안전한 곳에 복사하지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -13489,7 +13490,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Make a desktop shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>바탕 화면 바로 가기 만들기</translation>
     </message>
     <message>
         <source>Duplicate</source>
@@ -13671,11 +13672,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Drop it</source>
-        <translation type="unfinished"></translation>
+        <translation>그만두기</translation>
     </message>
     <message>
         <source>Forgets the answers so far. Your mods stay as they are.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금까지의 답을 지워요. 모드는 그대로예요.</translation>
     </message>
     <message>
         <source>Other ways</source>
@@ -14008,11 +14009,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation type="unfinished">먼저 게임을 닫으세요</translation>
+        <translation>먼저 게임을 닫으세요</translation>
     </message>
     <message>
         <source>The version of %1 can be changed while it is not running.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 버전은 실행 중이 아닐 때 바꿀 수 있어요.</translation>
     </message>
     <message>
         <source>It goes to the recycle bin, and a message right after lets you undo it.</source>
@@ -14072,7 +14073,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
-        <translation type="unfinished">&quot;%1&quot;을(를) 백업으로 옮겼어요</translation>
+        <translation>&quot;%1&quot;을(를) 백업으로 옮겼어요</translation>
     </message>
     <message>
         <source>Copy made</source>
@@ -14200,36 +14201,36 @@ Pack update available: %1</source>
     <name>InstanceServerCopies</name>
     <message numerus="yes">
         <source>%n other instance(s) have this server</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>다른 인스턴스 %n개에도 이 서버가 있어요</numerusform>
         </translation>
     </message>
     <message>
         <source>Take %1 out of their server lists too? A copy of each list is kept in the backups folder of its instance.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 인스턴스의 서버 목록에서도 %1을(를) 뺄까요? 각 목록의 사본은 해당 인스턴스의 백업 폴더에 보관돼요.</translation>
     </message>
     <message>
         <source>Running</source>
-        <translation type="unfinished"></translation>
+        <translation>실행 중</translation>
     </message>
     <message>
         <source>The list of an instance that is running is changed when its game has closed.</source>
-        <translation type="unfinished"></translation>
+        <translation>실행 중인 인스턴스의 목록은 게임이 닫힌 뒤에 바뀌어요.</translation>
     </message>
     <message>
         <source>Leave them</source>
-        <translation type="unfinished"></translation>
+        <translation>그대로 두기</translation>
     </message>
     <message>
         <source>Take it out</source>
-        <translation type="unfinished"></translation>
+        <translation>빼기</translation>
     </message>
 </context>
 <context>
     <name>InstanceServerRow</name>
     <message>
         <source>%1. Kept private</source>
-        <translation type="unfinished"></translation>
+        <translation>%1. 비공개</translation>
     </message>
     <message>
         <source>%1 of %2 players, %3 ms</source>
@@ -14245,7 +14246,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Kept private</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개</translation>
     </message>
     <message>
         <source>No answer. The server may be offline, or the address may be wrong.</source>
@@ -14261,11 +14262,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Stop keeping private</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개 해제</translation>
     </message>
     <message>
         <source>Keep private</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개로 두기</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -14308,7 +14309,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Read it again</source>
-        <translation type="unfinished"></translation>
+        <translation>다시 읽기</translation>
     </message>
     <message>
         <source>No saved servers</source>
@@ -14356,7 +14357,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Make a desktop shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>바탕 화면 바로 가기 만들기</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -14364,11 +14365,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Stop keeping private</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개 해제</translation>
     </message>
     <message>
         <source>Keep private</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개로 두기</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -14404,7 +14405,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Its address stays out of your other instances, statistics, exported and shared packs, and copied logs.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 주소는 다른 인스턴스, 통계, 내보내거나 공유한 팩, 복사한 로그에 들어가지 않아요.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -14655,7 +14656,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Releases</source>
-        <translation>릴리스</translation>
+        <translation>정식 버전</translation>
     </message>
     <message>
         <source>Snapshots too</source>
@@ -15438,31 +15439,31 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The instance was removed while its update was being prepared.</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트를 준비하는 동안 인스턴스가 삭제됐어요.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished">취소</translation>
+        <translation>취소</translation>
     </message>
     <message>
         <source>Waiting for the game to close</source>
-        <translation type="unfinished"></translation>
+        <translation>게임이 닫히길 기다리는 중</translation>
     </message>
     <message>
         <source>Waiting for a copy of the instance to finish</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스 복사가 끝나길 기다리는 중</translation>
     </message>
     <message>
         <source>The update was not put in place, and nothing was changed. %1</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트를 적용하지 않았고 아무것도 바뀌지 않았어요. %1</translation>
     </message>
     <message>
         <source>Putting the new version in place</source>
-        <translation type="unfinished"></translation>
+        <translation>새 버전을 넣는 중</translation>
     </message>
     <message>
         <source>The new version could not be put in place, so the instance stays as it was. %1</source>
-        <translation type="unfinished"></translation>
+        <translation>새 버전을 넣지 못해서 인스턴스는 그대로예요. %1</translation>
     </message>
     <message>
         <source>Failed to commit instance, even after multiple retries. It is being blocked by something.</source>
@@ -15833,7 +15834,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Release</source>
-        <translation>릴리스</translation>
+        <translation>정식 버전</translation>
     </message>
     <message>
         <source>%1 to %2</source>
@@ -16001,7 +16002,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Make a desktop shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>바탕 화면 바로 가기 만들기</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -16017,7 +16018,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Backups</source>
-        <translation type="unfinished">백업</translation>
+        <translation>백업</translation>
     </message>
     <message>
         <source>Restore</source>
@@ -16197,7 +16198,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The list of files for this Java is damaged, so nothing was installed. Try again later, or pick another Java in the settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 Java의 파일 목록이 손상돼서 아무것도 설치하지 않았어요. 나중에 다시 시도하거나 설정에서 다른 Java를 고르세요.</translation>
     </message>
     <message>
         <source>What arrived is not the Java that was published. Try again later.</source>
@@ -16726,11 +16727,11 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     <name>KeptFile</name>
     <message>
         <source>Portal is not able to read it and started a new one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal에서 읽을 수 없어서 새로 시작했어요.</translation>
     </message>
     <message>
         <source>The folder could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation>폴더를 만들지 못했어요.</translation>
     </message>
 </context>
 <context>
@@ -16868,27 +16869,27 @@ Java 버전은 나중에 설정에서 바꿀 수 있어요.
     </message>
     <message>
         <source>The sign-in for %1 could not be checked.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 로그인을 확인하지 못했어요.</translation>
     </message>
     <message>
         <source>The sign-in for %1 has run out.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 로그인이 만료됐어요.</translation>
     </message>
     <message>
         <source>The sign-in for %1 was made for another launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 로그인은 다른 런처에서 만든 거예요.</translation>
     </message>
     <message>
         <source>Microsoft does not know %1 any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Microsoft에서 더 이상 %1을(를) 찾을 수 없어요.</translation>
     </message>
     <message>
         <source>The sign-in for %1 has run out. Sign in again to play.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 로그인이 만료됐어요. 플레이하려면 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>The sign-in for %1 was made for another launcher. Sign in again to play.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 로그인은 다른 런처에서 만든 거예요. 플레이하려면 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>&apos;%1&apos; no longer exists on the servers; sign in with another account</source>
@@ -16982,11 +16983,11 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>Sign in again</source>
-        <translation type="unfinished">다시 로그인</translation>
+        <translation>다시 로그인</translation>
     </message>
     <message>
         <source>%1 Sign in again to play.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 플레이하려면 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>Error!</source>
@@ -17490,15 +17491,15 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>All (Release, Beta, Alpha)</source>
-        <translation>모두(릴리스, 베타, 알파)</translation>
+        <translation>모두(정식, 베타, 알파)</translation>
     </message>
     <message>
         <source>Release only</source>
-        <translation>릴리스만</translation>
+        <translation>정식 버전만</translation>
     </message>
     <message>
         <source>Release and Beta</source>
-        <translation>릴리스 및 베타</translation>
+        <translation>정식 및 베타</translation>
     </message>
     <message>
         <source>Instance Creation</source>
@@ -17771,7 +17772,7 @@ Please try again.</source>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation type="unfinished">모드 팩을 압축 해제하지 못함: %1</translation>
+        <translation>모드 팩 압축을 풀지 못했어요: %1</translation>
     </message>
     <message>
         <source>Installing modpack</source>
@@ -18498,11 +18499,11 @@ Reason:
     </message>
     <message>
         <source>%1 could not be replaced. The file that was there is untouched.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 교체하지 못했어요. 원래 있던 파일은 그대로예요.</translation>
     </message>
     <message>
         <source>%1 could not be written: %2</source>
-        <translation type="unfinished">%1에 쓸 수 없어요: %2</translation>
+        <translation>%1을(를) 쓰지 못했어요: %2</translation>
     </message>
 </context>
 <context>
@@ -18517,11 +18518,11 @@ Reason:
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 압축 파일에는 풀 내용이 없어요.</translation>
     </message>
     <message>
         <source>Links to other places were left out: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 위치로 가는 링크는 뺐어요: %1</translation>
     </message>
 </context>
 <context>
@@ -18618,11 +18619,11 @@ Reason:
     </message>
     <message>
         <source>There is no sign-in saved for this account. Sign in again to use it.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 계정에 저장된 로그인 정보가 없어요. 사용하려면 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>This sign-in was made for another launcher. Sign in again to use it here.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 로그인은 다른 런처에서 만든 거예요. 여기서 쓰려면 다시 로그인하세요.</translation>
     </message>
 </context>
 <context>
@@ -18657,11 +18658,11 @@ Reason:
     </message>
     <message>
         <source>Your older settings for %1 are kept</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 이전 설정을 보관했어요</translation>
     </message>
     <message>
         <source>The update changed the same files, so yours were copied first.</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트가 같은 파일을 바꿔서, 원래 파일을 먼저 복사해 두었어요.</translation>
     </message>
     <message>
         <source>%1 was exported</source>
@@ -19032,19 +19033,19 @@ Reason:
     </message>
     <message>
         <source>&amp;Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>Discord(&amp;D)</translation>
     </message>
     <message>
         <source>Ask a quick question or find people to play with in the %1 Discord.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Discord에서 간단한 질문을 하거나 같이 플레이할 사람을 찾아보세요.</translation>
     </message>
     <message>
         <source>%1 &amp;Help</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 도움말(&amp;H)</translation>
     </message>
     <message>
         <source>Open the %1 help pages</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 도움말 페이지 열기</translation>
     </message>
     <message>
         <source>&amp;Matrix Space</source>
@@ -19428,7 +19429,7 @@ To clear the metadata cache manually, press Folders -&gt; Launcher Data, and aft
     </message>
     <message>
         <source>Successfully added %1 to PATH</source>
-        <translation>%1을 PATH에 추가함</translation>
+        <translation>%1을(를) PATH에 추가함</translation>
     </message>
     <message>
         <source>%1 was successfully added to your PATH. You can now start it by running `%2`.</source>
@@ -19436,11 +19437,11 @@ To clear the metadata cache manually, press Folders -&gt; Launcher Data, and aft
     </message>
     <message>
         <source>Failed to add %1 to PATH</source>
-        <translation>%1을 PATH에 추가하지 못함</translation>
+        <translation>%1을(를) PATH에 추가하지 못함</translation>
     </message>
     <message>
         <source>An error occurred while trying to add %1 to PATH</source>
-        <translation>%1을 PATH에 추가하는 동안 오류가 발생함</translation>
+        <translation>%1을(를) PATH에 추가하는 동안 오류가 발생함</translation>
     </message>
     <message>
         <source>Cannot Delete Running Instance</source>
@@ -20062,7 +20063,7 @@ It is most likely you will need to change the path - please refer to the mod&apo
     </message>
     <message>
         <source>Release</source>
-        <translation>릴리스</translation>
+        <translation>정식 버전</translation>
     </message>
     <message>
         <source>Any</source>
@@ -20343,7 +20344,7 @@ This may be permanent.</source>
     </message>
     <message>
         <source>Release</source>
-        <translation>릴리스</translation>
+        <translation>정식 버전</translation>
     </message>
     <message>
         <source>Beta</source>
@@ -20613,15 +20614,15 @@ Ignoring them may break the game.</source>
     </message>
     <message>
         <source>Check for Updates (Release only)</source>
-        <translation>업데이트 확인(릴리스만)</translation>
+        <translation>업데이트 확인(정식 버전만)</translation>
     </message>
     <message>
         <source>Check for Updates (Release and Beta)</source>
-        <translation>업데이트 확인(릴리스 및 베타)</translation>
+        <translation>업데이트 확인(정식 및 베타)</translation>
     </message>
     <message>
         <source>Check for Updates (Release, Beta and Alpha)</source>
-        <translation>업데이트 확인(릴리스, 베타 및 알파)</translation>
+        <translation>업데이트 확인(정식, 베타 및 알파)</translation>
     </message>
     <message>
         <source>Revert Last Mod Update</source>
@@ -20892,23 +20893,23 @@ Are you sure you want to do this?</source>
     <name>ModHold</name>
     <message>
         <source>The search for the broken mod is still open and has some mods switched off. Finish or stop it first.</source>
-        <translation type="unfinished"></translation>
+        <translation>문제 모드 찾기가 아직 끝나지 않아서 일부 모드가 꺼져 있어요. 먼저 끝내거나 중지하세요.</translation>
     </message>
     <message>
         <source>The search for the broken mod has some mods switched off. Close the game first.</source>
-        <translation type="unfinished"></translation>
+        <translation>문제 모드를 찾느라 일부 모드가 꺼져 있어요. 먼저 게임을 닫으세요.</translation>
     </message>
     <message>
         <source>What a search for a broken mod left to put back could not be read. Close whatever has .portal-hunt.json open, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>문제 모드를 찾은 뒤 되돌릴 내용의 기록을 읽을 수 없어요. .portal-hunt.json을 열고 있는 프로그램을 닫고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 off, and it could not be switched back on. Close whatever has the file open, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>문제 모드를 찾느라 꺼 둔 %1을(를) 다시 켜지 못했어요. 파일을 열고 있는 프로그램을 닫고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 mods off, and they could not be switched back on (%2). Close whatever has the files open, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>문제 모드를 찾느라 꺼 둔 모드 %1개를 다시 켜지 못했어요(%2). 파일을 열고 있는 프로그램을 닫고 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -21062,7 +21063,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>The instance was removed while its update was being prepared.</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트를 준비하는 동안 인스턴스가 삭제됐어요.</translation>
     </message>
     <message>
         <source>Download URL for %1 is not a correctly formatted URL</source>
@@ -21975,19 +21976,19 @@ Your own files are never modified.</source>
     <name>ModrinthSignIn</name>
     <message>
         <source>Signed in</source>
-        <translation type="unfinished">로그인됨</translation>
+        <translation>로그인됨</translation>
     </message>
     <message>
         <source>Not signed in</source>
-        <translation type="unfinished">로그인 안 됨</translation>
+        <translation>로그인 안 됨</translation>
     </message>
     <message>
         <source>%1 is now connected to the Modrinth account %2.&lt;br&gt;You can close this tab.</source>
-        <translation type="unfinished"></translation>
+        <translation>이제 %1이(가) Modrinth 계정 %2에 연결됐어요.&lt;br&gt;이 탭은 닫아도 돼요.</translation>
     </message>
     <message>
         <source>Modrinth did not accept this sign-in. Go back to %1 and sign in again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth가 이 로그인을 받아들이지 않았어요. %1(으)로 돌아가 다시 로그인하세요.</translation>
     </message>
 </context>
 <context>
@@ -22064,26 +22065,26 @@ Your own files are never modified.</source>
     <name>Net::LineCheck</name>
     <message>
         <source>Minecraft&apos;s files</source>
-        <translation type="unfinished"></translation>
+        <translation>Minecraft 파일</translation>
     </message>
     <message>
         <source>Minecraft sign-in</source>
-        <translation type="unfinished"></translation>
+        <translation>Minecraft 로그인</translation>
     </message>
     <message>
         <source>Version lists</source>
-        <translation type="unfinished">버전 목록</translation>
+        <translation>버전 목록</translation>
     </message>
 </context>
 <context>
     <name>Net::NetworkAccess</name>
     <message>
         <source>This address does not lead to the web, so nothing was fetched.</source>
-        <translation type="unfinished"></translation>
+        <translation>웹으로 연결되는 주소가 아니라서 아무것도 받지 않았어요.</translation>
     </message>
     <message>
         <source>%1 has no secure connection, so your sign-in was not sent there.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1에 보안 연결이 없어서 로그인 정보를 보내지 않았어요.</translation>
     </message>
 </context>
 <context>
@@ -22113,11 +22114,11 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>%1 sent this on to another server, so it was stopped. Try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1에서 요청을 다른 서버로 넘겨서 중지했어요. 나중에 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 sent the download on without a secure connection, so it was stopped. Try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1에서 다운로드를 보안 연결이 아닌 곳으로 넘겨서 중지했어요. 나중에 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Too many redirects</source>
@@ -22127,7 +22128,7 @@ Your own files are never modified.</source>
         <source>Request Rate Limited for %n second(s): Retry After %1</source>
         <comment>seconds</comment>
         <translation>
-            <numerusform>요청 속도 제한, %n초 동안 제한됨: %1초 후에 재시도</numerusform>
+            <numerusform>요청 속도 제한, %n초 동안 제한됨: %1 이후에 다시 시도하세요</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -22361,15 +22362,15 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>1 instance has updates</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스 1개에 업데이트가 있어요</translation>
     </message>
     <message>
         <source>%1 instances have updates</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스 %1개에 업데이트가 있어요</translation>
     </message>
     <message>
         <source>%1 and %2 more</source>
-        <translation type="unfinished">%1 외 %2개</translation>
+        <translation>%1 외 %2개</translation>
     </message>
     <message>
         <source>%1 %2 is out</source>
@@ -22393,7 +22394,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Show</source>
-        <translation type="unfinished">표시</translation>
+        <translation>보기</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -23059,23 +23060,23 @@ Are you sure?</source>
     <name>PageTrouble</name>
     <message>
         <source>This page did not open</source>
-        <translation type="unfinished"></translation>
+        <translation>이 페이지가 열리지 않았어요</translation>
     </message>
     <message>
         <source>Restarting Portal usually helps. Your instances and worlds are not affected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal을 다시 시작하면 대개 해결돼요. 인스턴스와 세계에는 영향이 없어요.</translation>
     </message>
     <message>
         <source>Your PC may be out of memory. Close something you are not using, then try again. Your instances and worlds are not affected.</source>
-        <translation type="unfinished"></translation>
+        <translation>PC 메모리가 부족할 수 있어요. 안 쓰는 프로그램을 닫고 다시 시도하세요. 인스턴스와 세계에는 영향이 없어요.</translation>
     </message>
     <message>
         <source>Restart now</source>
-        <translation type="unfinished">지금 다시 시작</translation>
+        <translation>지금 다시 시작</translation>
     </message>
     <message>
         <source>Try again</source>
-        <translation type="unfinished">다시 시도</translation>
+        <translation>다시 시도</translation>
     </message>
 </context>
 <context>
@@ -23721,11 +23722,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Signed in to Modrinth as %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth에 %1(으)로 로그인했어요</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation type="unfinished">로그아웃</translation>
+        <translation>로그아웃</translation>
     </message>
 </context>
 <context>
@@ -23751,56 +23752,56 @@ Are you sure?</source>
     <name>Portal::App</name>
     <message>
         <source>This link was not opened</source>
-        <translation type="unfinished"></translation>
+        <translation>이 링크를 열지 않았어요</translation>
     </message>
     <message>
         <source>It does not lead to a web page: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>웹 페이지로 가는 링크가 아니에요: %1</translation>
     </message>
     <message>
         <source>Your browser did not open</source>
-        <translation type="unfinished"></translation>
+        <translation>브라우저가 열리지 않았어요</translation>
     </message>
     <message>
         <source>The link is on your clipboard. Paste it into a browser: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>링크를 클립보드에 복사했어요. 브라우저에 붙여 넣으세요: %1</translation>
     </message>
     <message>
         <source>This folder is not there right now</source>
-        <translation type="unfinished"></translation>
+        <translation>지금은 이 폴더가 없어요</translation>
     </message>
     <message>
         <source>The folder did not open</source>
-        <translation type="unfinished"></translation>
+        <translation>폴더가 열리지 않았어요</translation>
     </message>
     <message>
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
-        <translation type="unfinished"></translation>
+        <translation>%1 (%2)</translation>
     </message>
     <message>
         <source>instance</source>
-        <translation type="unfinished">instance</translation>
+        <translation>인스턴스</translation>
     </message>
     <message>
         <source>world</source>
-        <translation type="unfinished">world</translation>
+        <translation>세계</translation>
     </message>
     <message>
         <source>server</source>
-        <translation type="unfinished">server</translation>
+        <translation>서버</translation>
     </message>
     <message>
         <source>Shortcut on your desktop</source>
-        <translation type="unfinished"></translation>
+        <translation>바탕 화면에 바로 가기를 만들었어요</translation>
     </message>
     <message>
         <source>It starts %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 시작해요.</translation>
     </message>
     <message>
         <source>It starts %1 and goes straight to %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 시작하고 바로 %2에 들어가요.</translation>
     </message>
     <message>
         <source>Choose a world</source>
@@ -23874,130 +23875,130 @@ Are you sure?</source>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
-        <translation type="unfinished"></translation>
+        <translation>제한 없음</translation>
     </message>
     <message>
         <source>Asking</source>
-        <translation type="unfinished">요청 중</translation>
+        <translation>확인 중</translation>
     </message>
     <message>
         <source>Slow, %1 s</source>
-        <translation type="unfinished"></translation>
+        <translation>느림, %1초</translation>
     </message>
     <message>
         <source>Works, %1 ms</source>
-        <translation type="unfinished"></translation>
+        <translation>정상, %1 ms</translation>
     </message>
     <message>
         <source>Its address was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>주소를 찾지 못함</translation>
     </message>
     <message>
         <source>No answer</source>
-        <translation type="unfinished"></translation>
+        <translation>응답 없음</translation>
     </message>
     <message>
         <source>Refused the connection</source>
-        <translation type="unfinished"></translation>
+        <translation>연결을 거부함</translation>
     </message>
     <message>
         <source>No secure connection</source>
-        <translation type="unfinished"></translation>
+        <translation>보안 연결 안 됨</translation>
     </message>
     <message>
         <source>The proxy did not let it through</source>
-        <translation type="unfinished"></translation>
+        <translation>프록시가 통과시키지 않음</translation>
     </message>
     <message>
         <source>Everything answers, but slowly</source>
-        <translation type="unfinished"></translation>
+        <translation>모두 응답하지만 느려요</translation>
     </message>
     <message>
         <source>Downloads will work and take longer. Another download on your network, or weak Wi-Fi, is the usual reason.</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드는 되지만 더 오래 걸려요. 대개 같은 네트워크의 다른 다운로드나 약한 Wi-Fi 때문이에요.</translation>
     </message>
     <message>
         <source>Your connection works</source>
-        <translation type="unfinished"></translation>
+        <translation>연결이 잘 돼요</translation>
     </message>
     <message>
         <source>Every service Portal needs answered. If a download failed a moment ago, try it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal에 필요한 서비스가 모두 응답했어요. 조금 전에 다운로드가 실패했다면 다시 시도하세요.</translation>
     </message>
     <message>
         <source>This PC is not on a network</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC가 네트워크에 연결돼 있지 않아요</translation>
     </message>
     <message>
         <source>Connect to Wi-Fi or plug in a cable. What is installed still plays.</source>
-        <translation type="unfinished"></translation>
+        <translation>Wi-Fi에 연결하거나 케이블을 꽂으세요. 이미 설치한 건 그대로 플레이할 수 있어요.</translation>
     </message>
     <message>
         <source>This network wants you to sign in first</source>
-        <translation type="unfinished"></translation>
+        <translation>이 네트워크는 먼저 로그인해야 해요</translation>
     </message>
     <message>
         <source>Open any website in your browser and sign in there, then check again.</source>
-        <translation type="unfinished"></translation>
+        <translation>브라우저에서 아무 웹사이트나 열어 로그인한 뒤 다시 확인하세요.</translation>
     </message>
     <message>
         <source>The proxy does not let Portal through</source>
-        <translation type="unfinished"></translation>
+        <translation>프록시가 Portal을 통과시키지 않아요</translation>
     </message>
     <message>
         <source>Check its address and sign-in under Proxy, or choose None there.</source>
-        <translation type="unfinished"></translation>
+        <translation>프록시에서 주소와 로그인 정보를 확인하거나 &apos;없음&apos;을 고르세요.</translation>
     </message>
     <message>
         <source>This PC&apos;s clock is wrong</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC의 시계가 맞지 않아요</translation>
     </message>
     <message numerus="yes">
         <source>It is off by %n day(s), and secure connections need the right date. Set the time in your system&apos;s settings, then check again.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n일 어긋나 있어요. 보안 연결에는 날짜가 맞아야 해요. 시스템 설정에서 시간을 맞춘 뒤 다시 확인하세요.</numerusform>
         </translation>
     </message>
     <message>
         <source>Secure connections are refused</source>
-        <translation type="unfinished"></translation>
+        <translation>보안 연결이 거부되고 있어요</translation>
     </message>
     <message>
         <source>Usually an antivirus that scans HTTPS, or a school or work network that reads along. Turn that scanning off, or try another network.</source>
-        <translation type="unfinished"></translation>
+        <translation>대개 HTTPS를 검사하는 백신이나, 통신을 들여다보는 학교나 회사 네트워크 때문이에요. 그 검사를 끄거나 다른 네트워크를 써 보세요.</translation>
     </message>
     <message>
         <source>No server&apos;s address can be found</source>
-        <translation type="unfinished"></translation>
+        <translation>어떤 서버의 주소도 찾을 수 없어요</translation>
     </message>
     <message>
         <source>The DNS server does not answer. Restart your router, or choose another DNS server in your system&apos;s network settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>DNS 서버가 응답하지 않아요. 공유기를 다시 시작하거나, 시스템의 네트워크 설정에서 다른 DNS 서버를 고르세요.</translation>
     </message>
     <message>
         <source>Nothing answers</source>
-        <translation type="unfinished"></translation>
+        <translation>아무 데서도 응답이 없어요</translation>
     </message>
     <message>
         <source>This PC is on a network, but nothing gets through. Restart your router, and see whether a firewall or VPN is holding Portal back.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC는 네트워크에 연결돼 있지만 통신이 되지 않아요. 공유기를 다시 시작하고, 방화벽이나 VPN이 Portal을 막고 있는지 확인하세요.</translation>
     </message>
     <message>
         <source>%1: no answer</source>
         <comment>names of services</comment>
-        <translation type="unfinished"></translation>
+        <translation>%1: 응답 없음</translation>
     </message>
     <message>
         <source>The rest works, so your connection is fine. Try again in a few minutes. If it stays like this, a firewall may be blocking it.</source>
-        <translation type="unfinished"></translation>
+        <translation>나머지는 작동하니 인터넷 연결은 괜찮아요. 몇 분 뒤에 다시 시도하세요. 계속 이러면 방화벽이 막고 있을 수 있어요.</translation>
     </message>
     <message>
         <source>Portal Launcher %1, connection check, %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal Launcher %1, 연결 확인, %2</translation>
     </message>
     <message>
         <source>- Through a proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>- 프록시 사용</translation>
     </message>
 </context>
 <context>
@@ -24636,13 +24637,13 @@ Are you sure?</source>
     <name>Portal::ExportSecrets</name>
     <message numerus="yes">
         <source>%n file(s) that may hold something private stayed on this PC.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>민감한 정보가 있을 수 있는 파일 %n개는 이 PC에 남겼어요.</numerusform>
         </translation>
     </message>
     <message>
         <source>Servers you keep private were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개로 둔 서버는 뺐어요.</translation>
     </message>
 </context>
 <context>
@@ -25259,15 +25260,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is still off</source>
-        <translation type="unfinished"></translation>
+        <translation>%1이(가) 아직 꺼져 있어요</translation>
     </message>
     <message>
         <source>%1 is still on</source>
-        <translation type="unfinished"></translation>
+        <translation>%1이(가) 아직 켜져 있어요</translation>
     </message>
     <message>
         <source>Only a file that no other program has open can be switched. A pack that is a folder cannot.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 프로그램이 열고 있지 않은 파일만 켜고 끌 수 있어요. 폴더로 된 팩은 안 돼요.</translation>
     </message>
     <message>
         <source>%1 of %2 mods on</source>
@@ -25275,7 +25276,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 files could not be switched</source>
-        <translation type="unfinished"></translation>
+        <translation>파일 %1개를 전환하지 못했어요</translation>
     </message>
     <message>
         <source>Switched to %1</source>
@@ -25295,15 +25296,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not remove the loadout</source>
-        <translation type="unfinished"></translation>
+        <translation>로드아웃을 제거하지 못했어요</translation>
     </message>
     <message>
         <source>Could not undo: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>실행 취소하지 못함: %1</translation>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
-        <translation type="unfinished"></translation>
+        <translation>되돌리지 못함: %1. 이미 제자리에 있거나, 다른 프로그램이 열고 있거나, 휴지통에서 사라졌을 수 있어요.</translation>
     </message>
     <message>
         <source>Undone: %1</source>
@@ -25367,11 +25368,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not change %1</source>
-        <translation type="unfinished">%1을(를) 바꾸지 못했어요</translation>
+        <translation>%1을(를) 바꾸지 못했어요</translation>
     </message>
     <message>
         <source>%1 is already updating. Pick the version again once that run is done.</source>
-        <translation type="unfinished">%1은(는) 이미 업데이트 중이에요. 그 작업이 끝나면 버전을 다시 고르세요.</translation>
+        <translation>%1은(는) 이미 업데이트 중이에요. 끝난 뒤에 버전을 다시 고르세요.</translation>
     </message>
     <message>
         <source>Unpinned %1</source>
@@ -25465,7 +25466,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing in the report names a mod.</source>
-        <translation>보고서에 모드 이름이 없어요.</translation>
+        <translation>리포트에 모드 이름이 없어요.</translation>
     </message>
     <message>
         <source>The game crashed.</source>
@@ -25517,19 +25518,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>The search for a broken mod is not finished</source>
-        <translation type="unfinished"></translation>
+        <translation>문제 모드 찾기가 끝나지 않았어요</translation>
     </message>
     <message>
         <source>It stopped before test %1. Some mods are still off; they are switched back on before you play.</source>
-        <translation type="unfinished"></translation>
+        <translation>테스트 %1 전에 멈췄어요. 일부 모드가 아직 꺼져 있는데, 플레이하기 전에 다시 켜져요.</translation>
     </message>
     <message>
         <source>It stopped before test %1. Your mods are all back on.</source>
-        <translation type="unfinished"></translation>
+        <translation>테스트 %1 전에 멈췄어요. 모드는 모두 다시 켜졌어요.</translation>
     </message>
     <message>
         <source>Pick up the search</source>
-        <translation type="unfinished"></translation>
+        <translation>찾기 이어서 하기</translation>
     </message>
     <message>
         <source>%1 will not load</source>
@@ -25577,11 +25578,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>It stopped half way. Some mods are still off; they are switched back on before you play.</source>
-        <translation type="unfinished"></translation>
+        <translation>도중에 멈췄어요. 일부 모드가 아직 꺼져 있는데, 플레이하기 전에 다시 켜져요.</translation>
     </message>
     <message>
         <source>It stopped half way. Your mods are all back on.</source>
-        <translation type="unfinished"></translation>
+        <translation>도중에 멈췄어요. 모드는 모두 다시 켜졌어요.</translation>
     </message>
     <message>
         <source>Give it %1</source>
@@ -25713,11 +25714,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Open %1 to undo that</source>
-        <translation type="unfinished"></translation>
+        <translation>되돌리려면 %1을(를) 여세요</translation>
     </message>
     <message>
         <source>The change is in its history on the Content tab.</source>
-        <translation type="unfinished"></translation>
+        <translation>변경 내용은 콘텐츠 탭의 기록에 있어요.</translation>
     </message>
     <message>
         <source>%1 crashes for me on version %2 of the pack.</source>
@@ -25788,7 +25789,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The search could not be written down in the instance folder, so no mod was switched off. The disk may be full.</source>
-        <translation type="unfinished"></translation>
+        <translation>찾기 기록을 인스턴스 폴더에 저장하지 못해서 모드를 하나도 끄지 않았어요. 디스크가 가득 찼을 수 있어요.</translation>
     </message>
     <message>
         <source>Some files could not be renamed. They may be open in another program.</source>
@@ -25816,7 +25817,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The mods an earlier search had switched off are back on and being read. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>이전에 찾느라 꺼 둔 모드를 다시 켜고 읽는 중이에요. 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>There have to be at least two mods on to look among.</source>
@@ -25840,7 +25841,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That answer could not be saved in the instance folder. The search goes on, but if Portal closes now it starts from the answer before.</source>
-        <translation type="unfinished"></translation>
+        <translation>그 답을 인스턴스 폴더에 저장하지 못했어요. 찾기는 계속되지만, 지금 Portal을 닫으면 바로 앞의 답부터 다시 시작해요.</translation>
     </message>
     <message>
         <source>Not finished yet</source>
@@ -26025,11 +26026,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The server could not be kept private</source>
-        <translation type="unfinished"></translation>
+        <translation>서버를 비공개로 두지 못했어요</translation>
     </message>
     <message>
         <source>The server is still kept private</source>
-        <translation type="unfinished"></translation>
+        <translation>서버가 아직 비공개예요</translation>
     </message>
 </context>
 <context>
@@ -26144,7 +26145,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Looking for private files</source>
-        <translation type="unfinished"></translation>
+        <translation>민감한 파일을 찾는 중</translation>
     </message>
     <message>
         <source>Modrinth pack (*.mrpack *.zip)</source>
@@ -26239,7 +26240,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The world could not be copied completely, so nothing was added.</source>
-        <translation type="unfinished"></translation>
+        <translation>세계를 전부 복사하지 못해서 아무것도 추가하지 않았어요.</translation>
     </message>
     <message>
         <source>Copied %1</source>
@@ -26267,11 +26268,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 was not imported</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 가져오지 못했어요</translation>
     </message>
     <message>
         <source>The world could not be copied into the instance. Look whether the disk is full, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>세계를 인스턴스로 복사하지 못했어요. 디스크가 가득 찼는지 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 is not a world</source>
@@ -26670,11 +26671,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Looking for private files</source>
-        <translation type="unfinished"></translation>
+        <translation>민감한 파일을 찾는 중</translation>
     </message>
     <message>
         <source>Left out of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1에서 뺀 항목</translation>
     </message>
     <message>
         <source>Writing the file</source>
@@ -26853,25 +26854,25 @@ Are you sure?</source>
     <name>Portal::ServerCopies</name>
     <message>
         <source>%1: after the game is closed</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: 게임을 닫은 뒤</translation>
     </message>
     <message>
         <source>The game keeps its own server list while it runs. The server is taken out when it has closed.</source>
-        <translation type="unfinished"></translation>
+        <translation>게임은 실행 중에 자체 서버 목록을 유지해요. 게임이 닫힌 뒤에 서버를 빼요.</translation>
     </message>
     <message numerus="yes">
         <source>Taken out of %n server list(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>서버 목록 %n개에서 뺐어요</numerusform>
         </translation>
     </message>
     <message>
         <source>Each list as it was is in the backups folder of its instance.</source>
-        <translation type="unfinished"></translation>
+        <translation>바꾸기 전의 목록은 각 인스턴스의 백업 폴더에 있어요.</translation>
     </message>
     <message>
         <source>The server list of %1 is unchanged</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 서버 목록은 그대로예요</translation>
     </message>
 </context>
 <context>
@@ -26962,11 +26963,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal is still busy</source>
-        <translation type="unfinished">Portal이 아직 작업 중이에요</translation>
+        <translation>Portal이 아직 작업 중이에요</translation>
     </message>
     <message>
         <source>Let the downloads finish, then change the folders.</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드가 끝난 다음 폴더를 바꾸세요.</translation>
     </message>
     <message>
         <source>That folder does not exist</source>
@@ -26994,15 +26995,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Let the downloads finish, then restart.</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드가 끝난 다음 다시 시작하세요.</translation>
     </message>
     <message>
         <source>Portal could not start again by itself</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 스스로 다시 시작하지 못했어요</translation>
     </message>
     <message>
         <source>Close it and open it again to use the new settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>새 설정을 쓰려면 닫았다가 다시 여세요.</translation>
     </message>
     <message>
         <source>The launcher Portal is built on</source>
@@ -27179,7 +27180,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Some instances could not be looked at</source>
-        <translation type="unfinished"></translation>
+        <translation>일부 인스턴스를 살펴보지 못했어요</translation>
     </message>
     <message>
         <source>Sync was not turned on</source>
@@ -27195,7 +27196,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing was copied.</source>
-        <translation type="unfinished"></translation>
+        <translation>아무것도 복사하지 않았어요.</translation>
     </message>
     <message>
         <source>Some instances were left as they were</source>
@@ -27450,19 +27451,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal is still busy</source>
-        <translation type="unfinished">Portal이 아직 작업 중이에요</translation>
+        <translation>Portal이 아직 작업 중이에요</translation>
     </message>
     <message>
         <source>Let the downloads finish, then clear these.</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드가 끝난 다음 비우세요.</translation>
     </message>
     <message>
         <source>It is being copied or exported right now. Try again when that is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 복사하거나 내보내는 중이에요. 끝나면 다시 시도하세요.</translation>
     </message>
     <message>
         <source>It is being archived right now. Stop that first to play it.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 보관 중이에요. 플레이하려면 먼저 중지하세요.</translation>
     </message>
     <message>
         <source>The instance could not be moved to the recycle bin, so nothing was changed.</source>
@@ -27521,7 +27522,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The file that is there cannot be read.</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 있는 파일을 읽을 수 없어요.</translation>
     </message>
     <message>
         <source>Pins and covers could not be saved</source>
@@ -28772,15 +28773,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 cannot be read</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 읽을 수 없어요</translation>
     </message>
     <message>
         <source>%1 cannot be saved</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 저장할 수 없어요</translation>
     </message>
     <message>
         <source>%1 is from a newer Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>%1은(는) 더 새로운 Portal의 파일이에요</translation>
     </message>
     <message>
         <source>%1 was damaged</source>
@@ -28795,7 +28796,7 @@ Are you sure?</source>
     <name>PortalAccount</name>
     <message>
         <source>Minecraft player %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Minecraft 플레이어 %1</translation>
     </message>
     <message>
         <source>Minecraft</source>
@@ -28803,190 +28804,190 @@ Are you sure?</source>
     </message>
     <message>
         <source>launcher settings</source>
-        <translation type="unfinished"></translation>
+        <translation>런처 설정</translation>
     </message>
     <message>
         <source>the look of Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal의 모양</translation>
     </message>
     <message>
         <source>favorites</source>
-        <translation type="unfinished"></translation>
+        <translation>즐겨찾기</translation>
     </message>
     <message>
         <source>notes about friends</source>
-        <translation type="unfinished"></translation>
+        <translation>친구에 대한 메모</translation>
     </message>
     <message>
         <source>instances</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스</translation>
     </message>
     <message>
         <source>hosting</source>
-        <translation type="unfinished"></translation>
+        <translation>세계 공개</translation>
     </message>
     <message>
         <source>Nothing</source>
-        <translation type="unfinished">없음</translation>
+        <translation>없음</translation>
     </message>
     <message>
         <source>Your Minecraft name and ID</source>
-        <translation type="unfinished"></translation>
+        <translation>내 Minecraft 이름과 ID</translation>
     </message>
     <message>
         <source>Your choices</source>
-        <translation type="unfinished"></translation>
+        <translation>내가 고른 설정</translation>
     </message>
     <message>
         <source>The switches on this page</source>
-        <translation type="unfinished"></translation>
+        <translation>이 페이지의 스위치</translation>
     </message>
     <message>
         <source>People</source>
-        <translation type="unfinished"></translation>
+        <translation>사람</translation>
     </message>
     <message>
         <source>1 friend</source>
-        <translation type="unfinished"></translation>
+        <translation>친구 1명</translation>
     </message>
     <message>
         <source>%1 friends</source>
-        <translation type="unfinished"></translation>
+        <translation>친구 %1명</translation>
     </message>
     <message>
         <source>1 waiting request</source>
-        <translation type="unfinished"></translation>
+        <translation>대기 중인 요청 1개</translation>
     </message>
     <message>
         <source>%1 waiting requests</source>
-        <translation type="unfinished"></translation>
+        <translation>대기 중인 요청 %1개</translation>
     </message>
     <message>
         <source>1 Modrinth friend not on Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal을 쓰지 않는 Modrinth 친구 1명</translation>
     </message>
     <message>
         <source>%1 Modrinth friends not on Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal을 쓰지 않는 Modrinth 친구 %1명</translation>
     </message>
     <message>
         <source>1 blocked player</source>
-        <translation type="unfinished"></translation>
+        <translation>차단한 플레이어 1명</translation>
     </message>
     <message>
         <source>%1 blocked players</source>
-        <translation type="unfinished"></translation>
+        <translation>차단한 플레이어 %1명</translation>
     </message>
     <message>
         <source>1 player you turned down</source>
-        <translation type="unfinished"></translation>
+        <translation>요청을 거절한 플레이어 1명</translation>
     </message>
     <message>
         <source>%1 players you turned down</source>
-        <translation type="unfinished"></translation>
+        <translation>요청을 거절한 플레이어 %1명</translation>
     </message>
     <message>
         <source>Where you are signed in</source>
-        <translation type="unfinished"></translation>
+        <translation>로그인한 곳</translation>
     </message>
     <message>
         <source>1 PC or browser</source>
-        <translation type="unfinished"></translation>
+        <translation>PC 또는 브라우저 1대</translation>
     </message>
     <message>
         <source>%1 PCs and browsers</source>
-        <translation type="unfinished"></translation>
+        <translation>PC와 브라우저 %1대</translation>
     </message>
     <message>
         <source>Your ID and name there, %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth ID와 이름, %1</translation>
     </message>
     <message>
         <source>Modrinth</source>
-        <translation type="unfinished">Modrinth</translation>
+        <translation>Modrinth</translation>
     </message>
     <message>
         <source>Kept for your other PCs</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 PC를 위해 보관</translation>
     </message>
     <message>
         <source>1 config file</source>
-        <translation type="unfinished"></translation>
+        <translation>설정 파일 1개</translation>
     </message>
     <message>
         <source>%1 config files</source>
-        <translation type="unfinished"></translation>
+        <translation>설정 파일 %1개</translation>
     </message>
     <message>
         <source>1 session</source>
-        <translation type="unfinished">세션 1개</translation>
+        <translation>세션 1개</translation>
     </message>
     <message>
         <source>%1 sessions</source>
-        <translation type="unfinished">세션 %1개</translation>
+        <translation>세션 %1개</translation>
     </message>
     <message>
         <source>1 world</source>
-        <translation type="unfinished"></translation>
+        <translation>세계 1개</translation>
     </message>
     <message>
         <source>%1 worlds</source>
-        <translation type="unfinished"></translation>
+        <translation>세계 %1개</translation>
     </message>
     <message>
         <source>1 instance</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스 1개</translation>
     </message>
     <message>
         <source>%1 instances</source>
-        <translation type="unfinished">인스턴스 %1개</translation>
+        <translation>인스턴스 %1개</translation>
     </message>
     <message>
         <source>from %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1년부터</translation>
     </message>
     <message>
         <source>Play statistics</source>
-        <translation type="unfinished"></translation>
+        <translation>플레이 통계</translation>
     </message>
     <message>
         <source>Nothing, and they are turned off</source>
-        <translation type="unfinished"></translation>
+        <translation>없음, 꺼져 있음</translation>
     </message>
     <message>
         <source>what kind of PC you have</source>
-        <translation type="unfinished"></translation>
+        <translation>PC 종류</translation>
     </message>
     <message>
         <source>1 day of which features you used</source>
-        <translation type="unfinished"></translation>
+        <translation>사용한 기능 기록 1일분</translation>
     </message>
     <message>
         <source>%1 days of which features you used</source>
-        <translation type="unfinished"></translation>
+        <translation>사용한 기능 기록 %1일분</translation>
     </message>
     <message>
         <source>1 crash that was counted</source>
-        <translation type="unfinished"></translation>
+        <translation>집계된 크래시 1건</translation>
     </message>
     <message>
         <source>%1 crashes that were counted</source>
-        <translation type="unfinished"></translation>
+        <translation>집계된 크래시 %1건</translation>
     </message>
     <message>
         <source>Help make Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 개선에 참여하기</translation>
     </message>
     <message>
         <source>Nothing, and it is not turned on</source>
-        <translation type="unfinished"></translation>
+        <translation>없음, 켜져 있지 않음</translation>
     </message>
 </context>
 <context>
     <name>PortalAccount::AccountStore</name>
     <message>
         <source>it is damaged</source>
-        <translation type="unfinished"></translation>
+        <translation>손상됐어요</translation>
     </message>
 </context>
 <context>
@@ -29171,7 +29172,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The way into %1&apos;s world was closed before you got in. You can ask to join again.</source>
-        <translation type="unfinished"></translation>
+        <translation>들어가기 전에 %1 님의 세계로 가는 길이 닫혔어요. 다시 참가를 요청할 수 있어요.</translation>
     </message>
     <message>
         <source>This copy of Portal Launcher was built without the part that connects two PCs, so it cannot go into friends&apos; worlds.</source>
@@ -29214,7 +29215,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Get Portal Launcher</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal Launcher 받기</translation>
     </message>
     <message>
         <source>and %1 more</source>
@@ -29337,11 +29338,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Ask on Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>Discord에서 질문하기</translation>
     </message>
     <message>
         <source>Opens Portal&apos;s Discord. Paste the link with your question.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal Discord를 열어요. 질문과 함께 링크를 붙여 넣으세요.</translation>
     </message>
     <message>
         <source>Shared</source>
@@ -29801,7 +29802,7 @@ Nothing was changed. Try again, or download the update from the releases page.</
     </message>
     <message>
         <source>Allow updating to pre-release releases</source>
-        <translation>사전 릴리스 버전으로 업데이트 허용</translation>
+        <translation>프리릴리스 버전으로 업데이트 허용</translation>
     </message>
     <message>
         <source>Force an update, even if one is not needed.</source>
@@ -29880,7 +29881,7 @@ The updater cannot continue until you fix this problem.</source>
     <message>
         <source>Installing the following to %1 :
  %2</source>
-        <translation>%2를 다음 위치에 설치 중 :
+        <translation>%2을(를) 다음 위치에 설치 중 :
 %1</translation>
     </message>
     <message>
@@ -29889,11 +29890,11 @@ The updater cannot continue until you fix this problem.</source>
     </message>
     <message>
         <source>Installing %1 from %2</source>
-        <translation>%1을 %2에서 설치</translation>
+        <translation>%1을(를) %2에서 설치</translation>
     </message>
     <message>
         <source>Failed copy %1 to %2</source>
-        <translation>%1을 %2로 복사하지 못함</translation>
+        <translation>%1을(를) %2(으)로 복사하지 못함</translation>
     </message>
     <message>
         <source>File doesn&apos;t exist, ignoring: %1</source>
@@ -30023,31 +30024,35 @@ Nothing was installed. This can mean a corrupted download or a tampered release.
     </message>
     <message>
         <source>Part of the update could not be read, so nothing was installed. Your launcher is unchanged. Check your connection and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>업데이트의 일부를 읽을 수 없어서 아무것도 설치하지 않았어요. 런처는 그대로예요. 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>%1 is signed by Portal.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1에 Portal의 서명이 있어요.</translation>
     </message>
     <message>
         <source>Not installing %1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 설치하지 않음: %2</translation>
     </message>
     <message>
         <source>%1 Your launcher is unchanged.
 
 You can get Portal from its releases page: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 런처는 그대로예요.
+
+릴리스 페이지에서 Portal을 받을 수 있어요: %2</translation>
     </message>
     <message>
         <source>This build cannot check who made %1; not installing it.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 빌드는 %1을(를) 누가 만들었는지 확인할 수 없어서 설치하지 않아요.</translation>
     </message>
     <message>
         <source>This build of Portal cannot check who made the download, so nothing was installed and your launcher is unchanged.
 
 You can get Portal from its releases page: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>이 Portal 빌드는 다운로드를 누가 만들었는지 확인할 수 없어서 아무것도 설치하지 않았고 런처는 그대로예요.
+
+릴리스 페이지에서 Portal을 받을 수 있어요: %1</translation>
     </message>
     <message>
         <source>Could not remove the earlier download at %1</source>
@@ -30177,7 +30182,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Failed to backup %1 to %2</source>
-        <translation>%1을 %2에 백업하지 못함</translation>
+        <translation>%1을(를) %2에 백업하지 못함</translation>
     </message>
     <message>
         <source>No update backup marker exists at %1</source>
@@ -30207,7 +30212,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Failed to extract %1 to %2</source>
-        <translation>%1을 %2에 추출하지 못함</translation>
+        <translation>%1을(를) %2에 추출하지 못함</translation>
     </message>
     <message>
         <source>Failed to Check Version</source>
@@ -30230,23 +30235,23 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <name>PrivateServers::Store</name>
     <message>
         <source>The list of servers you keep private could not be read (%1). Until it can be, no server leaves this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개로 둔 서버 목록을 읽을 수 없어요(%1). 읽을 수 있을 때까지 어떤 서버도 이 PC 밖으로 나가지 않아요.</translation>
     </message>
     <message>
         <source>The list of servers you keep private is damaged. No server leaves this PC until you choose again which ones to keep private.</source>
-        <translation type="unfinished"></translation>
+        <translation>비공개로 둔 서버 목록이 손상됐어요. 비공개로 둘 서버를 다시 고를 때까지 어떤 서버도 이 PC 밖으로 나가지 않아요.</translation>
     </message>
     <message>
         <source>That is no server address.</source>
-        <translation type="unfinished"></translation>
+        <translation>서버 주소가 아니에요.</translation>
     </message>
     <message>
         <source>The damaged list could not be set aside, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>손상된 목록을 따로 치워 두지 못해서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>Its server list could not be read.</source>
-        <translation type="unfinished"></translation>
+        <translation>서버 목록을 읽을 수 없어요.</translation>
     </message>
 </context>
 <context>
@@ -31432,7 +31437,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Couldn&apos;t find desktop?!</source>
-        <translation>바탕 화면을 찾을 수 없어요?!</translation>
+        <translation>바탕 화면을 찾을 수 없어요.</translation>
     </message>
     <message>
         <source>Created a shortcut to this %1 on your desktop!</source>
@@ -31440,7 +31445,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Couldn&apos;t find applications folder?!</source>
-        <translation>응용 프로그램 폴더를 찾을 수 없어요?!</translation>
+        <translation>응용 프로그램 폴더를 찾을 수 없어요.</translation>
     </message>
     <message>
         <source>Failed to create instances folder in applications folder!</source>
@@ -31568,7 +31573,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>What it had after the last sync could not be read. Another program may have the file open.</source>
-        <translation type="unfinished"></translation>
+        <translation>마지막 동기화 이후의 상태를 읽을 수 없어요. 다른 프로그램이 파일을 열고 있을 수 있어요.</translation>
     </message>
     <message>
         <source>This instance has no %1, so there is nothing to change there.</source>
@@ -31612,7 +31617,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>This instance&apos;s server list could not be read, so it was left alone.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 인스턴스의 서버 목록을 읽을 수 없어서 그대로 두었어요.</translation>
     </message>
     <message>
         <source>This instance has no game folder.</source>
@@ -31692,7 +31697,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>The history could not be saved, so nothing was undone: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>기록을 저장하지 못해서 아무것도 실행 취소하지 않았어요: %1</translation>
     </message>
     <message>
         <source>Controls</source>
@@ -31776,7 +31781,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Settings sync did nothing: the instance it copies from is no longer there. Choose another one in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>설정 동기화가 아무것도 하지 않았어요. 복사해 올 인스턴스가 더 이상 없어요. 설정에서 다른 인스턴스를 고르세요.</translation>
     </message>
     <message>
         <source>Settings sync is busy copying from the settings page, so it skipped this launch.</source>
@@ -31784,7 +31789,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>the list of settings you kept out of it cannot be read right now</source>
-        <translation type="unfinished"></translation>
+        <translation>동기화에서 뺀 설정 목록을 지금 읽을 수 없어요</translation>
     </message>
     <message>
         <source>Settings sync did not change this instance: %1</source>
@@ -31840,19 +31845,19 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Close the game first, then undo.</source>
-        <translation type="unfinished"></translation>
+        <translation>먼저 게임을 닫고 실행 취소하세요.</translation>
     </message>
     <message>
         <source>1 setting was changed again since and stays as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation>설정 1개는 그 뒤에 다시 바뀌어서 그대로 두었어요.</translation>
     </message>
     <message>
         <source>%1 settings were changed again since and stay as they are.</source>
-        <translation type="unfinished"></translation>
+        <translation>설정 %1개는 그 뒤에 다시 바뀌어서 그대로 두었어요.</translation>
     </message>
     <message>
         <source>The server list was changed since and stays as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation>서버 목록은 그 뒤에 바뀌어서 그대로 두었어요.</translation>
     </message>
     <message>
         <source>The instance to copy from is no longer there.</source>
@@ -31860,7 +31865,7 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>Close the game first, then sync again.</source>
-        <translation type="unfinished"></translation>
+        <translation>먼저 게임을 닫고 다시 동기화하세요.</translation>
     </message>
     <message>
         <source>That sync is no longer in the history.</source>
@@ -31936,11 +31941,11 @@ JVM 인수에서 지울 때까지 이 메시지가 표시돼요.</translation>
     </message>
     <message>
         <source>It is not known which world this backup belongs to, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 백업이 어느 세계의 것인지 알 수 없어서 아무것도 바꾸지 않았어요.</translation>
     </message>
     <message>
         <source>There is no world in this backup, so nothing was changed. Try an older one.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 백업에는 세계가 없어서 아무것도 바꾸지 않았어요. 더 오래된 백업을 써 보세요.</translation>
     </message>
     <message>
         <source>%1min %2s</source>
@@ -32175,7 +32180,7 @@ Error message: %3</source>
     </message>
     <message>
         <source>The folder of the instance could not be read. Is its drive connected?</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스 폴더를 읽을 수 없어요. 드라이브가 연결돼 있나요?</translation>
     </message>
     <message>
         <source>Could not create the archive folder</source>
@@ -32199,11 +32204,11 @@ Error message: %3</source>
     </message>
     <message>
         <source>Could not write %1: %2</source>
-        <translation type="unfinished">%1을(를) 쓰지 못했어요: %2</translation>
+        <translation>%1을(를) 쓰지 못했어요: %2</translation>
     </message>
     <message>
         <source>The instance is not in this archive. The archive was left as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation>인스턴스가 이 압축 파일에 없어요. 압축 파일은 그대로 두었어요.</translation>
     </message>
     <message>
         <source>The archive does not say where the instance belongs</source>
@@ -32664,107 +32669,107 @@ Update now?</source>
     </message>
     <message>
         <source>Something in this archive (%1) would land outside its own folder, so nothing was unpacked. Get the archive from somewhere you trust.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 압축 파일에 폴더 밖으로 풀리는 항목(%1)이 있어서 압축을 풀지 않았어요. 믿을 수 있는 곳에서 압축 파일을 받으세요.</translation>
     </message>
     <message>
         <source>Two files in this archive would become the same file here (%1), so nothing was unpacked. Whoever made it can rename one of them and pack it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 압축 파일의 파일 두 개가 여기서는 같은 파일(%1)이 되어서 압축을 풀지 않았어요. 만든 사람이 하나의 이름을 바꿔 다시 압축하면 돼요.</translation>
     </message>
     <message>
         <source>There is not enough room on this disk, so nothing was changed. %1 Make some room and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 디스크에 공간이 부족해서 아무것도 바꾸지 않았어요. %1 공간을 확보하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>This archive is damaged or incomplete. Get it again and try once more.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 압축 파일이 손상됐거나 불완전해요. 다시 받아서 한 번 더 시도하세요.</translation>
     </message>
     <message>
         <source>This archive is damaged or incomplete (%1). Get it again and try once more.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 압축 파일이 손상됐거나 불완전해요(%1). 다시 받아서 한 번 더 시도하세요.</translation>
     </message>
     <message>
         <source>There are more than %1 files in this archive, more than Portal unpacks, so nothing was unpacked.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 압축 파일에는 파일이 %1개 넘게 있어요. Portal이 풀 수 있는 수보다 많아서 압축을 풀지 않았어요.</translation>
     </message>
     <message>
         <source>There is a link to another place in this archive (%1), so nothing was unpacked. Whoever made it can pack the files themselves instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 압축 파일에 다른 위치로 가는 링크(%1)가 있어서 압축을 풀지 않았어요. 만든 사람이 링크 대신 파일 자체를 넣으면 돼요.</translation>
     </message>
     <message>
         <source>There is something in this archive that is neither a file nor a folder (%1), so nothing was unpacked.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 압축 파일에 파일도 폴더도 아닌 항목(%1)이 있어서 압축을 풀지 않았어요.</translation>
     </message>
     <message>
         <source>Unpacking takes %1, %2 is free, and Portal leaves %3 of it alone.</source>
-        <translation type="unfinished"></translation>
+        <translation>압축을 푸는 데 %1 필요하고 남은 공간은 %2예요. Portal은 그중 %3만큼 비워 둬요.</translation>
     </message>
     <message>
         <source>Unpacking takes %1, and %2 is free.</source>
-        <translation type="unfinished"></translation>
+        <translation>압축을 푸는 데 %1 필요하고 남은 공간은 %2예요.</translation>
     </message>
     <message>
         <source>What came out of the archive took more than there is to spare.</source>
-        <translation type="unfinished"></translation>
+        <translation>압축을 푼 내용이 쓸 수 있는 공간보다 컸어요.</translation>
     </message>
     <message>
         <source>The disk filled up while the archive was unpacked.</source>
-        <translation type="unfinished"></translation>
+        <translation>압축을 푸는 동안 디스크가 가득 찼어요.</translation>
     </message>
     <message>
         <source>%1 could not be replaced, so everything was left as it was. Another program may have it open: close the game and whatever else uses it, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 교체하지 못해서 모두 원래대로 두었어요. 다른 프로그램이 열고 있을 수 있어요. 게임이나 그 파일을 쓰는 다른 프로그램을 닫고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Something kept files from being moved halfway. Nothing is lost: what was there before is in %1. Portal puts it right the next time it looks at this folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>파일을 옮기다가 도중에 막혔어요. 잃어버린 건 없어요. 전에 있던 내용은 %1에 있어요. Portal이 다음에 이 폴더를 살펴볼 때 바로잡아요.</translation>
     </message>
     <message>
         <source>Portal could not make a folder to unpack into, so nothing was changed. Look whether the disk is full, or whether you may write there.</source>
-        <translation type="unfinished"></translation>
+        <translation>압축을 풀 폴더를 만들지 못해서 아무것도 바꾸지 않았어요. 디스크가 가득 찼는지, 그곳에 쓸 권한이 있는지 확인하세요.</translation>
     </message>
     <message>
         <source>Stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>중지됐어요.</translation>
     </message>
     <message>
         <source>%1 could not be written: %2</source>
-        <translation type="unfinished">%1에 쓸 수 없어요: %2</translation>
+        <translation>%1을(를) 쓰지 못했어요: %2</translation>
     </message>
     <message>
         <source>the folder could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation>폴더를 만들지 못했어요.</translation>
     </message>
     <message>
         <source>It could not be read, so the mods show without their groups.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽을 수 없어서 모드가 그룹 없이 표시돼요.</translation>
     </message>
     <message>
         <source>It could not be read, so the saved mod sets are not there.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽을 수 없어서 저장한 로드아웃이 없어요.</translation>
     </message>
     <message>
         <source>%1 was written by a newer version of Portal.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1은(는) 더 새로운 버전의 Portal에서 저장한 거예요.</translation>
     </message>
     <message>
         <source>%1 could not be read. Another program may have it open.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1을(를) 읽을 수 없어요. 다른 프로그램이 열고 있을 수 있어요.</translation>
     </message>
     <message>
         <source>%1 is not in this archive.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1이(가) 이 압축 파일에 없어요.</translation>
     </message>
     <message>
         <source>%1 KB/s</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 KB/s</translation>
     </message>
     <message>
         <source>%1 MB/s</source>
-        <translation type="unfinished">%1 MB/s</translation>
+        <translation>%1 MB/s</translation>
     </message>
     <message>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽을 수 없어서 특정 버전으로 유지하던 모드가 더 이상 유지되지 않아요.</translation>
     </message>
 </context>
 <context>
@@ -33469,23 +33474,23 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Help make Portal better?</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 개선에 참여할까요?</translation>
     </message>
     <message>
         <source>Sends which features you use, what kind of PC you have, and what crashed. Change it any time in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>사용하는 기능, PC 종류, 무엇이 튕겼는지를 보내요. 설정에서 언제든 바꿀 수 있어요.</translation>
     </message>
     <message>
         <source>Yes</source>
-        <translation type="unfinished"></translation>
+        <translation>예</translation>
     </message>
     <message>
         <source>No</source>
-        <translation type="unfinished"></translation>
+        <translation>아니요</translation>
     </message>
     <message>
         <source>%1, chosen</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, 선택됨</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -33687,7 +33692,7 @@ Are you sure?</source>
     <name>SealedStore</name>
     <message>
         <source>The sign-ins saved in it could not be read. Sign in again to carry on.</source>
-        <translation type="unfinished"></translation>
+        <translation>저장된 로그인 정보를 읽을 수 없어요. 계속하려면 다시 로그인하세요.</translation>
     </message>
 </context>
 <context>
@@ -33701,48 +33706,48 @@ Are you sure?</source>
     <name>SecretScan</name>
     <message>
         <source>Programs keep their passwords and keys in this file</source>
-        <translation type="unfinished"></translation>
+        <translation>프로그램이 비밀번호와 키를 보관하는 파일이에요</translation>
     </message>
     <message>
         <source>A private key</source>
-        <translation type="unfinished"></translation>
+        <translation>개인 키</translation>
     </message>
     <message>
         <source>A store of keys or passwords</source>
-        <translation type="unfinished"></translation>
+        <translation>키나 비밀번호 저장소</translation>
     </message>
     <message>
         <source>A launcher keeps its signed-in accounts in this file</source>
-        <translation type="unfinished"></translation>
+        <translation>런처가 로그인한 계정을 보관하는 파일이에요</translation>
     </message>
     <message>
         <source>Saved sign-ins</source>
-        <translation type="unfinished"></translation>
+        <translation>저장된 로그인 정보</translation>
     </message>
     <message>
         <source>A private key on line %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1번째 줄에 개인 키</translation>
     </message>
     <message>
         <source>A Discord webhook on line %1: whoever has it can post in the channel</source>
-        <translation type="unfinished"></translation>
+        <translation>%1번째 줄에 Discord 웹후크: 가진 사람은 누구나 채널에 글을 올릴 수 있어요</translation>
     </message>
     <message>
         <source>What looks like a password on line %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1번째 줄에 비밀번호로 보이는 내용</translation>
     </message>
     <message>
         <source>An address with a password in it on line %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1번째 줄에 비밀번호가 들어간 주소</translation>
     </message>
     <message>
         <source>What looks like a sign-in token or key on line %1</source>
-        <translation type="unfinished"></translation>
+        <translation>%1번째 줄에 로그인 토큰이나 키로 보이는 내용</translation>
     </message>
     <message numerus="yes">
         <source>(and %n more)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>(외 %n개)</numerusform>
         </translation>
     </message>
 </context>
@@ -33926,18 +33931,18 @@ Currently installed version: %1</source>
     <name>ServerPingTask</name>
     <message>
         <source>The server did not answer.</source>
-        <translation type="unfinished"></translation>
+        <translation>서버가 응답하지 않았어요.</translation>
     </message>
 </context>
 <context>
     <name>ServersDat</name>
     <message>
         <source>The game&apos;s server list could not be read, so a new one was started.</source>
-        <translation type="unfinished"></translation>
+        <translation>게임의 서버 목록을 읽을 수 없어서 새로 만들었어요.</translation>
     </message>
     <message>
         <source>The server list is open in another program.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 프로그램이 서버 목록을 열고 있어요.</translation>
     </message>
 </context>
 <context>
@@ -34095,7 +34100,7 @@ Are you sure?</source>
     <name>SetAside</name>
     <message>
         <source>Another program may have it open, or the disk is full. Portal keeps trying, and your changes wait until then.</source>
-        <translation type="unfinished"></translation>
+        <translation>다른 프로그램이 열고 있거나 디스크가 가득 찼을 수 있어요. Portal이 계속 시도하고, 바꾼 내용은 그때까지 기다려요.</translation>
     </message>
 </context>
 <context>
@@ -34392,7 +34397,7 @@ Are you sure?</source>
     <name>SettingsHeldList</name>
     <message>
         <source>%1: %2</source>
-        <translation type="unfinished">%1: %2</translation>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -34612,19 +34617,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Help</source>
-        <translation type="unfinished">도움말</translation>
+        <translation>도움말</translation>
     </message>
     <message>
         <source>Guides and answers on portallauncher.com</source>
-        <translation type="unfinished"></translation>
+        <translation>portallauncher.com의 가이드와 답변</translation>
     </message>
     <message>
         <source>Discord</source>
-        <translation type="unfinished">Discord</translation>
+        <translation>Discord</translation>
     </message>
     <message>
         <source>Ask a quick question or find people to play with</source>
-        <translation type="unfinished"></translation>
+        <translation>간단한 질문을 하거나 같이 플레이할 사람 찾기</translation>
     </message>
     <message>
         <source>Source code</source>
@@ -34744,7 +34749,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>One zip with Portal&apos;s logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it to a bug report or to your question in Portal&apos;s Discord.</source>
-        <translation type="unfinished"></translation>
+        <translation>최근 세션 5개의 Portal 로그와 크래시 리포트를 이름과 로그인 정보를 뺀 채 zip 하나로 묶어요. 다운로드 폴더에 저장될 뿐 아무것도 보내지 않아요. 버그 신고나 Portal Discord 질문에 첨부하세요.</translation>
     </message>
     <message>
         <source>One zip with Portal&apos;s logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it wherever you ask for help.</source>
@@ -34800,7 +34805,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Website, help, Discord and bug reports</source>
-        <translation type="unfinished"></translation>
+        <translation>웹사이트, 도움말, Discord, 버그 신고</translation>
     </message>
     <message>
         <source>Open</source>
@@ -34849,7 +34854,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sign in again before you can play with this account.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 계정으로 플레이하려면 다시 로그인하세요.</translation>
     </message>
     <message>
         <source>%1 account</source>
@@ -34937,23 +34942,23 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your sign-ins are sealed by Windows. Only your own Windows user on this PC can open them.</source>
-        <translation type="unfinished"></translation>
+        <translation>로그인 정보는 Windows가 암호화해 보관해요. 이 PC의 내 Windows 사용자만 열 수 있어요.</translation>
     </message>
     <message>
         <source>Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.</source>
-        <translation type="unfinished"></translation>
+        <translation>여기에 저장된 Modrinth 로그인 정보, API 키 또는 프록시 비밀번호를 Windows에서 열지 못했어요. 그대로 보관돼 있어요. 필요한 곳에서 다시 로그인하거나 입력하세요.</translation>
     </message>
     <message>
         <source>Your sign-ins are kept in Portal&apos;s folder on this PC. Windows has not sealed all of them yet, and Portal tries again by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>로그인 정보는 이 PC의 Portal 폴더에 보관돼요. 아직 Windows가 전부 암호화하지는 못했고, Portal이 자동으로 다시 시도해요.</translation>
     </message>
     <message>
         <source>This Portal is portable, so your sign-ins travel with its folder. Whoever has the folder can use them.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 Portal은 포터블이라 로그인 정보가 폴더와 함께 옮겨져요. 폴더를 가진 사람은 누구나 쓸 수 있어요.</translation>
     </message>
     <message>
         <source>Your sign-ins are kept in a file that only your own user on this computer can read.</source>
-        <translation type="unfinished"></translation>
+        <translation>로그인 정보는 이 컴퓨터의 내 사용자만 읽을 수 있는 파일에 보관돼요.</translation>
     </message>
     <message>
         <source>Signing in did not work</source>
@@ -35957,7 +35962,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Opens the installer, to move to an older or newer version and stay on it. Older versions miss the security fixes made since.</source>
-        <translation type="unfinished"></translation>
+        <translation>설치 프로그램을 열어 이전 버전이나 새 버전으로 바꾸고 그 버전에 머물 수 있어요. 이전 버전에는 그 뒤에 나온 보안 수정이 없어요.</translation>
     </message>
     <message>
         <source>Choose another version…</source>
@@ -35965,7 +35970,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>An older Portal asks you to sign in again. The sign-ins you have now stay here for when you come back to this version.</source>
-        <translation type="unfinished"></translation>
+        <translation>이전 버전의 Portal에서는 다시 로그인해야 해요. 지금 로그인 정보는 이 버전으로 돌아올 때를 위해 여기에 남아요.</translation>
     </message>
     <message>
         <source>Repair Portal</source>
@@ -36679,7 +36684,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Releases</source>
-        <translation>릴리스</translation>
+        <translation>정식 버전</translation>
     </message>
     <message>
         <source>And betas</source>
@@ -36806,19 +36811,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Internet</source>
-        <translation type="unfinished"></translation>
+        <translation>인터넷</translation>
     </message>
     <message>
         <source>Offline</source>
-        <translation type="unfinished">오프라인</translation>
+        <translation>오프라인</translation>
     </message>
     <message>
         <source>Not getting through</source>
-        <translation type="unfinished"></translation>
+        <translation>연결이 안 됨</translation>
     </message>
     <message>
         <source>Connected</source>
-        <translation type="unfinished"></translation>
+        <translation>연결됨</translation>
     </message>
     <message>
         <source>Proxy</source>
@@ -36846,55 +36851,55 @@ Are you sure?</source>
     </message>
     <message>
         <source>files, held to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>파일, %1(으)로 제한</translation>
     </message>
     <message>
         <source>Connection</source>
-        <translation type="unfinished"></translation>
+        <translation>연결</translation>
     </message>
     <message>
         <source>Check the connection</source>
-        <translation type="unfinished"></translation>
+        <translation>연결 확인</translation>
     </message>
     <message>
         <source>Asks each service Portal needs, and says what is wrong when one cannot be reached. Takes a few seconds.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal에 필요한 서비스에 하나씩 연결해 보고, 안 되는 게 있으면 원인을 알려 줘요. 몇 초 걸려요.</translation>
     </message>
     <message>
         <source>why do downloads fail; no internet; portal cannot connect; test my connection; why is it offline</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드가 왜 안 될까; 인터넷 없음; portal 연결 안 됨; 연결 테스트; 왜 오프라인일까</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="unfinished">중지</translation>
+        <translation>중지</translation>
     </message>
     <message>
         <source>Check again</source>
-        <translation type="unfinished">다시 확인</translation>
+        <translation>다시 확인</translation>
     </message>
     <message>
         <source>Check</source>
-        <translation type="unfinished">문제 여부 확인</translation>
+        <translation>확인</translation>
     </message>
     <message>
         <source>Asking the services</source>
-        <translation type="unfinished"></translation>
+        <translation>서비스에 확인하는 중</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished">복사</translation>
+        <translation>복사</translation>
     </message>
     <message>
         <source>%1: %2</source>
-        <translation type="unfinished">%1: %2</translation>
+        <translation>%1: %2</translation>
     </message>
     <message>
         <source>Result copied</source>
-        <translation type="unfinished"></translation>
+        <translation>결과를 복사했어요</translation>
     </message>
     <message>
         <source>Paste it where you are asking for help.</source>
-        <translation type="unfinished"></translation>
+        <translation>도움을 요청하는 곳에 붙여 넣으세요.</translation>
     </message>
     <message>
         <source>Portal uses the proxy Windows is set up with, if there is one.</source>
@@ -36998,27 +37003,27 @@ Are you sure?</source>
     </message>
     <message>
         <source>Download speed</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드 속도</translation>
     </message>
     <message>
         <source>Leaves the rest of your connection to others. Covers the game, Java, mods and packs; Portal&apos;s own updates are not slowed. A change counts from the next file.</source>
-        <translation type="unfinished"></translation>
+        <translation>나머지 회선을 다른 용도로 남겨 둬요. 게임, Java, 모드, 팩에 적용되고 Portal 자체 업데이트는 느려지지 않아요. 변경은 다음 파일부터 적용돼요.</translation>
     </message>
     <message>
         <source>limit downloads; use less internet; lag while downloading; slow down downloads</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드 제한; 인터넷 적게 쓰기; 다운로드 중 렉; 다운로드 속도 늦추기</translation>
     </message>
     <message>
         <source>Hold downloads to that speed</source>
-        <translation type="unfinished"></translation>
+        <translation>다운로드 속도 제한 시점</translation>
     </message>
     <message>
         <source>Always</source>
-        <translation type="unfinished">항상</translation>
+        <translation>항상</translation>
     </message>
     <message>
         <source>While a game runs</source>
-        <translation type="unfinished"></translation>
+        <translation>게임 실행 중</translation>
     </message>
     <message>
         <source>Jobs at once</source>
@@ -37500,11 +37505,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal&apos;s service is down for everyone right now, not only on this PC. It signs you in again by itself when it is back.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC만이 아니라 지금 Portal 서비스 전체에 장애가 생겼어요. 복구되면 저절로 다시 로그인돼요.</translation>
     </message>
     <message>
         <source>Microsoft&apos;s sign-in is down for everyone right now, not only on this PC. Portal signs you in by itself when it is back.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC만이 아니라 지금 Microsoft 로그인 전체에 장애가 생겼어요. 복구되면 Portal이 저절로 로그인해요.</translation>
     </message>
     <message>
         <source>Portal could not be reached.</source>
@@ -37536,7 +37541,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>See status</source>
-        <translation type="unfinished"></translation>
+        <translation>상태 보기</translation>
     </message>
     <message>
         <source>Your account on the website</source>
@@ -37806,79 +37811,79 @@ Are you sure?</source>
     </message>
     <message>
         <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal&apos;s admin. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 계정에서는 끄기 전까지 켜져 있어요. 각 세션을 계정에 보관해요. 언제 얼마나 플레이했는지, 팩과 그 모드, 시작하는 데 걸린 시간, 접속한 공개 서버, 함께 플레이한 친구, 그리고 캔 블록이나 달성한 발전 과제 같은 Minecraft 자체 집계가 들어가요. 세계 이름, 시드, 좌표, 채팅은 절대 보관하지 않아요. 웹사이트에서 직접 볼 수 있고 Portal 관리자도 볼 수 있어요. 끄면 기록을 멈추고, &apos;제거&apos;를 누르면 보관된 기록을 삭제해요.</translation>
     </message>
     <message>
         <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>모든 세션, 세계와 서버 집계, Portal 개선에 참여하며 보낸 정보를 삭제해요. 새 정보를 보관할지는 스위치로 정해요.</translation>
     </message>
     <message>
         <source>Making Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 개선</translation>
     </message>
     <message>
         <source>Help make Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 개선에 참여하기</translation>
     </message>
     <message>
         <source>telemetry; analytics; usage data; crash reports; diagnostics</source>
-        <translation type="unfinished"></translation>
+        <translation>원격 분석; 분석; 사용 데이터; 크래시 리포트; 진단</translation>
     </message>
     <message>
         <source>New accounts start with this off. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending; Remove my statistics deletes what was sent before.</source>
-        <translation type="unfinished"></translation>
+        <translation>새 계정에서는 처음에 꺼져 있어요. Portal 기능을 얼마나 자주 쓰는지, PC 종류(시스템, 메모리와 게임에 할당한 양, 프로세서 코어 수, 그래픽 제조사, 화면, Java, Portal 버전, 국가), 각 세션이 어떻게 끝났는지를 보내요. 게임이 튕기면 그 시각, Minecraft 버전과 로더, 종료 코드, 원인으로 짚은 모드, 해결 기능으로 고쳐졌는지도 보내요. Portal 관리자가 볼 수 있어요. 파일, 로그, 채팅은 절대 보내지 않아요. 플레이 통계와는 별개라서 하나만 켤 수도 있어요. 끄면 더 이상 보내지 않고, 이미 보낸 정보는 &apos;내 통계 제거&apos;로 삭제해요.</translation>
     </message>
     <message>
         <source>You have not answered this yet, so nothing of the kind is sent.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 답하지 않아서 이런 정보는 아무것도 보내지 않아요.</translation>
     </message>
     <message>
         <source>Portal&apos;s service did not take this yet. It is asked again later, and nothing is sent before then.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 서비스가 아직 이 변경을 받지 않았어요. 나중에 다시 요청하고, 그 전에는 아무것도 보내지 않아요.</translation>
     </message>
     <message>
         <source>Portal&apos;s service has not heard this yet. It is told when you are connected, and nothing is sent before then.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 서비스에 아직 전해지지 않았어요. 연결되면 알리고, 그 전에는 아무것도 보내지 않아요.</translation>
     </message>
     <message>
         <source>Portal&apos;s service did not take this yet. It is asked again later. This PC has stopped sending already.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 서비스가 아직 이 변경을 받지 않았어요. 나중에 다시 요청해요. 이 PC는 이미 보내기를 멈췄어요.</translation>
     </message>
     <message>
         <source>Portal&apos;s service has not heard this yet. It is told when you are connected. This PC has stopped sending already.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 서비스에 아직 전해지지 않았어요. 연결되면 알려요. 이 PC는 이미 보내기를 멈췄어요.</translation>
     </message>
     <message>
         <source>What Portal holds about you</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 나에 대해 보관하는 정보</translation>
     </message>
     <message>
         <source>What Portal has right now</source>
-        <translation type="unfinished"></translation>
+        <translation>지금 Portal에 있는 정보</translation>
     </message>
     <message>
         <source>what does portal know about me; what data is stored; my data; gdpr</source>
-        <translation type="unfinished"></translation>
+        <translation>portal이 나에 대해 아는 것; 어떤 데이터를 저장하나; 내 데이터; gdpr</translation>
     </message>
     <message>
         <source>Asks Portal&apos;s service what it keeps with your account. Your account on the website shows the same, and lets you download all of it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 서비스가 내 계정에 무엇을 보관하는지 확인해요. 웹사이트의 내 계정에서도 같은 내용을 보고 전부 다운로드할 수 있어요.</translation>
     </message>
     <message>
         <source>Look again</source>
-        <translation type="unfinished">다시 찾기</translation>
+        <translation>다시 확인</translation>
     </message>
     <message>
         <source>Show</source>
-        <translation type="unfinished">표시</translation>
+        <translation>보기</translation>
     </message>
     <message>
         <source>Portal&apos;s service did not answer. Nothing was changed; try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 서비스가 응답하지 않았어요. 아무것도 바뀌지 않았으니 잠시 후 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Every session, every world and server count, and what helping make Portal better sent is deleted from your account for good. Your worlds and the play time Portal shows on this PC stay.</source>
-        <translation type="unfinished"></translation>
+        <translation>모든 세션, 세계와 서버 집계, Portal 개선에 참여하며 보낸 정보가 계정에서 완전히 삭제돼요. 세계와 이 PC의 Portal에 표시되는 플레이 시간은 남아요.</translation>
     </message>
     <message>
         <source>Sessions played without a connection wait on this PC and are sent with the next one.</source>
@@ -38141,11 +38146,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Button to get Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 받기 버튼</translation>
     </message>
     <message>
         <source>Friends who don&apos;t have Portal yet can get it from your card. It opens portallauncher.com.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 Portal이 없는 친구가 내 카드에서 받을 수 있어요. portallauncher.com이 열려요.</translation>
     </message>
     <message>
         <source>Also while no game runs</source>
@@ -38217,7 +38222,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have and what crashed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 개선에 참여 중이라 사용하는 Portal 기능, PC 종류, 무엇이 튕겼는지도 보내요.</translation>
     </message>
     <message>
         <source>Your play statistics are kept with your Portal account</source>
@@ -38229,19 +38234,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>You help make Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 개선에 참여 중이에요</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in the Portal account settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>로그인할 때는 Microsoft와, 콘텐츠를 찾고 다운로드할 때는 Modrinth, CurseForge와 통신해요. Discord와는 위 스위치가 켜져 있을 때만 통신해요. Portal 계정은 Minecraft 이름, 친구, 온라인 여부와 플레이 중인 게임을 보관해요. 플레이 통계도 보관해요. 세션, 팩과 모드, 그리고 Minecraft가 세계와 서버에서 집계한 기록이에요. 나와 Portal 관리자가 볼 수 있어요. Portal 계정 설정에서 끄거나 제거할 수 있어요.</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so what you play is not recorded.</source>
-        <translation type="unfinished"></translation>
+        <translation>로그인할 때는 Microsoft와, 콘텐츠를 찾고 다운로드할 때는 Modrinth, CurseForge와 통신해요. Discord와는 위 스위치가 켜져 있을 때만 통신해요. Portal 계정은 켜져 있는 동안 Minecraft 이름, 친구, 온라인 여부와 플레이 중인 게임을 보관해요. 플레이 통계가 꺼져 있어서 플레이 내용은 기록되지 않아요.</translation>
     </message>
     <message>
         <source>What Portal sends, and to whom, in Portal&apos;s help</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal이 무엇을 누구에게 보내는지, Portal 도움말에서 보기</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.</source>
@@ -38292,7 +38297,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Statistics</source>
-        <translation type="unfinished">통계</translation>
+        <translation>통계</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -38340,63 +38345,63 @@ Are you sure?</source>
     </message>
     <message>
         <source>In the skin editor</source>
-        <translation type="unfinished"></translation>
+        <translation>스킨 편집기</translation>
     </message>
     <message>
         <source>Pencil</source>
-        <translation type="unfinished">연필</translation>
+        <translation>연필</translation>
     </message>
     <message>
         <source>Eraser</source>
-        <translation type="unfinished">지우개</translation>
+        <translation>지우개</translation>
     </message>
     <message>
         <source>Fill</source>
-        <translation type="unfinished">채우기</translation>
+        <translation>채우기</translation>
     </message>
     <message>
         <source>Pick a color</source>
-        <translation type="unfinished"></translation>
+        <translation>색 고르기</translation>
     </message>
     <message>
         <source>Pick a color once, with any tool</source>
-        <translation type="unfinished"></translation>
+        <translation>어떤 도구에서든 잠깐 색 고르기</translation>
     </message>
     <message>
         <source>Line</source>
-        <translation type="unfinished">직선</translation>
+        <translation>직선</translation>
     </message>
     <message>
         <source>Box</source>
-        <translation type="unfinished">사각형</translation>
+        <translation>사각형</translation>
     </message>
     <message>
         <source>Darken</source>
-        <translation type="unfinished">어둡게</translation>
+        <translation>어둡게</translation>
     </message>
     <message>
         <source>Lighten</source>
-        <translation type="unfinished">밝게</translation>
+        <translation>밝게</translation>
     </message>
     <message>
         <source>Grain</source>
-        <translation type="unfinished"></translation>
+        <translation>거칠게</translation>
     </message>
     <message>
         <source>Mirror</source>
-        <translation type="unfinished">대칭</translation>
+        <translation>대칭</translation>
     </message>
     <message>
         <source>Smaller or larger tip</source>
-        <translation type="unfinished"></translation>
+        <translation>펜촉 작게 또는 크게</translation>
     </message>
     <message>
         <source>Undo and redo</source>
-        <translation type="unfinished"></translation>
+        <translation>실행 취소와 다시 실행</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation type="unfinished">저장</translation>
+        <translation>저장</translation>
     </message>
     <message>
         <source>In settings</source>
@@ -39488,7 +39493,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The instance to copy from is gone</source>
-        <translation type="unfinished"></translation>
+        <translation>복사해 올 인스턴스가 없어졌어요</translation>
     </message>
     <message>
         <source>Nothing to copy from yet</source>
@@ -39516,7 +39521,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing is copied until you choose another one below.</source>
-        <translation type="unfinished"></translation>
+        <translation>아래에서 다른 인스턴스를 고를 때까지 아무것도 복사하지 않아요.</translation>
     </message>
     <message>
         <source>Play an instance once and Portal has settings to copy to the others.</source>
@@ -39867,7 +39872,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Help make Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal 개선에 참여하기</translation>
     </message>
     <message>
         <source>First instance</source>
@@ -40321,7 +40326,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Opening the link takes them into Portal, or to its download if they don&apos;t have it yet. It works on the Modrinth App too.</source>
-        <translation type="unfinished"></translation>
+        <translation>링크를 열면 Portal로 바로 들어오고, 아직 없으면 다운로드 페이지가 열려요. Modrinth App에서도 쓸 수 있어요.</translation>
     </message>
     <message numerus="yes">
         <source>Send %Ln invites</source>
@@ -40668,23 +40673,23 @@ Are you sure?</source>
     <name>SharePrivateAsk</name>
     <message>
         <source>Your pack may still list a private server</source>
-        <translation type="unfinished"></translation>
+        <translation>팩에 비공개 서버가 아직 남아 있을 수 있어요</translation>
     </message>
     <message>
         <source>You keep %1 private now, but it was not yet when you last sent %2. Send your changes first and it is left out.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1은(는) 지금 비공개지만, 마지막으로 %2을(를) 배포했을 때는 아니었어요. 먼저 변경 사항을 배포하면 빠져요.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished">취소</translation>
+        <translation>취소</translation>
     </message>
     <message>
         <source>Continue anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>그래도 계속</translation>
     </message>
     <message>
         <source>Send changes</source>
-        <translation type="unfinished"></translation>
+        <translation>변경 사항 배포</translation>
     </message>
 </context>
 <context>
@@ -41647,31 +41652,31 @@ Are you sure?</source>
     </message>
     <message>
         <source>Fill one face</source>
-        <translation type="unfinished"></translation>
+        <translation>한 면 채우기</translation>
     </message>
     <message>
         <source>Pick a color from the skin</source>
-        <translation type="unfinished"></translation>
+        <translation>스킨에서 색 고르기</translation>
     </message>
     <message>
         <source>Straight line</source>
-        <translation type="unfinished"></translation>
+        <translation>직선</translation>
     </message>
     <message>
         <source>Box outline</source>
-        <translation type="unfinished"></translation>
+        <translation>사각형 윤곽</translation>
     </message>
     <message>
         <source>Darken what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>있는 색을 어둡게</translation>
     </message>
     <message>
         <source>Lighten what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>있는 색을 밝게</translation>
     </message>
     <message>
         <source>Grain: nudge each pixel a little lighter or darker</source>
-        <translation type="unfinished"></translation>
+        <translation>거칠게: 픽셀마다 조금씩 밝거나 어둡게</translation>
     </message>
     <message>
         <source>Size</source>
@@ -41883,7 +41888,7 @@ Are you sure?</source>
     <name>SkinList</name>
     <message>
         <source>It could not be read, so your saved skins have classic arms and no cape until you set them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽을 수 없어서, 저장한 스킨은 다시 설정할 때까지 클래식 팔에 망토 없음으로 표시돼요.</translation>
     </message>
     <message>
         <source>Path is empty.</source>
@@ -41938,7 +41943,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Open Folder</source>
-        <translation>폴더 보기</translation>
+        <translation>폴더 열기</translation>
     </message>
     <message>
         <source>Reset Skin</source>
@@ -41946,7 +41951,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Import URL</source>
-        <translation>URL 가져오기</translation>
+        <translation>URL에서 가져오기</translation>
     </message>
     <message>
         <source>Import user</source>
@@ -44593,7 +44598,7 @@ Are you sure?</source>
     <name>Sync::Service</name>
     <message>
         <source>It could not be read, so settings you kept out of the sync are not kept out anymore.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽을 수 없어서, 동기화에서 뺀 설정이 이제 빠지지 않아요.</translation>
     </message>
 </context>
 <context>
@@ -44859,7 +44864,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Invalid &quot;forgeversion.properties&quot;!</source>
-        <translation>유효하지 않은 &quot;forgeversion.properties&quot;!</translation>
+        <translation>유효하지 않은 &quot;forgeversion.properties&quot;</translation>
     </message>
     <message>
         <source>Could not understand &quot;version.json&quot;:
@@ -45042,7 +45047,7 @@ Are you sure?</source>
     <name>Toasts</name>
     <message>
         <source>%1 (%2 times)</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 (%2번)</translation>
     </message>
     <message>
         <source>+%1</source>
@@ -45091,7 +45096,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You have not added them on this PC, so Portal asks you once. Let in, they come in without asking from then on.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC에서 추가한 친구가 아니라서 Portal이 한 번 물어봐요. 들여보내면 그다음부터는 묻지 않고 들어와요.</translation>
     </message>
     <message>
         <source>They come into the world you are playing now. You can send them away at any time.</source>
@@ -45263,31 +45268,31 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends you added on this PC come in without asking. Anybody else on your list asks once.</source>
-        <translation type="unfinished"></translation>
+        <translation>이 PC에서 추가한 친구는 묻지 않고 들어와요. 목록의 다른 사람은 한 번만 물어봐요.</translation>
     </message>
     <message>
         <source>Friends can&apos;t come into your worlds right now</source>
-        <translation type="unfinished"></translation>
+        <translation>지금은 친구가 내 세계에 들어올 수 없어요</translation>
     </message>
     <message>
         <source>The file of Portal that opens a world to friends is missing or was changed, so your game starts without it. Your worlds are fine, and you can still join friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>세계를 친구에게 공개하는 Portal 파일이 없거나 바뀌어서, 게임이 이 기능 없이 시작돼요. 세계는 괜찮고, 친구의 세계에는 계속 참가할 수 있어요.</translation>
     </message>
     <message>
         <source>Install Portal again to bring it back.</source>
-        <translation type="unfinished"></translation>
+        <translation>되살리려면 Portal을 다시 설치하세요.</translation>
     </message>
     <message>
         <source>When you are done playing, close Minecraft and repair Portal to bring it back.</source>
-        <translation type="unfinished"></translation>
+        <translation>플레이가 끝나면 Minecraft를 닫고 Portal을 복구해 되살리세요.</translation>
     </message>
     <message>
         <source>Repairing Portal brings it back. Portal closes while it works.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal을 복구하면 되살아나요. 복구하는 동안 Portal이 닫혀요.</translation>
     </message>
     <message>
         <source>Repair Portal</source>
-        <translation type="unfinished">Portal 복구</translation>
+        <translation>Portal 복구</translation>
     </message>
     <message>
         <source>Friends can ask to come in, and you answer each time.</source>
@@ -45362,15 +45367,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>No internet. What is installed still plays.</source>
-        <translation type="unfinished"></translation>
+        <translation>인터넷이 없어요. 이미 설치한 건 그대로 플레이할 수 있어요.</translation>
     </message>
     <message>
         <source>No internet connection</source>
-        <translation type="unfinished">인터넷 연결 없음</translation>
+        <translation>인터넷 연결 없음</translation>
     </message>
     <message>
         <source>What is installed still plays. Opens the connection check.</source>
-        <translation type="unfinished"></translation>
+        <translation>이미 설치한 건 그대로 플레이할 수 있어요. 연결 확인을 열어요.</translation>
     </message>
     <message>
         <source>Activity</source>
@@ -46174,15 +46179,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft&apos;s skin service did not answer. Check your connection and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Minecraft 스킨 서비스가 응답하지 않았어요. 연결을 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
         <source>Your skin was changed, but the cape was not.</source>
-        <translation type="unfinished"></translation>
+        <translation>스킨은 바뀌었지만 망토는 바뀌지 않았어요.</translation>
     </message>
     <message>
         <source>Your cape was changed, but the skin was not.</source>
-        <translation type="unfinished"></translation>
+        <translation>망토는 바뀌었지만 스킨은 바뀌지 않았어요.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s skin service could not be reached. Check your connection. Your skin was not changed.</source>
@@ -46220,7 +46225,7 @@ Are you sure?</source>
     <name>Wardrobe::SkinDrafts</name>
     <message>
         <source>It could not be read, so changes to a skin that were not saved are gone.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽을 수 없어서, 저장하지 않은 스킨 변경 사항이 사라졌어요.</translation>
     </message>
 </context>
 <context>
@@ -46234,7 +46239,7 @@ Are you sure?</source>
     <name>Wardrobe::SkinNotes</name>
     <message>
         <source>It could not be read, so favourite skins are not marked.</source>
-        <translation type="unfinished"></translation>
+        <translation>읽을 수 없어서 즐겨찾기한 스킨에 표시가 없어요.</translation>
     </message>
 </context>
 <context>
@@ -46293,19 +46298,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your changes to %1 are back</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 변경 사항을 다시 불러왔어요</translation>
     </message>
     <message>
         <source>They are not saved yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 저장되지 않았어요.</translation>
     </message>
     <message>
         <source>Your changes to %1 are kept</source>
-        <translation type="unfinished"></translation>
+        <translation>%1의 변경 사항이 보관돼 있어요</translation>
     </message>
     <message>
         <source>They were not saved yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>아직 저장되지 않은 상태였어요.</translation>
     </message>
     <message>
         <source>%1 was not saved</source>
