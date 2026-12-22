@@ -229,7 +229,7 @@ QString newestWhole(const QString& instanceRoot, const QString& worldFolderName)
     for (const QFileInfo& backup : backups) {
         bool whole = false;
         MMCZip::ArchiveReader reader(backup.absoluteFilePath());
-        const auto read = reader.parse([&whole](MMCZip::ArchiveReader::File* file) -> Result<bool> {
+        const auto read = reader.parse([&whole](MMCZip::ArchiveReader::File* file) -> ::Result<bool> {
             if (file->filename().section(QLatin1Char('/'), 1) != QLatin1String("level.dat"))
                 return false;
             const auto packed = file->readAll();
