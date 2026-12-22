@@ -10,6 +10,7 @@
 #include <QFileInfo>
 #include <QPointer>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include <algorithm>
 #include <memory>
@@ -32,6 +33,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "net/Online.h"
 #include "playflow/PlayRun.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -218,6 +220,10 @@ void Library::launch(QObject* object, const QVariantMap& target)
             facts.accountName = account ? account->profileName() : QString();
             facts.accountId = account ? account->internalId() : QString();
         }
+        // Nothing gets through: nobody can sign in, and a game somebody owns does not need it.
+        const bool silent = Net::Online::silent();
+        if (silent && (facts.account == QLatin1String("check") || facts.account == QLatin1String("expired")))
+            facts.account = QStringLiteral("ready");
         // Started by something else (the classic window), or a start still being torn down.
         facts.runningElsewhere = inst->isRunning();
         facts.cantLaunch = !inst->isRunning() && !inst->canLaunch();
@@ -239,7 +245,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         facts.totalMemory = HardwareInfo::totalRamMiB();
         facts.warnLowMemory = settings->get("LowMemWarning").toBool();
 
-        facts.packUpdateWaiting = inst->isManagedPack() && inst->hasUpdateAvailable() && !inst->updateAvailableVersion().isEmpty();
+        facts.packUpdateWaiting = !silent && inst->isManagedPack() && inst->hasUpdateAvailable() && !inst->updateAvailableVersion().isEmpty();
         facts.packUpdateOnPlay = !packChecked && !test && settings->get("ManagedPackUpdateOnLaunch").toBool();
         facts.packFrom = inst->getManagedPackVersionName();
         facts.packTo = inst->updateAvailableVersion();
@@ -255,7 +261,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         PlayRun::Shared none;
         MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         // A scripted run sends nothing to the shared-instance service.
-        if (!inst || test || scripted() || !ModrinthShared::isSignedIn())
+        if (!inst || test || scripted() || Net::Online::silent() || !ModrinthShared::isSignedIn())
             return none;
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
         if (!attachment || !attachment->isMember())
@@ -274,7 +280,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
     };
     hooks.sharedPush = [guard, test]() -> Task* {
         MinecraftInstance* inst = guard ? guard->instance() : nullptr;
-        if (!inst || test || scripted() || !ModrinthShared::isSignedIn())
+        if (!inst || test || scripted() || Net::Online::silent() || !ModrinthShared::isSignedIn())
             return nullptr;
         const auto attachment = ModrinthShared::Attachment::load(inst->instanceRoot());
         if (!attachment || !attachment->isOwner() || !attachment->autoPush)
@@ -288,7 +294,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
     hooks.signIn = [guard, askedAccount](const QString& chosen) -> Task* {
         MinecraftInstance* inst = guard ? guard->instance() : nullptr;
         // Microsoft is never asked from a scripted run.
-        if (!inst || scripted())
+        if (!inst || scripted() || Net::Online::silent())
             return nullptr;
         const MinecraftAccountPtr account = accountFor(inst, chosen.isEmpty() ? askedAccount : chosen);
         if (!account || account->accountType() == AccountType::Offline)
@@ -318,9 +324,18 @@ void Library::launch(QObject* object, const QVariantMap& target)
         }
 #endif
         const MinecraftAccountPtr account = accountId.isEmpty() ? accountFor(guard->instance(), QString()) : accountById(accountId);
-        LaunchController* controller = APPLICATION->launchQuietly(guard->instance(), offline ? LaunchMode::Offline : LaunchMode::Normal, join, account, offlineName, why);
+        // Chosen, or because there is no way to sign in. Then the files are not looked for on a server either.
+        const bool silent = !offline && Net::Online::silent();
+        const AccountState state = account ? account->accountState() : AccountState::Online;
+        const bool without = !offline && account && account->accountType() != AccountType::Offline && (silent || state == AccountState::Offline || state == AccountState::Errored);
+        LaunchController* controller = APPLICATION->launchQuietly(guard->instance(), offline || silent ? LaunchMode::Offline : LaunchMode::Normal, join, account,
+                                                                  offlineName.isEmpty() && silent && account ? account->profileName() : offlineName, why);
         if (controller)
-            emit self->launchStarting(guard->instanceId(), account ? account->internalId() : QString(), offline);
+            emit self->launchStarting(guard->instanceId(), account ? account->internalId() : QString(), offline || without);
+        if (controller && without && App::current())
+            App::current()->toast(QStringLiteral("info"), tr("%1 starts without signing in").arg(guard->name()),
+                                  silent ? tr("There is no internet right now. Your worlds work as always, and servers may not let you in.")
+                                         : tr("Microsoft did not answer. Your worlds work as always, and servers may not let you in."));
         return controller;
     };
 
@@ -328,6 +343,21 @@ void Library::launch(QObject* object, const QVariantMap& target)
     m_runs.insert(instanceId, run);
     item->setDriven(true);
     item->markLaunchRequested();
+
+    // A server that takes its time is waited for. A line that is dead is found out in a few seconds and not waited for.
+    connect(Net::Online::get(), &Net::Online::changed, run, [run] {
+        if (Net::Online::silent())
+            run->lineLost();
+    });
+    auto* slow = new QTimer(run);
+    slow->setInterval(4000);
+    connect(slow, &QTimer::timeout, run, [run, slow] {
+        if (run->waitsForServer())
+            Net::Online::get()->wonder();
+        else if (run->phase() == PlayRun::Phase::Starting || run->phase() == PlayRun::Phase::Up || run->phase() == PlayRun::Phase::Over)
+            slow->stop();
+    });
+    slow->start();
 
     connect(run, &PlayRun::stage, item, [guard](const QString& text, double progress) {
         if (guard)

@@ -679,6 +679,52 @@ class PlayFlowTest : public QObject {
         QCOMPARE(ended.at(0).at(2).toString(), QStringLiteral("signInAgain"));
     }
 
+    // ---- the connection goes while something waits for it ----
+
+    void aLostLineStartsTheGameWithoutTheServers()
+    {
+        Rig rig;
+        HandTask shared;
+        HandTask check;
+        HandTask game;
+        rig.shared = &shared;
+        rig.signIn = &check;
+        rig.game = &game;
+        PlayRun run(rig.hooks());
+        QSignalSpy ended(&run, &PlayRun::ended);
+        run.begin();
+        QVERIFY(run.waitsForServer());
+        // The pack's update is let go, and so is the sign-in after it. Neither is a cancel.
+        run.lineLost();
+        QCOMPARE(run.phaseName(), QStringLiteral("signingIn"));
+        run.lineLost();
+        QCOMPARE(rig.starts, 1);
+        QCOMPARE(ended.count(), 0);
+        QVERIFY(!run.waitsForServer());
+        // It cannot be lost a second time once the game starts.
+        run.lineLost();
+        QCOMPARE(rig.starts, 1);
+        game.succeed();
+    }
+
+    void aLostLineDoesNotWaitForWhatCannotStop()
+    {
+        Rig rig;
+        HandTask check;
+        HandTask game;
+        check.stoppable = false;
+        rig.signIn = &check;
+        rig.game = &game;
+        PlayRun run(rig.hooks());
+        run.begin();
+        run.lineLost();
+        QCOMPARE(rig.starts, 1);
+        // It ends by itself much later, and that starts nothing twice.
+        check.succeed();
+        QCOMPARE(rig.starts, 1);
+        game.succeed();
+    }
+
     // ---- cancel at each stage ----
 
     void cancelWhileAsking()

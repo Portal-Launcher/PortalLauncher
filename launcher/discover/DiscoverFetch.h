@@ -23,13 +23,19 @@ struct Reply {
     QString problem;
     int retryAfter = 0;
     QString text;
+    // Not from now: the server's last good answer, kept on this PC. In milliseconds, 0 for an answer from now.
+    qint64 savedAt = 0;
 };
 
 // One read-only request to Modrinth or CurseForge through the launcher's own
 // network access, so proxies, the user agent and the CurseForge key apply.
 // `done` runs on the owner's thread and never after the owner is gone.
 QPointer<QNetworkReply> fetch(QObject* owner, const QUrl& url, std::function<void(const Reply&)> done);
-// The same with a JSON body, for the calls that look many things up at once.
+// For what is only read: a search, somebody's page, what is new in a version. A good answer is kept, and when the
+// server cannot be reached the last one takes its place, with `savedAt` set. Never for a question whose answer is
+// acted on: "is there an update" has no answer without a connection.
+QPointer<QNetworkReply> fetchKept(QObject* owner, const QUrl& url, std::function<void(const Reply&)> done);
+// The same as fetch() with a JSON body, for the calls that look many things up at once.
 QPointer<QNetworkReply> fetchPost(QObject* owner, const QUrl& url, const QByteArray& json, std::function<void(const Reply&)> done);
 
 // Runs `work` on a pool thread and hands what it made to `done` on the owner's thread, never
@@ -50,6 +56,8 @@ void offThread(QObject* owner, std::function<T()> work, std::function<void(const
 // fail the way they do without a connection, and nothing is sent.
 void setPretendOffline(bool on);
 bool pretendOffline();
+// Nothing gets through right now, so an answer from the disk is all there is.
+bool pointless();
 
 QString apiBase(const QString& source);
 // The local stand-in a scripted run points both sites at; empty in every other run.
