@@ -549,6 +549,23 @@ QVariantMap PeopleBackend::pack(const QString& key)
     return { { str("state"), str("loading") } };
 }
 
+namespace {
+// The picture a pack's makers put on its page, before the others.
+QJsonObject featuredFirst(QJsonObject project)
+{
+    QJsonArray gallery = project.value(str("gallery")).toArray();
+    for (qsizetype i = 0; i < gallery.size(); i++) {
+        QJsonObject one = gallery.at(i).toObject();
+        if (one.value(str("featured")).toBool()) {
+            one.insert(str("ordering"), -1e9);
+            gallery[i] = one;
+        }
+    }
+    project.insert(str("gallery"), gallery);
+    return project;
+}
+}  // namespace
+
 void PeopleBackend::lookUpPacks()
 {
     QStringList modrinth;
@@ -575,8 +592,10 @@ void PeopleBackend::lookUpPacks()
         if (reply.ok)
             bump();
     };
-    const auto entry = [](const QVariantMap& hit) {
-        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) } };
+    // `shots`: its gallery, the best first. The small copy that lists use is not enough for a picture as wide as a page.
+    const auto entry = [](const QVariantMap& hit, const QVariantList& shots) {
+        const QVariant picture = shots.isEmpty() ? hit.value(str("cover")) : shots.first().toMap().value(str("url"));
+        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) }, { str("picture"), picture } };
     };
     if (!modrinth.isEmpty()) {
         const QString ids = QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(modrinth)).toJson(QJsonDocument::Compact));
@@ -588,7 +607,7 @@ void PeopleBackend::lookUpPacks()
             QHash<QString, QVariantMap> found;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
                 const QJsonObject project = value.toObject();
-                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack"))));
+                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack")), Discovery::modrinthGallery(featuredFirst(project))));
             }
             take(keys, found, reply);
         });
@@ -602,7 +621,7 @@ void PeopleBackend::lookUpPacks()
             QHash<QString, QVariantMap> found;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(str("data")).toArray()) {
                 const QJsonObject project = value.toObject();
-                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack"))));
+                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack")), Discovery::curseforgeGallery(project)));
             }
             take(keys, found, reply);
         });

@@ -5,8 +5,8 @@ import "PeopleWords.js" as PeopleWords
 // A life in Minecraft as one picture: a bar for every year on one ground, the fullest named. A life of under three years
 // is told by the month, as far as the months are known; with fewer than three bars there is no picture, and the firsts
 // carry it. Under it stand the firsts, as things: pointing at one shows its bar, and pointing at a bar lifts its firsts.
-// Read the bars with the pointer or the arrow keys.
-Column {
+// Read the bars with the pointer or the arrow keys. Where the bars leave half the width free, the firsts stand beside them.
+Item {
     id: line
 
     property var years: ({})           // { "2019": seconds }
@@ -14,6 +14,8 @@ Column {
     property var firsts: []            // [{ key, at }]
     property real since: 0
     property color tone: Theme.accent
+    property int barsHeight: 112
+    property string held: ""          // the first the pointer is on, by its key
     property bool byMonth: false       // strangers get the month of a date, not the day
 
     readonly property int now: new Date().getFullYear()
@@ -64,20 +66,23 @@ Column {
         return y.seconds < 60 ? qsTr("%1: not played").arg(y.name) : qsTr("%1: %2").arg(y.name).arg(PeopleWords.hoursLong(y.seconds))
     }
 
-    spacing: 0
+    readonly property int across: n > 0 ? Math.round((n - 1) * plot.slot) + plot.wide : 0
+    readonly property bool beside: n > 0 && marks.length > 1 && width >= 900 && width - across >= 440
+
+    implicitHeight: beside ? Math.max(plot.height, shelf.y + shelf.height) : (plot.visible ? plot.height : 0) + (shelf.visible ? shelf.height + (plot.visible ? 22 : 0) : 0)
 
     Item {
         id: plot
-        readonly property int barsHeight: 112
+        readonly property int barsHeight: line.barsHeight
         readonly property int floorY: barsHeight + 26
         // Whole pixels, so every bar is as sharp as the next. A short life does not get bars like doors.
-        readonly property real slot: line.n > 0 ? Math.min(line.byYear ? 92 : 62, width / line.n) : width
+        readonly property real slot: line.n > 0 ? Math.min(line.byYear ? 92 : 62, line.width / line.n) : line.width
         readonly property int wide: Math.max(3, Math.round(slot - Math.max(2, Math.min(10, slot * 0.16))))
         // A name under every bar while there is room for it, else under every second or fourth, counted back from now.
         readonly property int every: slot >= (line.byYear ? 42 : 34) ? 1 : slot >= 21 ? 2 : 4
 
         visible: line.n > 0
-        width: parent.width
+        width: line.beside ? line.across : line.width
         height: floorY + (line.byYear ? 26 : 40)
         activeFocusOnTab: visible
 
@@ -165,9 +170,10 @@ Column {
                 Label {
                     // Never past the ends of the row.
                     x: Math.max(-year.x, Math.min(plot.width - year.x - width, (year.width - width) / 2))
-                    y: visible ? plot.clearOf(year.x + x - 4, year.x + x + width + 4) - height - 5 : 0
+                    // Over its own bar while it fits there; over thin bars it goes above every one it lies across.
+                    y: !visible ? 0 : (width <= plot.slot + 6 ? plot.floorY - year.tall : plot.clearOf(year.x + x - 4, year.x + x + width + 4)) - height - 5
                     visible: year.said && (year.modelData.seconds >= 3600 || year.lit)
-                    text: year.modelData.seconds < 60 ? qsTr("Not played") : PeopleWords.hoursLong(year.modelData.seconds)
+                    text: year.modelData.seconds < 60 ? qsTr("None") : year.modelData.seconds < 3600 ? qsTr("< 1 h") : qsTr("%1 h").arg(PeopleWords.hours(year.modelData.seconds))
                     role: "strong"
                     tabular: true
                 }
@@ -203,14 +209,14 @@ Column {
         }
     }
 
-    Item { width: 1; height: 22; visible: line.n > 0 && line.marks.length > 0 }
-
     Grid {
         id: shelf
         objectName: "personFirsts"
         visible: line.marks.length > 0
-        width: parent.width
-        columns: Math.max(1, Math.min(4, Math.floor((width + 16) / 186)))
+        x: line.beside ? line.across + 48 : 0
+        y: line.beside ? 26 : plot.visible ? plot.height + 22 : 0
+        width: Math.min(line.width - x, line.beside ? 520 : line.width)
+        columns: Math.max(1, Math.min(line.beside ? 2 : 4, Math.floor((width + 16) / 186)))
         columnSpacing: 16
         rowSpacing: 14
 
@@ -263,7 +269,13 @@ Column {
                 }
                 HoverHandler {
                     id: over
-                    onHoveredChanged: line.pointed = hovered ? first.bar : -1
+                    onHoveredChanged: {
+                        line.pointed = hovered ? first.bar : -1
+                        if (hovered)
+                            line.held = first.modelData.key
+                        else if (line.held === first.modelData.key)
+                            line.held = ""
+                    }
                 }
             }
         }
