@@ -86,7 +86,7 @@ Item {
             // The friend they are, when that says something their own name does not; else when they were here.
             text: !tile.player ? ""
                 : tile.linked && tile.player.friendName.toLowerCase() !== tile.player.name.toLowerCase() ? tile.player.friendName
-                : tile.player.days > 1 ? qsTr("%1 days").arg(tile.player.days)
+                : tile.player.days > 1 ? qsTr("%Ln days", "", tile.player.days)
                 : Social.ago(tile.player.lastSeen)
             role: "caption"
             color: tile.linked ? Theme.accentText : Theme.textDim

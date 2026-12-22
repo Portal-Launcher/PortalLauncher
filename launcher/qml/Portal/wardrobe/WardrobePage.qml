@@ -303,7 +303,7 @@ Item {
         }
         function onRemoved(token, count) {
             page.lastHistoryUndo = token
-            App.toastAction("info", Format.count(count, qsTr("Removed 1 skin from the history"), qsTr("Removed %1 skins from the history")),
+            App.toastAction("info", qsTr("Removed %Ln skins from the history", "", count),
                             count === 1 ? qsTr("Its picture was deleted from this PC.") : qsTr("Their pictures were deleted from this PC."), qsTr("Undo"), "wardrobe.historyBack:" + token)
         }
     }
@@ -1025,7 +1025,7 @@ Item {
                     Label {
                         x: 14
                         anchors.verticalCenter: parent.verticalCenter
-                        text: Format.count(page.pickedIds.length, qsTr("1 skin picked"), qsTr("%1 skins picked"))
+                        text: qsTr("%Ln skins picked", "", page.pickedIds.length)
                         role: "strong"
                     }
                     Row {
@@ -1489,7 +1489,7 @@ Item {
             if (skin && Wardrobe.current.skinId === skin.skinId)
                 lines.push(qsTr("Your account keeps wearing it until you wear something else."))
             if (outfitCount > 0)
-                lines.push(Format.count(outfitCount, qsTr("1 outfit uses this skin and is deleted with it."), qsTr("%1 outfits use this skin and are deleted with it.")))
+                lines.push(qsTr("%Ln outfits use this skin and are deleted with it.", "", outfitCount))
             lines.push(qsTr("The skin file is removed from this PC. You can undo it right after."))
             return lines.join(" ")
         }
@@ -1599,9 +1599,7 @@ Item {
         objectName: "clearHistoryDialog"
 
         title: qsTr("Clear the skin history?")
-        subtitle: page.history ? Format.count(page.history.count,
-                                              qsTr("1 skin and its picture are deleted from this PC. Saved skins and your account do not change. You can undo it right after."),
-                                              qsTr("%1 skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.")) : ""
+        subtitle: page.history ? qsTr("%Ln skins and their pictures are deleted from this PC. Saved skins and your account do not change. You can undo it right after.", "", page.history.count) : ""
 
         actions: [
             Button {

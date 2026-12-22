@@ -1270,7 +1270,7 @@ void Sharing::tellHeld(const ModrinthSharedPublishTask* task, const QString& nam
         return;
     const auto& held = task->newlyHeld();
     App::current()->toast(QStringLiteral("warning"),
-                          held.size() == 1 ? tr("%1 stayed on this PC").arg(held.first().path) : tr("%1 config files of %2 stayed on this PC").arg(held.size()).arg(name),
+                          held.size() == 1 ? tr("%1 stayed on this PC").arg(held.first().path) : tr("%Ln config files of %1 stayed on this PC", "", held.size()).arg(name),
                           held.size() == 1 ? tr("%1. Friends of %2 play without that file's changes. You can send it from the pack's window.").arg(held.first().why, name)
                                            : tr("They look like they hold passwords or keys. You can see them in the pack's window."));
 }

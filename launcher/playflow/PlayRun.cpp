@@ -215,7 +215,7 @@ void PlayRun::runShared()
         const Phase was = m_phase;
         QString detail = question.detail() + QLatin1Char(' ') + tr("If you say no, Portal will not ask about this version again. It stays on the Friends page.");
         if (question.changes.size() > 1)
-            detail += QLatin1Char(' ') + tr("The update changes %1 things in all.").arg(question.changes.size());
+            detail += QLatin1Char(' ') + tr("The update changes %Ln things in all.", "", question.changes.size());
         ask(QStringLiteral("unverified"), question.title(), detail,
             question.lines(), choices, [this, was, reply](const QString& key) {
                 setPhase(was);

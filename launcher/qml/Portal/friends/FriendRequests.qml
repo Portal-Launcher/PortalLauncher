@@ -169,7 +169,7 @@ Column {
         size: "sm"
         variant: "ghost"
         trailingIconName: block.expanded ? "chevron-up" : "chevron-down"
-        text: block.expanded ? qsTr("Show fewer") : Format.count(block.total - block.rows.length, qsTr("Show 1 more"), qsTr("Show %1 more"))
+        text: block.expanded ? qsTr("Show fewer") : qsTr("Show %Ln more", "", block.total - block.rows.length)
         onClicked: block.expanded = !block.expanded
     }
 }

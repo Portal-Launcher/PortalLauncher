@@ -109,6 +109,8 @@ struct WorldHere {
     bool question = false;
     // Portal can't tell what is with it: its note can't be read, or its folder isn't where it was.
     bool unclear = false;
+    // That is because its folder is nowhere any more, and nothing of this evening was put away.
+    bool gone = false;
     // It is no longer shared, and what is here is a copy.
     bool over = false;
     // This player was never connected to a Google Drive, and Portal has it to offer.

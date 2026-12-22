@@ -100,8 +100,8 @@ QString timeLeft(qint64 seconds)
         return {};
     const qint64 most = seconds < 90 ? std::max<qint64>(seconds, 1) : (seconds + 30) / 60;
     if (seconds < 90)
-        return most == 1 ? SharedWorlds::tr("1 second") : SharedWorlds::tr("%1 seconds").arg(most);
-    return most == 1 ? SharedWorlds::tr("1 minute") : SharedWorlds::tr("%1 minutes").arg(most);
+        return SharedWorlds::tr("%Ln seconds", "", static_cast<int>(most));
+    return SharedWorlds::tr("%Ln minutes", "", static_cast<int>(most));
 }
 
 // What is tried out must not reach a world others play too.
@@ -416,6 +416,7 @@ QVariantMap SharedWorlds::mapOf(const Keeper::Shown& one) const
         { str("givingProgress"), one.givingProgress },
         { str("givingLeft"), timeLeft(one.givingLeft) },
         { str("problem"), one.problem },
+        { str("gone"), one.here.gone },
         { str("damage"), one.damage },
         { str("number"), world.save ? world.save->number : 0 },
         { str("here"), one.here.number },
@@ -670,6 +671,11 @@ void SharedWorlds::leaveEvening(const QString& id)
     Keeper::get()->leaveEvening(id);
 }
 
+void SharedWorlds::letGo(const QString& id)
+{
+    Keeper::get()->letGo(id);
+}
+
 void SharedWorlds::again(const QString& id)
 {
     Keeper::get()->again(id);
@@ -794,7 +800,7 @@ void SharedWorlds::lab(const QVariantMap& command)
     const QVariantMap plain{ { str("state"), str("free") }, { str("mine"), true }, { str("carries"), true }, { str("offered"), QString() }, { str("ownerId"), QString() }, { str("ownerName"), QString() },
                              { str("game"), QVariantMap() }, { str("instanceId"), QString() }, { str("instanceName"), QString() }, { str("placeGone"), false }, { str("who"), QString() }, { str("whoId"), QString() },
                              { str("whoUuid"), QString() }, { str("whoIsFriend"), true }, { str("without"), false }, { str("withoutFrom"), 0.0 }, { str("alone"), false }, { str("progress"), -1.0 },
-                             { str("left"), QString() }, { str("givingTo"), QString() }, { str("givingProgress"), -1.0 }, { str("givingLeft"), QString() }, { str("problem"), QString() },
+                             { str("left"), QString() }, { str("givingTo"), QString() }, { str("givingProgress"), -1.0 }, { str("givingLeft"), QString() }, { str("problem"), QString() }, { str("gone"), false },
                              { str("sealed"), false }, { str("unasked"), false }, { str("shelf"), QString() }, { str("shelfLeft"), QString() }, { str("shelved"), false }, { str("shelfless"), false }, { str("aside"), QVariantList() },
                              { str("damage"), QStringList() }, { str("number"), 1 }, { str("here"), 1 }, { str("lastBy"), QString() }, { str("lastMine"), false }, { str("lastAt"), 0.0 },
                              { str("bytes"), 0.0 }, { str("onlyHere"), false }, { str("picture"), QUrl() }, { str("folder"), QString() }, { str("people"), QVariantList() } };
