@@ -10,8 +10,10 @@ Item {
     property url skin
     property url image
     property real size: 34
-    property string presence: ""   // "", "online", "playing", "away"
-    property color ringColor: Theme.surface
+    // "", "online", "playing", "away", "offline". Someone who is there has their colours; someone who
+    // is not fades. The words beside the face say the rest.
+    property string presence: ""
+    opacity: presence === "offline" ? 0.5 : presence === "away" ? 0.75 : 1
 
     width: size
     height: size
@@ -58,18 +60,5 @@ Item {
             smooth: false
             asynchronous: true
         }
-    }
-
-    Rectangle {
-        visible: avatar.presence.length > 0
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: -2
-        width: Math.max(10, Math.round(avatar.size * 0.32))
-        height: width
-        radius: width / 2
-        color: avatar.presence === "away" ? Theme.warning : Theme.positive
-        border.width: 2
-        border.color: avatar.ringColor
     }
 }

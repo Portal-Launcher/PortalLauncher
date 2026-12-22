@@ -42,10 +42,10 @@ QList<MeetingPoint> readMeetingPoints(const QJsonArray& servers);
 // Whether the first bytes of a connection are a game logging in under one Minecraft name. The world
 // then checks with Mojang that whoever it is owns that name, so nobody else gets in on a friend's way.
 //
-// More: not enough bytes to tell yet. Yes: a login under this name, or a look at the server list,
-// which shows the world's name and nothing more. No: anybody else, and anything that is not Minecraft.
-// An empty name is nobody: always No.
-enum class LoginCheck { More, Yes, No };
+// More: not enough bytes to tell yet. Yes: a login under this name. Look: a look at the server list, which shows the
+// world's name and nothing more; whoever does that is not in the world. No: anybody else, and anything that is not
+// Minecraft. An empty name is nobody: always No.
+enum class LoginCheck { More, Yes, Look, No };
 LoginCheck loginNamed(const QByteArray& first, const QString& name);
 
 // The addresses a PC can be reached at, as notes for the other launcher. The service closes the whole
@@ -95,6 +95,8 @@ class Pipe : public QObject {
     void guard(const QString& name);
     // False while a guarded connection has not shown who it is.
     bool mayPass() const { return !m_guarded; }
+    // It showed that it is their game coming in; false for a look at the server list.
+    bool isLogin() const { return m_login; }
     // Takes over a socket that is connected, still connecting, or bound and waiting to connect.
     void attach(QTcpSocket* socket);
     bool attached() const { return m_socket != nullptr; }
@@ -120,6 +122,7 @@ class Pipe : public QObject {
     bool m_gameDone = false;
     bool m_finished = false;
     bool m_guarded = false;
+    bool m_login = false;
     QString m_name;
     QByteArray m_chunk;  // what was just read from the game, used again for every read
 
@@ -198,7 +201,8 @@ class PeerLink : public QObject {
     // Host: a connection that did not log in as the admitted friend was closed. Once for a link.
     void turnedAway();
     // Host: a connection to the world will come from this port of 127.0.0.1. Answer with doorOpen or doorShut.
-    void wantsDoor(quint16 from);
+    // `login`: it is the friend's game coming in, and not only a look at the server list.
+    void wantsDoor(quint16 from, bool login);
     // What the other launcher said, as it came. Written on somebody else's PC: whoever listens reads it as that.
     // Never longer than kLongestWord, and never more of them than kMostWords in the life of a link: past either
     // the link ends.

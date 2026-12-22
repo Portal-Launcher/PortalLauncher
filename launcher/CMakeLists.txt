@@ -168,6 +168,7 @@ set(NET_SOURCES
     net/PasteUpload.cpp
     net/PasteUpload.h
     net/Sink.h
+    net/SizeValidator.h
     net/Validator.h
     net/HeaderProxy.h
     net/RawHeaderProxy.h
@@ -702,6 +703,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthSharedJoinTask.h
     modplatform/modrinth/shared/ModrinthSharedPublishTask.cpp
     modplatform/modrinth/shared/ModrinthSharedPublishTask.h
+    modplatform/modrinth/shared/PackQuestion.cpp
+    modplatform/modrinth/shared/PackQuestion.h
     modplatform/modrinth/shared/ModrinthSharedSettle.cpp
     modplatform/modrinth/shared/ModrinthSharedSettle.h
     modplatform/modrinth/shared/ModrinthSharedSyncTask.cpp
@@ -1147,6 +1150,10 @@ SET(LAUNCHER_SOURCES
     portalaccount/KeeperHost.h
     portalaccount/SharedWorld.cpp
     portalaccount/SharedWorld.h
+    portalaccount/GoogleDrive.cpp
+    portalaccount/GoogleDrive.h
+    portalaccount/Shelf.cpp
+    portalaccount/Shelf.h
     portalaccount/KeepLink.cpp
     portalaccount/KeepLink.h
     portalaccount/PeerLink.cpp
@@ -1978,6 +1985,8 @@ set(LAUNCHER_SOURCES
     worldkeep/KeepTalk.h
     worldkeep/KeptWorld.cpp
     worldkeep/KeptWorld.h
+    worldkeep/Vault.cpp
+    worldkeep/Vault.h
     worldkeep/WorldSave.cpp
     worldkeep/WorldSave.h
     # What takes up space in a world, and its map
@@ -2148,6 +2157,7 @@ file(GLOB_RECURSE PORTAL_QML_FILES CONFIGURE_DEPENDS RELATIVE "${PORTAL_QML_SOUR
     "${PORTAL_QML_SOURCE_DIR}/*.ttf"
     "${PORTAL_QML_SOURCE_DIR}/*.png"
     "${PORTAL_QML_SOURCE_DIR}/*.webp"
+    "${PORTAL_QML_SOURCE_DIR}/*.jpg"
     "${PORTAL_QML_SOURCE_DIR}/*.qsb"
 )
 list(SORT PORTAL_QML_FILES)

@@ -387,7 +387,7 @@ Item {
                                 bits.push(qsTr("Old 64 by 32 layout"))
                             if (row.shelfSkinId !== "")
                                 bits.push(qsTr("On your shelf"))
-                            return bits.join("  /  ")
+                            return bits.join(", ")
                         }
                         role: "meta"
                         color: Theme.textDim

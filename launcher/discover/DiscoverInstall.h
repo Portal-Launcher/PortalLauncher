@@ -11,6 +11,7 @@
 #include "modplatform/ModIndex.h"
 #include <functional>
 
+#include "net/ContentCache.h"
 #include "net/NetJob.h"
 #include "store/ContentSwap.h"
 #include "tasks/Task.h"
@@ -31,6 +32,10 @@ struct InstallStep {
     bool userUpdated = false;
     // The file itself when it is on this PC already, fetched by hand. It is copied, never moved.
     QString local;
+    // What this takes the place of is switched off and not thrown away, unless its SHA-1 is one of `portalPut`: only
+    // what Portal put there itself goes without a trace.
+    bool switchOff = false;
+    QStringList portalPut;
 };
 
 // Downloads the files of an install, checks them against the hashes the sites
@@ -86,8 +91,12 @@ class FilesTask : public Task {
     // The files of these steps that have to come from the site, once the store has given what it has.
     void download(const QList<int>& steps);
     void finishFiles();
+    // Files fetched by hand are measured once more here: between being found and being copied they could be changed.
+    void checkLocal(std::function<void()> then);
     // Takes these into the store, off this thread, and goes on when it is done.
     void keepInStore(const QList<int>& steps, std::function<void()> then);
+    QList<int> arrived(const QSet<int>& missing) const;
+    QList<ContentCache::Wanted> wanted(const QList<int>& steps) const;
     void failDownload(const QString& reason);
     void lookForTwins();
     // A mod that is in the instance under another name or from another site, or twice in this very install.
@@ -98,6 +107,8 @@ class FilesTask : public Task {
         };
         QHash<int, There> there;
         QSet<int> doubles;
+        // Files that make room and that Portal put there itself (see InstallStep::portalPut).
+        QSet<QString> ours;
     };
     void putIn(const Twins& twins);
     // The one moment in which anything the player has is touched.

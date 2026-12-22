@@ -29,7 +29,7 @@ Item {
     Column {
         id: column
         width: parent.width
-        spacing: tile.big ? 2 : 4
+        spacing: tile.big ? 7 : 4
 
         Row {
             spacing: 6

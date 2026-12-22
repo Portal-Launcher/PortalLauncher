@@ -22,7 +22,7 @@ Column {
     property bool open: false
 
     spacing: 0
-    visible: (life.total || 0) >= 3600 || doubts.length > 0 || (life.unnamed || 0) >= 3600 || folder.there === true
+    visible: (life.total || 0) >= 3600 || doubts.length > 0 || (life.perhaps || 0) > 0 || (life.unnamed || 0) >= 3600 || folder.there === true
 
     // ---- Hands on, hands off
 
@@ -143,7 +143,7 @@ Column {
         visible: (sources.life.unnamed || 0) >= 3600
         name: "lifeClaim"
         title: qsTr("Are %1 from before yours?").arg(PeopleWords.hoursLong(sources.life.unnamed || 0))
-        detail: qsTr("Several people play on this PC, and nothing says who played them. They count for nobody until one of you says so.")
+        detail: qsTr("More than one person has played on this PC, and nothing says who played them. They count for nobody until one of you says so.")
         yes: qsTr("They are mine")
         onAgreed: People.claimHours()
     }
@@ -160,6 +160,14 @@ Column {
             yes: modelData.of ? qsTr("Count them too") : qsTr("They are mine")
             onAgreed: People.countToo(modelData.instance)
         }
+    }
+    Question {
+        visible: (sources.life.perhaps || 0) > 0
+        name: "lifePerhaps"
+        title: qsTr("Did you play %1 of your worlds somewhere else?").arg(PeopleWords.hoursLong(sources.life.perhaps || 0))
+        detail: qsTr("Some worlds were played for longer than the instances they are in now. Those hours may already be counted with another instance, so they are left out for now.")
+        yes: qsTr("Count them too")
+        onAgreed: People.countPerhaps()
     }
     Question {
         visible: sources.folder.there === true && sources.folder.on !== true

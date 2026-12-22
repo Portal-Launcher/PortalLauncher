@@ -36,8 +36,10 @@ struct Merged {
 };
 
 // The later change of each field wins. At the same time the account's value stays: it is the
-// one every other PC already has.
-Merged mergeKept(const Kept& here, const Kept& there);
+// one every other PC already has. `join`: for a document whose fields only grow, where both states are true: then a field
+// that differs becomes what the two say together, whichever is later.
+using KeepBoth = std::function<QJsonValue(const QJsonValue& here, const QJsonValue& there)>;
+Merged mergeKept(const Kept& here, const Kept& there, const KeepBoth& join = {});
 
 // Notes in `here` what is different in `now`, at `time`. A field seen for the first time counts as
 // "as it was found" (0), so the account's value wins over it: a fresh PC, or a build that keeps a
@@ -65,6 +67,13 @@ class AccountSync : public QObject {
         // The account emptied this document at `at` (statistics deleted): what the PC kept from before is not to come
         // back. Called before read(). Optional.
         std::function<void(double at)> cleared;
+        // The account's copy as it came, before anything here is put to it: afterwards nobody can tell any more what
+        // was whose. Called before read(). Optional.
+        std::function<void(const QJsonObject& there)> before;
+        // The account's copy was read just now, whether or not anything in it was new. Optional.
+        std::function<void()> heard;
+        // Two states of one field are put together, and neither wins (see mergeKept). Optional.
+        KeepBoth join;
         // Kept with the account whether or not "keep my settings" is on: things the person saved there on purpose.
         bool always = false;
         // Every value in it is something the player did, never a default of the launcher: see noteChanges().

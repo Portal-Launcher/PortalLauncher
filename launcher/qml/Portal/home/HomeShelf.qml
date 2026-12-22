@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 
 // Keep playing: the next recent instances as one row of cover cards that
 // scrolls sideways. The row runs to the edge of the page and the arrows in
@@ -20,12 +21,12 @@ FocusScope {
     signal libraryRequested()
 
     readonly property real usable: Math.max(200, width - gutter * 2)
-    readonly property int columns: Math.max(2, Math.floor((usable + gap) / (216 + gap)))
+    readonly property int columns: Math.max(2, Math.floor((usable + gap) / (232 + gap)))
     readonly property bool overflowing: instances.length > columns
     // When there is more than fits, the cards narrow a little so the next one
     // shows at the edge of the page.
     readonly property real cardWidth: Math.floor((usable - (columns - 1) * gap - (overflowing ? 36 : 0)) / columns)
-    readonly property real cardHeight: Math.round(cardWidth * 9 / 16) + 64
+    readonly property real cardHeight: Math.round(cardWidth * 9 / 16) + 56
     readonly property real step: cardWidth + gap
 
     function pageBy(direction) {
@@ -68,9 +69,19 @@ FocusScope {
         z: 2
         x: shelf.gutter
         width: shelf.usable
-        height: 46
         title: qsTr("Keep playing")
 
+        Button {
+            objectName: "homeLibraryLink"
+            size: "sm"
+            variant: "ghost"
+            text: qsTr("Library")
+            trailingIconName: "arrow-right"
+            onClicked: shelf.libraryRequested()
+            Keys.onReturnPressed: clicked()
+            Keys.onEnterPressed: clicked()
+            Accessible.onPressAction: clicked()
+        }
         HomeArrow {
             objectName: "homeShelfBack"
             visible: shelf.overflowing
@@ -86,18 +97,6 @@ FocusScope {
             tip: qsTr("Next")
             enabled: !list.atXEnd
             onClicked: shelf.pageBy(1)
-        }
-        Item { width: 6; height: 1 }
-        Button {
-            objectName: "homeLibraryLink"
-            size: "sm"
-            variant: "ghost"
-            text: qsTr("Library")
-            trailingIconName: "chevron-right"
-            onClicked: shelf.libraryRequested()
-            Keys.onReturnPressed: clicked()
-            Keys.onEnterPressed: clicked()
-            Accessible.onPressAction: clicked()
         }
     }
 
@@ -129,6 +128,7 @@ FocusScope {
 
         Accessible.role: Accessible.List
         Accessible.name: qsTr("Keep playing")
+        onCurrentItemChanged: if (activeFocus && currentItem) Accessible.announce(currentItem.Accessible.name + ". " + currentItem.Accessible.description)
 
         // A sideways wheel or Shift with the wheel moves the row; a plain
         // wheel is left alone so it keeps scrolling the page.
@@ -182,7 +182,8 @@ FocusScope {
             objectName: "homeCard" + index
             width: shelf.cardWidth
             instance: modelData
-            beside: index > 0 ? [shelf.instances[index - 1]] : []
+            // What somebody going back to something wants to know: when they left it, or what is new.
+            note: !modelData ? "" : modelData.running ? qsTr("Playing now") : modelData.lastPlayed > 0 ? Format.ago(modelData.lastPlayed) : qsTr("Not played yet")
             selected: list.activeFocus && ListView.isCurrentItem
             menuOpen: shelf.menuInstance !== null && shelf.menuInstance === modelData
             onClicked: shelf.opened(modelData)
@@ -204,7 +205,6 @@ FocusScope {
                         name: modelData.name
                         image: modelData.avatar || ""
                         presence: "playing"
-                        ringColor: Theme.obsidian
                     }
                 }
             }

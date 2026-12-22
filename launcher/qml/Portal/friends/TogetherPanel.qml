@@ -54,7 +54,7 @@ Column {
             parts.push(qsTr("Minecraft %1").arg(game.minecraft))
         if (game.loaderName)
             parts.push(game.loaderName)
-        return parts.join(" · ")
+        return parts.join(", ")
     }
 
     visible: Together.signedIn && any
@@ -332,7 +332,6 @@ Column {
                             minecraftUuid: guest.modelData.uuid || ""
                             bust: (guest.modelData.uuid || "").length > 0
                             presence: guest.modelData.playing ? "playing" : ""
-                            ringColor: Theme.surface
                         }
                         Label {
                             x: 36

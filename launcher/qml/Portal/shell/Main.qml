@@ -1,4 +1,7 @@
 import QtQuick
+// Not for this file: Qt sets this part up the first time a page asks for it. When Discover warmed its pages in the
+// background and another page opened at that moment, both did, and every page that draws a shape failed until a restart.
+import QtQuick.Shapes
 import Portal
 import Portal.Backend
 import "LayoutProbe.js" as LayoutProbe
@@ -230,13 +233,20 @@ Item {
     function showPerson(id, name, how) {
         if (!id)
             return
-        const same = person !== null && person.id === String(id).replace(/-/g, "").toLowerCase()
+        const there = personHost.item
         if (person === null)
             personFrom = Window.window ? Window.window.activeFocusItem : null
-        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: how && how.compare === true }
-        // Already looking at them: only the question is new.
-        if (same && personHost.item)
-            personHost.item.arrive(false, person.compare)
+        person = { id: id === "me" ? People.myId : String(id).replace(/-/g, "").toLowerCase(), name: name, byKey: Pad.active, compare: !!how && how.compare === true, edit: !!how && how.edit === true }
+        // The page is open already, on them or on somebody else, and only what it is opened for is new.
+        if (there)
+            opened(there, false)
+    }
+    // What it was opened for is asked for once: coming back to it later is only coming back.
+    function opened(there, byKey) {
+        const { compare, edit } = person
+        person.compare = false
+        person.edit = false
+        there.arrive(byKey, compare, edit)
     }
     function closePerson() {
         if (person === null)
@@ -993,6 +1003,7 @@ Item {
                     }
 
                     onLoaded: {
+                        pages.tries = 0
                         if (item.openInstance)
                             item.openInstance.connect(shell.openInstance)
                         if (item.createRequested)
@@ -1039,15 +1050,21 @@ Item {
                 return false
             }
             onBrokenChanged: if (broken) { lateTimer.stop(); holding = "" }
+            // How often a page was asked for anew without one coming.
+            property int tries: 0
+            // Made from what the window already has, and not from a file: a file could fail to load just as the page did.
             Loader {
                 anchors.fill: parent
                 z: 2
                 active: pages.broken
-                source: active ? "PageTrouble.qml" : ""
-                onLoaded: {
-                    item.againRequested.connect(() => pages.slotFor(shell.page).again())
-                    item.takeFocus()
+                sourceComponent: PageTrouble {
+                    again: pages.tries > 0
+                    onAgainRequested: {
+                        pages.tries++
+                        pages.slotFor(shell.page).again()
+                    }
                 }
+                onLoaded: item.takeFocus()
             }
 
             // Shown in place of a page that takes longer than a blink to build. Until then
@@ -1089,7 +1106,7 @@ Item {
                 item.personName = Qt.binding(() => shell.person ? shell.person.name : "")
                 item.closeRequested.connect(shell.closePerson)
                 item.navigate.connect((name, args) => shell.go(name, args))
-                item.arrive(shell.person.byKey, shell.person.compare)
+                shell.opened(item, shell.person.byKey)
             }
         }
     }

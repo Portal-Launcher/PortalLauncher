@@ -27,7 +27,7 @@ SettingsSection {
     readonly property string signInPlace: Accounts.signInUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")
 
     facts: SettingsFacts {
-        visible: Together.available
+        height: Together.available ? implicitHeight : 0
         SettingsFact {
             label: qsTr("Portal account")
             display: false
@@ -258,6 +258,10 @@ SettingsSection {
             keywords: "account microsoft sign in code device login"
             iconName: pane.failed ? "circle-alert" : "key-round"
             leadWidth: 36
+            // The code is what the player waits for.
+            onPresentChanged: if (present) SettingsUi.followRow(signInRow)
+            readonly property bool coded: pane.hasCode
+            onCodedChanged: if (coded) SettingsUi.followRow(signInRow)
 
             Button {
                 visible: pane.failed
@@ -393,6 +397,8 @@ SettingsSection {
             id: modrinthRow
             readonly property bool here: Accounts.modrinthSignedIn
             readonly property bool linked: pane.uses && pane.modrinthLinked
+            // Connecting is Portal's to do, and waits until it is there. Signing in here never does.
+            readonly property bool connects: pane.uses && pane.on && !linked
             readonly property string who: here ? Accounts.modrinthName : linked ? pane.modrinth.name : ""
 
             label: qsTr("Modrinth")
@@ -400,8 +406,11 @@ SettingsSection {
             description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish signing in in your browser.")
                        : linked && here ? qsTr("Connected as %1. Packs you share are kept there. Portal looked at your Modrinth friends once, when you connected, and does not look again.").arg(who)
                        : linked ? qsTr("Connected as %1. Portal keeps the name and not the sign-in, so sign in here too to share packs from this PC.").arg(who)
+                       : here && pane.uses && !connects ? (pane.step === "noAccount" ? qsTr("Signed in on this PC as %1. You can connect it to Portal once you add a Minecraft account.") : pane.step === "connecting" ? qsTr("Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.") : qsTr("Signed in on this PC as %1. You can connect it to Portal once Portal is back.")).arg(who)
                        : here && pane.uses ? qsTr("Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.").arg(who)
                        : here ? qsTr("Signed in as %1. Friends see you under this name, and packs you share are kept there.").arg(who)
+                       : pane.uses && !connects && pane.step === "noAccount" ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once you add a Minecraft account.")
+                       : pane.uses && !connects && pane.step !== "connecting" ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Sign in now, and connect it once Portal is back.")
                        : pane.uses ? qsTr("Optional. Shared packs are kept on Modrinth, so sharing needs it. Connecting also looks at your Modrinth friends once: the ones who connect theirs too become friends here.")
                        : qsTr("Sign in to see friends, join their packs and share your own. Your friends can use any launcher that speaks Modrinth.")
             keywords: "modrinth connect link friends import shared packs sharing account sign in sign out log out"
@@ -415,18 +424,17 @@ SettingsSection {
 
             Button {
                 objectName: "modrinthButton"
-                visible: !Accounts.modrinthSigningIn && !(modrinthRow.linked && modrinthRow.here)
-                // Connecting is Portal's to do, and waits until it is there. Signing in here never does.
-                enabled: Together.bringing.length === 0 && (pane.on || modrinthRow.linked || !pane.uses)
+                visible: !Accounts.modrinthSigningIn && !(modrinthRow.here && pane.uses && !modrinthRow.connects)
+                enabled: Together.bringing.length === 0
                 busy: Together.bringing === "modrinth"
-                iconName: modrinthRow.linked || modrinthRow.here && !pane.uses ? "" : "link"
+                iconName: modrinthRow.connects ? "link" : ""
                 variant: modrinthRow.here && !pane.uses ? "ghost" : "secondary"
                 size: modrinthRow.here && !pane.uses ? "sm" : "md"
-                text: modrinthRow.linked ? qsTr("Sign in here") : pane.uses ? qsTr("Connect") : modrinthRow.here ? qsTr("Sign out") : qsTr("Sign in")
+                text: modrinthRow.linked ? qsTr("Sign in here") : modrinthRow.connects ? qsTr("Connect") : modrinthRow.here ? qsTr("Sign out") : qsTr("Sign in")
                 onClicked: {
                     if (modrinthRow.linked)
                         Accounts.modrinthSignIn()
-                    else if (pane.uses)
+                    else if (modrinthRow.connects)
                         Together.connectModrinth()
                     else if (modrinthRow.here)
                         Accounts.modrinthSignOut()
@@ -513,6 +521,8 @@ SettingsSection {
                 }
             }
         }
+
+        SettingsDriveRow {}
 
         SettingRow {
             id: offlineRow

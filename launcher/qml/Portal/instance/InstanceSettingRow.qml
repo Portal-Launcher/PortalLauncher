@@ -9,7 +9,7 @@ import Portal
 // knows the rest by itself: whether the row is an advanced one, whether the
 // instance follows Settings or has its own value, and how to go back. The
 // words after its name say which, in the same place on every row: "From
-// Settings / 6 GB", or "Own value / Settings 6 GB" in the accent with the
+// Settings, 6 GB", or "Own value, Settings has 6 GB" in the accent with the
 // way back beside the control. A change says so on the row for a few
 // seconds, with an Undo. With a `kind` it also builds the usual control for
 // the value; anything else goes in as children.
@@ -279,8 +279,8 @@ FocusScope {
                 strong: row.own
                 text: row.keptIn.length > 0 ? row.keptIn
                     : !row.inherits ? ""
-                    : row.own ? (row.defaultText.length > 0 ? qsTr("Own value / Settings %1").arg(row.defaultText) : qsTr("Own value"))
-                    : row.defaultText.length > 0 ? qsTr("From Settings / %1").arg(row.defaultText) : qsTr("From Settings")
+                    : row.own ? (row.defaultText.length > 0 ? qsTr("Own value, Settings has %1").arg(row.defaultText) : qsTr("Own value"))
+                    : row.defaultText.length > 0 ? qsTr("From Settings, %1").arg(row.defaultText) : qsTr("From Settings")
             }
         }
         Label {

@@ -47,6 +47,11 @@
 // Sectionless INI parser (for instance config files)
 class INIFile : public QMap<QString, QVariant> {
    public:
+    // Where settings are put together before they go into their file: Portal's own data folder. There can be sign-ins and
+    // passwords in them, and a Portal on a stick must leave none of them on the PC it was used on. To be said once, before
+    // anything is read; until then it is the PC's temp folder. What a Portal that was killed left there goes.
+    static void workIn(const QString& folder);
+
     explicit INIFile();
 
     enum class Load {
@@ -73,7 +78,6 @@ class INIFile : public QMap<QString, QVariant> {
     // Reads `path`, which is `fileName` itself or a copy with its unreadable lines left out.
     bool loadReadable(const QString& path, const QString& fileName);
     // The file as it would be saved.
-    // `folder` is where it is put together, the PC's temp folder when empty.
-    std::optional<QByteArray> written(const QString& folder = {}) const;
+    std::optional<QByteArray> written() const;
     bool isEmptyButForVersion() const;
 };

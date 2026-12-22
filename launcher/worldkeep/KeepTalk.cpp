@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "KeepTalk.h"
 
+#include "Vault.h"
+
 #include <QCryptographicHash>
 #include <QDir>
 #include <QStorageInfo>
@@ -18,6 +20,8 @@ constexpr char kAskList = 'L';    // mark
 constexpr char kTotal = 'T';      // how much is missing over there, for whoever looks at the giving side
 constexpr char kAskPieces = 'P';  // hashes
 constexpr char kEnough = 'E';
+constexpr char kAskKey = 'K';
+constexpr char kKeyIs = 'k';      // the key, or nothing
 constexpr char kListPart = 'l';   // size of the list, then the next part of it
 constexpr char kPiecePart = 'p';  // hash, size of the piece, then the next part of it
 constexpr char kNotHere = 'n';
@@ -46,7 +50,7 @@ qsizetype numberAt(QByteArrayView message, qsizetype at)
 // ---------------------------------------------------------------------------
 // Giving
 
-KeepGiver::KeepGiver(QList<Kept> saves) : m_saves(std::move(saves)) {}
+KeepGiver::KeepGiver(QList<Kept> saves, QByteArray key) : m_saves(std::move(saves)), m_key(std::move(key)) {}
 
 bool KeepGiver::hear(QByteArrayView message)
 {
@@ -88,6 +92,12 @@ bool KeepGiver::hear(QByteArrayView message)
                 m_asked.enqueue(hash);
             }
             return true;
+        case kAskKey:
+            // Before anything else, and once.
+            if (!rest.isEmpty() || m_listAt >= 0 || std::exchange(m_keyAsked, true))
+                return false;
+            m_keyDue = true;
+            return true;
         case kEnough:
             if (!rest.isEmpty())
                 return false;
@@ -102,6 +112,8 @@ QByteArray KeepGiver::next()
 {
     if (m_over || m_stopped)
         return {};
+    if (std::exchange(m_keyDue, false))
+        return QByteArray(1, kKeyIs) + m_key;
     if (std::exchange(m_refuse, false)) {
         m_stopped = true;
         return QByteArray(1, kNotHere);
@@ -144,6 +156,17 @@ bool KeepTaker::hear(QByteArrayView message)
     // What was on its way when this side had enough.
     if (m_state != State::Asking && m_state != State::Taking)
         return true;
+    if (message.at(0) == kKeyIs) {
+        const QByteArray key = message.sliced(1).toByteArray();
+        if (!std::exchange(m_keyWaits, false) || (!key.isEmpty() && key.size() != kKey))
+            return false;
+        // Another one is no nonsense: that launcher didn't hear yet that there is a new one.
+        if (!key.isEmpty() && printOf(key) == m_ask.print)
+            m_key = key;
+        if (m_ask.keyOnly)
+            m_state = State::Whole;
+        return true;
+    }
     if (message.at(0) == kNotHere) {
         if (message.size() != 1)
             return false;
@@ -201,17 +224,9 @@ bool KeepTaker::gotList()
         return false;
 
     const QList<QByteArray> missing = missingPieces(*list, m_ask.have, m_ask.incoming);
-    const PieceSource here(m_ask.have);
-    qint64 toWrite = 0;
     for (const SavedFile& file : list->files) {
-        bool whole = true;
-        for (qsizetype i = 0; i < file.pieces.size(); i++) {
+        for (qsizetype i = 0; i < file.pieces.size(); i++)
             m_sizes.insert(file.pieces.at(i), std::min(kPiece, file.size - i * kPiece));
-            whole = whole && here.has(file.pieces.at(i));
-        }
-        // A file that changed is written anew when the save is put together. One that didn't is a second name.
-        if (!whole)
-            toWrite += file.size;
     }
     qint64 travels = 0;
     for (const QByteArray& piece : missing) {
@@ -221,11 +236,8 @@ bool KeepTaker::gotList()
     // Counted from what this save needs, so after a break it goes on where it was.
     m_total = travels;
 
-    QDir().mkpath(m_ask.incoming);
-    const qint64 room = m_ask.room ? *m_ask.room : QStorageInfo(m_ask.incoming).bytesAvailable();
-    // Not every drive says how much it has.
-    if (const qint64 needed = travels + toWrite + kSpare; room >= 0 && room < needed) {
-        m_roomMissing = needed - room;
+    m_roomMissing = roomMissing(*list, m_ask.have, missing, m_ask.incoming, m_ask.room);
+    if (m_roomMissing > 0) {
         m_state = State::NoRoom;
         return true;
     }
@@ -233,9 +245,41 @@ bool KeepTaker::gotList()
     return true;
 }
 
+qint64 roomMissing(const SaveList& list, const QList<Kept>& have, const QList<QByteArray>& missing, const QString& incoming, std::optional<qint64> room)
+{
+    const PieceSource here(have);
+    const QSet<QByteArray> travels(missing.cbegin(), missing.cend());
+    QSet<QByteArray> counted;
+    qint64 needed = kSpare;
+    for (const SavedFile& file : list.files) {
+        bool whole = true;
+        for (qsizetype i = 0; i < file.pieces.size(); i++) {
+            const QByteArray& hash = file.pieces.at(i);
+            whole = whole && here.has(hash);
+            if (travels.contains(hash) && !counted.contains(hash)) {
+                counted.insert(hash);
+                needed += std::min(kPiece, file.size - i * kPiece);
+            }
+        }
+        // A file that changed is written anew when the save is put together. One that didn't is a second name.
+        if (!whole)
+            needed += file.size;
+    }
+    QDir().mkpath(incoming);
+    const qint64 free = room ? *room : QStorageInfo(incoming).bytesAvailable();
+    // Not every drive says how much it has.
+    return free < 0 ? 0 : std::max<qint64>(0, needed - free);
+}
+
 QByteArray KeepTaker::next()
 {
     if (m_state == State::Asking) {
+        if (!m_ask.print.isEmpty() && !std::exchange(m_keyAsked, true)) {
+            m_keyWaits = true;
+            return QByteArray(1, kAskKey);
+        }
+        if (m_ask.keyOnly || m_keyWaits)
+            return {};
         if (std::exchange(m_asked, true))
             return {};
         return QByteArray(1, kAskList) + m_ask.mark;

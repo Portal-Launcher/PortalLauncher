@@ -17,7 +17,7 @@ Item {
 
     readonly property int gutter: 28
     readonly property real usable: Math.max(240, width - gutter * 2)
-    readonly property int gap: 16
+    readonly property int gap: 44
     readonly property bool wide: usable >= 860
 
     readonly property var play: {
@@ -157,54 +157,22 @@ Item {
             spacing: page.gap
 
             // Nothing played yet in any instance.
-            Panel {
+            EmptyState {
                 objectName: "statsEmpty"
                 visible: !page.played
                 width: parent.width
-                height: emptyColumn.implicitHeight + 72
+                height: Math.max(implicitHeight + 40, flick.height - header.height - 60)
+                iconName: "chart-column"
+                title: qsTr("Your numbers start with your next game")
+                detail: qsTr("How much and when you play, and what you do in each world, show up here.")
 
-                Accessible.role: Accessible.Grouping
-                Accessible.name: qsTr("Your numbers start with your next game")
-
-                Column {
-                    id: emptyColumn
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width - 48, 460)
-                    spacing: 10
-
-                    Icon {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        name: "chart-column"
-                        size: 30
-                        color: Theme.accent
-                    }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("Your numbers start with your next game")
-                        role: "title"
-                    }
-                    Label {
-                        width: parent.width
-                        horizontalAlignment: Text.AlignHCenter
-                        text: qsTr("How much and when you play, and what you do in each world, show up here.")
-                        role: "small"
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                    }
-                    Item {
-                        width: 1
-                        height: 6
-                    }
-                    // Where a game starts from.
-                    Button {
-                        objectName: "statsEmptyLibrary"
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        variant: "secondary"
-                        text: Library.count > 0 ? qsTr("Go to your library") : qsTr("Make an instance")
-                        trailingIconName: "arrow-right"
-                        onClicked: page.navigate("library", {})
-                    }
+                // Where a game starts from.
+                Button {
+                    objectName: "statsEmptyLibrary"
+                    variant: "secondary"
+                    text: Library.count > 0 ? qsTr("Go to your library") : qsTr("Make an instance")
+                    trailingIconName: "arrow-right"
+                    onClicked: page.navigate("library", {})
                 }
             }
 
@@ -231,31 +199,41 @@ Item {
                 }
             }
 
-            Panel {
+            StatsLead {
+                id: lead
+                objectName: "statsLead"
+                visible: page.played
+                width: parent.width
+                height: width >= 720 ? 260 : 220
+                play: page.play
+                readonly property var weekly: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
+                thisWeek: weekly !== null
+                instance: weekly !== null ? weekly : page.ranked.length > 0 ? page.ranked[0].instance : null
+                onClicked: if (instance) page.navigate("instance", { id: instance.instanceId, tab: "stats" })
+            }
+
+            // The figures of now. One stop for the keyboard, the controller and a screen reader, which hears each.
+            Item {
                 id: summary
                 visible: page.played
                 objectName: "statsPageSummary"
                 width: parent.width
-                height: grid.height + 40
-
-                // One stop for the keyboard, the controller and a screen reader, which hears every figure.
+                height: grid.height
                 activeFocusOnTab: visible
                 Accessible.role: Accessible.StaticText
                 Accessible.name: Words.figuresSaid(grid.children)
+
                 FocusRing {
                     visible: parent.activeFocus
+                    anchors.margins: -12
                     ringRadius: Theme.radiusLg
                 }
 
-                readonly property int columns: width >= 760 ? 4 : 2
-
                 Grid {
                     id: grid
-                    x: 20
-                    y: 20
-                    width: parent.width - 40
-                    columns: summary.columns
-                    columnSpacing: 24
+                    width: parent.width
+                    columns: width >= 560 ? 3 : 1
+                    columnSpacing: 32
                     rowSpacing: 20
 
                     readonly property real cellWidth: (width - (columns - 1) * columnSpacing) / columns
@@ -263,22 +241,11 @@ Item {
                     StatsTile {
                         width: parent.cellWidth
                         big: true
-                        label: qsTr("Played")
-                        value: Words.spanParts(page.play.total)[0]
-                        unit: Words.spanParts(page.play.total)[1]
-                        // The instances' own counters reach back before the history did; that part is said.
-                        readonly property real before: page.play.before !== undefined ? page.play.before : Math.max(0, (page.play.total || 0) - (page.play.seconds || 0))
-                        detail: before >= 3600 && (page.play.first || 0) > 0 ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(page.play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
-                              : (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
-                    }
-                    StatsTile {
-                        width: parent.cellWidth
-                        big: true
                         label: qsTr("This week")
                         value: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[0]
                         unit: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[1]
-                        readonly property var lead: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
-                        detail: lead ? qsTr("Most in %1").arg(lead.name) : ""
+                        readonly property var topPack: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
+                        detail: topPack ? qsTr("Most in %1").arg(topPack.name) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
@@ -308,24 +275,19 @@ Item {
             // Everything ever played, on every PC and in instances long gone: more than the instances here can tell.
             Loader {
                 width: parent.width
-                active: page.built && People.life !== undefined && (People.life.total || 0) >= 3600
+                active: page.built && People.life !== undefined && ((People.life.total || 0) >= 3600 || (People.life.unnamed || 0) >= 3600 || (People.life.perhaps || 0) > 0 || (People.life.doubts || []).length > 0)
                 visible: active
                 asynchronous: true
                 sourceComponent: InstancePanel {
                     objectName: "statsLifetime"
                     title: qsTr("Your life in Minecraft")
-                    iconName: "hourglass"
                     note: People.life.since > 0 ? qsTr("Since %1").arg(PeopleWords.month(People.life.since)) : ""
                     spacing: 14
 
-                    Label {
-                        text: PeopleWords.hoursLong(People.life.total)
-                        role: "display"
-                        tabular: true
-                    }
                     LifeLine {
                         width: parent.width
                         years: People.life.years || ({})
+                        months: People.life.months || ({})
                         since: People.life.since || 0
                         firsts: (People.life.card || {}).firsts || []
                         tone: Theme.series[0]
@@ -364,7 +326,6 @@ Item {
                     width: page.wide ? Math.round((page.usable - page.gap) * 0.6) : page.usable
                     height: page.wide ? Math.max(implicitHeight, versions.implicitHeight) : implicitHeight
                     title: qsTr("Most played")
-                    iconName: "trophy"
                     note: page.ranked.length > 1 ? Words.whole(page.ranked.length) : ""
                     spacing: 2
 
@@ -383,7 +344,7 @@ Item {
                             objectName: "statsRank-" + modelData.instance.instanceId
                             x: -8
                             width: mostPlayed.width - mostPlayed.pad * 2 + 16
-                            height: 52
+                            height: 64
                             current: activeFocus
                             activeFocusOnTab: true
                             onActivated: page.navigate("instance", { id: modelData.instance.instanceId, tab: "stats" })
@@ -407,11 +368,11 @@ Item {
                                 id: rankArt
                                 x: 32
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 52
-                                height: 32
+                                width: 80
+                                height: 45
                                 radius: Theme.radiusSm
                                 instance: rankRow.modelData.instance
-                                decodeSize: Qt.size(104, 64)
+                                decodeSize: Qt.size(192, 108)
                             }
                             Label {
                                 id: rankName
@@ -419,7 +380,7 @@ Item {
                                 anchors.leftMargin: 12
                                 anchors.right: rankTime.left
                                 anchors.rightMargin: 12
-                                y: 9
+                                y: 14
                                 text: rankRow.modelData.instance.name
                                 role: "strong"
                                 elide: Text.ElideRight
@@ -427,7 +388,7 @@ Item {
                             Rectangle {
                                 anchors.left: rankName.left
                                 anchors.right: rankName.right
-                                y: 32
+                                y: 40
                                 height: 4
                                 radius: 2
                                 color: Theme.alpha(Theme.text, Theme.dark ? 0.05 : 0.06)
@@ -478,7 +439,6 @@ Item {
                     width: page.wide ? page.usable - page.gap - mostPlayed.width : page.usable
                     height: page.wide ? Math.max(implicitHeight, mostPlayed.implicitHeight) : implicitHeight
                     title: qsTr("Versions")
-                    iconName: "layers"
                     // One stop that reads every version and loader with its share.
                     activeFocusOnTab: true
                     Accessible.role: Accessible.StaticText
@@ -491,12 +451,12 @@ Item {
                     spacing: 10
 
                     readonly property var byLoader: page.play.loaders || []
-                    // Beside Most played, as many versions as fill the same height (rows of 52 there, of 40
+                    // Beside Most played, as many versions as fill the same height (rows of 64 there, of 40
                     // here, less the loaders), so neither card has an empty band.
                     readonly property int fits: {
                         const said = (page.play.versionUnrecorded || 0) >= 600 ? 1 : 0
                         const rows = Math.min(mostPlayed.shownCount, page.ranked.length)
-                        const beside = rows * 54 + (page.ranked.length > 8 ? 32 : 0)
+                        const beside = rows * 66 + (page.ranked.length > 8 ? 32 : 0)
                         return Math.max(4, Math.floor((beside - (byLoader.length > 0 ? 88 : 0) - said * 46 + 10) / 40))
                     }
                     readonly property var byVersion: (page.play.versions || []).slice(0, page.wide ? fits : 6)
@@ -668,7 +628,6 @@ Item {
                 objectName: "statsPlayedWith"
                 width: parent.width
                 title: qsTr("Played with")
-                iconName: "users"
                 note: Words.whole(Friends.recentPlayers.length)
                 spacing: 4
 
@@ -775,49 +734,16 @@ Item {
             }
 
             // The year on the website, for an account that keeps statistics.
-            Panel {
+            SectionHeading {
                 visible: page.yourYear && page.played
                 objectName: "statsYourYear"
                 width: parent.width
-                height: 76
+                title: qsTr("Your year in Minecraft")
+                // The website needs the connection; everything above is on this PC.
+                reason: Together.online ? qsTr("Your Portal account puts the whole year together on the website.")
+                                        : qsTr("On the website once you are back online. Everything above is on this PC.")
 
-                Icon {
-                    id: yearIcon
-                    x: 20
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "sparkles"
-                    size: 20
-                    color: Theme.accent
-                }
-                Column {
-                    anchors.left: yearIcon.right
-                    anchors.leftMargin: 14
-                    anchors.right: yearButton.left
-                    anchors.rightMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
-
-                    Label {
-                        width: parent.width
-                        text: qsTr("Your year in Minecraft")
-                        role: "title"
-                        elide: Text.ElideRight
-                    }
-                    Label {
-                        width: parent.width
-                        // The website needs the connection; everything above is on this PC.
-                        text: Together.online ? qsTr("Your Portal account puts the whole year together on the website.")
-                                              : qsTr("On the website once you are back online. Everything above is on this PC.")
-                        role: "small"
-                        color: Theme.textMuted
-                        elide: Text.ElideRight
-                    }
-                }
                 Button {
-                    id: yearButton
-                    anchors.right: parent.right
-                    anchors.rightMargin: 16
-                    anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("See my year")
                     trailingIconName: "arrow-up-right"
                     // Kept as a stop while offline, so it can be heard why it waits.
@@ -838,7 +764,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: 84
+        height: 78
         z: 2
 
         Rectangle {
@@ -859,7 +785,7 @@ Item {
         Label {
             id: title
             x: page.gutter
-            y: 26
+            y: 20
             text: qsTr("Statistics")
             role: "display"
         }

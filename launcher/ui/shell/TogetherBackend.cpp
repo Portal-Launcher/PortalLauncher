@@ -1298,7 +1298,7 @@ QVariantList Together::knocks() const
 // Before the first direct line between two PCs it is said once what that means; then what was asked for goes on.
 bool Together::toldDirect(std::function<void()> then)
 {
-    if (APPLICATION->settings()->get("PortalDirectTold").toBool())
+    if (Worlds::toldDirect())
         return true;
     m_afterTold = std::move(then);
     emit tellDirect();
@@ -1307,7 +1307,7 @@ bool Together::toldDirect(std::function<void()> then)
 
 void Together::directUnderstood()
 {
-    APPLICATION->settings()->set("PortalDirectTold", true);
+    Worlds::setToldDirect();
     if (const auto then = std::exchange(m_afterTold, {}))
         then();
 }

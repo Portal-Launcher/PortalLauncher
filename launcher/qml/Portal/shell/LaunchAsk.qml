@@ -159,6 +159,8 @@ Dialog {
                         readonly property bool sorted: dialog.notes.length > index
                         readonly property string note: sorted ? dialog.notes[index] : ""
                         readonly property bool fixable: sorted && note.length === 0
+                        readonly property bool unverified: dialog.question ? dialog.question.what === "unverified" : false
+                        readonly property bool marked: unverified || sorted
 
                         width: itemsColumn.width
                         height: note.length > 0 ? 24 + noteLabel.height + 4 : 24
@@ -167,16 +169,17 @@ Dialog {
 
                         Icon {
                             y: 5
-                            name: dialog.question && dialog.question.what === "unverified" ? "file-warning" : item.fixable ? "wrench" : item.sorted ? "hand" : "dot"
+                            visible: item.marked
+                            name: item.unverified ? "file-warning" : item.fixable ? "wrench" : "hand"
                             size: 13
-                            color: dialog.question && dialog.question.what === "unverified" ? Theme.warning : item.fixable ? Theme.accentText : item.sorted ? Theme.warning : Theme.textDim
+                            color: item.fixable && !item.unverified ? Theme.accentText : Theme.warning
                         }
                         Label {
                             id: noteLabel
                             visible: item.note.length > 0
-                            x: 21
+                            x: item.marked ? 21 : 0
                             y: 24
-                            width: parent.width - 21
+                            width: parent.width - x
                             text: item.note
                             role: "small"
                             color: Theme.textMuted
@@ -184,9 +187,9 @@ Dialog {
                             elide: Text.ElideNone
                         }
                         Label {
-                            x: 21
+                            x: item.marked ? 21 : 0
                             y: (24 - height) / 2
-                            width: parent.width - 21
+                            width: parent.width - x
                             text: item.modelData
                             // File names stand in the type for file names; sentences do not.
                             readonly property bool words: dialog.question !== null && dialog.question.what === "mods"

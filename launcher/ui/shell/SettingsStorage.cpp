@@ -952,6 +952,7 @@ void Storage::finishArchive(const QString& instanceId, const PortalSettings::Arc
         m_app->toast(QStringLiteral("error"), tr("%1 was not archived").arg(info.name), error);
         return;
     }
+    Care::Housekeeper::forget(root);
     m_sizes.remove(instanceId);
     // The launcher watches its folders, but asking makes it certain and quick.
     APPLICATION->instances()->loadList();
@@ -986,7 +987,7 @@ void Storage::restore(const QString& asked)
     (void)QtConcurrent::run([self, info, archiveId] {
         QString error;
         const bool ok = PortalSettings::restoreArchive(info, &error);
-        // Unpacked and counted, the archive has done its work. The recycle bin keeps it a while longer.
+        // Unpacked and checked, the archive has done its work. The recycle bin keeps it a while longer.
         if (ok) {
             for (const QString& path : PortalSettings::filesOfArchive(info)) {
                 if (!Bin::toBin(path))

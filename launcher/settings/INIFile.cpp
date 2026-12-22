@@ -39,10 +39,12 @@
 #include <AssertHelpers.h>
 #include <FileSystem.h>
 
+#include <QDateTime>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QScopeGuard>
 #include <QStringList>
 #include <QTemporaryFile>
@@ -57,15 +59,43 @@
 
 INIFile::INIFile() = default;
 
+namespace {
+
+QString& workFolder()
+{
+    static QString s_folder;
+    return s_folder;
+}
+
+QString workFile(const QString& id)
+{
+    return QDir(workFolder().isEmpty() ? QDir::tempPath() : workFolder()).filePath(QStringLiteral("settings.%1.part").arg(id));
+}
+
+}  // namespace
+
+void INIFile::workIn(const QString& folder)
+{
+    workFolder() = folder;
+    if (folder.isEmpty())
+        return;
+    // What a Portal that was killed in the middle of written() or load() left. QSettings writes through one more file, and
+    // has a lock. Another Portal may be writing its own this very moment.
+    const QDateTime before = QDateTime::currentDateTime().addSecs(-60);
+    static const QRegularExpression s_ours(
+        QStringLiteral("^settings\\.([0-9a-f]{32}|[A-Za-z]{6})\\.part(\\.lock|\\.[A-Za-z0-9]{6})?$"));
+    for (const QFileInfo& left : QDir(folder).entryInfoList({ QStringLiteral("settings.*.part*") }, QDir::Files | QDir::Hidden)) {
+        if (s_ours.match(left.fileName()).hasMatch() && left.lastModified() < before)
+            QFile::remove(left.absoluteFilePath());
+    }
+}
+
 bool INIFile::saveFile(const QString& fileName, int tries)
 {
     if (!contains("ConfigVersion")) {
         insert("ConfigVersion", "1.3");
     }
-    auto bytes = written();
-    // The temp folder can be full or gone while the drive of the instances is fine.
-    if (!bytes)
-        bytes = written(QFileInfo(fileName).absolutePath());
+    const auto bytes = written();
     if (!bytes) {
         qCritical() << "The settings for" << fileName << "could not be written down";
         return false;
@@ -79,9 +109,11 @@ bool INIFile::saveFile(const QString& fileName, int tries)
 
 // QSettings keeps what it could not write under the name of the file and writes it later, by itself, over whatever is there
 // by then. So it only ever gets a name of its own, and what it made goes to the real one in one step.
-std::optional<QByteArray> INIFile::written(const QString& folder) const
+// Not beside the real one: an instance can be copied or packed at that moment, and this file would be gone again before its
+// turn came.
+std::optional<QByteArray> INIFile::written() const
 {
-    const QString own = (folder.isEmpty() ? QDir::temp() : QDir(folder)).filePath(QStringLiteral("portal-%1.ini").arg(QUuid::createUuid().toString(QUuid::Id128)));
+    const QString own = workFile(QUuid::createUuid().toString(QUuid::Id128));
     const auto cleanUp = qScopeGuard([own] { QFile::remove(own); });
     {
         QSettings settingsObj{ own, QSettings::Format::IniFormat };
@@ -240,9 +272,9 @@ INIFile::Load INIFile::load(const QString& fileName, int tries)
     if (dropped == 0 && loadReadable(fileName, fileName) && (!isEmptyButForVersion() || !saysSomething))
         return Load::Read;
     // Lines were left out, or somebody took the file between the two reads. QSettings remembers what it saw under a name, so
-    // what was read above goes to it under one of its own.
+    // what was read above goes to it under one of its own, as in written().
     clear();
-    QTemporaryFile own;
+    QTemporaryFile own(workFile(QStringLiteral("XXXXXX")));
     if (!own.open() || own.write(kept.join('\n')) < 0)
         return Load::Unreadable;
     own.close();

@@ -38,8 +38,9 @@ class WorldDoor {
     void welcome(const QString& id);
     // Sent away: they ask from now on, whatever was said before.
     void sendAway(const QString& id);
-    // Not a friend any more.
-    void keepOnly(const People& people);
+    // The list as the service has it now. Whoever has gone from it is not known any more, also when that happened on
+    // another PC or on the website: being on it again takes adding them again. True when that changed what is kept.
+    bool follow(const People& people);
 
     // The world that is open is one friends keep going together: only these come in, whoever else may otherwise. Nothing:
     // any world of the player's own.
@@ -59,6 +60,10 @@ class WorldDoor {
    private:
     QString m_audience = QStringLiteral("off");
     QSet<QString> m_known;
+    // Of those, who has not been seen on the list yet: added here, and the other side did not answer so far.
+    QSet<QString> m_coming;
+    // On the list without a yes that a launcher gave. A question is what gets them one.
+    QSet<QString> m_unconfirmed;
     QSet<QString> m_asked;
     QSet<QString> m_welcome;
     QSet<QString> m_away;

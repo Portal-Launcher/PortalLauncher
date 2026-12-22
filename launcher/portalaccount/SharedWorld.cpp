@@ -86,6 +86,12 @@ std::optional<SharedWorld> SharedWorld::read(const QJsonObject& from)
         out.copies.append({ one.value(QStringLiteral("id")).toString(), static_cast<int>(std::min<qint64>(whole(one.value(QStringLiteral("number"))), 1 << 30)),
                             one.value(QStringLiteral("device")).toString() });
     }
+    out.placed = from.value(QStringLiteral("placed")).toBool();
+    out.print = markFrom(from.value(QStringLiteral("print")));
+    if (const QJsonObject aside = from.value(QStringLiteral("aside")).toObject(); !aside.isEmpty()) {
+        out.asideBatch = static_cast<int>(std::min<qint64>(whole(aside.value(QStringLiteral("batch"))), 1 << 30));
+        out.asideSaves = static_cast<int>(std::min<qint64>(whole(aside.value(QStringLiteral("saves"))), 1 << 30));
+    }
     return out;
 }
 
@@ -140,6 +146,12 @@ WorldCard cardOf(const SharedWorld& world, const WorldHere& here, const QString&
     }
     if (world.out) {
         const SharedWorld::Out& out = *world.out;
+        // Somebody who appears offline, or was blocked. That it can't be opened now is all there is to say.
+        if (out.id.isEmpty()) {
+            // Only its owner decides that without knowing who. The service still says no while that PC is connected.
+            card.without = world.mine() && here.number > 0 && here.place == WorldHere::Place::There;
+            return is(Is::Played);
+        }
         if (out.id == me) {
             // Not taken here, so it is another PC, or this one was interrupted before it began; that settles by itself.
             if (out.device == device)
@@ -160,11 +172,14 @@ WorldCard cardOf(const SharedWorld& world, const WorldHere& here, const QString&
         return is(Is::Offered, world.ownerId, world.ownerName);
     if (!world.carries())
         return is(Is::Closed);
+    if (here.driveless && !world.mine())
+        return is(Is::NoDrive, world.ownerId, world.ownerName);
     if (here.place != WorldHere::Place::There)
         return is(Is::NoPlace);
     if (haveNewest)
         return is(Is::Free);
-    if (here.doing == WorldHere::Doing::Getting || here.doing == WorldHere::Doing::Checking)
+    // Also between two tries: what lies there is there.
+    if (here.doing == WorldHere::Doing::Getting || here.doing == WorldHere::Doing::Checking || (world.placed && here.fetches))
         return is(Is::Getting, world.save ? world.save->by : QString(), world.save ? world.save->byName : QString());
     // Whoever has it: its maker, or anybody it went to since.
     QString whoId = world.save ? world.save->by : QString();
@@ -174,7 +189,8 @@ WorldCard cardOf(const SharedWorld& world, const WorldHere& here, const QString&
                 whoId = one.id;
         }
     }
-    card.without = here.number > 0;
+    card.sealed = world.placed && !here.lost;
+    card.without = here.number > 0 && !card.sealed;
     card.withoutFrom = world.mine() || !world.save ? 0 : std::max<qint64>(0, world.save->at + kWithoutWait);
     if (card.withoutFrom <= now)
         card.withoutFrom = 0;

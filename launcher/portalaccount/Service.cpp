@@ -12,6 +12,7 @@
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSysInfo>
+#include <QSet>
 #include <QTimer>
 #include <QWebSocket>
 
@@ -21,6 +22,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 #include "FileSystem.h"
+#include "KeeperHost.h"
 #include "Later.h"
 #include "PlayerSignature.h"
 #include "StatsAgent.h"
@@ -241,7 +243,17 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
             m_again.stop();
         follow();
     });
-    QTimer::singleShot(0, this, &Service::follow);
+    connect(APPLICATION->accounts(), &AccountList::accountLeaving, this, &Service::accountLeft);
+    connect(APPLICATION->accounts(), &AccountList::listReadLate, this, &Service::dropStrangers);
+    QTimer::singleShot(0, this, [this] {
+        dropStrangers();
+        // Switched off with an older Portal, which ended only one of the sign-ins.
+        if (labAccount().isEmpty() && !APPLICATION->settings()->get("PortalAccountEnabled").toBool()) {
+            for (const QString& token : m_box.takeTokens())
+                endSession(token);
+        }
+        follow();
+    });
 }
 
 bool Service::eventFilter(QObject* watched, QEvent* event)
@@ -369,14 +381,52 @@ void Service::forget()
     m_people.clear();
 }
 
+void Service::accountLeft(const QString& profileId)
+{
+    const QString id = QString(profileId).remove(QLatin1Char('-')).toLower();
+    if (id.isEmpty())
+        return;
+    endSession(id == m_id && !m_token.isEmpty() ? m_token : m_box.token(id));
+    m_box.forget(id);
+    forgetDriveOf(id);
+    emit accountGone(id);
+}
+
+void Service::dropStrangers()
+{
+    // A list that was not read says nothing about who has an account here.
+    if (!labAccount().isEmpty() || !APPLICATION->accounts()->wasRead())
+        return;
+    QSet<QString> here;
+    for (int i = 0; i < APPLICATION->accounts()->count(); i++)
+        here.insert(APPLICATION->accounts()->at(i)->profileId().remove(QLatin1Char('-')).toLower());
+    for (const QString& id : m_box.accounts()) {
+        if (!here.contains(id))
+            accountLeft(id);
+    }
+}
+
+void Service::endSession(const QString& token)
+{
+    if (token.isEmpty() || !available())
+        return;
+    QNetworkRequest request = requestTo(QUrl(serviceAddress() + QStringLiteral("/me/sessions/current")));
+    request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    QNetworkReply* reply = APPLICATION->network()->sendCustomRequest(request, "DELETE", QByteArray());
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+}
+
 void Service::setEnabled(bool enabled)
 {
     if (APPLICATION->settings()->get("PortalAccountEnabled").toBool() == enabled)
         return;
-    if (!enabled && !m_token.isEmpty()) {
-        // the service forgets this launcher too, not only the other way round
-        call(nullptr, "DELETE", QStringLiteral("/me/sessions/current"), {}, {});
-        m_box.setToken(m_id, {});
+    if (!enabled) {
+        // For every account on this PC, and the service forgets this launcher too, not only the other way round.
+        QStringList tokens = m_box.takeTokens();
+        if (!m_token.isEmpty() && !tokens.contains(m_token))
+            tokens.append(m_token);
+        for (const QString& token : std::as_const(tokens))
+            endSession(token);
     }
     APPLICATION->settings()->set("PortalAccountEnabled", enabled);
     if (enabled)

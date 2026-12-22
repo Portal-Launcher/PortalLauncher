@@ -580,6 +580,42 @@ class PortalAccountTest : public QObject {
         QVERIFY(others.contains(damaged));
     }
 
+    // Signing out leaves nothing behind: not in the file, and not in a copy that was once set aside of it.
+    void signingOutLeavesNothingBehind()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        AccountStore box(path);
+        box.setToken(kAlice, QStringLiteral("alice-token"));
+        box.setNote(kAlice, QStringLiteral("known"), true);
+        box.setToken(kBob, QStringLiteral("bob-token"));
+        QVERIFY(QFile::copy(path, path + ".bad"));
+        QFile torn(path + ".20260101-120000.bad");
+        QVERIFY(torn.open(QIODevice::WriteOnly) && torn.write("{\"half\":{\"token\":\"abc") > 0);
+        torn.close();
+        const QJsonObject notes = box.notes(kAlice);
+        QCOMPARE(notes.keys(), QStringList{ "known" });
+        box.forget(kAlice);
+        QCOMPARE(box.accounts(), QStringList{ kBob });
+        QCOMPARE(AccountStore(path).accounts(), QStringList{ kBob });
+        QCOMPARE(AccountStore(path + ".bad").accounts(), QStringList{ kBob });
+        QCOMPARE(AccountStore(path + ".bad").token(kBob), QStringLiteral("bob-token"));
+        QVERIFY(!torn.exists());
+        // Undo gives the notes back; proving who it is starts over.
+        box.giveBack(kAlice, notes);
+        QVERIFY(box.note(kAlice, QStringLiteral("known")).toBool());
+        QVERIFY(box.token(kAlice).isEmpty());
+        // Portal switched off: everybody's sign-in goes, and what was noted stays.
+        box.setToken(kAlice, QStringLiteral("alice-again"));
+        QStringList tokens = box.takeTokens();
+        tokens.sort();
+        QCOMPARE(tokens, (QStringList{ "alice-again", "bob-token" }));
+        const AccountStore again(path);
+        QVERIFY(again.token(kAlice).isEmpty() && again.token(kBob).isEmpty());
+        QVERIFY(again.note(kAlice, QStringLiteral("known")).toBool());
+        QVERIFY(AccountStore(path + ".bad").token(kBob).isEmpty());
+    }
+
     // One that cannot be read for a moment is not taken for an empty one: what was in it is there afterwards.
     void aFileThatCannotBeReadIsNotWrittenOver()
     {
@@ -826,6 +862,50 @@ class PortalAccountTest : public QObject {
         QVERIFY(!inBy(door, "bob", "friends"));
         QVERIFY(inBy(door, "cat", "friends"));
         QCOMPARE(toldBy(door, "friends", list), QString("ask"));
+    }
+
+    // Unfriended on another PC, on the website or by the friend: whoever is on the list again later is somebody new here.
+    void whoLeftTheListIsNobodyWeKnow()
+    {
+        WorldDoor door = WorldDoor::read(QJsonValue(), listOf({ "ann", "bob" }));
+        QVERIFY(!door.follow(listOf({ "ann", "bob" })));
+        door.newWorld();
+        door.welcome("bob");
+        // A list that has not come yet, or was put away with the sign-in, says nothing about anybody.
+        QVERIFY(!door.follow(People()));
+        QVERIFY(inBy(door, "bob", "ask"));
+        QVERIFY(door.follow(listOf({ "ann" })));
+        QVERIFY(!inBy(door, "bob", "ask"));
+        QVERIFY(!door.follow(listOf({ "ann", "bob" })));
+        QVERIFY(!inBy(door, "bob", "friends"));
+        QVERIFY(inBy(door, "ann", "friends"));
+        // Somebody added here who has not answered yet is not gone, also after the launcher was closed.
+        door.meet("cat");
+        QVERIFY(!door.follow(listOf({ "ann" })));
+        door = WorldDoor::read(door.json(), People());
+        door.follow(listOf({ "ann" }));
+        QVERIFY(door.follow(listOf({ "ann", "cat" })));
+        QVERIFY(inBy(door, "cat", "friends"));
+        QVERIFY(door.follow(listOf({ "ann" })));
+        QVERIFY(!inBy(door, "cat", "friends"));
+    }
+
+    // Known at this PC is not enough while the service says that no launcher of theirs ever said yes.
+    void aFriendWithoutAYesOfTheirOwnAsks()
+    {
+        People list;
+        list.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "confirmed", false } } } } });
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.meet("ann");
+        door.follow(list);
+        QVERIFY(!inBy(door, "ann", "friends"));
+        door.setAudience("friends");
+        door.welcome("ann");
+        QVERIFY(door.straightIn("ann"));
+        door.newWorld();
+        QVERIFY(!door.straightIn("ann"));
+        door.follow(listOf({ "ann" }));
+        QVERIFY(door.straightIn("ann"));
     }
 
     void somebodyAddedByNameIsKnownOnceTheListSaysWho()
@@ -2214,8 +2294,8 @@ class PortalAccountTest : public QObject {
         QCOMPARE(loginNamed(mcHandshake(3) + mcLoginStart("Steve"), steve), LoginCheck::Yes);
         QCOMPARE(loginNamed(mcHandshake(3) + mcLoginStart("Alex"), steve), LoginCheck::No);
         // a look at the server list, whoever looks
-        QCOMPARE(loginNamed(mcHandshake(1), steve), LoginCheck::Yes);
-        QCOMPARE(loginNamed(mcHandshake(1) + mcPacket(QByteArray()), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(mcHandshake(1), steve), LoginCheck::Look);
+        QCOMPARE(loginNamed(mcHandshake(1) + mcPacket(QByteArray()), steve), LoginCheck::Look);
         // nobody was let in: nothing gets through, not even that
         QCOMPARE(loginNamed(login, QString()), LoginCheck::No);
         QCOMPARE(loginNamed(mcHandshake(2) + mcLoginStart(QByteArray()), QString()), LoginCheck::No);
@@ -2240,7 +2320,7 @@ class PortalAccountTest : public QObject {
         const QByteArray look = mcHandshake(1);
         for (qsizetype i = 1; i < look.size(); i++)
             QCOMPARE(loginNamed(look.left(i), steve), LoginCheck::More);
-        QCOMPARE(loginNamed(look, steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(look, steve), LoginCheck::Look);
     }
 
     void turnsAwayWhatIsNotMinecraft()
@@ -2297,8 +2377,8 @@ class PortalAccountTest : public QObject {
 
         // The server list as 1.6 asks for it.
         const QByteArray ping = QByteArray("\xFE\x01\xFA", 3) + mcString16(QStringLiteral("MC|PingHost"));
-        QCOMPARE(loginNamed(ping, steve), LoginCheck::Yes);
-        QCOMPARE(loginNamed(ping.left(3), steve), LoginCheck::Yes);
+        QCOMPARE(loginNamed(ping, steve), LoginCheck::Look);
+        QCOMPARE(loginNamed(ping.left(3), steve), LoginCheck::Look);
         // Its first two bytes are also how a handshake of 254 bytes starts, and a world reads it as that when
         // no question follows. So two bytes are not enough to say, and such a handshake is a login like any other.
         QCOMPARE(loginNamed(ping.left(1), steve), LoginCheck::More);
@@ -2559,6 +2639,43 @@ class PortalAccountTest : public QObject {
         QVERIFY(first.world().shared != second.world().shared);
         QCOMPARE(sharedMark("AbCdEfGh", first.world().salt), first.world().shared);
         QCOMPARE(sharedMark("AbCdEfGh", second.world().salt), second.world().shared);
+    }
+
+    // Hanging up and coming back starts neither the answers nor the wait over; the game getting here does.
+    void aNewLinkIsTheSameStay()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const auto stay = std::make_shared<HostTalk::Stay>();
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        QSignalSpy words(pair.guest, &PeerLink::told);
+        const auto each = static_cast<int>(tellMods(oneModWorld()).size());
+        int told = 0;
+        for (int link = 0; link < 5; link++) {
+            HostTalk host(pair.host, [] { return true; }, this, stay);
+            host.setWorld(oneModWorld(), {});
+            ask(pair.guest);
+            ask(pair.guest);
+            told = std::min(told + HostTalk::kAnswers, HostTalk::kAnswersInAll);
+            QTRY_COMPARE(words.size(), told * each);
+            QTest::qWait(150);
+            QCOMPARE(words.size(), told * each);
+            host.over();
+        }
+        QCOMPARE(stay->answers, HostTalk::kAnswersInAll);
+        QVERIFY(stay->used >= 5 * 150);
+        // The time is up on a link that is new but for that, and nothing was even asked on it.
+        stay->used = HostTalk::kPatience - 100;
+        {
+            HostTalk host(pair.host, [] { return true; }, this, stay);
+            QSignalSpy late(&host, &HostTalk::tookTooLong);
+            QTRY_COMPARE_WITH_TIMEOUT(late.size(), 1, 5000);
+        }
+        HostTalk host(pair.host, [] { return true; }, this, stay);
+        host.arrived();
+        QCOMPARE(stay->used, 0);
+        QCOMPARE(stay->answers, 0);
     }
 
     void aHostWhoKeepsTheModsToThemselvesSaysSo()

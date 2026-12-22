@@ -12,7 +12,6 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QSysInfo>
-#include <QTimeZone>
 #include <QtConcurrentRun>
 
 #include <utility>
@@ -43,6 +42,8 @@ const QString kOwnFolder = QStringLiteral("minecraft-folder");
 constexpr qint64 kDay = 24LL * 60 * 60 * 1000;
 // A profile is not a live feed: the account hears of new hours every third day at most.
 constexpr qint64 kTellEvery = 3 * kDay;
+// How old the account's copy may be when a card is made from it, in ms.
+constexpr qint64 kFreshFor = 60 * 60 * 1000;
 
 QString plain(QString id)
 {
@@ -85,6 +86,17 @@ QString ownFolderPath()
 #endif
 }
 
+// Two states of one PC's share, as the account keeps them.
+QJsonValue joined(const QJsonValue& a, const QJsonValue& b)
+{
+    return Share::merged(Share::fromJson(a.toObject()), Share::fromJson(b.toObject())).toJson();
+}
+
+// What this PC is called: beside the record, and in the account's notes, which are kept somewhere else.
+const QString kNamesFile = QStringLiteral(".pc");
+const QString kNamesNote = QStringLiteral("life:names");
+const QString kThisPc = QStringLiteral("this-pc");
+
 QString machine()
 {
     // Not the PC's own number: what is written down is of no use to anybody who reads the file.
@@ -111,6 +123,9 @@ LifeKeeper::LifeKeeper(QObject* parent) : QObject(parent), m_path(FS::PathCombin
     m_settle.setSingleShot(true);
     m_settle.setInterval(2000);
     connect(&m_settle, &QTimer::timeout, this, &LifeKeeper::lookAtInstances);
+    m_afterGame.setSingleShot(true);
+    m_afterGame.setInterval(60 * 1000);
+    connect(&m_afterGame, &QTimer::timeout, this, &LifeKeeper::readNextWorlds);
     m_handsTimer.setInterval(static_cast<int>(Hands::kLookEvery));
     m_handsTimer.setTimerType(Qt::VeryCoarseTimer);
     connect(&m_handsTimer, &QTimer::timeout, this, &LifeKeeper::lookAtHands);
@@ -123,6 +138,23 @@ LifeKeeper::LifeKeeper(QObject* parent) : QObject(parent), m_path(FS::PathCombin
 }
 
 // ---- the file
+
+void LifeKeeper::noteNames()
+{
+    const QString current = (QStringList{ machine() } + m_ledger.names()).join(QLatin1Char(' '));
+    if (!m_readable)
+        return;
+    if (m_named != current) {
+        QSaveFile kept(m_path + kNamesFile);
+        if (kept.open(QIODevice::WriteOnly)) {
+            kept.write(current.toLatin1());
+            if (kept.commit())
+                m_named = current;
+        }
+    }
+    if (PortalAccount::Service::available() && PortalAccount::Service::get()->box().note(kThisPc, kNamesNote).toString() != current)
+        PortalAccount::Service::get()->box().setNote(kThisPc, kNamesNote, current);
+}
 
 void LifeKeeper::load()
 {
@@ -143,7 +175,17 @@ void LifeKeeper::load()
         }
     }
     m_firstRead = m_ledger.origins().isEmpty();
-    m_ledger.onMachine(machine());
+    QFile name(m_path + kNamesFile);
+    m_named = name.open(QIODevice::ReadOnly) ? QString::fromLatin1(name.read(64 * 1024)) : QString();
+    name.close();
+    QStringList names = m_named.split(QLatin1Char(' '));
+    if (PortalAccount::Service::available()) {
+        const QStringList noted = PortalAccount::Service::get()->box().note(kThisPc, kNamesNote).toString().split(QLatin1Char(' '));
+        if (noted.first() == machine() && (names.first() != machine() || noted.size() > names.size()))
+            names = noted;
+    }
+    m_ledger.onMachine(machine(), names.takeFirst() == machine() ? names : QStringList());
+    noteNames();
     QFile seen(m_path + QStringLiteral(".seen"));
     if (!m_firstRead && seen.open(QIODevice::ReadOnly)) {
         const QJsonObject kept = QJsonDocument::fromJson(seen.readAll()).object();
@@ -245,8 +287,17 @@ void LifeKeeper::watch()
     for (int i = 0; i < list->count(); ++i) {
         BaseInstance* instance = list->at(i);
         connect(instance, &BaseInstance::minecraftRunningChanged, this, &LifeKeeper::gameChanged, Qt::UniqueConnection);
-        // Copied, imported or put back since the last look.
-        if (m_begun && m_ledger.originOf(instance->id()).isEmpty())
+        // Copied, imported or put back since the last look, or another one in the folder of one that was deleted. That
+        // is said at once: what is played in it now is not the other's.
+        SettingsObject* settings = instance->settings();
+        const QString uuid = settings->get("uuid").toString();
+        if (m_ledger.knows(instance->id(), uuid, settings->get("LifetimeOrigin").toString()))
+            continue;
+        // It may be played before it can be looked at: what is on its counter now is what it came with.
+        if (const auto appeared = m_appeared.constFind(instance->id()); appeared == m_appeared.cend() || appeared->uuid != uuid)
+            m_appeared.insert(instance->id(), { uuid, settings->get("totalTimePlayed").toLongLong(), now() });
+        m_signatures.removeIf([prefix = QString(instance->id() + QLatin1Char('|'))](const QHash<QString, QString>::iterator& it) { return it.key().startsWith(prefix); });
+        if (m_begun)
             lookAt(instance->id());
     }
 }
@@ -254,33 +305,56 @@ void LifeKeeper::watch()
 void LifeKeeper::gameChanged(bool up)
 {
     auto* instance = qobject_cast<BaseInstance*>(sender());
-    if (!instance || !up)
+    if (!instance)
         return;
+    const QString id = instance->id();
+    if (!up) {
+        // Whoever else hears of it writes the session down first.
+        if (const auto playing = m_playing.constFind(id); playing != m_playing.cend())
+            QTimer::singleShot(0, this, [this, id, at = playing->at] { gameOver(id, at); });
+        return;
+    }
     Playing playing;
     playing.at = now();
     if (LaunchController* controller = instance->launchController())
         playing.player = plain(controller->playerId());
-    m_playing.insert(instance->id(), playing);
+    m_playing.insert(id, playing);
     if (!m_hands)
         m_hands = HandsSource::make();
-    if (m_hands && !m_handsTimer.isActive()) {
+    // Also where nobody says what the hands do: that the PC slept is seen all the same.
+    if (!m_handsTimer.isActive()) {
         m_sinceLook.start();
+        m_lookedAt = now();
         m_handsTimer.start();
     }
+}
+
+void LifeKeeper::gameOver(const QString& id, qint64 at)
+{
+    const auto playing = m_playing.constFind(id);
+    // Started again meanwhile.
+    if (playing == m_playing.cend() || playing->at != at)
+        return;
+    m_playing.erase(playing);
+    lookAt(id);
 }
 
 void LifeKeeper::lookAtHands()
 {
     const qint64 since = m_sinceLook.restart();
+    const qint64 clock = now();
+    const qint64 passed = clock - std::exchange(m_lookedAt, clock);
     const qint64 untouched = m_hands ? m_hands->untouched() : -1;
     bool any = false;
     for (auto it = m_playing.begin(); it != m_playing.end(); ++it) {
+        if (passed > 4 * Hands::kLookEvery)
+            it->gaps.append({ clock, passed - Hands::kLookEvery });
         BaseInstance* instance = APPLICATION->instances()->getInstanceById(it.key());
         LaunchTask* task = instance && instance->isRunning() ? instance->getLaunchTask() : nullptr;
         if (!task)
             continue;
         any = true;
-        it->hands.look(now(), since, m_hands && m_hands->inFront(task->pid()), untouched);
+        it->hands.look(clock, std::max(since, passed), m_hands && m_hands->inFront(task->pid()), untouched);
     }
     if (!any)
         m_handsTimer.stop();
@@ -288,27 +362,32 @@ void LifeKeeper::lookAtHands()
 
 void LifeKeeper::takeSessions()
 {
+    m_tookSessions = true;
+    // A PC that wakes up and a game that ends in the same moment: the gap is seen before the session is taken.
+    if (m_handsTimer.isActive() && now() - m_lookedAt > Hands::kLookEvery)
+        lookAtHands();
     bool changed = false;
     const QList<Home::Session> sessions = recorder()->log().sessions();
     for (const Home::Session& one : sessions) {
-        const auto playing = m_playing.find(one.instanceId);
-        const bool fresh = playing != m_playing.end() && one.start >= playing->at - 60 * 1000;
-        if (m_ledger.has(one.instanceId, one.start) && !fresh)
+        if (m_ledger.has(one.instanceId, one.start))
             continue;
         BaseInstance* instance = APPLICATION->instances()->getInstanceById(one.instanceId);
         if (instance && !counted(instance))
             continue;
         Session session{ one.instanceId, {}, one.start, one.seconds, {}, 0, 0 };
-        if (fresh) {
+        // One game can leave several: each stretch between two sleeps may be one of its own.
+        const auto playing = m_playing.find(one.instanceId);
+        if (playing != m_playing.end() && one.start >= playing->at - 60 * 1000) {
             const qint64 end = one.start + one.seconds * 1000;
             playing->hands.settle(end);
             const Hands::Piece hands = playing->hands.take(one.start, end);
             session.player = playing->player;
             session.on = hands.on / 1000;
             session.off = hands.off / 1000;
-            m_playing.erase(playing);
-            m_toLook.insert(one.instanceId);
-            m_settle.start();
+            for (const auto& [at, length] : std::as_const(playing->gaps)) {
+                if (at - length >= one.start - Hands::kLookEvery && at <= end + Hands::kLookEvery)
+                    session.seconds -= length / 1000;
+            }
         }
         changed |= m_ledger.add(session);
     }
@@ -330,23 +409,38 @@ void LifeKeeper::lookAt(const QString& instance)
     m_settle.start();
 }
 
+std::optional<Seen> LifeKeeper::seenNow(const QString& id) const
+{
+    BaseInstance* instance = APPLICATION->instances()->getInstanceById(id);
+    // While a game is up its counter and its history say different things.
+    if (!instance || instance->isRunning() || !counted(instance))
+        return {};
+    SettingsObject* settings = instance->settings();
+    Seen seen{ id, settings->get("uuid").toString(), settings->get("LifetimeOrigin").toString(), settings->get("LifetimeUndated").toLongLong(),
+               settings->get("LifetimeOwner").toString(), settings->get("totalTimePlayed").toLongLong(), instance->name(), packOf(instance), {} };
+    if (const auto appeared = m_appeared.constFind(id); appeared != m_appeared.cend() && appeared->uuid == seen.uuid) {
+        seen.first = appeared->counter;
+        seen.firstAt = appeared->at;
+    }
+    return seen;
+}
+
 void LifeKeeper::lookAtInstances()
 {
-    QList<Seen> seen;
+    QList<Seen> known;
     const QSet<QString> looking = std::exchange(m_toLook, {});
     for (const QString& id : looking) {
-        BaseInstance* instance = APPLICATION->instances()->getInstanceById(id);
-        // While a game is up its counter and its history say different things.
-        if (!instance || instance->isRunning() || !counted(instance))
+        const std::optional<Seen> seen = seenNow(id);
+        if (!seen)
             continue;
-        SettingsObject* settings = instance->settings();
-        seen.append({ id, settings->get("uuid").toString(), settings->get("LifetimeOrigin").toString(), settings->get("LifetimeUndated").toLongLong(),
-                      settings->get("LifetimeOwner").toString(), settings->get("totalTimePlayed").toLongLong(), instance->name(), packOf(instance), {} });
+        // What a new one is, a copy or not, its worlds help to say: it waits until they are read.
+        if (m_ledger.knows(id, seen->uuid, seen->origin))
+            known.append(*seen);
         if (!m_worldsWaiting.contains(id))
             m_worldsWaiting.append(id);
     }
-    if (!seen.isEmpty()) {
-        const QList<Mark> marks = m_ledger.look(seen, now());
+    if (!known.isEmpty()) {
+        const QList<Mark> marks = m_ledger.look(known, now());
         for (const Mark& mark : marks)
             tell(mark);
         dirty();
@@ -367,18 +461,26 @@ void LifeKeeper::tell(const Mark& mark)
 void LifeKeeper::readNextWorlds()
 {
     // Never beside a game: the disk is the game's then, and its files are half written.
-    if (m_readingWorlds || m_worldsWaiting.isEmpty())
+    if (m_readingWorlds)
         return;
+    if (m_worldsWaiting.isEmpty()) {
+        settleWorlds();
+        return;
+    }
     if (!m_playing.isEmpty() && m_handsTimer.isActive()) {
-        QTimer::singleShot(60 * 1000, this, &LifeKeeper::readNextWorlds);
+        if (!m_afterGame.isActive())
+            m_afterGame.start();
         return;
     }
     const QString id = m_worldsWaiting.takeFirst();
     const bool alone = id == kOwnFolder;
-    auto* instance = alone ? nullptr : qobject_cast<MinecraftInstance*>(APPLICATION->instances()->getInstanceById(id));
-    const QString origin = alone ? kOwnFolder : m_ledger.originOf(id);
+    BaseInstance* there = alone ? nullptr : APPLICATION->instances()->getInstanceById(id);
+    auto* instance = qobject_cast<MinecraftInstance*>(there);
     const QString root = alone ? ownFolderPath() : instance ? instance->gameRoot() : QString();
-    if (root.isEmpty() || origin.isEmpty()) {
+    if (root.isEmpty()) {
+        // One without worlds still has its counter.
+        if (there)
+            m_read.insert(id, {});
         QTimer::singleShot(0, this, &LifeKeeper::readNextWorlds);
         return;
     }
@@ -386,7 +488,7 @@ void LifeKeeper::readNextWorlds()
     const QStringList who = players();
     const QHash<QString, QString> before = m_signatures;
     QPointer<LifeKeeper> self(this);
-    (void)QtConcurrent::run(&m_pool, [self, id, origin, root, who, before, alone] {
+    (void)QtConcurrent::run(&m_pool, [self, id, root, who, before] {
         QHash<QString, QList<GameStats::Place>> fresh;
         QHash<QString, QString> signatures;
         for (const QString& player : who) {
@@ -413,53 +515,88 @@ void LifeKeeper::readNextWorlds()
         }
         QMetaObject::invokeMethod(
             qApp,
-            [self, id, origin, alone, fresh, signatures] {
+            [self, id, fresh, signatures] {
                 if (!self)
                     return;
                 self->m_readingWorlds = false;
-                for (auto it = self->m_signatures.begin(); it != self->m_signatures.end();)
-                    it = it.key().startsWith(id + QLatin1Char('|')) ? self->m_signatures.erase(it) : std::next(it);
-                self->m_signatures.insert(signatures);
-                self->tookWorlds(origin, alone, fresh);
+                self->tookWorlds(id, fresh, signatures);
                 self->readNextWorlds();
             },
             Qt::QueuedConnection);
     });
 }
 
-void LifeKeeper::tookWorlds(const QString& origin, bool alone, const QHash<QString, QList<GameStats::Place>>& byPlayer)
+void LifeKeeper::tookWorlds(const QString& id, const QHash<QString, QList<GameStats::Place>>& byPlayer, const QHash<QString, QString>& signatures)
 {
-    if (byPlayer.isEmpty()) {
-        if (m_firstRead && m_worldsWaiting.isEmpty()) {
-            m_firstRead = false;
-            emit changed();
-        }
-        return;
-    }
-    QList<WorldSeen> worlds;
+    Folded& folded = m_read[id];
+    folded.signatures = signatures;
     for (auto who = byPlayer.cbegin(); who != byPlayer.cend(); ++who) {
         for (const GameStats::Place& place : who.value()) {
-            qint64 first = 0;
-            for (const GameStats::Advancement& one : place.advancements) {
-                if (one.at > 0 && (first == 0 || one.at < first))
-                    first = one.at;
-            }
             const bool world = place.kind == QLatin1String("world");
-            // A server's counts are one player's wherever it is joined from, but Portal keeps them by instance.
-            const QString lineage = world ? lineageOf(place.seed, first, place.name) : ownerTag(origin + QLatin1Char('|') + place.key).left(12);
-            worlds.append(seenIn(place, who.key(), lineage));
-            m_ledger.dated(who.key(), first);
+            WorldSeen seen = seenIn(place, who.key(), {});
+            if (world)
+                seen.lineage = lineageOf(place.seed, seen.first);
+            m_ledger.dated(who.key(), seen.first);
             const bool played = place.mode != QLatin1String("creative") && place.mode != QLatin1String("spectator");
             for (const GameStats::Advancement& one : place.advancements) {
                 const QString key = played ? firstOf(one.id) : QString();
                 if (!key.isEmpty())
                     m_ledger.dated(who.key(), one.at, key);
             }
+            folded.worlds.append({ seen, world ? QString() : place.key });
         }
     }
-    m_ledger.look(origin, worlds, now(), alone);
-    if (m_worldsWaiting.isEmpty())
-        m_firstRead = false;
+}
+
+void LifeKeeper::settleWorlds()
+{
+    if (m_read.isEmpty()) {
+        if (std::exchange(m_firstRead, false))
+            emit changed();
+        return;
+    }
+    QHash<QString, Folded> read = std::exchange(m_read, {});
+    QList<Seen> seen;
+    for (auto it = read.begin(); it != read.end();) {
+        if (it.key() == kOwnFolder) {
+            ++it;
+            continue;
+        }
+        std::optional<Seen> one = seenNow(it.key());
+        if (!one) {
+            // Started or deleted meanwhile. It is read again when it is looked at again.
+            it = read.erase(it);
+            continue;
+        }
+        for (const Read& world : std::as_const(it->worlds)) {
+            if (!world.world.lineage.isEmpty())
+                one->worlds.insert(world.world.lineage);
+        }
+        seen.append(*one);
+        ++it;
+    }
+    const QList<Mark> marks = m_ledger.look(seen, now());
+    for (const Mark& mark : marks)
+        tell(mark);
+    for (const Seen& one : std::as_const(seen))
+        m_appeared.remove(one.instance);
+    QList<Folder> folders;
+    for (auto it = read.cbegin(); it != read.cend(); ++it) {
+        const bool alone = it.key() == kOwnFolder;
+        Folder folder{ alone ? kOwnFolder : m_ledger.originOf(it.key()), {}, alone };
+        for (Read one : it->worlds) {
+            // A server's counts are one player's wherever it is joined from, but Portal keeps them by instance.
+            if (!one.server.isEmpty())
+                one.world.lineage = ownerTag(folder.origin + QLatin1Char('|') + one.server).left(12);
+            folder.worlds.append(one.world);
+        }
+        folders.append(folder);
+        // What was read is written down with what came of it, never before.
+        m_signatures.removeIf([prefix = QString(it.key() + QLatin1Char('|'))](const QHash<QString, QString>::iterator& one) { return one.key().startsWith(prefix); });
+        m_signatures.insert(it->signatures);
+    }
+    m_ledger.look(folders, now());
+    m_firstRead = false;
     dirty();
 }
 
@@ -487,10 +624,42 @@ void LifeKeeper::nameUnnamed()
 
 void LifeKeeper::countDoubt(const QString& instance)
 {
-    if (const std::optional<Mark> mark = m_ledger.countDoubt(instance)) {
+    // As much as was asked: where the rest was played another PC has said.
+    qint64 seconds = 0;
+    for (const Doubt& doubt : doubts()) {
+        if (doubt.instance == instance)
+            seconds = doubt.seconds;
+    }
+    if (const std::optional<Mark> mark = seconds > 0 ? m_ledger.countDoubt(instance, seconds) : std::nullopt) {
         tell(*mark);
         dirty();
     }
+}
+
+void LifeKeeper::countPerhaps()
+{
+    m_ledger.countPerhaps(player());
+    dirty();
+}
+
+QList<Doubt> LifeKeeper::doubts() const
+{
+    QList<Doubt> out = m_ledger.doubts();
+    if (out.isEmpty())
+        return out;
+    // Played on another PC of the same account, which says so itself: nothing to ask. Of this PC the account may have
+    // more than is here, once its record was lost.
+    const QHash<QString, Share> there = fromAccount();
+    const QHash<QString, Share> here = there.isEmpty() ? there : m_ledger.shares(player(), false);
+    for (Doubt& doubt : out) {
+        if (!doubt.origin.isEmpty())
+            continue;
+        const QString origin = m_ledger.originOf(doubt.instance).left(16);
+        for (auto it = there.cbegin(); it != there.cend(); ++it)
+            doubt.seconds -= std::max<qint64>(0, it->origins.value(origin).dated - here.value(it.key()).origins.value(origin).dated);
+    }
+    out.removeIf([](const Doubt& doubt) { return doubt.origin.isEmpty() && doubt.seconds < kWorthAsking; });
+    return out;
 }
 
 bool LifeKeeper::ownFolder() const
@@ -516,25 +685,52 @@ void LifeKeeper::setOwnFolder(bool on)
 
 // ---- as one life, and with the account
 
+QHash<QString, Share> LifeKeeper::fromAccount() const
+{
+    QHash<QString, Share> out;
+    if (!PortalAccount::Service::available())
+        return out;
+    PortalAccount::Service* account = PortalAccount::Service::get();
+    const QJsonObject kept = account->box().note(account->id(), QStringLiteral("life:pcs")).toObject();
+    const QJsonObject told = account->box().note(account->id(), QStringLiteral("life:told")).toObject().value(QStringLiteral("pcs")).toObject();
+    for (const QJsonObject& from : { kept, told }) {
+        for (auto it = from.constBegin(); it != from.constEnd(); ++it) {
+            const Share share = Share::fromJson(it.value().toObject());
+            const auto have = out.constFind(it.key());
+            out.insert(it.key(), have == out.cend() ? share : Share::merged(*have, share));
+        }
+    }
+    return out;
+}
+
 const Life& LifeKeeper::life() const
 {
     const QString who = player();
     if (m_life && m_lifeOf == who)
         return *m_life;
-    QHash<QString, Share> shares = m_ledger.shares(who, QTimeZone::systemTimeZone(), false);
-    if (PortalAccount::Service::available()) {
-        PortalAccount::Service* account = PortalAccount::Service::get();
-        if (plain(account->id()) == who) {
-            const QJsonObject others = account->box().note(account->id(), QStringLiteral("life:pcs")).toObject();
-            for (auto it = others.constBegin(); it != others.constEnd(); ++it) {
-                const Share there = Share::fromJson(it.value().toObject());
-                const auto here = shares.constFind(it.key());
-                // This PC's own, as the account remembers it: more than is here when the data folder was put back.
-                shares.insert(it.key(), here == shares.cend() || here->rev > there.rev ? (here == shares.cend() ? there : *here) : Share::merged(*here, there));
+    QHash<QString, Share> shares = m_ledger.shares(who, false);
+    if (PortalAccount::Service::available() && plain(PortalAccount::Service::get()->id()) == who) {
+        const QHash<QString, Share> known = fromAccount();
+        for (auto it = known.cbegin(); it != known.cend(); ++it) {
+            const auto here = shares.constFind(it.key());
+            if (here == shares.cend()) {
+                shares.insert(it.key(), *it);
+                continue;
             }
+            // This PC's own, as the account remembers it: more than is here when the data folder was put back. What was
+            // to be forgotten is only not told; here the player still has it.
+            Share there = *it;
+            there.from = here->from;
+            shares.insert(it.key(), Share::merged(*here, there));
         }
     }
+    QSet<QString> pcs;
+    for (auto it = shares.cbegin(); it != shares.cend(); ++it) {
+        if (!it->months.isEmpty() || !it->origins.isEmpty())
+            pcs.insert(Ledger::pcOf(it.key()));
+    }
     m_life = lifeOf(shares.values());
+    m_life->pcs = static_cast<int>(pcs.size());
     m_lifeOf = who;
     return *m_life;
 }
@@ -545,22 +741,69 @@ bool LifeKeeper::sharing(const QString& account) const
     return !account.isEmpty() && PortalAccount::PlayStats::get()->wanted(account);
 }
 
+void LifeKeeper::heed(const QString& account, const QJsonObject& there, bool heard)
+{
+    if (!m_readable || there.isEmpty())
+        return;
+    // The history first: whose sessions are news to the account can be said only once they are all here.
+    if (!m_tookSessions)
+        takeSessions();
+    const QString name = m_ledger.pc();
+    if (!m_ledger.catchUp(plain(account), Share::fromJson(there)))
+        return;
+    // On the disk before anybody hears of the new name: found again without it, the record would make another.
+    noteNames();
+    save();
+    m_life.reset();
+    if (!heard || m_ledger.pc() == name)
+        return;
+    // What was going to be told under the old name has hours that go under the new one now.
+    PortalAccount::AccountStore& box = PortalAccount::Service::get()->box();
+    QJsonObject told = box.note(account, QStringLiteral("life:told")).toObject();
+    QJsonObject pcs = told.value(QStringLiteral("pcs")).toObject();
+    pcs.remove(name);
+    told.insert(QStringLiteral("pcs"), pcs);
+    told.insert(QStringLiteral("at"), 0);
+    box.setNote(account, QStringLiteral("life:told"), told);
+}
+
 QJsonObject LifeKeeper::toldShares()
 {
     PortalAccount::Service* account = PortalAccount::Service::get();
     const QString id = account->id();
+    if (std::exchange(m_heeded, id) != id) {
+        for (const QJsonObject& known : { account->box().note(id, QStringLiteral("life:told")).toObject().value(QStringLiteral("pcs")).toObject(),
+                                          account->box().note(id, QStringLiteral("life:pcs")).toObject() })
+            heed(id, known.value(m_ledger.pc()).toObject(), false);
+    }
     const QJsonObject last = account->box().note(id, QStringLiteral("life:told")).toObject();
     const qint64 at = static_cast<qint64>(last.value(QStringLiteral("at")).toDouble());
     const QJsonObject was = last.value(QStringLiteral("pcs")).toObject();
+    const QJsonObject kept = account->box().note(id, QStringLiteral("life:pcs")).toObject();
+    // Neither what was told last nor what the account has is ever less than this: the record here may have been lost, or
+    // put back from a backup, and the hours were played all the same.
+    const auto grown = [&kept, &was](const QString& pc, QJsonObject share) {
+        for (const QJsonObject* known : { &was, &kept }) {
+            if (known->contains(pc) && known->value(pc) != share)
+                share = joined(share, known->value(pc)).toObject();
+        }
+        return share;
+    };
     // Nothing is told before the first look is over: a first number that is half is one everybody saw.
-    if (m_firstRead || (!was.isEmpty() && now() - at < kTellEvery && now() >= at))
-        return was;
-    const QHash<QString, Share> shares = m_ledger.shares(plain(id), QTimeZone::systemTimeZone(), true);
+    // And nothing new while the record can't be read: it would be told, and not written down.
+    if (m_firstRead || !m_readable || (!was.isEmpty() && now() - at < kTellEvery && now() >= at)) {
+        QJsonObject out;
+        for (auto it = was.constBegin(); it != was.constEnd(); ++it)
+            out.insert(it.key(), grown(it.key(), it.value().toObject()));
+        return out;
+    }
+    const QHash<QString, Share> shares = m_ledger.shares(plain(id), true);
     QJsonObject pcs;
     for (auto it = shares.cbegin(); it != shares.cend(); ++it) {
         // A PC on which nothing was played has nothing to say.
-        if (*it != Share{} && (!it->months.isEmpty() || !it->origins.isEmpty() || !it->worlds.isEmpty()))
-            pcs.insert(it.key(), it->toJson());
+        const QJsonObject share = grown(it.key(), it->toJson());
+        if (const Share all = Share::fromJson(share); !all.months.isEmpty() || !all.origins.isEmpty() || !all.worlds.isEmpty())
+            pcs.insert(it.key(), share);
     }
     if (pcs != was)
         account->box().setNote(id, QStringLiteral("life:told"), QJsonObject{ { QStringLiteral("at"), now() }, { QStringLiteral("pcs"), pcs } });
@@ -589,6 +832,14 @@ void LifeKeeper::joinAccount()
         m_life.reset();
         emit this->changed();
     };
+    life.join = joined;
+    life.before = [this, account](const QJsonObject& there) { heed(account->id(), there.value(m_ledger.pc()).toObject(), true); };
+    life.heard = [this] {
+        m_heard.start();
+        // A card may have waited for it.
+        PortalAccount::Later::get()->nudge();
+    };
+    m_hearAgain = [sync] { sync->back(QStringLiteral("life")); };
     life.cleared = [this, account](double at) {
         // The statistics were deleted, here or on another PC. What was played before stays on this PC, for the player,
         // and is never told again.
@@ -625,16 +876,32 @@ QJsonValue LifeKeeper::cardDue(const QString& account)
     const qint64 at = static_cast<qint64>(last.value(QStringLiteral("at")).toDouble());
     if (now() >= at && now() - at < kTellEvery)
         return {};
-    // What was to be forgotten is not on it.
-    QHash<QString, Share> shares = m_ledger.shares(plain(account), QTimeZone::systemTimeZone(), true);
-    const QJsonObject others = PortalAccount::Service::get()->box().note(account, QStringLiteral("life:pcs")).toObject();
-    for (auto it = others.constBegin(); it != others.constEnd(); ++it) {
-        if (!shares.contains(it.key()))
-            shares.insert(it.key(), Share::fromJson(it.value().toObject()));
-    }
-    const QJsonObject card = cardOf(lifeOf(shares.values()));
-    if (card.isEmpty() || card == last.value(QStringLiteral("card")).toObject())
+    // Two PCs make this card in turn. Each makes it from what the account has of both, read just now, and not from what
+    // it knows better itself: else the hours on the profile go up and down with whichever was used last.
+    if (!m_heard.isValid() || m_heard.elapsed() > kFreshFor) {
+        if (m_hearAgain && (!m_askedFor.isValid() || m_askedFor.elapsed() > kFreshFor / 6)) {
+            m_askedFor.start();
+            // Not from within the round that asks for the card.
+            QTimer::singleShot(0, this, [this] { m_hearAgain(); });
+        }
         return {};
+    }
+    // What was to be forgotten is not in it.
+    QJsonObject pcs = PortalAccount::Service::get()->box().note(account, QStringLiteral("life:pcs")).toObject();
+    const QJsonObject own = toldShares();
+    for (auto it = own.constBegin(); it != own.constEnd(); ++it)
+        pcs.insert(it.key(), it.value());
+    QList<Share> shares;
+    for (auto it = pcs.constBegin(); it != pcs.constEnd(); ++it)
+        shares.append(Share::fromJson(it.value().toObject()));
+    const QJsonObject card = cardOf(lifeOf(shares));
+    if (card.isEmpty())
+        return {};
+    if (card == last.value(QStringLiteral("card")).toObject()) {
+        // As it was: looked at again when the next one is due.
+        PortalAccount::Service::get()->box().setNote(account, QStringLiteral("card:sent"), QJsonObject{ { QStringLiteral("at"), now() }, { QStringLiteral("card"), card } });
+        return {};
+    }
     return card;
 }
 

@@ -83,6 +83,8 @@ class AccountList : public QAbstractListModel {
 
     void addAccount(MinecraftAccountPtr account);
     void removeAccount(QModelIndex index);
+    //! Whether the file said who is on the list. False while it cannot be read, and when it was damaged or not there.
+    bool wasRead() const { return m_wasRead; }
     void moveAccount(QModelIndex index, int delta);
     int findAccountByProfileId(const QString& profileId) const;
     MinecraftAccountPtr getAccountByProfileName(const QString& profileName) const;
@@ -136,6 +138,8 @@ class AccountList : public QAbstractListModel {
     void listActivityChanged();
     void defaultAccountChanged();
     void activityChanged(bool active);
+    //! This account is about to be taken off the list. Its id is still in use at that moment.
+    void accountLeaving(const QString& profileId);
     //! The list file opened after all, by itself: its accounts can be refreshed, as they are after a start.
     void listReadLate();
     //! signInsSealed() says something else now.
@@ -219,7 +223,13 @@ class AccountList : public QAbstractListModel {
     bool m_plainSignIns = false;
     //! Entries whose accounts are gone. They go once the list is saved without them.
     QSet<QString> m_gone;
+    //! Accounts taken off while the list could not be read: it still has them, and they do not come back with it.
+    QSet<QString> m_removed;
+    //! Takes these accounts out of the copies of the list that were set aside.
+    void cleanCopies(const QSet<QString>& accounts) const;
 
+    //! The list was read from its file, so who is not on it has no account here.
+    bool m_wasRead = false;
     KeptFile m_file;
     //! Reads a list that could not be read and saves one that could not be saved.
     QTimer m_retry;

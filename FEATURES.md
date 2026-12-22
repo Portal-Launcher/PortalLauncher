@@ -8,7 +8,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Where.** Your face at the bottom of the sidebar, any person's face or name, and the search bar.
 
-**Files.** `launcher/qml/Portal/people/`, `launcher/ui/shell/PeopleBackend.*`, `launcher/portalaccount/People.*`. Service: `src/people.ts`, `src/circle.ts`, `migrations/0007_people.sql`. Website: `src/help/38-your-profile.md`.
+**Files.** `launcher/qml/Portal/people/`, `launcher/ui/shell/PeopleBackend.*`, `launcher/portalaccount/People.*`. Service: `src/people.ts`, `src/circle.ts`, `migrations/0008_people.sql`. Website: `src/help/38-your-profile.md`.
 
 **Take it out.** Remove those files, the loader of `ProfilePage.qml` in `Main.qml`, `People.open` where it is called, and the chip's menu in `Sidebar.qml`. A friend from Modrinth still opens the older `FriendProfile`. Every feature below that names Profiles goes too.
 
@@ -24,7 +24,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Lifetime hours
 
-**What you get.** All the Minecraft you ever played as one number, by year, with your firsts. An hour counts once, however often an instance was copied, restored or synced, and deleting an instance takes nothing away. What Portal can't be sure of, it asks.
+**What you get.** All the Minecraft you ever played as one number, by year (or by month in your first two years), with your firsts. An hour counts once, however often an instance was copied, restored or synced, and deleting an instance takes nothing away. A lost or older record on this PC is made whole from your Portal account, and never shrinks it. What Portal can't be sure of, it asks, in Statistics.
 
 **Where.** Statistics, and your profile.
 
@@ -34,9 +34,9 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Hands on the game, and away
 
-**What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks, so a fishing farm is still playing. Both count, and only you see the difference.
+**What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks and not by whether you moved: reading a quest book is playing, a farm left running for an hour is not. Both count, and only you see the difference.
 
-**Where.** Under your lifetime hours, and beside Sessions on an instance's statistics.
+**Where.** Under your lifetime hours in Statistics, and beside Sessions on an instance's statistics.
 
 **Files.** `launcher/lifetime/Hands.*`.
 
@@ -54,13 +54,13 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Comparing with a friend
 
-**What you get.** Both say yes first, and either can stop. Then: what the two of you did together, and three things each is good at. Never a total, never a loser. For a pack you both play, the same for that pack.
+**What you get.** Both say yes first, and either can stop. Then the two of you stand on one floor, with what you did together between you and three things each is good at below. Never a total, never a loser. For a pack you both play, the same for that pack.
 
 **Where.** Compare on a friend's profile.
 
-**Files.** `people/CompareSheet.qml`, `people/Compare.js`. Service: `compares` in `src/circle.ts`.
+**Files.** `people/CompareSheet.qml`, `people/CompareFigure.qml`, `people/Compare.js`. Service: `compares` in `src/circle.ts`.
 
-**Take it out.** Remove those two files and the Compare button. Needs Profiles and Lifetime hours.
+**Take it out.** Remove those three files and the Compare button. Needs Profiles and Lifetime hours.
 
 ## Capes and names
 
@@ -158,6 +158,16 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **Take it out.** Remove those files, the section in `FriendsPage.qml`, the cards and the menu entry in `InstanceWorldsTab.qml`, and `worldsAtStake` in `ShellLibrary`. Worlds already shared stay on every PC that has a copy, as ordinary worlds.
 
+## Playing on while everybody is away
+
+**What you get.** With Google Drive connected, the newest evening of a shared world also waits there, so a friend can carry it on while every other PC is off. It goes there by itself after an evening, only what changed, and stops at 2 GB of free room. It is sealed on your PC with a key only the launchers of people in that world have. Coming into a world needs no connection; carrying it on does. An evening somebody went on without can be put back for 30 days, by the owner.
+
+**Where.** Asked for the first time it is needed, on a shared world. Account, Connections shows the address and how much lies there, and takes it away again.
+
+**Files.** `launcher/portalaccount/GoogleDrive.*`, `Shelf.*`, `launcher/worldkeep/Vault.*`, `friends/DriveDialog.qml`, `DriveLeaveDialog.qml`, `settings/SettingsDriveRow.qml`, `tests/Shelf_test.cpp`, `FakeGoogle.h`. Service: `keep.key`, `keep.put`, `keep.places` in `src/keeps.ts`. The three `PORTAL_GOOGLE_DRIVE_…` build keys, see `docs/api-keys.md`.
+
+**Take it out.** Leave the three keys empty: nothing of it is shown, and worlds travel from PC to PC as before. For good: those files, `drive()` in `KeeperHost`, and what `Keeper` does with `m_shelf`. Needs the feature above.
+
 ## Looking after a pack together
 
 **What you get.** The owner of a shared pack picks friends who look after it too. They change the pack in their own instance and send what is different, with a line why. For each friend the owner chooses:
@@ -196,3 +206,22 @@ When two people changed the same mod, both sides are shown and somebody chooses;
 **Files.** `launcher/portalsocial/HelpReport.*`, `HelpNotes.*`, `RunNotes.*`, the frame meter in `libraries/portal-agent`, `launcher/ui/shell/HelpDesk.*`, `launcher/qml/Portal/friends/HelpDialog.qml`. Service: the calls for help in `src/packs.ts`.
 
 **Take it out.** Remove those files, `helpRequested` in `ShareFlow.qml`, the row "helped" in `InstanceOverviewTab.qml` and the three places above.
+
+## The launcher in the look of Discover
+
+**What you get.** The other pages are built like the new Discover front page: large pictures, condensed titles, parts that stand on the page instead of in boxes, more air. The sidebar, the colours, the words and everything a player can do are the same. A state is said in words, with no small circles, and a pack's logo is beside its name and never on its cover.
+
+- **Home.** The pack you last played as one large picture with Play on it, then Keep playing, Quick play, friends and your week.
+- **Library.** Larger covers with the name under them. A pack that runs says "Playing now".
+- **Covers.** A pack shows the full picture from its own page. A pack without one gets one of fourteen painted places, one that fits its name where the name says something: a workshop for a machine pack, a dark forest for a frightening one, and keeps it.
+- **An instance's page.** A taller banner, and an overview without boxes.
+- **Statistics.** Your hours over the picture of the pack you played most.
+- **Settings.** The facts of a section on the page itself; the theme choice shows today's Home.
+- **Wardrobe.** The skin's name set large beside the stage.
+- **Dialogs.** A larger title and more air, every one through one shared part.
+
+**Where.** Home, Library, Statistics, Settings, Wardrobe, an instance's Overview, and every dialog.
+
+**Files.** `launcher/qml/Portal/home/`, `library/`, `stats/`, `settings/`, `wardrobe/SkinDetails.qml`, `instance/InstanceHero.qml`, `instance/InstanceOverviewTab.qml`. Shared: `controls/Scenes.qml`, `controls/scenes/`, `controls/InstanceArt.qml`, `controls/PackIcon.qml`, `controls/SectionHeading.qml`, `controls/Dialog.qml`. The full pictures: `launcher/ui/shell/InstancePackArt.*`.
+
+**Take it out.** Each page has commits of its own, named after it ("Statistics…", "Settings:…", "Wardrobe:…", "Instance page:…", "Dialogs:…"): revert those, newest first. Home and Library go together with "Whole launcher: Home and Library…". For the covers alone, change `Scenes.qml` and `scenes/`; every page asks that one file.

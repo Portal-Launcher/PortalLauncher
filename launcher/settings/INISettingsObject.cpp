@@ -64,7 +64,11 @@ INISettingsObject::~INISettingsObject()
     INIFile last;
     const auto result = read(last, 5);
     if (result == INIFile::Load::Read) {
-        layOver(last);
+        const bool first = std::exchange(m_unread, false);
+        take(std::move(last));
+        if (first)
+            settleBeforeSaving();
+        last = m_ini;
     } else if (m_retired || (m_unread && result == INIFile::Load::Unreadable)) {
         qWarning() << m_filePath << "could not be read to the end, so these changes are lost:" << m_unsaved.keys();
         return;
@@ -115,6 +119,26 @@ void INISettingsObject::layOver(INIFile& ini) const
     }
 }
 
+void INISettingsObject::take(INIFile fresh)
+{
+    // Of what is sealed, the store has to know what the file has at this moment, and not what is about to be laid over it.
+    for (const QString& id : std::as_const(m_sealedIds)) {
+        const auto unsaved = m_unsaved.constFind(id);
+        if (unsaved == m_unsaved.constEnd())
+            continue;
+        QByteArray plain;
+        for (const QString& key : unsaved->keys) {
+            if (fresh.contains(key)) {
+                plain = fresh.value(key).toString().toUtf8();
+                break;
+            }
+        }
+        m_leaving.insert(id, plain);
+    }
+    layOver(fresh);
+    m_ini = std::move(fresh);
+}
+
 bool INISettingsObject::reload()
 {
     INIFile fresh;
@@ -126,8 +150,7 @@ bool INISettingsObject::reload()
     if (result == INIFile::Load::Missing)
         return false;
     const auto before = values();
-    layOver(fresh);
-    m_ini = std::move(fresh);
+    take(std::move(fresh));
     const bool first = std::exchange(m_unread, false);
     announceChanges(before);
     if (first)
@@ -142,9 +165,10 @@ bool INISettingsObject::tryToRead()
         return false;
     qInfo() << m_filePath << "can be read again.";
     const auto before = values();
-    layOver(fresh);
-    m_ini = std::move(fresh);
+    take(std::move(fresh));
     m_unread = false;
+    // Before anybody hears of it: whoever changes something then saves all of it.
+    settleBeforeSaving();
     announceChanges(before);
     emit readAgain();
     return true;
@@ -316,6 +340,18 @@ void INISettingsObject::settleSealed()
     }
     if (changed)
         doSave();
+}
+
+// A password entered while the file could not be read is in m_ini. It goes to the store first, so that the file never has it.
+void INISettingsObject::settleBeforeSaving()
+{
+    if (!m_sealed || !m_settled)
+        return;
+    const bool wanted = m_doSave;
+    m_holds++;
+    settleSealed();
+    m_holds--;
+    m_doSave = wanted;
 }
 
 bool INISettingsObject::allSealed() const

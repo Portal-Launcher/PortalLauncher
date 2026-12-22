@@ -54,5 +54,5 @@ QtObject {
         default: return blocked ? qsTr("%1. %2").arg(block.title).arg(block.detail) : ""
         }
     }
-    readonly property color tone: phase === "running" ? Theme.positive : phase === "failed" ? Theme.danger : phase === "starting" ? Theme.accent : Theme.textDim
+    readonly property color tone: phase === "running" ? Theme.text : phase === "failed" ? Theme.danger : phase === "starting" ? Theme.accent : Theme.textDim
 }

@@ -131,6 +131,9 @@ jobs:
           PORTAL_MSA_CLIENT_ID: ${{ secrets.PORTAL_MSA_CLIENT_ID }}
           PORTAL_CURSEFORGE_API_KEY: ${{ secrets.PORTAL_CURSEFORGE_API_KEY }}
           PORTAL_IMGUR_CLIENT_ID: ${{ secrets.PORTAL_IMGUR_CLIENT_ID }}
+          PORTAL_GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.PORTAL_GOOGLE_DRIVE_CLIENT_ID }}
+          PORTAL_GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.PORTAL_GOOGLE_DRIVE_CLIENT_SECRET }}
+          PORTAL_GOOGLE_DRIVE_API_KEY: ${{ secrets.PORTAL_GOOGLE_DRIVE_API_KEY }}
         run: |
           keys=()
           key() {
@@ -143,6 +146,10 @@ jobs:
           key Launcher_MSA_CLIENT_ID "$PORTAL_MSA_CLIENT_ID" PORTAL_MSA_CLIENT_ID "Microsoft client ID"
           key Launcher_CURSEFORGE_API_KEY "$PORTAL_CURSEFORGE_API_KEY" PORTAL_CURSEFORGE_API_KEY "CurseForge API key"
           key Launcher_IMGUR_CLIENT_ID "$PORTAL_IMGUR_CLIENT_ID" PORTAL_IMGUR_CLIENT_ID "Imgur client ID"
+          # Only together: without them this build doesn't offer Google Drive, which is no reason for a warning.
+          if [ -n "$PORTAL_GOOGLE_DRIVE_CLIENT_ID" ] && [ -n "$PORTAL_GOOGLE_DRIVE_API_KEY" ]; then
+            keys+=(-D "Launcher_GOOGLE_DRIVE_CLIENT_ID=$PORTAL_GOOGLE_DRIVE_CLIENT_ID" -D "Launcher_GOOGLE_DRIVE_CLIENT_SECRET=$PORTAL_GOOGLE_DRIVE_CLIENT_SECRET" -D "Launcher_GOOGLE_DRIVE_API_KEY=$PORTAL_GOOGLE_DRIVE_API_KEY")
+          fi
           cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF -D Launcher_UI_DRIVER="$UI_DRIVER" "${keys[@]}"
 
       - name: Run build

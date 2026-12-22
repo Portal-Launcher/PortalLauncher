@@ -177,8 +177,6 @@ Item {
                 name: person ? person.name : ""
                 minecraftUuid: person ? person.uuid : ""
                 bust: person !== null && person.uuid.length > 0
-                presence: person && person.out ? "playing" : ""
-                ringColor: plate.color
                 opacity: person && person.carries && person.has < card.world.number ? 0.4 : 1
                 Behavior on opacity {
                     NumberAnimation { duration: Theme.normal }

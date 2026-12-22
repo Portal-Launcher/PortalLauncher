@@ -369,7 +369,7 @@ SettingsSection {
                 },
                 SettingsNote {
                     visible: getJavaRow.phase === "ready" && JavaGet.present
-                    iconName: "circle-check"
+                    iconName: "check"
                     text: qsTr("%1 is already on this PC.").arg(getJavaRow.wanted)
                 }
             ]

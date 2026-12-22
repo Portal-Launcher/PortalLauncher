@@ -65,7 +65,7 @@ SettingsSection {
                 SettingsNote {
                     objectName: "instantPlayStatus"
                     visible: Runtime.instantPlay
-                    iconName: Runtime.readyCount > 0 ? "circle-check" : "timer"
+                    iconName: Runtime.readyCount > 0 ? "check" : "timer"
                     tone: Runtime.readyCount > 0 && Runtime.warmingCount === 0 ? "good" : "plain"
                     text: {
                         if (Runtime.keptIds.length === 0)

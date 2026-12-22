@@ -271,7 +271,6 @@ FocusScope {
                     image: profile.gone ? "" : String(profile.who.avatar || "")
                     presence: profile.onList ? (profile.who.presence || "") : ""
                     away: presence === "online" && profile.who.idle === true
-                    ringColor: Theme.window
                 }
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
@@ -305,7 +304,7 @@ FocusScope {
                 // Clear of the big letters above, which reach below their line.
                 height: visible ? 32 : 0
                 verticalAlignment: Text.AlignBottom
-                text: parts.join("  \u00b7  ")
+                text: parts.join(", ")
                 role: "body"
                 color: Theme.textMuted
             }
@@ -315,18 +314,10 @@ FocusScope {
                 spacing: 8
                 visible: presenceWords.text.length > 0
 
-                Rectangle {
-                    visible: profile.onList && profile.who.presence !== "offline" && Friends.presenceKnown
-                    width: 8
-                    height: 8
-                    radius: 4
-                    color: Theme.positive
-                    anchors.verticalCenter: parent.verticalCenter
-                }
                 Label {
                     id: presenceWords
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, parent.width - 16)
+                    width: Math.min(implicitWidth, parent.width)
                     role: "body"
                     color: Theme.textMuted
                     text: {

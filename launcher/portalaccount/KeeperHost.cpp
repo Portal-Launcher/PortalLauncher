@@ -4,10 +4,14 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRandomGenerator>
 #include <QSysInfo>
 
 #include "Application.h"
+#include "BuildConfig.h"
+#include "GoogleDrive.h"
 #include "InstanceList.h"
 #include "KeptFile.h"
 #include "Service.h"
@@ -15,13 +19,64 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
 #include "minecraft/WorldModList.h"
+#include "settings/SettingsObject.h"
 
 namespace PortalAccount {
+
+namespace {
+// The Google Drive of each Portal account that was ever connected here.
+QJsonObject kept()
+{
+    return QJsonDocument::fromJson(APPLICATION->settings()->get("GoogleDrive").toString().toUtf8()).object();
+}
+void keep(const QJsonObject& all)
+{
+    APPLICATION->settings()->set("GoogleDrive", all.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(all).toJson(QJsonDocument::Compact)));
+}
+}  // namespace
+
+void forgetDriveOf(const QString& account)
+{
+    QJsonObject all = kept();
+    if (!all.contains(account))
+        return;
+    all.remove(account);
+    keep(all);
+}
 
 LauncherHost::LauncherHost(QObject* parent) : KeeperHost(parent)
 {
     Service* service = Service::get();
-    connect(service, &Service::stateChanged, this, &KeeperHost::accountChanged);
+    GoogleDrive::Project project;
+    project.client = BuildConfig.GOOGLE_DRIVE_CLIENT_ID;
+    project.secret = BuildConfig.GOOGLE_DRIVE_CLIENT_SECRET;
+    project.key = BuildConfig.GOOGLE_DRIVE_API_KEY;
+    m_driveOf = account();
+    m_drive = new GoogleDrive(APPLICATION->network(), project,
+                              { [this] { return QJsonDocument(kept().value(m_driveOf).toObject()).toJson(QJsonDocument::Compact); },
+                                [this](const QByteArray& bytes) {
+                                    if (m_driveOf.isEmpty())
+                                        return;
+                                    QJsonObject all = kept();
+                                    if (bytes.isEmpty())
+                                        all.remove(m_driveOf);
+                                    else
+                                        all.insert(m_driveOf, QJsonDocument::fromJson(bytes).object());
+                                    keep(all);
+                                } },
+                              this);
+    connect(service, &Service::stateChanged, this, [this] {
+        // Everybody who plays on this PC has a Drive of their own.
+        if (const QString now = account(); now != m_driveOf) {
+            m_driveOf = now;
+            m_drive->reload();
+        }
+        emit accountChanged();
+    });
+    connect(service, &Service::accountGone, this, [this](const QString& id) {
+        if (id == m_driveOf)
+            m_drive->reload();
+    });
     connect(service, &Service::lineChanged, this, &KeeperHost::lineChanged);
     connect(service, &Service::heard, this, &KeeperHost::heard);
 }
