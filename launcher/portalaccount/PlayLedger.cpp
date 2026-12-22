@@ -544,12 +544,13 @@ QJsonObject PlayLedger::setupNow(const QString& account)
     if (hasInstances() && !m_service->box().note(account, stepsNote()).toObject().contains(QStringLiteral("instance")))
         step(account, QStringLiteral("instance"));
     // Written down while the PC's clock stood wrong: what happened stays, the moment is not to be had any more. The
-    // service refuses a PC with a moment that cannot be, so it would never be seen again.
+    // service refuses a PC with a moment that cannot be, so it would never be seen again. One that seems to be still to
+    // come is left alone: it may be right and the clock behind, and the service knows what time it is.
     if (const qint64 wall = QDateTime::currentMSecsSinceEpoch(); wall >= kFirstMoment) {
         QJsonObject steps = m_service->box().note(account, stepsNote()).toObject();
         bool wrong = false;
         for (const QString& name : { QStringLiteral("instance"), QStringLiteral("play"), QStringLiteral("up") }) {
-            if (const double at = steps.value(name).toDouble(); steps.contains(name) && (at < kFirstMoment || at > wall)) {
+            if (const double at = steps.value(name).toDouble(); steps.contains(name) && at < kFirstMoment) {
                 steps.insert(name, static_cast<double>(wall));
                 wrong = true;
             }
