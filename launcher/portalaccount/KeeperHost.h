@@ -19,9 +19,12 @@ class LauncherHost : public KeeperHost {
     Game gameOf(const QString& instanceId) const override;
     std::function<WorldNeeds()> needsOf(const QString& instanceId) const override;
     bool playing() const override;
+    GoogleDrive* drive() const override { return m_drive; }
 
    private:
     mutable QString m_device;
+    GoogleDrive* m_drive = nullptr;
+    QString m_driveOf;
 };
 
 }  // namespace PortalAccount

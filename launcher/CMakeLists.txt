@@ -1147,6 +1147,10 @@ SET(LAUNCHER_SOURCES
     portalaccount/KeeperHost.h
     portalaccount/SharedWorld.cpp
     portalaccount/SharedWorld.h
+    portalaccount/GoogleDrive.cpp
+    portalaccount/GoogleDrive.h
+    portalaccount/Shelf.cpp
+    portalaccount/Shelf.h
     portalaccount/KeepLink.cpp
     portalaccount/KeepLink.h
     portalaccount/PeerLink.cpp
@@ -1972,6 +1976,8 @@ set(LAUNCHER_SOURCES
     worldkeep/KeepTalk.h
     worldkeep/KeptWorld.cpp
     worldkeep/KeptWorld.h
+    worldkeep/Vault.cpp
+    worldkeep/Vault.h
     worldkeep/WorldSave.cpp
     worldkeep/WorldSave.h
     # What takes up space in a world, and its map

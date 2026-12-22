@@ -65,6 +65,13 @@ struct SharedWorld {
     // Nothing until this player is in it.
     std::optional<Newest> save;
     QList<Copy> copies;
+    // The newest save also lies in the Google Drive of somebody this player could have it from.
+    bool placed = false;
+    // Which key it is sealed with there. Empty while its owner has made none.
+    QByteArray print;
+    // Evenings somebody went on without, which the owner can still put back.
+    int asideBatch = -1;
+    int asideSaves = 0;
 
     bool mine() const { return may == May::Owner; }
     bool carries() const { return may != May::Play; }
@@ -99,6 +106,12 @@ struct WorldHere {
     bool unclear = false;
     // It is no longer shared, and what is here is a copy.
     bool over = false;
+    // This player was never connected to a Google Drive, and Portal has it to offer.
+    bool driveless = false;
+    // What friends put into their Google Drive can be read here: it knows how, has the key, and it was not found broken.
+    bool fetches = false;
+    // It was looked for where it should lie, and it isn't there any more.
+    bool lost = false;
     enum class Doing { Nothing, Starting, Saving, Getting, Checking } doing = Doing::Nothing;
 
     bool operator==(const WorldHere& other) const = default;
@@ -108,6 +121,7 @@ struct WorldHere {
 struct WorldCard {
     enum class Is {
         Offered,     // a friend asks whether you want to be in it
+        NoDrive,     // carrying it on takes a Google Drive of one's own
         NoPlace,     // it has to be said in which instance
         Free,        // Play
         Getting,     // the newest state is on its way here
@@ -131,6 +145,8 @@ struct WorldCard {
     // Going on without what is missing: when that is possible at all, and from when on. 0 is at once.
     bool without = false;
     qint64 withoutFrom = 0;
+    // It lies in a Google Drive, and this PC doesn't have the key yet.
+    bool sealed = false;
     // The owner may play it from what is here without asking.
     bool alone = false;
 

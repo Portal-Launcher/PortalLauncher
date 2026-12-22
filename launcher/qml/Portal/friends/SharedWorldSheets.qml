@@ -26,6 +26,8 @@ Item {
     }
     function act(id, key) {
         switch (key) {
+        case "drive": sheet(drive).show(id); break
+        case "driveLeave": sheet(driveLeave).open(); break
         case "show": show(id); break
         case "play": SharedWorlds.play(id); break
         case "join": SharedWorlds.join(id); break
@@ -48,6 +50,7 @@ Item {
     Connections {
         target: SharedWorlds
         function onShowWanted(id) { sheets.show(id) }
+        function onDriveWanted(id) { sheets.sheet(drive).show(id) }
         function onPlaceWanted(id, options) { sheets.sheet(place).ask(id, options) }
         function onDiffers(id, scriptsOnly) {
             const world = SharedWorlds.world(id)
@@ -87,7 +90,9 @@ Item {
             return
         const id = placing
         placing = ""
-        if (world.id !== undefined && world.state === "noPlace")
+        if (world.id !== undefined && world.state === "noDrive")
+            sheet(drive).show(id)
+        else if (world.id !== undefined && world.state === "noPlace")
             SharedWorlds.play(id)
     }
 
@@ -112,6 +117,24 @@ Item {
         sourceComponent: InstanceConfirm {
             objectName: "worldsAtStake"
         }
+    }
+    Loader {
+        id: drive
+        active: false
+        sourceComponent: DriveDialog {
+            // Said yes to a world first: the question where it goes comes next.
+            onConnected: id => {
+                if (id.length > 0) {
+                    sheets.placing = id
+                    sheets.placeNow()
+                }
+            }
+        }
+    }
+    Loader {
+        id: driveLeave
+        active: false
+        sourceComponent: DriveLeaveDialog {}
     }
     Loader {
         id: place
