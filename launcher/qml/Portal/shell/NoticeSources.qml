@@ -56,8 +56,8 @@ QtObject {
         act: "update", weight: "soon", ownRow: true, title: qsTr("Portal %1").arg(PortalUpdate.version) }]
 
     // Before the first of a profile goes to friends, its owner is told and can choose.
-    readonly property var profile: People.life === undefined || People.life.tell !== true ? [] : [{ key: "profile", act: "answer", weight: "soon",
-        title: qsTr("Friends get to see your profile"), detail: qsTr("Have a look first, and choose who sees what."), icon: "user-round",
+    readonly property var profile: People.life === undefined || People.life.tell !== true || !(People.life.total >= 3600) ? [] : [{ key: "profile", act: "answer", weight: "soon",
+        title: qsTr("Show your profile to your friends?"), detail: qsTr("Nobody sees it until you say so. Have a look, and choose who sees what."), icon: "user-round",
         button: qsTr("Look"), page: "person", args: { id: "me" } }]
     onProfileChanged: Notices.publish("profile", profile)
 

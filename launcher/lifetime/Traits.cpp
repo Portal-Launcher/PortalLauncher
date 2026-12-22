@@ -153,7 +153,8 @@ QJsonObject cardOf(const Life& life)
 
     QList<QPair<qint64, QString>> order;
     for (auto it = life.packs.cbegin(); it != life.packs.cend(); ++it) {
-        if (it.value() >= 600)
+        // An hour, as the page says: a pack somebody only looked into is nobody's business.
+        if (it.value() >= 60 * 60)
             order.append({ -it.value(), it.key() });
     }
     std::sort(order.begin(), order.end());
