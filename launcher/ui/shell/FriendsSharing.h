@@ -276,6 +276,9 @@ class Sharing : public QObject {
     // The same invite as a portal:// address, which opens this launcher straight away.
     Q_INVOKABLE QString portalLink(QObject* pack) const;
     Q_INVOKABLE void invite(QObject* pack, const QStringList& userIds);
+    // Owner: a server you keep private that the pack, as friends get it now, may still list: it was in the pack's server
+    // list when you last sent it, and made private since. By name; empty when there is none.
+    Q_INVOKABLE QString privateServerIn(QObject* pack) const;
     Q_INVOKABLE void cancelInvite(QObject* pack, const QString& userId);
     Q_INVOKABLE void removeMember(QObject* pack, const QString& userId);
     // Owner: send what changed since the last push. Follow pack.busy, pack.progress and pack.stage.
@@ -349,6 +352,7 @@ class Sharing : public QObject {
     Library* m_library;
     App* m_app;
     ShareJob* m_job;
+    double m_jobStartedAt = 0;
     QList<SharedPack*> m_packs;
     QHash<QString, ShareManifest*> m_manifests;
     QTimer m_reloadTimer;

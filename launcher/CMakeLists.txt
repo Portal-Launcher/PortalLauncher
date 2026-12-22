@@ -1139,6 +1139,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/InstallChoice.cpp
     portalaccount/PlaySession.h
     portalaccount/PlaySession.cpp
+    portalaccount/PrivatePlay.h
+    portalaccount/PrivatePlay.cpp
     portalaccount/PlayLedger.h
     portalaccount/PlayLedger.cpp
     portalaccount/StatsAgent.h
@@ -1655,6 +1657,8 @@ SET(LAUNCHER_SOURCES
     ui/shell/InstanceGoodSets.h
     ui/shell/InstanceGame.cpp
     ui/shell/InstanceGame.h
+    ui/shell/ServerCopies.cpp
+    ui/shell/ServerCopies.h
     ui/shell/ExportSecrets.cpp
     ui/shell/ExportSecrets.h
     ui/shell/InstanceExportFiles.cpp

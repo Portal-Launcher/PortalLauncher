@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
 #include <QList>
 #include <QMutex>
 #include <QObject>
@@ -42,6 +43,10 @@ class Store : public QObject {
     bool hides(const QString& address) const;
     // For what knows a server by its name alone, such as the game's log: any private address of that host.
     bool hidesHost(const QString& address) const;
+    // The same for the file the statistics agent keeps about a server, by the ID in its name.
+    bool hidesStatistics(const QString& id) const;
+    // When an address was made private, in ms since 1970; 0 when it is not or that is not known.
+    qint64 since(const QString& address) const;
     // Whether anything is hidden at all.
     bool isEmpty() const;
 
@@ -62,6 +67,7 @@ class Store : public QObject {
     mutable bool m_read = false;
     mutable bool m_damaged = false;
     mutable QSet<QString> m_keys;
+    mutable QHash<QString, qint64> m_since;
     mutable QString m_trouble;
 };
 
@@ -71,6 +77,16 @@ QStringList hosts();
 // The list without the servers kept private, in the same order.
 QList<ServersDat::Entry> without(const QList<ServersDat::Entry>& servers);
 QList<ServersDat::Entry> without(const QList<ServersDat::Entry>& servers, const Store& store);
+
+// Another word for every other set of private servers, and empty when there is none. For what remembers that something
+// was sent, so that it notices when it has to go out again without one of them.
+QString mark();
+QString mark(const Store& store);
+
+// A name that others get to see, such as what an instance is called, without the address of a private server in it. May
+// be empty then: the caller says something else in its place.
+QString nameWithout(const QString& name);
+QString nameWithout(const QString& name, const Store& store);
 
 // What becomes of one file of an instance when it is exported, so that no private server goes along: the lists of
 // servers are written anew without them, the last address typed is taken out of options.txt, and what is kept for one

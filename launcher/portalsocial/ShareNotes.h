@@ -19,6 +19,8 @@ struct ShareNotes {
     int linkDays = 0;
     int linkMaxUses = 0;
     double lastPushAt = 0;
+    // From when on what friends get lists no server that was private by then; 0 when that was not written down.
+    double serversAt = 0;
     // The version the snapshot belongs to; a snapshot of another version says nothing.
     int snapshotVersion = -1;
     QList<SnapshotFile> snapshot;

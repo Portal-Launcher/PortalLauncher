@@ -633,8 +633,10 @@ HarvestResult SyncEngine::harvest(const Participant& instance, const QDateTime& 
         if (!file.exists)
             continue;
         if (spec.wholeFile) {
-            if (categories.testFlag(Category::ServerList) &&
-                !consider(spec.path, WholeFileKey, Category::ServerList, hashText(file.hash()), &file.bytes))
+            if (!categories.testFlag(Category::ServerList))
+                continue;
+            const std::optional<QByteArray> share = m_env.merger ? m_env.merger->toShare(file.bytes) : file.bytes;
+            if (share && !consider(spec.path, WholeFileKey, Category::ServerList, hashText(file.hash()), &*share))
                 return fail(blobError);
             continue;
         }
