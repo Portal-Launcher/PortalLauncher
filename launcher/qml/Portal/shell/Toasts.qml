@@ -19,19 +19,47 @@ T.Popup {
     property real laneY: 4
     property real laneWidth: 420
     property real laneHeight: 44
+    // A game is in front of the window: nobody is reading, so a message stays until somebody can.
+    property bool asleep: false
 
     readonly property bool showing: current !== null
     property var current: null
     property var queue: []
 
     function show(kind, title, detail, actionLabel, actionKey) {
-        const message = { kind: kind, title: title, detail: detail || "", actionLabel: actionLabel || "", actionKey: actionKey || "" }
-        // Messages wait their turn. A burst keeps the newest few.
+        const message = { kind: kind, title: title, detail: detail || "", actionLabel: actionLabel || "", actionKey: actionKey || "", times: 1 }
+        // The same again is said once, with how often: ten mods that failed alike are one message.
+        if (current !== null && same(current, message)) {
+            current = again(current)
+            life.restart()
+            return
+        }
+        const known = queue.findIndex(m => same(m, message))
+        if (known >= 0) {
+            queue = queue.map((m, i) => i === known ? again(m) : m)
+            return
+        }
+        // Messages wait their turn. In a burst the oldest that only says something went well makes room; one that
+        // went wrong, or has a button, is never lost unseen.
         const next = queue.concat([message])
-        queue = next.length > 5 ? next.slice(next.length - 5) : next
+        if (next.length > 5) {
+            const spare = next.findIndex(m => m.actionLabel.length === 0 && (m.kind === "success" || m.kind === "info"))
+            if (spare >= 0)
+                next.splice(spare, 1)
+        }
+        queue = next
         if (current === null)
             advance()
     }
+
+    function same(a, b) {
+        return a.kind === b.kind && a.title === b.title && a.detail === b.detail && a.actionLabel === b.actionLabel && a.actionKey === b.actionKey
+    }
+    function again(message) {
+        return Object.assign({}, message, { times: message.times + 1 })
+    }
+
+    readonly property string heading: current === null ? "" : current.times > 1 ? qsTr("%1 (%2 times)").arg(current.title).arg(current.times) : current.title
 
     function advance() {
         if (queue.length === 0) {
@@ -129,7 +157,7 @@ T.Popup {
             const base = host.current === null ? 0 : host.current.kind === "error" ? 8000 : host.hasAction ? 7000 : 4200
             return host.queue.length > 0 && !host.hasAction ? Math.min(base, 2400) : base
         }
-        running: host.current !== null && !hold.hovered
+        running: host.current !== null && !hold.hovered && !host.asleep
         onTriggered: host.advance()
     }
 
@@ -157,7 +185,7 @@ T.Popup {
         }
 
         Accessible.role: Accessible.AlertMessage
-        Accessible.name: host.current === null ? "" : host.current.title + (host.current.detail.length > 0 ? ". " + host.current.detail : "")
+        Accessible.name: host.current === null ? "" : host.heading + (host.current.detail.length > 0 ? ". " + host.current.detail : "")
 
         Icon {
             x: 14
@@ -178,7 +206,7 @@ T.Popup {
                 // Hovering the message says it in full already.
                 property bool tipWhenCut: false
                 width: parent.width
-                text: host.current === null ? "" : host.current.title
+                text: host.heading
                 role: "strong"
                 wrapMode: Text.WordWrap
                 maximumLineCount: detailLabel.visible ? 1 : 2
@@ -211,7 +239,7 @@ T.Popup {
             Accessible.name: qsTr("%1 more messages waiting").arg(host.queue.length)
         }
         Tip {
-            text: host.current === null ? "" : detailLabel.truncated ? host.current.detail : host.current.title
+            text: host.current === null ? "" : detailLabel.truncated ? host.current.detail : host.heading
             shown: hold.hovered && host.clipped && !act.hovered
         }
         Button {
