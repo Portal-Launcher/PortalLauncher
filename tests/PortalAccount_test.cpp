@@ -400,6 +400,17 @@ class PortalAccountTest : public QObject {
     Q_OBJECT
 
    private slots:
+    void nobodyAskedIsNotNobodyThere()
+    {
+        People people;
+        QVERIFY(!people.loaded());
+        people.reset(QJsonObject());
+        QVERIFY(people.loaded());
+        QVERIFY(people.friends().isEmpty());
+        people.clear();
+        QVERIFY(!people.loaded());
+    }
+
     // ---- when signing in fails for everyone
 
     void readsWhoElseItIsDownFor()

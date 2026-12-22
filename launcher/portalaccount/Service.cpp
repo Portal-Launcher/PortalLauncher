@@ -903,6 +903,8 @@ void Service::lineLost()
     // Without the line nobody says whether the kept documents moved: they are read to find out.
     if (!settled())
         settle(false, {});
+    if (!wasUp)
+        emit lineFailed();
 }
 
 void Service::flushLine()

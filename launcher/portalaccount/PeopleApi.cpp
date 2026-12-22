@@ -68,7 +68,12 @@ class PeopleApi : public SocialApi {
     QString userId() const override { return Service::get()->id(); }
     QString username() const override { return Service::get()->name(); }
 
-    void friendList(QObject* ctx, Callback cb) override { answerSoon(ctx, cb, friendListJson(Service::get()->people(), userId())); }
+    // Not heard from the service yet is no answer, which is something else than an empty list.
+    void friendList(QObject* ctx, Callback cb) override
+    {
+        const People& people = Service::get()->people();
+        answerSoon(ctx, cb, friendListJson(people, userId()), people.loaded() ? 200 : 0);
+    }
 
     void addFriend(QObject* ctx, const QString& userIdOrName, Callback cb) override
     {
