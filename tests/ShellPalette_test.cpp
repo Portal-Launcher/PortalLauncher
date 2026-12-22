@@ -140,6 +140,7 @@ class ShellPaletteTest : public QObject {
         QVERIFY(Export::excluded("minecraft/mods/Thumbs.db", "minecraft", zip));
         for (const char* notes : { "shared-instance.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar" })
             QVERIFY(Export::excluded(notes, "minecraft", zip));
+        QVERIFY(Export::excluded("minecraft/.portal/stats/server-a1b2c3.json", "minecraft", zip));
         QVERIFY(Export::excluded("backups/worlds/a/1.zip", "minecraft", zip));
         QVERIFY(Export::excluded("minecraft/screenshots/a.png", "minecraft", zip));
         QVERIFY(!Export::excluded("minecraft/saves/World/level.dat", "minecraft", zip));

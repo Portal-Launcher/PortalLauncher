@@ -1192,6 +1192,10 @@ SET(LAUNCHER_SOURCES
     portalaccount/PlaySession.cpp
     portalaccount/PrivatePlay.h
     portalaccount/PrivatePlay.cpp
+    portalaccount/OldStats.h
+    portalaccount/OldStats.cpp
+    portalaccount/PcParts.h
+    portalaccount/PcParts.cpp
     portalaccount/PlayLedger.h
     portalaccount/PlayLedger.cpp
     portalaccount/StatsAgent.h
@@ -2302,7 +2306,7 @@ if(TARGET Qt6::WebEngineQuick)
 endif()
 if(WIN32)
     # window frame of the main window, and the adapter list and registry of the runtime
-    target_link_libraries(Launcher_logic dwmapi dxgi advapi32 crypt32)
+    target_link_libraries(Launcher_logic dwmapi dxgi pdh advapi32 crypt32)
 endif()
 if(Launcher_UI_DRIVER)
     # The driver feeds events in through Qt's platform interface.

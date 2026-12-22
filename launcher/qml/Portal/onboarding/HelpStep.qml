@@ -17,13 +17,15 @@ SetupStep {
 
     readonly property bool waits: !Together.online && Together.state !== "connecting"
 
+    Component.onCompleted: Together.helpTold() // not asked a second time by the note in the window
+
     function primary() {
         if (Together.helpAnswer.length > 0)
             host.next()
     }
 
     function answer(yes) {
-        Together.answerHelp(yes)
+        Together.answerHelp(yes, yes) // the words below name the hardware
         host.next()
     }
 
@@ -44,8 +46,8 @@ SetupStep {
                 Repeater {
                     model: [
                         { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack.") },
-                        { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("System, memory and how much the game gets, processor cores, graphics brand, screens and Java, with Portal's version and your country.") },
-                        { icon: "triangle-alert", name: qsTr("How your games end"), text: qsTr("For a crash also when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked.") }
+                        { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("The names of your processor and graphics cards, such as AMD Ryzen 7 5800X, and which card the game ran on. Also the processor's cores, memory and how much the game gets, screens, system, Java, Portal's version and your country.") },
+                        { icon: "triangle-alert", name: qsTr("How your games start and end"), text: qsTr("How long a start took, on which version and loader, what stopped it, and whether the PC or Portal went off while you played. When you first had an instance, pressed Play and got into a game. On a server, whether its numbers were counted. For a crash also when it was, the exit code, the mod it came down to and whether Fix it worked.") }
                     ]
 
                     Item {
