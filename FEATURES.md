@@ -152,7 +152,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 - **Home.** The pack you last played as one large picture with Play on it, then Keep playing, Quick play, friends and your week.
 - **Library.** Larger covers with the name under them. A pack that runs says "Playing now".
-- **Covers.** A pack shows the full picture from its own page. A pack without one gets one of twelve painted places, one that fits its name where the name says a place, and keeps it.
+- **Covers.** A pack shows the full picture from its own page. A pack without one gets one of fourteen painted places, one that fits its name where the name says something: a workshop for a machine pack, a dark forest for a frightening one, and keeps it.
 - **An instance's page.** A taller banner, and an overview without boxes.
 - **Statistics.** Your hours over the picture of the pack you played most.
 - **Settings.** The facts of a section on the page itself; the theme choice shows today's Home.

@@ -4,7 +4,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 
-// The pictures that stand in for a cover: twelve views of a block world, each the size of a
+// The pictures that stand in for a cover: fourteen views of a block world, each the size of a
 // screenshot. Only an instance without a picture of its own is given one, once, and keeps it: adding
 // or deleting others never changes it. A pack whose name says where it goes gets a view of that
 // place; the rest get whichever is least used.
@@ -12,11 +12,15 @@ QtObject {
     id: scenes
 
     readonly property var names: ["river-dusk", "meadow-noon", "amethyst-cave", "red-canyon", "snow-peaks", "autumn-morning",
-        "glowing-reef", "village-evening", "ember-hall", "cherry-spring", "desert-night", "blue-fungus"]
+        "glowing-reef", "village-evening", "ember-hall", "cherry-spring", "desert-night", "blue-fungus",
+        "brass-works", "hollow-woods"]
     readonly property int count: names.length
-    // Words in a pack's name, and the place they speak of.
+    // Words in a pack's name, and the places that suit them, the best first. What is meant to frighten never
+    // gets a sunny meadow, however often the dark ones are in use.
     // Whole words where a short one hides in others: "raft" is in Minecraft, and Forge is a loader.
     readonly property var places: [
+        [/horror|zombie|undead|dwellers?\b|parasite|apocaly|nightmare|haunted|\bfear|\bscary|\bcursed?\b|vampire/i, "hollow-woods", "ember-hall", "amethyst-cave", "desert-night"],
+        [/\bcreate\b|\btech|engineer|factor(y|ies)|industr|\bmachin|\bmechanic|\bsteam|\bgears?\b|automat|mekanism|gregtech|\bcogs?\b/i, "brass-works"],
         [/nether|\bhell\b|inferno|infernal|dungeon/i, "ember-hall"],
         [/\bsnow|\bice\b|frost|winter|frozen|arctic/i, "snow-peaks"],
         [/ocean|\bseas?\b|pirate|\bislands?\b|\brafts?\b|aquatic/i, "glowing-reef"],
@@ -39,10 +43,14 @@ QtObject {
         const tally = names.map(scene => counts[scene] || 0)
         const least = Math.min(...tally)
         const place = places.find(p => p[0].test(name))
-        if (place && tally[names.indexOf(place[1])] <= least + 1)
-            return place[1]
+        if (place) {
+            const fitting = place.slice(1)
+            const rarest = Math.min(...fitting.map(scene => counts[scene] || 0))
+            if (fitting.length > 1 || rarest <= least + 1)
+                return fitting.find(scene => (counts[scene] || 0) === rarest)
+        }
         let at = hashed(name)
-        // Five is prime to twelve, so the steps reach every scene.
+        // Five is prime to fourteen, so the steps reach every scene.
         while (tally[at] > least)
             at = (at + 5) % count
         return names[at]
