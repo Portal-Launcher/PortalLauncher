@@ -1201,9 +1201,14 @@ void InstanceList::loadGroupList()
     rebuildCustomOrderRank();
 
     if (const auto data = m_groupFile.read()) {
-        if (!takeInGroups(*data))
-            m_groupFile.damaged();
-        else
+        bool newer = false;
+        if (!takeInGroups(*data, &newer)) {
+            // Nothing wrong with it. Left alone until something has to be saved, and kept aside then.
+            if (newer)
+                m_groupFile = KeptFile(m_groupFile.path(), tr("It is from a newer Portal. This one started its own."));
+            else
+                m_groupFile.damaged();
+        } else
             qDebug() << "Group list loaded.";
         return;
     }
@@ -1239,7 +1244,7 @@ void InstanceList::retryGroups()
 
 // Puts what the file says under what is here already: an instance that was given a group meanwhile keeps that one.
 // False when the file is not a list of groups.
-bool InstanceList::takeInGroups(const QByteArray& jsonData)
+bool InstanceList::takeInGroups(const QByteArray& jsonData, bool* newer)
 {
     auto jsonDoc = Json::requireObject(jsonData);
 
@@ -1252,7 +1257,9 @@ bool InstanceList::takeInGroups(const QByteArray& jsonData)
     const auto& rootObj = jsonDoc.value();
 
     // Make sure the format version matches, otherwise fail.
-    if (rootObj.value("formatVersion").toVariant().toInt() != g_GROUP_FILE_FORMAT_VERSION) {
+    if (const int version = rootObj.value("formatVersion").toVariant().toInt(); version != g_GROUP_FILE_FORMAT_VERSION) {
+        if (newer)
+            *newer = version > g_GROUP_FILE_FORMAT_VERSION;
         return false;
     }
 

@@ -577,12 +577,28 @@ Item {
                         Qt.callLater(release)
                 }
 
+                // The rows of its lists go first, in a turn of their own: a list makes the next ones ahead
+                // of time, and one of them may be half made.
                 function release() {
-                    if (!wanted && status === Loader.Ready)
+                    if (wanted || status !== Loader.Ready)
+                        return
+                    if (item.built === true) {
+                        item.built = false
+                        Qt.callLater(release)
+                    } else {
                         source = ""
+                    }
                 }
 
-                onWantedChanged: settle()
+                function fill() {
+                    if (wanted && item && item.built !== undefined)
+                        item.built = true
+                }
+
+                onWantedChanged: {
+                    settle()
+                    fill()
+                }
                 onStatusChanged: settle()
                 onItemChanged: slots.built++
                 onCurrentChanged: if (current) enter.restart()
@@ -591,8 +607,7 @@ Item {
                         item.forceActiveFocus()
                     // Lists get their rows a turn after the tab is finished, never while it is being built.
                     Qt.callLater(() => {
-                        if (slot.item && slot.item.built !== undefined)
-                            slot.item.built = true
+                        slot.fill()
                         page.runTabTask()
                     })
                 }

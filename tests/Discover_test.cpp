@@ -435,7 +435,7 @@ class DiscoverTest : public QObject {
     // A mod can name one build of what it needs, and some name only the build and not whose it is.
     void aNeedKeepsTheBuildItNames()
     {
-        const QByteArray body = R"({"id":"ver1","project_id":"AANobbMI","name":"A","version_number":"1","version_type":"release","game_versions":["1.21.1"],"loaders":["fabric"],
+        const QByteArray body = R"({"id":"ver1","project_id":"AANobbMI","name":"A","version_number":"1","version_type":"release","game_versions":["1.21.1"],"loaders":["fabric"],"date_published":"2026-08-01T10:00:00.000Z",
             "dependencies":[{"project_id":"P7dR8mSH","version_id":"build1","dependency_type":"required"},{"project_id":null,"version_id":"build2","dependency_type":"required"},
             {"project_id":null,"version_id":null,"file_name":"by-hand.jar","dependency_type":"required"}],
             "files":[{"url":"https://cdn.modrinth.com/data/AANobbMI/versions/ver1/a.jar","filename":"a.jar","primary":true,"size":1,"hashes":{"sha1":"aa","sha512":"bb"}}]})";

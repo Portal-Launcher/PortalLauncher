@@ -6,16 +6,7 @@
 #include <QFileInfo>
 
 #include <algorithm>
-#include <memory>
-#include <sstream>
 
-#include <io/stream_reader.h>
-#include <tag_compound.h>
-#include <tag_list.h>
-#include <tag_primitive.h>
-#include <tag_string.h>
-
-#include "GZip.h"
 #include "minecraft/ServersDat.h"
 #include "minecraft/World.h"
 
@@ -29,43 +20,9 @@ namespace {
 constexpr int worldsRead = 6;
 constexpr int serversRead = 64;
 
-std::unique_ptr<nbt::tag_compound> parseFile(const QByteArray& bytes)
+QString modeName(const World& world)
 {
-    try {
-        std::istringstream in(std::string(bytes.constData(), static_cast<size_t>(bytes.size())));
-        auto pair = nbt::io::read_compound(in);
-        if (pair.first != "" || pair.second == nullptr)
-            return nullptr;
-        return std::move(pair.second);
-    } catch (...) {
-        return nullptr;
-    }
-}
-
-// The launcher's World reads the name, date and game mode but not the hardcore
-// flag, which is what makes a survival world show as Hardcore in the game.
-bool isHardcore(const QString& levelDat)
-{
-    QFile file(levelDat);
-    if (!file.open(QIODevice::ReadOnly))
-        return false;
-    QByteArray raw;
-    if (!GZip::unzip(file.readAll(), raw))
-        return false;
-    const auto root = parseFile(raw);
-    try {
-        if (!root || !root->has_key("Data", nbt::tag_type::Compound))
-            return false;
-        auto& data = root->at("Data").as<nbt::tag_compound>();
-        return data.has_key("hardcore", nbt::tag_type::Byte) && data.at("hardcore").as<nbt::tag_byte>().get() != 0;
-    } catch (...) {
-        return false;
-    }
-}
-
-QString modeName(const World& world, bool hardcore)
-{
-    if (hardcore)
+    if (world.hardcore())
         return QStringLiteral("hardcore");
     switch (world.gameType().type) {
         case GameType::Survival:
@@ -141,7 +98,7 @@ Scan scanInstance(const QString& gameRoot, const Scan* cached)
         entry.folder = world.folderName();
         entry.name = world.name();
         entry.icon = world.iconFile();
-        entry.gameMode = modeName(world, isHardcore(found[i].dir.filePath() + QStringLiteral("/level.dat")));
+        entry.gameMode = modeName(world);
         entry.lastPlayed = world.lastPlayed().isValid() ? world.lastPlayed().toMSecsSinceEpoch() : found[i].changed;
         out.worlds.append(entry);
     }

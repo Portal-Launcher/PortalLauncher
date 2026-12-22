@@ -157,7 +157,7 @@ class RuntimeModCheckTest : public QObject {
         jar(neoMods + "/a.jar", { { "META-INF/neoforge.mods.toml", neo("a", "1.0", needs("a", "b", "[1,2)", "type=\"incompatible\"")) } });
         jar(neoMods + "/b.jar", { { "META-INF/neoforge.mods.toml", neo("b", "1.5") } });
         QCOMPARE(said(modStops(readModFolder(neoMods), kNeo)), QString("clash|The b||1.5|b.jar|The a"));
-        jar(neoMods + "/b.jar", { { "META-INF/neoforge.mods.toml", neo("b", "2.0") } });
+        jar(neoMods + "/b.jar", { { "META-INF/neoforge.mods.toml", neo("b", "2.0.1") } });
         QCOMPARE(said(modStops(readModFolder(neoMods), kNeo)), QString());
     }
 

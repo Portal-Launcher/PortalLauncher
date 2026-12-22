@@ -180,6 +180,9 @@ class WorldModsTest : public QObject {
         WorldModList::Of of;
         of.modsFolder = dir.path();
         of.minecraft = "1.21.1";
+        // A game without a loader takes no mods, whatever lies in the folder.
+        QVERIFY(WorldModList::read(of).mods.isEmpty());
+        of.loader = Runtime::Loader::Fabric;
         const auto first = WorldModList::read(of);
         QCOMPARE(first.mods.size(), 1);
         QCOMPARE(first.mods[0].file, "a.jar");

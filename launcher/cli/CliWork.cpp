@@ -22,6 +22,7 @@
 #include "PlayStats.h"
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
+#include "crashfix/ModHold.h"
 #include "icons/IconUtils.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
@@ -106,6 +107,16 @@ ExportPlan planExport(const Places& places, const Command& command)
         return plan;
     }
     const Instance& instance = all.at(found.index);
+    // Portal may be open and at work on it, so nothing is put right from here.
+    if (FolderSwap::unfinished(instance.root)) {
+        plan.answer = Answer::failed(Failed, QStringLiteral("An update of %1 is not finished. Open Portal, then try again.").arg(instance.name));
+        return plan;
+    }
+    if (ModHold::held(instance.root)) {
+        plan.answer = Answer::failed(
+            Failed, QStringLiteral("A search for a broken mod has mods of %1 switched off. Finish or stop it in Portal, then try again.").arg(instance.name));
+        return plan;
+    }
     const QFileInfo output(command.output);
     if (output.exists() && !command.overwrite) {
         plan.answer = Answer::failed(Failed,
