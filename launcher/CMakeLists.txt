@@ -1843,6 +1843,12 @@ set(LAUNCHER_SOURCES
     ui/shell/NoticesBackend.cpp
     ui/shell/NoticesBackend.h
     # What takes up space in a world, and its map
+    worldkeep/HostPlayer.cpp
+    worldkeep/HostPlayer.h
+    worldkeep/KeptWorld.cpp
+    worldkeep/KeptWorld.h
+    worldkeep/WorldSave.cpp
+    worldkeep/WorldSave.h
     worldspace/BlockTextures.cpp
     worldspace/BlockTextures.h
     worldspace/Blocks.cpp
