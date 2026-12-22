@@ -498,6 +498,9 @@ void PeopleBackend::loadMine()
         m_mine = { { str("state"), str("loading") } };
         emit mineChanged();
     }
+    // Asked who may see it while another PC may have the answer already.
+    if (Lifetime::LifeKeeper::get()->tellDue())
+        service()->refreshMe();
     service()->call(this, "GET", str("/people/me"), {}, [this, account = m_account, choice = m_choice](const Reply& reply) {
         if (account != m_account)
             return;
@@ -892,7 +895,7 @@ void PeopleBackend::toldWhoSees()
         return;
     service()->setPref(this, str("told"), true, [this](const Reply& reply) {
         if (!reply.ok)
-            emit refused(reply.status == 0 ? tr("Portal did not answer, so nobody sees your page yet.") : reply.message);
+            emit refused(reply.status == 0 ? tr("Portal did not answer. Whether your friends see your page is read again as soon as it does.") : reply.message);
     });
 }
 
