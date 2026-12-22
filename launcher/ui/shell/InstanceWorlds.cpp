@@ -19,11 +19,7 @@
 #include <QUrlQuery>
 #include <QtConcurrentRun>
 
-#include <io/stream_reader.h>
-#include <tag_primitive.h>
-#include <tag_string.h>
 #include <memory>
-#include <sstream>
 
 #include "ActivityLedger.h"
 #include "Application.h"
@@ -31,7 +27,6 @@
 #include "ContentImageProvider.h"
 #include "DesktopServices.h"
 #include "FileSystem.h"
-#include "GZip.h"
 #include "InstanceItem.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -56,50 +51,6 @@ struct Found {
     QString folder;
     WorldEntry::Facts facts;
 };
-
-std::optional<int> byteOf(const nbt::tag_compound& data, const char* key)
-{
-    try {
-        if (data.has_key(key))
-            return static_cast<int>(data.at(key).as<nbt::tag_byte>().get());
-    } catch (...) {
-    }
-    return std::nullopt;
-}
-
-// Difficulty, hardcore and cheats are not in the launcher's own World class.
-void readLevel(const QString& levelDat, WorldEntry::Facts& facts)
-{
-    QFile file(levelDat);
-    QByteArray plain;
-    if (!file.open(QIODevice::ReadOnly) || !GZip::unzip(file.readAll(), plain))
-        return;
-    try {
-        std::istringstream stream(std::string(plain.constData(), static_cast<size_t>(plain.size())));
-        auto pair = nbt::io::read_compound(stream);
-        if (!pair.second || !pair.second->has_key("Data"))
-            return;
-        const auto& data = pair.second->at("Data").as<nbt::tag_compound>();
-        static const char* levels[] = { "peaceful", "easy", "normal", "hard" };
-        if (const auto difficulty = byteOf(data, "Difficulty"); difficulty && *difficulty >= 0 && *difficulty < 4)
-            facts.difficulty = QString::fromLatin1(levels[*difficulty]);
-        if (byteOf(data, "hardcore").value_or(0) != 0)
-            facts.gameMode = QStringLiteral("hardcore");
-        facts.cheats = byteOf(data, "allowCommands").value_or(0) != 0;
-        // Both since 1.9; an older world says neither.
-        if (data.has_key("DataVersion", nbt::tag_type::Int))
-            facts.dataVersion = data.at("DataVersion").as<nbt::tag_int>().get();
-        if (data.has_key("Version", nbt::tag_type::Compound)) {
-            const auto& version = data.at("Version").as<nbt::tag_compound>();
-            if (version.has_key("Name", nbt::tag_type::String))
-                facts.version = QString::fromStdString(version.at("Name").as<nbt::tag_string>().get()).left(40);
-        }
-        // The game's own day count: a day is 24,000 ticks, slept through or not.
-        if (data.has_key("DayTime", nbt::tag_type::Long))
-            facts.days = static_cast<int>(std::clamp<int64_t>(data.at("DayTime").as<nbt::tag_long>().get() / 24000, 0, 10'000'000));
-    } catch (...) {
-    }
-}
 
 // The number of the version in a client jar, which every world saved by it carries as well. 0 before 1.14, or when the
 // jar is not there yet. Runs on a worker.
@@ -187,7 +138,13 @@ QList<Found> scanSaves(const QString& saves, const QString& root, const QString&
             default:
                 break;
         }
-        readLevel(QDir(entry.absoluteFilePath()).filePath(QStringLiteral("level.dat")), facts);
+        if (world.hardcore())
+            facts.gameMode = QStringLiteral("hardcore");
+        facts.difficulty = world.difficulty();
+        facts.cheats = world.cheats();
+        facts.version = world.savedBy();
+        facts.dataVersion = world.dataVersion();
+        facts.days = world.days();
         // Only when both say so: a guess here would scare people away from a good world.
         facts.newer = plays > 0 && facts.dataVersion > plays;
         if (world.seed() != 0)

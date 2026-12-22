@@ -39,12 +39,25 @@ QDateTime worldChangedAt(const QString& worldDir)
     return newest.isValid() ? newest : QFileInfo(worldDir).lastModified();
 }
 
+// Whether the newest backup has the world as it is now. A backup carries the time at which it was begun, so what changed
+// while it was being written counts as changed since.
+bool isKept(const QFileInfoList& backups, const QString& worldDir)
+{
+    return !backups.isEmpty() && backups.first().lastModified() > worldChangedAt(worldDir);
+}
+
 bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error)
 {
     const QString worldName = QFileInfo(worldDir).fileName();
     // Write under a temp name first so a half-written zip is never listed as
     // a valid backup.
     const QString tempPath = zipPath + ".part";
+    // By the clock that dates the files of the world, which is not quite the one of the program.
+    QDateTime begun;
+    if (QFile mark(tempPath); mark.open(QIODevice::WriteOnly)) {
+        mark.close();
+        begun = QFileInfo(tempPath).lastModified();
+    }
     {
         MMCZip::ArchiveWriter writer(tempPath);
         if (!writer.open()) {
@@ -77,6 +90,8 @@ bool zipWorld(const QString& worldDir, const QString& zipPath, QString* error)
             return false;
         }
     }
+    if (QFile finished(tempPath); !begun.isValid() || !finished.open(QIODevice::ReadWrite) || !finished.setFileTime(begun, QFileDevice::FileModificationTime))
+        qWarning() << "The backup" << zipPath << "is dated by its end";
     QFile::remove(zipPath);
     if (!QFile::rename(tempPath, zipPath)) {
         if (error)
@@ -154,7 +169,7 @@ Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir
         if (!QFile::exists(FS::PathCombine(info.absoluteFilePath(), "level.dat")))
             continue;
         const auto backups = listBackups(instanceRoot, info.fileName());
-        if (!backups.isEmpty() && backups.first().lastModified() >= worldChangedAt(info.absoluteFilePath())) {
+        if (isKept(backups, info.absoluteFilePath())) {
             result.skipped++;
             continue;
         }
@@ -213,8 +228,7 @@ bool restoreBackup(const QString& instanceRoot, const QString& worldsDir, const 
 
     // Zip the current state, so restoring is never a one-way door.
     if (QFile::exists(worldDir)) {
-        const auto backups = listBackups(instanceRoot, worldFolderName);
-        const bool same = !backups.isEmpty() && backups.first().lastModified() >= worldChangedAt(worldDir);
+        const bool same = isKept(listBackups(instanceRoot, worldFolderName), worldDir);
         const bool empty = QDir(worldDir).isEmpty(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot);
         if (!same && !empty && !backupOneWorld(instanceRoot, worldDir, KeepAll, error, QStringLiteral("restore")))
             return false;

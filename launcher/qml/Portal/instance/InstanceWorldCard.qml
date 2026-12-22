@@ -124,7 +124,7 @@ Item {
         }
         Label {
             visible: card.world !== null && !card.world.newer
-            text: card.world ? "/  " + InstanceWords.difficulty(card.world.difficulty) + (card.world.cheats ? "  /  " + qsTr("Cheats on") : "") : ""
+            text: card.world ? [InstanceWords.difficulty(card.world.difficulty), card.world.cheats ? qsTr("Cheats on") : ""].filter(t => t.length > 0).map(t => "/  " + t).join("  ") : ""
             role: "small"
             color: Theme.textMuted
         }

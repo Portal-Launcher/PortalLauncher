@@ -7,11 +7,12 @@
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QSaveFile>
 #include <QSet>
+#include <optional>
 
 #include "BaseInstance.h"
 #include "CrashHunt.h"
+#include "KeptFile.h"
 
 namespace ModHold {
 
@@ -29,6 +30,16 @@ QString key(const QString& instanceRoot)
     return QDir::cleanPath(instanceRoot);
 }
 
+// Nothing when it is there and cannot be read: that is not the same as no search.
+std::optional<QJsonObject> look(const QString& instanceRoot, int tries)
+{
+    KeptFile::State state = KeptFile::State::NotRead;
+    const auto data = KeptFile::bytesOf(journalOf(instanceRoot), &state, tries);
+    if (state == KeptFile::State::Unreadable)
+        return {};
+    return data ? QJsonDocument::fromJson(*data).object() : QJsonObject();
+}
+
 }  // namespace
 
 QString journalOf(const QString& instanceRoot)
@@ -38,19 +49,12 @@ QString journalOf(const QString& instanceRoot)
 
 QJsonObject read(const QString& instanceRoot)
 {
-    QFile file(journalOf(instanceRoot));
-    if (!file.open(QIODevice::ReadOnly))
-        return {};
-    return QJsonDocument::fromJson(file.readAll()).object();
+    return look(instanceRoot, 5).value_or(QJsonObject());
 }
 
 bool write(const QString& instanceRoot, const QJsonObject& journal)
 {
-    QSaveFile file(journalOf(instanceRoot));
-    if (!file.open(QIODevice::WriteOnly))
-        return false;
-    file.write(QJsonDocument(journal).toJson(QJsonDocument::Indented));
-    return file.commit();
+    return KeptFile::save(journalOf(instanceRoot), QJsonDocument(journal).toJson(QJsonDocument::Indented)).isEmpty();
 }
 
 QStringList offIn(const QJsonObject& journal)
@@ -72,7 +76,8 @@ QStringList offIn(const QJsonObject& journal)
 
 bool held(const QString& instanceRoot)
 {
-    return read(instanceRoot).value(QStringLiteral("applied")).toBool();
+    const auto journal = look(instanceRoot, 1);
+    return !journal || journal->value(QStringLiteral("applied")).toBool();
 }
 
 Released release(const QString& instanceRoot, const QString& modsDir)
@@ -121,7 +126,10 @@ Answer settle(const QString& instanceRoot, const QString& modsDir, bool gameRunn
 {
     if (live(instanceRoot))
         return Answer::Search;
-    if (!held(instanceRoot))
+    const auto journal = look(instanceRoot, 5);
+    if (!journal)
+        return Answer::Unread;
+    if (!journal->value(QStringLiteral("applied")).toBool())
         return Answer::Free;
     if (gameRunning)
         return Answer::Busy;
@@ -145,6 +153,9 @@ QString reason(Answer answer, const QStringList& stuck)
             return QCoreApplication::translate("ModHold", "The search for the broken mod is still open and has some mods switched off. Finish or stop it first.");
         case Answer::Busy:
             return QCoreApplication::translate("ModHold", "The search for the broken mod has some mods switched off. Close the game first.");
+        case Answer::Unread:
+            return QCoreApplication::translate("ModHold", "What a search for a broken mod left to put back could not be read. Close whatever has "
+                                                          ".portal-hunt.json open, then try again.");
         case Answer::Stuck:
             return stuck.size() == 1
                        ? QCoreApplication::translate("ModHold", "A search for a broken mod had switched %1 off, and it could not be switched back on. "

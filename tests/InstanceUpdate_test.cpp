@@ -101,6 +101,15 @@ class InstanceUpdateTest : public QObject {
         for (const char* name : { "PreLoadCommand", "PreLaunchCommand", "WrapperCommand", "PostExitCommand" })
             m_globals->registerSetting(name, QString());
         m_globals->registerSetting("ConsoleMaxLines", 100000);
+        // What the settings of an instance fall back on.
+        for (const char* name :
+             { "JavaPath", "JvmArgs", "OptimizedGcArgs", "OptimizedGcPreset", "IgnoreJavaCompatibility", "JavaSignature", "JavaArchitecture",
+               "JavaRealArchitecture", "JavaVersion", "JavaVendor", "LaunchMaximized", "MinecraftWinWidth", "MinecraftWinHeight", "MinMemAlloc",
+               "MaxMemAlloc", "LowMemWarning", "UseNativeOpenAL", "CustomOpenALPath", "UseNativeGLFW", "CustomGLFWPath", "UseNativeSDL",
+               "CustomSDLPath", "EnableFeralGamemode", "EnableMangoHud", "UseDiscreteGpu", "UseZink", "RuntimeBoost", "RuntimeTunedJava",
+               "RuntimeLaunchTiming", "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier",
+               "RuntimeKeepReady", "CloseAfterLaunch", "QuitAfterGameStop", "OnlineFixes", "Env", "AutomaticJavaSwitch" })
+            m_globals->registerSetting(name, QVariant());
 
         const QString pack = m_home + "/pack";
         put(pack + "/instance.cfg", "[General]\nConfigVersion=1.3\nInstanceType=OneSix\nname=Pack 1\nnotes=mine\ntotalTimePlayed=7200\n");
