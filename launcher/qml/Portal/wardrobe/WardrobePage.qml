@@ -74,7 +74,6 @@ Item {
     property real spread: wide ? 1 : 0
     readonly property real stageWidth: width - gutter * 2 - (1 - spread) * (gap + sideFull)
     readonly property real sideX: gutter + stageWidth + gap
-    readonly property bool oneRow: sideFull >= 430
     readonly property int markedCount: Object.keys(marked).length
 
     Behavior on spread {
@@ -784,8 +783,18 @@ Item {
                 id: shelfBar
                 y: details.visible ? details.height + (page.tight ? 16 : 32) : 0
                 width: parent.width
-                height: page.oneRow || page.tab !== "skins" ? Theme.controlHeight : Theme.controlHeight * 2 + 8
+                // Tabs, filter, both small buttons and Add on one line; the tabs are longer in some languages.
+                readonly property real addNeeds: addWidth.implicitWidth + 60
+                readonly property bool addWord: page.sideFull >= 360 && tabs.width + 10 + addNeeds <= width
+                readonly property bool oneRow: page.sideFull >= 430 && tabs.width + 10 + 110 + 10 + 2 * Theme.controlHeight + 8 + addNeeds <= width
+                height: oneRow || page.tab !== "skins" || Wardrobe.skins.length === 0 ? Theme.controlHeight : Theme.controlHeight * 2 + 8
 
+                Label {
+                    id: addWidth
+                    visible: false
+                    role: "strong"
+                    text: page.tab === "outfits" ? newOutfitButton.word : addButton.word
+                }
                 Segmented {
                     id: tabs
                     objectName: "wardrobeTabs"
@@ -806,8 +815,11 @@ Item {
                     }
                 }
 
+                // Beside Add where the line has room for all of it, else beside the filter below.
                 Row {
-                    anchors.right: parent.right
+                    id: finders
+                    x: (shelfBar.oneRow ? shelfTools.x - 4 : parent.width) - width
+                    y: shelfBar.oneRow ? 0 : Theme.controlHeight + 8
                     height: Theme.controlHeight
                     spacing: 4
 
@@ -850,12 +862,20 @@ Item {
                             }
                         }
                     }
+                }
+                Row {
+                    id: shelfTools
+                    anchors.right: parent.right
+                    height: Theme.controlHeight
+                    spacing: 4
+
                     Button {
                         id: addButton
                         objectName: "addSkinButton"
                         visible: page.tab === "skins"
                         iconName: "plus"
-                        text: page.sideFull >= 360 ? qsTr("Add") : ""
+                        readonly property string word: qsTr("Add")
+                        text: shelfBar.addWord ? word : ""
                         tip: qsTr("Add a skin. You can also drop a PNG anywhere, or paste one.")
                         onClicked: addMenu.popup(addButton, addButton.width - 250, addButton.height + 6)
 
@@ -943,13 +963,15 @@ Item {
                         }
                     }
                     Button {
+                        id: newOutfitButton
                         objectName: "newOutfitButton"
+                        readonly property string word: qsTr("Save this look")
                         // With no outfits the place of the first one has this button in it; once is enough.
                         visible: page.tab === "outfits" && Wardrobe.outfits.length > 0
                         enabled: page.skin !== null
                         iconName: "bookmark-plus"
-                        text: qsTr("Save this look")
-                        tip: page.skin ? qsTr("Keep the skin, arm style and cape on the stage as an outfit") : ""
+                        text: shelfBar.addWord ? word : ""
+                        tip: page.skin ? qsTr("Keep the skin, arm style and cape on the stage as an outfit") : shelfBar.addWord ? "" : word
                         onClicked: page.askName("outfit", qsTr("Name this outfit"), qsTr("Save outfit"), page.skin.name, page.skin)
                     }
                 }
@@ -958,9 +980,9 @@ Item {
                     id: search
                     objectName: "skinSearch"
                     visible: page.tab === "skins" && Wardrobe.skins.length > 0
-                    x: page.oneRow ? tabs.width + 10 : 0
-                    y: page.oneRow ? 0 : Theme.controlHeight + 8
-                    width: page.oneRow ? Math.max(90, parent.width - tabs.width - 20 - (page.sideFull >= 360 ? 168 : 120)) : parent.width
+                    x: shelfBar.oneRow ? tabs.width + 10 : 0
+                    y: shelfBar.oneRow ? 0 : Theme.controlHeight + 8
+                    width: finders.x - 10 - x
                     placeholderText: qsTr("Filter skins")
 
                     // Esc empties the filter before it does anything else.
