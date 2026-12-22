@@ -324,6 +324,9 @@ void StorefrontBackend::show(const QString& type, const Page& page)
         sections.insert(at++, section);
     rememberAll(sections);
     m_pages.insert(type, page);
+    // Gone back to and still the same: what stands there is not built a second time.
+    if (const auto up = m_shown.constFind(type); up != m_shown.constEnd() && up.value() == sections)
+        return;
     m_shown.insert(type, sections);
     m_stamps.insert(type, ++m_lastStamp);
 }
