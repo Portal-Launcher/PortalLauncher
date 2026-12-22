@@ -68,8 +68,6 @@ jobs:
       id-token: write
       attestations: write
     runs-on: ubuntu-slim
-    outputs:
-      upload_url: ${{ steps.create_release.outputs.upload_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
@@ -84,12 +82,16 @@ jobs:
           LINUX: ${{ needs.build_release.outputs.linux-files }}
           WINDOWS: ${{ needs.build_release.outputs.windows-files }}
           MACOS: ${{ needs.build_release.outputs.macos-files }}
+          # To send a release out without one on purpose, set this repository variable: "linux", "macos" or both
+          WITHOUT: ${{ vars.PORTAL_RELEASE_WITHOUT || '' }}
         run: |
           take() { python3 PortalLauncher-source/.github/scripts/release-files.py "$@"; }
           # Windows is the one platform a release cannot go without
           take "$WINDOWS" zip=taken/zip setup=taken/setup symbols=taken/symbols
-          if [ -n "$LINUX" ]; then take "$LINUX" appimage=taken/appimage zsync=taken/zsync; fi
-          if [ -n "$MACOS" ]; then take "$MACOS" dmg=taken/dmg; fi
+          case " $WITHOUT " in *" linux "*) echo "::notice::This release goes out without Linux" ;;
+            *) take "$LINUX" appimage=taken/appimage zsync=taken/zsync ;; esac
+          case " $WITHOUT " in *" macos "*) echo "::notice::This release goes out without macOS" ;;
+            *) take "$MACOS" dmg=taken/dmg ;; esac
       - name: Grab and store version
         run: |
           tag_name=$(echo ${{ github.ref }} | grep -oE "[^/]+$")
@@ -213,20 +215,17 @@ jobs:
           python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/write-release-body.py "$VERSION" "$REPO" checksums.txt > release-body.md
           cat release-body.md
 
+      # GitHub's own program, so that nobody else's runs where a release can be written. Run again after a failure, it
+      # goes on with the draft that is there; a release that is out already is never touched.
       - name: Create release
         id: create_release
-        uses: softprops/action-gh-release@v3.0.5
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          # the tag itself (2.2.0), not its ref (refs/tags/2.2.0)
-          tag_name: ${{ env.VERSION }}
-          name: Portal Launcher ${{ env.VERSION }}
-          body_path: release-body.md
-          draft: true
-          # a tag with a suffix (2.3.0-beta.1) is a pre-release: never offered on the stable channel
-          prerelease: ${{ contains(env.VERSION, '-') }}
-          fail_on_unmatched_files: true
-          files: ${{ steps.checksums.outputs.files }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FILES: ${{ steps.checksums.outputs.files }}
+        run: |
+          mapfile -t files < <(printf '%s\n' "$FILES" | sed '/^$/d')
+          bash "PortalLauncher-$VERSION/.github/scripts/draft-release.sh" "$VERSION" release-body.md "${files[@]}"
 
       # A draft keeps its tag only until something edits it through the REST API without "tag_name": GitHub then
       # takes the tag off, and publishing the draft makes a new tag named after it (untagged-...), at the release's

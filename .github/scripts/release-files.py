@@ -12,6 +12,7 @@ Needs GH_TOKEN (with actions: read), GITHUB_REPOSITORY, GITHUB_RUN_ID and, away 
 """
 
 import hashlib
+import http.client
 import io
 import json
 import os
@@ -55,7 +56,7 @@ def get(url: str, wait: float) -> bytes:
             if error.code in (400, 401, 403, 404, 410, 422):
                 fail(f"{url} answers {error.code}")
             problem = error
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:  # the second: it broke off half way
             problem = error
         if attempt < TRIES:
             print(f"{url}: {problem}; trying again ({attempt})")
