@@ -123,6 +123,7 @@ int main(int argc, char* argv[])
             Q_INIT_RESOURCE(shaders);
             Q_INIT_RESOURCE(portal);
             Q_INIT_RESOURCE(portal_qml);
+            Q_INIT_RESOURCE(portal_i18n);
             return app.exec();
         }
         case Application::Failed:

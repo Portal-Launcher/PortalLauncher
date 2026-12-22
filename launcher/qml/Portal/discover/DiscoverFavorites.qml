@@ -637,7 +637,7 @@ FocusScope {
                 objectName: "favoritesGoneNote"
                 visible: place.counts.gone > 0 && place.kind !== "gone"
                 iconName: "circle-slash"
-                text: Format.count(place.counts.gone, qsTr("1 favorite is no longer listed on its site"), qsTr("%1 favorites are no longer listed on their sites"))
+                text: qsTr("%Ln favorites are no longer listed on their sites", "", place.counts.gone)
                 Button {
                     size: "sm"
                     variant: "ghost"
@@ -654,7 +654,7 @@ FocusScope {
                 objectName: "favoritesHiddenNote"
                 visible: place.aimed && place.host.hideInstalled && place.model.hidden > 0
                 iconName: "eye-off"
-                text: place.host.context ? Format.count(place.model.hidden, qsTr("1 that %2 already has is hidden"), qsTr("%1 that %2 already has are hidden")).arg(place.host.context.name) : ""
+                text: place.host.context ? qsTr("%Ln that %2 already has are hidden", "", place.model.hidden).arg(place.host.context.name) : ""
                 Button {
                     size: "sm"
                     variant: "ghost"

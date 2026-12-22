@@ -351,7 +351,7 @@ void InstallDialog::done(int result)
                 task = seq;
 #endif
                 connect(task.get(), &Task::failed, this, [this](const QString& reason) {
-                    QString error = QString("Java download failed: %1").arg(reason);
+                    QString error = tr("Java download failed: %1").arg(reason);
                     CustomMessageBox::selectable(this, tr("Error"), error, QMessageBox::Warning)->show();
                 });
                 ProgressDialog pg(this);

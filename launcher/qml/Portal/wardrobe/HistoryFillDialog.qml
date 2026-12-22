@@ -204,9 +204,7 @@ Dialog {
     Label {
         width: parent.width
         visible: dialog.history !== null && !dialog.history.scanning && dialog.history.unreadable > 0
-        text: Format.count(dialog.history ? dialog.history.unreadable : 0,
-                           qsTr("1 file in the skins folder is not a skin Minecraft can use and was left out."),
-                           qsTr("%1 files in the skins folder are not skins Minecraft can use and were left out."))
+        text: qsTr("%Ln files in the skins folder are not skins Minecraft can use and were left out.", "", dialog.history ? dialog.history.unreadable : 0)
         role: "small"
         color: Theme.textDim
         wrapMode: Text.WordWrap
@@ -233,12 +231,12 @@ Dialog {
             objectName: "historyFillConfirm"
             variant: "primary"
             enabled: dialog.pickedCount > 0
-            text: dialog.pickedCount > 0 ? Format.count(dialog.pickedCount, qsTr("Add 1 to the history"), qsTr("Add %1 to the history")) : qsTr("Add")
+            text: dialog.pickedCount > 0 ? qsTr("Add %Ln to the history", "", dialog.pickedCount) : qsTr("Add")
             onClicked: {
                 const added = dialog.history.addCandidates(Object.keys(dialog.picked))
                 dialog.close()
                 if (added > 0)
-                    App.toast("success", Format.count(added, qsTr("Added 1 skin to the history"), qsTr("Added %1 skins to the history")),
+                    App.toast("success", qsTr("Added %Ln skins to the history", "", added),
                               qsTr("They are under Before Portal kept a history."))
             }
         }

@@ -41,16 +41,17 @@ QString nameProblem(const QString& name)
 {
     const QString trimmed = name.trimmed();
     if (trimmed.isEmpty())
-        return say("A skin needs a name.");
+        return say(QT_TRANSLATE_NOOP("Wardrobe", "A skin needs a name."));
     if (trimmed.size() > MaxNameLength)
         return QCoreApplication::translate("Wardrobe", "That name is too long. Keep it under %1 letters.").arg(MaxNameLength + 1);
     static const QRegularExpression forbidden(QStringLiteral("[\\\\/:*?\"<>|\\x00-\\x1f]"));
     if (forbidden.match(trimmed).hasMatch())
-        return say("A name cannot have any of these in it: \\ / : * ? \" < > |");
+        return say(QT_TRANSLATE_NOOP("Wardrobe", "A name cannot have any of these in it: \\ / : * ? \" < > |"));
     if (trimmed.endsWith(QLatin1Char('.')))
-        return say("A name cannot end with a dot.");
+        return say(QT_TRANSLATE_NOOP("Wardrobe", "A name cannot end with a dot."));
     if (isReservedName(trimmed))
-        return (OnWindows ? say("Windows keeps that name for itself. Pick another one.") : say("That name does not work on Windows, where a friend may open it. Pick another one."));
+        return OnWindows ? say(QT_TRANSLATE_NOOP("Wardrobe", "Windows keeps that name for itself. Pick another one."))
+                         : say(QT_TRANSLATE_NOOP("Wardrobe", "That name does not work on Windows, where a friend may open it. Pick another one."));
     return {};
 }
 
@@ -82,7 +83,7 @@ QString prettyName(const QString& fileBase)
     if (text.size() > MaxNameLength)
         text = text.left(MaxNameLength).trimmed();
     if (text.isEmpty() || isReservedName(text))
-        return say("Skin");
+        return say(QT_TRANSLATE_NOOP("Wardrobe", "Skin"));
     text[0] = text.at(0).toUpper();
     return text;
 }
@@ -125,9 +126,9 @@ Check checkFile(const QString& path)
 {
     const QFileInfo info(path);
     if (!info.exists() || !info.isFile() || !info.isReadable())
-        return { false, false, say("That file could not be opened.") };
+        return { false, false, say(QT_TRANSLATE_NOOP("Wardrobe", "That file could not be opened.")) };
     if (info.size() > MaxSkinBytes)
-        return { false, false, say("That file is far bigger than a skin ever is. Skins are PNG files under 1 MB.") };
+        return { false, false, say(QT_TRANSLATE_NOOP("Wardrobe", "That file is far bigger than a skin ever is. Skins are PNG files under 1 MB.")) };
     Check check = fromVerdict(SkinKit::inspect(path), QString());
     if (check.ok) {
         const QImage picture(path);
@@ -140,9 +141,9 @@ Check checkFile(const QString& path)
 Check checkData(const QByteArray& data, const QString& what)
 {
     if (data.isEmpty())
-        return { false, false, say("Nothing came back, so there is no skin to keep.") };
+        return { false, false, say(QT_TRANSLATE_NOOP("Wardrobe", "Nothing came back, so there is no skin to keep.")) };
     if (data.size() > MaxSkinBytes)
-        return { false, false, say("That is far bigger than a skin ever is. Skins are PNG files under 1 MB.") };
+        return { false, false, say(QT_TRANSLATE_NOOP("Wardrobe", "That is far bigger than a skin ever is. Skins are PNG files under 1 MB.")) };
     SkinKit::Verdict verdict;
     QImage picture;
     picture.loadFromData(data, "PNG");
@@ -174,8 +175,8 @@ QString bodyProblem(const QImage& picture)
     if (hasBody(picture))
         return {};
     if (picture.size() == QSize(64, 32))
-        return say("That looks like a cape, not a skin: it has no body in it. Capes come with your account and are picked beside Cape.");
-    return say("That picture has no body in it, so there is nothing for Minecraft to wear.");
+        return say(QT_TRANSLATE_NOOP("Wardrobe", "That looks like a cape, not a skin: it has no body in it. Capes come with your account and are picked beside Cape."));
+    return say(QT_TRANSLATE_NOOP("Wardrobe", "That picture has no body in it, so there is nothing for Minecraft to wear."));
 }
 
 }  // namespace Wardrobe

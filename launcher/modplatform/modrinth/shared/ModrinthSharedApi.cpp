@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ModrinthSharedApi.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QFile>
 #include <QNetworkAccessManager>
@@ -148,7 +149,7 @@ void request(QObject* ctx,
 {
     if (auth != Auth::None && !isAuthorizedHost(url)) {
         Response bad;
-        bad.error = QStringLiteral("Refusing to send credentials to %1").arg(url.host());
+        bad.error = QCoreApplication::translate("ModrinthShared", "Refusing to send credentials to %1").arg(url.host());
         if (cb)
             QMetaObject::invokeMethod(ctx ? ctx : qApp, [cb, bad]() { cb(bad); }, Qt::QueuedConnection);
         return;
@@ -203,7 +204,7 @@ void request(QObject* ctx,
                 detail = QString::fromUtf8(data.left(200));
             if (detail.isEmpty())
                 detail = reply->errorString();
-            out.error = QStringLiteral("%1 %2 failed (HTTP %3): %4")
+            out.error = QCoreApplication::translate("ModrinthShared", "%1 %2 failed (HTTP %3): %4")
                             .arg(QString::fromUtf8(verb), url.path(), QString::number(out.status), detail);
         }
         if (cb)
@@ -259,7 +260,7 @@ void validateToken(QObject* ctx, const QString& explicitToken, Callback cb)
         if (!out.ok) {
             const QString detail = reply->error() != QNetworkReply::NoError ? reply->errorString()
                                                                             : QStringLiteral("HTTP %1").arg(out.status);
-            out.error = QStringLiteral("Token validation failed: %1").arg(detail);
+            out.error = QCoreApplication::translate("ModrinthShared", "Token validation failed: %1").arg(detail);
         }
         if (cb)
             cb(out);
@@ -418,7 +419,7 @@ void uploadBytes(QObject* ctx, const QUrl& uploadUrl, const QByteArray& bytes, C
     // the official app makes).
     if (QUrl(serviceBaseUrl()).host().compare(uploadUrl.host(), Qt::CaseInsensitive) != 0) {
         Response bad;
-        bad.error = QStringLiteral("Upload URL has an unexpected origin: %1").arg(uploadUrl.host());
+        bad.error = QCoreApplication::translate("ModrinthShared", "Upload URL has an unexpected origin: %1").arg(uploadUrl.host());
         if (cb)
             QMetaObject::invokeMethod(ctx ? ctx : qApp, [cb, bad]() { cb(bad); }, Qt::QueuedConnection);
         return;
@@ -440,7 +441,7 @@ void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Ca
     };
 
     if (QUrl(serviceBaseUrl()).host().compare(uploadUrl.host(), Qt::CaseInsensitive) != 0) {
-        deliverError(QStringLiteral("Upload URL has an unexpected origin: %1").arg(uploadUrl.host()));
+        deliverError(QCoreApplication::translate("ModrinthShared", "Upload URL has an unexpected origin: %1").arg(uploadUrl.host()));
         return;
     }
 
@@ -450,14 +451,14 @@ void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Ca
     // memory stays flat even for very large jars and config bundles.
     const QString sha512 = Hashing::hash(filePath, Hashing::Algorithm::Sha512);
     if (sha512.isEmpty()) {
-        deliverError(QStringLiteral("Could not hash %1 for upload").arg(filePath));
+        deliverError(QCoreApplication::translate("ModrinthShared", "Could not hash %1 for upload").arg(filePath));
         return;
     }
 
     auto* file = new QFile(filePath);
     if (!file->open(QIODevice::ReadOnly)) {
         delete file;
-        deliverError(QStringLiteral("Could not open %1 for upload").arg(filePath));
+        deliverError(QCoreApplication::translate("ModrinthShared", "Could not open %1 for upload").arg(filePath));
         return;
     }
 
@@ -484,7 +485,7 @@ void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Ca
         out.ok = (reply->error() == QNetworkReply::NoError) && out.status >= 200 && out.status < 300;
         if (!out.ok) {
             const QString detail = data.isEmpty() ? reply->errorString() : QString::fromUtf8(data.left(200));
-            out.error = QStringLiteral("PUT %1 failed (HTTP %2): %3").arg(uploadUrl.path(), QString::number(out.status), detail);
+            out.error = QCoreApplication::translate("ModrinthShared", "PUT %1 failed (HTTP %2): %3").arg(uploadUrl.path(), QString::number(out.status), detail);
         }
         if (cb)
             cb(out);

@@ -9,11 +9,20 @@ Row {
     // ["Ctrl+K", "Ctrl+P"]
     property var combos: []
 
-    // A Mac's keyboard: what is Ctrl elsewhere is Command, and Alt is Option.
+    // The key names a translation may change ("Ctrl" is "Strg" on a German keyboard). Shown
+    // through qsTranslate("KeyNames", ...), here and in MenuItem.
+    readonly property var keyNames: [
+        QT_TRANSLATE_NOOP("KeyNames", "Ctrl"), QT_TRANSLATE_NOOP("KeyNames", "Alt"), QT_TRANSLATE_NOOP("KeyNames", "Shift"),
+        QT_TRANSLATE_NOOP("KeyNames", "Tab"), QT_TRANSLATE_NOOP("KeyNames", "Enter"), QT_TRANSLATE_NOOP("KeyNames", "Space"),
+        QT_TRANSLATE_NOOP("KeyNames", "Esc"), QT_TRANSLATE_NOOP("KeyNames", "Del"), QT_TRANSLATE_NOOP("KeyNames", "Menu"),
+        QT_TRANSLATE_NOOP("KeyNames", "Arrows"), QT_TRANSLATE_NOOP("KeyNames", "Left"), QT_TRANSLATE_NOOP("KeyNames", "Right")
+    ]
+
+    // As the keyboard in front of the player has it. On a Mac, Ctrl is Command and Alt is Option, shown by their signs.
     function keyName(key) {
-        if (Qt.platform.os !== "osx")
-            return key
-        return key === "Ctrl" ? "\u2318" : key === "Alt" ? "\u2325" : key === "Shift" ? "\u21e7" : key
+        if (Qt.platform.os === "osx" && ["Ctrl", "Alt", "Shift"].includes(key))
+            return key === "Ctrl" ? "\u2318" : key === "Alt" ? "\u2325" : "\u21e7"
+        return qsTranslate("KeyNames", key)
     }
 
     spacing: 8

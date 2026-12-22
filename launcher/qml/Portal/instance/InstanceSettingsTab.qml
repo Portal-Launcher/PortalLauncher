@@ -1408,7 +1408,7 @@ Item {
                     keys: ["environment"]
                     advanced: true
                     defaultText: tab.prefs.environmentDefault.length === 0 ? qsTr("none")
-                               : InstanceWords.count(tab.prefs.environmentDefault.length) + " " + qsTr("from Settings")
+                               : qsTr("%1 from Settings").arg(InstanceWords.count(tab.prefs.environmentDefault.length))
                     title: qsTr("Environment variables")
                     detail: (Qt.platform.os === "windows" ? qsTr("Set for the game and for the commands above, on top of the ones Windows already has. Adding one gives this instance a list of its own.") : qsTr("Set for the game and for the commands above, on top of the ones your system already has. Adding one gives this instance a list of its own."))
 

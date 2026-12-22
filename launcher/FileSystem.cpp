@@ -604,11 +604,7 @@ bool copy::operator()(const QString& offset, bool dryRun)
     auto filters =
         QDirListing::IteratorFlag::ResolveSymlinks | QDirListing::IteratorFlag::IncludeHidden | QDirListing::IteratorFlag::Recursive;
 
-#ifdef Q_OS_WIN32
-    const bool folderLinks = false;
-#else
     const bool folderLinks = m_keepFolderLinks;
-#endif
     if (!m_copyDirectories && !folderLinks) {
         filters |= QDirListing::IteratorFlag::FilesOnly;
     }
