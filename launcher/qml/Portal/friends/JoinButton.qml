@@ -26,7 +26,7 @@ T.Button {
     readonly property bool toWorld: world.length > 0
     // The way into this friend's world, while there is one.
     readonly property string step: toWorld && Together.visit.host === friendId ? (Together.visit.step || "") : ""
-    readonly property bool reaching: step === "asking" || step === "waiting" || step === "connecting" || step === "starting"
+    readonly property bool reaching: step === "asking" || step === "waiting" || step === "connecting" || step === "matching" || step === "starting"
 
     readonly property color ink: primary ? Theme.accentInk : Theme.text
     readonly property bool installing: invite !== null && invite.state === "installing"
@@ -40,7 +40,7 @@ T.Button {
     readonly property real progress: installing ? invite.progress : launching ? launch.progress : 0
 
     text: toWorld ? (step === "there" ? qsTr("Playing") : step === "asking" ? qsTr("Asking") : step === "waiting" ? qsTr("Waiting")
-                     : step === "connecting" ? qsTr("Connecting") : step === "starting" ? qsTr("Starting") : step === "failed" ? qsTr("Didn't join")
+                     : step === "connecting" ? qsTr("Connecting") : step === "matching" ? qsTr("Matching mods") : step === "starting" ? qsTr("Starting") : step === "failed" ? qsTr("Didn't join")
                      : world === "open" ? qsTr("Join") : qsTr("Ask to join"))
         : running ? qsTr("Playing") : launching ? qsTr("Starting") : installing ? qsTr("Installing") : failed ? qsTr("Didn't start") : instance === null ? qsTr("Install and join") : qsTr("Join")
     implicitHeight: 30

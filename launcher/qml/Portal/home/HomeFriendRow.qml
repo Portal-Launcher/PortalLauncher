@@ -96,7 +96,7 @@ HomeRow {
         anchors.verticalCenter: parent.verticalCenter
         size: "sm"
         // The words stay readable on the way in; only starting the game itself shows the spinner alone.
-        text: row.step === "asking" ? qsTr("Asking") : row.step === "waiting" ? qsTr("Waiting") : row.step === "connecting" ? qsTr("Connecting")
+        text: row.step === "asking" ? qsTr("Asking") : row.step === "waiting" ? qsTr("Waiting") : row.step === "connecting" ? qsTr("Connecting") : row.step === "matching" ? qsTr("Matching mods")
             : row.step === "starting" ? qsTr("Starting") : row.step === "failed" ? qsTr("Try again") : row.world === "ask" ? qsTr("Ask to join") : qsTr("Join")
         iconName: row.step === "failed" ? "rotate-cw" : ""
         busy: row.world.length === 0 && row.instance !== null && row.instance.launching

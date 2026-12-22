@@ -32,6 +32,7 @@
 #include "Application.h"
 #include "FriendsBackend.h"
 #include "InstanceItem.h"
+#include "JoinMods.h"
 #include "SettingsBackend.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
@@ -78,6 +79,15 @@ QVariantMap gameMap(const PortalAccount::Game& game)
     return out;
 }
 
+QVariantMap lineMap(const PortalAccount::Line& line)
+{
+    using Way = PortalAccount::Line::Way;
+    return { { str("way"), line.way == Way::SameNetwork ? str("sameNetwork") : line.way == Way::Direct ? str("direct") : line.way == Way::Relayed ? str("relayed") : QString() },
+             { str("delay"), line.delay },
+             { str("busy"), line.busy },
+             { str("quiet"), line.quiet } };
+}
+
 const char* stepWord(Worlds::Visit::Step step)
 {
     using Step = Worlds::Visit::Step;
@@ -88,6 +98,8 @@ const char* stepWord(Worlds::Visit::Step step)
             return "waiting";
         case Step::Connecting:
             return "connecting";
+        case Step::Matching:
+            return "matching";
         case Step::Starting:
             return "starting";
         case Step::There:
@@ -203,7 +215,23 @@ Together::Together(Library* library, App* app, Window* window) : QObject(window)
 
     Worlds* worlds = Worlds::get();
     connect(worlds, &Worlds::hostingChanged, this, &Together::worldChanged);
-    connect(worlds, &Worlds::visitChanged, this, &Together::visitChanged);
+    connect(worlds, &Worlds::visitChanged, this, [this] {
+        // Whatever ended it, the window about its mods has nothing to go to any more.
+        if (Worlds::get()->visit().step != Worlds::Visit::Step::Matching && !m_comparingFor.isEmpty()) {
+            const QString host = std::exchange(m_comparingFor, {});
+            if (auto* mods = JoinMods::of(m_window))
+                mods->closed(host);
+        }
+        emit visitChanged();
+    });
+    connect(worlds, &Worlds::compareMods, this, &Together::compareMods);
+    connect(worlds, &Worlds::chooseInstance, this, [this] {
+        if (!mine())
+            return;
+        const Worlds::Visit& visit = Worlds::get()->visit();
+        notice(tr("%1's world is open to you").arg(visit.name), tr("Portal needs to know which instance to start."));
+        emit chooseInstance(visit.host, visit.name, gameMap(visit.game), QString());
+    });
     connect(worlds, &Worlds::knocked, this, [this](const QString&, const QString& who) {
         if (mine())
             notice(tr("%1 asks to join your world").arg(who), tr("Open Portal to let them in. They can't come in until you do."));
@@ -375,14 +403,14 @@ namespace {
 // Update automatically is not here: it belongs to this PC, shared with its installer.
 const char* const kKept[] = { "language",    "updateChannel",   "doubleClickAction", "closeWhenGameStarts", "theme",
                               "accent",      "reduceMotion",    "libraryView",         "libraryCovers",     "cardSize",            "consoleMode",
-                              "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks" };
+                              "discordPresence", "discordDetail", "showPlaying",       "optimizeResourcePacks", "tellWorldMods" };
 
 // What other people see of you, and which builds this PC takes. Another PC of the account may make these
 // stricter here without a word. Wider is only ever chosen on the PC it applies to: whoever holds a sign-in
 // somewhere else must not be able to switch on, from there, what is shown from here.
 bool widens(const QByteArray& name, const QVariant& now, const QVariant& wanted)
 {
-    if (name == "showPlaying" || name == "discordPresence")
+    if (name == "showPlaying" || name == "discordPresence" || name == "tellWorldMods")
         return wanted.toBool() && !now.toBool();
     if (name == "discordDetail")
         return wanted.toString() == QLatin1String("pack") && now.toString() == QLatin1String("minecraft");
@@ -1223,7 +1251,8 @@ QVariantList Together::guests() const
     if (!available())
         return out;
     for (const Worlds::Guest& one : Worlds::get()->guests())
-        out.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) }, { str("here"), one.here } });
+        out.append(QVariantMap{ { str("id"), one.id }, { str("name"), one.name }, { str("uuid"), PortalSocial::dashedUuid(one.id) }, { str("here"), one.here },
+                                { str("getting"), one.getting }, { str("playing"), one.playing }, { str("been"), one.been }, { str("line"), lineMap(one.line) } });
     return out;
 }
 
@@ -1304,6 +1333,7 @@ QVariantMap Together::visit() const
              { str("instanceId"), visit.instanceId },
              { str("address"), visit.address },
              { str("byHand"), visit.byHand },
+             { str("line"), lineMap(visit.line) },
              { str("problem"), visit.problem } };
 }
 
@@ -1379,18 +1409,21 @@ void Together::join(const QString& userId)
         return;
     if (!toldDirect([this, userId] { join(userId); }))
         return;
+    // With nothing that fits as well: the friend's launcher says what the world runs, and what is missing can be got
+    // then. Only when it does not say, the person is asked.
     const PortalAccount::Match match = PortalAccount::matchInstance(person->game, candidates());
-    if (match.sure)
-        Worlds::get()->join(userId, match.id);
-    else
-        emit chooseInstance(userId, person->name, gameMap(person->game), QString());
+    Worlds::get()->join(userId, match.id, match.sure);
 }
 
 void Together::joinWith(const QString& userId, const QString& instanceId)
 {
     if (!available() || !toldDirect([this, userId, instanceId] { joinWith(userId, instanceId); }))
         return;
-    Worlds::get()->join(userId, instanceId);
+    // Asked while the way is open already.
+    if (const Worlds::Visit& visit = Worlds::get()->visit(); visit.step == Worlds::Visit::Step::Matching && visit.host == userId)
+        Worlds::get()->goWith(userId, instanceId);
+    else
+        Worlds::get()->join(userId, instanceId, true);
 }
 
 void Together::joinAgain()
@@ -1400,6 +1433,7 @@ void Together::joinAgain()
     const QString host = Worlds::get()->visit().host;
     const QString name = Worlds::get()->visit().name;
     const QString instanceId = Worlds::get()->visit().instanceId;
+    const bool sure = Worlds::get()->visit().sure;
     const PortalAccount::Person* person = Service::get()->people().find(host);
     if (!person || person->join == PortalAccount::Person::Join::No) {
         Worlds::get()->leave();
@@ -1407,7 +1441,7 @@ void Together::joinAgain()
         return;
     }
     if (m_library->byId(instanceId))
-        Worlds::get()->join(host, instanceId);
+        Worlds::get()->join(host, instanceId, sure);
     else
         join(host);
 }
@@ -1428,17 +1462,15 @@ void Together::acceptInvite(const QString& inviteId, const QString& instanceId)
         return;
     if (invite.kind != QLatin1String("pack")) {
         QString chosen = instanceId;
+        bool sure = true;
         if (chosen.isEmpty()) {
             const PortalAccount::Match match = PortalAccount::matchInstance(invite.game, candidates());
-            if (!match.sure) {
-                emit chooseInstance(invite.from, invite.name, gameMap(invite.game), invite.id);
-                return;
-            }
             chosen = match.id;
+            sure = match.sure;
         }
         // A world, and nothing else: the game is never started at an address a friend's launcher named.
         if (invite.kind == QLatin1String("world"))
-            Worlds::get()->acceptInvite(invite, chosen);
+            Worlds::get()->acceptInvite(invite, chosen, sure);
         return;
     }
     Service::get()->ask(this, { { str("t"), str("invite.accept") }, { str("id"), invite.id } }, [this, invite](const Reply& reply) {
@@ -1457,6 +1489,31 @@ void Together::declineInvite(const QString& inviteId)
         return;
     Service::get()->ask(this, { { str("t"), str("invite.decline") }, { str("id"), inviteId } });
     Service::get()->inviteAnswered(inviteId);
+}
+
+// The way into the friend's world is open and this is what it runs.
+void Together::compareMods(const PortalAccount::WorldMods& world)
+{
+    if (!mine())
+        return;
+    const Worlds::Visit& visit = Worlds::get()->visit();
+    JoinMods* mods = JoinMods::of(m_window);
+    if (!mods)
+        return;
+    m_comparingFor = visit.host;
+    JoinMods::Way way;
+    way.friendId = visit.host;
+    way.friendName = visit.name;
+    way.friendUuid = PortalSocial::dashedUuid(visit.host);
+    way.instanceId = visit.instanceId;
+    way.go = [host = visit.host](const QString& instanceId) { Worlds::get()->goWith(host, instanceId); };
+    way.back = [host = visit.host] {
+        if (Worlds::get()->visit().host == host && Worlds::get()->visit().step == Worlds::Visit::Step::Matching)
+            Worlds::get()->leave();
+    };
+    way.getting = [](int percent) { Worlds::get()->getting(percent); };
+    way.asks = [this, name = visit.name] { notice(tr("%1's world runs mods you don't have").arg(name), tr("Open Portal to see them and get them.")); };
+    mods->look(way, world);
 }
 
 // The link to the friend is up and waits on this PC; the game goes there as to any server.

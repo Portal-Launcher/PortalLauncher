@@ -259,6 +259,15 @@ SettingsSection {
             settingKey: "showPlaying"
             dim: !Settings.showOnline
         }
+
+        SettingsToggleRow {
+            visible: Together.available && Together.canJoinWorlds
+            label: qsTr("Which mods my world runs")
+            description: qsTr("Only for a friend you let into your world: their Portal compares its mods with theirs and can get the missing ones. It sees each mod's file name and version. Off, they have to find out what is missing themselves.")
+            keywords: "friends world join mods list file names compare same share missing"
+            store: Settings
+            settingKey: "tellWorldMods"
+        }
     }
 
     SettingsGroup {

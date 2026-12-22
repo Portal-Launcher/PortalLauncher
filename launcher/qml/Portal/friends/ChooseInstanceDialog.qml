@@ -28,6 +28,10 @@ Dialog {
         return parts.join(" · ")
     }
     readonly property bool hasPack: String(game.pack || "").length > 0
+    // The friend's world is open and waits for the answer: turning this down is turning back.
+    readonly property bool waiting: Together.visit.step === "matching" && Together.visit.host === userId
+    onWaitingChanged: if (!waiting && opened && inviteId.length === 0) close()
+    onClosed: if (waiting) Together.leave()
 
     function ask(userId, name, game, inviteId) {
         dialog.userId = userId

@@ -9,7 +9,12 @@ import "Social.js" as Social
 Dialog {
     id: dialog
 
+    // The friend's pack is being fetched whole; whoever hears this asks again once it is there.
+    signal packRequested(var wait)
+
     readonly property string phase: JoinMods.phase
+    // A pack from Modrinth or CurseForge has more than its mods: its settings and quests come with the whole of it.
+    readonly property bool wholePack: shownPhase === "offer" && JoinMods.targetNew && String((Together.visit.game || {}).pack || "").length > 0
     readonly property string friendName: JoinMods.friendName
     readonly property var rows: phase === "byHand" ? JoinMods.manual : JoinMods.rows
     readonly property int coming: JoinMods.fetchable + JoinMods.byHand
@@ -222,7 +227,7 @@ Dialog {
                         anchors.verticalCenter: parent.verticalCenter
                         size: 18
                         name: "check"
-                        color: Theme.success
+                        color: Theme.positive
                     }
                     Button {
                         objectName: row.manual ? "joinModsPage-" + row.modelData.id : ""
@@ -283,6 +288,20 @@ Dialog {
             visible: JoinMods.chosen.length > 0 && (dialog.shownPhase === "offer" || dialog.shownPhase === "failed" || dialog.shownPhase === "asking")
             text: qsTr("Go in with %1").arg(Social.clip(JoinMods.chosen, 22))
             onClicked: JoinMods.goAnyway()
+        },
+        Button {
+            objectName: "joinModsPack"
+            visible: dialog.wholePack
+            iconName: "package"
+            text: qsTr("Get the whole pack")
+            tip: qsTr("%1 plays a published pack. This opens the same version of it, with its settings and not only its mods.").arg(dialog.friendName)
+            onClicked: {
+                const wait = { userId: Together.visit.host, friendName: dialog.friendName, game: Together.visit.game, inviteId: "", pack: true }
+                if (!Together.openPack(wait.game))
+                    return
+                JoinMods.turnBack()
+                dialog.packRequested(wait)
+            }
         },
         Button {
             objectName: "joinModsAgain"

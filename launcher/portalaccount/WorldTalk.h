@@ -33,12 +33,14 @@ class HostTalk : public QObject {
     // What the world runs, taken once when it was opened. Nothing: the player keeps it to themselves, or there is
     // none to tell. Until this was called a question waits, and the friend is told that the answer is coming.
     void setWorld(const std::optional<WorldMods>& world, const QString& sharedPackId);
-    // 0 to 100 while the friend fetches mods, else -1.
+    // 0 to 99 while the friend fetches mods, else -1.
     int getting() const { return m_getting; }
+    // Their game got here, so nobody is waited for any more.
+    void arrived();
 
    signals:
     void gettingChanged(int percent);
-    // They took longer than anybody waits.
+    // Asked what the world runs, and half an hour later their game was still not here.
     void tookTooLong();
     // It said what no launcher says; the link is worth nothing.
     void nonsense();
@@ -58,6 +60,7 @@ class HostTalk : public QObject {
     bool m_saidSoon = false;
     int m_answers = 0;
     int m_getting = -1;
+    bool m_arrived = false;
     QTimer m_patience;
 };
 
