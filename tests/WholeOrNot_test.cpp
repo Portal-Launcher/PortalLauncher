@@ -12,6 +12,7 @@
 #include <QTest>
 
 #include "FileSystem.h"
+#include "GZip.h"
 #include "MMCZip.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ExportToZipTask.h"
@@ -160,6 +161,26 @@ class WholeOrNotTest : public QObject {
             QVERIFY(!error.isEmpty());
             QCOMPARE(tree(m_saves), world);
         }
+    }
+
+    // Undo after a world broke in the game: the newest backup has the broken level.dat in it already.
+    void theNewestBackupThatIsWholeIsTheOneToTake()
+    {
+        QString error;
+        const QString level = m_saves + "/Home!/level.dat";
+        QByteArray packed;
+        QVERIFY(GZip::zip(QByteArray("\x0a\x00\x00", 3) + QByteArray(200, 'x'), packed));
+        put(level, packed);
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error));
+        const QString good = onlyBackup();
+        QTest::qSleep(1100);
+        put(level, QByteArray(500, '\0'));
+        QVERIFY(WorldBackup::backupOneWorld(m_root, m_saves + "/Home!", WorldBackup::KeepAll, &error));
+        QVERIFY(onlyBackup() != good);
+        QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), good);
+        // None is whole: then the newest is what there is.
+        QVERIFY(QFile::remove(good));
+        QCOMPARE(WorldBackup::newestWhole(m_root, "Home!"), onlyBackup());
     }
 
     // The PC stopped between the two renames.

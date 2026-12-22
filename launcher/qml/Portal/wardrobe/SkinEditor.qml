@@ -265,7 +265,7 @@ Item {
                     { value: "pencil", icon: "pencil", tip: qsTr("Pencil") },
                     { value: "eraser", icon: "eraser", tip: qsTr("Eraser") },
                     { value: "fill", icon: "paint-bucket", tip: qsTr("Fill one face") },
-                    { value: "pick", icon: "pipette", tip: qsTr("Pick a color from the skin (I, or hold Alt)") },
+                    { value: "pick", icon: "pipette", tip: qsTr("Pick a color from the skin") },
                     { value: "line", icon: "minus", tip: qsTr("Straight line") },
                     { value: "box", icon: "square", tip: qsTr("Box outline") },
                     { value: "shade", icon: "moon", tip: qsTr("Darken what is there") },
