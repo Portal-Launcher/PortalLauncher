@@ -36,6 +36,7 @@
 #include "portalaccount/Account.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
+#include "portalsocial/PlayerLog.h"
 #include "portalsocial/RunNotes.h"
 #include "settings/SettingsObject.h"
 
