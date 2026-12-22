@@ -2347,132 +2347,380 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
 <context>
     <name>Compare</name>
     <message>
-        <source>The miner</source>
-        <translation>Mestre da mineração</translation>
+        <source>On the way</source>
+        <translation>Pelo caminho</translation>
     </message>
     <message>
-        <source>%1 blocks mined in an hour</source>
-        <translation>%1 blocos minerados por hora</translation>
+        <source>Building</source>
+        <translation>Construção</translation>
     </message>
     <message>
-        <source>The builder</source>
-        <translation>Mestre da construção</translation>
+        <source>Out in the world</source>
+        <translation>Mundo afora</translation>
     </message>
     <message>
-        <source>%1 blocks placed in an hour</source>
-        <translation>%1 blocos colocados por hora</translation>
+        <source>On wings</source>
+        <translation>De élitros</translation>
     </message>
     <message>
-        <source>The maker</source>
-        <translation>Mestre da fabricação</translation>
+        <source>You flew %1.</source>
+        <translation>Você voou %1.</translation>
     </message>
     <message>
-        <source>%1 things crafted in an hour</source>
-        <translation>%1 itens fabricados por hora</translation>
+        <source>%1 flew %2.</source>
+        <translation>%1 voou %2.</translation>
     </message>
     <message>
-        <source>The walker</source>
-        <translation>Mestre das caminhadas</translation>
+        <source>On foot</source>
+        <translation>A pé</translation>
     </message>
     <message>
-        <source>%1 km on foot in an hour</source>
-        <translation>%1 km a pé por hora</translation>
+        <source>You walked %1.</source>
+        <translation>Você andou %1.</translation>
     </message>
     <message>
-        <source>The flyer</source>
-        <translation>Mestre do voo</translation>
+        <source>%1 walked %2.</source>
+        <translation>%1 andou %2.</translation>
     </message>
     <message>
-        <source>%1 km on wings in an hour</source>
-        <translation>%1 km voando por hora</translation>
+        <source>By boat</source>
+        <translation>De barco</translation>
     </message>
     <message>
-        <source>The sailor</source>
-        <translation>Mestre da navegação</translation>
+        <source>You sailed %1.</source>
+        <translation>Você navegou %1.</translation>
     </message>
     <message>
-        <source>%1 km by boat in an hour</source>
-        <translation>%1 km de barco por hora</translation>
+        <source>%1 sailed %2.</source>
+        <translation>%1 navegou %2.</translation>
     </message>
     <message>
-        <source>The rider</source>
-        <translation>Mestre das montarias</translation>
+        <source>On rails and hooves</source>
+        <translation>De carrinho e montaria</translation>
     </message>
     <message>
-        <source>%1 km on rails and hooves in an hour</source>
-        <translation>%1 km sobre trilhos e montarias por hora</translation>
+        <source>You rode %1.</source>
+        <translation>Você andou de carrinho e montaria %1.</translation>
     </message>
     <message>
-        <source>The diver</source>
-        <translation>Mestre do mergulho</translation>
+        <source>%1 rode %2.</source>
+        <translation>%1 andou de carrinho e montaria %2.</translation>
     </message>
     <message>
-        <source>%1 km under water in an hour</source>
-        <translation>%1 km debaixo d&apos;água por hora</translation>
+        <source>Under water</source>
+        <translation>Debaixo d’água</translation>
     </message>
     <message>
-        <source>The fighter</source>
-        <translation>Mestre do combate</translation>
+        <source>You swam %1.</source>
+        <translation>Você nadou %1.</translation>
     </message>
     <message>
-        <source>%1 monsters beaten in an hour</source>
-        <translation>%1 monstros derrotados por hora</translation>
+        <source>%1 swam %2.</source>
+        <translation>%1 nadou %2.</translation>
     </message>
     <message>
-        <source>The angler</source>
-        <translation>Mestre da pesca</translation>
+        <source>Jumps</source>
+        <translation>Pulos</translation>
     </message>
     <message>
-        <source>%1 fish landed in an hour</source>
-        <translation>%1 peixes fisgados por hora</translation>
+        <source>You jumped %1.</source>
+        <translation>Você pulou %1.</translation>
     </message>
     <message>
-        <source>The farmer</source>
-        <translation>Mestre da fazenda</translation>
+        <source>%1 jumped %2.</source>
+        <translation>%1 pulou %2.</translation>
     </message>
     <message>
-        <source>%1 animals raised in an hour</source>
-        <translation>%1 animais criados por hora</translation>
+        <source>Blocks mined</source>
+        <translation>Blocos minerados</translation>
     </message>
     <message>
-        <source>The trader</source>
-        <translation>Mestre das trocas</translation>
+        <source>You mined %1.</source>
+        <translation>Você minerou %1.</translation>
     </message>
     <message>
-        <source>%1 deals with villagers in an hour</source>
-        <translation>%1 trocas com aldeões por hora</translation>
+        <source>%1 mined %2.</source>
+        <translation>%1 minerou %2.</translation>
     </message>
     <message>
-        <source>The enchanter</source>
-        <translation>Mestre dos encantamentos</translation>
+        <source>Blocks placed</source>
+        <translation>Blocos colocados</translation>
     </message>
     <message>
-        <source>%1 things enchanted in an hour</source>
-        <translation>%1 itens encantados por hora</translation>
+        <source>You placed %1.</source>
+        <translation>Você colocou %1.</translation>
     </message>
     <message>
-        <source>The good sleeper</source>
-        <translation>Mestre do sono</translation>
+        <source>%1 placed %2.</source>
+        <translation>%1 colocou %2.</translation>
     </message>
     <message>
-        <source>%1 nights slept in an hour</source>
-        <translation>%1 noites dormidas por hora</translation>
+        <source>Things made</source>
+        <translation>Itens fabricados</translation>
     </message>
     <message>
-        <source>The jumper</source>
-        <translation>Mestre dos pulos</translation>
+        <source>You made %1.</source>
+        <translation>Você fabricou %1.</translation>
     </message>
     <message>
-        <source>%1 jumps in an hour</source>
-        <translation>%1 pulos por hora</translation>
+        <source>%1 made %2.</source>
+        <translation>%1 fabricou %2.</translation>
     </message>
     <message>
-        <source>hours between you in this pack</source>
-        <translation>horas de vocês dois neste pack</translation>
+        <source>Things enchanted</source>
+        <translation>Itens encantados</translation>
     </message>
     <message>
-        <source>hours of Minecraft between you</source>
-        <translation>horas de Minecraft de vocês dois</translation>
+        <source>You enchanted %1.</source>
+        <translation>Você encantou %1.</translation>
+    </message>
+    <message>
+        <source>%1 enchanted %2.</source>
+        <translation>%1 encantou %2.</translation>
+    </message>
+    <message>
+        <source>Monsters beaten</source>
+        <translation>Monstros derrotados</translation>
+    </message>
+    <message>
+        <source>You beat %1.</source>
+        <translation>Você derrotou %1.</translation>
+    </message>
+    <message>
+        <source>%1 beat %2.</source>
+        <translation>%1 derrotou %2.</translation>
+    </message>
+    <message>
+        <source>Villages defended</source>
+        <translation>Vilas defendidas</translation>
+    </message>
+    <message>
+        <source>You defended %1.</source>
+        <translation>Você defendeu %1.</translation>
+    </message>
+    <message>
+        <source>%1 defended %2.</source>
+        <translation>%1 defendeu %2.</translation>
+    </message>
+    <message>
+        <source>Fish landed</source>
+        <translation>Peixes pescados</translation>
+    </message>
+    <message>
+        <source>You landed %1.</source>
+        <translation>Você pescou %1.</translation>
+    </message>
+    <message>
+        <source>%1 landed %2.</source>
+        <translation>%1 pescou %2.</translation>
+    </message>
+    <message>
+        <source>Animals raised</source>
+        <translation>Animais criados</translation>
+    </message>
+    <message>
+        <source>You raised %1.</source>
+        <translation>Você criou %1.</translation>
+    </message>
+    <message>
+        <source>%1 raised %2.</source>
+        <translation>%1 criou %2.</translation>
+    </message>
+    <message>
+        <source>Villager deals</source>
+        <translation>Trocas com aldeões</translation>
+    </message>
+    <message>
+        <source>You struck %1.</source>
+        <translation>Você fechou %1.</translation>
+    </message>
+    <message>
+        <source>%1 struck %2.</source>
+        <translation>%1 fechou %2.</translation>
+    </message>
+    <message>
+        <source>Nights slept</source>
+        <translation>Noites dormidas</translation>
+    </message>
+    <message>
+        <source>You slept through %1.</source>
+        <translation>Você passou dormindo %1.</translation>
+    </message>
+    <message>
+        <source>%1 slept through %2.</source>
+        <translation>%1 passou dormindo %2.</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Progressos</translation>
+    </message>
+    <message>
+        <source>You earned %1.</source>
+        <translation>Você conquistou %1.</translation>
+    </message>
+    <message>
+        <source>%1 earned %2.</source>
+        <translation>%1 conquistou %2.</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>Mortes</translation>
+    </message>
+    <message>
+        <source>You got back up %1.</source>
+        <translation>Você se levantou de novo %1.</translation>
+    </message>
+    <message>
+        <source>%1 got back up %2.</source>
+        <translation>%1 se levantou de novo %2.</translation>
+    </message>
+    <message>
+        <source>You have played %1.</source>
+        <translation>Você jogou %1.</translation>
+    </message>
+    <message>
+        <source>%1 has played %2.</source>
+        <translation>%1 jogou %2.</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 km</translation>
+    </message>
+    <message>
+        <source>Hours in this pack</source>
+        <translation>Horas neste pack</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Horas de Minecraft</translation>
+    </message>
+    <message>
+        <source>Who was there first</source>
+        <translation>Quem chegou primeiro</translation>
+    </message>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>Horas, ano a ano</translation>
+    </message>
+    <message>
+        <source>%1% farther</source>
+        <translation>%1% mais longe</translation>
+    </message>
+    <message>
+        <source>%1% longer</source>
+        <translation>%1% mais tempo</translation>
+    </message>
+    <message>
+        <source>%1% more often</source>
+        <translation>%1% mais vezes</translation>
+    </message>
+    <message>
+        <source>%1% more</source>
+        <translation>%1% a mais</translation>
+    </message>
+    <message>
+        <source>twice as far</source>
+        <translation>duas vezes mais longe</translation>
+    </message>
+    <message>
+        <source>twice as long</source>
+        <translation>o dobro do tempo</translation>
+    </message>
+    <message>
+        <source>twice as often</source>
+        <translation>o dobro de vezes</translation>
+    </message>
+    <message>
+        <source>twice as many</source>
+        <translation>o dobro</translation>
+    </message>
+    <message>
+        <source>%1 times as far</source>
+        <translation>%1 vezes mais longe</translation>
+    </message>
+    <message>
+        <source>%1 times as long</source>
+        <translation>%1 vezes mais tempo</translation>
+    </message>
+    <message>
+        <source>%1 times as often</source>
+        <translation>%1 vezes mais</translation>
+    </message>
+    <message>
+        <source>%1 times as many</source>
+        <translation>%1 vezes mais</translation>
+    </message>
+    <message>
+        <source>a day</source>
+        <translation>um dia</translation>
+    </message>
+    <message>
+        <source>%1 days</source>
+        <translation>%1 dias</translation>
+    </message>
+    <message>
+        <source>%1 months</source>
+        <translation>%1 meses</translation>
+    </message>
+    <message>
+        <source>%1 years</source>
+        <translation>%1 anos</translation>
+    </message>
+    <message>
+        <source>On the very same day.</source>
+        <translation>Exatamente no mesmo dia.</translation>
+    </message>
+    <message>
+        <source>You were there %1 before %2.</source>
+        <translation>Você chegou lá %1 antes de %2.</translation>
+    </message>
+    <message>
+        <source>%1 was there %2 before you.</source>
+        <translation>%1 chegou lá %2 antes de você.</translation>
+    </message>
+    <message>
+        <source>Exactly the same.</source>
+        <translation>Exatamente igual.</translation>
+    </message>
+    <message>
+        <source>Only you that year.</source>
+        <translation>Naquele ano, só você.</translation>
+    </message>
+    <message>
+        <source>Only %1 that year.</source>
+        <translation>Naquele ano, só %1.</translation>
+    </message>
+    <message>
+        <source>Only you so far.</source>
+        <translation>Por enquanto, só você.</translation>
+    </message>
+    <message>
+        <source>Only %1 so far.</source>
+        <translation>Por enquanto, só %1.</translation>
+    </message>
+    <message>
+        <source>Neck and neck.</source>
+        <translation>Cabeça a cabeça.</translation>
+    </message>
+    <message>
+        <source>You played %1 that year.</source>
+        <translation>Naquele ano, você jogou %1.</translation>
+    </message>
+    <message>
+        <source>%1 played %2 that year.</source>
+        <translation>Naquele ano, %1 jogou %2.</translation>
+    </message>
+    <message>
+        <source>By the hours in your own worlds.</source>
+        <translation>Pelas horas nos mundos de cada um.</translation>
+    </message>
+    <message>
+        <source>Between you: %1</source>
+        <translation>A diferença: %1</translation>
     </message>
 </context>
 <context>
@@ -2483,76 +2731,105 @@ Você pode resolver esse problema remontando /tmp como &apos;exec&apos; ou defin
     </message>
 </context>
 <context>
-    <name>CompareSheet</name>
+    <name>CompareRow</name>
     <message>
-        <source>hours so far, all of them %1&apos;s.
-Yours go here too.</source>
-        <translation>horas até agora, todas de %1.
-As suas também entram aqui.</translation>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1. Você: %2. %3: %4.</translation>
     </message>
     <message>
-        <source>hours so far, all of them %1&apos;s</source>
-        <translation>horas até agora, todas de %1</translation>
+        <source>not shown</source>
+        <translation>não mostrado</translation>
+    </message>
+</context>
+<context>
+    <name>CompareView</name>
+    <message>
+        <source>Everything you played</source>
+        <translation>Tudo o que foi jogado</translation>
     </message>
     <message>
-        <source>You and %1</source>
-        <translation>Você e %1</translation>
-    </message>
-    <message>
-        <source>Everything</source>
-        <translation>Tudo</translation>
-    </message>
-    <message>
-        <source>Getting both sides</source>
-        <translation>Buscando os dois lados</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t be reached right now.</source>
-        <translation>Não é possível acessar o Portal agora.</translation>
-    </message>
-    <message>
-        <source>You</source>
-        <translation>Você</translation>
+        <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
+        <translation>Suas estatísticas de jogo não ficam guardadas na sua conta, então não há nada para comparar.</translation>
     </message>
     <message>
         <source>Your side is empty because you have not said yet who may see your profile.</source>
         <translation>Seu lado está vazio porque você ainda não disse quem pode ver seu perfil.</translation>
     </message>
     <message>
-        <source>You play a bit of everything.</source>
-        <translation>Você joga um pouco de tudo.</translation>
-    </message>
-    <message>
-        <source>Plays a bit of everything.</source>
-        <translation>Joga um pouco de tudo.</translation>
-    </message>
-    <message>
-        <source>No statistics to see here yet.</source>
-        <translation>Ainda não há estatísticas para ver aqui.</translation>
-    </message>
-    <message>
-        <source>Your play statistics are not kept with your account, so there is nothing to put beside theirs.</source>
-        <translation>Suas estatísticas de jogo não ficam guardadas com sua conta, então não há nada para pôr ao lado das dessa pessoa.</translation>
-    </message>
-    <message>
-        <source>You keep your statistics to yourself.</source>
-        <translation>Você guarda suas estatísticas só para você.</translation>
+        <source>You keep your statistics to yourself, so only %1&apos;s are here.</source>
+        <translation>Você guarda suas estatísticas só para você, então aqui só aparecem as de %1.</translation>
     </message>
     <message>
         <source>Your numbers are on their way to your account. They will be here the next time you look.</source>
         <translation>Seus números estão a caminho da sua conta. Eles estarão aqui na próxima vez que você olhar.</translation>
     </message>
     <message>
-        <source>Choose who sees this</source>
-        <translation>Escolher quem vê isto</translation>
+        <source>%1 shows no statistics yet.</source>
+        <translation>%1 ainda não mostra estatísticas.</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4. %5</source>
+        <translation>%1. Você: %2. %3: %4. %5</translation>
+    </message>
+    <message>
+        <source>You and %1, compared</source>
+        <translation>Você e %1, em comparação</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>Você</translation>
+    </message>
+    <message>
+        <source>Ahead in %1</source>
+        <translation>Na frente em %1</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>What to compare</source>
+        <translation>O que comparar</translation>
+    </message>
+    <message>
+        <source>In total</source>
+        <translation>No total</translation>
+    </message>
+    <message>
+        <source>For every hour</source>
+        <translation>Por hora</translation>
     </message>
     <message>
         <source>Stop comparing</source>
         <translation>Parar de comparar</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>Fechar</translation>
+        <source>%1, for every hour</source>
+        <translation>%1, por hora</translation>
+    </message>
+    <message>
+        <source>Choose who sees this</source>
+        <translation>Escolher quem vê isto</translation>
+    </message>
+    <message>
+        <source>Getting both sides</source>
+        <translation>Buscando os dois lados</translation>
+    </message>
+    <message>
+        <source>You two no longer compare.</source>
+        <translation>Vocês dois não se comparam mais.</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>Não é possível acessar o Portal agora.</translation>
+    </message>
+    <message>
+        <source>There is nothing to compare here yet.</source>
+        <translation>Ainda não há nada para comparar aqui.</translation>
+    </message>
+    <message>
+        <source>Every number of you two</source>
+        <translation>Todos os números de vocês dois</translation>
     </message>
 </context>
 <context>
@@ -37510,8 +37787,8 @@ Para substituir esse bloqueio e prosseguir com esta atualização de qualquer ma
         <translation>Pedir a %1 para se comparar com você?</translation>
     </message>
     <message>
-        <source>You both see what each of you is best at and what you did together, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>Vocês dois veem no que cada um é melhor e o que fizeram juntos, também nos packs que os dois jogam. O que você esconde dos amigos continua escondido aqui. Qualquer um pode parar quando quiser, e aí a comparação some para os dois.</translation>
+        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
+        <translation>Vocês dois veem seus números lado a lado: as horas, o que fizeram e as primeiras vezes, também nos packs que os dois jogam. O que você esconde dos amigos continua escondido aqui também. Qualquer um dos dois pode parar quando quiser, e isso some para ambos.</translation>
     </message>
     <message>
         <source>No</source>

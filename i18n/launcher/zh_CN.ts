@@ -2345,132 +2345,380 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>Compare</name>
     <message>
-        <source>The miner</source>
-        <translation>矿工</translation>
+        <source>On the way</source>
+        <translation>在路上</translation>
     </message>
     <message>
-        <source>%1 blocks mined in an hour</source>
-        <translation>每小时挖掘 %1 个方块</translation>
+        <source>Building</source>
+        <translation>建造</translation>
     </message>
     <message>
-        <source>The builder</source>
-        <translation>建筑师</translation>
+        <source>Out in the world</source>
+        <translation>在外闯荡</translation>
     </message>
     <message>
-        <source>%1 blocks placed in an hour</source>
-        <translation>每小时放置 %1 个方块</translation>
+        <source>On wings</source>
+        <translation>鞘翅飞行</translation>
     </message>
     <message>
-        <source>The maker</source>
-        <translation>工匠</translation>
+        <source>You flew %1.</source>
+        <translation>你飞行的距离%1。</translation>
     </message>
     <message>
-        <source>%1 things crafted in an hour</source>
-        <translation>每小时合成 %1 件物品</translation>
+        <source>%1 flew %2.</source>
+        <translation>%1 飞行的距离%2。</translation>
     </message>
     <message>
-        <source>The walker</source>
-        <translation>徒步者</translation>
+        <source>On foot</source>
+        <translation>步行</translation>
     </message>
     <message>
-        <source>%1 km on foot in an hour</source>
-        <translation>每小时步行 %1 公里</translation>
+        <source>You walked %1.</source>
+        <translation>你步行的距离%1。</translation>
     </message>
     <message>
-        <source>The flyer</source>
-        <translation>飞行家</translation>
+        <source>%1 walked %2.</source>
+        <translation>%1 步行的距离%2。</translation>
     </message>
     <message>
-        <source>%1 km on wings in an hour</source>
-        <translation>每小时用鞘翅飞行 %1 公里</translation>
+        <source>By boat</source>
+        <translation>乘船</translation>
     </message>
     <message>
-        <source>The sailor</source>
-        <translation>水手</translation>
+        <source>You sailed %1.</source>
+        <translation>你乘船的距离%1。</translation>
     </message>
     <message>
-        <source>%1 km by boat in an hour</source>
-        <translation>每小时乘船 %1 公里</translation>
+        <source>%1 sailed %2.</source>
+        <translation>%1 乘船的距离%2。</translation>
     </message>
     <message>
-        <source>The rider</source>
-        <translation>骑手</translation>
+        <source>On rails and hooves</source>
+        <translation>矿车与坐骑</translation>
     </message>
     <message>
-        <source>%1 km on rails and hooves in an hour</source>
-        <translation>每小时乘矿车和骑乘 %1 公里</translation>
+        <source>You rode %1.</source>
+        <translation>你乘矿车和坐骑的距离%1。</translation>
     </message>
     <message>
-        <source>The diver</source>
-        <translation>潜水员</translation>
+        <source>%1 rode %2.</source>
+        <translation>%1 乘矿车和坐骑的距离%2。</translation>
     </message>
     <message>
-        <source>%1 km under water in an hour</source>
-        <translation>每小时水下行进 %1 公里</translation>
+        <source>Under water</source>
+        <translation>水下</translation>
     </message>
     <message>
-        <source>The fighter</source>
-        <translation>战士</translation>
+        <source>You swam %1.</source>
+        <translation>你游泳的距离%1。</translation>
     </message>
     <message>
-        <source>%1 monsters beaten in an hour</source>
-        <translation>每小时击败 %1 只怪物</translation>
+        <source>%1 swam %2.</source>
+        <translation>%1 游泳的距离%2。</translation>
     </message>
     <message>
-        <source>The angler</source>
-        <translation>钓鱼高手</translation>
+        <source>Jumps</source>
+        <translation>跳跃</translation>
     </message>
     <message>
-        <source>%1 fish landed in an hour</source>
-        <translation>每小时钓到 %1 条鱼</translation>
+        <source>You jumped %1.</source>
+        <translation>你跳跃的次数%1。</translation>
     </message>
     <message>
-        <source>The farmer</source>
-        <translation>农夫</translation>
+        <source>%1 jumped %2.</source>
+        <translation>%1 跳跃的次数%2。</translation>
     </message>
     <message>
-        <source>%1 animals raised in an hour</source>
-        <translation>每小时繁殖 %1 只动物</translation>
+        <source>Blocks mined</source>
+        <translation>挖掘的方块</translation>
     </message>
     <message>
-        <source>The trader</source>
-        <translation>商人</translation>
+        <source>You mined %1.</source>
+        <translation>你挖掘的方块%1。</translation>
     </message>
     <message>
-        <source>%1 deals with villagers in an hour</source>
-        <translation>每小时与村民交易 %1 次</translation>
+        <source>%1 mined %2.</source>
+        <translation>%1 挖掘的方块%2。</translation>
     </message>
     <message>
-        <source>The enchanter</source>
-        <translation>附魔师</translation>
+        <source>Blocks placed</source>
+        <translation>放置的方块</translation>
     </message>
     <message>
-        <source>%1 things enchanted in an hour</source>
-        <translation>每小时附魔 %1 件物品</translation>
+        <source>You placed %1.</source>
+        <translation>你放置的方块%1。</translation>
     </message>
     <message>
-        <source>The good sleeper</source>
-        <translation>睡眠达人</translation>
+        <source>%1 placed %2.</source>
+        <translation>%1 放置的方块%2。</translation>
     </message>
     <message>
-        <source>%1 nights slept in an hour</source>
-        <translation>每小时睡过 %1 个夜晚</translation>
+        <source>Things made</source>
+        <translation>制作的物品</translation>
     </message>
     <message>
-        <source>The jumper</source>
-        <translation>跳跃健将</translation>
+        <source>You made %1.</source>
+        <translation>你制作的物品%1。</translation>
     </message>
     <message>
-        <source>%1 jumps in an hour</source>
-        <translation>每小时跳跃 %1 次</translation>
+        <source>%1 made %2.</source>
+        <translation>%1 制作的物品%2。</translation>
     </message>
     <message>
-        <source>hours between you in this pack</source>
-        <translation>小时，你们在这个整合包中的总时长</translation>
+        <source>Things enchanted</source>
+        <translation>附魔的物品</translation>
     </message>
     <message>
-        <source>hours of Minecraft between you</source>
-        <translation>小时，你们玩 Minecraft 的总时长</translation>
+        <source>You enchanted %1.</source>
+        <translation>你附魔的物品%1。</translation>
+    </message>
+    <message>
+        <source>%1 enchanted %2.</source>
+        <translation>%1 附魔的物品%2。</translation>
+    </message>
+    <message>
+        <source>Monsters beaten</source>
+        <translation>击败的怪物</translation>
+    </message>
+    <message>
+        <source>You beat %1.</source>
+        <translation>你击败的怪物%1。</translation>
+    </message>
+    <message>
+        <source>%1 beat %2.</source>
+        <translation>%1 击败的怪物%2。</translation>
+    </message>
+    <message>
+        <source>Villages defended</source>
+        <translation>守住的村庄</translation>
+    </message>
+    <message>
+        <source>You defended %1.</source>
+        <translation>你守住的村庄%1。</translation>
+    </message>
+    <message>
+        <source>%1 defended %2.</source>
+        <translation>%1 守住的村庄%2。</translation>
+    </message>
+    <message>
+        <source>Fish landed</source>
+        <translation>钓到的鱼</translation>
+    </message>
+    <message>
+        <source>You landed %1.</source>
+        <translation>你钓到的鱼%1。</translation>
+    </message>
+    <message>
+        <source>%1 landed %2.</source>
+        <translation>%1 钓到的鱼%2。</translation>
+    </message>
+    <message>
+        <source>Animals raised</source>
+        <translation>养大的动物</translation>
+    </message>
+    <message>
+        <source>You raised %1.</source>
+        <translation>你养大的动物%1。</translation>
+    </message>
+    <message>
+        <source>%1 raised %2.</source>
+        <translation>%1 养大的动物%2。</translation>
+    </message>
+    <message>
+        <source>Villager deals</source>
+        <translation>与村民的交易</translation>
+    </message>
+    <message>
+        <source>You struck %1.</source>
+        <translation>你与村民的交易%1。</translation>
+    </message>
+    <message>
+        <source>%1 struck %2.</source>
+        <translation>%1 与村民的交易%2。</translation>
+    </message>
+    <message>
+        <source>Nights slept</source>
+        <translation>睡过的夜晚</translation>
+    </message>
+    <message>
+        <source>You slept through %1.</source>
+        <translation>你睡过的夜晚%1。</translation>
+    </message>
+    <message>
+        <source>%1 slept through %2.</source>
+        <translation>%1 睡过的夜晚%2。</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>进度</translation>
+    </message>
+    <message>
+        <source>You earned %1.</source>
+        <translation>你达成的进度%1。</translation>
+    </message>
+    <message>
+        <source>%1 earned %2.</source>
+        <translation>%1 达成的进度%2。</translation>
+    </message>
+    <message>
+        <source>Deaths</source>
+        <translation>死亡次数</translation>
+    </message>
+    <message>
+        <source>You got back up %1.</source>
+        <translation>你重新站起来的次数%1。</translation>
+    </message>
+    <message>
+        <source>%1 got back up %2.</source>
+        <translation>%1 重新站起来的次数%2。</translation>
+    </message>
+    <message>
+        <source>You have played %1.</source>
+        <translation>你玩的时间%1。</translation>
+    </message>
+    <message>
+        <source>%1 has played %2.</source>
+        <translation>%1 玩的时间%2。</translation>
+    </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 米</translation>
+    </message>
+    <message>
+        <source>%1 km</source>
+        <translation>%1 公里</translation>
+    </message>
+    <message>
+        <source>Hours in this pack</source>
+        <translation>在这个整合包的时长</translation>
+    </message>
+    <message>
+        <source>Hours of Minecraft</source>
+        <translation>Minecraft 时长</translation>
+    </message>
+    <message>
+        <source>Who was there first</source>
+        <translation>谁先到达</translation>
+    </message>
+    <message>
+        <source>Hours, year by year</source>
+        <translation>历年时长</translation>
+    </message>
+    <message>
+        <source>%1% farther</source>
+        <translation>远 %1%</translation>
+    </message>
+    <message>
+        <source>%1% longer</source>
+        <translation>长 %1%</translation>
+    </message>
+    <message>
+        <source>%1% more often</source>
+        <translation>多 %1%</translation>
+    </message>
+    <message>
+        <source>%1% more</source>
+        <translation>多 %1%</translation>
+    </message>
+    <message>
+        <source>twice as far</source>
+        <translation>是对方的 2 倍</translation>
+    </message>
+    <message>
+        <source>twice as long</source>
+        <translation>是对方的 2 倍</translation>
+    </message>
+    <message>
+        <source>twice as often</source>
+        <translation>是对方的 2 倍</translation>
+    </message>
+    <message>
+        <source>twice as many</source>
+        <translation>是对方的 2 倍</translation>
+    </message>
+    <message>
+        <source>%1 times as far</source>
+        <translation>是对方的 %1 倍</translation>
+    </message>
+    <message>
+        <source>%1 times as long</source>
+        <translation>是对方的 %1 倍</translation>
+    </message>
+    <message>
+        <source>%1 times as often</source>
+        <translation>是对方的 %1 倍</translation>
+    </message>
+    <message>
+        <source>%1 times as many</source>
+        <translation>是对方的 %1 倍</translation>
+    </message>
+    <message>
+        <source>a day</source>
+        <translation>一天</translation>
+    </message>
+    <message>
+        <source>%1 days</source>
+        <translation>%1 天</translation>
+    </message>
+    <message>
+        <source>%1 months</source>
+        <translation>%1 个月</translation>
+    </message>
+    <message>
+        <source>%1 years</source>
+        <translation>%1 年</translation>
+    </message>
+    <message>
+        <source>On the very same day.</source>
+        <translation>恰好在同一天。</translation>
+    </message>
+    <message>
+        <source>You were there %1 before %2.</source>
+        <translation>你比 %2 早 %1 到达。</translation>
+    </message>
+    <message>
+        <source>%1 was there %2 before you.</source>
+        <translation>%1 比你早 %2 到达。</translation>
+    </message>
+    <message>
+        <source>Exactly the same.</source>
+        <translation>完全相同。</translation>
+    </message>
+    <message>
+        <source>Only you that year.</source>
+        <translation>那一年只有你。</translation>
+    </message>
+    <message>
+        <source>Only %1 that year.</source>
+        <translation>那一年只有 %1。</translation>
+    </message>
+    <message>
+        <source>Only you so far.</source>
+        <translation>目前只有你。</translation>
+    </message>
+    <message>
+        <source>Only %1 so far.</source>
+        <translation>目前只有 %1。</translation>
+    </message>
+    <message>
+        <source>Neck and neck.</source>
+        <translation>不相上下。</translation>
+    </message>
+    <message>
+        <source>You played %1 that year.</source>
+        <translation>那一年你玩的时间%1。</translation>
+    </message>
+    <message>
+        <source>%1 played %2 that year.</source>
+        <translation>那一年 %1 玩的时间%2。</translation>
+    </message>
+    <message>
+        <source>By the hours in your own worlds.</source>
+        <translation>按在自己世界里的小时数计算。</translation>
+    </message>
+    <message>
+        <source>Between you: %1</source>
+        <translation>相差：%1</translation>
     </message>
 </context>
 <context>
@@ -2481,76 +2729,105 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
 </context>
 <context>
-    <name>CompareSheet</name>
+    <name>CompareRow</name>
     <message>
-        <source>hours so far, all of them %1&apos;s.
-Yours go here too.</source>
-        <translation>小时，目前全是 %1 的。
-你的时长也会显示在这里。</translation>
+        <source>%1. You: %2. %3: %4.</source>
+        <translation>%1。你：%2。%3：%4。</translation>
     </message>
     <message>
-        <source>hours so far, all of them %1&apos;s</source>
-        <translation>小时，目前全是 %1 的</translation>
+        <source>not shown</source>
+        <translation>未显示</translation>
+    </message>
+</context>
+<context>
+    <name>CompareView</name>
+    <message>
+        <source>Everything you played</source>
+        <translation>玩过的所有内容</translation>
     </message>
     <message>
-        <source>You and %1</source>
-        <translation>你和 %1</translation>
-    </message>
-    <message>
-        <source>Everything</source>
-        <translation>全部</translation>
-    </message>
-    <message>
-        <source>Getting both sides</source>
-        <translation>正在获取双方的数据</translation>
-    </message>
-    <message>
-        <source>Portal can&apos;t be reached right now.</source>
-        <translation>目前无法连接到 Portal。</translation>
-    </message>
-    <message>
-        <source>You</source>
-        <translation>你</translation>
+        <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
+        <translation>你的游戏统计没有保存在你的账户中，所以没有可以拿来对比的数据。</translation>
     </message>
     <message>
         <source>Your side is empty because you have not said yet who may see your profile.</source>
         <translation>你这边是空的，因为你还没有设置谁能看到你的个人资料。</translation>
     </message>
     <message>
-        <source>You play a bit of everything.</source>
-        <translation>你什么都玩一点。</translation>
-    </message>
-    <message>
-        <source>Plays a bit of everything.</source>
-        <translation>什么都玩一点。</translation>
-    </message>
-    <message>
-        <source>No statistics to see here yet.</source>
-        <translation>这里还没有可看的统计。</translation>
-    </message>
-    <message>
-        <source>Your play statistics are not kept with your account, so there is nothing to put beside theirs.</source>
-        <translation>你的游戏统计没有保存在账户中，所以没有内容可以和对方对比。</translation>
-    </message>
-    <message>
-        <source>You keep your statistics to yourself.</source>
-        <translation>你的统计只有你自己能看到。</translation>
+        <source>You keep your statistics to yourself, so only %1&apos;s are here.</source>
+        <translation>你的统计只有你自己能看到，所以这里只有 %1 的统计。</translation>
     </message>
     <message>
         <source>Your numbers are on their way to your account. They will be here the next time you look.</source>
         <translation>你的数据正在同步到你的账户，下次查看时就会显示在这里。</translation>
     </message>
     <message>
-        <source>Choose who sees this</source>
-        <translation>选择谁能看到</translation>
+        <source>%1 shows no statistics yet.</source>
+        <translation>%1 还没有显示统计。</translation>
+    </message>
+    <message>
+        <source>%1. You: %2. %3: %4. %5</source>
+        <translation>%1。你：%2。%3：%4。%5</translation>
+    </message>
+    <message>
+        <source>You and %1, compared</source>
+        <translation>你和 %1 的对比</translation>
+    </message>
+    <message>
+        <source>You</source>
+        <translation>你</translation>
+    </message>
+    <message>
+        <source>Ahead in %1</source>
+        <translation>%1 项领先</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>返回</translation>
+    </message>
+    <message>
+        <source>What to compare</source>
+        <translation>对比什么</translation>
+    </message>
+    <message>
+        <source>In total</source>
+        <translation>总计</translation>
+    </message>
+    <message>
+        <source>For every hour</source>
+        <translation>按每小时</translation>
     </message>
     <message>
         <source>Stop comparing</source>
         <translation>停止对比</translation>
     </message>
     <message>
-        <source>Close</source>
-        <translation>关闭</translation>
+        <source>%1, for every hour</source>
+        <translation>%1，按每小时</translation>
+    </message>
+    <message>
+        <source>Choose who sees this</source>
+        <translation>选择谁能看到</translation>
+    </message>
+    <message>
+        <source>Getting both sides</source>
+        <translation>正在获取双方的数据</translation>
+    </message>
+    <message>
+        <source>You two no longer compare.</source>
+        <translation>你们已不再对比。</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached right now.</source>
+        <translation>目前无法连接到 Portal。</translation>
+    </message>
+    <message>
+        <source>There is nothing to compare here yet.</source>
+        <translation>这里还没有可以对比的内容。</translation>
+    </message>
+    <message>
+        <source>Every number of you two</source>
+        <translation>你们两人的全部数据</translation>
     </message>
 </context>
 <context>
@@ -37252,8 +37529,8 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
         <translation>请求与 %1 对比？</translation>
     </message>
     <message>
-        <source>You both see what each of you is best at and what you did together, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
-        <translation>你们双方都能看到各自最擅长什么、一起做过什么，也包括在你们都玩的整合包中。你对好友隐藏的内容，在这里同样隐藏。任何一方都可以随时停止，停止后双方都看不到。</translation>
+        <source>You both see your numbers side by side: your hours, what you did and your first times, also in packs you both play. What you hide from friends stays hidden here too. Either of you can stop it any time, and it is gone for both.</source>
+        <translation>你们双方都能看到彼此的数据并排显示：时长、做过的事和各种第一次，也包括两人都玩的整合包。你对好友隐藏的内容在这里同样隐藏。任何一方都可以随时停止，停止后双方都看不到。</translation>
     </message>
     <message>
         <source>No</source>
