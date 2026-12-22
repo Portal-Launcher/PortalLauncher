@@ -102,7 +102,12 @@ class KeptWorld {
     // The service has it in the line and the world is free: it goes home.
     PutAway accepted(const QByteArray& mark);
     // The player goes back to before this evening. It stays as a world of their own with this name, and the world goes home.
-    QString giveUp(const QString& name);
+    struct GivenUp {
+        QString problem;          // empty when it worked; else nothing changed, and it is asked again
+        bool own = false;         // the evening is a world of the player's own now
+        bool unreadable = false;  // there was one, and nothing of it can be read any more
+    };
+    GivenUp giveUp(const QString& name);
 
     // Makes a world of the player's own from a save. It is somebody's evening that is not in the line, or the last copy
     // when the sharing ends. Says the folder it is in.
@@ -124,6 +129,7 @@ class KeptWorld {
     void read();
     QString home(const QString& folder) const;
     QString freeName(const QString& wanted) const;
+    QString letOut(const QString& folder, const QString& name);
 
     QString m_note;
     QString m_home;

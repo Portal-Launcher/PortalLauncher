@@ -990,18 +990,20 @@ void Keeper::ownEvening(const RoomPtr& room, const QString& why)
         room, WorldHere::Doing::Saving,
         [open = opener(room), name] {
             const auto kept = open();
-            return kept ? kept->giveUp(name) : tr("The instance isn't there any more.");
+            return kept ? kept->giveUp(name) : KeptWorld::GivenUp{ tr("The instance isn't there any more.") };
         },
-        [this, room, name, why, own = !room->drive || room->drive->where == KeptWorld::Where::WithGame || (!room->drive->folder.isEmpty() && !room->drive->waiting.isEmpty())](const QString& problem) {
+        [this, room, name, why](const KeptWorld::GivenUp& done) {
             room->looking = true;
-            if (!problem.isEmpty())
-                return later(room, problem);
+            if (!done.problem.isEmpty())
+                return later(room, done.problem);
             room->question.clear();
             room->damage.clear();
-            room->problem = why;
+            room->problem = done.unreadable ? tr("This evening could not be kept. Its folder is gone, and Portal's copy of it can't be read any more.") : why;
             room->failures = 0;
             write(room);
-            if (own)
+            if (done.unreadable)
+                emit news(QStringLiteral("problem"), room->id, room->problem);
+            else if (done.own)
                 emit news(QStringLiteral("own"), room->id, name);
         });
 }
