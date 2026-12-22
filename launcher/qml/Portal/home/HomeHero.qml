@@ -66,11 +66,11 @@ FocusScope {
             return ""
         const week = weekSeconds >= 600 ? Format.playtime(weekSeconds) : ""
         if (instance.running)
-            return week.length > 0 ? qsTr("Playing now, %1 this week").arg(week) : qsTr("Playing now")
+            return week.length > 0 ? qsTr("Playing now, %1 in the last seven days").arg(week) : qsTr("Playing now")
         if (!(instance.lastPlayed > 0))
             return qsTr("Ready for its first game")
         const when = qsTr("Played %1").arg(Format.ago(instance.lastPlayed).toLowerCase())
-        return week.length > 0 ? qsTr("%1, %2 this week").arg(when).arg(week) : when
+        return week.length > 0 ? qsTr("%1, %2 in the last seven days").arg(when).arg(week) : when
     }
     readonly property string friendsText: {
         if (friends.length === 0)

@@ -75,7 +75,7 @@ FocusScope {
 
     readonly property string comparison: {
         if (previous <= 0)
-            return total < 60 ? qsTr("Nothing played this week yet") : qsTr("Played over the last seven days")
+            return total < 60 ? qsTr("Nothing played in the last seven days") : qsTr("Played over the last seven days")
         if (!notable)
             return qsTr("About the same as the week before")
         return change > 0 ? qsTr("%1 more than the week before").arg(span(change)) : qsTr("%1 less than the week before").arg(span(-change))
@@ -157,7 +157,7 @@ FocusScope {
             readonly property bool padArrows: true
 
             Accessible.role: Accessible.Chart
-            Accessible.name: qsTr("Playtime by day, %1 this week").arg(week.span(week.total))
+            Accessible.name: qsTr("Playtime by day, %1 in the last seven days").arg(week.span(week.total))
             Accessible.description: week.dayText.length > 0 ? week.dayText : week.comparison
 
             onActiveFocusChanged: week.picked = activeFocus ? week.days.length - 1 : -1
@@ -411,7 +411,7 @@ FocusScope {
                 x: 86
                 y: 31
                 width: parent.width - x - 12
-                text: week.favorite ? qsTr("Most played, %1 this week").arg(Format.playtime(week.favorite.seconds)) : ""
+                text: week.favorite ? qsTr("Most played, %1 in the last seven days").arg(Format.playtime(week.favorite.seconds)) : ""
                 role: "small"
                 color: Theme.textMuted
             }
