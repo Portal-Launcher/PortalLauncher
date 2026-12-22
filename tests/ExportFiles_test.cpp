@@ -162,6 +162,25 @@ class ExportFilesTest : public QObject {
         QCOMPARE(files.leftOut(), QStringList{ "minecraft/saves/One" });
     }
 
+    void copiesOfSettingsGoWithTheSettings()
+    {
+        QTemporaryDir dir;
+        fill(QDir(dir.path()));
+        QVERIFY(QFile::copy(dir.filePath("minecraft/options.txt"), dir.filePath("minecraft/options.txt.changed")));
+        QVERIFY(QFile::copy(dir.filePath("minecraft/options.txt"), dir.filePath("minecraft/servers.dat.bad")));
+        InstanceExportFiles files;
+        files.look(dir.path(), "minecraft", zipSkips, { "instance.cfg" });
+        QTRY_VERIFY(files.ready());
+        files.setGroup("settings", false);
+        QStringList out = files.leftOut();
+        out.sort();
+        QCOMPARE(out, QStringList({ "minecraft/options.txt", "minecraft/options.txt.changed", "minecraft/servers.dat.bad" }));
+        for (const QString& path : { QStringLiteral("options.txt.changed"), QStringLiteral("servers.dat.bad") }) {
+            QVERIFY(InstanceTransfer::leftOut(path, true, true, false));
+            QVERIFY(!InstanceTransfer::leftOut(path, true, true, true));
+        }
+    }
+
     void groupsFollowTheTicks()
     {
         QTemporaryDir dir;

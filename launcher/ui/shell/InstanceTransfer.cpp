@@ -280,7 +280,7 @@ bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool sc
         return true;
     if (!screenshots && under("screenshots"))
         return true;
-    if (!settings && (path == QLatin1String("options.txt") || path == QLatin1String("optionsof.txt") || path.startsWith(QLatin1String("servers.dat"))))
+    if (!settings && (path.startsWith(QLatin1String("options.txt")) || path == QLatin1String("optionsof.txt") || path.startsWith(QLatin1String("servers.dat"))))
         return true;
     return false;
 }

@@ -128,9 +128,17 @@ QList<int> InstanceExportFiles::groupNodes(const QString& group) const
         paths = { QStringLiteral("backups") };
     else if (group == QLatin1String("screenshots"))
         paths = { game + QStringLiteral("screenshots") };
-    else if (group == QLatin1String("settings"))
-        paths = { game + QStringLiteral("options.txt"), game + QStringLiteral("optionsof.txt"), game + QStringLiteral("servers.dat"),
-                  game + QStringLiteral("servers.dat_old") };
+    else if (group == QLatin1String("settings") && !m_tree.isEmpty()) {
+        // With the copies that lie beside them: servers.dat_old, or one that was damaged. As InstanceTransfer::leftOut has it.
+        if (const int folder = m_gamePrefix.isEmpty() ? 0 : m_tree.find(m_gamePrefix); folder >= 0) {
+            for (const int node : m_tree.at(folder).children) {
+                const QString& name = m_tree.at(node).name;
+                if (!m_tree.at(node).folder && (name.startsWith(QLatin1String("options.txt")) || name == QLatin1String("optionsof.txt") ||
+                                                name.startsWith(QLatin1String("servers.dat"))))
+                    paths.append(game + name);
+            }
+        }
+    }
     paths.removeDuplicates();
     QList<int> out;
     for (const QString& path : std::as_const(paths)) {
