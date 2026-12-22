@@ -160,19 +160,21 @@ jobs:
 
       # The engine checks certificate revocation and must go on (soft fail) when Windows cannot get an answer, in
       # good time: the same smoke test with the revocation servers the chains name refused, then silently dropped
-      # (tests/revocation-offline.ps1), each as a new standard user with nothing cached, and no second try.
+      # (tests/revocation-offline.ps1), each as a new standard user with nothing cached, and no second try. The engine
+      # gives a chain's lookups 5 s together (about 7 s a process dropped, under 1 s refused, against 18 s for the
+      # whole test when they answer), so the limits are tight enough that a slower fallback shows.
       - name: The file that ships, with revocation servers refused
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        timeout-minutes: 25
-        run: installer/host/tests/revocation-offline.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Mode refused -LimitSeconds 900
+        timeout-minutes: 10
+        run: installer/host/tests/revocation-offline.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Mode refused -LimitSeconds 120
       - name: The file that ships, with revocation servers dropped
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        timeout-minutes: 30
-        run: installer/host/tests/revocation-offline.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Mode dropped -LimitSeconds 1200
+        timeout-minutes: 10
+        run: installer/host/tests/revocation-offline.ps1 -Exe build/installer/host/PortalLauncherInstaller.exe -Mode dropped -LimitSeconds 180
 
       # upload-artifact keeps files under one root: the results come beside the build first
       - name: Gather the test results

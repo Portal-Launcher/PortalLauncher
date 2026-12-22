@@ -18,7 +18,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Exe,
     [Parameter(Mandatory = $true)][ValidateSet('refused', 'dropped')][string]$Mode,
-    [int]$LimitSeconds = 900
+    [int]$LimitSeconds = 180
 )
 
 $ErrorActionPreference = 'Stop'
