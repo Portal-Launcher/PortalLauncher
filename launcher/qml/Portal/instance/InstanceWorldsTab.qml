@@ -35,10 +35,42 @@ Item {
     readonly property real cardWidth: Math.floor((host.usable - (columns - 1) * gap) / columns)
     readonly property var rows: {
         const out = []
-        const all = worlds.all
+        const all = sorted
         for (let i = 0; i < all.length; i += columns)
             out.push(all.slice(i, i + columns))
         return out
+    }
+
+    // "played" is the order the worlds come in.
+    property string sort: Library.pref("worlds.sort", "played")
+    readonly property var sorted: {
+        if (sort === "name")
+            return worlds.all.slice().sort((a, b) => a.name.localeCompare(b.name))
+        if (sort === "size")
+            return worlds.all.slice().sort((a, b) => b.size - a.size)
+        return worlds.all
+    }
+    function setSort(key) {
+        sort = key
+        Library.setPref("worlds.sort", key)
+    }
+
+    // What was photographed in each world, by its folder.
+    readonly property var pictures: {
+        const out = {}
+        for (const p of host.detail.screenshots.places)
+            if (p.kind === "world" && p.folder.length > 0)
+                out[p.folder] = p
+        return out
+    }
+
+    function askName(world, copying) {
+        namer.active = true
+        namer.item.ask(world, copying)
+    }
+    function about(world) {
+        sheet.active = true
+        sheet.item.show(world)
     }
 
     // The entries are made when the menu opens, because the list of deleted worlds changes.
@@ -66,6 +98,14 @@ Item {
             restore.open()
         } else if (c.what === "delete" && worlds.all.length > 0) {
             worlds.remove(worlds.all[c.index || 0])
+        } else if (c.what === "worldName" && worlds.all.length > 0) {
+            askName(sorted[c.index || 0], c.copying === true)
+            if (c.name !== undefined)
+                namer.item.commit(c.name)
+        } else if (c.what === "about" && worlds.all.length > 0) {
+            about(sorted[c.index || 0])
+        } else if (c.what === "sortWorlds") {
+            setSort(c.by)
         } else if (c.what === "menu" && worlds.all.length > 0) {
             worldMenu.target = worlds.all[0]
             worldMenu.popup(list, host.gutter + 240, host.inset + barHeight + 100)
@@ -117,6 +157,8 @@ Item {
                         showCounted: tab.anyCounted
                         height: tab.cardHeight
                         menuOpen: worldMenu.opened && worldMenu.target === world
+                        place: world ? tab.pictures[world.folder] ?? null : null
+                        onPlaceRequested: tab.host.openPlace(place.key)
                         onPlayRequested: tab.worlds.play(world)
                         onBackupRequested: tab.worlds.backUp(world)
                         onMenuRequested: anchor => tab.showMenu(world, anchor)
@@ -212,6 +254,39 @@ Item {
             spacing: 8
 
             Button {
+                id: sortButton
+                objectName: "worldSort"
+                visible: tab.worlds.all.length > 1 && tab.host.usable > 620
+                variant: "ghost"
+                iconName: "arrow-down-up"
+                text: sortMenu.labels[tab.sort] || sortMenu.labels.played
+                tip: qsTr("Sort by")
+                onClicked: sortMenu.popup(sortButton, sortButton.width - sortMenu.width, sortButton.height + 6)
+
+                Menu {
+                    id: sortMenu
+                    readonly property var labels: ({ "played": qsTr("Last played"), "name": qsTr("Name"), "size": qsTr("Size") })
+                    MenuItem {
+                        text: sortMenu.labels.played
+                        checkable: true
+                        checked: tab.sort !== "name" && tab.sort !== "size"
+                        onTriggered: tab.setSort("played")
+                    }
+                    MenuItem {
+                        text: sortMenu.labels.name
+                        checkable: true
+                        checked: tab.sort === "name"
+                        onTriggered: tab.setSort("name")
+                    }
+                    MenuItem {
+                        text: sortMenu.labels.size
+                        checkable: true
+                        checked: tab.sort === "size"
+                        onTriggered: tab.setSort("size")
+                    }
+                }
+            }
+            Button {
                 id: deletedButton
                 objectName: "deletedWorlds"
                 visible: tab.worlds.removed.length > 0
@@ -258,6 +333,7 @@ Item {
         property var target: null
         // One thing at a time is done to a world.
         readonly property bool free: target !== null && target.busy.length === 0
+        readonly property var place: target ? tab.pictures[target.folder] ?? null : null
 
         MenuItem {
             text: qsTr("Play this world")
@@ -265,7 +341,33 @@ Item {
             enabled: worldMenu.free
             onTriggered: tab.worlds.play(worldMenu.target)
         }
+        MenuItem {
+            objectName: "worldMenuAbout"
+            text: qsTr("About this world")
+            iconName: "info"
+            onTriggered: tab.about(worldMenu.target)
+        }
+        MenuItem {
+            visible: worldMenu.place !== null
+            text: worldMenu.place ? Format.count(worldMenu.place.count, qsTr("1 screenshot from here"), qsTr("%1 screenshots from here")) : ""
+            iconName: "images"
+            onTriggered: tab.host.openPlace(worldMenu.place.key)
+        }
         MenuSeparator {}
+        MenuItem {
+            objectName: "worldMenuRename"
+            text: qsTr("Rename")
+            iconName: "pencil"
+            enabled: worldMenu.free
+            onTriggered: tab.askName(worldMenu.target, false)
+        }
+        MenuItem {
+            objectName: "worldMenuDuplicate"
+            text: qsTr("Duplicate")
+            iconName: "copy-plus"
+            enabled: worldMenu.free
+            onTriggered: tab.askName(worldMenu.target, true)
+        }
         MenuItem {
             objectName: "worldMenuBackup"
             text: qsTr("Back up now")
@@ -282,6 +384,12 @@ Item {
                 restore.world = worldMenu.target
                 restore.open()
             }
+        }
+        MenuItem {
+            text: qsTr("Save as a .zip")
+            iconName: "file-archive"
+            enabled: worldMenu.free
+            onTriggered: tab.worlds.saveAs(worldMenu.target)
         }
         Menu {
             id: copyMenu
@@ -437,5 +545,24 @@ Item {
                 onClicked: restore.close()
             }
         ]
+    }
+
+    // Both are built when they are first asked for.
+    Loader {
+        id: namer
+        active: false
+        sourceComponent: InstanceWorldName {
+            worlds: tab.worlds
+        }
+    }
+    Loader {
+        id: sheet
+        active: false
+        sourceComponent: InstanceWorldSheet {
+            worlds: tab.worlds
+            host: tab.host
+            counted: world ? tab.counted[world.folder] ?? null : null
+            place: world ? tab.pictures[world.folder] ?? null : null
+        }
     }
 }

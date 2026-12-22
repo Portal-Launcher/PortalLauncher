@@ -15,6 +15,8 @@ FocusScope {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
+    readonly property int rowHeight: 68
+    readonly property int known: servers.all.filter(s => s.status !== "pinging").length
     property int cursor: -1
 
     // The servers are only asked while this tab exists and the page is on screen.
@@ -28,9 +30,75 @@ FocusScope {
         editor.open()
     }
 
-    function askRemove(server) {
-        host.confirm(qsTr("Remove \"%1\"?").arg(server.name), qsTr("It is taken off the server list of this instance. The server itself is not touched."), qsTr("Remove server"),
-                     () => tab.servers.remove(server))
+    // It goes at once and can be taken back, to the place it had.
+    function remove(server) {
+        const name = server.name
+        const from = servers
+        const token = from.remove(server)
+        if (token > 0)
+            host.offerUndo(qsTr("Removed %1").arg(name), () => from.putBack(token))
+    }
+
+    // What was photographed on each server, by the address it goes by in the log. Two servers on one address, told apart
+    // only by their port, cannot be told apart there: neither gets a picture.
+    readonly property var shots: host.detail.screenshots
+    readonly property var pictures: {
+        const byKey = {}
+        for (const p of shots.places)
+            if (p.kind === "server")
+                byKey[p.key] = p
+        const hosts = {}
+        for (const s of servers.all) {
+            const key = shots.serverKey(s.address)
+            hosts[key] = hosts[key] === undefined || hosts[key] === s.address.toLowerCase() ? s.address.toLowerCase() : ""
+        }
+        const out = {}
+        for (const s of servers.all) {
+            const key = shots.serverKey(s.address)
+            if (byKey[key] && hosts[key].length > 0)
+                out[s.serverId] = byKey[key]
+        }
+        return out
+    }
+
+    // A row on its way to another place: which one, and before which row it would go. Saved once, when it is let go.
+    property int carried: -1
+    property int gap: -1
+    property real carryY: 0
+    function carryTo(y) {
+        carryY = y
+        const at = list.contentItem.mapFromItem(null, 0, y).y
+        gap = Math.max(0, Math.min(servers.all.length, Math.round(at / rowHeight)))
+    }
+    function drop() {
+        const from = carried
+        const to = gap > from ? gap - 1 : gap
+        carried = -1
+        gap = -1
+        if (from >= 0 && to >= 0 && to !== from)
+            moveRow(from, to)
+    }
+    // At the edges of the list a row that is being carried moves the list along.
+    Timer {
+        readonly property real up: tab.host.inset + tab.barHeight + 40
+        readonly property real at: tab.carried >= 0 ? tab.carryY - list.mapToItem(null, 0, 0).y : up
+        readonly property real speed: tab.carryY <= 0 ? 0 : at < up ? -8 : at > list.height - 40 ? 8 : 0
+        interval: 16
+        repeat: true
+        running: tab.carried >= 0 && speed !== 0
+        onTriggered: {
+            const top = list.originY - list.topMargin
+            const bottom = Math.max(top, list.originY + list.contentHeight - list.height + list.bottomMargin)
+            list.contentY = Math.max(top, Math.min(bottom, list.contentY + speed))
+            tab.carryTo(tab.carryY)
+        }
+    }
+    function moveRow(from, to) {
+        if (to < 0 || to >= servers.all.length)
+            return
+        servers.move(servers.all[from], to)
+        if (cursor === from)
+            cursor = to
     }
 
     // Moves the keyboard to another row and keeps that row in sight below the bar.
@@ -42,12 +110,13 @@ FocusScope {
             list.contentY = at.y - host.inset - barHeight
     }
 
-    // The row's Edit and Remove show only under the pointer; the keyboard and a controller
-    // have them here, beside the row.
-    function showMenu(index) {
+    function showMenu(index, anchor) {
         const at = list.itemAtIndex(index)
         serverMenu.target = servers.all[index]
-        if (at)
+        serverMenu.at = index
+        if (anchor)
+            serverMenu.popup(anchor, anchor.width - serverMenu.width, anchor.height + 4)
+        else if (at)
             serverMenu.popup(at, host.gutter + 58, at.height - 4)
         else
             serverMenu.popup(list, host.gutter + 58, host.inset + barHeight + 20)
@@ -58,6 +127,16 @@ FocusScope {
             edit(null)
         else if (c.what === "editServer")
             edit(servers.all[0])
+        else if (c.what === "removeServer")
+            remove(servers.all[c.index || 0])
+        else if (c.what === "moveServer")
+            moveRow(c.from, c.to)
+        else if (c.what === "serverMenu")
+            showMenu(c.index || 0)
+        else if (c.what === "carryServer") {
+            carried = c.from
+            gap = c.to
+        }
     }
 
     ListView {
@@ -114,6 +193,11 @@ FocusScope {
                 return
             }
             const n = tab.servers.all.length
+            if ((event.key === Qt.Key_Up || event.key === Qt.Key_Down) && (event.modifiers & Qt.AltModifier) && tab.cursor >= 0) {
+                tab.moveRow(tab.cursor, tab.cursor + (event.key === Qt.Key_Up ? -1 : 1))
+                event.accepted = true
+                return
+            }
             // Past the first or last row the keyboard moves on, out of the list: the last row
             // hands it to the address box under the list, which the controller could not find
             // from inside the list on its own.
@@ -129,7 +213,9 @@ FocusScope {
             } else if (event.key === Qt.Key_F2 && tab.cursor >= 0)
                 tab.edit(tab.servers.all[tab.cursor])
             else if (event.key === Qt.Key_Delete && tab.cursor >= 0)
-                tab.askRemove(tab.servers.all[tab.cursor])
+                tab.remove(tab.servers.all[tab.cursor])
+            else if (event.key === Qt.Key_C && (event.modifiers & Qt.ControlModifier) && tab.cursor >= 0)
+                tab.servers.copyAddress(tab.servers.all[tab.cursor])
             else if ((event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) && tab.cursor >= 0)
                 tab.showMenu(tab.cursor)
             else
@@ -145,8 +231,20 @@ FocusScope {
             required property int index
 
             width: list.width
-            height: 68
+            height: tab.rowHeight
+            opacity: tab.carried === index ? 0.45 : 1
 
+            // Where the row that is being carried would go.
+            Rectangle {
+                visible: tab.carried >= 0 && (tab.gap === slot.index || (tab.gap === tab.servers.all.length && slot.index === tab.gap - 1))
+                x: tab.host.gutter - 10
+                y: tab.gap === slot.index ? -1 : parent.height - 1
+                z: 2
+                width: tab.host.usable + 20
+                height: 2
+                radius: 1
+                color: Theme.accent
+            }
             InstanceServerRow {
                 x: tab.host.gutter - 10
                 width: tab.host.usable + 20
@@ -155,9 +253,19 @@ FocusScope {
                 // Not while the keyboard is down in the address box under the list. With it on the
                 // row's own Join, the row's Edit and Remove come up beside it.
                 current: (tab.cursor === slot.index && list.Window.activeFocusItem === list) || Pad.within(slot)
+                place: tab.pictures[slot.modelData.serverId] ?? null
+                movable: tab.servers.all.length > 1
+                carried: tab.carried === slot.index
                 onJoinRequested: tab.servers.join(slot.modelData)
-                onEditRequested: tab.edit(slot.modelData)
-                onRemoveRequested: tab.askRemove(slot.modelData)
+                onMenuRequested: anchor => tab.showMenu(slot.index, anchor)
+                onPlaceRequested: tab.host.openPlace(place.key)
+                onPictureRequested: tab.host.showShots([place.last.shotId], place.last.shotId)
+                onCarryStarted: {
+                    tab.carried = slot.index
+                    tab.gap = slot.index
+                }
+                onCarryMoved: y => tab.carryTo(y)
+                onCarryEnded: tab.drop()
             }
         }
 
@@ -276,7 +384,8 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             text: tab.servers.all.length === 0 ? qsTr("No servers")
                 : Format.count(tab.servers.all.length, qsTr("1 server"), qsTr("%1 servers")) + "  /  "
-                  + (tab.servers.pinging ? qsTr("pinging") : qsTr("%1 online").arg(tab.servers.all.filter(s => s.status === "online").length))
+                  // Once they have answered, asking again now and then is done quietly.
+                  + (tab.known < tab.servers.all.length ? qsTr("pinging") : qsTr("%1 online").arg(tab.servers.all.filter(s => s.status === "online").length))
             color: Theme.textMuted
         }
         Row {
@@ -306,11 +415,25 @@ FocusScope {
         id: serverMenu
 
         property var target: null
+        property int at: -1
+        readonly property var place: target ? tab.pictures[target.serverId] ?? null : null
 
         MenuItem {
             text: qsTr("Join")
             iconName: "play"
             onTriggered: tab.servers.join(serverMenu.target)
+        }
+        MenuItem {
+            objectName: "serverMenuCopy"
+            text: qsTr("Copy address")
+            iconName: "copy"
+            onTriggered: tab.servers.copyAddress(serverMenu.target)
+        }
+        MenuItem {
+            visible: serverMenu.place !== null
+            text: serverMenu.place ? Format.count(serverMenu.place.count, qsTr("1 screenshot from here"), qsTr("%1 screenshots from here")) : ""
+            iconName: "images"
+            onTriggered: tab.host.openPlace(serverMenu.place.key)
         }
         MenuItem {
             text: qsTr("Make a desktop shortcut")
@@ -322,12 +445,26 @@ FocusScope {
             iconName: "pencil"
             onTriggered: tab.edit(serverMenu.target)
         }
+        MenuItem {
+            visible: tab.servers.all.length > 1
+            text: qsTr("Move up")
+            iconName: "arrow-up"
+            enabled: serverMenu.at > 0
+            onTriggered: tab.moveRow(serverMenu.at, serverMenu.at - 1)
+        }
+        MenuItem {
+            visible: tab.servers.all.length > 1
+            text: qsTr("Move down")
+            iconName: "arrow-down"
+            enabled: serverMenu.at < tab.servers.all.length - 1
+            onTriggered: tab.moveRow(serverMenu.at, serverMenu.at + 1)
+        }
         MenuSeparator {}
         MenuItem {
             text: qsTr("Remove")
             iconName: "trash-2"
             destructive: true
-            onTriggered: tab.askRemove(serverMenu.target)
+            onTriggered: tab.remove(serverMenu.target)
         }
     }
 

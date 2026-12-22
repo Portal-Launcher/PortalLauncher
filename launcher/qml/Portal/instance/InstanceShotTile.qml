@@ -1,0 +1,200 @@
+import QtQuick
+import QtQuick.Templates as T
+import Portal
+import "../Format.js" as Format
+
+// One screenshot in the gallery. What it is and what can be done with it at once shows under the
+// pointer and under the keyboard; a favorite keeps its star.
+Item {
+    id: tile
+
+    property var shot: null
+    property bool starred: false
+    property bool selected: false
+    // Something is picked already, so a click picks as well and every tile shows its circle.
+    property bool selecting: false
+    property bool current: false
+    // What a drag out of the window carries, asked for when it begins.
+    property var dragged: null
+
+    signal activated(int modifiers)
+    signal checkRequested(int modifiers)
+    signal starRequested()
+    signal coverRequested()
+    signal menuRequested(point at)
+
+    readonly property bool hot: hover.hovered
+    readonly property bool told: hot || current
+
+    visible: shot !== null
+    scale: tap.pressed ? Theme.pressScaleLarge : 1
+
+    Accessible.role: Accessible.Button
+    Accessible.name: shot ? qsTr("Screenshot, %1").arg(Format.ago(shot.taken)) + (shot.world.length > 0 ? ", " + shot.world : "") + (starred ? ", " + qsTr("favorite") : "") : ""
+    Accessible.selected: selected
+    Accessible.onPressAction: tile.activated(0)
+
+    Behavior on scale {
+        NumberAnimation { duration: Theme.instant; easing.type: Easing.OutCubic }
+    }
+
+    HoverHandler {
+        id: hover
+        cursorShape: Qt.PointingHandCursor
+    }
+    TapHandler {
+        id: tap
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: tile.activated(point.modifiers)
+    }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: eventPoint => tile.menuRequested(eventPoint.position)
+    }
+
+    // Out of the window as files: into a chat, a mail, a folder. Always a copy, the pictures stay here.
+    DragHandler {
+        id: pull
+        target: null
+        dragThreshold: 8
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onActiveChanged: {
+            if (active && tile.dragged)
+                carrier.Drag.mimeData = { "text/uri-list": tile.dragged() }
+            carrier.Drag.active = active
+        }
+    }
+    Item {
+        id: carrier
+        Drag.dragType: Drag.Automatic
+        Drag.supportedActions: Qt.CopyAction
+        Drag.proposedAction: Qt.CopyAction
+        // Fetched while the pointer is on the picture, so that it is there when a drag begins.
+        Drag.imageSource: tile.hot && tile.shot ? tile.shot.thumbnail : ""
+        Drag.imageSourceSize: Qt.size(192, 108)
+        Drag.hotSpot: Qt.point(96, 54)
+    }
+
+    Cover {
+        anchors.fill: parent
+        anchors.margins: tile.selected ? 6 : 0
+        radius: Theme.radius
+        source: tile.shot ? tile.shot.thumbnail : ""
+        decodeSize: Qt.size(384, 216)
+        zoom: tile.told && !tile.selected ? Theme.artZoom : 1
+        scrim: tile.told ? 0.7 : 0
+
+        Behavior on anchors.margins {
+            NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic }
+        }
+        Behavior on zoom {
+            NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+        }
+        Behavior on scrim {
+            NumberAnimation { duration: Theme.normal }
+        }
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: Theme.radius
+        color: "transparent"
+        border.width: tile.current || tile.selected ? 2 : 0
+        border.color: Theme.accent
+    }
+
+    // The circle that picks it.
+    Loader {
+        x: 8
+        y: 8
+        active: tile.shot !== null && (tile.told || tile.selecting)
+        sourceComponent: T.AbstractButton {
+            id: check
+            objectName: "shotCheck"
+            implicitWidth: 26
+            implicitHeight: 26
+            hoverEnabled: true
+            focusPolicy: Qt.NoFocus
+            // The tap says which keys were held; a click from elsewhere holds none.
+            property int held: 0
+
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("Select")
+            Accessible.checked: tile.selected
+
+            onClicked: {
+                tile.checkRequested(held)
+                held = 0
+            }
+            TapHandler {
+                gesturePolicy: TapHandler.DragThreshold
+                onPressedChanged: if (pressed) check.held = point.modifiers
+            }
+
+            background: Rectangle {
+                radius: 13
+                color: tile.selected ? Theme.accent : check.hovered ? Theme.artPlateHover : Theme.artPlate
+                border.width: tile.selected ? 0 : 1.5
+                border.color: check.hovered ? Theme.onArt : Theme.onArtLineStrong
+
+                Behavior on color {
+                    ColorAnimation { duration: Theme.fast }
+                }
+            }
+            contentItem: Item {
+                Icon {
+                    anchors.centerIn: parent
+                    visible: tile.selected || check.hovered
+                    name: "check"
+                    size: 15
+                    color: tile.selected ? Theme.accentInk : Theme.onArt
+                }
+            }
+        }
+    }
+
+    Row {
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 6
+        spacing: 4
+
+        Loader {
+            active: tile.shot !== null && tile.hot && !tile.selecting
+            sourceComponent: IconButton {
+                extent: 30
+                iconName: "image"
+                onImage: true
+                focusPolicy: Qt.NoFocus
+                tip: qsTr("Use as cover")
+                onClicked: tile.coverRequested()
+            }
+        }
+        Loader {
+            active: tile.shot !== null && (tile.starred || (tile.told && !tile.selecting))
+            sourceComponent: IconButton {
+                objectName: "shotStar"
+                extent: 30
+                iconName: "star"
+                onImage: true
+                iconColor: tile.starred ? Theme.warning : Theme.onArt
+                focusPolicy: Qt.NoFocus
+                tip: tile.starred ? qsTr("Remove from favorites") : qsTr("Add to favorites")
+                onClicked: tile.starRequested()
+            }
+        }
+    }
+
+    Loader {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 10
+        anchors.bottomMargin: 8
+        active: tile.told && tile.shot !== null
+        sourceComponent: Label {
+            text: tile.shot ? Format.ago(tile.shot.taken) + (tile.shot.world.length > 0 ? "  /  " + tile.shot.world : "") : ""
+            role: "caption"
+            color: Theme.onArt
+        }
+    }
+}

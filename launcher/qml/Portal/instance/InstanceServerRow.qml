@@ -1,6 +1,7 @@
 import QtQuick
 import Portal
 import Portal.Backend
+import "../Format.js" as Format
 import "InstanceWords.js" as InstanceWords
 
 // One saved server with its live status: message, players, ping.
@@ -9,12 +10,22 @@ Item {
 
     property var server: null
     property bool current: false
+    // The last picture taken there and how many there are ({ last, count }), when that is certain.
+    property var place: null
+    // Whether there is another one to change places with.
+    property bool movable: false
+    property bool carried: false
 
     signal joinRequested()
-    signal editRequested()
-    signal removeRequested()
+    signal menuRequested(Item anchor)
+    signal placeRequested()
+    signal pictureRequested()
+    signal carryStarted()
+    signal carryMoved(real y)
+    signal carryEnded()
 
-    readonly property bool hot: hover.hovered
+    readonly property bool hot: hover.hovered || carried
+    readonly property var who: server ? server.who : []
     readonly property string status: server ? server.status : ""
     // The game calls every server "Minecraft Server" until someone names it, so one with that name goes by its address.
     readonly property bool unnamed: server !== null && (String(server.name).trim().length === 0 || String(server.name).trim() === "Minecraft Server")
@@ -29,6 +40,44 @@ Item {
 
     HoverHandler {
         id: hover
+    }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: row.menuRequested(more)
+    }
+
+    // The handle that carries the row to another place in the list. In the margin, so nothing moves for it.
+    Item {
+        id: grip
+        x: -14
+        width: 22
+        height: parent.height
+        visible: row.movable
+
+        Icon {
+            anchors.centerIn: parent
+            name: "grip-vertical"
+            size: 15
+            color: gripHover.hovered || row.carried ? Theme.text : Theme.textDim
+            opacity: row.hot || gripHover.hovered ? 1 : 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: Theme.fast }
+            }
+        }
+        HoverHandler {
+            id: gripHover
+            cursorShape: row.carried ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        }
+        DragHandler {
+            target: null
+            dragThreshold: 3
+            // The list keeps still meanwhile.
+            grabPermissions: PointerHandler.CanTakeOverFromAnything
+            xAxis.enabled: false
+            onActiveChanged: active ? row.carryStarted() : row.carryEnded()
+            onCentroidChanged: if (active) row.carryMoved(grip.mapToItem(null, centroid.position.x, centroid.position.y).y)
+        }
     }
 
     Rectangle {
@@ -120,6 +169,46 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 12
 
+        // The last time here. A click shows the picture, or all of them when there are more.
+        Item {
+            objectName: "serverPicture"
+            visible: row.place !== null && row.width > 760
+            anchors.verticalCenter: parent.verticalCenter
+            width: 71
+            height: 40
+            scale: pictureTap.pressed ? Theme.pressScaleLarge : 1
+
+            Accessible.role: Accessible.Button
+            Accessible.name: pictureTip.text
+            Accessible.onPressAction: row.pictureRequested()
+
+            Cover {
+                anchors.fill: parent
+                radius: Theme.radiusSm
+                source: row.place ? row.place.last.thumbnail : ""
+                decodeSize: Qt.size(384, 216)
+                zoom: pictureHover.hovered ? Theme.artZoom : 1
+
+                Behavior on zoom {
+                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+                }
+            }
+            HoverHandler {
+                id: pictureHover
+                cursorShape: Qt.PointingHandCursor
+            }
+            TapHandler {
+                id: pictureTap
+                gesturePolicy: TapHandler.ReleaseWithinBounds
+                onTapped: row.place.count > 1 ? row.placeRequested() : row.pictureRequested()
+            }
+            Tip {
+                id: pictureTip
+                text: !row.place ? "" : qsTr("Last picture here: %1").arg(Format.ago(row.place.last.taken).toLowerCase())
+                                        + (row.place.count > 1 ? ". " + qsTr("%1 in all").arg(InstanceWords.count(row.place.count)) : "")
+                shown: pictureHover.hovered
+            }
+        }
         Row {
             visible: row.status === "online" && row.width > 620
             anchors.verticalCenter: parent.verticalCenter
@@ -136,6 +225,19 @@ Item {
                 tabular: true
                 color: row.server && row.server.players > 0 ? Theme.text : Theme.textMuted
                 anchors.verticalCenter: parent.verticalCenter
+            }
+            HoverHandler {
+                id: playersHover
+            }
+            // Servers name a few of those who are on, not all.
+            Tip {
+                text: {
+                    if (!row.server || row.who.length === 0)
+                        return ""
+                    const more = row.server.players - row.who.length
+                    return row.who.join(", ") + (more > 0 ? " " + qsTr("and %1 more").arg(InstanceWords.count(more)) : "")
+                }
+                shown: playersHover.hovered
             }
         }
 
@@ -212,33 +314,6 @@ Item {
             }
         }
 
-        Item {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 62
-            height: 30
-
-            Loader {
-                active: row.hot || row.current
-                sourceComponent: Row {
-                    spacing: 2
-                    IconButton {
-                        extent: 30
-                        iconName: "pencil"
-                        iconSize: 15
-                        tip: qsTr("Edit")
-                        onClicked: row.editRequested()
-                    }
-                    IconButton {
-                        extent: 30
-                        iconName: "trash-2"
-                        iconSize: 15
-                        tip: qsTr("Remove")
-                        onClicked: row.removeRequested()
-                    }
-                }
-            }
-        }
-
         Button {
             objectName: "serverJoin"
             anchors.verticalCenter: parent.verticalCenter
@@ -247,6 +322,15 @@ Item {
             variant: row.status === "unreachable" ? "ghost" : "secondary"
             tip: row.status === "unreachable" ? qsTr("Try anyway") : qsTr("Start the game and connect")
             onClicked: row.joinRequested()
+        }
+        IconButton {
+            id: more
+            objectName: "serverMore"
+            anchors.verticalCenter: parent.verticalCenter
+            extent: 30
+            iconName: "ellipsis"
+            tip: qsTr("More")
+            onClicked: row.menuRequested(more)
         }
     }
 }
