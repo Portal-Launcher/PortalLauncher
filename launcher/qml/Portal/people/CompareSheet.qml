@@ -79,7 +79,7 @@ Dialog {
         CompareFigure {
             id: theirFigure
             anchors.fill: parent
-            left: false
+            first: false
             uuid: sheet.page ? sheet.page.personId : ""
             name: sheet.them
             stand: stage.stand
