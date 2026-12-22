@@ -15,7 +15,10 @@ namespace Onboarding {
 //    three quarters of the memory and never under 1 GB.
 int firstRunMemory(qint64 ramMb, int currentMb, int stockMb);
 
-// Whether a person set the memory: it is neither what the launcher starts with nor what a first run writes.
-bool memoryWasChosen(qint64 ramMb, int currentMb, int stockMb);
+// What "MemoryByPortal" says when an older Portal set the memory and did not write that down.
+constexpr int NotNoted = -1;
+
+// Whether a person set the memory. byPortalMb is the value a first run wrote, 0 once somebody moved the setting.
+bool memoryWasChosen(int currentMb, int stockMb, int byPortalMb);
 
 }  // namespace Onboarding

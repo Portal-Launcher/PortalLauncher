@@ -16,9 +16,15 @@ int firstRunMemory(qint64 ramMb, int currentMb, int stockMb)
     return wanted == currentMb ? 0 : wanted;
 }
 
-bool memoryWasChosen(qint64 ramMb, int currentMb, int stockMb)
+bool memoryWasChosen(int currentMb, int stockMb, int byPortalMb)
 {
-    return currentMb > 0 && currentMb != stockMb && currentMb != firstRunMemory(ramMb, stockMb, stockMb);
+    if (currentMb <= 0 || currentMb == stockMb)
+        return false;
+    // The advice for 8 to 16, 24 and 32 GB. The PC may have another amount now than it had on the first run, so asking what
+    // a first run would write today is no answer.
+    if (byPortalMb == NotNoted)
+        return currentMb != 3072 && currentMb != 5120 && currentMb != 6144;
+    return currentMb != byPortalMb;
 }
 
 }  // namespace Onboarding

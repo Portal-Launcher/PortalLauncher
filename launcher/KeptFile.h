@@ -8,7 +8,7 @@
 #include <functional>
 #include <optional>
 
-// One of Portal's own small files: the accounts, the groups, the pins of an instance.
+// One of Portal's own small files: the accounts, the groups, the notes on an instance.
 //
 // A file that is not there and a file that cannot be read right now (another program has it open, the drive hiccuped) look
 // the same to a store that only asks "what did you read?": empty. The store then saves its emptiness over a good file. This
@@ -48,14 +48,15 @@ class KeptFile {
     // The same for a store that has nothing to save and only wants to know: never renames.
     bool tryAgain(const std::function<bool(const QByteArray&)>& merge);
 
-    // Both only after ready(). Empty when it worked, else why not.
+    // Both only after ready(). Empty when it worked, else why not. The first time it waits a moment for whoever has the file;
+    // a store that asks again after that is answered at once, and the player hears of it when it goes on for half a minute.
     QString write(const QByteArray& data, QFileDevice::Permissions permissions = {});
     QString remove();
     // For a store whose worker does the writing: the file is there from now on, and it is ours.
     void written() { m_state = State::Read; }
 
     // Replaces the file in one step and tries again for a quarter of a second when somebody has it open. Any thread.
-    static QString save(const QString& path, const QByteArray& data, QFileDevice::Permissions permissions = {});
+    static QString save(const QString& path, const QByteArray& data, QFileDevice::Permissions permissions = {}, int tries = 5);
     // Reads all of it or says that it could not. Any thread.
     static std::optional<QByteArray> bytesOf(const QString& path, State* state, int tries = 5);
 
@@ -65,4 +66,6 @@ class KeptFile {
     QString m_keptAs;
     State m_state = State::NotRead;
     QDeadlineTimer m_patience;
+    // Since when writing has been refused.
+    std::optional<QDeadlineTimer> m_refused;
 };

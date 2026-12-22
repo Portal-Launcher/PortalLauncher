@@ -101,6 +101,7 @@
 
 #include "onboarding/FirstRun.h"
 #include "onboarding/FirstRunDefaults.h"
+#include "onboarding/MemoryAdvice.h"
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
 #include "ui/setupwizard/LanguageWizardPage.h"
@@ -364,6 +365,12 @@ bool Application::holdDataFolder()
     m_dataLock = std::make_unique<QLockFile>(QDir::current().absoluteFilePath("portal.lock"));
     // Only a holder that has ended gives it up, however long it has been open.
     m_dataLock->setStaleLockTime(0);
+    // On a shared drive it can be on another PC, and nobody here can tell whether that one is still open.
+    const auto elsewhere = [this] {
+        qint64 process = 0;
+        QString host, program;
+        return m_dataLock->getLockInfo(&process, &host, &program) && !host.isEmpty() && host != QSysInfo::machineHostName() ? host : QString();
+    };
     // An update or a restart starts the next one while the last is still putting things away.
     for (int tries = 0; tries < 40; tries++) {
         if (m_dataLock->tryLock(250))
@@ -372,12 +379,20 @@ bool Application::holdDataFolder()
             qWarning() << "This folder cannot be locked, so another Portal in it would go unseen:" << m_dataLock->fileName();
             return true;
         }
+        if (!elsewhere().isEmpty())
+            break;
     }
     StartupGuard::settled();
     for (;;) {
+        const QString host = elsewhere();
         QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
-                        tr("Another %1 is using this folder.").arg(BuildConfig.LAUNCHER_DISPLAYNAME) + "\n\n" +
-                            tr("Two at once can overwrite each other's settings, accounts and instances. Close the other one, then try again.") +
+                        (host.isEmpty() ? tr("Another %1 is using this folder.").arg(BuildConfig.LAUNCHER_DISPLAYNAME)
+                                        : tr("%1 on %2 is using this folder.").arg(BuildConfig.LAUNCHER_DISPLAYNAME, host)) +
+                            "\n\n" +
+                            (host.isEmpty()
+                                 ? tr("Two at once can overwrite each other's settings, accounts and instances. Close the other one, then try again.")
+                                 : tr("Two at once can overwrite each other's settings, accounts and instances. Close the other one, then try again. "
+                                      "If that PC was switched off with it open, open it anyway.")) +
                             "\n\n" + QDir::toNativeSeparators(QDir::currentPath()));
         QPushButton* again = box.addButton(tr("Try again"), QMessageBox::AcceptRole);
         QPushButton* anyway = box.addButton(tr("Open anyway"), QMessageBox::DestructiveRole);
@@ -1213,6 +1228,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Memory
         m_settings->registerSetting({ "MinMemAlloc", "MinMemoryAlloc" }, 512);
         m_settings->registerSetting({ "MaxMemAlloc", "MaxMemoryAlloc" }, SysInfo::defaultMaxJvmMem());
+        m_settings->registerSetting("MemoryByPortal", Onboarding::NotNoted);
         m_settings->registerSetting("LowMemWarning", true);
 
         // Java Settings

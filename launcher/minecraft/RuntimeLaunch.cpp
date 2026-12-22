@@ -127,7 +127,7 @@ Runtime::JvmOptions RuntimeLaunch::jvmOptionsOf(MinecraftInstance* instance)
     if (instance->settings()->get("OverrideMemory").toBool())
         return options;  // it is in the arguments already, see jvmFactsOf
     const auto most = APPLICATION->settings()->getSetting("MaxMemAlloc");
-    if (most && Onboarding::memoryWasChosen(static_cast<qint64>(HardwareInfo::totalRamMiB()), most->get().toInt(), most->defValue().toInt()))
+    if (most && Onboarding::memoryWasChosen(most->get().toInt(), most->defValue().toInt(), APPLICATION->settings()->get("MemoryByPortal").toInt()))
         options.maxHeapCapMiB = most->get().toInt();
     return options;
 }
