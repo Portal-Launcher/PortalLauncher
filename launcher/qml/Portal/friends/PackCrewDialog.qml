@@ -201,6 +201,7 @@ Dialog {
                     wrapMode: Text.WordWrap
                     text: dialog.job.phase === "done" ? qsTr("Everybody gets it the next time they play")
                         : dialog.job.phase === "failed" ? qsTr("That didn't work")
+                        : dialog.job.phase === "trouble" && dialog.job.unchecked ? qsTr("Whether the pack still starts with this could not be checked, so your friends don't have it yet")
                         : dialog.job.phase === "trouble" ? qsTr("The pack would not start like this, so your friends don't have it yet")
                         : dialog.job.stage.length > 0 ? dialog.job.stage : qsTr("Putting it in")
                 }
@@ -224,6 +225,7 @@ Dialog {
                     spacing: 8
 
                     Button {
+                        visible: !dialog.job.unchecked
                         size: "sm"
                         text: qsTr("Put it right")
                         onClicked: {

@@ -13,9 +13,14 @@
 
 #include <functional>
 #include <optional>
+#include <utility>
 
 #include "discover/WorldModsFind.h"
 #include "portalsocial/PackChanges.h"
+
+namespace PortalAccount {
+struct Reply;
+}
 
 namespace Portal {
 
@@ -243,12 +248,14 @@ class PackCrew : public QObject {
         double progress = 0;
         QString problem;
         QStringList troubles;
+        // Whether it would start could not be found out.
+        bool unchecked = false;
         // Only this instance is put right; no version is made of it.
         bool onlyHere = false;
         // Of the game folder, for that: files to switch on and off once everything else is in.
         QStringList on;
         QStringList off;
-        // Going back: what friends changed up to here stops counting right before the version goes out.
+        // Going back: what friends changed up to here counts up to the version that goes out, and not over it.
         int stopLive = 0;
         // For the pack it goes out afterwards; for a test this is what it is then.
         std::optional<Note> note;
@@ -291,6 +298,8 @@ class PackCrew : public QObject {
     // off the two versions.
     void noteVersion(const QString& share, int version);
     void answer(const QString& list, const QList<QJsonObject>& bodies, int tries = 0);
+    QString keyFor(const QString& list, const QJsonObject& what);
+    void answeredFor(const PortalAccount::Reply& reply);
     void sent(const QString& share, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
 
     QVariantMap changeMap(const PortalSocial::PackChange& change) const;
@@ -342,6 +351,10 @@ class PackCrew : public QObject {
     QPointer<Discovery::WorldModsFind> m_find;
     // The test an instance is being made for.
     std::optional<Note> m_trying;
+    // And one that is being looked up for that, before there is an instance to wait for.
+    bool m_planned = false;
+    // The last call that made something new, and the word it went out with, until it was answered.
+    std::pair<QByteArray, QString> m_said;
     bool m_asked = false;
     bool m_lab = false;
 };

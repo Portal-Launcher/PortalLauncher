@@ -96,7 +96,7 @@ const QHash<QString, QStringList>& groups()
 {
     static const QHash<QString, QStringList> all{
         { str("game"), { str("minecraft"), str("loader"), str("loaderVersion"), str("java") } },
-        { str("pack"), { str("version"), str("newest"), str("more"), str("less"), str("off"), str("apart"), str("others"), str("mods") } },
+        { str("pack"), { str("version"), str("newest"), str("more"), str("less"), str("off"), str("apart"), str("compared"), str("others"), str("mods") } },
         { str("memory"), { str("given"), str("memory") } },
         { str("processor"), { str("processor"), str("threads") } },
         { str("chips"), { str("chips"), str("used") } },
@@ -137,6 +137,7 @@ QJsonObject HelpReport::json() const
     say("less", list(less, kMostProjects), !less.isEmpty());
     say("off", list(off, kMostProjects), !off.isEmpty());
     say("apart", list(apart, kMostProjects), !apart.isEmpty());
+    say("compared", true, compared && version >= 0);
     say("others", others, others > 0);
     say("mods", mods, mods > 0);
     say("given", given, given > 0);
@@ -182,6 +183,7 @@ HelpReport HelpReport::read(const QJsonObject& from)
     out.less = projects(from.value(str("less")));
     out.off = projects(from.value(str("off")));
     out.apart = projects(from.value(str("apart")));
+    out.compared = from.value(str("compared")).toBool();
     out.others = number(from, "others", 0, 2000, 0);
     out.mods = number(from, "mods", 0, 2000, 0);
     out.given = number(from, "given", 0, 1 << 20, 0);
@@ -256,6 +258,7 @@ QList<HelpLine> helpLines(const HelpReport& one, const NameOf& nameOf)
     say("ended", { ended, one.suspects.isEmpty() ? QString() : Words::tr("The report points at %1").arg(all(one.suspects)),
                    one.otherSuspects == 0 ? QString() : one.otherSuspects == 1 ? Words::tr("It points at a mod no site lists") : Words::tr("It points at %1 mods no site lists").arg(one.otherSuspects) });
     say("pack", { one.version < 0 ? QString() : one.newest < 0 ? Words::tr("Version %1 of the pack").arg(one.version) : one.newest > one.version ? Words::tr("Version %1 of the pack, the newest is %2").arg(one.version).arg(one.newest) : Words::tr("Version %1 of the pack, the newest").arg(one.version),
+                  one.version < 0 ? QString() : !one.compared ? Words::tr("What is different from it could not be found out") : one.less.isEmpty() && one.off.isEmpty() && one.apart.isEmpty() && one.more.isEmpty() && one.others == 0 ? Words::tr("Nothing is added, missing or on another version") : QString(),
                   one.less.isEmpty() ? QString() : Words::tr("Missing: %1").arg(all(one.less)), one.off.isEmpty() ? QString() : Words::tr("Switched off: %1").arg(all(one.off)),
                   one.apart.isEmpty() ? QString() : Words::tr("On another version: %1").arg(all(one.apart)), one.more.isEmpty() ? QString() : Words::tr("Added: %1").arg(all(one.more)),
                   one.others == 0 ? QString() : one.others == 1 ? Words::tr("1 more file that no site lists") : Words::tr("%1 more files that no site lists").arg(one.others),
@@ -416,7 +419,7 @@ QList<HelpCause> helpCauses(const HelpReport& theirs, const HelpReport& mine, co
 
     // A mod nobody else has is worth more of a look when it runs well without. Only of those whose report says that
     // they have the pack and nothing beside it.
-    const auto only = std::count_if(well.cbegin(), well.cend(), [](const HelpReport& one) { return one.version >= 0 && one.more.isEmpty() && one.others == 0; });
+    const auto only = std::count_if(well.cbegin(), well.cend(), [](const HelpReport& one) { return one.version >= 0 && one.compared && one.more.isEmpty() && one.others == 0; });
     if (crashed && only > 0) {
         for (HelpCause& cause : out) {
             if (cause.key == QLatin1String("more"))

@@ -133,6 +133,7 @@ std::optional<PackChange> PackChange::read(const QJsonObject& from)
     out.is = static_cast<Is>(is);
     out.inVersion = from.value(QStringLiteral("v")).toInt();
     out.madeFor = from.value(QStringLiteral("b")).toInt();
+    out.until = from.value(QStringLiteral("u")).toInt();
     out.version = from.value(QStringLiteral("version")).toString();
     const QJsonObject was = from.value(QStringLiteral("was")).toObject();
     out.wasVersion = was.value(QStringLiteral("version")).toString();

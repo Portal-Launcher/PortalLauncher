@@ -37,6 +37,8 @@ struct PackChange {
     int inVersion = 0;
     // Live: the version of the pack it was made for.
     int madeFor = 0;
+    // And the one from which on it doesn't count any more, because the owner goes back; 0 when there is none.
+    int until = 0;
 
     // One thing of the pack: two changes with the same one are about the same thing.
     QString subject() const { return what == Do::Loader ? QStringLiteral("loader") : project; }

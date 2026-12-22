@@ -37,6 +37,7 @@
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
 #include "net/Request.h"
+#include "portalaccount/Service.h"
 #include "portalsocial/PackLive.h"
 #include "store/StoreFiles.h"
 
@@ -226,9 +227,17 @@ void ModrinthSharedSyncTask::askLatest(bool again)
                 if (bailIfAborted())
                     return;
                 if (version.isEmpty())
-                    softOrFail(problem);
-                else
-                    onLatestVersion(version);
+                    return softOrFail(problem);
+                // On Play a world opened next would be missing what friends put in. Updated by hand, the window has shown
+                // that they go.
+                if (m_soft && version.value("portal_unsure").toBool()) {
+                    m_newer = true;
+                    softOrFail(PortalAccount::Service::available() && !PortalAccount::Service::get()->signedIn()
+                                   ? tr("There is a newer version of this pack. Friends changed mods in the one you have, and only somebody signed in to Portal finds out whether those stay. Sign in, or update by hand.")
+                                   : tr("There is a newer version of this pack, but Portal did not say in time whether the mods friends changed stay in it. It is tried again the next time you play."));
+                    return;
+                }
+                onLatestVersion(version);
             });
             return;
         }

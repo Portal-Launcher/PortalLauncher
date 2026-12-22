@@ -35,8 +35,12 @@ LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash
 // Which of them are in it, as a word two launchers agree on. Empty for none.
 QString liveMark(const QJsonArray& live);
 
+// Whether taking in the owner's version `newest` without Portal's word would take out what friends put in here.
+bool wouldLose(const ModrinthShared::Attachment& here, int newest);
+
 // Asks for them and lays them over `version`. While Portal can't be reached, those that are here already stay
-// for as long as the owner's version is the same. `then` gets no version when Modrinth did not answer.
+// for as long as the owner's version is the same. Is that a newer one, it comes without any, and with "portal_unsure"
+// when wouldLose(). `then` gets no version when Modrinth did not answer.
 using Laid = std::function<void(const QJsonObject& version, const QString& problem)>;
 void withLive(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonObject& version, const Laid& then);
 
