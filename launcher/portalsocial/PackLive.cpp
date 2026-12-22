@@ -67,7 +67,9 @@ struct Asking {
 
 void finish(const std::shared_ptr<Asking>& job, const QStringList& listed, const QStringList& loaders)
 {
-    job->then(layOver(job->version, job->live, job->known, listed, loaders).version, {});
+    const LaidOver out = layOver(job->version, job->live, job->known, listed, loaders);
+    qDebug() << "Changes of friends in a shared pack:" << placesOf(job->live) << "of them laid over version" << job->version.value(str("version")).toInt() << ":" << liveMark(out.live);
+    job->then(out.version, {});
 }
 
 // Only asked for when somebody changed the loader. A list that can't be had leaves that change out.

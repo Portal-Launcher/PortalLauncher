@@ -306,13 +306,16 @@ class PackCrew : public QObject {
         PortalSocial::PackNow what;
         QString minecraft;
         QStringList loose;
+        bool broken = false;  // its push broke off
     };
+    void versionBefore(const QString& share, int number, int tries, const std::function<void(const Version&)>& then);
     void versionOf(const QString& share, int number, const PortalSocial::PackNow& now, const std::function<void(const Version&)>& then);
     // The pack as everybody has it, for whoever has it here.
     void asShared(const QString& share, const std::function<void(const QString& problem, const PortalSocial::PackNow&)>& then);
     // A version that went out without this window, on Play or while Portal had no answer: what changed with it is read
     // off the two versions.
     void noteVersion(const QString& share, int version);
+    int wentBackTo(const QString& share, int version);
     void answer(const QString& list, const QList<QJsonObject>& bodies, int tries = 0);
     QString keyFor(const QString& list, const QJsonObject& what);
     void answeredFor(const QString& key, const PortalAccount::Reply& reply);
@@ -363,6 +366,13 @@ class PackCrew : public QObject {
     // Versions whose push broke off, as share and number: nobody ever had them.
     QSet<QString> m_broken;
     QSet<QString> m_noting;
+    // By pack: the version the owner went back to, the newest one before that, and the one it went out as.
+    struct WentBack {
+        int to = 0;
+        int over = 0;
+        int as = 0;
+    };
+    QHash<QString, WentBack> m_wentBack;
     int m_turn = 0;
     bool m_touched = false;
     QPointer<DiscoverJob> m_job;
