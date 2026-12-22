@@ -24,9 +24,9 @@ bool staysHere(const QString& path)
     // which world or server each screenshot was taken in, which is nobody else's business. Then all that an import would
     // throw away: updates and searches that are not finished, and which friend an instance was made for.
     // One that was damaged is kept beside the new one, with the same things in it (name.bad, name.<date>.bad).
-    const QStringList notes = QStringList{ QStringLiteral("shared-instance.json"), QStringLiteral("portal-share.json"),
-                                           QString::fromLatin1(Shots::Book::kFile) } +
-                              SafeNames::ownWorkFiles();
+    static const QStringList notes = QStringList{ QStringLiteral("shared-instance.json"), QStringLiteral("portal-share.json"),
+                                                  QString::fromLatin1(Shots::Book::kFile) } +
+                                     SafeNames::ownWorkFiles();
     for (const QString& name : notes) {
         if (under(path, name) || path.startsWith(name + QLatin1Char('.'), Qt::CaseInsensitive))
             return true;
