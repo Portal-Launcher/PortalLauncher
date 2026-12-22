@@ -166,6 +166,9 @@ class SettingsObject : public QObject {
      */
     virtual bool isRead() const { return true; }
 
+    // Whether everything that was set is safely stored.
+    virtual bool isSaved() const { return true; }
+
     /*!
      * \brief Reverts the setting with the given ID to default.
      * \param id The ID of the setting to reset.

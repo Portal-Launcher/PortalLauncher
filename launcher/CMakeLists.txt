@@ -302,6 +302,10 @@ set(MINECRAFT_SOURCES
     minecraft/Component.cpp
     minecraft/Component.h
     minecraft/PackProfile.cpp
+    minecraft/FolderSwap.cpp
+    minecraft/FolderSwap.h
+    minecraft/InstanceReady.cpp
+    minecraft/InstanceReady.h
     minecraft/PackProfile.h
     minecraft/ComponentUpdateTask.cpp
     minecraft/ComponentUpdateTask.h

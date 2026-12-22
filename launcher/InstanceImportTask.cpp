@@ -239,6 +239,16 @@ void InstanceImportTask::extractFinished()
         }
     }
 
+    // The launcher's own notes of something half done in an instance name files to move and to delete. They mean nothing
+    // in a new one, and nobody's zip gets to say it.
+    for (const char* note : { ".portal-swap", ".portal-hunt.json" }) {
+        const QString path = FS::PathCombine(m_stagingPath, QLatin1String(note));
+        if (const QFileInfo info(path); (info.exists() || info.isSymLink()) && !FS::deletePath(path)) {
+            emitFailed(tr("This pack carries notes of another launcher that could not be taken out, so nothing was imported."));
+            return;
+        }
+    }
+
     // An instance.cfg out of somebody's zip can name a command to run, a Java to start and a server to join.
     // So before anything reads it, it keeps what describes the game and loses the rest: InstanceCfgRules.
     // The pack formats have no such file; one that is in the zip all the same is not used.
@@ -342,7 +352,7 @@ void InstanceImportTask::processFlame()
     auto weak = instCreationTask.toWeakRef();
     connect(instCreationTask.get(), &Task::succeeded, this, [this, weak] {
         if (auto sp = weak.lock()) {
-            setOverride(sp->shouldOverride(), sp->originalInstanceID());
+            takeOverrideFrom(*sp);
         }
         emitSucceeded();
     });
@@ -459,7 +469,7 @@ void InstanceImportTask::processModrinth()
     auto weak = instCreationTask.toWeakRef();
     connect(instCreationTask.get(), &Task::succeeded, this, [this, weak] {
         if (auto sp = weak.lock()) {
-            setOverride(sp->shouldOverride(), sp->originalInstanceID());
+            takeOverrideFrom(*sp);
         }
         emitSucceeded();
     });

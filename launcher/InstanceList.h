@@ -45,6 +45,7 @@
 #include <QStringList>
 #include <QTimer>
 #include <cstdint>
+#include <functional>
 
 #include "KeptFile.h"
 #include "minecraft/MinecraftInstance.h"
@@ -173,6 +174,16 @@ class InstanceList : public QAbstractListModel {
      * Used by instance manipulation tasks.
      */
     QString getStagedInstancePath(const QString& targetDir);
+
+    /**
+     * Puts the new version of an instance that is ready in \p staged in the place of the old one, on a worker thread, all of
+     * it or none of it (FolderSwap). \p done gets an empty text, or why the instance stays as it was.
+     */
+    void placeUpdate(const QString& staged,
+                     const InstanceTask& instanceTask,
+                     const std::function<void(int done, int total)>& progress,
+                     const std::function<void(const QString& why)>& done);
+    static void countPack(const InstanceTask& instanceTask, const QString& what);
 
     /**
      * Commit the staging area given by @keyPath to the provider - used when creation succeeds.

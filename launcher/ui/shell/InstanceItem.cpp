@@ -24,6 +24,7 @@
 #include "UpdatesBackend.h"
 #include "ContentImageProvider.h"
 #include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
 #include "launch/LaunchTask.h"
@@ -859,7 +860,7 @@ void InstanceItem::refreshDetails(bool force)
                 // A search for a broken mod that was cut off (Portal closed, or a copy or a drive that brought one
                 // along): what it had switched off goes back on as soon as the instance is seen.
                 if (searched && self->m_instance)
-                    ModHold::unsettled(self->m_instance);
+                    InstanceReady::unsettled(self->m_instance);
                 self->applyDetails(fresh);
             },
             Qt::QueuedConnection);

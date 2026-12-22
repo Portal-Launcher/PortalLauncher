@@ -189,6 +189,11 @@ MinecraftInstance::MinecraftInstance(SettingsObject* globalSettings, std::unique
 
 MinecraftInstance::~MinecraftInstance() {}
 
+void MinecraftInstance::componentsChangedOnDisk()
+{
+    m_components->changedOnDisk();
+}
+
 void MinecraftInstance::saveNow()
 {
     m_components->saveNow();

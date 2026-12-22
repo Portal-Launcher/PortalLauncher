@@ -31,7 +31,7 @@
 #include <memory>
 #include "Application.h"
 #include "Json.h"
-#include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/ModIndex.h"
@@ -51,7 +51,7 @@ FlamePackExportTask::FlamePackExportTask(FlamePackExportOptions&& options)
 
 void FlamePackExportTask::executeTask()
 {
-    if (const QString held = ModHold::unsettled(m_options.instance); !held.isEmpty()) {
+    if (const QString held = InstanceReady::unsettled(m_options.instance); !held.isEmpty()) {
         emitFailed(held);
         return;
     }
