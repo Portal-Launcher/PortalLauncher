@@ -20,7 +20,7 @@ Item {
         id: picture
         anchors.fill: parent
         visible: mark.about.known
-        source: mark.about.known ? "../images/badges/" + mark.badge + "-mark.png" : ""
+        source: mark.about.known ? "../images/badges/" + mark.badge + (Theme.dark ? "-mark.png" : "-mark-light.png") : ""
         sourceSize: Qt.size(Math.ceil(mark.size * Screen.devicePixelRatio), Math.ceil(mark.size * Screen.devicePixelRatio))
         smooth: true
     }

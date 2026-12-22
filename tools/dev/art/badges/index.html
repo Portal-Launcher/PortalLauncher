@@ -40,8 +40,8 @@ for (const [w, id] of ids.entries()) {
   for (const [k, i] of list.entries()) { say(`${id} ${k + 1}/${list.length}`); await shot(w, i / N); g.drawImage(c, (k % (quick ? 4 : ACROSS)) * BIG, Math.floor(k / (quick ? 4 : ACROSS)) * BIG); }
   await save(id + (quick ? '-quick' : '') + '.png', sheet);
 }
-for (const [id, draw] of Object.entries(marks)) {
-  const m = document.createElement('canvas'); m.width = m.height = 96; const g = m.getContext('2d'); g.scale(6, 6); draw(g); document.querySelector('#out').append(m); await save(id + '-mark.png', m);
+for (const [id, draw] of Object.entries(marks)) for (const light of [false, true]) {
+  const m = document.createElement('canvas'); m.width = m.height = 96; const g = m.getContext('2d'); g.scale(6, 6); draw(g, light); document.querySelector('#out').append(m); await save(id + (light ? '-mark-light.png' : '-mark.png'), m);
 }
 if (!only) for (const [key, shapes] of Object.entries(firsts)) {
   say(key); gl.activeTexture(gl.TEXTURE1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 32, 16, 0, gl.RGBA, gl.UNSIGNED_BYTE, pixels(shapes)); gl.activeTexture(gl.TEXTURE0);

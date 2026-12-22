@@ -716,6 +716,7 @@ Item {
         onNavigate: name => shell.go(name)
         onOpenInstance: instance => shell.openInstance(instance)
         onAccountRequested: shell.showAccounts()
+        onProfileRequested: People.open(People.myId, People.myName)
         onSignInRequested: accountId => shell.fixLaunch(accountId.length > 0 ? "signInAgain" : "signIn", "", accountId)
     }
 

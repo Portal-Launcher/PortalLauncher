@@ -12,6 +12,8 @@ Item {
     signal navigate(string page)
     signal openInstance(var instance)
     signal accountRequested()
+    // Your own profile, from the chip's menu.
+    signal profileRequested()
     // The account cannot play: start signing it in (an empty id adds a new one).
     signal signInRequested(string accountId)
 
@@ -319,6 +321,8 @@ Item {
             function press() {
                 if (needsSignIn)
                     sidebar.signInRequested(block.accountId || "")
+                else if (People.available)
+                    menu.popup(account, 0, -menu.height - 6)
                 else
                     sidebar.accountRequested()
             }
@@ -330,6 +334,25 @@ Item {
             Keys.onReturnPressed: press()
             Keys.onEnterPressed: press()
             Keys.onSpacePressed: press()
+
+            // Your profile first, then who plays, then the settings behind both.
+            Menu {
+                id: menu
+                objectName: "accountChipMenu"
+
+                MenuItem {
+                    objectName: "chipProfile"
+                    text: qsTr("Your profile")
+                    iconName: "user-round"
+                    onTriggered: sidebar.profileRequested()
+                }
+                MenuItem {
+                    objectName: "chipAccounts"
+                    text: Accounts.all.length > 1 ? qsTr("Switch or add an account") : qsTr("Accounts and connections")
+                    iconName: "settings"
+                    onTriggered: sidebar.accountRequested()
+                }
+            }
 
             HoverHandler {
                 id: accountHover

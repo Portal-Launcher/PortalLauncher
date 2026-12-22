@@ -484,7 +484,7 @@ Item {
         property var friend: null
 
         title: friend ? qsTr("Block %1?").arg(friend.name) : ""
-        subtitle: qsTr("They come off your friends list and can no longer send you requests, see when you are online or ask to join your world. They are not told. You can undo it in Settings, under Portal account.")
+        subtitle: qsTr("They come off your friends list and can no longer send you requests, see when you are online or ask to join your world. They are not told. You can undo it in Settings, under Account.")
         actions: [
             Button {
                 text: qsTr("Cancel")
@@ -623,6 +623,22 @@ Item {
                 MenuItem {
                     enabled: false
                     text: page.portal ? qsTr("Your Minecraft account, on Portal") : qsTr("Signed in to Modrinth")
+                }
+                MenuItem {
+                    objectName: "accountProfile"
+                    visible: page.portal
+                    enabled: visible
+                    text: qsTr("Your profile")
+                    iconName: "user-round"
+                    onTriggered: People.open(People.myId, People.myName)
+                }
+                MenuItem {
+                    objectName: "accountFollows"
+                    visible: page.portal
+                    enabled: visible
+                    text: qsTr("Who you follow")
+                    iconName: "users"
+                    onTriggered: followsDialog.open()
                 }
                 MenuItem {
                     objectName: "accountSettings"
@@ -1008,6 +1024,10 @@ Item {
                 }
             }
         }
+    }
+
+    FollowsDialog {
+        id: followsDialog
     }
 
     // Signed in, friends exist, but the filter matches nobody.

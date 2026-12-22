@@ -11,7 +11,7 @@ What comes out, in `launcher/qml/Portal/images/badges`:
 | --- | --- |
 | `<id>.webp` | the badge turned once round in 48 steps, 8 across, 84 px each: beside a name |
 | `<id>-large.webp` | the same at 320 px: brought close |
-| `<id>-mark.png` | a drawing of its own for 16 px text, from `marks.js` |
+| `<id>-mark.png`, `<id>-mark-light.png` | a drawing of its own for 16 px text, from `marks.js`, on the dark look and on the light one |
 
 `images/firsts/<key>.webp` are the firsts of a life in Minecraft, drawn as pixels with a thickness in `firsts.js` and
 traced in the same room; `?firsts` renders only those. `?quick&at=0,8,16` gives a few turns of the badges.

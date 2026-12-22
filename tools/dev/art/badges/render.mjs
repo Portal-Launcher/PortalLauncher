@@ -20,7 +20,7 @@ if (process.argv.includes('--pack')) {
     if (!existsSync(from)) continue;
     ff('-i', from, '-c:v', 'libwebp', '-quality', '86', '-compression_level', '6', join(shipped, `${id}-large.webp`));
     ff('-i', from, '-vf', 'scale=672:504:flags=lanczos', '-c:v', 'libwebp', '-quality', '92', '-compression_level', '6', join(shipped, `${id}.webp`));
-    copyFileSync(join(made, `${id}-mark.png`), join(shipped, `${id}-mark.png`));
+    for (const mark of [`${id}-mark.png`, `${id}-mark-light.png`]) copyFileSync(join(made, mark), join(shipped, mark));
   }
   const things = join(shipped, '../firsts');
   mkdirSync(things, { recursive: true });
