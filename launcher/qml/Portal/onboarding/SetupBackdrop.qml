@@ -8,7 +8,8 @@ Item {
 
     // The name of a scene, or nothing for the plain ground.
     property string scene: ""
-    // A step as wide as the window's column has words on both sides, so the picture stays back everywhere.
+    // A step as wide as the window's column has its panels across the picture: it is clear above them, beside the
+    // title, and sinks into the ground from there down.
     property bool wide: false
     // Two pictures take turns, so one is never pulled away before the next is there.
     property bool second: false
@@ -61,8 +62,8 @@ Item {
         gradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.alpha(Theme.sunken, 0.95) }
-            GradientStop { position: 0.45; color: Theme.alpha(Theme.sunken, backdrop.wide ? 0.88 : 0.86) }
-            GradientStop { position: 1; color: Theme.alpha(Theme.sunken, backdrop.wide ? 0.74 : 0.12) }
+            GradientStop { position: 0.45; color: Theme.alpha(Theme.sunken, 0.86) }
+            GradientStop { position: 1; color: Theme.alpha(Theme.sunken, 0.12) }
         }
     }
     // The strip at the top and the buttons at the foot stand on the ground too.
@@ -71,7 +72,8 @@ Item {
         gradient: Gradient {
             GradientStop { position: 0; color: Theme.alpha(Theme.sunken, 0.9) }
             GradientStop { position: 0.16; color: Theme.alpha(Theme.sunken, 0) }
-            GradientStop { position: 0.72; color: Theme.alpha(Theme.sunken, 0) }
+            GradientStop { position: backdrop.wide ? 0.32 : 0.72; color: Theme.alpha(Theme.sunken, 0) }
+            GradientStop { position: backdrop.wide ? 0.62 : 0.86; color: Theme.alpha(Theme.sunken, backdrop.wide ? 0.72 : 0.47) }
             GradientStop { position: 1; color: Theme.alpha(Theme.sunken, 0.94) }
         }
     }
