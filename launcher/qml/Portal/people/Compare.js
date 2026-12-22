@@ -234,7 +234,7 @@ function gap(r) {
     if (!r.lead)
         return ""
     const about = PeopleWords.trait(r.key, Math.abs(r.me - r.them))
-    return about && about.like ? qsTr("Between you: %1").arg(about.like.replace(/^(A|From|More) /, first => first.toLowerCase())) : ""
+    return about && about.like ? qsTr("Between you: %1").arg(about.like.replace(/^(A|From|More|Farther|To) /, first => first.toLowerCase())) : ""
 }
 
 // What the page opens on: something the two can act out, and of those the one an hour of theirs differs in most.

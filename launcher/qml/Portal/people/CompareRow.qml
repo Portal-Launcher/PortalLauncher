@@ -16,7 +16,7 @@ Item {
     property real grow: 1              // the bars coming out of the middle, 0 to 1
 
     readonly property bool first: about.kind === "first"
-    readonly property int middle: Math.round(Math.max(132, Math.min(190, width * 0.32)))
+    readonly property int middle: Math.round(Math.max(152, Math.min(210, width * 0.35)))
     readonly property int half: Math.round((width - 24) / 2) - 2
 
     signal pointed()
@@ -70,12 +70,15 @@ Item {
             role: row.first ? "strong" : "display"
             font.pixelSize: row.first ? 14 : row.about.year === true ? 18 : 21
             font.capitalization: Font.MixedCase
-            fontSizeMode: Text.HorizontalFit
+            // All of them change at once, so they are written the way that costs least, and only a long one is made to fit.
+            renderType: Text.QtRendering
+            fontSizeMode: side.says.length > 11 ? Text.HorizontalFit : Text.FixedSize
             minimumPixelSize: 11
             color: side.ink
         }
         Rectangle {
-            visible: !row.first && side.amount !== null
+            // Against nothing a bar says nothing.
+            visible: !row.first && row.about.me !== null && row.about.them !== null
             property real share: row.about.most > 0 ? (side.amount || 0) / row.about.most : 0
             Behavior on share {
                 enabled: !Theme.reduceMotion
@@ -86,7 +89,7 @@ Item {
             radius: 2
             x: side.mine ? side.width - width : 0
             y: 38
-            color: side.leads || !row.about.lead ? side.tone : Theme.mix(side.tone, Theme.window, Theme.dark ? 0.46 : 0.2)
+            color: side.leads || !row.about.lead ? side.tone : Theme.mix(side.tone, Theme.window, Theme.dark ? 0.46 : 0.3)
         }
     }
     Side {}

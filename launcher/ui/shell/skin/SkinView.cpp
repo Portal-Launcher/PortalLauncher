@@ -1037,6 +1037,11 @@ bool SkinView::tick(float seconds)
     busy |= spring(m_look[0], m_lookSpeed[0], look.x(), 120, 20, seconds);
     busy |= spring(m_look[1], m_lookSpeed[1], look.y(), 120, 20, seconds);
 
+    if (m_paused) {
+        // Standing still, it is as it was asked to be.
+        m_wings = m_elytraSpread ? m_wingReach : 0.0f;
+        m_wingsSpeed = 0;
+    }
     busy |= spring(m_wings, m_wingsSpeed, m_elytraSpread ? m_wingReach : 0.0f, 60, 11, seconds);
     if (m_flourish != 0 || m_flourishSpeed != 0)
         busy |= spring(m_flourish, m_flourishSpeed, 0, 95, 13, seconds);
