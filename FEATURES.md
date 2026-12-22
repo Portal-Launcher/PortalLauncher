@@ -145,3 +145,22 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 **Where.** The bell at the top.
 
 **Take it out.** `launcher/notices/`, `launcher/ui/shell/NoticesBackend.*`, `launcher/qml/Portal/shell/NoticeSources.qml`, `NotificationsPopover.qml`, `tests/NoticeBook_test.cpp`, and the bell in `TopBar.qml`.
+
+## The launcher in the look of Discover
+
+**What you get.** The other pages are built like the new Discover front page: large pictures, condensed titles, parts that stand on the page instead of in boxes, more air. The sidebar, the colours, the words and everything a player can do are the same. A state is said in words, with no small circles, and a pack's logo is beside its name and never on its cover.
+
+- **Home.** The pack you last played as one large picture with Play on it, then Keep playing, Quick play, friends and your week.
+- **Library.** Larger covers with the name under them. A pack that runs says "Playing now".
+- **Covers.** A pack shows the full picture from its own page. A pack without one gets one of twelve painted places, one that fits its name where the name says a place, and keeps it.
+- **An instance's page.** A taller banner, and an overview without boxes.
+- **Statistics.** Your hours over the picture of the pack you played most.
+- **Settings.** The facts of a section on the page itself; the theme choice shows today's Home.
+- **Wardrobe.** The skin's name set large beside the stage.
+- **Dialogs.** A larger title and more air, every one through one shared part.
+
+**Where.** Home, Library, Statistics, Settings, Wardrobe, an instance's Overview, and every dialog.
+
+**Files.** `launcher/qml/Portal/home/`, `library/`, `stats/`, `settings/`, `wardrobe/SkinDetails.qml`, `instance/InstanceHero.qml`, `instance/InstanceOverviewTab.qml`. Shared: `controls/Scenes.qml`, `controls/scenes/`, `controls/InstanceArt.qml`, `controls/PackIcon.qml`, `controls/SectionHeading.qml`, `controls/Dialog.qml`. The full pictures: `launcher/ui/shell/InstancePackArt.*`.
+
+**Take it out.** Each page has commits of its own, named after it ("Statistics…", "Settings:…", "Wardrobe:…", "Instance page:…", "Dialogs:…"): revert those, newest first. Home and Library go together with "Whole launcher: Home and Library…". For the covers alone, change `Scenes.qml` and `scenes/`; every page asks that one file.
