@@ -29,15 +29,35 @@ QtObject {
     // instanceId: name of the scene. Kept between starts by name, so a change of the list moves nobody.
     property var given: ({})
     property string known: ""
+    // name of the scene: how many instances without a picture have it.
+    property var used: ({})
+
+    // The scene an instance of this name would be given now: the place its name speaks of, else the
+    // least used one. Told by the name alone, so the preview of a new one keeps its word.
+    function pick(name, counts) {
+        const tally = names.map(scene => counts[scene] || 0)
+        const least = Math.min(...tally)
+        const place = places.find(p => p[0].test(name))
+        if (place && tally[names.indexOf(place[1])] <= least + 1)
+            return place[1]
+        let at = hashed(name)
+        // Five is prime to twelve, so the steps reach every scene.
+        while (tally[at] > least)
+            at = (at + 5) % count
+        return names[at]
+    }
 
     function hashed(id) {
         return Math.abs(Theme.hash(id)) % count
     }
 
-    // Something that is not in the library (a friend's pack) goes by its own name.
+    // A new instance that is still being put together ("preview") gets the scene it will have.
+    // Something that is not in the library (a friend's pack) goes by its own id.
     function of(instance) {
         if (!instance)
             return -1
+        if (instance.instanceId === "preview")
+            return names.indexOf(pick(instance.name, used))
         const own = names.indexOf(given[instance.instanceId])
         return own < 0 ? hashed(instance.instanceId) : own
     }
@@ -58,34 +78,29 @@ QtObject {
         if (now === known)
             return
         known = now
-        const used = {}
+        const counts = {}
         for (const name of names)
-            used[name] = 0
+            counts[name] = 0
         const out = {}
         const waiting = []
         for (const inst of all) {
             const own = given[inst.instanceId]
             const bare = String(inst.cover).length === 0
-            if (used[own] !== undefined) {
+            if (counts[own] !== undefined) {
                 out[inst.instanceId] = own
                 if (bare)
-                    used[own]++
+                    counts[own]++
             } else if (bare) {
                 waiting.push(inst)
             }
         }
         waiting.sort((a, b) => a.created - b.created || (a.instanceId < b.instanceId ? -1 : 1))
         for (const inst of waiting) {
-            const least = Math.min(...Object.values(used))
-            const place = places.find(p => p[0].test(inst.name) && used[p[1]] <= least + 1)
-            let at = hashed(inst.instanceId)
-            // Five is prime to twelve, so the steps reach every scene.
-            while (used[names[at]] > least)
-                at = (at + 5) % count
-            const scene = place ? place[1] : names[at]
-            used[scene]++
+            const scene = pick(inst.name, counts)
+            counts[scene]++
             out[inst.instanceId] = scene
         }
+        used = counts
         const kept = JSON.stringify(out)
         if (kept !== JSON.stringify(given)) {
             given = out
