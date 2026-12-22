@@ -684,8 +684,8 @@ void Ledger::look(const QList<Folder>& folders, qint64 now)
                     if (one.origins.contains(origin))
                         continue;
                     const qint64 seen = m_origins.value(origin).seen;
-                    const qint64 earlier = says && seen > 0 && world.first >= seen ? 0 : before.value(origin);
-                    elsewhere += std::min(room(origin), earlier + then.value(origin));
+                    const qint64 longAgo = says && seen > 0 && world.first >= seen ? 0 : before.value(origin);
+                    elsewhere += std::min(room(origin), longAgo + then.value(origin));
                 }
                 qint64& asked = m_explained[account(player, {})];
                 perhaps = std::clamp<qint64>(elsewhere - asked, 0, left);
