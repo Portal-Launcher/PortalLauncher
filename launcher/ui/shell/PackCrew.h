@@ -97,6 +97,8 @@ class PackCrew : public QObject {
     Q_INVOKABLE void keepLive(const QString& share);
     // It is in the instance and would not start like this; the owner knows better, or put it right.
     Q_INVOKABLE void sendAnyway();
+    // It is in the instance, and only the way out to the friends broke off.
+    Q_INVOKABLE void sendAgain();
     Q_INVOKABLE void dismiss();
 
     // The test version this instance is, or an empty map: { name, packName, share, over, news, mine }.
@@ -250,6 +252,8 @@ class PackCrew : public QObject {
         double progress = 0;
         QString problem;
         QStringList troubles;
+        // Only sending it failed, and that can be tried once more as it is.
+        bool again = false;
         // Whether it would start could not be found out.
         bool unchecked = false;
         // Only this instance is put right; no version is made of it.
@@ -325,7 +329,7 @@ class PackCrew : public QObject {
     void check();
     void goOut();
     void finished();
-    void stop(const QString& problem);
+    void stop(const QString& problem, bool again = false);
     void phase(const QString& phase, const QString& stage = {}, double progress = 0);
 
     Window* m_window;
