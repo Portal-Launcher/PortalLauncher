@@ -180,6 +180,15 @@ bool SharedWorlds::available() const
     return !m_lab.isEmpty() || (Service::available() && Keeper::get()->available());
 }
 
+// For whoever is signed in to Portal: without that there is nobody to share a world with.
+bool SharedWorlds::driveOffered()
+{
+    if (!Service::available())
+        return false;
+    const PortalAccount::GoogleDrive* drive = Keeper::get()->drive();
+    return drive && (Keeper::get()->available() || drive->state() != PortalAccount::GoogleDrive::State::None);
+}
+
 bool SharedWorlds::isOut(const QString& instanceId, const QString& folder)
 {
     if (!Service::available())
@@ -210,8 +219,7 @@ void SharedWorlds::followDrive()
         using State = PortalAccount::GoogleDrive::State;
         const State state = drive->state();
         const Keeper::Shelved shelved = Keeper::get()->shelved();
-        // For whoever is signed in to Portal: without that there is nobody to share a world with.
-        now.insert(str("offered"), Keeper::get()->available() || state != State::None);
+        now.insert(str("offered"), driveOffered());
         now.insert(str("state"), str(state == State::Connected ? "connected" : state == State::Connecting ? "connecting" : state == State::Lost ? "lost" : "none"));
         now.insert(str("address"), drive->address());
         now.insert(str("problem"), drive->problem());

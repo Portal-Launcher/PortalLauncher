@@ -13,6 +13,7 @@ class LauncherHost : public KeeperHost {
     QString account() const override;
     QString device() const override;
     bool online() const override;
+    bool offered() const override;
     void ask(QObject* ctx, const QJsonObject& message, const Callback& then) override;
     QString notes() const override;
     QList<Instance> instances() const override;

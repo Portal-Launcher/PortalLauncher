@@ -210,7 +210,7 @@ QList<SearchRow> paneRows(const QString& source)
 {
     static const QRegularExpression rowStart(QStringLiteral("^\\s*(SettingRow|Settings\\w*Row|InstanceSettingRow)\\s*\\{"));
     static const QRegularExpression groupStart(QStringLiteral("^\\s*SettingsGroup\\s*\\{"));
-    static const QRegularExpression field(QStringLiteral("^\\s*(label|searchName|title|description|keywords|answers|advanced)\\s*:"));
+    static const QRegularExpression field(QStringLiteral("^\\s*(label|searchName|searchNeeds|title|description|keywords|answers|advanced)\\s*:"));
     static const QRegularExpression oneKey(QStringLiteral("^\\s*(settingKey|key)\\s*:\\s*\"([^\"]+)\""));
     static const QRegularExpression manyKeys(QStringLiteral("^\\s*(settingKeys|keys)\\s*:\\s*\\[([^\\]]*)\\]"));
 
@@ -250,6 +250,8 @@ QList<SearchRow> paneRows(const QString& source)
             } else if (name == QLatin1String("searchName")) {
                 top->named = true;
                 top->row.label = literals(line, true).value(0);
+            } else if (name == QLatin1String("searchNeeds")) {
+                top->row.needs = literals(line, false).value(0);
             } else if (name == QLatin1String("label") && !top->named) {
                 // Of a label that reads one way or another, the last is the one at rest. One with a number
                 // in it is no name without the number ("files" out of "%1 files"): a row whose every reading
