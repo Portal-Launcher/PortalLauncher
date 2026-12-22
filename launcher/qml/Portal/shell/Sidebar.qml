@@ -322,7 +322,7 @@ Item {
                 if (needsSignIn)
                     sidebar.signInRequested(block.accountId || "")
                 else if (People.available)
-                    menu.popup(account, 0, -menu.height - 6)
+                    menu.open()
                 else
                     sidebar.accountRequested()
             }
@@ -339,6 +339,8 @@ Item {
             Menu {
                 id: menu
                 objectName: "accountChipMenu"
+                // Above the chip: bound, because a menu has no height before it was open once.
+                y: -height - 6
 
                 MenuItem {
                     objectName: "chipProfile"
