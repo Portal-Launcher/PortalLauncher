@@ -1180,6 +1180,7 @@ void Discover::lookupUnknown(const QString& instanceId, const QList<Discovery::U
             have.hash = it.key();
             have.hashFormat = QStringLiteral("sha1");
             have.type = file.type;
+            have.off = file.path.endsWith(QLatin1String(".disabled"), Qt::CaseInsensitive);
             if (have.key.isEmpty() || content.set.contains(have.key))
                 continue;
             content.set.add(have);

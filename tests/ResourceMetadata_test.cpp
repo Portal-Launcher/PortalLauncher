@@ -106,6 +106,7 @@ class ResourceMetadataTest : public QObject {
         Discovery::FilesTask task({ main }, "1.21.1", "fabric");
         task.setInstance(temp.path(), game);
         task.start();
+        QTRY_VERIFY_WITH_TIMEOUT(task.isFinished(), 10000);
         QVERIFY2(task.wasSuccessful(), qPrintable(task.failReason()));
         QCOMPARE(mods(game), QStringList{ "one-2.jar.disabled" });
         QCOMPARE(Metadata::get(QDir(main.indexDir), QString("one")).filename, QString("one-2.jar"));
@@ -125,6 +126,7 @@ class ResourceMetadataTest : public QObject {
         Discovery::FilesTask task({ main }, "1.21.1", "fabric");
         task.setInstance(temp.path(), game);
         task.start();
+        QTRY_VERIFY_WITH_TIMEOUT(task.isFinished(), 10000);
         QVERIFY(!task.wasSuccessful());
         QVERIFY2(task.failReason().contains("one-2.jar"), qPrintable(task.failReason()));
         QCOMPARE(mods(game), QStringList{ "one-2.jar" });
@@ -172,6 +174,7 @@ class ResourceMetadataTest : public QObject {
         Discovery::FilesTask task({ main }, "1.21.1", "fabric");
         task.setInstance(temp.path(), game);
         task.start();
+        QTRY_VERIFY_WITH_TIMEOUT(task.isFinished(), 10000);
         QVERIFY2(task.wasSuccessful(), qPrintable(task.failReason()));
         QCOMPARE(mods(game), (QStringList{ "new.jar", "there.jar" }));
         QCOMPARE(Metadata::get(QDir(main.indexDir), QString("example")).filename, QString("there.jar"));

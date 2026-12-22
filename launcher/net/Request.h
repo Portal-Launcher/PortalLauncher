@@ -146,6 +146,8 @@ class Request : public Task {
     QUrl url() const;
     void setUrl(QUrl url) { m_url = std::move(url); }
     int replyStatusCode() const;
+    /// Why this PC would not take the data, in words for the player. Empty when that was not the trouble.
+    QString sinkProblem() const { return m_sinkProblem; }
     QNetworkReply::NetworkError error() const;
     QString errorString() const;
 

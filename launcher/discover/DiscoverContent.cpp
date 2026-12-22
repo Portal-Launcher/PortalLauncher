@@ -108,6 +108,7 @@ Scan scanFolders(const QList<Folder>& folders)
                 have.hash = mod.hash;
                 have.hashFormat = mod.hashFormat;
                 have.type = folder.type;
+                have.off = !QFileInfo::exists(dir.filePath(mod.filename));
                 scan.set.add(have);
             }
         }

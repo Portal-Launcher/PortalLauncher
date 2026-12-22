@@ -367,6 +367,19 @@ void mergeHits(QVariantList& out,
     }
 }
 
+QString kindOfNeed(const QString& type, const QStringList& loaders, const QString& askerKind, const QString& targetLoader)
+{
+    if (type != QLatin1String("mod") && type != QLatin1String("datapack"))
+        return type;
+    const bool pack = loaders.contains(QLatin1String("datapack"));
+    const bool mod = loaders.size() > (pack ? 1 : 0);
+    if (pack != mod)
+        return pack ? QStringLiteral("datapack") : QStringLiteral("mod");
+    if (!pack)
+        return type;
+    return askerKind == QLatin1String("datapack") || targetLoader.isEmpty() ? QStringLiteral("datapack") : QStringLiteral("mod");
+}
+
 QString packKey(const QString& said)
 {
     static const QRegularExpression shape(QStringLiteral("^(?:(modrinth):([A-Za-z0-9_-]{1,64})|(flame):([0-9]{1,12}))(?::[^/]*)?$"));
