@@ -24,8 +24,9 @@ class Hands {
     };
 
     // One look: when it is, how long since the look before, whether the game is in front, and how long nothing has been
-    // touched (all in ms). A gap much longer than looks are apart is not judged: the PC slept.
-    void look(qint64 now, qint64 since, bool front, qint64 untouched);
+    // touched (all in ms). A gap much longer than looks are apart is not judged: the PC slept. `blind`: a controller is
+    // there whose sticks nobody can ask for, so a long quiet says nothing, and is neither hands on nor off.
+    void look(qint64 now, qint64 since, bool front, qint64 untouched, bool blind = false);
     // The game is over, or went to the back.
     void settle(qint64 now);
     // What lies between two times, taken out.
@@ -34,9 +35,12 @@ class Hands {
     static constexpr qint64 kLookEvery = 15 * 1000;
 
    private:
+    void judge(qint64 now, qint64 quiet);
+
     QList<Piece> m_pieces;
     // In front and untouched for this long; not judged yet.
     qint64 m_quiet = 0;
+    bool m_blind = false;
 };
 
 // The last thing touched on this PC, and which program is in front, asked of the system. Null where the system does not
@@ -47,6 +51,8 @@ class HandsSource {
     // ms since anything was touched; -1 when it cannot be told just now.
     virtual qint64 untouched() = 0;
     virtual bool inFront(qint64 pid) = 0;
+    // A controller is connected that `untouched` knows nothing of.
+    virtual bool blind() = 0;
 
     static std::unique_ptr<HandsSource> make();
 };

@@ -196,6 +196,29 @@ class DiscoverFrontTest : public QObject {
     }
 
     // A section that could not be asked about today comes from the page before, and still gives way to what is above it.
+    void nothingNewIsNoNewPage()
+    {
+        const auto section = [](const QString& key, const QVariantList& items) { return QVariant(QVariantMap{ { "key", key }, { "items", items } }); };
+        const auto entry = [](const QString& id, double downloads, const QStringList& people = {}) {
+            QVariantList faces;
+            for (const QString& one : people)
+                faces.append(QVariantMap{ { "id", one } });
+            return QVariant(QVariantMap{ { "hit", project(id, id, id, 100, downloads) }, { "people", faces } });
+        };
+        const QVariantList page{ section("lead", { entry("a", 10), entry("b", 10) }), section("collections", { QVariantMap{ { "id", "slow-days" } } }) };
+        QVERIFY(samePage(page, { section("lead", { entry("a", 900), entry("b", 10) }), page.at(1) }));
+        QVERIFY(!samePage(page, { section("lead", { entry("b", 10), entry("a", 10) }), page.at(1) }));
+        QVERIFY(!samePage(page, { page.at(0) }));
+        QVERIFY(!samePage(page, { page.at(0), section("collections", { QVariantMap{ { "id", "gears" } } }) }));
+
+        // Somebody blocked is gone from the page at once, and the rest of it stays.
+        const QVariantList known{ page.at(0), section("friends", { entry("c", 1, { "ann" }), entry("d", 1, { "bad", "ann" }) }), section("more", { entry("e", 1, { "bad" }) }) };
+        const QVariantList left = without(known, { "bad" });
+        QCOMPARE(left.size(), 2);
+        QCOMPARE(left.at(1).toMap().value("items").toList().size(), 1);
+        QVERIFY(samePage(without(known, {}), known));
+    }
+
     void aSectionAgain()
     {
         Shelf because;

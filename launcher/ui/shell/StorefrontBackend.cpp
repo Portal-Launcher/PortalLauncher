@@ -328,6 +328,23 @@ void StorefrontBackend::show(const QString& type, const Page& page)
     m_stamps.insert(type, ++m_lastStamp);
 }
 
+void StorefrontBackend::hide(const QSet<QString>& people)
+{
+    bool moved = false;
+    for (auto it = m_shown.begin(); it != m_shown.end(); ++it) {
+        const QVariantList left = Discovery::Front::without(it.value(), people);
+        if (Discovery::Front::samePage(left, it.value()))
+            continue;
+        it.value() = left;
+        m_stamps.insert(it.key(), ++m_lastStamp);
+        moved = true;
+    }
+    if (!moved)
+        return;
+    m_revision++;
+    emit changed();
+}
+
 QVariantMap StorefrontBackend::page(const QString& type) const
 {
     return { { QStringLiteral("type"), type }, { QStringLiteral("sections"), m_shown.value(type) } };
@@ -1271,7 +1288,11 @@ void StorefrontBackend::publish(const RunPtr& run, const Page& settled)
     if (m_type == run->type)
         m_problem.clear();
     write(run->type, page);
-    if (m_pages.contains(run->type)) {
+    const bool ahead = m_next.contains(run->type);
+    if (m_pages.contains(run->type) && Discovery::Front::samePage((ahead ? m_next : m_pages).value(run->type).sections, page.sections)) {
+        // Asked again because something was missing, and nothing new came of it: that is no other page to offer.
+        (ahead ? m_next : m_pages).insert(run->type, page);
+    } else if (m_pages.contains(run->type)) {
         // One is being looked at, or was: this one takes over when Discover is opened next.
         m_next.insert(run->type, page);
     } else {

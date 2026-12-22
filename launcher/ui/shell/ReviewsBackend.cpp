@@ -92,6 +92,10 @@ ReviewsBackend::ReviewsBackend(Library* library, Discover* discover, StorefrontB
         if (circle == m_circle)
             return;
         m_circle = std::move(circle);
+        QSet<QString> blocked;
+        for (const PortalAccount::Request& one : service()->people().blocked())
+            blocked.insert(one.id);
+        m_store->hide(blocked);
         othersMoved();
     });
     if (PeopleBackend* people = PeopleBackend::of(qobject_cast<Window*>(parent)))
@@ -451,10 +455,10 @@ void ReviewsBackend::fetch(bool more)
 // Whether the reader makes this one, and so may answer. Only asked where somebody has written something.
 void ReviewsBackend::askMaker()
 {
-    if (m_page.contains(QStringLiteral("maker")) || m_page.value(QStringLiteral("reviews")).toList().isEmpty())
+    if (m_page.contains(QStringLiteral("makes")) || m_page.value(QStringLiteral("reviews")).toList().isEmpty())
         return;
     const QString key = str(m_page, "key");
-    // Somebody may be known as its maker on one of the two sites only.
+    // Somebody may be known as its maker on one of the two sites only, and answers the reviews that stand there.
     QStringList either;
     for (const QString& one : keysOf(m_hit))
         either.append(QStringLiteral("project=") + QString::fromLatin1(QUrl::toPercentEncoding(one)));
@@ -463,7 +467,7 @@ void ReviewsBackend::askMaker()
     service()->call(this, "GET", QStringLiteral("/reviews/maker?") + either.join(QLatin1Char('&')), {}, [this, key](const PortalAccount::Reply& reply) {
         if (!reply.ok || str(m_page, "key") != key)
             return;
-        m_page.insert(QStringLiteral("maker"), reply.body.value(QStringLiteral("maker")).toBool());
+        m_page.insert(QStringLiteral("makes"), reply.body.value(QStringLiteral("makes")).toArray().toVariantList());
         const QString kept = key + QLatin1Char('|') + QString::number(m_page.value(QStringLiteral("answer")).toInt());
         if (m_kept.contains(kept))
             m_kept[kept].page = m_page;
