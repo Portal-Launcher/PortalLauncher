@@ -357,6 +357,7 @@ class Game:
 
     def __init__(self, portal, ident, root):
         self.portal, self.ident, self.root = portal, ident, root
+        self.button = None
         self.pid, self.args = None, ""
 
     def logs(self):
@@ -370,6 +371,9 @@ class Game:
         if os.path.exists(latest):
             os.remove(latest)
         before = len(self.portal.said())
+        if self.button:  # The last Stop is over, so the next one counts again
+            write(self.button, "")
+            time.sleep(3)
         code, answer = self.portal.ask("--launch", self.ident, "--offline", PLAYER, *target)
         if code != 0:
             return "Portal would not start it (exit %d): %s" % (code, answer[:300])
@@ -419,6 +423,7 @@ class Game:
         if not pid:
             return "it was gone already"
         if button:
+            self.button = button
             write(button, self.ident)
         else:
             os.kill(pid, signal.SIGTERM)
