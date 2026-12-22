@@ -15,16 +15,17 @@ QtObject {
         "glowing-reef", "village-evening", "ember-hall", "cherry-spring", "desert-night", "blue-fungus"]
     readonly property int count: names.length
     // Words in a pack's name, and the place they speak of.
+    // Whole words where a short one hides in others: "raft" is in Minecraft, and Forge is a loader.
     readonly property var places: [
-        [/nether|hell|inferno|infernal|dungeon|forge/i, "ember-hall"],
-        [/snow|\bice\b|frost|winter|frozen|arctic/i, "snow-peaks"],
-        [/ocean|\bsea\b|pirate|island|raft|aqua/i, "glowing-reef"],
-        [/magic|arcane|mystic|wizard|crystal|\bcave/i, "amethyst-cave"],
-        [/farm|cottage|cozy|village|medieval/i, "village-evening"],
-        [/desert|\bsand|egypt|western/i, "desert-night"],
-        [/fung|mushroom|alien/i, "blue-fungus"],
-        [/cherry|sakura|blossom/i, "cherry-spring"],
-        [/autumn|forest|\bwood/i, "autumn-morning"]
+        [/nether|\bhell\b|inferno|infernal|dungeon/i, "ember-hall"],
+        [/\bsnow|\bice\b|frost|winter|frozen|arctic/i, "snow-peaks"],
+        [/ocean|\bseas?\b|pirate|\bislands?\b|\brafts?\b|aquatic/i, "glowing-reef"],
+        [/\bmagic|arcane|mystic|wizard|crystal|\bcaves?\b/i, "amethyst-cave"],
+        [/\bfarm|cottage|\bcozy|village|medieval/i, "village-evening"],
+        [/\bdeserts?\b|\bsands?\b|egypt|\bwestern/i, "desert-night"],
+        [/\bfung|mushroom|\baliens?\b/i, "blue-fungus"],
+        [/\bcherry|sakura|blossom/i, "cherry-spring"],
+        [/\bautumn|\bforest|\bwoods?\b/i, "autumn-morning"]
     ]
     // instanceId: name of the scene. Kept between starts by name, so a change of the list moves nobody.
     property var given: ({})
@@ -66,6 +67,11 @@ QtObject {
         return number < 0 ? "" : Qt.resolvedUrl("scenes/" + names[number] + ".jpg")
     }
 
+    // Whether it is shown with a scene: no picture of its own, and no small one the person chose.
+    function bare(inst) {
+        return String(inst.cover).length === 0 && !String(inst.posterMark ?? "").startsWith("file:")
+    }
+
     function deal() {
         const all = []
         for (const inst of Library.all) {
@@ -74,23 +80,23 @@ QtObject {
         }
         // The library says it changed for every minute played; only who is in it, and who still has no
         // picture, matters here.
-        const now = all.map(inst => inst.instanceId + (String(inst.cover).length > 0 ? "+" : "-")).sort().join("\n")
+        const now = all.map(inst => inst.instanceId + (bare(inst) ? "-" : "+")).sort().join("\n")
         if (now === known)
             return
         known = now
         const counts = {}
         for (const name of names)
             counts[name] = 0
-        const out = {}
+        // What was given stays written down for one that is gone: undoing a deletion, or going back to
+        // another folder of instances, brings it back with its own picture.
+        const out = Object.assign({}, given)
         const waiting = []
         for (const inst of all) {
             const own = given[inst.instanceId]
-            const bare = String(inst.cover).length === 0
             if (counts[own] !== undefined) {
-                out[inst.instanceId] = own
-                if (bare)
+                if (bare(inst))
                     counts[own]++
-            } else if (bare) {
+            } else if (bare(inst)) {
                 waiting.push(inst)
             }
         }
