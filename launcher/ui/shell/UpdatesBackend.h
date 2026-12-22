@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QJsonArray>
 #include <QObject>
 #include <QPointer>
 #include <QSet>
@@ -142,6 +143,11 @@ class UpdatesBackend : public QObject {
     // done is told when the run ends (again after a retry), and once with false if it is let go of
     // or never starts. How it went is said to the person here; why is for the log.
     void changeTo(const QString& instanceId, const HandPick& pick, std::function<void(bool ok, const QString& why)> done);
+
+    // The builds a world was tried with (WorldTest::TrialMods::Outcome::taken), into the instance itself: one run like any
+    // other, written down and undone whole. done hears how many did not come along, again after each retry; -1 when the run
+    // was let go of or never began.
+    void bringAlong(const QString& instanceId, const QJsonArray& taken, std::function<void(int left)> done);
 
     // A run driven by a script with no stand-in to talk to: nothing is asked of the real sites.
     static bool scriptedWithoutStandIn();
