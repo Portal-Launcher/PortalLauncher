@@ -42,7 +42,10 @@
 #include <QObject>
 #include <QSet>
 #include <QSharedPointer>
+#include <QTimer>
 #include <QVariant>
+
+#include "KeptFile.h"
 
 /*!
  * List of available Mojang accounts.
@@ -106,12 +109,12 @@ class AccountList : public QAbstractListModel {
 
     bool isActive() const;
 
-   protected:
-    void beginActivity();
-    void endActivity();
-
    private:
-    uint32_t m_activityCount = 0;
+    // Asked of the accounts in the list, not counted: one that leaves the list while it is being checked takes its
+    // activity with it.
+    void noticeActivity();
+    bool m_wasActive = false;
+
    signals:
     void listChanged();
     void listActivityChanged();
@@ -146,6 +149,9 @@ class AccountList : public QAbstractListModel {
     QTimer* m_refreshTimer;
     QTimer* m_nextTimer;
     shared_qobject_ptr<AuthFlow> m_currentTask;
+    // Whose check that is. The check writes into the account, so the account stays for as long as it runs, also when
+    // it was signed out or replaced meanwhile.
+    MinecraftAccountPtr m_currentAccount;
 
     /*!
      * Called whenever the list changes.
@@ -171,4 +177,11 @@ class AccountList : public QAbstractListModel {
      * Ignored if m_listFilePath is blank.
      */
     bool m_autosave = false;
+
+    bool takeIn(const QByteArray& data);
+
+    KeptFile m_file;
+    // Reads a list that could not be read and saves one that could not be saved.
+    QTimer m_retry;
+    bool m_unsaved = false;
 };

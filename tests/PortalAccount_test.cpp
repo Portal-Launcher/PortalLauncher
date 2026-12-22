@@ -19,6 +19,7 @@
 #include <algorithm>
 
 #include "minecraft/AgentWorld.h"
+#include "portalaccount/WorldDoor.h"
 #include "portalaccount/Account.h"
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
@@ -32,10 +33,18 @@
 #include "portalaccount/Service.h"
 #include "GZip.h"
 #include "minecraft/auth/MinecraftAccount.h"
+#include "portalaccount/WorldTalk.h"
 #include "portalaccount/PlayerSignature.h"
 #include "portalaccount/AccountStore.h"
 #include "portalaccount/StatsAgent.h"
 #include "portalsocial/SocialJson.h"
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using namespace PortalAccount;
 
@@ -315,6 +324,8 @@ class FakeAccount : public PortalAccount::Account {
 struct FakePc {
     QJsonObject values;
     PortalAccount::AccountSync* sync = nullptr;
+    // Fields that are only ever switched off from elsewhere, as Portal does with what others may see.
+    QStringList careful;
 
     PortalAccount::AccountSync::Source source()
     {
@@ -324,6 +335,8 @@ struct FakePc {
         out.read = [this] { return values; };
         out.apply = [this](const QJsonObject& changed) {
             for (auto it = changed.begin(); it != changed.end(); ++it) {
+                if (careful.contains(it.key()) && it.value().toBool() && !values.value(it.key()).toBool())
+                    continue;
                 values.insert(it.key(), it.value());
                 sync->touched("settings");
             }
@@ -395,7 +408,66 @@ void writeWorld(const QString& root, const QString& world, const QString& player
 class PortalAccountTest : public QObject {
     Q_OBJECT
 
+    // Two launchers whose link is up. Gone with the test.
+    struct Pair {
+        PeerLink* host = nullptr;
+        PeerLink* guest = nullptr;
+    };
+    QList<QPointer<PeerLink>> m_links;
+    Pair linked()
+    {
+        Pair out{ PeerLink::make(PeerLink::Side::Host, {}), PeerLink::make(PeerLink::Side::Friend, {}) };
+        m_links << out.host << out.guest;
+        connect(out.host, &PeerLink::say, out.guest, &PeerLink::hear);
+        connect(out.guest, &PeerLink::say, out.host, &PeerLink::hear);
+        QSignalSpy hostUp(out.host, &PeerLink::connected);
+        QSignalSpy ready(out.guest, &PeerLink::ready);
+        QMetaObject::invokeMethod(out.host, &PeerLink::start, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(out.guest, &PeerLink::start, Qt::QueuedConnection);
+        return QTest::qWaitFor([&] { return hostUp.size() == 1 && ready.size() == 1; }, 20000) ? out : Pair();
+    }
+    static void ask(PeerLink* guest)
+    {
+        QMetaObject::invokeMethod(guest, [guest] { guest->tell({ askMods() }); }, Qt::QueuedConnection);
+    }
+    static WorldMods oneModWorld()
+    {
+        WorldMods world;
+        world.minecraft = "1.21.1";
+        world.loader = "fabric";
+        world.loaderVersion = "0.16.10";
+        WorldMod mod;
+        mod.file = "sodium.jar";
+        mod.id = "sodium";
+        mod.name = "Sodium";
+        mod.version = "0.6.0";
+        mod.sha1 = QString(40, QLatin1Char('a'));
+        mod.size = 1000;
+        world.mods.append(mod);
+        return world;
+    }
+
    private slots:
+    void cleanup()
+    {
+        for (const QPointer<PeerLink>& link : std::as_const(m_links)) {
+            if (link)
+                link->deleteLater();
+        }
+        m_links.clear();
+    }
+
+    void nobodyAskedIsNotNobodyThere()
+    {
+        People people;
+        QVERIFY(!people.loaded());
+        people.reset(QJsonObject());
+        QVERIFY(people.loaded());
+        QVERIFY(people.friends().isEmpty());
+        people.clear();
+        QVERIFY(!people.loaded());
+    }
+
     // ---- when signing in fails for everyone
 
     void readsWhoElseItIsDownFor()
@@ -483,6 +555,63 @@ class PortalAccountTest : public QObject {
 #endif
     }
 
+    // A damaged file is copied aside before it is written over.
+    void aDamagedFileIsKept()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        const QByteArray damaged = "{\"half\":{\"token\":\"abc";
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly) && file.write(damaged) == damaged.size());
+        file.close();
+        AccountStore box(path);
+        box.setToken(kAlice, QStringLiteral("alice-token"));
+        QCOMPARE(AccountStore(path).token(kAlice), QStringLiteral("alice-token"));
+        QByteArrayList others;
+        for (const QFileInfo& one : QDir(dir.path()).entryInfoList(QDir::Files)) {
+            QFile other(one.filePath());
+            QVERIFY(other.open(QIODevice::ReadOnly));
+            others.append(other.readAll());
+        }
+        QVERIFY(others.contains(damaged));
+    }
+
+    // One that cannot be read for a moment is not taken for an empty one: what was in it is there afterwards.
+    void aFileThatCannotBeReadIsNotWrittenOver()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        {
+            AccountStore box(path);
+            box.setToken(kAlice, QStringLiteral("alice-token"));
+            box.setToken(kBob, QStringLiteral("bob-token"));
+        }
+#ifdef Q_OS_WIN
+        const HANDLE held = CreateFileW(reinterpret_cast<const wchar_t*>(path.utf16()), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        QVERIFY(held != INVALID_HANDLE_VALUE);
+#else
+        const auto before = QFile::permissions(path);
+        QVERIFY(QFile::setPermissions(path, {}));
+        if (QFile(path).open(QIODevice::ReadOnly))
+            QSKIP("nothing is out of reach for this user");
+#endif
+        AccountStore box(path);
+        QVERIFY(box.token(kAlice).isEmpty());
+        box.setToken(kBob, {});
+#ifdef Q_OS_WIN
+        CloseHandle(held);
+#else
+        QVERIFY(QFile::setPermissions(path, before));
+#endif
+        box.setNote(kBob, QStringLiteral("asked"), true);
+        box.flush();
+        const AccountStore again(path);
+        QCOMPARE(again.token(kAlice), QStringLiteral("alice-token"));
+        QVERIFY(again.token(kBob).isEmpty());
+        QCOMPARE(again.note(kBob, QStringLiteral("asked")), QJsonValue(true));
+        QCOMPARE(box.token(kAlice), QStringLiteral("alice-token"));
+    }
+
     // ---- people
 
     void followsTheLine()
@@ -558,6 +687,13 @@ class PortalAccountTest : public QObject {
         QVERIFY(!entries.at(1).accepted && entries.at(1).incoming);
         QCOMPARE(entries.at(1).sentAt, 2000);
         QVERIFY(!entries.at(2).accepted && !entries.at(2).incoming);
+        // Who the service still wants a yes for is told on, and saying nothing about it means none is needed.
+        QVERIFY(entries.at(0).confirmed);
+        People one;
+        one.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", kBob }, { "name", "Bob" }, { "confirmed", false } } } } });
+        const auto unsure = PortalSocial::parseFriendList(friendListJson(one, kAlice), kAlice);
+        QCOMPARE(unsure.size(), 1);
+        QVERIFY(!unsure.at(0).confirmed);
     }
 
     // ---- which instance joins
@@ -590,7 +726,168 @@ class PortalAccountTest : public QObject {
         QVERIFY(matchInstance(Game(), { here("a", "Old", "", "", "") }).id.isEmpty());
     }
 
+    // ---- who comes into the world here
+
+    static People listOf(const QStringList& ids, const QJsonArray& outgoing = {})
+    {
+        QJsonArray friends;
+        for (const QString& id : ids)
+            friends.append(QJsonObject{ { "id", id }, { "name", id }, { "state", "offline" } });
+        People out;
+        out.reset({ { "friends", friends }, { "outgoing", outgoing } });
+        return out;
+    }
+
+    // Asked of a copy, so that asking changes nothing.
+    static bool inBy(WorldDoor door, const QString& id, const QString& audience)
+    {
+        door.setAudience(audience);
+        return door.straightIn(id);
+    }
+    static QString toldBy(WorldDoor door, const QString& audience, const People& people)
+    {
+        door.setAudience(audience);
+        return door.told(people);
+    }
+
+    // Everybody who was on the list when this began to be kept is known; who comes onto it later is not, until the
+    // person at this PC adds them, accepts them or lets them in.
+    void aDoorNobodySpokeToIsShut()
+    {
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.newWorld();
+        door.meet("ann");
+        door.welcome("ann");
+        QVERIFY(!door.straightIn("ann"));
+        QCOMPARE(door.told(listOf({ "ann" })), QString("off"));
+        door.setAudience("somebody");
+        QVERIFY(!door.straightIn("ann"));
+    }
+
+    // Setting it to nobody takes back what was said before, and setting it back does not give it again.
+    void nobodyTakesEveryYesBack()
+    {
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.newWorld();
+        door.welcome("ann");
+        door.sendAway("bob");
+        QVERIFY(inBy(door, "ann", "ask"));
+        // Nobody, and then open again: the yes from before does not count any more.
+        door.setAudience("off");
+        QVERIFY(!door.straightIn("ann"));
+        QVERIFY(!inBy(door, "ann", "ask"));
+        // somebody the person knows comes in again with "friends", and who was sent away still asks
+        door.meet("ann");
+        door.meet("bob");
+        QVERIFY(inBy(door, "ann", "friends"));
+        QVERIFY(!inBy(door, "bob", "friends"));
+    }
+
+    void aFriendNobodyAddedHereAsksFirst()
+    {
+        WorldDoor door = WorldDoor::read(QJsonValue(), listOf({ "ann", "bob" }));
+        QVERIFY(inBy(door, "ann", "friends"));
+        QCOMPARE(toldBy(door, "friends", listOf({ "ann", "bob" })), QString("friends"));
+        // kept, and read again: the list has grown by somebody this PC knows nothing of
+        door = WorldDoor::read(door.json(), listOf({ "ann", "bob", "cat" }));
+        QVERIFY(inBy(door, "bob", "friends"));
+        QVERIFY(!inBy(door, "cat", "friends"));
+        // so the service lets everybody ask, or she could not
+        QCOMPARE(toldBy(door, "friends", listOf({ "ann", "bob", "cat" })), QString("ask"));
+        door.meet("cat");
+        QVERIFY(inBy(door, "cat", "friends"));
+        QCOMPARE(toldBy(door, "friends", listOf({ "ann", "bob", "cat" })), QString("friends"));
+        // taken off the list here, and on it again
+        door.forget("cat");
+        QVERIFY(!inBy(door, "cat", "friends"));
+        // a first sign-in on this PC knows nobody
+        QVERIFY(!inBy(WorldDoor::read(QJsonObject(), listOf({ "ann" })), "ann", "friends"));
+        // and the other two audiences are what they were
+        QVERIFY(!inBy(door, "ann", "ask"));
+        QVERIFY(!inBy(door, "ann", "off"));
+        QCOMPARE(toldBy(door, "off", listOf({ "dan" })), QString("off"));
+        QCOMPARE(toldBy(door, "ask", listOf({ "ann" })), QString("ask"));
+    }
+
+    // With nothing kept, the list speaks: a friend the service says nobody confirmed in a launcher still asks, and one
+    // it says nothing about (as before it kept this) is known.
+    void aLostNoteDoesNotMakeEverybodyKnown()
+    {
+        People list;
+        list.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "confirmed", true } },
+                                              QJsonObject{ { "id", "bob" }, { "name", "bob" }, { "confirmed", false } },
+                                              QJsonObject{ { "id", "cat" }, { "name", "cat" } } } } });
+        const WorldDoor door = WorldDoor::read(QJsonValue(), list);
+        QVERIFY(inBy(door, "ann", "friends"));
+        QVERIFY(!inBy(door, "bob", "friends"));
+        QVERIFY(inBy(door, "cat", "friends"));
+        QCOMPARE(toldBy(door, "friends", list), QString("ask"));
+    }
+
+    void somebodyAddedByNameIsKnownOnceTheListSaysWho()
+    {
+        WorldDoor door = WorldDoor::read(QJsonObject(), People());
+        door.asked(" Dan ");
+        door = WorldDoor::read(door.json(), People());
+        const People waiting = listOf({ "eve" }, { QJsonObject{ { "id", "d1" }, { "name", "dan" }, { "created", 1 } } });
+        QVERIFY(door.recognise(waiting));
+        QVERIFY(!door.recognise(waiting));
+        QVERIFY(inBy(door, "d1", "friends"));
+        QVERIFY(!inBy(door, "eve", "friends"));
+    }
+
+    void sentAwayLastsUntilTheWorldIsLeft()
+    {
+        const People list = listOf({ "ann", "bob" });
+        WorldDoor door = WorldDoor::read(QJsonValue(), list);
+        door.sendAway("ann");
+        QVERIFY(!inBy(door, "ann", "friends"));
+        QVERIFY(inBy(door, "bob", "friends"));
+        QCOMPARE(toldBy(door, "friends", list), QString("ask"));
+        // asked in again, or let in when they ask
+        door.welcome("ann");
+        QVERIFY(inBy(door, "ann", "friends"));
+        QVERIFY(inBy(door, "ann", "ask"));
+        door.sendAway("ann");
+        QVERIFY(!inBy(door, "ann", "ask"));
+        door.newWorld();
+        QVERIFY(inBy(door, "ann", "friends"));
+        QVERIFY(!inBy(door, "ann", "ask"));
+        // the service may want a yes to them in particular too
+        People strict;
+        strict.reset({ { "friends", QJsonArray{ QJsonObject{ { "id", "ann" }, { "name", "ann" }, { "state", "offline" }, { "confirmed", false } } } } });
+        QCOMPARE(toldBy(door, "friends", strict), QString("ask"));
+    }
+
     // ---- the world in the game
+
+    // A mod can enter a world while the one before is still being saved. The two are never taken for one.
+    void theNextWorldEndsTheOneBefore()
+    {
+        QTemporaryDir keys;
+        AgentWorld world;
+        QString error;
+        QVERIFY2(world.listen(keys.path(), &error), qPrintable(error));
+        const QStringList options = world.agentOptions().split(QLatin1Char(','));
+        QFile keyFile(options.at(0).section(QLatin1Char('='), 1));
+        QVERIFY(keyFile.open(QIODevice::ReadOnly));
+        const QByteArray token = keyFile.readAll();
+        keyFile.close();
+        QList<bool> said;
+        connect(&world, &AgentWorld::playingChanged, this, [&] { said.append(world.playing()); });
+        QTcpSocket game;
+        game.connectToHost(QHostAddress::LocalHost, options.at(1).section(QLatin1Char('='), 1).toUShort());
+        QVERIFY(game.waitForConnected());
+        game.write("hello " + token + "\nworld open\n");
+        QTRY_COMPARE(said, QList<bool>{ true });
+        world.open();
+        QTRY_VERIFY(game.canReadLine());
+        game.write("port 54321\n");
+        QTRY_COMPARE(world.port(), 54321);
+        game.write("world open\n");
+        QTRY_COMPARE(said, (QList<bool>{ true, false, true }));
+        QCOMPARE(world.port(), 0);
+    }
 
     void opensTheWorldOnlyForItsOwnGame()
     {
@@ -972,6 +1269,19 @@ class PortalAccountTest : public QObject {
         QVERIFY(mine.value("hardcore").toBool());
         // Never the world's name from level.dat, its seed or where anybody is.
         QVERIFY(!QJsonDocument(played).toJson().contains("Secret Base"));
+    }
+
+    // The layout of 26.1: what the game wrote is found where it writes it now.
+    void readsTheWorldsOf26()
+    {
+        QTemporaryDir dir;
+        const QString uuid = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
+        writeWorld(dir.path(), "New/players", uuid, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", "{\"DataVersion\":4700}", {});
+        const QJsonArray played = PortalAccount::worldsPlayed(dir.path(), uuid, QDateTime::currentMSecsSinceEpoch() - 30000);
+        QCOMPARE(played.size(), 1);
+        QCOMPARE(played.first().toObject().value("folder").toString(), QString("New"));
+        QCOMPARE(played.first().toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt(), 12);
+        QVERIFY(played.first().toObject().contains("advancements"));
     }
 
     // What the statistics agent keeps of servers and Realms: only the player's own, only whole files, a host only by name.
@@ -1435,6 +1745,67 @@ class PortalAccountTest : public QObject {
         pc.set("language", "nl");
         QTRY_COMPARE(account.keptValues(a, "settings").value("language").toString(), QString("nl"));
         QCOMPARE(account.keptValues(a, "settings").value("theme").toString(), QString("light"));
+    }
+
+    // Another PC shares more than this one will without a yes. This PC keeps its own, and the other keeps its choice.
+    void whatItRefusesStaysHere()
+    {
+        QTemporaryDir dir;
+        FakeAccount account(dir.filePath("box.json"));
+        const QString a(32, 'a');
+        const auto sent = [&account] { return account.count("PUT", "/sync/settings"); };
+        const auto onAccount = [&account, a](const char* field) { return account.keptValues(a, "settings").value(QLatin1String(field)); };
+        account.kept.insert(a + "/settings", { 3, QJsonObject{ { "values", QJsonObject{ { "showPlaying", true }, { "theme", "light" } } },
+                                                               { "at", QJsonObject{ { "showPlaying", 500.0 }, { "theme", 100.0 } } } } });
+        FakePc pc;
+        pc.careful = { "showPlaying" };
+        pc.values = QJsonObject{ { "theme", "dark" }, { "showPlaying", false } };
+        {
+            PortalAccount::AccountSync sync(&account);
+            sync.setPace(20, 60);
+            pc.sync = &sync;
+            sync.add(pc.source());
+            account.signIn(a);
+            QTRY_COMPARE(pc.values.value("theme").toString(), QString("light"));
+            QCOMPARE(pc.values.value("showPlaying").toBool(), false);
+            QTest::qWait(150);
+            QCOMPARE(sent(), 0);
+
+            // Something else changes here, and only that goes.
+            pc.set("theme", "sepia");
+            QTRY_COMPARE(onAccount("theme").toString(), QString("sepia"));
+            QCOMPARE(onAccount("showPlaying").toBool(), true);
+            QCOMPARE(account.kept.value(a + "/settings").second.value("at").toObject().value("showPlaying").toDouble(), 500.0);
+
+            // Somebody else uses this PC and shares; the first comes back to what this PC had for them.
+            const QString b(32, 'b');
+            account.signOut();
+            account.signIn(b);
+            pc.set("showPlaying", true);
+            QTRY_COMPARE(account.keptValues(b, "settings").value("showPlaying").toBool(), true);
+            account.signOut();
+            account.signIn(a);
+            QCOMPARE(pc.values.value("showPlaying").toBool(), false);
+            QTest::qWait(150);
+            QCOMPARE(onAccount("showPlaying").toBool(), true);
+            account.signOut();
+        }
+        // Portal is closed and started again: it still knows that this was no choice.
+        PortalAccount::AccountSync later(&account);
+        later.setPace(20, 60);
+        pc.sync = &later;
+        later.add(pc.source());
+        account.signIn(a);
+        pc.set("theme", "blue");
+        QTRY_COMPARE(onAccount("theme").toString(), QString("blue"));
+        QCOMPARE(onAccount("showPlaying").toBool(), true);
+
+        // A yes on this PC is what the account has already. A no after that is a choice, and goes everywhere.
+        pc.set("showPlaying", true);
+        QTest::qWait(150);
+        QCOMPARE(account.kept.value(a + "/settings").second.value("at").toObject().value("showPlaying").toDouble(), 500.0);
+        pc.set("showPlaying", false);
+        QTRY_COMPARE(onAccount("showPlaying").toBool(), false);
     }
 
     // Other PCs keep being first. It rests and comes back; what changed here still arrives.
@@ -1977,6 +2348,238 @@ class PortalAccountTest : public QObject {
         QTRY_COMPARE_WITH_TIMEOUT(hostEnded.size(), 1, 20000);
         host->deleteLater();
         guest->deleteLater();
+    }
+
+    // Two launchers that talk beside the game.
+    void saysAFewWordsBesideTheGame()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const auto pair = [this](PeerLink*& host, PeerLink*& guest) {
+            host = PeerLink::make(PeerLink::Side::Host, {});
+            guest = PeerLink::make(PeerLink::Side::Friend, {});
+            connect(host, &PeerLink::say, guest, &PeerLink::hear);
+            connect(guest, &PeerLink::say, host, &PeerLink::hear);
+            QMetaObject::invokeMethod(host, &PeerLink::start, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(guest, &PeerLink::start, Qt::QueuedConnection);
+        };
+        const auto tell = [](PeerLink* link, const QList<QByteArray>& words) { QMetaObject::invokeMethod(link, [link, words] { link->tell(words); }, Qt::QueuedConnection); };
+        PeerLink* host = nullptr;
+        PeerLink* guest = nullptr;
+        pair(host, guest);
+        QSignalSpy hostHears(host, &PeerLink::told);
+        QSignalSpy guestHears(guest, &PeerLink::told);
+        QSignalSpy hostEnded(host, &PeerLink::ended);
+        QSignalSpy line(guest, &PeerLink::lineIs);
+        QSignalSpy hostUp(host, &PeerLink::connected);
+        QSignalSpy ready(guest, &PeerLink::ready);
+        QTRY_COMPARE_WITH_TIMEOUT(ready.size(), 1, 20000);
+        QTRY_COMPARE_WITH_TIMEOUT(hostUp.size(), 1, 20000);
+        // Two links on one PC meet without anybody's help.
+        QTRY_VERIFY(!line.isEmpty());
+        QCOMPARE(line.first().at(0).value<Line>().way, Line::Way::SameNetwork);
+
+        const QByteArray longest(PeerLink::kLongestWord, 'x');
+        tell(guest, { "hello" });
+        QTRY_COMPARE(hostHears.size(), 1);
+        QCOMPARE(hostHears.at(0).at(0).toByteArray(), "hello");
+        tell(host, { "one", longest });
+        QTRY_COMPARE(guestHears.size(), 2);
+        QCOMPARE(guestHears.at(0).at(0).toByteArray(), "one");
+        QCOMPARE(guestHears.at(1).at(0).toByteArray(), longest);
+        // What is too long is not sent at all.
+        tell(guest, { longest + 'x' });
+        tell(guest, { "still here" });
+        QTRY_COMPARE(hostHears.size(), 2);
+        QCOMPARE(hostHears.at(1).at(0).toByteArray(), "still here");
+        // Nor more than a link carries: this side stops by itself.
+        tell(guest, QList<QByteArray>(PeerLink::kMostWords, "again"));
+        QTest::qWait(300);
+        QCOMPARE(hostHears.size(), 2);
+        QCOMPARE(hostEnded.size(), 0);
+        host->deleteLater();
+        guest->deleteLater();
+    }
+
+    // What a world runs is told to the friend who is in it, and to nobody who was sent away meanwhile.
+    void onlySomebodyWhoIsInHearsTheMods()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        QSignalSpy words(pair.guest, &PeerLink::told);
+        bool in = false;
+        HostTalk host(pair.host, [&in] { return in; }, this);
+        host.setWorld(oneModWorld(), "AbCdEfGh");
+        GuestTalk guest(pair.guest, this);
+        QList<std::optional<WorldMods>> heard;
+        connect(&guest, &GuestTalk::heard, this, [&heard](const std::optional<WorldMods>& world) { heard.append(world); });
+        // Not even a word that there is something to tell; the friend's side stops waiting by itself.
+        QTRY_COMPARE_WITH_TIMEOUT(heard.size(), 1, 8000);
+        QVERIFY(!heard.first());
+        QCOMPARE(words.size(), 0);
+        // Let in, and sent away again before the next question.
+        in = true;
+        ask(pair.guest);
+        QTRY_VERIFY(words.size() > 0);
+        const qsizetype told = words.size();
+        in = false;
+        ask(pair.guest);
+        QTest::qWait(400);
+        QCOMPARE(words.size(), told);
+    }
+
+    void aListIsToldTwiceAtMost()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        QSignalSpy words(pair.guest, &PeerLink::told);
+        HostTalk host(pair.host, [] { return true; }, this);
+        // Asked before the list is there: the friend hears once that it is coming, and gets it when it is.
+        ask(pair.guest);
+        ask(pair.guest);
+        QTRY_COMPARE(words.size(), 1);
+        QCOMPARE(words.at(0).at(0).toByteArray(), tellModsSoon());
+        QTest::qWait(200);
+        QCOMPARE(words.size(), 1);
+        const qsizetype each = tellMods(oneModWorld()).size();
+        host.setWorld(oneModWorld(), "AbCdEfGh");
+        QTRY_COMPARE(words.size(), 1 + each);
+        for (int i = 0; i < 4; i++)
+            ask(pair.guest);
+        QTRY_COMPARE(words.size(), 1 + 2 * each);
+        QTest::qWait(300);
+        QCOMPARE(words.size(), 1 + 2 * each);
+        // The same shared pack, and another mark each time.
+        QStringList marks;
+        ModsHeard first;
+        ModsHeard second;
+        for (qsizetype i = 0; i < each; i++) {
+            first.hear(words.at(1 + i).at(0).toByteArray());
+            second.hear(words.at(1 + each + i).at(0).toByteArray());
+        }
+        QCOMPARE(first.state(), ModsHeard::State::Whole);
+        QCOMPARE(second.state(), ModsHeard::State::Whole);
+        QCOMPARE(first.world().mods, oneModWorld().mods);
+        QVERIFY(!first.world().shared.isEmpty());
+        QVERIFY(first.world().shared != second.world().shared);
+        QCOMPARE(sharedMark("AbCdEfGh", first.world().salt), first.world().shared);
+        QCOMPARE(sharedMark("AbCdEfGh", second.world().salt), second.world().shared);
+    }
+
+    void aHostWhoKeepsTheModsToThemselvesSaysSo()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        QSignalSpy words(pair.guest, &PeerLink::told);
+        HostTalk host(pair.host, [] { return true; }, this);
+        QSignalSpy nonsense(&host, &HostTalk::nonsense);
+        host.setWorld({}, "AbCdEfGh");
+        GuestTalk guest(pair.guest, this);
+        QList<std::optional<WorldMods>> heard;
+        connect(&guest, &GuestTalk::heard, this, [&heard](const std::optional<WorldMods>& world) { heard.append(world); });
+        // At once, not after the wait for a launcher that never answers.
+        QTRY_COMPARE_WITH_TIMEOUT(heard.size(), 1, 2000);
+        QVERIFY(!heard.first());
+        QCOMPARE(words.size(), 1);
+        QCOMPARE(words.at(0).at(0).toByteArray(), tellNoMods());
+        QCOMPARE(nonsense.size(), 0);
+    }
+
+    void aHostSeesThatTheyAreStillDeciding()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        HostTalk host(pair.host, [] { return true; }, this);
+        host.setWorld(oneModWorld(), {});
+        QVERIFY(!host.looking());
+        GuestTalk guest(pair.guest, this);
+        QTRY_VERIFY(host.looking());
+        // They go in without fetching anything.
+        guest.getting(100);
+        QTRY_VERIFY(!host.looking());
+        QCOMPARE(host.getting(), -1);
+    }
+
+    void aHostSeesHowFarTheModsAre()
+    {
+        if (!PeerLink::supported())
+            QSKIP("built without the connection library");
+        const Pair pair = linked();
+        QVERIFY(pair.host && pair.guest);
+        HostTalk host(pair.host, [] { return true; }, this);
+        host.setWorld(oneModWorld(), {});
+        QSignalSpy getting(&host, &HostTalk::gettingChanged);
+        QSignalSpy nonsense(&host, &HostTalk::nonsense);
+        GuestTalk guest(pair.guest, this);
+        QSignalSpy heard(&guest, &GuestTalk::heard);
+        QTRY_COMPARE(heard.size(), 1);
+        // Steps of five, only forwards.
+        for (int percent = 0; percent <= 42; percent++)
+            guest.getting(percent);
+        guest.getting(12);
+        QTRY_COMPARE(host.getting(), 40);
+        // and before the first of them, that they are looking at the list
+        QCOMPARE(getting.size(), 10);
+        QVERIFY(!host.looking());
+        guest.getting(100);
+        QTRY_COMPARE(host.getting(), -1);
+        // Their game is there: what comes after that is not shown any more.
+        host.arrived();
+        QMetaObject::invokeMethod(pair.guest, [link = pair.guest] { link->tell({ tellGetting(50) }); }, Qt::QueuedConnection);
+        QTest::qWait(200);
+        QCOMPARE(host.getting(), -1);
+        QCOMPARE(nonsense.size(), 0);
+        QMetaObject::invokeMethod(pair.guest, [link = pair.guest] { link->tell({ "{\"t\":\"getting\",\"percent\":4000}" }); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(pair.guest, [link = pair.guest] { link->tell({ QByteArray("\0\x01rm -rf", 9) }); }, Qt::QueuedConnection);
+        QTRY_VERIFY(nonsense.size() >= 1);
+        QCOMPARE(host.getting(), -1);
+    }
+
+    void measuresTheLineCalmly()
+    {
+        int best = -1;
+        int slow = 0;
+        Line line = measured({}, -1, best, slow);
+        QCOMPARE(line.delay, -1);
+        line = measured(line, 40, best, slow);
+        QCOMPARE(line.delay, 40);
+        // A flicker is not news.
+        QCOMPARE(measured(line, 44, best, slow).delay, 40);
+        QCOMPARE(measured(line, 60, best, slow).delay, 60);
+        // Far above its best three times in a row: something fills it up.
+        for (int i = 0; i < 2; i++) {
+            line = measured(line, 300, best, slow);
+            QVERIFY(!line.busy);
+        }
+        line = measured(line, 300, best, slow);
+        QVERIFY(line.busy);
+        line = measured(line, 45, best, slow);
+        QVERIFY(!line.busy);
+        // A line that was long from the start is only long.
+        best = -1;
+        slow = 0;
+        Line distant;
+        for (int i = 0; i < 6; i++)
+            distant = measured(distant, 250, best, slow);
+        QVERIFY(!distant.busy);
+    }
+
+    void saysWhyTwoPcsDoNotMeet()
+    {
+        QCOMPARE(whyStuck(false, true, true), Stuck::Silent);
+        QCOMPARE(whyStuck(true, false, true), Stuck::OwnNetwork);
+        QCOMPARE(whyStuck(true, false, false), Stuck::OwnNetwork);
+        QCOMPARE(whyStuck(true, true, false), Stuck::TheirNetwork);
+        QCOMPARE(whyStuck(true, true, true), Stuck::BothWays);
+        QVERIFY(stuckWords(Stuck::TheirNetwork, "Juniper").contains("Juniper"));
     }
 };
 

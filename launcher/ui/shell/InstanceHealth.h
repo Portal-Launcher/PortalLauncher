@@ -7,6 +7,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include "PlayMods.h"
 #include "ShellNull.h"
 
 namespace Portal {
@@ -21,7 +22,7 @@ class ContentItem;
 // What is wrong with an instance right now, in plain words, from what is on
 // disk: mods that appear twice, files built for another game version or
 // loader, and the last crash with every way out of it the launcher can stand
-// behind. Nothing here asks the network.
+// behind. Nothing here asks the network until something is to be put right.
 class InstanceHealth : public QObject {
     Q_OBJECT
     Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY instanceChanged)
@@ -127,6 +128,9 @@ class InstanceHealth : public QObject {
     void rebuild();
     void findWaysOut();
     void readCrash();
+    // What would stop the game before it opens, as Play would say it. Read on another thread, then rebuild() again.
+    void readMods();
+    void mend(const QString& problemId);
     ContentItem* suspectItem() const;
     ContentItem* modItem(const QString& id) const;
     QString dismissKey() const;
@@ -148,7 +152,13 @@ class InstanceHealth : public QObject {
     double m_lastChecked = 0;
     int m_generation = 0;
     bool m_huntWasLive = false;
+    // When the last test's game came up, as written down for this search.
+    double m_huntUpAt = 0;
     QTimer m_soon;
+    ModTroubles m_stops;
+    // The instance page asks again on every small change; one reading at a time, and one more when it was asked meanwhile.
+    bool m_readingMods = false;
+    bool m_readModsAgain = false;
 };
 
 }  // namespace Portal

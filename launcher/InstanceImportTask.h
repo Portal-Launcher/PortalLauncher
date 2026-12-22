@@ -57,10 +57,12 @@ class InstanceImportTask : public InstanceTask {
     void processFlame();
     void processModrinth();
     void downloadFromUrl();
+    void extract(const QString& root);
+    void extractFinished();
 
    private slots:
     void processZipPack();
-    void extractFinished();
+    void fixPermissions();
 
    private: /* data */
     QUrl m_sourceUrl;

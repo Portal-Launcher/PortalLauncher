@@ -178,6 +178,8 @@ class FakeMerger : public Sync::WholeFileMerger {
     bool failMerge = false;
     bool unreadable = false;
 
+    bool readable(const QString&) override { return !unreadable; }
+
     int missingCount(const QString& from, const QString& into) override
     {
         ++missingCalls;

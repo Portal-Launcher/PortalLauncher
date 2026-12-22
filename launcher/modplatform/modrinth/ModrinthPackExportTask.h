@@ -22,6 +22,7 @@
 #include <QFutureWatcher>
 #include "BaseInstance.h"
 #include "MMCZip.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/modrinth/ModrinthAPI.h"
@@ -62,6 +63,8 @@ class ModrinthPackExportTask : public Task {
     const QString name, version, summary;
     const bool optionalFiles;
     MinecraftInstance* instance;
+    // An update of the instance waits until this is packed.
+    std::unique_ptr<FolderSwap::Reading> m_reading;
     const QDir gameRoot;
     const QString output;
     const MMCZip::FilterFileFunction filter;

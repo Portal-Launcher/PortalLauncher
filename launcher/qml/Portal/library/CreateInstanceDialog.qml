@@ -70,7 +70,7 @@ Dialog {
             at = shownVersions.findIndex(v => v.id === wanted.minecraft)
         }
         if (at >= 0)
-            versionSelect.currentIndex = at
+            mcVersion = wanted.minecraft
         if (Catalog.loading)
             return
         const name = wanted.loader.toLowerCase()
@@ -79,7 +79,13 @@ Dialog {
             loader = fit.loader
         wanted = null
     }
-    onShownVersionsChanged: applyWanted()
+    // A version chosen here stays chosen when the list under it changes; one that is no longer in it
+    // (a snapshot, once they are hidden again) gives way to the newest.
+    onShownVersionsChanged: {
+        applyWanted()
+        if (!shownVersions.some(v => v.id === mcVersion))
+            mcVersion = shownVersions.length > 0 ? shownVersions[0].id : ""
+    }
 
     // What the file source holds, read the way the rest of the window reads it.
     readonly property var fileRead: from === "file" && file.length > 0 ? WayIn.read(file) : ({})
@@ -94,7 +100,7 @@ Dialog {
     readonly property bool scratch: from === ""
     readonly property bool haveVersions: Catalog.versions.length > 0
     readonly property var shownVersions: Catalog.versions.filter(v => v.kind === "release" || (snapshots.checked && v.kind !== "release"))
-    readonly property string mcVersion: versionSelect.currentIndex >= 0 && shownVersions.length > 0 ? shownVersions[versionSelect.currentIndex].id : ""
+    property string mcVersion: ""
     // While the lists are still loading only Vanilla is offered. Reading
     // Catalog.loading here also refreshes the choices once they arrive.
     readonly property var loaderChoices: Catalog.loading ? Catalog.loadersFor(mcVersion).slice(0, 1) : Catalog.loadersFor(mcVersion)
@@ -148,7 +154,7 @@ Dialog {
 
     title: qsTr("New instance")
     subtitle: qsTr("One copy of Minecraft with its own version, mods and worlds.")
-    width: Math.min(780, parent.width - 48)
+    width: Math.min(780, roomWide - 48)
     dismissable: !waiting
 
     onAboutToShow: {
@@ -157,7 +163,8 @@ Dialog {
         error = ""
         wanted = null
         loader = "Vanilla"
-        versionSelect.currentIndex = 0
+        snapshots.checked = false
+        mcVersion = shownVersions.length > 0 ? shownVersions[0].id : ""
         nameField.text = ""
         groupSelect.currentIndex = 0
         advanced = false
@@ -301,6 +308,12 @@ Dialog {
                     }
                     Select {
                         id: versionSelect
+                        // A new list puts the control on its first row; it goes back to the version that is chosen.
+                        readonly property int chosen: dialog.shownVersions.findIndex(v => v.id === dialog.mcVersion)
+                        onChosenChanged: currentIndex = chosen
+                        onModelChanged: currentIndex = chosen
+                        Component.onCompleted: currentIndex = chosen
+                        onActivated: index => dialog.mcVersion = dialog.shownVersions[index].id
                         objectName: "createVersion"
                         visible: dialog.haveVersions
                         width: parent.width

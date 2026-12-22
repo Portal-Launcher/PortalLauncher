@@ -18,6 +18,7 @@
 #include "cli/CliTalk.h"
 #include "cli/CliWork.h"
 
+using Cli::argumentsForRestart;
 using Cli::Answer;
 using Cli::Command;
 
@@ -150,6 +151,16 @@ class CliTest : public QObject {
     Q_OBJECT
 
    private slots:
+    // Restart in Settings used to start the game of the shortcut Portal was opened with once more.
+    void aRestartDoesNotRepeatWhatTheStartWasFor()
+    {
+        QCOMPARE(argumentsForRestart({ "--launch", "pack", "--server", "play.example.com", "--profile", "Steve" }), QStringList());
+        QCOMPARE(argumentsForRestart({ "--dir", "D:/portal", "--launch", "pack", "--classic", "--show-window" }), QStringList({ "--dir", "D:/portal", "--classic" }));
+        QCOMPARE(argumentsForRestart({ "-d", ".", "-l", "pack" }), QStringList({ "-d", "." }));
+        QCOMPARE(argumentsForRestart({ "--dir=D:/a b", "pack.mrpack", "--safe-mode" }), QStringList({ "--dir=D:/a b", "--safe-mode" }));
+        QCOMPARE(argumentsForRestart({ "--after-crash", "--import", "https://example.com/x.zip" }), QStringList());
+    }
+
     void commandsAreRead()
     {
         QCOMPARE(parse({}).kind, Command::Kind::None);
@@ -377,6 +388,20 @@ class CliTest : public QObject {
         // Nowhere to write.
         QCOMPARE(exported(places, command).exit, int(Cli::NotFound));
         QVERIFY(QDir(dir.path()).mkdir("out"));
+
+        // Not while its files are half of one version and half of the next, nor with mods a search has switched off.
+        const QString alpha = dir.filePath("instances/alpha");
+        put(alpha + "/.portal-swap/swap.json", "{}");
+        const Answer half = exported(places, command);
+        QCOMPARE(half.exit, int(Cli::Failed));
+        QVERIFY(half.problem.contains("update"));
+        QVERIFY(QFile::exists(alpha + "/.portal-swap/swap.json"));
+        QVERIFY(QDir(alpha + "/.portal-swap").removeRecursively());
+        put(alpha + "/.portal-hunt.json", js("{'applied':true,'off':['b.jar']}"));
+        QCOMPARE(exported(places, command).exit, int(Cli::Failed));
+        // One that has put everything back is no obstacle, and stays here.
+        put(alpha + "/.portal-hunt.json", js("{'applied':false}"));
+        QVERIFY(!QFile::exists(command.output));
 
         const Answer first = exported(places, command);
         QVERIFY2(first.exit == Cli::Ok, qPrintable(first.problem));

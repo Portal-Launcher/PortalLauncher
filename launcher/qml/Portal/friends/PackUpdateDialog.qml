@@ -28,7 +28,7 @@ Dialog {
     // As tall as the content, or as tall as whole rows fit: the review never
     // rests with a change or an optional mod cut in half.
     readonly property real reviewViewport: guard.fit(room - chrome)
-    readonly property real wanted: view === "review" ? reviewViewport + chrome : view === "confirm" ? 300 : view === "leave" ? 170 : 210
+    readonly property real wanted: view === "review" ? reviewViewport + chrome : view === "confirm" ? 300 : view === "leave" ? 170 : view === "done" ? 210 + (doneList.visible ? doneList.height + 14 : 0) : 210
     readonly property real bodyHeight: Math.max(170, Math.min(wanted, room))
     // What must not be cut at the top or bottom of the scrolling part, in its own coordinates.
     readonly property var snapRows: {
@@ -45,6 +45,13 @@ Dialog {
         }
         out.push([peopleRow.y, peopleRow.y + peopleRow.height])
         return out
+    }
+
+    // The owner may push another one while this is open. What was read and agreed to was the one before.
+    readonly property int updateVersion: update ? update.version : -1
+    onUpdateVersionChanged: {
+        if (view === "confirm")
+            view = "review"
     }
 
     signal navigate(string page, var args)
@@ -69,21 +76,25 @@ Dialog {
             view = pack.updateAvailable ? "review" : "done"
     }
 
-    width: Math.min(640, parent.width - 48)
+    width: Math.min(640, roomWide - 48)
     title: !pack ? "" : view === "confirm" ? (files.length === 1 ? qsTr("Add 1 file that is not from Modrinth?") : qsTr("Add %1 files that are not from Modrinth?").arg(files.length))
          : view === "done" ? qsTr("%1 is up to date").arg(Social.clip(pack.name, 36))
          : view === "leave" ? qsTr("Leave %1?").arg(Social.clip(pack.name, 40))
          : firstInstall ? qsTr("Finish installing %1").arg(Social.clip(pack.name, 32)) : update || view === "working" ? qsTr("Update for %1").arg(Social.clip(pack.name, 38))
          : Social.clip(pack.name, 48)
     subtitle: !pack ? "" : view === "confirm" ? qsTr("These did not come from Modrinth. %1 uploaded them, and nobody else has checked them. Only add them if you trust whoever shares this pack.").arg(dialog.ownerName)
+                                                         + (update && update.settings ? " " + qsTr("Their settings files come along, and nobody has checked those either.") : "")
             : view === "done" ? qsTr("You are on version %1, the newest one.").arg(pack.version)
             : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
-            : view === "working" ? qsTr("Your worlds and settings are not touched.")
+            : view === "working" ? qsTr("Your worlds and your own mods stay. Nothing changes until everything is here.")
             : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
+            : pack.declined ? qsTr("You said no to version %1, so Play leaves it alone. You can still bring it in here.").arg(update.version)
             // Starting the pack pulls the owner's version in before the game opens, so this is
             // where to look at it first, not the only way it can arrive.
             : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
             : update ? qsTr("%1 pushed version %2. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version)
+            : pack.ended ? qsTr("This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.")
+            : pack.unchecked ? qsTr("You are on version %1. Whether there is a newer one could not be found out just now.").arg(pack.version)
             : pack.ownerUploading ? qsTr("You are on version %1. A newer one is still being uploaded.").arg(pack.version)
             : pack.ownerName.length > 0 ? qsTr("Shared by %1. You are on version %2.").arg(pack.ownerName).arg(pack.version)
             : qsTr("You are on version %1.").arg(pack.version)
@@ -140,7 +151,8 @@ Dialog {
                     anchors.top: parent.top
                     anchors.bottom: crashShare.top
                     anchors.bottomMargin: 12
-                    width: parent.width
+                    // The scroll bar has its place in the dialog's padding, so the rows end where the buttons do.
+                    width: parent.width + 12
                     clip: true
                     contentHeight: reviewColumn.height
                     boundsBehavior: Flickable.StopAtBounds
@@ -524,21 +536,36 @@ Dialog {
                     border.width: 1
                     border.color: Theme.alpha(Theme.warning, 0.4)
 
-                    Column {
-                        y: 4
-                        width: parent.width
+                    ListView {
+                        id: extraList
+                        objectName: "packConfirmFiles"
+                        anchors.fill: parent
+                        anchors.topMargin: 4
+                        anchors.bottomMargin: 4
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: contentHeight > height
+                        activeFocusOnTab: interactive
+                        keyNavigationEnabled: true
+                        model: dialog.files
+                        Accessible.role: Accessible.List
+                        Accessible.name: qsTr("Files that are not from Modrinth")
 
-                        Repeater {
-                            model: dialog.files
+                        SmoothWheel {
+                            flickable: extraList
+                        }
+                        ScrollBar.vertical: ScrollBar {}
 
-                            Item {
+                        delegate: Item {
                                 id: extra
 
                                 required property var modelData
                                 required property int index
 
-                                width: parent.width
+                                width: ListView.view.width
                                 height: 48
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: modelData.name + ", " + modelData.kind + ", " + Social.bytes(modelData.size)
 
                                 Rectangle {
                                     visible: extra.index > 0
@@ -586,7 +613,6 @@ Dialog {
                                     tabular: true
                                     color: Theme.textMuted
                                 }
-                            }
                         }
                     }
                 }
@@ -610,7 +636,10 @@ Dialog {
 
                         Button {
                             text: qsTr("Do not update")
-                            onClicked: dialog.close()
+                            onClicked: {
+                                Sharing.declineUpdate(dialog.pack)
+                                dialog.close()
+                            }
                         }
                         Button {
                             objectName: "packConfirmAdd"
@@ -641,15 +670,24 @@ Dialog {
                     width: parent.width
                     height: 6
                     value: dialog.pack ? dialog.pack.progress : 0
+                    indeterminate: dialog.view === "working" && value <= 0
                 }
                 Label {
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
-                    text: dialog.pack ? Math.round(dialog.pack.progress * 100) + "%" : ""
+                    text: dialog.pack && dialog.pack.progress > 0 ? Math.round(dialog.pack.progress * 100) + "%" : ""
                     role: "small"
                     tabular: true
                     color: Theme.textMuted
                 }
+            }
+            Button {
+                objectName: "packUpdateCancel"
+                visible: dialog.view === "working"
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                text: qsTr("Cancel")
+                onClicked: Sharing.cancelUpdate(dialog.pack)
             }
 
             // Done
@@ -683,6 +721,22 @@ Dialog {
                         horizontalAlignment: Text.AlignHCenter
                         text: qsTr("Ready to play with everyone again.")
                         color: Theme.textMuted
+                    }
+                    Item { width: 1; height: 14; visible: doneList.visible }
+                    // What happened to things of your own comes first in this list.
+                    Label {
+                        id: doneList
+                        objectName: "packDoneList"
+                        readonly property var lines: dialog.pack && dialog.pack.lastChangelog.length > 0 ? dialog.pack.lastChangelog.split("\n") : []
+                        visible: lines.length > 0
+                        width: parent.width
+                        horizontalAlignment: Text.AlignHCenter
+                        text: lines.slice(0, 4).concat(lines.length > 4 ? [qsTr("and %1 more").arg(lines.length - 4)] : []).join("\n")
+                        role: "small"
+                        color: Theme.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
+                        lineHeight: 1.3
                     }
                 }
                 Row {

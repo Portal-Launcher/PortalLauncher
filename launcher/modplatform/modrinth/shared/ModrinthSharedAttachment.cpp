@@ -12,28 +12,56 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QUrl>
 
 #include "FileSystem.h"
+#include "SafeNames.h"
 
 namespace ModrinthShared {
+
+QString uploadLink(const QString& url)
+{
+    return QUrl(url).adjusted(QUrl::RemoveQuery | QUrl::RemoveFragment).toString();
+}
+
+bool sameUpload(const ManagedFile& here, qint64 size, const QString& link)
+{
+    return (size < 0 || here.size < 0 || here.size == size) && (here.link.isEmpty() || link.isEmpty() || here.link == link);
+}
 
 QString Attachment::filePath(const QString& instanceRoot)
 {
     return FS::PathCombine(instanceRoot, "shared-instance.json");
 }
 
+namespace {
+
+// As it was before the last change. Read only when the file itself is there and damaged.
+QString copyPath(const QString& instanceRoot)
+{
+    return Attachment::filePath(instanceRoot) + QStringLiteral(".old");
+}
+
+QJsonObject readObject(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
+}
+
+}  // namespace
+
 std::optional<Attachment> Attachment::load(const QString& instanceRoot)
 {
     QFile file(filePath(instanceRoot));
     if (!file.exists() || !file.open(QIODevice::ReadOnly))
         return std::nullopt;
+    file.close();
 
-    QJsonParseError parseError{};
-    auto doc = QJsonDocument::fromJson(file.readAll(), &parseError);
-    if (parseError.error != QJsonParseError::NoError || !doc.isObject())
+    QJsonObject obj = readObject(filePath(instanceRoot));
+    if (obj.isEmpty())
+        obj = readObject(copyPath(instanceRoot));
+    if (obj.isEmpty())
         return std::nullopt;
-
-    auto obj = doc.object();
     Attachment att;
     att.id = obj.value("id").toString();
     att.role = obj.value("role").toString();
@@ -48,20 +76,30 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
     for (const auto& value : obj.value("lastChangeLog").toArray())
         att.lastChangeLog.append(value.toString());
     att.lastChangeVersion = obj.value("lastChangeVersion").toInt(-1);
+    att.declinedVersion = obj.value("declinedVersion").toInt(-1);
+    att.ended = obj.value("ended").toBool(false);
     att.lastInviteLink = obj.value("lastInviteLink").toString();
     for (const auto& value : obj.value("managedFiles").toArray()) {
         auto fileObj = value.toObject();
         ManagedFile mf;
         mf.rel = fileObj.value("rel").toString();
+        // Files are taken away by these names when they leave the pack, so each is one in the game folder.
+        if (!SafeNames::isPlainPath(mf.rel))
+            continue;
         mf.sha1 = fileObj.value("sha1").toString();
         mf.size = static_cast<qint64>(fileObj.value("size").toDouble(-1));
         mf.source = fileObj.value("source").toString();
         mf.optionalKey = fileObj.value("optionalKey").toString();
+        mf.modId = fileObj.value("modId").toString();
+        mf.link = fileObj.value("link").toString();
         if (!mf.rel.isEmpty())
             att.managedFiles.append(mf);
     }
     for (const auto& value : obj.value("managedConfigs").toArray())
         att.managedConfigs.append(value.toString());
+    const auto hashes = obj.value("configHashes").toObject();
+    for (auto it = hashes.constBegin(); it != hashes.constEnd(); ++it)
+        att.configHashes.insert(it.key(), it.value().toString());
     for (const auto& value : obj.value("optionalProjects").toArray())
         att.optionalProjects.append(value.toString());
     for (const auto& value : obj.value("optionalFiles").toArray())
@@ -85,6 +123,11 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
     return att;
 }
 
+bool Attachment::unreadable(const QString& instanceRoot)
+{
+    return QFile::exists(filePath(instanceRoot)) && !load(instanceRoot);
+}
+
 bool Attachment::save(const QString& instanceRoot) const
 {
     QJsonObject obj;
@@ -100,6 +143,10 @@ bool Attachment::save(const QString& instanceRoot) const
     obj["lastPushEnvironment"] = lastPushEnvironment;
     obj["lastChangeLog"] = QJsonArray::fromStringList(lastChangeLog);
     obj["lastChangeVersion"] = lastChangeVersion;
+    if (declinedVersion >= 0)
+        obj["declinedVersion"] = declinedVersion;
+    if (ended)
+        obj["ended"] = true;
     obj["lastInviteLink"] = lastInviteLink;
     QJsonArray files;
     for (const auto& mf : managedFiles) {
@@ -110,10 +157,20 @@ bool Attachment::save(const QString& instanceRoot) const
         fileObj["source"] = mf.source;
         if (!mf.optionalKey.isEmpty())
             fileObj["optionalKey"] = mf.optionalKey;
+        if (!mf.modId.isEmpty())
+            fileObj["modId"] = mf.modId;
+        if (!mf.link.isEmpty())
+            fileObj["link"] = mf.link;
         files.append(fileObj);
     }
     obj["managedFiles"] = files;
     obj["managedConfigs"] = QJsonArray::fromStringList(managedConfigs);
+    if (!configHashes.isEmpty()) {
+        QJsonObject hashes;
+        for (auto it = configHashes.constBegin(); it != configHashes.constEnd(); ++it)
+            hashes[it.key()] = it.value();
+        obj["configHashes"] = hashes;
+    }
     obj["optionalProjects"] = QJsonArray::fromStringList(optionalProjects);
     obj["optionalFiles"] = QJsonArray::fromStringList(optionalFiles);
     obj["disabledOptional"] = QJsonArray::fromStringList(disabledOptional);
@@ -126,12 +183,16 @@ bool Attachment::save(const QString& instanceRoot) const
     }
     obj["sharedServers"] = servers;
 
-    return FS::write(filePath(instanceRoot), QJsonDocument(obj).toJson(QJsonDocument::Indented)).has_value();
+    const QString path = filePath(instanceRoot);
+    if (const QJsonObject before = readObject(path); !before.isEmpty())
+        (void)FS::write(copyPath(instanceRoot), QJsonDocument(before).toJson(QJsonDocument::Indented));
+    return FS::write(path, QJsonDocument(obj).toJson(QJsonDocument::Indented)).has_value();
 }
 
 void Attachment::remove(const QString& instanceRoot)
 {
     QFile::remove(filePath(instanceRoot));
+    QFile::remove(copyPath(instanceRoot));
 }
 
 ShareInfo cachedShareInfo(const QString& instanceRoot)

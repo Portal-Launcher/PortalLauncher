@@ -122,6 +122,16 @@ Discover::Discover(Library* library, App* app, QObject* parent) : QObject(parent
     connect(libraryTimer, &QTimer::timeout, this, [this] { bump(); });
     connect(m_library, &Library::changed, libraryTimer, qOverload<>(&QTimer::start));
     connect(m_library, &Library::changed, this, [this] { m_packIndexFresh = false; });
+    // A pack that waited for an import to end.
+    connect(m_library, &Library::creatingChanged, this, &Discover::pump, Qt::QueuedConnection);
+    // An install that goes on would make the folder of a deleted instance again, and the bin could not give it back.
+    connect(m_library, &Library::leaving, this, [this](const QString& instanceId) {
+        const QList<DiscoverJob*> queue = m_queue;
+        for (DiscoverJob* job : queue) {
+            if (job->instanceId() == instanceId && job->type() != QLatin1String("modpack") && job->phase() != QLatin1String("failed"))
+                cancel(job);
+        }
+    });
 
     // The version lists arrive a little after start; ask again until they are there.
     rebuildGameVersions();
@@ -312,10 +322,37 @@ bool Discover::hasMore() const
     if (m_searchState != QLatin1String("ready"))
         return false;
     for (const Stream& stream : m_search.streams) {
-        if (!stream.done)
+        if (!stream.done && stream.failed.isEmpty())
             return true;
     }
     return false;
+}
+
+QVariantMap Discover::moreFailed() const
+{
+    if (m_searchState != QLatin1String("ready") || m_loadingMore)
+        return {};
+    QStringList sources;
+    QString problem;
+    for (const Stream& stream : m_search.streams) {
+        if (stream.failed.isEmpty())
+            continue;
+        const QString name = sourceName(stream.source);
+        if (!sources.contains(name))
+            sources.append(name);
+        if (problemRank(stream.failed) > problemRank(problem))
+            problem = stream.failed;
+    }
+    return sources.isEmpty() ? QVariantMap() : QVariantMap{ { QStringLiteral("sources"), sources }, { QStringLiteral("problem"), problem } };
+}
+
+void Discover::retryMore()
+{
+    if (m_loadingMore)
+        return;
+    for (Stream& stream : m_search.streams)
+        stream.failed.clear();
+    loadMore();
 }
 
 void Discover::abortSearch()
@@ -395,7 +432,7 @@ void Discover::fetchPage()
     const quint64 serial = s.serial;
     for (int i = 0; i < s.streams.size(); i++) {
         const Stream& stream = s.streams.at(i);
-        if (stream.done)
+        if (stream.done || !stream.failed.isEmpty())
             continue;
         const QUrl url = stream.source == QLatin1String("modrinth")
                              ? Discovery::modrinthSearchUrl(Discovery::modrinthBase(), s.query, s.filters, stream.offset, kPageSize)
@@ -418,14 +455,18 @@ void Discover::pageArrived(quint64 serial, int index, const Discovery::Reply& re
     if (reply.ok)
         page = modrinth ? Discovery::parseModrinthSearch(reply.body, s.filters.type) : Discovery::parseCurseforgeSearch(reply.body, s.filters.type);
     if (!page.valid) {
-        if (!s.failedSources.contains(stream.source))
+        if (s.first && !s.failedSources.contains(stream.source))
             s.failedSources.append(stream.source);
         const QString problem = reply.ok ? QStringLiteral("server") : reply.problem;
         if (problemRank(problem) > problemRank(s.problem)) {
             s.problem = problem;
             s.retryAfter = reply.retryAfter;
         }
-        stream.done = true;
+        // On the first page the whole search is asked again. Later the list only stops here, and goes on from here.
+        if (s.first)
+            stream.done = true;
+        else
+            stream.failed = problem;
     } else {
         s.answered++;
         stream.total = page.total;
@@ -488,8 +529,11 @@ void Discover::finishPage()
         arrived.append(row);
     }
     bool more = false;
-    for (const Stream& stream : std::as_const(s.streams))
-        more = more || !stream.done;
+    bool stopped = false;
+    for (const Stream& stream : std::as_const(s.streams)) {
+        more = more || (!stream.done && stream.failed.isEmpty());
+        stopped = stopped || !stream.failed.isEmpty();
+    }
     const Discovery::Thinned thinned = Discovery::thinPage(arrived, [this](const QVariantMap& row) { return hides(row); }, !s.hideFor.isEmpty(), s.pageShown,
                                                            kPageSize, s.refills, more);
     const QList<QVariantMap>& added = thinned.shown;
@@ -502,7 +546,7 @@ void Discover::finishPage()
         total += stream.total;
     // Rows that were the same project on both sites are counted once.
     // What was hidden is not counted as a result: the number is of what can be shown.
-    m_total = more ? static_cast<int>(std::max<qint64>(total - s.hidden, m_results->count())) : m_results->count();
+    m_total = more || stopped ? static_cast<int>(std::max<qint64>(total - s.hidden, m_results->count())) : m_results->count();
     if (s.first && !s.failedSources.isEmpty() && s.filters.source == QLatin1String("all") && !s.failedSources.contains(QLatin1String("modrinth")))
         m_failedSource = s.failedSources.constFirst();
     else if (s.first && s.failedSources.contains(QLatin1String("modrinth")) && s.filters.source == QLatin1String("all"))

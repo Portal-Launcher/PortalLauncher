@@ -143,7 +143,6 @@ void ModrinthFriends::refresh()
                                     return;
                                 }
                                 m_lastError.clear();
-                                m_refreshRetried = false;
                                 const QString me = ModrinthShared::userId();
                                 m_entries.clear();
                                 QStringList unknown;
@@ -184,34 +183,26 @@ void ModrinthFriends::refresh()
 
 void ModrinthFriends::handleAuthFailure()
 {
-    if (ModrinthShared::tokenIsSession() && !m_refreshRetried) {
-        // Browser-login sessions can usually be refreshed; try once before
-        // declaring the session dead.
-        m_refreshRetried = true;
-        qCDebug(friendsLog) << "session rejected, attempting a refresh";
-        ModrinthShared::refreshSession(this, [this](const ModrinthShared::Response& res) {
-            if (res.ok) {
-                refresh();
-                ensureConnected();
-            } else {
-                handleAuthFailure();
-            }
-        });
-        return;
-    }
-    if (ModrinthShared::tokenIsSession()) {
-        // Refresh failed too: the session is gone. Sign out so every part of
-        // the UI shows the truth instead of a frozen friend list.
-        qCDebug(friendsLog) << "session expired; signing out";
-        m_authFailed = true;
-        ModrinthShared::clearSession();  // triggers onSessionChanged -> reset()
-    } else {
+    if (!ModrinthShared::tokenIsSession()) {
         // A hand-entered token is the user's to fix; do not delete it.
         qCDebug(friendsLog) << "personal token rejected";
         m_authFailed = true;
         m_lastError = tr("Modrinth rejected your token. Check it under Settings > APIs.");
         emit changed();
+        return;
     }
+    // Browser-login sessions can usually be renewed.
+    ModrinthShared::sessionRefused(this, [this](ModrinthShared::Session session) {
+        if (session == ModrinthShared::Session::Usable) {
+            refresh();
+            ensureConnected();
+        } else if (session == ModrinthShared::Session::Over && ModrinthShared::tokenIsSession()) {
+            // Sign out so every part of the UI shows the truth instead of a frozen friend list.
+            qCDebug(friendsLog) << "session expired; signing out";
+            m_authFailed = true;
+            ModrinthShared::clearSession();  // triggers onSessionChanged -> reset()
+        }
+    });
 }
 
 void ModrinthFriends::resolveUsernames(const QStringList& ids)
@@ -318,7 +309,6 @@ void ModrinthFriends::onSessionChanged()
     if (ModrinthShared::isSignedIn()) {
         // Signed in, or the token changed: start over with the new identity.
         m_authFailed = false;
-        m_refreshRetried = false;
         m_lastError.clear();
         teardownSocket();
         m_generation++;

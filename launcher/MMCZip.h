@@ -76,6 +76,12 @@ Result<QStringList> extractSubDir(ArchiveReader* zip, const QString& subdir, con
 Result<QStringList> extractDir(QString fileCompressed, QString dir);
 
 /**
+ * Extract an archive Portal packed itself. Its names were on this disk before and are kept as they are: extractDir changes
+ * unusual characters, and a mod or a world that comes back under another name is not back.
+ */
+Result<QStringList> restoreDir(const QString& fileCompressed, const QString& dir);
+
+/**
  * Extract a subdirectory from an archive
  *
  * \param fileCompressed The name of the archive.

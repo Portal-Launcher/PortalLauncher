@@ -51,6 +51,35 @@ LoginCheck loginNamed(const QByteArray& first, const QString& name);
 // line for a message that is too long, so many addresses travel as several notes.
 QStringList candidateNotes(const QJsonArray& candidates);
 
+// How the line between the two PCs runs, and how it is doing.
+struct Line {
+    enum class Way { Unknown, SameNetwork, Direct, Relayed };
+    Way way = Way::Unknown;
+    // There and back, in milliseconds. -1 until it was measured.
+    int delay = -1;
+    // It takes far longer than it did at its best on this very line: something is filling it up.
+    bool busy = false;
+    // Nothing comes through at the moment. It may come back; the link ends by itself when it does not.
+    bool quiet = false;
+
+    bool operator==(const Line& other) const = default;
+};
+// What a new measurement makes of it. `best` is the shortest delay this line has had, `slow` how many measurements in
+// a row were far above it. Small changes are left out, so a number on the screen does not flicker.
+Line measured(Line line, int delay, int& best, int& slow);
+
+// Why two PCs did not find each other, as far as one of them can tell.
+enum class Stuck {
+    No,
+    Silent,         // the other launcher never answered
+    OwnNetwork,     // this PC never got an answer from outside: its network or firewall blocks such lines
+    TheirNetwork,   // the same on the other side
+    BothWays,       // both can be seen from outside and still cannot meet: at least one router is too strict
+};
+Stuck whyStuck(bool heard, bool ownOutside, bool theirOutside);
+// In words, with what helps. For the friend who wanted in.
+QString stuckWords(Stuck why, const QString& host);
+
 #ifdef PORTAL_PEER_LINK
 // One connection of the game, carried between a socket on this PC and the other launcher. Lives on
 // the link's thread; the library's own threads only ever add to the inbox.
@@ -128,6 +157,8 @@ class PeerLink : public QObject {
     static PeerLink* make(Side side, const QList<MeetingPoint>& points);
     // False in a build without the connection library.
     static bool supported();
+    static constexpr qsizetype kLongestWord = 64 * 1024;
+    static constexpr int kMostWords = 64;
     // The program is ending: every link there still is hangs up and is destroyed on the links' thread,
     // and then that thread stops. Waits for it. A link made after this does nothing.
     static void endAll();
@@ -144,12 +175,19 @@ class PeerLink : public QObject {
     // Host: the world will let in the connection from this port, or will not.
     void doorOpen(quint16 from);
     void doorShut(quint16 from);
+    // A few words to the other launcher itself, beside the game: what the world runs, how far a download is.
+    // Nothing before the link is up.
+    void tell(const QList<QByteArray>& words);
     void hangUp();
 
    signals:
     // A note for the other launcher.
     void say(const QString& note);
     void connected();
+    // How the line is doing: once when it is up, and whenever that changes.
+    void lineIs(const PortalAccount::Line& line);
+    // Just before ended("unreachable"): what stood in the way.
+    void stuck(PortalAccount::Stuck why);
     // Friend: the game can connect to 127.0.0.1 at this port.
     void ready(quint16 port);
     // How many connections of the game go through right now.
@@ -158,6 +196,10 @@ class PeerLink : public QObject {
     void turnedAway();
     // Host: a connection to the world will come from this port of 127.0.0.1. Answer with doorOpen or doorShut.
     void wantsDoor(quint16 from);
+    // What the other launcher said, as it came. Written on somebody else's PC: whoever listens reads it as that.
+    // Never longer than kLongestWord, and never more of them than kMostWords in the life of a link: past either
+    // the link ends.
+    void told(const QByteArray& words);
     // It is over, for good. `reason` is empty for an ordinary end; else "unreachable" or "lost".
     void ended(const QString& reason);
 
@@ -165,10 +207,13 @@ class PeerLink : public QObject {
     PeerLink(Side side, const QList<MeetingPoint>& points);
     void flushNotes();
     void opened(const std::shared_ptr<rtc::DataChannel>& channel);
+    void listen(const std::shared_ptr<rtc::DataChannel>& channel);
     void addPipe(Pipe* pipe);
     void connectToWorld(Pipe* pipe);
     void up();
     void end(const QString& reason);
+    void measure();
+    void setLine(const Line& line);
 
     Side m_side;
     QList<MeetingPoint> m_points;
@@ -186,6 +231,20 @@ class PeerLink : public QObject {
     bool m_up = false;
     bool m_ended = false;
     bool m_turnedAway = false;
+    int m_said = 0;
+    // How it is doing. Measured from what the line carries anyway; nothing is sent for it.
+    QTimer m_measure;
+    Line m_line;
+    int m_best = -1;
+    int m_slow = 0;
+    // Finding each other: whether the other launcher answered, and which of the two was seen from outside.
+    bool m_heard = false;
+    bool m_ownOutside = false;
+    bool m_theirOutside = false;
+    // Where the library's own thread leaves what the other launcher says. It outlives the link, which a channel
+    // that was never taken up can too.
+    struct Ear;
+    std::shared_ptr<Ear> m_ear;
 };
 
 }  // namespace PortalAccount

@@ -20,6 +20,8 @@ struct Rules {
 // `path` is relative to the instance folder, with forward slashes. `game` is the
 // name of the game folder inside it ("minecraft" or ".minecraft").
 bool excluded(const QString& path, const QString& game, const Rules& rules);
+// The launcher's own notes about the instance on this PC. In no export, whichever way it is made.
+bool staysHere(const QString& path);
 
 // The file name offered for an export: the pack's name without characters a file
 // name cannot have, and the extension of the format.

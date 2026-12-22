@@ -28,6 +28,9 @@
 #include "minecraft/mod/ShaderPackFolderModel.h"
 #include "minecraft/runtime/GpuAdapters.h"
 #include "minecraft/runtime/LaunchStore.h"
+#include "onboarding/MemoryAdvice.h"
+#include "playflow/ProvedMods.h"
+#include "settings/Setting.h"
 #include "settings/SettingsObject.h"
 
 RuntimeSwitches RuntimeSwitches::read(SettingsObject* settings)
@@ -119,6 +122,17 @@ Runtime::JvmFacts RuntimeLaunch::jvmFactsOf(MinecraftInstance* instance, bool mo
     return facts;
 }
 
+Runtime::JvmOptions RuntimeLaunch::jvmOptionsOf(MinecraftInstance* instance)
+{
+    Runtime::JvmOptions options;
+    if (instance->settings()->get("OverrideMemory").toBool())
+        return options;  // it is in the arguments already, see jvmFactsOf
+    const auto most = APPLICATION->settings()->getSetting("MaxMemAlloc");
+    if (most && Onboarding::memoryWasChosen(most->get().toInt(), most->defValue().toInt(), APPLICATION->settings()->get("MemoryByPortal").toInt()))
+        options.maxHeapCapMiB = most->get().toInt();
+    return options;
+}
+
 quint64 RuntimeLaunch::expectedHeapMiB(MinecraftInstance* instance)
 {
     auto* settings = instance->settings();
@@ -126,7 +140,7 @@ quint64 RuntimeLaunch::expectedHeapMiB(MinecraftInstance* instance)
     const RuntimeSwitches switches = RuntimeSwitches::read(settings);
     if (!switches.boost || !switches.tunedJava || !instance->loadedPackProfile())
         return set;
-    const qint64 expected = Runtime::JvmPolicy::expectedHeapMiB(jvmFactsOf(instance, false));
+    const qint64 expected = Runtime::JvmPolicy::expectedHeapMiB(jvmFactsOf(instance, false), jvmOptionsOf(instance));
     return expected > 0 ? static_cast<quint64>(expected) : set;
 }
 
@@ -330,6 +344,7 @@ void RuntimeLaunch::sendToGate(const char* line)
         m_released = true;
         qInfo() << "[portal] go-written" << QDateTime::currentMSecsSinceEpoch();
         emit log(QStringLiteral("Portal Runtime: the window was released."), MessageLevel::Launcher);
+        emit windowReleased();
     }
 }
 
@@ -400,6 +415,10 @@ QStringList RuntimeLaunch::processEnded()
     const Runtime::LaunchTimeline timeline = m_timeline.timeline();
     if (timeline.markers.isEmpty())
         return out;
+
+    // It got all the way: whatever its jars say, this set of mods starts.
+    if (std::any_of(timeline.markers.cbegin(), timeline.markers.cend(), [](const Runtime::LaunchMarker& marker) { return marker.event == Runtime::LaunchEvent::TitleScreen; }))
+        PlayFlow::modsReached(m_instance->id());
 
     QStringList parts;
     for (const Runtime::LaunchMarker& marker : timeline.markers)

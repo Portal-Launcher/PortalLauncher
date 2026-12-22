@@ -21,6 +21,8 @@ Item {
     readonly property bool owner: pack !== null && pack.role === "owner"
     readonly property bool pending: pack !== null && (owner ? pack.changeCount > 0 : pack.updateAvailable)
     readonly property bool working: pack !== null && pack.busy.length > 0
+    // Nobody can say that this is the newest version.
+    readonly property bool unsure: pack !== null && !owner && (pack.ended || pack.unchecked)
     readonly property bool showHealth: owner && pack !== null && Sharing.capabilities.memberVersions && pack.health.total > 0
     readonly property string healthTone: pack ? Social.healthTone(pack.health) : "good"
     readonly property color healthInk: healthTone === "crashed" ? Theme.danger : healthTone === "behind" ? Theme.warning : Theme.positive
@@ -137,6 +139,8 @@ Item {
                     return ""
                 if (card.owner)
                     return card.pack.lastPush > 0 ? qsTr("Pushed %1").arg(Social.ago(card.pack.lastPush)) : qsTr("Version %1").arg(card.pack.version)
+                if (card.pack.ended)
+                    return qsTr("Not shared with you any more")
                 const by = card.pack.ownerName
                 if (card.pack.updateAvailable) {
                     if (card.pack.update.firstInstall)
@@ -243,7 +247,7 @@ Item {
 
         Icon {
             id: doneMark
-            visible: !card.pending && !card.working
+            visible: !card.pending && !card.working && !card.unsure
             name: "check"
             size: 13
             color: Theme.positive
@@ -256,14 +260,14 @@ Item {
                 if (!card.pack)
                     return ""
                 if (card.working)
-                    return Math.round(card.pack.progress * 100) + "%"
+                    return card.pack.progress > 0 ? Math.round(card.pack.progress * 100) + "%" : qsTr("Working")
                 if (card.owner)
                     return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("Changes to push")
-                return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : qsTr("Version %1").arg(card.pack.version)
+                return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : card.pack.unchecked ? qsTr("Version %1, not checked").arg(card.pack.version) : qsTr("Version %1").arg(card.pack.version)
             }
             role: "small"
             tabular: true
-            color: card.working ? Theme.textMuted : card.pending ? Theme.accentText : Theme.positive
+            color: card.working ? Theme.textMuted : card.pending ? Theme.accentText : card.unsure ? Theme.textDim : Theme.positive
             anchors.verticalCenter: parent.verticalCenter
         }
     }

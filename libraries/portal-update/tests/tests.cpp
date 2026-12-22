@@ -20,6 +20,8 @@
 #include <aclapi.h>
 #include <sddl.h>
 #include <shellapi.h>
+#include <wincrypt.h>
+#include <winhttp.h>
 
 #include <algorithm>
 #include <chrono>
@@ -32,6 +34,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -2143,6 +2146,39 @@ void wrongContentRange()
     }
 }
 
+void revocationVerdict()
+{
+    // A chain one of whose certificates is revoked is refused; one whose revocation could not be found out is taken.
+    using detail::Revocation;
+    using detail::revocationVerdict;
+    CHECK(revocationVerdict(0) == Revocation::Good);
+    CHECK(revocationVerdict(CERT_TRUST_IS_REVOKED) == Revocation::Revoked);
+    // revoked, whatever else could not be found out about the rest of the chain
+    CHECK(revocationVerdict(CERT_TRUST_IS_REVOKED | CERT_TRUST_REVOCATION_STATUS_UNKNOWN | CERT_TRUST_IS_OFFLINE_REVOCATION) ==
+          Revocation::Revoked);
+    // no revocation server answered in time, or a certificate names none
+    CHECK(revocationVerdict(CERT_TRUST_REVOCATION_STATUS_UNKNOWN | CERT_TRUST_IS_OFFLINE_REVOCATION) == Revocation::Unknown);
+    CHECK(revocationVerdict(CERT_TRUST_REVOCATION_STATUS_UNKNOWN) == Revocation::Unknown);
+    // an issuer that could not be fetched: its own revocation is not known
+    CHECK(revocationVerdict(CERT_TRUST_IS_PARTIAL_CHAIN) == Revocation::Unknown);
+    // what WinHTTP refuses in the handshake, before the check: not the check's to decide
+    CHECK(revocationVerdict(CERT_TRUST_IS_NOT_TIME_VALID) == Revocation::Good);
+    CHECK(revocationVerdict(CERT_TRUST_IS_UNTRUSTED_ROOT) == Revocation::Good);
+
+    // WinHTTP tells a synchronous request when it is about to go, which the check runs from; plain http (the tests'
+    // server) has no certificate to check. portal-update.yml checks real chains (--https-probe, --https-revoked).
+    World w("revocation_verdict");
+    w.server.put("/hello.txt", "hello");
+    Options options;
+    options.allowLoopbackHttp = true;
+    detail::Http http{ options };
+    const int sending = detail::testHooks().sendingSeen.load(), checks = detail::testHooks().revocationChecks.load();
+    const auto reply = OK(http.get(w.server.url("/hello.txt"), 1024, {}));
+    CHECK(reply.status == 200 && reply.body == "hello");
+    CHECK(detail::testHooks().sendingSeen.load() > sending);
+    CHECK(detail::testHooks().revocationChecks.load() == checks);
+}
+
 void longOutage()
 {
     // The line drops part way and stays down for 12 seconds (Wi-Fi out of range, a router starting again): the
@@ -2203,7 +2239,27 @@ void planKeepsSettings()
     CHECK_MSG(state->channel == "beta", state->channel);
     CHECK(std::any_of(state->index.begin(), state->index.end(), [](const detail::IndexEntry& e) { return e.path == "Qt6Core.dll"; }));
 
-    // a file the plan keeps as it is, written again between the plan and the apply, at the same size: refused
+    // a kept file whose time alone moved (FAT32 and exFAT keep local time, and a change of daylight saving moves
+    // every file by an hour): hashed again, still the target's, so kept; and written down by its new time
+    {
+        auto e = w.engine();
+        const Plan plan = OK(e.plan(w.release("2.2.1")));
+        OK(e.stage(plan, e.stagingFor(plan), {}));
+        const fs::path kept = w.install / "Qt6WebEngineCore.dll";
+        fs::last_write_time(kept, fs::last_write_time(kept) - std::chrono::hours(1));
+        OK(e.apply(e.stagingFor(plan), {}));
+        w.expectInstalled(b);
+        uint64_t size = 0, time = 0;
+        CHECK(win::stat(kept, size, time));
+        const auto now = detail::readInstallState(w.install);
+        CHECK(now.has_value());
+        const auto entry = std::find_if(now->index.begin(), now->index.end(),
+                                        [](const detail::IndexEntry& x) { return x.path == "Qt6WebEngineCore.dll"; });
+        CHECK(entry != now->index.end() && entry->mtime == time && entry->size == size);
+        w.update("2.2.0");
+    }
+    // a file the plan keeps as it is, written again between the plan and the apply, at the same size: refused, now
+    // that its bytes are not the target's either
     {
         auto e = w.engine();
         const Plan plan = OK(e.plan(w.release("2.2.1")));
@@ -2545,6 +2601,54 @@ void signatures()
     CHECK(detail::manifestKeys()[0] == detail::kTestKeys[0] && detail::manifestKeys()[1] == detail::kTestKeys[1]);
 }
 
+// A zip that a program without the engine fetched (the launcher's old updater): the same word on it as plan() has.
+void vouched()
+{
+    const OnlyKnownUnsigned known;
+    auto made = v220();
+    build(made);
+    const std::string signature = signManifest(made.manifest, Signer::Primary) + "\n";
+    const FetchedArchive zip{ made.version, made.zipName, made.zip->size(), made.zipSha };
+    OK(vouchedFor(zip, made.manifest, signature));
+    OK(vouchedFor(zip, made.manifest, signManifest(made.manifest, Signer::Backup)));
+
+    const auto refused = [&](FetchedArchive archive, const std::string& manifest, const std::string& signatures, const std::string& detail) {
+        const auto word = vouchedFor(archive, manifest, signatures);
+        CHECK_MSG(!word && word.error().code == codes::untrusted && word.error().detail == detail, word ? "vouched for" : describe(word.error()));
+    };
+    refused(zip, made.manifest, signManifest(made.manifest, Signer::Stranger), "signature");
+    refused(zip, made.manifest + " ", signature, "signature");
+    refused(zip, made.manifest, "", "signature");
+    refused(zip, "", signature, "signature");
+    refused(zip, "", "", "no signature");
+    // the list is signed, and this is not the zip it is about
+    FetchedArchive other = zip;
+    other.sha256 = std::string(64, 'a');
+    refused(other, made.manifest, signature, "archive");
+    other = zip;
+    other.size += 1;
+    refused(other, made.manifest, signature, "archive");
+    other = zip;
+    other.name = "Other.zip";
+    refused(other, made.manifest, signature, "archive");
+    // an older version, served as a newer one with its own good signature
+    other = zip;
+    other.version = "9.9.9";
+    refused(other, made.manifest, signature, "version");
+    other = zip;
+    other.sha256 = "aa";
+    refused(other, made.manifest, signature, "sha256");
+    const std::string empty = "{}";
+    refused(zip, empty, signManifest(empty, Signer::Primary), "file list");
+
+    // going back to a version from before signing
+    const FetchedArchive v211{ "2.1.1", "any.zip", 154338267, "74867701DED218f257a2663a245af9014bd14b3e31149941725a14e36844a7e7" };
+    OK(vouchedFor(v211, "", ""));
+    other = v211;
+    other.version = "2.1.3";
+    refused(other, "", "", "no signature");
+}
+
 void unsignedReleases()
 {
     const OnlyKnownUnsigned known;
@@ -2803,10 +2907,12 @@ constexpr Case kCases[] = {
     { "path_rules", pathRules },
     { "signatures", signatures },
     { "unsigned_releases", unsignedReleases },
+    { "vouched", vouched },
     { "no_ranges_plan", noRangesPlan },
     { "settle", settleFolder },
     { "killed_undo", killedUndo },
     { "wrong_content_range", wrongContentRange },
+    { "revocation_verdict", revocationVerdict },
     { "long_outage", longOutage },
     { "plan_keeps_settings", planKeepsSettings },
 };
@@ -2833,17 +2939,76 @@ int main(int argc, char** argv)
     if (first == "--settle-and-die")
         return settleAndDieChild();
     if (first == "--https-probe" && argc == 3) {
-        // portal-update.yml: a real https download's first byte, through its redirect, with revocation checked
+        // portal-update.yml: a real https download's first byte, through its redirect, every server's chain checked
+        // for revocation, and found out
         detail::Http http{ Options{} };
+        auto& hooks = detail::testHooks();
+        const int checks = hooks.revocationChecks.load(), unknown = hooks.revocationUnknown.load();
         const auto probe = http.probe(argv[2], {});
         if (!probe) {
             std::printf("%s\n", describe(probe.error()).c_str());
             return 1;
         }
         const std::string host = probe->url.substr(0, probe->url.find('/', 8));
-        std::printf("reached %s: ranges %s, %llu bytes\n", host.c_str(), probe->ranges ? "yes" : "no",
-                    static_cast<unsigned long long>(probe->total));
-        return probe->ranges && probe->total > 0 ? 0 : 1;
+        const int checked = hooks.revocationChecks.load() - checks, unknowns = hooks.revocationUnknown.load() - unknown;
+        std::printf("reached %s: ranges %s, %llu bytes; %d chains checked for revocation, %d not found out\n", host.c_str(),
+                    probe->ranges ? "yes" : "no", static_cast<unsigned long long>(probe->total), checked, unknowns);
+        // github.com and the storage it sends the download on to: two servers, two chains
+        return probe->ranges && probe->total > 0 && checked >= 2 && unknowns == 0 ? 0 : 1;
+    }
+    if (first == "--https-revoked" && argc >= 3) {
+        // portal-update.yml: CAs' own test sites. Before "--", sites whose certificate is revoked: each is refused, or
+        // cannot be reached at all (a test site down), and at least one is refused. After it, the same CAs' sites
+        // whose certificate is good: each answers.
+        detail::Http http{ Options{} };
+        bool ok = true, valid = false;
+        int refused = 0;
+        for (int i = 2; i < argc; ++i) {
+            if (std::string_view(argv[i]) == "--") {
+                valid = true;
+                continue;
+            }
+            const auto reply = http.get(argv[i], size_t(1) << 20, {});
+            const bool isRevoked = !reply && reply.error().detail == "certificate revoked";
+            std::printf("%s: %s\n", argv[i],
+                        reply ? ("answered " + std::to_string(reply->status)).c_str() : describe(reply.error()).c_str());
+            if (valid)
+                ok = ok && reply.has_value();
+            else {
+                refused += isRevoked ? 1 : 0;
+                ok = ok && !reply;
+            }
+        }
+        return ok && refused >= 1 ? 0 : 1;
+    }
+    if (first == "--https-time" && argc >= 5) {
+        // portal-update.yml: real https requests made one engine's way (one Http, in order), each timed with the time
+        // its revocation checks took; at most `limit` ms in all, and with (1) or without (0) a chain whose revocation
+        // could not be found out
+        const long long limit = std::atoll(argv[2]);
+        const bool expectUnknown = std::string_view(argv[3]) == "1";
+        detail::Http http{ Options{} };
+        auto& hooks = detail::testHooks();
+        const auto start = std::chrono::steady_clock::now();
+        bool reached = true;
+        for (int i = 4; i < argc; ++i) {
+            const int checks = hooks.revocationChecks.load(), unknown = hooks.revocationUnknown.load();
+            const int64_t waited = hooks.revocationWaitMs.load();
+            const auto began = std::chrono::steady_clock::now();
+            const auto reply = http.probe(argv[i], {});
+            const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count();
+            const std::string url = argv[i];
+            std::printf("%s: %s in %lld ms; %d chains checked, %d not found out, %lld ms checking\n",
+                        url.substr(0, url.find('/', 8)).c_str(), reply ? "answered" : describe(reply.error()).c_str(),
+                        static_cast<long long>(ms), hooks.revocationChecks.load() - checks, hooks.revocationUnknown.load() - unknown,
+                        static_cast<long long>(hooks.revocationWaitMs.load() - waited));
+            reached = reached && reply.has_value();
+        }
+        const auto all = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+        const bool unknown = hooks.revocationUnknown.load() > 0;
+        std::printf("all in %lld ms (at most %lld); a chain not found out: %s (expected %s)\n", static_cast<long long>(all), limit,
+                    unknown ? "yes" : "no", expectUnknown ? "yes" : "no");
+        return reached && all <= limit && unknown == expectUnknown ? 0 : 1;
     }
     if (first == "--churn")
         return churnChild();

@@ -31,6 +31,7 @@
 #include "Json.h"
 #include "MMCZip.h"
 #include "archive/ExportToZipTask.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/ModIndex.h"
@@ -59,6 +60,12 @@ ModrinthPackExportTask::ModrinthPackExportTask(const QString& name,
 
 void ModrinthPackExportTask::executeTask()
 {
+    if (const QString held = InstanceReady::unsettled(instance); !held.isEmpty()) {
+        emitFailed(held);
+        return;
+    }
+    m_reading = std::make_unique<FolderSwap::Reading>(instance->instanceRoot());
+    connect(this, &Task::finished, this, [this] { m_reading.reset(); });
     setStatus(tr("Searching for files..."));
     setProgress(0, 0);
     // The index's game version and loader come from the component list, which nothing may have read yet.

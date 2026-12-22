@@ -8,9 +8,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 #include <QUrl>
 
+#include "KeptFile.h"
+#include "SetAside.h"
 #include "minecraft/sync/SyncRules.h"
 
 namespace Sync {
@@ -19,7 +20,7 @@ namespace {
 
 constexpr int FormatVersion = 1;
 
-enum class JsonRead { Missing, Ok, Damaged };
+enum class JsonRead { Missing, Ok, Damaged, Unreadable, Newer };
 
 QString timeText(const QDateTime& when)
 {
@@ -31,47 +32,32 @@ QDateTime timeFrom(const QJsonValue& value)
     return QDateTime::fromString(value.toString(), Qt::ISODateWithMs);
 }
 
-JsonRead readObject(const QString& path, QJsonObject& object)
+JsonRead readObject(const QString& path, QJsonObject& object, int tries = 5)
 {
-    QFile file(path);
-    if (!file.exists())
-        return JsonRead::Missing;
-    if (!file.open(QIODevice::ReadOnly))
-        return JsonRead::Damaged;
+    KeptFile::State state = KeptFile::State::NotRead;
+    const auto bytes = KeptFile::bytesOf(path, &state, tries);
+    if (!bytes)
+        return state == KeptFile::State::Missing ? JsonRead::Missing : JsonRead::Unreadable;
     QJsonParseError parse;
-    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &parse);
+    const QJsonDocument doc = QJsonDocument::fromJson(*bytes, &parse);
     if (parse.error != QJsonParseError::NoError || !doc.isObject())
         return JsonRead::Damaged;
     object = doc.object();
-    // a file from a newer launcher may mean things we would get wrong, so it is not ours to read either
     const int version = object.value(QLatin1String("formatVersion")).toInt(-1);
-    return version >= 1 && version <= FormatVersion ? JsonRead::Ok : JsonRead::Damaged;
+    // a file from a newer launcher may mean things we would get wrong. Nothing is wrong with it, so it stays as it is
+    if (version > FormatVersion)
+        return JsonRead::Newer;
+    return version >= 1 ? JsonRead::Ok : JsonRead::Damaged;
 }
 
 bool writeObject(const QString& path, const QJsonObject& object, QString* error)
 {
-    QString problem;
-    if (!QDir().mkpath(QFileInfo(path).absolutePath())) {
-        problem = QStringLiteral("could not create the folder");
-    } else {
-        QSaveFile file(path);
-        const QByteArray bytes = QJsonDocument(object).toJson(QJsonDocument::Indented);
-        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-            problem = file.errorString();
-    }
+    const QString problem = KeptFile::save(path, QJsonDocument(object).toJson(QJsonDocument::Compact));
     if (problem.isEmpty())
         return true;
     if (error)
         *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), problem);
     return false;
-}
-
-// keep the evidence, but out of the way of the next save
-void setAside(const QString& path)
-{
-    const QString bad = path + QLatin1String(".bad");
-    QFile::remove(bad);
-    QFile::copy(path, bad);
 }
 
 QJsonObject toJson(const Participant& instance)
@@ -191,19 +177,27 @@ QString SyncStore::snapshotPath(const QString& instanceId) const
     return QDir(m_dir).filePath(QLatin1String("snapshots/instance-") + name + QLatin1String(".json"));
 }
 
-SyncStore::LoadState SyncStore::load()
+SyncStore::LoadState SyncStore::load(int tries)
 {
     m_values.clear();
     m_history.clear();
+    m_newer = false;
 
     QJsonObject root;
-    switch (readObject(filePath(), root)) {
+    switch (readObject(filePath(), root, tries)) {
         case JsonRead::Missing:
             m_state = LoadState::Empty;
             return m_state;
         case JsonRead::Damaged:
-            setAside(filePath());
+            SetAside::keep(filePath(), {});
             m_state = LoadState::Recovered;
+            return m_state;
+        case JsonRead::Newer:
+            m_newer = true;
+            [[fallthrough]];
+        case JsonRead::Unreadable:
+            // Nothing is saved over it: see save().
+            m_state = LoadState::Unreadable;
             return m_state;
         case JsonRead::Ok:
             break;
@@ -234,8 +228,28 @@ SyncStore::LoadState SyncStore::load()
     return m_state;
 }
 
+bool SyncStore::ready(QString* error)
+{
+    if (m_state == LoadState::Unreadable)
+        load(1);
+    if (m_state != LoadState::Unreadable)
+        return true;
+    if (error) {
+        const QString path = QDir::toNativeSeparators(filePath());
+        *error = m_newer ? QObject::tr("%1 was written by a newer version of Portal.").arg(path)
+                         : QObject::tr("%1 could not be read. Another program may have it open.").arg(path);
+    }
+    return false;
+}
+
 bool SyncStore::save(QString* error) const
 {
+    if (m_state == LoadState::Unreadable) {
+        // What is in memory was put together without what the file says.
+        if (error)
+            *error = QObject::tr("%1 could not be read. Another program may have it open.").arg(QDir::toNativeSeparators(filePath()));
+        return false;
+    }
     QJsonObject files;
     for (auto file = m_values.constBegin(); file != m_values.constEnd(); ++file) {
         QJsonObject keys;
@@ -284,8 +298,10 @@ void SyncStore::put(const QString& file, const QString& key, const StoredValue& 
     m_values[file].insert(key, value);
 }
 
-Snapshot SyncStore::loadSnapshot(const QString& instanceId) const
+Snapshot SyncStore::loadSnapshot(const QString& instanceId, bool* unreadable) const
 {
+    if (unreadable)
+        *unreadable = false;
     Snapshot snapshot;
     const QString path = snapshotPath(instanceId);
     QJsonObject root;
@@ -295,7 +311,12 @@ Snapshot SyncStore::loadSnapshot(const QString& instanceId) const
         case JsonRead::Damaged:
             // Without a baseline nothing this instance has counts as a change,
             // so the worst a lost snapshot can do is drop one session's edits.
-            setAside(path);
+            SetAside::keep(path, {});
+            return snapshot;
+        case JsonRead::Newer:
+        case JsonRead::Unreadable:
+            if (unreadable)
+                *unreadable = true;
             return snapshot;
         case JsonRead::Ok:
             break;
@@ -328,9 +349,55 @@ bool SyncStore::saveSnapshot(const QString& instanceId, const Snapshot& snapshot
     return writeObject(snapshotPath(instanceId), root, error);
 }
 
-void SyncStore::removeSnapshot(const QString& instanceId) const
+bool SyncStore::removeSnapshot(const QString& instanceId) const
 {
-    QFile::remove(snapshotPath(instanceId));
+    const QString path = snapshotPath(instanceId);
+    return QFile::remove(path) || !QFile::exists(path);
+}
+
+bool SyncStore::renameInstance(const QString& from, const QString& to, const std::function<QString(const QString&)>& moved, QString* error)
+{
+    if (!ready(error))
+        return false;
+    bool unreadable = false;
+    const Snapshot snapshot = loadSnapshot(from, &unreadable);
+    if (unreadable) {
+        if (error)
+            *error = QObject::tr("%1 could not be read. Another program may have it open.").arg(QDir::toNativeSeparators(snapshotPath(from)));
+        return false;
+    }
+    // One that is there already belonged to an instance that is gone.
+    if (snapshot.isEmpty() ? !removeSnapshot(to) : !saveSnapshot(to, snapshot, error))
+        return false;
+
+    const Values valuesBefore = m_values;
+    const QList<HistoryEntry> historyBefore = m_history;
+    bool touched = false;
+    for (auto& keys : m_values) {
+        for (StoredValue& value : keys) {
+            if (value.sourceId != from)
+                continue;
+            value.sourceId = to;
+            touched = true;
+        }
+    }
+    for (HistoryEntry& entry : m_history) {
+        if (entry.instance.id != from)
+            continue;
+        entry.instance.id = to;
+        entry.instance.gameDir = moved(entry.instance.gameDir);
+        entry.backupDir = moved(entry.backupDir);
+        touched = true;
+    }
+    if (touched && !save(error)) {
+        m_values = valuesBefore;
+        m_history = historyBefore;
+        return false;
+    }
+    // "pack" and "Pack" are one file on Windows.
+    if (snapshotPath(from).compare(snapshotPath(to), Qt::CaseInsensitive) != 0)
+        removeSnapshot(from);
+    return true;
 }
 
 }  // namespace Sync

@@ -11,9 +11,11 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QQuickTextureFactory>
+#include <QSemaphore>
 #include <QThreadPool>
 
 #include <atomic>
+#include <memory>
 
 #include "Application.h"
 #include "FileSystem.h"
@@ -52,7 +54,7 @@ class DiscoverImageProvider::Fetcher : public QObject {
     // done(true) when the file is on disk.
     void get(const QString& url, const QString& path, std::function<void(bool)> done)
     {
-        if (m_failed.value(url) > QDateTime::currentMSecsSinceEpoch()) {
+        if (m_leaving || m_failed.value(url) > QDateTime::currentMSecsSinceEpoch()) {
             done(false);
             return;
         }
@@ -83,7 +85,16 @@ class DiscoverImageProvider::Fetcher : public QObject {
         });
     }
 
+    void leave()
+    {
+        m_leaving = true;
+        // Each answers its picture with "not available" on the way out.
+        for (QNetworkReply* reply : findChildren<QNetworkReply*>())
+            reply->abort();
+    }
+
    private:
+    bool m_leaving = false;
     QString m_userAgent;
     QNetworkAccessManager* m_network = nullptr;
     QHash<QString, qint64> m_failed;
@@ -166,20 +177,35 @@ class Response : public QQuickImageResponse {
 
 }  // namespace
 
-DiscoverImageProvider::DiscoverImageProvider() : m_userAgent(APPLICATION->getUserAgent())
+DiscoverImageProvider::DiscoverImageProvider() : m_thread(QStringLiteral("discover-images")), m_userAgent(APPLICATION->getUserAgent())
 {
     m_fetcher = new Fetcher(m_userAgent);
-    m_fetcher->moveToThread(&m_thread);
-    m_thread.setObjectName(QStringLiteral("discover-images"));
-    m_thread.start();
+    m_fetcher->moveToThread(m_thread.get());
 }
 
 DiscoverImageProvider::~DiscoverImageProvider()
 {
-    m_thread.quit();
-    // Leaving must never hang on a download; a thread that will not stop keeps its fetcher.
-    if (m_thread.wait(3000))
+    leave();
+    // A thread that would not stop keeps its fetcher.
+    if (m_threadEnded)
         delete m_fetcher;
+}
+
+void DiscoverImageProvider::leave()
+{
+    if (!m_thread.get())
+        return;
+    const auto told = std::make_shared<QSemaphore>();
+    QMetaObject::invokeMethod(
+        m_fetcher,
+        [fetcher = m_fetcher, told] {
+            fetcher->leave();
+            told->release();
+        },
+        Qt::QueuedConnection);
+    (void)told->tryAcquire(1, 2000);
+    // The fetcher stays until the last picture has let go of this: one asked for from here on is simply never answered.
+    m_threadEnded = m_thread.stop();
 }
 
 QQuickImageResponse* DiscoverImageProvider::requestImageResponse(const QString& id, const QSize& requestedSize)

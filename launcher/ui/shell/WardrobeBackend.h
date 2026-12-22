@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QHash>
+#include <QImage>
 #include <QNetworkReply>
 #include <QObject>
 #include <QPointer>
@@ -19,6 +20,7 @@
 #include "minecraft/auth/MinecraftAccount.h"
 #include "minecraft/skins/SkinList.h"
 #include "wardrobe/OutfitStore.h"
+#include "wardrobe/SkinDrafts.h"
 #include "wardrobe/SkinImports.h"
 #include "wardrobe/SkinNotes.h"
 #include "wardrobe/WearTransport.h"
@@ -115,10 +117,14 @@ class WardrobeBackend : public QObject {
     Q_INVOKABLE QVariant outfitById(const QString& id) const;
     Q_INVOKABLE QVariant outfitForInstance(const QString& instanceId) const;
 
-    // Unsaved edits. While a skin is open in the editor, the editor hands its document over,
-    // so the shell can ask what to do with the changes before the app quits.
-    Q_INVOKABLE void holdEdit(const QString& skinId, QObject* document);
+    // Unsaved edits. While a skin is open in the editor, the editor hands its document over, and what is
+    // painted is kept beside the skin until it is saved or thrown away (Wardrobe::SkinDrafts), so no way of
+    // closing Portal loses it. True when changes from before went back into the document.
+    Q_INVOKABLE bool holdEdit(const QString& skinId, QObject* document);
+    // The edit is over: saved, or thrown away.
     Q_INVOKABLE void releaseEdit();
+    // A skin with changes Portal was closed on, the last one painted on. Empty when there is none.
+    Q_INVOKABLE QString keptEdit() const;
     // Writes the open edit over its skin. True when it was saved or there was nothing to save.
     Q_INVOKABLE bool saveUnsavedEdits();
     // Drops the changes (the document goes back to what is on disk) and says so.
@@ -221,6 +227,8 @@ class WardrobeBackend : public QObject {
         QString outfitId;
         QString forInstance;  // the instance whose launch asked for it, if one did
         Wardrobe::WearPlan plan;
+        QByteArray png;               // the skin's file as it was sent
+        MinecraftAccountPtr account;  // who gets it: another one can be picked while it is on its way
     };
 
     void bindAccount();
@@ -256,7 +264,12 @@ class WardrobeBackend : public QObject {
     QString digestOf(const QString& path) const;
     QString launchProfileFor(const QString& instanceId, const QString& accountId) const;
     QString instanceName(const QString& instanceId) const;
-    void wearEnded(const WearJob& job, bool ok, const QString& reason);
+    void wearEnded(const WearJob& job, bool ok, const QString& reason, const Wardrobe::WearOutcome& outcome = {});
+    // Whether a saved skin still has the picture that is on the account. One that was painted on since has not.
+    bool showsWorn(const SkinModel& model);
+    void letGoOfEdit();
+    void keepDraft();
+    QString tempDir();
     void setApplying(bool on);
     Wardrobe::WearTransport* makeTransport();
     void setLookup(const QString& state, const QString& name, const QUrl& file = QUrl(), bool slim = false, const QString& message = QString());
@@ -274,10 +287,11 @@ class WardrobeBackend : public QObject {
         QString url;
         QString origin;
         Wardrobe::SkinNotes::Note note;
+        Wardrobe::SkinDrafts::Draft draft;
         QList<Wardrobe::Outfit> outfits;
     };
     QString takeText(const QString& text);
-    void foundRead(int serial, const QList<Wardrobe::FoundSkin>& skins);
+    void foundRead(int serial, const QList<Wardrobe::FoundSkin>& skins, const QSet<QString>& have);
     void bindHistory();
     void recordWorn(const QString& how);
     void refreshShelfDigests();
@@ -291,6 +305,7 @@ class WardrobeBackend : public QObject {
     App* m_app;
     Wardrobe::OutfitStore* m_store;
     Wardrobe::SkinNotes* m_notes;
+    Wardrobe::SkinDrafts* m_drafts;
     QHash<int, QList<Removed>> m_removed;
     int m_removeToken = 0;
     QVariantList m_found;
@@ -319,6 +334,7 @@ class WardrobeBackend : public QObject {
 
     QPointer<SkinDocument> m_editDocument;
     QMetaObject::Connection m_editConnection;
+    QMetaObject::Connection m_draftConnection;
     QString m_editSkin;
     QString m_editName;
 
@@ -327,6 +343,8 @@ class WardrobeBackend : public QObject {
     double m_applyProgress = 0;
     QString m_applyStage;
     QString m_applyError;
+    // A request got no answer and the account could not be asked since: it may wear something else than it says.
+    bool m_unsure = false;
     // What a recording transport pretends the account now wears. Empty when the account is real.
     QVariantMap m_pretendWorn;
 
@@ -342,6 +360,10 @@ class WardrobeBackend : public QObject {
     bool m_loadingNow = false;
     // Pictures of saved skins by path, with the time they were written: found again only when they change.
     mutable QHash<QString, QPair<qint64, QString>> m_digests;
+    // The picture on the account, and which saved skins show it, remembered the same way.
+    QByteArray m_wornData;
+    QImage m_wornPicture;
+    QHash<QString, QPair<qint64, bool>> m_showsWorn;
     QString m_accountFile;
     // A launch that came while the skins folder was being read: instance, account, offline.
     QString m_waitingInstance;

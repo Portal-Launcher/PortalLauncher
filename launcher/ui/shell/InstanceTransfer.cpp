@@ -24,11 +24,14 @@
 #include "ShellLibrary.h"
 #include "archive/ExportToZipTask.h"
 #include "minecraft/Component.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
+#include "palette/ExportRules.h"
 #include "settings/SettingsObject.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -278,9 +281,11 @@ bool InstanceTransfer::leftOut(const QString& relativePath, bool worlds, bool sc
 
 bool InstanceTransfer::leftOutOfZip(const QString& relative, const QString& game, bool worlds, bool screenshots, bool settings)
 {
-    // Everything but what another PC has no use for. The share attachment is this install's link
-    // to a shared pack: shipping it would hand whoever opens the zip a copy that claims the same share.
-    if (relative == QLatin1String("shared-instance.json"))
+    // Everything but what another PC has no use for.
+    if (Export::staysHere(relative))
+        return true;
+    const QString half = game + QStringLiteral("/.portal-swap");
+    if (relative == half || relative.startsWith(half + QLatin1Char('/')))
         return true;
     // The launcher's backups sit next to the game folder. The old mod files and options it keeps for undo
     // are no use on another PC; the world backups go along with the worlds.
@@ -371,6 +376,10 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
     };
 
     if (format == QLatin1String("zip")) {
+        if (const QString held = InstanceReady::unsettled(inst); !held.isEmpty()) {
+            finish(false, held);
+            return;
+        }
         const QString gamePrefix = QDir(root).relativeFilePath(gameRoot);
         auto excluded = [root, gamePrefix, worlds, screenshots, settings, unticked](const QFileInfo& info) {
             const QString relative = QDir(root).relativeFilePath(info.absoluteFilePath());
@@ -388,12 +397,13 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
         m_progress = 0;
         emit progressChanged();
         QPointer<InstanceTransfer> self(this);
-        (void)QtConcurrent::run([self, root, output, excluded, stats, finish] {
+        const auto reading = std::make_shared<FolderSwap::Reading>(root);
+        (void)QtConcurrent::run([self, root, output, excluded, stats, finish, reading] {
             QFileInfoList files;
             const bool listed = MMCZip::collectFileListRecursively(root, nullptr, &files, excluded);
             QMetaObject::invokeMethod(
                 qApp,
-                [self, root, output, files, listed, stats, finish] {
+                [self, root, output, files, listed, stats, finish, reading] {
                     if (!self)
                         return;
                     self->setBusy(QString());
@@ -402,6 +412,7 @@ void InstanceTransfer::exportTo(const QString& format, const QString& file, cons
                         return;
                     }
                     auto* task = new MMCZip::ExportToZipTask(output, root, files, QString(), true);
+                    task->keepUntilDone(reading);
                     task->setExcludeFiles(stats.keys());
                     for (auto it = stats.begin(); it != stats.end(); ++it)
                         task->addExtraFile(it.key(), it.value());

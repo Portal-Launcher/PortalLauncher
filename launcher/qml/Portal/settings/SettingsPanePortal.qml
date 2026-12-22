@@ -930,7 +930,7 @@ SettingsSection {
             answers: qsTr("let friends join my singleplayer world; stop friends joining; world hosting; open to lan")
             description: Together.audience === "off" ? qsTr("Nobody. Friends see what you play and nothing about joining.")
                        : Together.audience === "friends" ? qsTr("Friends come in without asking. The world opens for the first one who does, and only they can reach it.")
-                       : qsTr("Friends can ask, and you answer each time in Portal. Until you let someone in, the world is not open at all.")
+                       : qsTr("Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.")
             keywords: "world hosting join singleplayer friends ask lan open private"
             choiceName: "portalWorldAudience"
             dim: !pane.on

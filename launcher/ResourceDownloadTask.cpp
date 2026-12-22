@@ -117,6 +117,10 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
     connect(m_filesNetJob.get(), &NetJob::failed, this, &ResourceDownloadTask::downloadFailed);
 
     addTask(m_filesNetJob);
+    // Remember the verified file for future installs of the same version.
+    if (hasHash)
+        addTask(makeShared<ContentCache::KeepTask>(
+            QList<ContentCache::Wanted>{ { m_pack_model->dir().absoluteFilePath(getFilename()), m_pack_version.hashType, m_pack_version.hash } }));
     // The source record describes a complete, verified download. Publishing it
     // earlier lets folder watchers see a version that is not installed yet.
     if (m_update_task)
@@ -125,11 +129,6 @@ ResourceDownloadTask::ResourceDownloadTask(ModPlatform::IndexedPack::Ptr pack,
 
 void ResourceDownloadTask::downloadSucceeded()
 {
-    // Remember the verified file for future installs of the same version.
-    // Nothing to do on a cache-served install: the entry already exists.
-    if (m_filesNetJob && !m_pack_version.hashType.isEmpty() && !m_pack_version.hash.isEmpty())
-        ContentCache::store(m_pack_version.hashType, m_pack_version.hash, m_pack_model->dir().absoluteFilePath(getFilename()));
-
     m_filesNetJob.reset();
     auto oldName = std::get<0>(to_delete);
     auto oldFilename = std::get<1>(to_delete);

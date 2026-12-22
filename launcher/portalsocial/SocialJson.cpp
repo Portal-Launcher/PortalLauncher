@@ -44,6 +44,7 @@ QList<FriendEntry> parseFriendList(const QJsonDocument& doc, const QString& myId
         entry.accepted = object.value(QStringLiteral("accepted")).toBool();
         entry.incoming = !entry.accepted && recipient == myId;
         entry.sentAt = isoToMs(object.value(QStringLiteral("created")).toString());
+        entry.confirmed = object.value(QStringLiteral("confirmed")).toBool(true);
 
         // Two lines for the same person: the accepted one is the truth.
         const auto at = seen.constFind(entry.userId);

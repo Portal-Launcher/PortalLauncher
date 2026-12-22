@@ -322,6 +322,11 @@ void RecordedApi::instanceInfo(QObject* ctx, const QString& packId, Callback cb)
     reply(ctx, cb, ok(QJsonDocument(info)), QStringLiteral("instanceInfo"));
 }
 
+void RecordedApi::shareMeta(QObject* ctx, const QString& url, Callback cb)
+{
+    reply(ctx, cb, failed(404, url), QStringLiteral("shareMeta"));
+}
+
 void RecordedApi::createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb)
 {
     if (!m_packs.contains(packId)) {
@@ -734,7 +739,7 @@ Task* RecordedApi::pushTask(BaseInstance* instance, const PushOptions& options)
     return new RecordedPush(this, instance, options);
 }
 
-Task* RecordedApi::updateTask(BaseInstance* instance, bool)
+Task* RecordedApi::updateTask(BaseInstance* instance, int, const QStringList&)
 {
     m_calls[QStringLiteral("updateTask")]++;
     return new RecordedUpdate(this, instance);

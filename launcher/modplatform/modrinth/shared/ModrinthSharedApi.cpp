@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ModrinthSharedApi.h"
 
+#include <QCoreApplication>
 #include <QDateTime>
+#include <QDebug>
 #include <QFile>
+#include <QFutureWatcher>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QUrlQuery>
+#include <QtConcurrent>
+
+#include <utility>
 
 #include "Application.h"
 #include "BuildConfig.h"
@@ -79,19 +85,47 @@ QString username()
     return settingGet("ModrinthShareUsername").toString();
 }
 
+namespace {
+
+struct Renewal {
+    struct Waiting {
+        QPointer<QObject> ctx;
+        bool bound = false;
+        Callback cb;
+    };
+    QList<Waiting> waiting;
+    bool running = false;
+    qint64 renewedAt = 0;
+    // 401s since then: answers to what was asked with the old token, or a new token that is no good either.
+    int refusedSince = 0;
+    // The last one that ended, and what came in its place.
+    QString ended;
+    QString successor;
+};
+Renewal g_renewal;
+
+}  // namespace
+
 void storeSession(const QString& tok, const QString& uid, const QString& uname, bool isSession)
 {
-    settingSet("ModrinthToken", tok);
+    // Signed out while it was being renewed, and back in with Undo: the one that was put away has ended.
+    const bool renewed = isSession && !tok.isEmpty() && tok == g_renewal.ended;
+    settingSet("ModrinthToken", renewed ? g_renewal.successor : tok);
     settingSet("ModrinthShareUserId", uid);
     settingSet("ModrinthShareUsername", uname);
     settingSet("ModrinthShareTokenIsSession", isSession ? "true" : "");
     settingSet("ModrinthShareRefreshAfter",
                isSession ? QString::number(QDateTime::currentSecsSinceEpoch() + 7 * 24 * 3600) : QString());
+    g_renewal.renewedAt = 0;
+    g_renewal.refusedSince = 0;
     emit SessionNotifier::get()->sessionChanged();
 }
 
 void clearSession()
 {
+    // What was just renewed says nothing about whoever signs in next.
+    g_renewal.renewedAt = 0;
+    g_renewal.refusedSince = 0;
     settingSet("ModrinthToken", QString());
     settingSet("ModrinthShareUserId", QString());
     settingSet("ModrinthShareUsername", QString());
@@ -100,35 +134,92 @@ void clearSession()
     emit SessionNotifier::get()->sessionChanged();
 }
 
-void refreshSessionIfNeeded(QObject* ctx)
+void refreshSessionIfNeeded(QObject* ctx, std::function<void()> then)
 {
-    if (settingGet("ModrinthShareTokenIsSession").toString().isEmpty() || token().isEmpty())
+    const qint64 after = settingGet("ModrinthShareRefreshAfter").toString().toLongLong();
+    const bool old = tokenIsSession() && !token().isEmpty() && (after == 0 || QDateTime::currentSecsSinceEpoch() >= after);
+    if (!old && !g_renewal.running) {
+        if (then)
+            then();
         return;
-    qint64 after = settingGet("ModrinthShareRefreshAfter").toString().toLongLong();
-    if (after != 0 && QDateTime::currentSecsSinceEpoch() < after)
-        return;
-    refreshSession(ctx, [](const Response&) { /* best-effort */ });
+    }
+    refreshSession(ctx, [then = std::move(then)](const Response&) {
+        if (then)
+            then();
+    });
 }
 
 void refreshSession(QObject* ctx, Callback cb)
 {
-    request(ctx, "POST", QUrl(apiBase() + "/session/refresh"), QByteArray(), QByteArray(), Auth::Labrinth,
-            [cb](const Response& res) {
-                if (res.ok && res.json.isObject()) {
-                    QString newToken = res.json.object().value("session").toString();
-                    if (!newToken.isEmpty()) {
-                        settingSet("ModrinthToken", newToken);
-                        settingSet("ModrinthShareRefreshAfter",
-                                   QString::number(QDateTime::currentSecsSinceEpoch() + 7 * 24 * 3600));
-                    }
-                }
-                if (cb)
-                    cb(res);
-            });
+    g_renewal.waiting.append({ ctx, ctx != nullptr, std::move(cb) });
+    if (std::exchange(g_renewal.running, true))
+        return;
+    // Asked for the launcher, not for `ctx`: the old token is gone once this is answered, so the answer has to
+    // be kept even when whoever asked is not there any more.
+    const QString old = token();
+    request(nullptr, "POST", QUrl(apiBase() + "/session/refresh"), QByteArray(), QByteArray(), Auth::Labrinth, [old](const Response& res) {
+        g_renewal.running = false;
+        const QString fresh = res.ok && res.json.isObject() ? res.json.object().value("session").toString() : QString();
+        if (!fresh.isEmpty()) {
+            g_renewal.ended = old;
+            g_renewal.successor = fresh;
+        }
+        // Signed out, or in as somebody else, meanwhile: this answer is about nobody.
+        if (!fresh.isEmpty() && token() == old) {
+            settingSet("ModrinthToken", fresh);
+            settingSet("ModrinthShareRefreshAfter", QString::number(QDateTime::currentSecsSinceEpoch() + 7 * 24 * 3600));
+            g_renewal.renewedAt = QDateTime::currentSecsSinceEpoch();
+            g_renewal.refusedSince = 0;
+        }
+        Response said = res;
+        // Refused for a sign-in that is not the one here any more. That says nothing about the one that is.
+        if (!res.ok && token() != old) {
+            said.ok = !token().isEmpty();
+            said.status = 0;
+        }
+        for (const auto& one : std::exchange(g_renewal.waiting, {})) {
+            if (one.cb && (!one.bound || one.ctx))
+                one.cb(said);
+        }
+    });
+}
+
+void sessionRefused(QObject* ctx, std::function<void(Session)> then)
+{
+    if (!tokenIsSession()) {
+        then(Session::Over);
+        return;
+    }
+    if (!g_renewal.running && QDateTime::currentSecsSinceEpoch() - g_renewal.renewedAt < 60) {
+        // More than a few of these are not stragglers: the new one is refused as well.
+        then(++g_renewal.refusedSince <= 6 ? Session::Usable : Session::Over);
+        return;
+    }
+    refreshSession(ctx, [then = std::move(then)](const Response& res) {
+        then(res.ok ? Session::Usable : res.status == 401 || res.status == 403 ? Session::Over : Session::Unknown);
+    });
 }
 
 // ---------------------------------------------------------------------------
 // Generic request plumbing
+
+// What a person is told. What exactly was asked and answered is for the log.
+static QString plainError(const QByteArray& verb, const QUrl& url, int status, const QString& detail)
+{
+    qWarning().noquote() << verb << url.path() << "failed, HTTP" << status << detail;
+    const auto text = [](const char* words) { return QCoreApplication::translate("ModrinthShared", words); };
+    if (status == 0)
+        return text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth could not be reached. Check your connection."));
+    if (status == 401)
+        return text(QT_TRANSLATE_NOOP("ModrinthShared", "Your Modrinth sign-in has run out. Sign in again on the Friends page."));
+    if (status == 404 || status == 410)
+        return text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth does not have that any more."));
+    if (status == 429)
+        return text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth gets too many questions right now. Try again in a minute."));
+    if (status >= 500)
+        return text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth has a problem of its own right now. Try again in a few minutes."));
+    return detail.isEmpty() ? text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth did not accept that.")) : text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth did not accept that: %1")).arg(detail);
+}
 
 /** The session token must never travel to a host we do not control. */
 static bool isAuthorizedHost(const QUrl& url)
@@ -170,7 +261,8 @@ void request(QObject* ctx,
     }
     for (const auto& header : extraHeaders)
         req.setRawHeader(header.first, header.second);
-    req.setTransferTimeout(5 * 60 * 1000);
+    // How long nothing may arrive. A question is answered in seconds or not at all; an upload is worth waiting for.
+    req.setTransferTimeout(body.size() > 64 * 1024 ? 5 * 60 * 1000 : 30 * 1000);
 
     QNetworkReply* reply = APPLICATION->network()->sendCustomRequest(req, verb, body);
     // Always reap the reply, even if the context object dies before it lands.
@@ -203,8 +295,7 @@ void request(QObject* ctx,
                 detail = QString::fromUtf8(data.left(200));
             if (detail.isEmpty())
                 detail = reply->errorString();
-            out.error = QStringLiteral("%1 %2 failed (HTTP %3): %4")
-                            .arg(QString::fromUtf8(verb), url.path(), QString::number(out.status), detail);
+            out.error = plainError(verb, url, out.status, detail);
         }
         if (cb)
             cb(out);
@@ -429,6 +520,8 @@ void uploadBytes(QObject* ctx, const QUrl& uploadUrl, const QByteArray& bytes, C
             { { "x-file-sha512", Hashing::hash(bytes, Hashing::Algorithm::Sha512).toUtf8() } });
 }
 
+static void sendFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, const QString& sha512, Callback cb);
+
 void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Callback cb)
 {
     auto deliverError = [ctx, cb](const QString& error) {
@@ -448,16 +541,28 @@ void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Ca
     // official app sends it too); without it the PUT is rejected with 400.
     // Hashing streams the file once before the upload streams it again, so
     // memory stays flat even for very large jars and config bundles.
-    const QString sha512 = Hashing::hash(filePath, Hashing::Algorithm::Sha512);
-    if (sha512.isEmpty()) {
-        deliverError(QStringLiteral("Could not hash %1 for upload").arg(filePath));
-        return;
-    }
+    // Off the GUI thread: a large file takes seconds.
+    auto* hashing = new QFutureWatcher<QString>(ctx ? ctx : qApp);
+    QObject::connect(hashing, &QFutureWatcher<QString>::finished, hashing, [hashing, ctx, uploadUrl, filePath, cb, deliverError] {
+        hashing->deleteLater();
+        const QString sha512 = hashing->result();
+        if (sha512.isEmpty())
+            deliverError(QStringLiteral("Could not hash %1 for upload").arg(filePath));
+        else
+            sendFile(ctx, uploadUrl, filePath, sha512, cb);
+    });
+    hashing->setFuture(QtConcurrent::run([filePath] { return Hashing::hash(filePath, Hashing::Algorithm::Sha512); }));
+}
 
+static void sendFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, const QString& sha512, Callback cb)
+{
     auto* file = new QFile(filePath);
     if (!file->open(QIODevice::ReadOnly)) {
         delete file;
-        deliverError(QStringLiteral("Could not open %1 for upload").arg(filePath));
+        Response bad;
+        bad.error = QStringLiteral("Could not open %1 for upload").arg(filePath);
+        if (cb)
+            cb(bad);
         return;
     }
 
@@ -484,7 +589,7 @@ void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Ca
         out.ok = (reply->error() == QNetworkReply::NoError) && out.status >= 200 && out.status < 300;
         if (!out.ok) {
             const QString detail = data.isEmpty() ? reply->errorString() : QString::fromUtf8(data.left(200));
-            out.error = QStringLiteral("PUT %1 failed (HTTP %2): %3").arg(uploadUrl.path(), QString::number(out.status), detail);
+            out.error = plainError("PUT", uploadUrl, out.status, detail);
         }
         if (cb)
             cb(out);

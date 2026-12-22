@@ -8,10 +8,12 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
+#include <QSet>
 
 #include <algorithm>
 
 #include "FileSystem.h"
+#include "KeptFile.h"
 #include "MMCZip.h"
 #include "archive/ArchiveWriter.h"
 
@@ -103,6 +105,7 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
     }
     const QString partPath = zipPath + QStringLiteral(".part");
     QFile::remove(partPath);
+    FS::dropLeftParts(QFileInfo(zipPath).absolutePath());
 
     bool ok = true;
     {
@@ -173,19 +176,18 @@ bool saveInfo(const ArchiveInfo& info, QString* error)
                             { "zip", QFileInfo(info.zipPath).fileName() },
                             { "originalBytes", static_cast<double>(info.originalBytes) },
                             { "archivedAt", static_cast<double>(info.archivedAtMs) } };
-    QFile file(infoPath(info));
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        if (error)
-            *error = QObject::tr("Could not write %1").arg(file.fileName());
-        return false;
-    }
-    file.write(QJsonDocument(json).toJson(QJsonDocument::Indented));
-    return true;
+    const QString why = KeptFile::save(infoPath(info), QJsonDocument(json).toJson(QJsonDocument::Indented));
+    if (why.isEmpty())
+        return true;
+    if (error)
+        *error = QObject::tr("Could not write %1: %2").arg(QDir::toNativeSeparators(infoPath(info)), why);
+    return false;
 }
 
-QList<ArchiveInfo> listArchives(const QString& folder)
+QList<ArchiveInfo> listArchives(const QString& folder, const QString& instancesDir)
 {
     QList<ArchiveInfo> found;
+    QSet<QString> described;
     const QDir dir(folder);
     for (const QFileInfo& entry : dir.entryInfoList({ QStringLiteral("*.json") }, QDir::Files)) {
         QFile file(entry.absoluteFilePath());
@@ -209,6 +211,25 @@ QList<ArchiveInfo> listArchives(const QString& folder)
         info.originalBytes = static_cast<qint64>(json.value("originalBytes").toDouble());
         info.archivedAtMs = static_cast<qint64>(json.value("archivedAt").toDouble());
         info.bytes = zip.size();
+        found.append(info);
+        described.insert(zip.fileName());
+    }
+    static const QRegularExpression dated(QStringLiteral("^(.+)-(\\d{8}-\\d{6})(-\\d+)?$"));
+    for (const QFileInfo& zip : dir.entryInfoList({ QStringLiteral("*.zip") }, QDir::Files)) {
+        if (described.contains(zip.fileName()))
+            continue;
+        const auto match = dated.match(zip.completeBaseName());
+        if (!match.hasMatch())
+            continue;
+        ArchiveInfo info;
+        info.archiveId = archiveIdFor(zip.completeBaseName());
+        info.name = match.captured(1);
+        info.folderName = info.name;
+        info.instancesDir = instancesDir;
+        info.zipPath = zip.absoluteFilePath();
+        info.bytes = zip.size();
+        const QDateTime when = QDateTime::fromString(match.captured(2), QStringLiteral("yyyyMMdd-HHmmss"));
+        info.archivedAtMs = (when.isValid() ? when : zip.lastModified()).toMSecsSinceEpoch();
         found.append(info);
     }
     std::sort(found.begin(), found.end(), [](const ArchiveInfo& a, const ArchiveInfo& b) { return a.archivedAtMs > b.archivedAtMs; });
@@ -239,16 +260,23 @@ bool restoreArchive(const ArchiveInfo& info, QString* error)
             *error = QObject::tr("The folder %1 is not there any more").arg(QDir::toNativeSeparators(info.instancesDir));
         return false;
     }
-    const auto extracted = MMCZip::extractDir(info.zipPath, info.instancesDir);
-    if (!extracted || !QFileInfo(target).isDir()) {
+    const auto extracted = MMCZip::restoreDir(info.zipPath, info.instancesDir);
+    // The archive is the only copy there is. It counts as unpacked when every byte that went in is out again.
+    qint64 bytes = 0;
+    if (extracted) {
+        QDirIterator it(target, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+        while (it.hasNext())
+            bytes += it.nextFileInfo().size();
+    }
+    if (!extracted || !QFileInfo(target).isDir() || bytes < info.originalBytes) {
+        qWarning() << "Unpacking" << info.zipPath << "gave" << bytes << "of" << info.originalBytes << "bytes"
+                   << (extracted ? QString() : extracted.error());
         // Do not leave half an instance behind.
         FS::deletePath(target);
         if (error)
-            *error = QObject::tr("The archive could not be unpacked");
+            *error = QObject::tr("The archive could not be unpacked whole, so it was left as it is");
         return false;
     }
-    for (const QString& path : filesOfArchive(info))
-        QFile::remove(path);
     return true;
 }
 

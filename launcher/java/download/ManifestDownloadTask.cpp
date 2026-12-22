@@ -31,6 +31,7 @@
 #include "net/ChecksumValidator.h"
 #include "net/NetJob.h"
 #include "net/ResumableSink.h"
+#include "SafeNames.h"
 
 namespace {
 // Smaller files are quicker to get again than to ask for the rest of.
@@ -78,8 +79,30 @@ void ManifestDownloadTask::executeTask()
     m_task->start();
 }
 
+QString ManifestDownloadTask::strayEntry(const QJsonObject& files)
+{
+    for (auto it = files.begin(); it != files.end(); ++it) {
+        if (!SafeNames::isPlainPath(it.key()))
+            return it.key();
+        const QJsonObject entry = it.value().toObject();
+        if (entry["type"].toString() != QLatin1String("link"))
+            continue;
+        // Read from the folder the link is in, as the system does.
+        const QString target = entry["target"].toString();
+        if (!target.isEmpty() &&
+            (QDir::isAbsolutePath(target) || !SafeNames::isPlainPath(QDir::cleanPath(QFileInfo(it.key()).path() + QLatin1Char('/') + target))))
+            return it.key();
+    }
+    return {};
+}
+
 void ManifestDownloadTask::downloadJava(const QJsonDocument& doc)
 {
+    if (const QString stray = strayEntry(doc.object()["files"].toObject()); !stray.isEmpty()) {
+        qWarning() << "The Java file list has an entry outside its folder:" << stray;
+        emitFailed(tr("The list of files for this Java is damaged, so nothing was installed. Try again later, or pick another Java in the settings."));
+        return;
+    }
     // valid json doc, begin making jre spot
     m_staging = JavaCare::stagingFor(m_final_path);
     m_files.clear();

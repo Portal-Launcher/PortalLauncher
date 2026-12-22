@@ -46,7 +46,7 @@ SettingsSection {
             label: qsTr("Check the connection")
             description: qsTr("Asks each service Portal needs, and says what is wrong when one cannot be reached. Takes a few seconds.")
             keywords: "test diagnose network internet offline dns firewall captive portal slow"
-            answers: "why do downloads fail no internet cannot connect not working offline"
+            answers: qsTr("why do downloads fail; no internet; portal cannot connect; test my connection; why is it offline")
 
             Button {
                 objectName: "connectionCheck"
@@ -261,7 +261,7 @@ SettingsSection {
             label: qsTr("Download speed")
             description: qsTr("Leaves the rest of your connection to others. Covers the game, Java, mods and packs; Portal's own updates are not slowed. A change counts from the next file.")
             keywords: "limit bandwidth throttle speed cap slow megabytes"
-            answers: "how do i limit downloads use less internet lag while downloading"
+            answers: qsTr("limit downloads; use less internet; lag while downloading; slow down downloads")
             store: pane.more
             settingKey: "downloadLimit"
             selectName: "downloadLimit"
