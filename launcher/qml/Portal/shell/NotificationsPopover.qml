@@ -61,7 +61,12 @@ Popover {
     Connections {
         target: Notices
         enabled: pop.visible
-        function onChanged() { pop.sync() }
+        function onChanged() {
+            pop.sync()
+            // What comes in while the list is open is read there, and not said on a card as well.
+            if (pop.opened && Notices.unseen > 0 && Qt.application.state === Qt.ApplicationActive)
+                Notices.see()
+        }
     }
 
     Column {
@@ -124,6 +129,7 @@ Popover {
                 // New when the list came up; it does not go out under the reader's eyes.
                 property bool fresh: false
                 readonly property bool canPutAway: !heading && !fold && notice.act !== "answer"
+                readonly property bool wordy: notice.act === "fix" || notice.act === "answer"
                 readonly property bool current: ListView.isCurrentItem && list.activeFocus
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
                 readonly property string said: {
@@ -152,7 +158,7 @@ Popover {
                 Component.onCompleted: fresh = notice.fresh === true
 
                 width: list.width
-                height: heading ? 34 : 56
+                height: heading ? 34 : Math.max(56, words.implicitHeight + 20)
 
                 Keys.onReturnPressed: press()
                 Keys.onEnterPressed: press()
@@ -258,6 +264,7 @@ Popover {
                         }
                     }
                     Column {
+                        id: words
                         x: 62
                         anchors.verticalCenter: parent.verticalCenter
                         width: buttons.x - x - 10
@@ -276,6 +283,9 @@ Popover {
                             role: "small"
                             color: Theme.textMuted
                             elide: Text.ElideRight
+                            // Something to answer or to put right has to be readable without opening it.
+                            wrapMode: row.wordy ? Text.WordWrap : Text.NoWrap
+                            maximumLineCount: row.wordy ? 3 : 1
                         }
                     }
                     Row {
