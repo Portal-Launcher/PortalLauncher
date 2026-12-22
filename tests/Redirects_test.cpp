@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QNetworkProxy>
 #include <QNetworkReply>
 #include <QSignalSpy>
 #include <QTcpServer>
@@ -77,6 +78,7 @@ class RedirectsTest : public QObject {
 
     // Like the launcher's own, it outlives the requests, which go a moment after the last one lets go of them.
     QNetworkAccessManager m_network;
+    Net::NetworkAccess m_access;
 
     static bool run(Net::Request& request)
     {
@@ -123,6 +125,62 @@ class RedirectsTest : public QObject {
         const auto reply = get(network, request);
         QCOMPARE(reply->readAll(), QByteArray("here"));
         QVERIFY(home.asked.last().contains("secret"));
+    }
+
+    void whereASignInMayGo_data()
+    {
+        QTest::addColumn<QString>("address");
+        QTest::addColumn<bool>("safe");
+        QTest::newRow("https") << "https://example.com/a" << true;
+        QTest::newRow("wss") << "wss://example.com/a" << true;
+        QTest::newRow("http") << "http://example.com/a" << false;
+        QTest::newRow("ws") << "ws://example.com/a" << false;
+        QTest::newRow("this computer") << "http://127.0.0.1:8787/a" << true;
+        QTest::newRow("this computer, IPv6") << "http://[::1]:8787/a" << true;
+        QTest::newRow("this computer by name") << "http://localhost:8787/a" << true;
+        QTest::newRow("a name that starts like it") << "http://localhost.example.com/a" << false;
+        QTest::newRow("a number that starts like it") << "http://127.0.0.1.example.com/a" << false;
+        QTest::newRow("this computer as somebody's name") << "http://127.0.0.1@example.com/a" << false;
+        QTest::newRow("another PC here") << "http://192.168.1.20/a" << false;
+        QTest::newRow("a file") << "ftp://127.0.0.1/a" << false;
+    }
+
+    void whereASignInMayGo()
+    {
+        QFETCH(QString, address);
+        QFETCH(bool, safe);
+        QCOMPARE(Net::safeForSignIn(QUrl(address)), safe);
+    }
+
+    void aSignInIsNotSentInTheOpen_data()
+    {
+        QTest::addColumn<QByteArray>("header");
+        QTest::newRow("a sign-in") << QByteArray("authorization");
+        QTest::newRow("a key") << QByteArray("X-API-Key");
+        QTest::newRow("a cookie") << QByteArray("Cookie");
+    }
+
+    // The server stands in for the way there: every plain request would come past it.
+    void aSignInIsNotSentInTheOpen()
+    {
+        QFETCH(QByteArray, header);
+        Server way;
+        Net::NetworkAccess network;
+        network.setProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", way.serverPort()));
+        QNetworkRequest request(QUrl("http://portal.invalid/file"));
+        QCOMPARE(get(network, request)->readAll(), QByteArray("ok"));
+        QCOMPARE(way.asked.size(), 1);
+
+        request.setRawHeader(header, "secret=1");
+        QSignalSpy over(&network, &QNetworkAccessManager::finished);
+        const auto reply = get(network, request);
+        QCOMPARE(way.asked.size(), 1);
+        QVERIFY(reply->isFinished());
+        QVERIFY(reply->error() != QNetworkReply::NoError);
+        QVERIFY(reply->errorString().contains("portal.invalid"));
+        QVERIFY(!reply->errorString().contains("secret"));
+        QCOMPARE(reply->readAll(), QByteArray());
+        QCOMPARE(over.count(), 1);
     }
 
     void withoutOneItGoesAnywhere()
@@ -187,6 +245,16 @@ class RedirectsTest : public QObject {
         request->addHeaderProxy(std::make_unique<Net::RawHeaderProxy>(QList<Net::HeaderPair>{ { "Authorization", "secret" } }));
         QVERIFY(!run(*request));
         QVERIFY(home.asked.size() <= 12);
+    }
+
+    // A task that asks says why it failed.
+    void aTaskSaysWhyNothingWasSent()
+    {
+        auto [request, data] = Net::Request::makeByteArray(QUrl("http://portal.invalid/file"));
+        request->setNetwork(&m_access);
+        request->addHeaderProxy(std::make_unique<Net::RawHeaderProxy>(QList<Net::HeaderPair>{ { "Authorization", "secret" } }));
+        QVERIFY(!run(*request));
+        QVERIFY(request->failReason().contains("portal.invalid"));
     }
 
     // What is sent does not follow to another server at all.
