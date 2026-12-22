@@ -165,6 +165,16 @@ Item {
             go("instance", { id: instanceId })
     }
 
+    // What a page can be told to do as it opens. An order is carried out once: the history keeps the
+    // place without it, so Back never gives it again, and the same one given twice is carried out twice.
+    readonly property var orders: ["update", "thenPlay", "playTarget", "pick", "pickVersion", "addFavorites", "add", "invite", "crashAction"]
+    function placeOf(args) {
+        const place = Object.assign({}, args || {})
+        for (const order of orders)
+            delete place[order]
+        return place
+    }
+
     function go(name, args) {
         // Not a page: the one way a run-out Minecraft sign-in is renewed, wherever it is offered.
         if (name === "signInAgain") {
@@ -176,7 +186,15 @@ Item {
                 App.openLegacy("settings")
             return
         }
-        if (trailIndex >= 0 && name === page && JSON.stringify(args || {}) === JSON.stringify(pageArgs)) {
+        const place = JSON.stringify(placeOf(args))
+        const ordered = place !== JSON.stringify(args || {})
+        const here = trailIndex >= 0 && name === page && place === JSON.stringify(placeOf(pageArgs))
+        if (here && ordered) {
+            // Something to do where the window already is: no new step in the history either.
+            show(name, args)
+            return
+        }
+        if (here) {
             // Asked for the page that is showing: no new step in the history, and the page goes back to its top
             // (Friends closes a profile that is open over its list).
             const it = pages.itemFor(name)
@@ -185,7 +203,7 @@ Item {
             return
         }
         const cut = trail.slice(0, trailIndex + 1)
-        cut.push({ page: name, args: args || {} })
+        cut.push({ page: name, args: placeOf(args) })
         trail = cut
         trailIndex = cut.length - 1
         show(name, args)
@@ -199,7 +217,7 @@ Item {
             return
         }
         const next = trail.slice()
-        next[trailIndex] = { page: name, args: args || {} }
+        next[trailIndex] = { page: name, args: placeOf(args) }
         trail = next
         show(name, args)
     }
@@ -487,7 +505,7 @@ Item {
 
     // LB and RB on a page with no tabs: the page before or after it in the sidebar.
     function stepPage(step) {
-        const list = ["home", "library", "discover", "wardrobe", "friends", "settings"].filter(available)
+        const list = ["home", "library", "discover", "wardrobe", "friends", "stats", "settings"].filter(available)
         const here = list.indexOf(page === "instance" ? "library" : page)
         const to = list[Math.max(0, Math.min(list.length - 1, here + step))]
         if (!to || to === page)
@@ -542,7 +560,7 @@ Item {
     // The message that offers Undo cannot take keyboard focus, so this does it.
     Shortcut {
         sequences: [StandardKey.Undo]
-        enabled: toasts.hasAction && (toasts.actionKey === "library.undoRemove" || toasts.actionKey.startsWith("instance.undo:"))
+        enabled: toasts.hasAction && (toasts.actionKey.startsWith("library.undoRemove:") || toasts.actionKey.startsWith("instance.undo:"))
         onActivated: toasts.runAction()
     }
     Shortcut {
@@ -578,9 +596,9 @@ Item {
     // Removing an instance sends it to the recycle bin; the toast takes it back.
     Connections {
         target: Library
-        function onRemoved(name, undoable) {
-            if (undoable)
-                App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), "", qsTr("Undo"), "library.undoRemove")
+        function onRemoved(name, removal) {
+            if (removal > 0)
+                App.toastAction("success", qsTr("%1 moved to the recycle bin").arg(name), "", qsTr("Undo"), "library.undoRemove:" + removal)
             else
                 App.toast("info", qsTr("%1 was deleted").arg(name))
         }
@@ -601,8 +619,8 @@ Item {
     Connections {
         target: App
         function onToastActionTriggered(actionKey) {
-            if (actionKey === "library.undoRemove")
-                Library.undoRemove()
+            if (actionKey.startsWith("library.undoRemove:"))
+                Library.undoRemove(Number(actionKey.slice(19)))
             else if (actionKey.startsWith("library.reveal:"))
                 LibraryJobs.reveal(actionKey.slice(15))
             else if (actionKey.startsWith("play.fix:")) {
@@ -640,6 +658,19 @@ Item {
         property real amount: Theme.dark ? 0.036 : 0.03
         property vector2d size: Qt.vector2d(width, height)
         fragmentShader: "../shaders/grain.frag.qsb"
+    }
+
+    // Lies over the window only in the moment after an instance was pressed, and lets every press
+    // through but the second one of a double click.
+    MouseArea {
+        anchors.fill: parent
+        z: 100
+        enabled: SecondPress.instance !== null
+        acceptedButtons: Qt.LeftButton
+        onPressed: mouse => {
+            const p = mapToItem(null, mouse.x, mouse.y)
+            mouse.accepted = SecondPress.take(p.x, p.y)
+        }
     }
 
     // Files, links and codes dropped anywhere or pasted with Ctrl V. Under everything, so a
@@ -1402,7 +1433,7 @@ Item {
         case "background": forceBackground = c.on; break
         case "trash": Library.trashWorks = c.on; break
         case "removeId": Library.remove(Library.byId(c.id)); break
-        case "undoRemove": Library.undoRemove(); break
+        case "undoRemove": Library.undoRemove(c.removal || 0); break
         case "copyNow": Library.create({ from: "instance", sourceId: c.id, name: c.name, copyWorlds: true }); break
         case "activity": return JSON.stringify({ busy: Activity.busy, failed: Activity.failed, idle: Activity.busy === 0, jobs: Activity.snapshot() })
         case "toasts": return JSON.stringify(App.toastLog())

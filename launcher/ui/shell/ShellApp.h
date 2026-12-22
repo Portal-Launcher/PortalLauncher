@@ -58,6 +58,9 @@ class App : public QObject {
     Q_INVOKABLE void tintFrame(const QColor& edge, bool dark) { emit frameTinted(edge, dark); }
     // Every toast asked for so far, kept only in a scripted run so a script can check what was said.
     Q_INVOKABLE QVariantList toastLog() const { return m_toastLog; }
+    // Sets a property the way C++ does, which leaves a binding the caller has on it in place.
+    // An assignment in QML ends it.
+    Q_INVOKABLE void put(QObject* object, const QString& property, const QVariant& value) const;
     // Hands memory the window no longer uses back to the system (see ShellRest.cpp).
     Q_INVOKABLE void rest();
 

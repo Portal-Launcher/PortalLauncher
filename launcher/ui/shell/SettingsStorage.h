@@ -166,6 +166,7 @@ class Storage : public QObject {
         double bytes = 0;
         bool archive = false;
         QString root;  // where an instance was, to tell whether something else already brought it back
+        int removal = 0;  // what the library calls this removal, to undo this one and no other
         PortalSettings::ArchiveInfo info;
         QStringList trashed;  // where the archive's files went, in the order of filesOfArchive
     };

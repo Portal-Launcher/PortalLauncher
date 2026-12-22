@@ -42,7 +42,8 @@ T.Popup {
         current = queue[0]
         queue = queue.slice(1)
         life.restart()
-        if (!opened && !visible)
+        // Also while the one before it is still fading out: visible then, and about to be gone.
+        if (!opened)
             open()
     }
 

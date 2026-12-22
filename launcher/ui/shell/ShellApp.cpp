@@ -46,6 +46,12 @@ QString App::version() const
     return BuildConfig.printableVersionString();
 }
 
+void App::put(QObject* object, const QString& property, const QVariant& value) const
+{
+    if (object)
+        object->setProperty(property.toUtf8().constData(), value);
+}
+
 QString App::helpUrl(const QString& article) const
 {
     return PortalSettings::helpUrl(BuildConfig.WIKI_URL, BuildConfig.HELP_URL, article);

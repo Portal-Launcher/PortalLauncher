@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Templates as T
 import Portal
+import Portal.Backend
 
 // Dropdown. model is a list of strings, or of objects when textRole is set.
 T.ComboBox {
@@ -63,7 +64,9 @@ T.ComboBox {
         if (row < 0 || row >= filtered.length)
             return
         const picked = filtered[row]
-        currentIndex = picked
+        // Written the way the plain list does it: `currentIndex = picked` here would end the
+        // caller's binding, and the control would go on showing this row whatever is in force.
+        App.put(control, "currentIndex", picked)
         activated(picked)
         popup.close()
     }

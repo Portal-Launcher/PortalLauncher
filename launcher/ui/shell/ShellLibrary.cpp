@@ -773,9 +773,9 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
             return;
         const Batch over = m_batches.take(job.batch);
         if (over.done == 1)
-            emit removed(over.lastName, true);
+            emit removed(over.lastName, job.batch);
         else if (over.done > 1)
-            emit removed(tr("%1 instances").arg(over.done), true);
+            emit removed(tr("%1 instances").arg(over.done), job.batch);
     };
     if (!ok) {
         // Nothing was deleted, so it comes back as it was, and the person is told.
@@ -792,11 +792,12 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
     m_store->forget(job.id);
     m_sizes.remove(job.id);
     // The pin, cover and group are given back if this is undone.
-    if (!job.forGood)
-        m_trashed.append({ job.id, job.name, job.group, job.root, trashPath, shortcuts, job.entry, job.batch });
-    emit leftLibrary(job.id, job.name, !job.forGood);
+    const int removal = job.forGood ? 0 : job.batch != 0 ? job.batch : ++m_lastRemoval;
+    if (removal != 0)
+        m_trashed.append({ job.id, job.name, job.group, job.root, trashPath, shortcuts, job.entry, removal });
+    emit leftLibrary(job.id, job.name, removal);
     if (job.batch == 0)
-        emit removed(job.name, !job.forGood);
+        emit removed(job.name, removal);
     batchStep(true);
 }
 
@@ -817,15 +818,20 @@ void Library::setTrashWorks(bool works)
 #endif
 }
 
-void Library::undoRemove()
+bool Library::undoRemove(int removal)
 {
-    if (m_trashed.isEmpty())
-        return;
-    // The last removal, which is every instance of it when many went together.
-    const int batch = m_trashed.last().batch;
-    QList<Trashed> going{ m_trashed.takeLast() };
-    while (batch != 0 && !m_trashed.isEmpty() && m_trashed.last().batch == batch)
-        going.prepend(m_trashed.takeLast());
+    if (removal == 0 && !m_trashed.isEmpty())
+        removal = m_trashed.last().removal;
+    // Every instance of it when many went together.
+    QList<Trashed> going;
+    m_trashed.removeIf([&going, removal](const Trashed& gone) {
+        if (gone.removal != removal)
+            return false;
+        going.append(gone);
+        return true;
+    });
+    if (going.isEmpty())
+        return false;
 
     bool regained = false;
     for (const Trashed& back : std::as_const(going)) {
@@ -847,6 +853,7 @@ void Library::undoRemove()
     }
     if (regained)
         rebuild();
+    return true;
 }
 
 void Library::setGroup(QObject* object, const QString& group)
@@ -895,7 +902,7 @@ void Library::removeMany(const QVariantList& instances)
         takeAway(going.first(), false);
         return;
     }
-    const int batch = ++m_nextBatch;
+    const int batch = ++m_lastRemoval;
     for (InstanceItem* item : std::as_const(going))
         takeAway(item, false, batch);
 }
