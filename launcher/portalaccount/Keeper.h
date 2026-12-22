@@ -190,6 +190,8 @@ class Keeper : public QObject {
     void keepAsOwn(const QString& world);
     void forget(const QString& world);
     void again(const QString& world);
+    // The folder of an evening is gone. The world goes on from what was put away before it.
+    void letGo(const QString& world);
 
     // ---- what the game does
     void worldEntered(const QString& instanceId);
@@ -226,6 +228,7 @@ class Keeper : public QObject {
         QString folder;           // where the game has it
         QString picture;
         bool untouched = false;
+        bool lost = false;        // the folder is nowhere any more
         QList<QByteArray> waiting;
         QList<QByteArray> marks;  // of what is complete here, newest first
         // The newest of those that count, and the one that is waiting to.

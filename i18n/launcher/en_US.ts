@@ -1320,6 +1320,13 @@ This may be permanent.</numerusform>
             <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>The update changes %Ln things in all.</source>
+        <translation>
+            <numerusform>The update changes %Ln thing in all.</numerusform>
+            <numerusform>The update changes %Ln things in all.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>Portal::Connection</name>
