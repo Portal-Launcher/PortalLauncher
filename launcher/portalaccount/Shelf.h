@@ -108,6 +108,8 @@ class Shelf : public QObject {
     void stopGetting(const QString& world);
     bool getting(const QString& world) const { return m_gets.contains(world); }
 
+    enum class Miss { Later, Lost, NoRoom, NotKept };
+
     // Somebody plays on this PC: the game comes first.
     void setGently(bool on) { m_gently = on; }
 
@@ -118,7 +120,6 @@ class Shelf : public QObject {
     void moved(const QString& world, qint64 done, qint64 total);
     // Every piece is here. `list` is for putTogether().
     void got(const QString& world, const QByteArray& mark, const QByteArray& list);
-    enum class Miss { Later, Lost, NoRoom, NotKept };
     // It couldn't be fetched. Lost: from none of the places it ever will be.
     void missed(const QString& world, const QByteArray& mark, PortalAccount::Shelf::Miss why, qint64 room);
 
