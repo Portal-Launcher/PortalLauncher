@@ -29,6 +29,8 @@ class InstanceScreenshots : public QObject {
     Q_OBJECT
     Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY instanceChanged)
     Q_PROPERTY(QVariantList all READ all NOTIFY allChanged)
+    // How many there are. Asking `all` for its length makes the whole list anew.
+    Q_PROPERTY(int count READ count NOTIFY allChanged)
     // The folder is being read for the first time.
     Q_PROPERTY(bool loading READ loading NOTIFY allChanged)
     // Where the pictures were taken: { key, kind (world, server, friend, realms), name, folder, count, last }, the place
@@ -48,6 +50,7 @@ class InstanceScreenshots : public QObject {
     // The folder of the instance and of the game in it. setInstance does this; a test has no instance.
     void look(const QString& instanceRoot, const QString& gameRoot);
     QVariantList all() const { return m_all; }
+    int count() const { return static_cast<int>(m_all.size()); }
     bool loading() const { return m_loading; }
     QVariantList places() const { return m_places; }
     QVariantMap favorites() const { return m_favorites; }
@@ -138,6 +141,8 @@ class InstanceScreenshots : public QObject {
     QVariantMap m_favorites;
     QVariantMap m_worldPictures;
     bool m_loading = false;
+    // What `loading` was when the page was last told.
+    bool m_toldLoading = false;
     QFileSystemWatcher m_watcher;
     QTimer m_timer;
     // Saving what the book holds, a moment after a change and again while something has the file.

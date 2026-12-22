@@ -344,7 +344,7 @@ Item {
             settings: { memoryMb: info.settings.memoryMb, memoryDefaultMb: info.settings.memoryDefaultMb, backupOnLaunch: info.settings.backupOnLaunch, windowWidth: info.settings.windowWidth, notes: info.settings.notes },
             worlds: info.worlds.all.length,
             servers: info.servers.all.length,
-            screenshots: info.screenshots.all.length,
+            screenshots: info.screenshots.count,
             log: { selected: info.log.selectedLog, available: info.log.logs, lines: info.log.lines.count, errors: info.log.errorCount, warnings: info.log.warningCount, crashLine: info.log.crashLine },
             problems: info.health.problems.length,
             hero: heroHeight,
@@ -767,7 +767,7 @@ Item {
                 { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
                 { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
                 { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
-                { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.all.length > 0 ? info.screenshots.all.length : undefined },
+                { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.count > 0 ? info.screenshots.count : undefined },
                 { key: "stats", label: qsTr("Statistics") },
                 { key: "logs", label: qsTr("Logs") },
                 { key: "settings", label: qsTr("Settings") }

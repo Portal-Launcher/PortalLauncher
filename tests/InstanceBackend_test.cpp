@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
@@ -551,6 +552,18 @@ class InstanceBackendTest : public QObject {
         QCOMPARE(place.value("name").toString(), QString("play.example.net"));
         shots.setServerNames({ { InstanceScreenshots::serverKey("play.example.net"), "Friday build night" } });
         QCOMPARE(shots.places().first().toMap().value("name").toString(), QString("Friday build night"));
+        QCOMPARE(shots.count(), 1);
+
+        // Another look at the folder that finds the same says nothing; one more picture does.
+        QSignalSpy told(&shots, &InstanceScreenshots::allChanged);
+        shots.setServerNames({ { InstanceScreenshots::serverKey("play.example.net"), "Friday build night" } });
+        QFile note(game + "/screenshots/note.txt");
+        QVERIFY(note.open(QIODevice::WriteOnly));
+        note.close();
+        QTest::qWait(1200);
+        QCOMPARE(told.count(), 0);
+        QVERIFY(QFile::copy(shot.fileName(), game + "/screenshots/2026-10-02_14.40.00.png"));
+        QTRY_COMPARE(shots.count(), 2);
     }
 
     void backupsRememberWhyTheyExist()
