@@ -94,8 +94,8 @@ Item {
     }
     // A wing that reaches past the page goes into the dark instead of being cut off.
     Rectangle {
-        x: figure.first ? 0 : figure.width - width
-        width: Math.round(figure.stand * 0.12)
+        x: figure.first ? -1 : figure.width - width + 1
+        width: Math.round(figure.stand * 0.12) + 1
         height: figure.height
         topLeftRadius: figure.first ? 14 : 0
         opacity: figure.wings ? 1 : 0

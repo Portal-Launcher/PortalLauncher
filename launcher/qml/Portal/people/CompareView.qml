@@ -313,7 +313,7 @@ FocusScope {
         x: view.low ? view.side : (view.width - width) / 2
         y: 66
         width: view.low ? view.width - 2 * view.side : view.mid
-        height: view.low ? view.stageHeight - y : 196
+        height: view.low ? view.stageHeight - y : view.choosing ? 216 : 196
 
         Column {
             width: parent.width
