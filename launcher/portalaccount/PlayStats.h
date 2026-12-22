@@ -183,11 +183,14 @@ class PlayStats : public QObject {
     void lookAtCard(const QString& instanceId, const QString& runId);
     // The start as it counts for which PCs and versions have trouble (PlayLedger::start).
     void countStart(const Running& run, const QString& ended, qint64 played);
+    static QJsonObject startOf(const Running& run);
     void noteChoice();
     // Statistics were turned off while installing: the account is told so (InstallChoice.h).
     void turnOffForInstall();
     void addSections();
     void recover(const QString& account);
+    // The starts the last run of the launcher left open, each counted once.
+    void recoverStarts(const QString& account);
     // What waits of the player's year, and of helping make Portal better.
     void dropYear(const QString& account);
     void dropHelp(const QString& account);
@@ -246,6 +249,8 @@ class PlayStats : public QObject {
     PlayLedger* m_ledger;
     std::function<qint64()> m_clock;
     std::function<qint64()> m_wall;
+    // The launcher is closing.
+    bool m_leaving = false;
     std::function<qint64()> m_passed;
     std::function<bool(const QString&)> m_isFriend;
     std::function<bool(const Game&)> m_agentAllowed;

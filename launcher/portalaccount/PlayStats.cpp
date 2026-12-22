@@ -97,6 +97,13 @@ QString openNote()
     return QStringLiteral("stats:open");
 }
 
+// The starts whose game is still up, as they would be sent, by their ID. `left` says the launcher was closed and the
+// game played on: how that one ended nobody knows. Of people who help make Portal better, with or without a year.
+QString openStartsNote()
+{
+    return QStringLiteral("help:openStarts");
+}
+
 // The last crash of each instance, by the launcher's own ID for it: { id, fix }. When the next game of the instance
 // runs, the crash counts as fixed if "Fix it" was used in between.
 QString crashesNote()
@@ -821,7 +828,10 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
     m_marks.setInterval(kMarkEvery);
     connect(&m_marks, &QTimer::timeout, this, &PlayStats::markSoon);
     // The launcher is closing while a game is up: where it stands is written down now.
-    connect(qApp, &QCoreApplication::aboutToQuit, this, &PlayStats::mark);
+    connect(qApp, &QCoreApplication::aboutToQuit, this, [this] {
+        m_leaving = true;
+        mark();
+    });
     // Whatever the last run left open is kept, for this account now and for any other once it is chosen.
     connect(m_service, &Account::stateChanged, this, [this] { recover(m_service->id()); });
     recover(m_service->id());
@@ -1134,7 +1144,7 @@ void PlayStats::dropYear(const QString& account)
 
 void PlayStats::dropHelp(const QString& account)
 {
-    for (const QString& note : { crashesNote(), crashListNote() })
+    for (const QString& note : { crashesNote(), crashListNote(), openStartsNote() })
         m_service->box().setNote(account, note, QJsonValue());
     m_ledger->clearHelp(account);
     // A session that waits keeps what is the player's year.
@@ -1395,20 +1405,21 @@ void PlayStats::lookAtCard(const QString& instanceId, const QString& runId)
     connect(looking, &QFutureWatcher<QString>::finished, this, [this, looking, instanceId, runId, account = found->account] {
         looking->deleteLater();
         const QString card = looking->result();
-        if (const auto still = m_running.find(instanceId); still != m_running.end() && still->id == runId)
-            still->card = card;
         m_ledger->usedCard(account, card);
+        if (const auto still = m_running.find(instanceId); still != m_running.end() && still->id == runId) {
+            still->card = card;
+            mark();
+        }
     });
     looking->setFuture(QtConcurrent::run(cardOfGame, found->launch.pid, m_ledger->parts().cards));
 }
 
-void PlayStats::countStart(const Running& run, const QString& ended, qint64 played)
+QJsonObject PlayStats::startOf(const Running& run)
 {
     QJsonObject one{ { QStringLiteral("id"), run.startId },
                      { QStringLiteral("at"), static_cast<double>(run.start) },
                      { QStringLiteral("minecraft"), run.game.minecraft.left(32) },
-                     { QStringLiteral("loader"), run.game.loader.toLower().left(32) },
-                     { QStringLiteral("ended"), ended } };
+                     { QStringLiteral("loader"), run.game.loader.toLower().left(32) } };
     if (run.launch.memoryMb > 0)
         one.insert(QStringLiteral("memoryMb"), run.launch.memoryMb);
     if (run.launch.java > 0)
@@ -1417,6 +1428,13 @@ void PlayStats::countStart(const Running& run, const QString& ended, qint64 play
         one.insert(QStringLiteral("launchMs"), static_cast<double>(run.session.launchMs));
     if (!run.card.isEmpty())
         one.insert(QStringLiteral("gpu"), run.card);
+    return one;
+}
+
+void PlayStats::countStart(const Running& run, const QString& ended, qint64 played)
+{
+    QJsonObject one = startOf(run);
+    one.insert(QStringLiteral("ended"), ended);
     m_ledger->start(run.account, one);
     // A game that ran for a while came up, also one whose log says it in words nobody knows.
     if (ended == QLatin1String("failed") || (ended == QLatin1String("crashed") && run.session.launchMs < 0 && played < 60 * 1000))
@@ -1466,7 +1484,17 @@ void PlayStats::mark()
     QHash<QString, QJsonObject> byAccount;
     for (auto it = m_running.cbegin(); it != m_running.cend(); ++it) {
         const Running& run = it.value();
-        if (!run.up || !wanted(run.account))
+        if (!run.up)
+            continue;
+        if (helps(run.account)) {
+            QJsonObject starts = m_service->box().note(run.account, openStartsNote()).toObject();
+            QJsonObject one = m_ledger->withPc(run.account, startOf(run));
+            if (m_leaving)
+                one.insert(QStringLiteral("left"), true);
+            starts.insert(run.startId, one);
+            m_service->box().setNote(run.account, openStartsNote(), starts);
+        }
+        if (!wanted(run.account))
             continue;
         QJsonObject& open = byAccount[run.account];
         if (open.isEmpty())
@@ -1483,10 +1511,32 @@ void PlayStats::mark()
         m_marks.stop();
 }
 
+void PlayStats::recoverStarts(const QString& account)
+{
+    QJsonObject open = m_service->box().note(account, openStartsNote()).toObject();
+    if (open.isEmpty())
+        return;
+    // When this PC came on: a game from before that went down with it.
+    const auto on = static_cast<double>(m_wall() - m_passed());
+    for (const QString& id : open.keys()) {
+        if (std::any_of(m_running.cbegin(), m_running.cend(), [&](const Running& run) { return run.startId == id; }))
+            continue;
+        QJsonObject one = open.take(id).toObject();
+        // Closed by the player, or gone by itself with the PC still on: it did start, and how it ended is not known.
+        const bool left = one.take(QStringLiteral("left")).toBool();
+        if (!left && one.value(QStringLiteral("at")).toDouble() < on)
+            one.insert(QStringLiteral("ended"), QStringLiteral("down"));
+        m_ledger->start(account, one);
+        m_ledger->step(account, QStringLiteral("up"));
+    }
+    m_service->box().setNote(account, openStartsNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
+}
+
 void PlayStats::recover(const QString& account)
 {
     if (account.isEmpty())
         return;
+    recoverStarts(account);
     QJsonObject open = m_service->box().note(account, openNote()).toObject();
     if (open.isEmpty())
         return;
@@ -1601,6 +1651,10 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
         open.remove(run.id);
         open.remove(instanceId);
         m_service->box().setNote(run.account, openNote(), open.isEmpty() ? QJsonValue() : QJsonValue(open));
+    }
+    if (QJsonObject starts = m_service->box().note(run.account, openStartsNote()).toObject(); starts.contains(run.startId)) {
+        starts.remove(run.startId);
+        m_service->box().setNote(run.account, openStartsNote(), starts.isEmpty() ? QJsonValue() : QJsonValue(starts));
     }
     // A start that never reached the game (it failed while downloading, or was cancelled) is not a session.
     // Another account was switched to while the game ran: the session is nobody's to keep.

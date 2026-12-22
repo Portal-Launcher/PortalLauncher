@@ -77,6 +77,17 @@ Item {
                             qsTr("See the switch"), "together.names")
         }
     }
+    // Somebody who had set Portal up before the question existed: asked once, and nothing is sent until they say yes.
+    Timer {
+        interval: 6000
+        running: Together.helpUntold && !Together.untold && !Setup.needed
+        onTriggered: {
+            Together.helpTold()
+            App.toastAction("info", qsTr("Help make Portal better?"),
+                            qsTr("Portal can send how it runs for you: your kind of PC, how games start and end, and which features you use. It does not until you switch that on."),
+                            qsTr("See the switch"), "together.names")
+        }
+    }
     Connections {
         target: App
         function onToastActionTriggered(key) {

@@ -931,6 +931,25 @@ void Together::namesTold()
         emit one->accountChanged();
 }
 
+bool Together::helpUntold() const
+{
+    if (!signedIn() || !helpKnown() || !helpAnswer().isEmpty())
+        return false;
+    const auto& box = Service::get()->box();
+    return !box.note(Service::get()->id(), str("help:told")).toBool() && !box.note(str("pc"), str("help:told")).toBool();
+}
+
+void Together::helpTold()
+{
+    if (!available())
+        return;
+    // Seen in the setup before anybody had signed in, it was still put to whoever sits here.
+    const QString who = Service::get()->id();
+    Service::get()->box().setNote(who.isEmpty() ? str("pc") : who, str("help:told"), true);
+    for (Together* one : std::as_const(keeping().windows))
+        emit one->accountChanged();
+}
+
 void Together::answerNames(bool on)
 {
     if (available())

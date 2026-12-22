@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QCryptographicHash>
+#include <QRandomGenerator>
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
@@ -53,6 +54,12 @@ QString describedNote()
 QString usesNote()
 {
     return QStringLiteral("stats:uses");
+}
+// A number of this PC's own that nobody is told. With a day it makes the mark that keeps two PCs' counts of that day
+// apart, and another day's mark cannot be told to be of the same PC.
+QString usesKeyNote()
+{
+    return QStringLiteral("stats:usesKey");
 }
 // The totals the service last took for each day: a day is sent again only when its total grew.
 QString usesTakenNote()
@@ -433,7 +440,7 @@ void PlayLedger::clearInstances(const QString& account)
 
 void PlayLedger::clearHelp(const QString& account)
 {
-    for (const QString& note : { usesNote(), usesTakenNote(), startsNote(), stepsNote(), cardNote(), setupDayNote() })
+    for (const QString& note : { usesNote(), usesTakenNote(), usesKeyNote(), startsNote(), stepsNote(), cardNote(), setupDayNote() })
         m_service->box().setNote(account, note, QJsonValue());
     m_held.clear();
     m_refused.clear();
@@ -580,25 +587,39 @@ void PlayLedger::usedCard(const QString& account, const QString& name)
         m_service->box().setNote(account, cardNote(), name);
 }
 
+QJsonObject PlayLedger::withPc(const QString& account, QJsonObject one) const
+{
+    const auto say = [&one](const QString& what, const QJsonValue& value) {
+        if (!one.contains(what))
+            one.insert(what, value);
+    };
+    if (const int ram = m_setup.value(QStringLiteral("ramGb")).toInt(); ram > 0)
+        say(QStringLiteral("ramGb"), ram);
+    if (const QString os = systemName(); !os.isEmpty())
+        say(QStringLiteral("os"), os);
+    if (const QString version = launcherVersion(); !version.isEmpty())
+        say(QStringLiteral("launcher"), version);
+    if (!m_names(account)) {
+        one.remove(QStringLiteral("cpu"));
+        one.remove(QStringLiteral("gpu"));
+        return one;
+    }
+    if (!m_parts.cpu.isEmpty())
+        say(QStringLiteral("cpu"), m_parts.cpu);
+    // Of several, a game that was gone before it could be looked at is taken to have used the one the last game did.
+    const QString last = m_service->box().note(account, cardNote()).toString();
+    for (const auto& card : m_parts.cards) {
+        if (!card.name.isEmpty() && (m_parts.cards.size() == 1 || card.name == last))
+            say(QStringLiteral("gpu"), card.name);
+    }
+    return one;
+}
+
 void PlayLedger::start(const QString& account, const QJsonObject& said)
 {
     if (account.isEmpty() || !m_helps(account))
         return;
-    QJsonObject one = said;
-    if (const int ram = m_setup.value(QStringLiteral("ramGb")).toInt(); ram > 0)
-        one.insert(QStringLiteral("ramGb"), ram);
-    if (const QString os = systemName(); !os.isEmpty())
-        one.insert(QStringLiteral("os"), os);
-    if (const QString version = launcherVersion(); !version.isEmpty())
-        one.insert(QStringLiteral("launcher"), version);
-    if (m_names(account)) {
-        if (!m_parts.cpu.isEmpty())
-            one.insert(QStringLiteral("cpu"), m_parts.cpu);
-        if (!one.contains(QStringLiteral("gpu")) && m_parts.cards.size() == 1 && !m_parts.cards.first().name.isEmpty())
-            one.insert(QStringLiteral("gpu"), m_parts.cards.first().name);
-    } else {
-        one.remove(QStringLiteral("gpu"));
-    }
+    const QJsonObject one = withPc(account, said);
     QJsonArray starts = m_service->box().note(account, startsNote()).toArray();
     starts.append(one);
     while (starts.size() > kStartsWaitingAtMost)
@@ -685,10 +706,17 @@ void PlayLedger::addSections()
             return {};
         const QJsonObject days = m_service->box().note(account, usesNote()).toObject();
         const QJsonObject taken = m_service->box().note(account, usesTakenNote()).toObject();
+        QString key = m_service->box().note(account, usesKeyNote()).toString();
+        if (key.isEmpty()) {
+            key = QString::number(QRandomGenerator::system()->generate64(), 16);
+            m_service->box().setNote(account, usesKeyNote(), key);
+        }
         QJsonArray now;
         for (auto it = days.constBegin(); it != days.constEnd() && now.size() < kUseDaysAtOnce; ++it) {
-            if (!it.value().toObject().isEmpty() && taken.value(it.key()) != it.value())
-                now.append(QJsonObject{ { QStringLiteral("day"), it.key() }, { QStringLiteral("counts"), it.value() } });
+            if (it.value().toObject().isEmpty() || taken.value(it.key()) == it.value())
+                continue;
+            const QByteArray part = QCryptographicHash::hash((key + it.key()).toUtf8(), QCryptographicHash::Sha256).toHex().left(8);
+            now.append(QJsonObject{ { QStringLiteral("day"), it.key() }, { QStringLiteral("counts"), it.value() }, { QStringLiteral("part"), QString::fromLatin1(part) } });
         }
         return now;
     };

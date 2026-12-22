@@ -13,6 +13,7 @@ SetupStep {
     property bool asks: false
     readonly property bool unanswered: Together.available && Together.enabled && Together.state !== "connecting" && Together.helpKnown && Together.helpAnswer.length === 0
     onUnansweredChanged: if (unanswered) asks = true
+    onAsksChanged: if (asks) Together.helpTold()
     Component.onCompleted: asks = unanswered
 
     bare: true

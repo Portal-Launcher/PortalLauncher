@@ -31,6 +31,10 @@ bool excluded(const QString& path, const QString& game, const Rules& rules)
     if (name == QLatin1String(".DS_Store") || name.compare(QLatin1String("thumbs.db"), Qt::CaseInsensitive) == 0)
         return true;
 
+    // The player's own numbers from the servers and Realms they played on.
+    if (under(path, game + QStringLiteral("/.portal/stats")))
+        return true;
+
     // Left behind by a run and of no use to anyone else.
     for (const char* folder : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
         if (under(path, game + QLatin1Char('/') + QLatin1String(folder)))
