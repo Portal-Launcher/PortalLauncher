@@ -1373,7 +1373,7 @@ Item {
             id: railColumn
             x: 10
             // What comes first stands level with the first heading of the list.
-            topPadding: 10
+            topPadding: 15
             width: page.railWidth
             spacing: 10
 
@@ -1406,7 +1406,8 @@ Item {
             Item {
                 visible: SharedWorlds.ids.length > 0
                 width: parent.width
-                height: 22 + 28
+                // Air above a heading, none where it starts the column.
+                height: (y > 16 ? 22 : 0) + 28
 
                 SectionHeading {
                     anchors.bottom: parent.bottom
@@ -1438,7 +1439,7 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: 54
+                    height: waitingRail.y > 16 ? 54 : 32
 
                     SectionHeading {
                         anchors.bottom: parent.bottom
@@ -1494,6 +1495,7 @@ Item {
                         Button {
                             id: waitingForget
                             anchors.right: parent.right
+                            anchors.rightMargin: -rightPadding
                             anchors.verticalCenter: parent.verticalCenter
                             size: "sm"
                             variant: "ghost"
@@ -1514,7 +1516,7 @@ Item {
 
             Item {
                 width: parent.width
-                height: 22 + 28
+                height: (y > 16 ? 22 : 0) + 28
 
                 SectionHeading {
                     anchors.bottom: parent.bottom

@@ -25,7 +25,7 @@ Column {
     visible: total > 0
     spacing: 0
     // Air above the heading, as over every other heading in this column; none where it starts the column.
-    topPadding: y > 12 ? 14 : 0
+    topPadding: y > 16 ? 14 : 0
 
     component Line: Item {
         id: line
