@@ -136,7 +136,8 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 20
         y: 64
-        quiet: ShareFlow.friendsVisible
+        // During a game no card comes up where nobody looks; the bell sums it up afterwards.
+        quiet: ShareFlow.friendsVisible || Notices.holding
         onOpenRequested: id => overlay.navigate("instance", { id: id })
     }
 

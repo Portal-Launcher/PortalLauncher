@@ -73,6 +73,8 @@ set(CORE_SOURCES
     FileSystem.cpp
 
     # Damaged settings files are copied aside before anything writes over them
+    KeptFile.h
+    KeptFile.cpp
     SetAside.h
     SetAside.cpp
 
@@ -1810,6 +1812,10 @@ set(LAUNCHER_SOURCES
     ui/shell/ThemeShare.h
     ui/shell/UpdatesBackend.cpp
     ui/shell/UpdatesBackend.h
+    notices/NoticeBook.cpp
+    notices/NoticeBook.h
+    ui/shell/NoticesBackend.cpp
+    ui/shell/NoticesBackend.h
     ui/shell/UpdatesRun.cpp
     ui/shell/UpdatesRun.h
     discover/DiscoverHide.cpp

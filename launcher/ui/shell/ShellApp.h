@@ -36,6 +36,7 @@ class App : public QObject {
     void setCustomChrome(bool on) { m_customChrome = on; }
     // Scripted runs leave the older dialogs and the browser alone.
     void setHeadless(bool on) { m_headless = on; }
+    bool headless() const { return m_headless; }
 
     QString version() const;
     // The pages that have a working backend; the interface offers only these.

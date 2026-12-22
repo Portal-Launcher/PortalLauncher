@@ -678,6 +678,12 @@ Item {
         onOpenInstance: instance => shell.openInstance(instance)
         onNavigate: (name, args) => shell.go(name, args)
     }
+    // What waits for the player, for the bell.
+    NoticeSources {}
+    Connections {
+        target: Notices
+        function onListWanted() { topBar.showNotifications() }
+    }
 
     // The page sits on a panel with one rounded corner, tucked under the chrome.
     Item {
@@ -1405,6 +1411,10 @@ Item {
         case "undoRemove": Library.undoRemove(); break
         case "copyNow": Library.create({ from: "instance", sourceId: c.id, name: c.name, copyWorlds: true }); break
         case "activity": return JSON.stringify({ busy: Activity.busy, failed: Activity.failed, idle: Activity.busy === 0, jobs: Activity.snapshot() })
+        case "notice": Notices.post(c.notice); break
+        case "notices": return JSON.stringify(Notices.rows)
+        case "noticesPublish": Notices.publish(c.source, c.all); break
+        case "noticesLab": Notices.lab(c); break
         case "toasts": return JSON.stringify(App.toastLog())
         // Portal's own update: what the notice and Settings read, and the presses they offer.
         // The state is also a key of its own ("is_ready": true), for an until step.

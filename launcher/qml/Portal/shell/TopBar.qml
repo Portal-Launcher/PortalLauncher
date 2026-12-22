@@ -21,13 +21,14 @@ Item {
     readonly property real laneX: 122 + searchWidth + 12
     readonly property real laneWidth: Math.max(0, bar.width - controls.width - 12 - laneX)
 
-    // A new Portal, instances with a pack update waiting, and what friends are waiting on:
-    // the bell's dot and its list come from these. A version kept on purpose is in the list
-    // but is not waiting on anybody, so it lights no dot.
-    readonly property var pending: Library.updates
-    readonly property bool friendsOn: App.pages.indexOf("friends") >= 0 && Friends.signedIn
-    readonly property int waiting: pending.length + (friendsOn ? Friends.requests.length + Friends.invites.filter(v => v.state !== "installing" && v.state !== "installed").length : 0)
-                                   + (Together.signedIn ? Together.invites.length : 0) + (PortalUpdate.waiting ? 1 : 0)
+    // What the bell has that has not been looked at yet: its dot. The list keeps the rest.
+    readonly property int waiting: Notices.unseen
+
+    // The bell's list, from somewhere else: a message about several things opens it.
+    function showNotifications() {
+        if (!notificationsPopover.showing)
+            notificationsPopover.toggle()
+    }
 
     signal navigate(string page, var args)
     // The bell's list came up.
@@ -219,7 +220,7 @@ Item {
                     iconName: "bell"
                     tip: qsTr("Notifications")
                     showTip: !notificationsPopover.showing
-                    Accessible.description: bar.waiting > 0 ? Format.count(bar.waiting, qsTr("1 thing waiting"), qsTr("%1 things waiting")) : qsTr("Nothing waiting")
+                    Accessible.description: bar.waiting > 0 ? Format.count(bar.waiting, qsTr("1 new"), qsTr("%1 new")) : Notices.count > 0 ? Format.count(Notices.count, qsTr("1 thing waiting"), qsTr("%1 things waiting")) : qsTr("Nothing waiting")
                     onClicked: notificationsPopover.toggle()
 
                     // Only there when something is waiting.
@@ -240,9 +241,6 @@ Item {
                         file: "NotificationsPopover.qml"
                         onLoaded: {
                             item.objectName = "notificationsPopover"
-                            item.updates = Qt.binding(() => bar.pending)
-                            item.openInstance.connect(bar.openInstance)
-                            item.navigate.connect(bar.navigate)
                             item.aboutToShow.connect(bar.notificationsShown)
                         }
                     }

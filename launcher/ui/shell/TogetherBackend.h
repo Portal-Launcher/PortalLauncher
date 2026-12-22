@@ -212,7 +212,7 @@ class Together : public QObject {
     bool mine() const;
     void toast(const QString& kind, const QString& title, const QString& detail = {});
     // A notice of the system, for somebody who has the game in front.
-    void notice(const QString& title, const QString& detail);
+    void notice(const QString& title, const QString& detail, bool alsoWhilePlaying = false);
     void startGame(const QString& instanceId, const QString& address);
     bool toldDirect(std::function<void()> then);
     std::function<void()> m_afterTold;
