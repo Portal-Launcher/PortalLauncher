@@ -35,7 +35,7 @@ const QList<Row>& everyRow()
             if (!file.open(QIODevice::ReadOnly))
                 continue;
             int at = 0;
-            for (const SearchRow& row : paneRows(QString::fromUtf8(file.readAll())))
+            for (const SearchRow& row : paneRows(QString::fromUtf8(file.readAll()), QStringLiteral("windows")))
                 out.append({ p, at++, row });
         }
         return out;
