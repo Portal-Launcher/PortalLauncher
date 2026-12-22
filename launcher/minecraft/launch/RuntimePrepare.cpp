@@ -17,6 +17,7 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "InstanceList.h"
 #include "archive/ArchiveReader.h"
 #include "Leaving.h"
 #include "launch/LaunchTask.h"

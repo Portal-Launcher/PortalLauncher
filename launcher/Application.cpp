@@ -358,6 +358,8 @@ static bool askAboutUnreadableSettings(const QString& folder)
     return box.clickedButton() != close;
 }
 
+}  // namespace
+
 // The lock LocalPeer holds is per version, so an installed Portal and a portable or older one did not see each other. This
 // one is in the folder itself. False: the player chose to close.
 bool Application::holdDataFolder()
@@ -412,6 +414,8 @@ bool Application::holdDataFolder()
             return true;
     }
 }
+
+namespace {
 
 // The copy of an older launcher's data was not finished, and the player chose to close (handleDataMigration).
 static bool s_leaveAfterMigration = false;
