@@ -321,9 +321,9 @@ SettingsSection {
                                     const parts = [qsTr("Minecraft %1").arg(kept.modelData.minecraft)]
                                     if (kept.modelData.loaderName)
                                         parts.push(kept.modelData.loaderName)
-                                    parts.push(kept.modelData.mods === 1 ? qsTr("1 file") : qsTr("%1 files").arg(kept.modelData.mods))
+                                    parts.push(qsTr("%Ln files", "", kept.modelData.mods))
                                     if (kept.leftOut > 0)
-                                        parts.push(kept.leftOut === 1 ? qsTr("1 more only on the PC it came from") : qsTr("%1 more only on the PC it came from").arg(kept.leftOut))
+                                        parts.push(qsTr("%Ln more only on the PC it came from", "", kept.leftOut))
                                     if (kept.here)
                                         parts.push(qsTr("saved from this PC"))
                                     return parts.join(" \u00b7 ")

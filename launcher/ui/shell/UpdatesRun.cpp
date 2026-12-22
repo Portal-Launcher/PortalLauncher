@@ -975,7 +975,7 @@ void UpdateRun::publish()
     m_job->setProgress(m_ended ? 1 : 0.02 + 0.83 * fetchShare + 0.15 * placeShare);
     QStringList notes;
     if (pooled > 0)
-        notes.append(pooled == 1 ? tr("1 file was already on this PC") : tr("%1 files were already on this PC").arg(pooled));
+        notes.append(tr("%Ln files were already on this PC", "", pooled));
     m_job->setNote(notes.join(QStringLiteral(". ")));
     m_job->setCounts(done, failed);
     if (failed > 0)

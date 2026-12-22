@@ -25,6 +25,12 @@ QString tr(const char* text)
     return QCoreApplication::translate("GameFiles", text);
 }
 
+// A count, said with each language's own plural forms ("%Ln files").
+QString tr(const char* text, const char* comment, qsizetype n)
+{
+    return QCoreApplication::translate("GameFiles", text, comment, static_cast<int>(n));
+}
+
 // Empty when the file cannot be read or the check was stopped.
 QByteArray sumOf(QFile& file, QCryptographicHash::Algorithm algorithm, const std::function<bool(qint64)>& read)
 {
@@ -167,9 +173,9 @@ QString listed(const QList<Finding>& findings)
     const int more = static_cast<int>(std::max<qsizetype>(0, names.size() - NamedAtMost));
     names = names.mid(0, NamedAtMost);
     if (more > 0)
-        names.append(more == 1 ? tr("1 more file") : tr("%1 more files").arg(more));
+        names.append(tr("%Ln more files", "", more));
     if (assets > 0)
-        names.append(assets == 1 ? tr("1 sound or language file") : tr("%1 sound and language files").arg(assets));
+        names.append(tr("%Ln sound and language files", "", assets));
     if (names.size() < 2)
         return names.join(QString());
     const QString last = names.takeLast();

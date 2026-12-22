@@ -36,7 +36,9 @@
     while (n >= 1024 && i < 4) { n /= 1024; i++; }
     const d = digits ?? (i === 0 ? 0 : n < 10 ? 1 : 0);
     // a number never parts from its unit
-    return `${n.toFixed(i === 0 ? 0 : d)}\u00a0${W.units[i]}`;
+    const digitsShown = i === 0 ? 0 : d;
+    const figure = n.toLocaleString(window.FORMAT_LOCALE || document.documentElement.lang || undefined, { minimumFractionDigits: digitsShown, maximumFractionDigits: digitsShown });
+    return `${figure}\u00a0${W.units[i]}`;
   }
   function timeLeft(s) {
     if (!isFinite(s) || s <= 0) return "";
@@ -193,7 +195,15 @@
     const reduce = sys.reducedMotion ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
     root.dataset.motion = reduce ? "reduce" : "full";
     if (sys.highContrast) root.dataset.contrast = "more"; else delete root.dataset.contrast;
-    if (sys.lang) root.lang = sys.lang;
+    // Numbers and dates follow the regional format; the words follow the display languages (words/pick.js), and
+    // the page's lang= with them, so hyphenation and a screen reader use the language the words are in.
+    if (sys.lang) window.FORMAT_LOCALE = sys.lang;
+    if (Array.isArray(sys.ui) && sys.ui.length && sys.ui.join() !== S.uiLangs) {
+      S.uiLangs = sys.ui.join();
+      window.useLanguage(sys.ui);
+    }
+    for (const [act, key] of [["minimize", "minimize"], ["close", "close"]])
+      document.querySelector(`.bar [data-act="${act}"]`)?.setAttribute("aria-label", W[key]);
     const accent = /^#?[0-9a-f]{6}$/i.test(sys.accent || "") ? "#" + sys.accent.replace("#", "") : null;
     if (accent && !sys.highContrast) {
       root.style.setProperty("--accent", accent);
@@ -481,7 +491,7 @@
       const dir = f?.dir || S.defaults.dir || "";
       let sub;
       if (!f) sub = `<span class="row__sub">${esc(W.folderChecking)}</span>`;
-      else if (f.ok === false) sub = `<span class="row__sub is-bad">${esc(f.why || W.space.lead(bytes(need), dir.slice(0, 2), bytes(f.freeBytes)))}</span>`;
+      else if (f.ok === false) sub = `<span class="row__sub is-bad">${esc(f.why || W.space.lead(dir.slice(0, 1).toUpperCase()))}</span>`;
       else sub = `<span class="row__sub num">${esc(W.folderFree(bytes(f.freeBytes), need ? bytes(need) : ""))}</span>`;
       const sw = (key, label, labelId) => `<button type="button" class="switch" role="switch" aria-checked="${!!S.opts[key]}" data-opt="${key}" aria-labelledby="${labelId}"></button>`;
       const chk = (key, label) => `<button type="button" class="toggle" role="switch" aria-checked="${!!S.opts[key]}" data-opt="${key}"><span class="switch" aria-hidden="true"></span>${esc(label)}</button>`;
@@ -759,7 +769,7 @@
       return {
         kind: "hero",
         html: `<div class="head"><p class="eyebrow">${esc(T.eyebrow(v))}</p><h1 class="display">${esc(T.title)}</h1>
-            <p class="lead">${esc(lead)} ${esc(T.after)}</p></div>
+            <p class="lead">${esc(W.sentences(lead, T.after))}</p></div>
           <div class="body">${o.code ? `<details class="details"><summary>${esc(T.details)}</summary><p class="code">${esc(T.code(o.code))}${o.state ? ` · ${esc(o.state)}` : ""}</p></details>` : ""}</div>
           <div class="acts">${btn(T.safe, "safe", { primary: true, focus: true })}${btn(W.tryAgain, "launch", { ghost: true })}${btn(W.getHelp, "help", { ghost: true, icon: "out" })}</div>`,
         say: `${T.title}. ${lead}`,
