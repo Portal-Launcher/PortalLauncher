@@ -23,18 +23,14 @@ body:
     - macOS
     - Linux
     - Other
-- type: input
+- type: textarea
   attributes:
-    label: Version of Portal Launcher
-    description: The version of Portal Launcher used in the bug report. You can find it in Help -> About Portal Launcher.
-    placeholder: Portal Launcher 1.0.5
-  validations:
-    required: true
-- type: input
-  attributes:
-    label: Version of Qt
-    description: The version of Qt used in the bug report. You can find it in Help -> About Portal Launcher -> About Qt.
-    placeholder: Qt 6.10.2
+    label: Version details
+    description: In Portal, open Settings > About and press **Copy details**, then paste here. It gives the Portal version and the details needed to look into it.
+    placeholder: |
+      Portal Launcher 2.2.0
+      Qt 6.11.2, Windows 11
+    render: text
   validations:
     required: true
 - type: textarea
@@ -51,6 +47,12 @@ body:
     placeholder: "* Open the Sharing page of an instance"
   validations:
     required: true
+- type: textarea
+  attributes:
+    label: Problem report
+    description: If Portal itself crashed or something went wrong in it, open Settings > About, press **Save report** under Problem report, and drag the zip from your Downloads folder into this box. Names and sign-in details are taken out of it.
+  validations:
+    required: false
 - type: textarea
   attributes:
     label: Other information

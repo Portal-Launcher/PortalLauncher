@@ -50,6 +50,7 @@
 #include "FileSystem.h"
 #include "InstanceList.h"
 #include "icons/IconList.h"
+#include "portalsettings/HelpPages.h"
 
 CopyInstanceDialog::CopyInstanceDialog(BaseInstance* original, QWidget* parent)
     : QDialog(parent), ui(new Ui::CopyInstanceDialog), m_original(original)
@@ -154,7 +155,7 @@ const InstanceCopyPrefs& CopyInstanceDialog::getChosenOptions() const
 
 void CopyInstanceDialog::help()
 {
-    DesktopServices::openUrl(QUrl(BuildConfig.HELP_URL.arg("instance-copy")));
+    DesktopServices::openUrl(QUrl(PortalSettings::helpUrl(BuildConfig.WIKI_URL, BuildConfig.HELP_URL, QStringLiteral("instance-copy"))));
 }
 
 void CopyInstanceDialog::checkAllCheckboxes(const bool& b)

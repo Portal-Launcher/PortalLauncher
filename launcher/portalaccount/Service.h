@@ -59,6 +59,12 @@ class Service : public Account {
     bool accountStale() const { return m_state == State::Failed && m_accountStale; }
     // The service no longer works with a launcher this old. Nothing is asked of it until Portal is updated.
     bool outdated() const { return m_outdated; }
+    // While signing in fails: who else it is failing for, from the status page on portallauncher.com. "portal" when
+    // Portal's own service is down for everyone, "minecraft" when Microsoft's sign-in is, and empty when nothing says
+    // so (it is up, or the status page could not be reached either, which points at this PC's connection).
+    QString downForAll() const { return m_state == State::Failed ? m_downForAll : QString(); }
+    // The same, read from the status page's answer.
+    static QString downIn(const QByteArray& status);
     // A name for anybody on the lists. Where the service has none yet (a request to somebody Mojang has not
     // vouched for to it), the one this PC read from Minecraft's own friends list.
     QString nameFor(const QString& id) const;
@@ -154,6 +160,7 @@ class Service : public Account {
     void finishSignIn(const QJsonObject& answer, const QJsonObject& profile, const QString& challenge);
     void signedInNow(const QJsonObject& signedProfile = {});
     void fail(const QString& problem, bool again = true);
+    void askWhoElse();
     void tooOld();
     int held(int pause) const;
     void moreRequests(const QJsonValue& before, int page = 0);
@@ -213,6 +220,8 @@ class Service : public Account {
     QTimer m_answerBy;
     // The next step waits for Minecraft's own sign-in; the moment that moves, so does this.
     bool m_onMinecraft = false;
+    QString m_downForAll;
+    qint64 m_askedWhoElse = 0;
     void lateAnswers();
     QHash<QString, Waiting> m_waiting;
     int m_ref = 0;

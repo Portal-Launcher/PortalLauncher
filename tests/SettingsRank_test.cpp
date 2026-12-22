@@ -260,7 +260,7 @@ class SettingsRankTest : public QObject {
             { "duplicate mods", "Shared mods" },
             { "keyboard shortcuts", "Keyboard shortcuts" },
             { "release notes", "What is new" },
-            { "report a bug", "Website, documentation and bug reports" },
+            { "report a bug", "Website, help, Discord and bug reports" },
         };
         for (const auto& [query, first] : table)
             QTest::newRow(query) << QString::fromLatin1(query) << QString::fromLatin1(first);
@@ -338,7 +338,12 @@ class SettingsRankTest : public QObject {
         }
         const double perSearchMs = clock.nsecsElapsed() / 1e6 / kRounds;
         qInfo("%d rows ranked in %.3f ms", int(rows.size()), perSearchMs);
+#ifdef QT_NO_DEBUG
         QVERIFY2(perSearchMs < 2.0, qPrintable(QString::number(perSearchMs)));
+#else
+        // An unoptimized build is several times slower than what people run: the Release builds check the budget
+        QSKIP("the 2 ms budget is checked in optimized builds");
+#endif
     }
 };
 

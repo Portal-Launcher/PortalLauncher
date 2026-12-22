@@ -18,13 +18,14 @@ namespace PortalSocial {
 //   modrinth://mod/<slug>       a project to add to an instance,
 //   modrinth://version/<id>     or one version of a project
 //   https://modrinth.com/share/<id>  a pasted invite link
+//   https://portallauncher.com/join/<id>  the same invite, as Portal hands it out
 struct Link {
     enum class Kind { None, Pack, Friend, Instance, Modpack, Mod, Version };
 
     Kind kind = Kind::None;
     // The pack or invite id, the username, the instance id or the project slug.
     QString id;
-    // Came from a modrinth.com/share web address instead of a portal:// link.
+    // Came from a web address (portallauncher.com/join or modrinth.com/share) instead of a portal:// link.
     bool fromWeb = false;
 
     bool valid() const { return kind != Kind::None; }
@@ -39,6 +40,11 @@ Link parseLink(const QUrl& url);
 QString packLink(const QString& id);
 // The https address that means the same thing for people on the Modrinth App.
 QString inviteWebLink(const QString& id);
+// The invite as Portal hands it out: portallauncher.com/join/<id>. It opens Portal for a friend who has it, offers the
+// download to one who has not, and the Modrinth App still to one who uses that.
+QString joinLink(const QString& id);
+// Whether a host is Portal's website, where /join/<id> is an invite.
+bool isPortalSite(const QString& host);
 QString friendLink(const QString& username);
 QString instanceLink(const QString& instanceId);
 

@@ -1473,6 +1473,8 @@ Item {
              : Together.state === "connecting" ? qsTr("Signing in to Portal")
              : Together.state === "failed" && Together.outdated ? qsTr("Update Portal")
              : Together.state === "failed" && Together.accountStale ? qsTr("Sign in to Minecraft again")
+             : Together.state === "failed" && Together.downForAll === "portal" ? qsTr("Portal's friends are down for everyone")
+             : Together.state === "failed" && Together.downForAll === "minecraft" ? qsTr("Minecraft's sign-in is down for everyone")
              : Together.state === "failed" ? qsTr("Portal could not sign you in")
              : !Together.introduced ? qsTr("Play with friends on Portal")
              : qsTr("Your Portal account is switched off")
@@ -1481,6 +1483,9 @@ Item {
               : Together.state === "noAccount" ? qsTr("Friends on Portal go by their Minecraft names. Sign in with Microsoft and yours is set up by itself: no second account, no password.")
               : Together.state === "connecting" ? qsTr("Showing Portal that this Minecraft account is yours. Your Microsoft sign-in stays on this PC.")
               : Together.state === "failed" && Together.accountStale ? qsTr("Your Minecraft sign-in ran out. Portal uses it to know who you are, so friends come back as soon as you are signed in.")
+              // Down for everyone, not only here (the status page says so): nothing on this PC needs fixing.
+              : Together.state === "failed" && Together.downForAll === "portal" ? qsTr("It isn't your PC or your connection: Portal's own service isn't answering anyone right now. Friends come back by themselves as soon as it does, and your games keep working.")
+              : Together.state === "failed" && Together.downForAll === "minecraft" ? qsTr("Microsoft's sign-in isn't answering anyone right now, so Portal can't tell who you are yet. Nothing on this PC needs fixing, and Portal tries again by itself.")
               : Together.state === "failed" ? (Together.problem.length > 0 ? Together.problem : qsTr("Check your connection, then try again."))
               : !Together.introduced ? qsTr("Add friends by their Minecraft names, see what they play and join each other's worlds, with no second account. Switching it on sends your Minecraft name and ID to Portal's service, and keeps the launcher settings that are about you there for your next PC. Your Microsoft sign-in stays on this PC. Nothing is sent until you switch it on.")
               : qsTr("Friends, playing in each other's worlds, and what follows you to another PC all use it. Switch it on and you are signed in with your Minecraft account.")
@@ -1491,9 +1496,12 @@ Item {
             visible: page.portal && Together.state !== "connecting"
             variant: "primary"
             size: "lg"
-            iconName: Together.state === "noAccount" ? "user-plus" : Together.outdated ? "download" : Together.accountStale ? "log-in" : Together.state === "failed" ? "rotate-cw"
+            // Down for everyone: trying again here can't help, and the status page says when it is back.
+            readonly property bool downForAll: Together.state === "failed" && Together.downForAll.length > 0
+            iconName: Together.state === "noAccount" ? "user-plus" : Together.outdated ? "download" : Together.accountStale ? "log-in" : downForAll ? "activity" : Together.state === "failed" ? "rotate-cw"
                     : Together.state === "connecting" ? "" : "power"
             text: Together.state === "noAccount" ? qsTr("Add an account") : Together.outdated ? qsTr("Check for updates") : Together.accountStale ? qsTr("Sign in again")
+                : downForAll ? qsTr("See Portal's status")
                 : Together.state === "failed" ? qsTr("Try again")
                 : Together.state === "connecting" ? qsTr("Signing in") : qsTr("Switch on")
             onClicked: {
@@ -1503,6 +1511,8 @@ Item {
                     page.navigate("signInAgain", {})
                 else if (Together.state === "noAccount")
                     page.navigate("settings", { section: "accounts" })
+                else if (downForAll)
+                    App.openExternal("https://portallauncher.com/status")
                 else if (Together.state === "failed")
                     Together.retry()
                 else

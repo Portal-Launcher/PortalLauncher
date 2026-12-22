@@ -196,6 +196,7 @@ void Host::sendHello()
     defaults.set("desktopShortcut", m_choices.desktopShortcut);
     defaults.set("startMenu", m_choices.startMenu);
     defaults.set("launchAfter", m_choices.launchAfter);
+    defaults.set("statistics", m_choices.statistics);
     v.set("defaults", defaults);
     v.set("system", systemJson());
     m_running = portalRunning(targetDir());
@@ -336,6 +337,9 @@ void Host::setOption(const std::string& key, const json::Value& value)
             setShortcuts(m_installed->dir, m_choices.startMenu, m_choices.desktopShortcut);
     } else if (key == "launchAfter") {
         m_choices.launchAfter = value.boolean(m_choices.launchAfter);
+    } else if (key == "statistics") {
+        // Written with the install, not now: closing the window before installing changes nothing.
+        m_choices.statistics = value.boolean(m_choices.statistics);
     } else if (key == "dir") {
         if (m_installed || m_busy)
             return;  // an install stays where it is; moving goes through uninstall and install
@@ -523,6 +527,9 @@ void Host::start()
     req.keepPin = m_mode == Mode::Repair;
     req.previous = m_installed;
     bool fresh = !m_installed;
+    // Only a first install asks; an update, repair or change of version keeps what the person chose before.
+    if (fresh)
+        req.statistics = m_choices.statistics;
     // The page opens Portal itself when it is done (launchAfter, or its Open button); --relaunch is the
     // launcher's Repair Portal, which wants it back without a press.
     bool launch = m_args.relaunch;

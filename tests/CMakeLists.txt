@@ -70,6 +70,9 @@ ecm_add_test(ContentCache_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_
 ecm_add_test(UpdateTagFilter_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME UpdateTagFilter)
 
+ecm_add_test(DesktopIntegration_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME DesktopIntegration)
+
 ecm_add_test(UpdateManifest_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME UpdateManifest)
 
@@ -245,6 +248,11 @@ ecm_add_test(SettingsFind_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_
     TEST_NAME SettingsFind)
 # It reads the settings panes as they are in the tree.
 target_compile_definitions(SettingsFind PRIVATE SETTINGS_QML_DIR="${CMAKE_SOURCE_DIR}/launcher/qml/Portal/settings")
+
+ecm_add_test(HelpPages_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME HelpPages)
+# It reads the launcher's sources for the help page names they ask for.
+target_compile_definitions(HelpPages PRIVATE LAUNCHER_SOURCE_DIR="${CMAKE_SOURCE_DIR}/launcher" SOURCE_ROOT="${CMAKE_SOURCE_DIR}")
 
 ecm_add_test(Updates_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME Updates)

@@ -62,9 +62,9 @@ function Invoke-Run([string]$name, $steps, [int]$timeout) {
         $prime = Join-Path $dir 'prime'
         $primeScript = Join-Path $dir 'prime.json'
         [IO.File]::WriteAllText($primeScript, (ConvertTo-Json -InputObject @(@{ do = 'wait'; ms = 40000 }) -Depth 3), $utf8)
-        & $runner -Fixture $copy -Script $primeScript -Out $prime -TimeoutSec 90 -FromSource:$FromSource @more | Out-Null
+        & $runner -Fixture $copy -Script $primeScript -Out $prime -Plain -TimeoutSec 90 -FromSource:$FromSource @more | Out-Null
     }
-    & $runner -Fixture $copy -Script $script -Out $dir -TimeoutSec $timeout -FromSource:$FromSource @more | Out-File (Join-Path $dir 'run.log') -Encoding utf8
+    & $runner -Fixture $copy -Script $script -Out $dir -Plain -TimeoutSec $timeout -FromSource:$FromSource @more | Out-File (Join-Path $dir 'run.log') -Encoding utf8
     $file = Join-Path $dir 'results.json'
     if (-not (Test-Path $file)) { Write-Warning "$name wrote no results"; return $null }
     return (Get-Content $file -Raw | ConvertFrom-Json)

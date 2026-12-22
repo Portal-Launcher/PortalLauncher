@@ -94,6 +94,9 @@ struct InstallRequest {
     bool autoUpdate = true;
     bool pinned = false;   // a version other than the newest, on purpose
     bool keepPin = false;  // a repair: Pinned stays as it is, whatever `pinned` says
+    // Play statistics, when this run asked: a first install in the window or the native window, or
+    // --no-statistics. Unset (an update, a repair, a change of version) leaves the choice as it is.
+    std::optional<bool> statistics;
     std::optional<Installed> previous;
     // Asked once everything is downloaded, when Portal is open: close it and say whether it did. Unset, an
     // open Portal is an error (the window shows the page's Close Portal screen instead).

@@ -31,6 +31,17 @@ jobs:
         env:
           REF: ${{ github.ref }}
         run: python3 .github/scripts/manifest-keys.py check-tag "$REF"
+      # Every program of the release carries the version in CMakeLists.txt (tools/check-exe-metadata.ps1), so a tag
+      # that says otherwise would publish files that disagree with their own release.
+      - name: The tag is the version in CMakeLists.txt
+        run: |
+          tag="${GITHUB_REF##*/}"
+          want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd.)
+          if [ "${tag%%-*}" != "$want" ]; then
+            echo "::error::The tag $tag is not the version in CMakeLists.txt, $want. Set Launcher_VERSION_* first, or tag $want."
+            exit 1
+          fi
+          echo "Tag $tag, version $want"
 
   build_release:
     name: Build Release
@@ -201,6 +212,10 @@ jobs:
       - name: Write the download and install section of the release notes
         env:
           REPO: ${{ github.repository }}
+          # Set the repository variable PORTAL_SIGNED to 1 once the Windows files are signed.
+          PORTAL_SIGNED: ${{ vars.PORTAL_SIGNED || '' }}
+          # SignPath Foundation, hidden for now: PORTAL_SIGNPATH=1 links the code signing policy and credits SignPath.
+          PORTAL_SIGNPATH: ${{ vars.PORTAL_SIGNPATH || '' }}
         run: |
           python3 PortalLauncher-${{ env.VERSION }}/.github/scripts/write-release-body.py "$VERSION" "$REPO" checksums.txt > release-body.md
           cat release-body.md
@@ -210,7 +225,8 @@ jobs:
         uses: softprops/action-gh-release@v3.0.5
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
-          tag_name: ${{ github.ref }}
+          # the tag itself (2.2.0), not its ref (refs/tags/2.2.0)
+          tag_name: ${{ env.VERSION }}
           name: Portal Launcher ${{ env.VERSION }}
           body_path: release-body.md
           draft: true
@@ -218,3 +234,42 @@ jobs:
           prerelease: ${{ contains(env.VERSION, '-') }}
           fail_on_unmatched_files: true
           files: ${{ steps.checksums.outputs.files }}
+
+      # A draft keeps its tag only until something edits it through the REST API without "tag_name": GitHub then
+      # takes the tag off, and publishing the draft makes a new tag named after it (untagged-...), at the release's
+      # commit. That is what 2.0.0 and 2.2.0 went out with. So the draft is checked here, and the run's summary says
+      # how to publish it with its tag.
+      - name: The draft carries its tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ steps.create_release.outputs.id }}
+        run: |
+          python3 - "$ID" "$VERSION" << 'EOF'
+          import json, os, sys, urllib.request
+          release_id, version = sys.argv[1:3]
+          api = f"{os.environ['GITHUB_API_URL']}/repos/{os.environ['GITHUB_REPOSITORY']}"
+          headers = {"Authorization": f"Bearer {os.environ['GH_TOKEN']}", "Accept": "application/vnd.github+json"}
+          release = json.load(urllib.request.urlopen(urllib.request.Request(f"{api}/releases/{release_id}", headers=headers)))
+          if release["tag_name"] != version or release["draft"] is not True:
+              sys.exit(f"::error::Release {release_id} should be a draft of {version}; its tag is "
+                       f"{release['tag_name']!r} and draft is {release['draft']}. Fix it before publishing: "
+                       f"gh api -X PATCH repos/{os.environ['GITHUB_REPOSITORY']}/releases/{release_id} -f tag_name={version}")
+          target = json.load(urllib.request.urlopen(urllib.request.Request(f"{api}/git/ref/tags/{version}", headers=headers)))["object"]
+          if target["type"] == "tag":  # an annotated tag: the commit it names
+              target = json.load(urllib.request.urlopen(urllib.request.Request(target["url"], headers=headers)))["object"]
+          if target["sha"] != os.environ["GITHUB_SHA"]:
+              sys.exit(f"::error::The tag {version} is at {target['sha']}, not at the commit this run built, {os.environ['GITHUB_SHA']}")
+          print(f"Release {release_id} is a draft of {version}, whose tag is at the commit this run built.")
+          EOF
+          {
+            echo "### $VERSION is a draft, with its tag"
+            echo
+            echo "Publish it with its tag:"
+            echo
+            echo '```'
+            echo "gh release edit $VERSION --repo $GITHUB_REPOSITORY --draft=false"
+            echo '```'
+            echo
+            echo "Any other edit of the draft through the REST API (\`gh api -X PATCH .../releases/$ID\`) must send \`tag_name=$VERSION\` with it. Without it, GitHub takes the tag off the draft, and publishing then makes a new tag named \`untagged-...\`. \`gh release edit\` always sends it."
+          } >> "$GITHUB_STEP_SUMMARY"
+

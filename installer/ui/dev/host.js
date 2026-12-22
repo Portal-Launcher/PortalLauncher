@@ -30,6 +30,8 @@
     data: q.get("data") || "",
     lang: q.get("lang") || "",
     shot: q.get("shot") === "1",
+    // &statistics=off: a PC where play statistics were turned off before (the switch starts off)
+    statistics: q.get("statistics") || "",
   };
   const MB = 1024 * 1024;
 
@@ -172,6 +174,9 @@
       folderFree: (free, need) => (need ? `${free} frei · Portal braucht ${need}` : `${free} frei`),
       autoUpdate: "Automatisch aktualisieren", autoUpdateOn: "Neue Versionen kommen, wenn du Portal schließt.",
       desktopShortcut: "Verknüpfung auf dem Desktop", startMenuShortcut: "Verknüpfung im Startmenü", launchAfter: "Portal danach öffnen",
+      statistics: "Spielstatistiken", statisticsOn: "Mit deinem Portal-Konto gespeichert: wann und was du spielst, nie Chat, Seeds oder Weltnamen.",
+      welcomeStats: "Mit einem Portal-Konto speichert der Launcher Spielstatistiken für deinen Jahresrückblick. Du kannst sie unter Optionen abschalten.",
+      whatsSent: "Was gesendet wird",
     });
     W.notOpened.safe = "Im abgesicherten Modus öffnen";
   }
@@ -181,7 +186,7 @@
       type: "hello",
       mode: sc.mode,
       installed: sc.installed ? { version: sc.installed, dir: DIR } : null,
-      defaults: { dir: DIR, autoUpdate: true, desktopShortcut: true, startMenu: true, launchAfter: P.at === "done-launch" },
+      defaults: { dir: DIR, autoUpdate: true, desktopShortcut: true, startMenu: true, launchAfter: P.at === "done-launch", statistics: P.statistics !== "off" },
       system: system(),
       running: state.running,
     });

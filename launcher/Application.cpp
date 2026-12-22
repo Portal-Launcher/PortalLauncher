@@ -43,6 +43,7 @@
 #include "Application.h"
 #include "BuildConfig.h"
 
+#include "DesktopIntegration.h"
 #include "DataMigrationTask.h"
 #include "StartupGuard.h"
 
@@ -134,6 +135,7 @@
 #include <QLibraryInfo>
 #include <QList>
 #include <QNetworkAccessManager>
+#include <QPushButton>
 #include <QStringList>
 #include <QStringLiteral>
 #include <QStyle>
@@ -939,6 +941,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "<> Paths set.";
     }
 
+    // A Linux AppImage has no installer: it puts itself in the applications menu and keeps that entry pointing
+    // at this file, as the Windows installer does with the Start menu (DesktopIntegration.h).
+    DesktopIntegration::keepForThisRun(m_dataPath);
+
     {
         // What this session runs on, for whoever reads the log or a crash report later. Nothing here names the
         // person. Asking for the graphics cards loads a driver part and takes a moment, so it is done on the side.
@@ -1119,6 +1125,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("DiscordShowPlaytime", false);
         m_settings->registerSetting("DiscordShowIcon", true);
         m_settings->registerSetting("DiscordShowButton", true);
+        m_settings->registerSetting("DiscordShowGetPortal", true);
         // The two lines in the person's own words. Empty: Portal's.
         m_settings->registerSetting("DiscordLine1", "");
         m_settings->registerSetting("DiscordLine2", "");

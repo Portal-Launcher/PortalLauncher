@@ -157,7 +157,7 @@ Item {
             id: where
             visible: pane.pack !== null && pane.pack.link.length > 0
             width: parent.width
-            text: qsTr("On Portal they paste it on the Friends page. On the Modrinth App the link opens it there.")
+            text: qsTr("Opening the link takes them into Portal, or to its download if they don't have it yet. It works on the Modrinth App too.")
             role: "small"
             color: Theme.textDim
             wrapMode: Text.WordWrap
