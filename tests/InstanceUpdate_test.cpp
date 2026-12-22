@@ -286,14 +286,22 @@ class InstanceUpdateTest : public QObject {
     void aCopyLeavesTheLockOfAnOpenWorld_data()
     {
         QTest::addColumn<bool>("links");
-        QTest::newRow("copied") << false;
-        QTest::newRow("hard links") << true;
+        QTest::addColumn<QString>("game");
+        QTest::newRow("copied") << false << "minecraft";
+        QTest::newRow("hard links") << true << "minecraft";
+        QTest::newRow("hard links, a hidden game folder") << true << ".minecraft";
     }
     void aCopyLeavesTheLockOfAnOpenWorld()
     {
         QFETCH(bool, links);
-        put(root("pack") + "/minecraft/saves/Home/session.lock", "lock");
-        put(root("pack") + "/minecraft/saves/Home/data/my session.lock.txt", "a file of the player's");
+        QFETCH(QString, game);
+        if (game != "minecraft") {
+            QVERIFY(QDir(root("pack")).rename("minecraft", game));
+        }
+        const QString original = root("pack") + "/" + game + "/saves/Home";
+        put(original + "/session.lock", "lock");
+        put(original + "/data/my session.lock.txt", "a file of the player's");
+        put(root("pack") + "/" + game + "/config/mine.txt", "mine");
         InstanceCopyPrefs prefs;
         prefs.linkRecursively = links;
         prefs.useHardLinks = links;
@@ -305,11 +313,36 @@ class InstanceUpdateTest : public QObject {
         task->start();
         QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
         QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
-        const QString world = root("Copy") + "/minecraft/saves/Home";
+        QCOMPARE(bytesOf(root("Copy") + "/" + game + "/config/mine.txt"), QByteArray("mine"));
+        QCOMPARE(QFileInfo::exists(root("Copy") + "/minecraft"), game == "minecraft");
+        const QString world = root("Copy") + "/" + game + "/saves/Home";
         QCOMPARE(bytesOf(world + "/level.dat"), QByteArray("my world"));
         QVERIFY(QFileInfo::exists(world + "/data/my session.lock.txt"));
         QVERIFY(!QFileInfo::exists(world + "/session.lock"));
-        QVERIFY(QFileInfo::exists(root("pack") + "/minecraft/saves/Home/session.lock"));
+        QVERIFY(QFileInfo::exists(original + "/session.lock"));
+        // Its worlds are its own: playing in the copy leaves the original's alone.
+        QFile played(world + "/level.dat");
+        QVERIFY(played.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        played.write("played on");
+        played.close();
+        QCOMPARE(bytesOf(original + "/level.dat"), QByteArray("my world"));
+    }
+
+    void aLinkedCopyNeedsNoWorlds()
+    {
+        QVERIFY(QDir(root("pack") + "/minecraft/saves").removeRecursively());
+        InstanceCopyPrefs prefs;
+        prefs.linkRecursively = true;
+        prefs.useHardLinks = true;
+        prefs.dontLinkSaves = true;
+        auto* copy = new InstanceCopyTask(m_list->getInstanceById("pack"), prefs);
+        copy->setName("Copy");
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(copy));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+        QCOMPARE(bytesOf(root("Copy") + "/minecraft/mods/old.jar"), QByteArray("old"));
     }
 
     // The player went back from a newer Portal. Its groups are not damaged, and not to be lost either.

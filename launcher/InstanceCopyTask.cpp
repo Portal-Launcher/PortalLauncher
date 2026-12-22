@@ -1,5 +1,6 @@
 #include "InstanceCopyTask.h"
 #include <QDebug>
+#include <QDir>
 #include <memory>
 #include "FileSystem.h"
 #include "Filter.h"
@@ -28,6 +29,9 @@ InstanceCopyTask::InstanceCopyTask(BaseInstance* origInstance, const InstanceCop
         filters += "|" + chosen;
     if (m_useLinks || m_useHardLinks)
         filters += "|instance.cfg";
+    // These are copied by themselves: linked as well, each world would stand in the way of its own copy.
+    if (m_copySaves && (m_useLinks || m_useHardLinks))
+        filters += "|^[.]?minecraft/saves/";
 
     qDebug() << "CopyFilters:" << filters;
 
@@ -66,12 +70,11 @@ bool copyInstance(const Copying& what, WorkerTask::Job& job)
     }
     if (what.useLinks || what.useHardLinks) {
         std::unique_ptr<FS::copy> savesCopy;
-        if (what.copySaves) {
-            const QFileInfo mcDir(FS::PathCombine(what.to, "minecraft"));
-            const QFileInfo dotMCDir(FS::PathCombine(what.to, ".minecraft"));
-            const QString stagingGame = dotMCDir.exists() && !mcDir.exists() ? dotMCDir.filePath() : mcDir.filePath();
-
-            savesCopy = std::make_unique<FS::copy>(FS::PathCombine(what.game, "saves"), FS::PathCombine(stagingGame, "saves"));
+        const QString saves = FS::PathCombine(what.game, "saves");
+        if (what.copySaves && QFileInfo(saves).isDir()) {
+            // The game's folder is "minecraft" or ".minecraft". With one of each, only the first would be looked in.
+            const QString stagingGame = FS::PathCombine(what.to, QDir(what.from).relativeFilePath(what.game));
+            savesCopy = std::make_unique<FS::copy>(saves, FS::PathCombine(stagingGame, "saves"));
             savesCopy->matcher(Filters::regexp(QRegularExpression(OpenWorldLock))).stopWhen(stop);
             (*savesCopy)(true);
             total = savesCopy->totalCopied();
