@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "WorldScan.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
@@ -15,6 +16,7 @@
 #include <utility>
 
 #include "BlockTextures.h"
+#include "PackTighter.h"
 
 namespace WorldSpace {
 
@@ -48,16 +50,27 @@ WorldScan::WorldScan(QString world, QStringList jars, const QString& cache, QObj
     , m_cache(cache)
     , m_book(std::make_shared<MapBook>(folderFor(cache, m_world)))
     , m_shared(std::make_shared<Shared>())
+    , m_pool(new QThreadPool)
 {
-    m_pool.setMaxThreadCount(std::clamp(QThread::idealThreadCount() / 2 - 1, 1, 3));
-    m_pool.setThreadPriority(QThread::LowestPriority);
+    m_pool->setMaxThreadCount(std::clamp(QThread::idealThreadCount() / 2 - 1, 1, 3));
+    m_pool->setThreadPriority(QThread::LowestPriority);
+    m_wait.setSingleShot(true);
+    m_wait.setInterval(20);
+    connect(&m_wait, &QTimer::timeout, this, &WorldScan::go);
 }
 
 WorldScan::~WorldScan()
 {
     m_shared->stop = true;
-    // A chunk takes a millisecond; the pool may not go before its threads are done with it.
-    m_pool.waitForDone();
+    // The threads end by themselves, and the pool goes after them.
+    if (m_pool->activeThreadCount() == 0) {
+        delete m_pool;
+        return;
+    }
+    QThreadPool::globalInstance()->start([pool = m_pool] {
+        pool->waitForDone();
+        pool->deleteLater();
+    });
 }
 
 WorldScan::Totals WorldScan::totals(int dimension) const
@@ -76,17 +89,27 @@ void WorldScan::start()
 {
     if (m_running || m_finished)
         return;
-    // Those that were told to stop finish their chunk first, or two would count the same region.
-    m_pool.waitForDone();
-    m_shared->stop = false;
     m_running = true;
+    go();
+}
+
+void WorldScan::go()
+{
+    if (!m_running || m_wait.isActive())
+        return;
+    // Those that were told to stop finish their chunk first, or two would count the same region.
+    if (m_pool->activeThreadCount() > 0) {
+        m_wait.start();
+        return;
+    }
+    m_shared->stop = false;
     if (m_listed) {
         work();
         return;
     }
     const QPointer<WorldScan> self(this);
     const auto shared = m_shared;
-    m_pool.start([self, shared, world = m_world, book = m_book, cache = m_cache] {
+    m_pool->start([self, shared, world = m_world, book = m_book, cache = m_cache] {
         std::optional<InFront> front(std::in_place);
         const Lock state = lockOf(world);
         Content content = contentOf(world, &shared->stop);
@@ -98,7 +121,7 @@ void WorldScan::start()
         if (QFile used(QDir(book->folder()).filePath(QStringLiteral("used"))); used.open(QIODevice::WriteOnly))
             used.write(world.toUtf8());
         QMetaObject::invokeMethod(
-            self.data(),
+            qApp,
             [self, state, content = std::move(content), facts] {
                 if (!self || self->m_listed)
                     return;
@@ -166,8 +189,8 @@ void WorldScan::work()
     // While the world is open what is kept can be shown, and nothing of it is read.
     const bool open = m_state != Lock::Free;
 
-    m_pool.start([self, shared, book = m_book, jars = m_jars, colours = QDir(m_cache).filePath(QStringLiteral("../block-colours")), world = m_world, open, end,
-                  pool = &m_pool] {
+    m_pool->start([self, shared, book = m_book, jars = m_jars, colours = QDir(m_cache).filePath(QStringLiteral("../block-colours")), world = m_world, open, end,
+                  pool = m_pool] {
         std::optional<InFront> front(std::in_place);
         // What is kept comes first and all at once: a world looked at before is there in a moment.
         QList<Work> todo;
@@ -179,11 +202,13 @@ void WorldScan::work()
             const QMutexLocker locked(&shared->lock);
             Totals& all = shared->totals[dimension];
             all.regions++;
-            all.failed += look.good ? 0 : 1;
+            all.failed += look.good || look.away ? 0 : 1;
+            all.away += look.away ? 1 : 0;
             all.chunks += look.chunks;
             all.damaged += look.damaged;
             all.used += look.used;
-            all.spare += look.spare;
+            // What is too little to pack is no promise.
+            all.spare += look.spare >= WORTH_PACKING ? look.spare : 0;
             all.heavy.append(look.heavy);
             std::sort(all.heavy.begin(), all.heavy.end(), [](const Heavy& a, const Heavy& b) { return a.bytes > b.bytes; });
             if (all.heavy.size() > HEAVIEST)
@@ -191,7 +216,7 @@ void WorldScan::work()
         };
         const auto say = [self](int dimension, RegionPlace place) {
             QMetaObject::invokeMethod(
-                self.data(),
+                qApp,
                 [self, dimension, place] {
                     if (!self)
                         return;
@@ -205,7 +230,7 @@ void WorldScan::work()
         for (const Work& one : std::as_const(todo))
             book->sketch(one.dimension, one.file);
         QMetaObject::invokeMethod(
-            self.data(),
+            qApp,
             [self, todo] {
                 for (const Work& one : todo) {
                     if (!self)
@@ -241,7 +266,7 @@ void WorldScan::work()
         front.reset();
         book->save();
         if (left.isEmpty() || open) {
-            QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(qApp, end, Qt::QueuedConnection);
             return;
         }
         const auto outlines = [shared, book, left, say] {
@@ -309,7 +334,7 @@ void WorldScan::work()
                 return;
             }
             book->save();
-            QMetaObject::invokeMethod(self.data(), end, Qt::QueuedConnection);
+            QMetaObject::invokeMethod(qApp, end, Qt::QueuedConnection);
         };
         const int readers = static_cast<int>(std::min<qsizetype>(pool->maxThreadCount(), left.size()));
         shared->left = readers;
