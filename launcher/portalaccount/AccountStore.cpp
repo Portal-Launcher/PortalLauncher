@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QRegularExpression>
 #include <QTimer>
 #include <QtConcurrentRun>
 
@@ -127,7 +128,15 @@ QStringList AccountStore::takeTokens()
 QStringList AccountStore::accounts() const
 {
     lookAgain();
-    return m_all.keys();
+    static const QRegularExpression player(QStringLiteral("\\A[0-9a-f]{32}\\z"));
+    return m_all.keys().filter(player);
+}
+
+QStringList AccountStore::strangers(const QSet<QString>& here) const
+{
+    QStringList out = accounts();
+    out.removeIf([&](const QString& one) { return here.contains(one); });
+    return out;
 }
 
 QJsonObject AccountStore::notes(const QString& profileId) const

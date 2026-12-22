@@ -616,6 +616,29 @@ class PortalAccountTest : public QObject {
         QVERIFY(AccountStore(path + ".bad").token(kBob).isEmpty());
     }
 
+    // What is noted about the PC is no account that left, so it is never cleared out as one.
+    void thePcIsNoStranger()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("portal-account.json");
+        const QStringList ofThePc{ "pc", "this-pc" };
+        AccountStore box(path);
+        for (const QString& one : ofThePc)
+            box.setNote(one, QStringLiteral("said"), true);
+        box.setNote(kAlice, QStringLiteral("known"), true);
+        box.setNote(kBob, QStringLiteral("known"), true);
+        // Bob's account isn't on this PC any more.
+        QCOMPARE(box.strangers({ kAlice }), QStringList{ kBob });
+        for (const QString& one : box.strangers({ kAlice }))
+            box.forget(one);
+        box.flush();
+        const AccountStore read(path);
+        for (const QString& one : ofThePc)
+            QVERIFY2(read.note(one, QStringLiteral("said")).toBool(), qPrintable(one));
+        QVERIFY(read.note(kAlice, QStringLiteral("known")).toBool());
+        QVERIFY(read.note(kBob, QStringLiteral("known")).isUndefined());
+    }
+
     // One that cannot be read for a moment is not taken for an empty one: what was in it is there afterwards.
     void aFileThatCannotBeReadIsNotWrittenOver()
     {

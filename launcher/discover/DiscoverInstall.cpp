@@ -549,14 +549,14 @@ void FilesTask::lookForTwins()
                 continue;
             }
             coming.append({ one.folder, says });
-            if (one.known)
-                continue;
-            if (!folders.contains(one.folder))
-                folders.insert(one.folder, Runtime::readModFolder(one.folder));
-            // One that is on says more than one that is off.
-            for (const Runtime::ModFile& file : folders.value(one.folder)) {
-                if (Runtime::sameMod(file.says, says, loader) && (file.on || !out.there.contains(one.step)))
-                    out.there.insert(one.step, { file.fileName, !file.on });
+            if (!one.known) {
+                if (!folders.contains(one.folder))
+                    folders.insert(one.folder, Runtime::readModFolder(one.folder));
+                // One that is on says more than one that is off.
+                for (const Runtime::ModFile& file : folders.value(one.folder)) {
+                    if (Runtime::sameMod(file.says, says, loader) && (file.on || !out.there.contains(one.step)))
+                        out.there.insert(one.step, { file.fileName, !file.on });
+                }
             }
             if (one.switchOff && !one.portalPut.isEmpty()) {
                 for (const QString& name : QStringList{ one.name, one.before, out.there.value(one.step).fileName }) {
