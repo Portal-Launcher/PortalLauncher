@@ -172,7 +172,7 @@ Item {
                 }
                 Label {
                     visible: row.modelData.modCount > 0
-                    text: Format.count(row.modelData.modCount, qsTr("1 mod"), qsTr("%1 mods"))
+                    text: qsTr("%Ln mods", "", row.modelData.modCount)
                     role: "meta"
                     color: Theme.textDim
                 }

@@ -508,7 +508,7 @@ bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
         { "id", id },
         { "what", QStringLiteral("untrusted") },
         { "instanceName", packName },
-        { "title", count == 1 ? tr("Put in 1 file nobody has checked?") : tr("Put in %1 files nobody has checked?").arg(count) },
+        { "title", tr("Put in %Ln files nobody has checked?", "", count) },
         { "detail", count == 1 ? tr("This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only "
                                     "put it in if you trust where the pack came from.")
                                : tr("This pack brings %1 files that did not come from Modrinth or CurseForge, so neither site has checked "

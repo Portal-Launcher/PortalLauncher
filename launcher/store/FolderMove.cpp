@@ -45,7 +45,7 @@ constexpr Qt::CaseSensitivity PathCase = Qt::CaseInsensitive;
 
 std::atomic_bool s_underWay = false;
 
-QString tr(const char* text)
+QString say(const char* text)
 {
     return QCoreApplication::translate("FolderMove", text);
 }
@@ -210,16 +210,16 @@ struct Work {
         if (!in.open(QIODevice::ReadOnly)) {
             if (!QFileInfo::exists(source))
                 return Did::Gone;
-            error = tr("%1 could not be read: %2").arg(shown(source), in.errorString());
+            error = say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be read: %2")).arg(shown(source), in.errorString());
             return Did::No;
         }
         if (present(target) && !removeOne(target)) {
-            error = tr("%1 could not be replaced").arg(shown(target));
+            error = say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be replaced")).arg(shown(target));
             return Did::No;
         }
         QFile out(target);
         if (!out.open(QIODevice::WriteOnly)) {
-            error = tr("%1 could not be written: %2").arg(shown(target), out.errorString());
+            error = say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be written: %2")).arg(shown(target), out.errorString());
             return Did::No;
         }
         qint64 done = 0;
@@ -228,7 +228,7 @@ struct Work {
             if (data.isEmpty())
                 break;
             if (out.write(data) != data.size()) {
-                error = tr("%1 could not be written: %2").arg(shown(target), out.errorString());
+                error = say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be written: %2")).arg(shown(target), out.errorString());
                 return Did::No;
             }
             done += data.size();
@@ -237,11 +237,11 @@ struct Work {
         }
         // A file that only exists in the cloud is fetched as it is read, which fails without a connection.
         if (in.error() != QFileDevice::NoError) {
-            error = tr("%1 could not be read: %2").arg(shown(source), in.errorString());
+            error = say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be read: %2")).arg(shown(source), in.errorString());
             return Did::No;
         }
         if (!out.flush()) {
-            error = tr("%1 could not be written: %2").arg(shown(target), out.errorString());
+            error = say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be written: %2")).arg(shown(target), out.errorString());
             return Did::No;
         }
         if (entry.modified > 0)
@@ -274,7 +274,8 @@ struct Work {
             whole.modified = there.lastModified().toMSecsSinceEpoch();
             return copyFile(whole, before, total);
         }
-        error = (OnWindows ? tr("%1 is a link to another folder, and Windows does not let Portal make it again in the new place") : tr("%1 is a link to another folder, and it could not be made again in the new place"))
+        error = (OnWindows ? say(QT_TRANSLATE_NOOP("FolderMove", "%1 is a link to another folder, and Windows does not let Portal make it again in the new place"))
+                           : say(QT_TRANSLATE_NOOP("FolderMove", "%1 is a link to another folder, and it could not be made again in the new place")))
                     .arg(shown(join(from, entry.path)));
         return Did::No;
     }
@@ -368,23 +369,23 @@ QString partOf(const QString& to)
 QString whyNot(const QString& from, const QString& to)
 {
     if (!QFileInfo(from).isDir())
-        return tr("Portal cannot reach %1 right now.").arg(shown(from));
+        return say(QT_TRANSLATE_NOOP("FolderMove", "Portal cannot reach %1 right now.")).arg(shown(from));
     if (to.trimmed().isEmpty())
-        return tr("Pick a place for your instances.");
+        return say(QT_TRANSLATE_NOOP("FolderMove", "Pick a place for your instances."));
     const QString old = settled(from);
     const QString place = settled(to);
     if (place.compare(old, PathCase) == 0)
-        return tr("Your instances are there already.");
+        return say(QT_TRANSLATE_NOOP("FolderMove", "Your instances are there already."));
     if (within(place, old) || within(old, place))
-        return tr("The new folder cannot be inside the old one, or around it.");
+        return say(QT_TRANSLATE_NOOP("FolderMove", "The new folder cannot be inside the old one, or around it."));
     // Java cannot start a game from a path with a "!" in it.
     if (place.contains(QLatin1Char('!')))
-        return tr("Java cannot start games from a path with a \"!\" in it. Pick another folder.");
+        return say(QT_TRANSLATE_NOOP("FolderMove", "Java cannot start games from a path with a \"!\" in it. Pick another folder."));
     if (const QString service = CloudFolders::look(place); !service.isEmpty())
-        return tr("That folder is in %1. Pick one that stays on this PC.").arg(service);
+        return say(QT_TRANSLATE_NOOP("FolderMove", "That folder is in %1. Pick one that stays on this PC.")).arg(service);
     const QFileInfo there(place);
     if (there.exists() && (!there.isDir() || !QDir(place).isEmpty(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden | QDir::System)))
-        return tr("There are files in that folder already. Pick an empty one.");
+        return say(QT_TRANSLATE_NOOP("FolderMove", "There are files in that folder already. Pick an empty one."));
     return {};
 }
 
@@ -456,9 +457,9 @@ Outcome copy(const QString& from, const QString& to, const QString& notes, const
     if (const QString why = whyNot(old, place); !why.isEmpty())
         return fail(why);
     if (!write(notes, { Journal::Copying, old, place }))
-        return fail(tr("Portal could not write to its own folder, %1").arg(shown(notes)));
+        return fail(say(QT_TRANSLATE_NOOP("FolderMove", "Portal could not write to its own folder, %1")).arg(shown(notes)));
     if (!QDir().mkpath(part))
-        return fail(tr("%1 could not be made").arg(shown(part)));
+        return fail(say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be made")).arg(shown(part)));
 
     Work work{ old, place, part, report, {} };
     // What was compared, and what it was then.
@@ -470,12 +471,12 @@ Outcome copy(const QString& from, const QString& to, const QString& notes, const
             return stop();
         // Unplugged, not emptied.
         if (!QFileInfo(old).isDir())
-            return fail(tr("Portal cannot reach %1 any more.").arg(shown(old)));
+            return fail(say(QT_TRANSLATE_NOOP("FolderMove", "Portal cannot reach %1 any more.")).arg(shown(old)));
         // Nothing has changed since everything was compared: this is it.
         if (round > 0 && now == before)
             break;
         if (round >= Rounds)
-            return fail(tr("Something keeps changing files in %1. Close programs that use it and try again.").arg(shown(old)));
+            return fail(say(QT_TRANSLATE_NOOP("FolderMove", "Something keeps changing files in %1. Close programs that use it and try again.")).arg(shown(old)));
 
         QSet<QString> names;
         names.reserve(now.size());
@@ -489,7 +490,7 @@ Outcome copy(const QString& from, const QString& to, const QString& notes, const
         }
         const qint64 room = QStorageInfo(part).bytesAvailable();
         if (room >= 0 && room < missing + Margin) {
-            return fail(tr("There is not enough room on that drive. The copy needs %1 more and %2 is free.")
+            return fail(say(QT_TRANSLATE_NOOP("FolderMove", "There is not enough room on that drive. The copy needs %1 more and %2 is free."))
                             .arg(QLocale().formattedDataSize(missing), QLocale().formattedDataSize(room)));
         }
 
@@ -499,7 +500,7 @@ Outcome copy(const QString& from, const QString& to, const QString& notes, const
             return stop();
         for (auto it = there.crbegin(); it != there.crend(); ++it) {
             if (!names.contains(it->path) && !removeOne(join(part, it->path)))
-                return fail(tr("%1 could not be removed").arg(shown(join(part, it->path))));
+                return fail(say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be removed")).arg(shown(join(part, it->path))));
         }
 
         qint64 done = 0;
@@ -512,7 +513,7 @@ Outcome copy(const QString& from, const QString& to, const QString& notes, const
                 if (!QFileInfo(target).isDir() && present(target))
                     removeOne(target);
                 if (!QDir().mkpath(target))
-                    return fail(tr("%1 could not be made").arg(shown(target)));
+                    return fail(say(QT_TRANSLATE_NOOP("FolderMove", "%1 could not be made")).arg(shown(target)));
             } else if (entry.kind == Entry::Link) {
                 did = work.copyLink(entry, done, total);
             } else if (!looksCopied(target, entry)) {
@@ -548,7 +549,7 @@ Outcome copy(const QString& from, const QString& to, const QString& notes, const
                 compared.insert(entry.path, entry);
             } else if (did == Did::No && looksCopied(join(old, entry.path), entry)) {
                 // The original did not change in the meantime, so the copy itself is at fault.
-                return fail(tr("The copy of %1 is not the same as the original. The drive may be failing.").arg(shown(join(old, entry.path))));
+                return fail(say(QT_TRANSLATE_NOOP("FolderMove", "The copy of %1 is not the same as the original. The drive may be failing.")).arg(shown(join(old, entry.path))));
             }
             done += entry.size;
         }
@@ -556,12 +557,12 @@ Outcome copy(const QString& from, const QString& to, const QString& notes, const
     }
 
     if (!writeManifest(notes, before) || !write(notes, { Journal::Placed, old, place }))
-        return fail(tr("Portal could not write to its own folder, %1").arg(shown(notes)));
+        return fail(say(QT_TRANSLATE_NOOP("FolderMove", "Portal could not write to its own folder, %1")).arg(shown(notes)));
     if (QFileInfo::exists(place))
         QDir().rmdir(place);
     if (!giveName(part, place)) {
         write(notes, { Journal::Copying, old, place });
-        return fail(tr("The copy could not be given its name, %1").arg(shown(place)));
+        return fail(say(QT_TRANSLATE_NOOP("FolderMove", "The copy could not be given its name, %1")).arg(shown(place)));
     }
     Outcome out;
     out.ok = true;
@@ -598,9 +599,9 @@ Outcome removeOld(const QString& notes, const Report& report)
     const Journal was = journal(notes);
     QList<Entry> entries;
     if (was.stage != Journal::Switched || !readManifest(notes, entries))
-        return fail(tr("Portal no longer knows which files it copied, so it removed nothing."));
+        return fail(say(QT_TRANSLATE_NOOP("FolderMove", "Portal no longer knows which files it copied, so it removed nothing.")));
     if (!QFileInfo(was.to).isDir() || (QDir(was.to).isEmpty() && !entries.isEmpty()))
-        return fail(tr("Portal cannot reach the new folder, so it removed nothing."));
+        return fail(say(QT_TRANSLATE_NOOP("FolderMove", "Portal cannot reach the new folder, so it removed nothing.")));
 
     Outcome out;
     qint64 total = 0;

@@ -134,9 +134,11 @@ class copy : public QObject {
      * A link to a folder is made again in the copy, to the same folder, instead of being left out without a word. What it
      * leads to is not copied. Links to files are still followed. Not on Windows, where links need permission.
      */
-    copy& keepFolderLinks(const bool keep)
+    copy& keepFolderLinks([[maybe_unused]] const bool keep)
     {
+#ifndef Q_OS_WIN32
         m_keepFolderLinks = keep;
+#endif
         return *this;
     }
     copy& matcher(Filter filter)
