@@ -159,8 +159,8 @@ void ModrinthSharedSyncTask::executeTask()
 
 QString ModrinthSharedSyncTask::halfWayText()
 {
-    return tr("An update of this pack stopped half way, and a file it has to put back is held by another program. Close what may be using it and try again: "
-              "the pack is put right first.");
+    return tr("A change to this instance's files stopped half way, and a file that has to go back is held by another program. Close what may be using it and "
+              "try again: the files are put right first.");
 }
 
 bool ModrinthSharedSyncTask::settleEarlier(MinecraftInstance* instance)

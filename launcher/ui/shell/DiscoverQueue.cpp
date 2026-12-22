@@ -31,6 +31,8 @@
 #include "discover/DiscoverFetch.h"
 #include "icons/IconList.h"
 #include "minecraft/MinecraftInstance.h"
+#include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "ui/dialogs/BlockedModsDialog.h"
 #include "portalaccount/PlayLedger.h"
 
@@ -837,6 +839,13 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
     }
     auto done = [this, run] {
         DiscoverJob* job = run->job;
+        if (run->files && !run->files->alreadyThere().isEmpty()) {
+            // Said as it turned out: the instance had these from the other site.
+            QStringList also = job->alsoInstalls();
+            for (const QString& title : run->files->alreadyThere())
+                also.removeOne(title);
+            job->setAlsoInstalls(also);
+        }
         ensureContent(run->instanceId, true);
         // What the instance has changed; the counts of waiting updates follow without asking the sites again.
         if (UpdatesBackend* updates = UpdatesBackend::active())
@@ -852,6 +861,15 @@ void Discover::startFiles(const std::shared_ptr<Run>& run)
     job->setProgress(0.15);
     run->files.reset(new Discovery::FilesTask(steps, run->target.mcVersion, run->target.loader));
     Discovery::FilesTask* task = run->files.get();
+    const InstanceItem* item = m_library->itemFor(run->instanceId);
+    if (auto* instance = item ? dynamic_cast<MinecraftInstance*>(item->instance()) : nullptr) {
+        // What was cut off earlier is put right first, with the list of what the instance is made of.
+        if (!ModrinthShared::PackTurn::get()->busy(instance->instanceRoot()) && !ModrinthSharedSyncTask::settleEarlier(instance)) {
+            failJob(job, ModrinthSharedSyncTask::halfWayText());
+            return;
+        }
+        task->setInstance(instance->instanceRoot(), instance->gameRoot());
+    }
     connect(task, &Task::progress, this, [run, job](qint64 current, qint64 total) {
         // A cancelled job is gone; its task may still say a last word.
         if (!run->cancelled && total > 0)
@@ -1080,28 +1098,19 @@ void Discover::resumeIfReady(const std::shared_ptr<Run>& run)
     pump();
 }
 
-// Moves the files that were fetched by hand into the instance, with a record
-// each, then downloads whatever else the install has.
+// Hands on the files that were fetched by hand, and downloads whatever else the install has.
 void Discover::placeFound(const std::shared_ptr<Run>& run)
 {
     DiscoverJob* job = run->job;
     job->setStage(tr("Installing"));
-    for (auto it = run->blocked.constBegin(); it != run->blocked.constEnd(); ++it) {
-        if (it.value().isEmpty())
+    // Skipped ones stay out; the others go in with the rest, all at once.
+    for (auto it = run->blocked.begin(); it != run->blocked.end();) {
+        if (it.value().isEmpty()) {
+            ++it;
             continue;
-        const Discovery::InstallStep& step = run->steps.at(it.key());
-        if (!FS::ensureFolderPathExists(step.folder)) {
-            failJob(job, tr("The folder %1 could not be created.").arg(step.folder));
-            return;
         }
-        const QString target = QDir(step.folder).filePath(step.version.fileName);
-        QFile::remove(target);
-        // A copy, not a move: the download belongs to the person who made it.
-        if (!QFile::copy(it.value(), target)) {
-            failJob(job, tr("%1 could not be copied into the instance.").arg(step.version.fileName));
-            return;
-        }
-        Discovery::writeIndexEntry(step);
+        run->steps[it.key()].local = it.value();
+        it = run->blocked.erase(it);
     }
     startFiles(run);
 }

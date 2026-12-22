@@ -226,6 +226,8 @@ void Discover::openProject(const QString& projectId, const QString& instanceId)
     m_openInstance = instanceId;
     if (m_aheadKey == projectId)
         m_aheadKey.clear();
+    // What could not be read the last time is asked for again.
+    retryPackContents();
     // The clock runs from the click when the page said there was one. Asking again for
     // the page that is already open (to try a part once more) leaves it running.
     if (m_clicked || !again) {
@@ -1517,6 +1519,12 @@ QVariantMap Discover::packContents(const QString& projectId, const QString& vers
     out.insert(QStringLiteral("state"), QStringLiteral("ready"));
     out.insert(QStringLiteral("items"), items);
     return out;
+}
+
+void Discover::retryPackContents()
+{
+    if (m_packContents.removeIf([](std::pair<const QString&, PackContents&> one) { return one.second.failed; }) > 0)
+        bump();
 }
 
 void Discover::askPackContents(const QString& contentsKey, const QStringList& ids)

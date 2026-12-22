@@ -182,6 +182,13 @@ QString ContentSwap::incoming(const QString& rel)
     return file;
 }
 
+void ContentSwap::drop(const QString& rel)
+{
+    const QString path = clean(rel);
+    if (!path.isEmpty() && m_in.removeAll(path) > 0)
+        QFile::remove(inFolder(m_root) + path);
+}
+
 void ContentSwap::remove(const QString& rel)
 {
     const QString path = clean(rel);
