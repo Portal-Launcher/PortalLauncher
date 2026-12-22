@@ -225,6 +225,20 @@ Sharing::Sharing(Friends* friends, Library* library, App* app, QObject* parent)
     m_friends->setServerSource([this](const QString& instanceId) { return serverOf(instanceId); });
     m_friends->setTrustAsker([library = QPointer<Library>(library)](const QString& pack, const QStringList& files) { return library && library->askToTrustFiles(pack, files); });
 
+    if (m_app) {
+        connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
+            static const QString letGo = QStringLiteral("sharing.letGo:");
+            if (!key.startsWith(letGo))
+                return;
+            for (SharedPack* pack : std::as_const(m_packs)) {
+                if (pack->m_instanceId == key.mid(letGo.size()) && pack->m_attachment.isOwner() && pack->m_busy.isEmpty()) {
+                    detach(pack);
+                    return;
+                }
+            }
+        });
+    }
+
     // Instances come and go, and so do their attachments (a join, the older dialogs); one pass a moment later covers a burst.
     m_reloadTimer.setSingleShot(true);
     m_reloadTimer.setInterval(400);
@@ -1342,10 +1356,19 @@ void Sharing::stop(QObject* object)
         if (!guard || !m_packs.contains(guard))
             return;
         setBusy(guard, QString(), 0, QString());
-        // Gone already, or not this account's: either way the instance must not stay stuck as shared.
-        const bool gone = res.status == 401 || res.status == 403 || res.status == 404;
-        if (res.ok || gone) {
+        if (res.ok || res.status == 404 || res.status == 410) {
             detach(guard);
+            return;
+        }
+        // Still there, and only this PC knows which pack it is: letting go of it now would leave it up for good.
+        if (res.status == 401) {
+            toast(QStringLiteral("error"), tr("%1 is still shared").arg(guard->m_name), tr("Your Modrinth sign-in has run out. Sign in again, then stop sharing."));
+            return;
+        }
+        if (res.status == 403 && m_app) {
+            m_app->toastAction(QStringLiteral("warning"), tr("%1 is still shared").arg(guard->m_name),
+                               tr("Another Modrinth account shares it. Sign in with that one to take it down, or let go of it on this PC only."), tr("Let go here"),
+                               QStringLiteral("sharing.letGo:") + guard->m_instanceId);
             return;
         }
         toast(QStringLiteral("error"), tr("Could not stop sharing %1").arg(guard->m_name),

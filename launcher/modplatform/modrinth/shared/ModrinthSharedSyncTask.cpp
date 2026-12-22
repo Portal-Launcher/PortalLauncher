@@ -23,6 +23,7 @@
 #include "FileSystem.h"
 #include "MMCZip.h"
 #include "ModrinthSharedApi.h"
+#include "ModrinthSharedTurn.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/WorldBackup.h"
@@ -44,6 +45,12 @@ QString folderForType(const QString& type)
         return "datapacks";
     return "mods";
 }
+
+struct Kept {
+    int target;
+    QString sha1;
+    QString staged;
+};
 
 // The name a jar gets when it is switched off, which must not be one an older copy already has.
 QString freeOffName(const QString& root, const QString& rel)
@@ -76,8 +83,8 @@ bool ModrinthSharedSyncTask::abort()
     m_aborted = true;
     if (m_downloadJob)
         m_downloadJob->abort();
-    // Nothing is in flight while the question is open, so nothing else would notice.
-    if (m_askPending) {
+    // Nothing is in flight while the question is open or another update is waited for, so nothing else would notice.
+    if (m_askPending || m_waitingTurn) {
         m_askPending = false;
         bailIfAborted();
     }
@@ -121,6 +128,20 @@ void ModrinthSharedSyncTask::executeTask()
         softOrFail(tr("Not a Minecraft instance."));
         return;
     }
+    auto* turn = ModrinthShared::PackTurn::get();
+    connect(this, &Task::finished, turn, [this, turn] { turn->done(this); });
+    m_waitingTurn = true;
+    if (turn->take(m_instance->instanceRoot(), this, [this] {
+            m_waitingTurn = false;
+            begin();
+        }))
+        setStatus(tr("Waiting for the update that is running already…"));
+}
+
+void ModrinthSharedSyncTask::begin()
+{
+    if (bailIfAborted())
+        return;
     auto att = ModrinthShared::Attachment::load(m_instance->instanceRoot());
     if (!att || !att->isMember()) {
         softOrFail(tr("This instance is not attached to a shared instance."));
@@ -141,9 +162,16 @@ void ModrinthSharedSyncTask::executeTask()
         softOrFail(tr("Not signed in to Modrinth - skipping shared-pack update check."));
         return;
     }
-    ModrinthShared::refreshSessionIfNeeded(this);
-
     setStatus(tr("Checking for shared pack updates…"));
+    // The question waits for a renewal that is due: asked with the token it ends, it would be turned away.
+    ModrinthShared::refreshSessionIfNeeded(this, [this] {
+        if (!bailIfAborted())
+            askLatest();
+    });
+}
+
+void ModrinthSharedSyncTask::askLatest()
+{
     ModrinthShared::getLatestVersion(this, m_attachment.id, [this](const ModrinthShared::Response& res) {
         if (bailIfAborted())
             return;
@@ -521,9 +549,9 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
     m_downloadedFiles.clear();
     // No explicit limit: NetJob uses the NumberOfConcurrentDownloads setting.
     m_downloadJob = makeShared<NetJob>(tr("Shared pack update"), APPLICATION->network());
-    int queued = 0;
-    qint64 room = 0;
-    for (auto& target : m_targets) {
+    QList<Kept> kept;
+    for (int i = 0; i < m_targets.size(); i++) {
+        TargetFile& target = m_targets[i];
         const QString abs = FS::PathCombine(gameRoot, target.rel);
         const QString absDisabled = abs + ".disabled";
         const bool haveOld = oldByRel.contains(target.rel);
@@ -552,15 +580,35 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
             return;
         }
 
-        // Friends install the same mods; serve repeat downloads from the
-        // local content pool when the hash matches. deploy() re-verifies and
-        // drops corrupted entries, falling through to a fresh download.
-        if (!target.sha1.isEmpty()) {
-            const QString cached = ContentCache::find("sha1", target.sha1);
-            if (!cached.isEmpty() && ContentCache::deploy(cached, target.staged, "sha1", target.sha1))
-                continue;
-        }
+        kept.append({ i, target.sha1, target.staged });
+    }
 
+    // Friends install the same mods; serve repeat downloads from the local content pool when the hash
+    // matches. deploy() reads every file again to be sure of it, so not on the GUI thread.
+    setStatus(tr("Looking for mods you have already…"));
+    auto* watcher = new QFutureWatcher<QList<int>>(this);
+    connect(watcher, &QFutureWatcher<QList<int>>::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        if (!bailIfAborted())
+            download(watcher->result());
+    });
+    watcher->setFuture(QtConcurrent::run([kept] {
+        QList<int> wanted;
+        for (const Kept& one : kept) {
+            const QString cached = one.sha1.isEmpty() ? QString() : ContentCache::find("sha1", one.sha1);
+            if (cached.isEmpty() || !ContentCache::deploy(cached, one.staged, "sha1", one.sha1))
+                wanted.append(one.target);
+        }
+        return wanted;
+    }));
+}
+
+void ModrinthSharedSyncTask::download(const QList<int>& wanted)
+{
+    int queued = 0;
+    qint64 room = 0;
+    for (const int i : wanted) {
+        const TargetFile& target = m_targets.at(i);
         auto download = Net::Request::makeFile(QUrl(target.url), target.staged);
         if (!target.sha1.isEmpty()) {
             download->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, target.sha1));
@@ -581,7 +629,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
             Net::Request::makeFile(QUrl(m_configBundleUrl), FS::PathCombine(m_tempDir.path(), "configs.zip")));
         queued++;
     }
-    const QStorageInfo drive(gameRoot);
+    const QStorageInfo drive(m_instance->gameRoot());
     if (room > 0 && drive.isValid() && drive.bytesAvailable() >= 0 && drive.bytesAvailable() < room + 64 * 1024 * 1024) {
         const QLocale locale;
         softOrFail(tr("The update needs %1 and the drive has %2 left.").arg(locale.formattedDataSize(room), locale.formattedDataSize(drive.bytesAvailable())));

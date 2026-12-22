@@ -82,6 +82,7 @@
 #include "modplatform/ManagedPackUpdateTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/instanceview/AccessibleInstanceView.h"
 
@@ -2241,7 +2242,8 @@ bool Application::launch(MinecraftInstance* instance,
         // Shared instances: joined packs pull the owner's latest changes right
         // before launch; owners with auto-push publish their changes. Failures
         // never block playing, and nothing runs when signed out.
-        ContentSwap::recover(instance->gameRoot());
+        if (!ModrinthShared::PackTurn::get()->busy(instance->instanceRoot()))
+            ContentSwap::recover(instance->gameRoot());
         if (ModrinthShared::isSignedIn()) {
             if (auto attachment = ModrinthShared::Attachment::load(instance->instanceRoot())) {
                 if (attachment->isMember()) {

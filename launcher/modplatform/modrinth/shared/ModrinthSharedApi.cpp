@@ -3,12 +3,16 @@
 
 #include <QDateTime>
 #include <QFile>
+#include <QFutureWatcher>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QUrlQuery>
+#include <QtConcurrent>
+
+#include <utility>
 
 #include "Application.h"
 #include "BuildConfig.h"
@@ -100,31 +104,78 @@ void clearSession()
     emit SessionNotifier::get()->sessionChanged();
 }
 
-void refreshSessionIfNeeded(QObject* ctx)
+namespace {
+
+struct Renewal {
+    struct Waiting {
+        QPointer<QObject> ctx;
+        bool bound = false;
+        Callback cb;
+    };
+    QList<Waiting> waiting;
+    bool running = false;
+    qint64 renewedAt = 0;
+    // 401s since then: answers to what was asked with the old token, or a new token that is no good either.
+    int refusedSince = 0;
+};
+Renewal g_renewal;
+
+}  // namespace
+
+void refreshSessionIfNeeded(QObject* ctx, std::function<void()> then)
 {
-    if (settingGet("ModrinthShareTokenIsSession").toString().isEmpty() || token().isEmpty())
+    const qint64 after = settingGet("ModrinthShareRefreshAfter").toString().toLongLong();
+    const bool old = tokenIsSession() && !token().isEmpty() && (after == 0 || QDateTime::currentSecsSinceEpoch() >= after);
+    if (!old && !g_renewal.running) {
+        if (then)
+            then();
         return;
-    qint64 after = settingGet("ModrinthShareRefreshAfter").toString().toLongLong();
-    if (after != 0 && QDateTime::currentSecsSinceEpoch() < after)
-        return;
-    refreshSession(ctx, [](const Response&) { /* best-effort */ });
+    }
+    refreshSession(ctx, [then = std::move(then)](const Response&) {
+        if (then)
+            then();
+    });
 }
 
 void refreshSession(QObject* ctx, Callback cb)
 {
-    request(ctx, "POST", QUrl(apiBase() + "/session/refresh"), QByteArray(), QByteArray(), Auth::Labrinth,
-            [cb](const Response& res) {
-                if (res.ok && res.json.isObject()) {
-                    QString newToken = res.json.object().value("session").toString();
-                    if (!newToken.isEmpty()) {
-                        settingSet("ModrinthToken", newToken);
-                        settingSet("ModrinthShareRefreshAfter",
-                                   QString::number(QDateTime::currentSecsSinceEpoch() + 7 * 24 * 3600));
-                    }
-                }
-                if (cb)
-                    cb(res);
-            });
+    g_renewal.waiting.append({ ctx, ctx != nullptr, std::move(cb) });
+    if (std::exchange(g_renewal.running, true))
+        return;
+    // Asked for the launcher, not for `ctx`: the old token is gone once this is answered, so the answer has to
+    // be kept even when whoever asked is not there any more.
+    const QString old = token();
+    request(nullptr, "POST", QUrl(apiBase() + "/session/refresh"), QByteArray(), QByteArray(), Auth::Labrinth, [old](const Response& res) {
+        g_renewal.running = false;
+        const QString fresh = res.ok && res.json.isObject() ? res.json.object().value("session").toString() : QString();
+        // Signed out, or in as somebody else, meanwhile: this answer is about nobody.
+        if (!fresh.isEmpty() && token() == old) {
+            settingSet("ModrinthToken", fresh);
+            settingSet("ModrinthShareRefreshAfter", QString::number(QDateTime::currentSecsSinceEpoch() + 7 * 24 * 3600));
+            g_renewal.renewedAt = QDateTime::currentSecsSinceEpoch();
+            g_renewal.refusedSince = 0;
+        }
+        for (const auto& one : std::exchange(g_renewal.waiting, {})) {
+            if (one.cb && (!one.bound || one.ctx))
+                one.cb(res);
+        }
+    });
+}
+
+void sessionRefused(QObject* ctx, std::function<void(Session)> then)
+{
+    if (!tokenIsSession()) {
+        then(Session::Over);
+        return;
+    }
+    if (!g_renewal.running && QDateTime::currentSecsSinceEpoch() - g_renewal.renewedAt < 60) {
+        // More than a few of these are not stragglers: the new one is refused as well.
+        then(++g_renewal.refusedSince <= 6 ? Session::Usable : Session::Over);
+        return;
+    }
+    refreshSession(ctx, [then = std::move(then)](const Response& res) {
+        then(res.ok ? Session::Usable : res.status == 401 || res.status == 403 ? Session::Over : Session::Unknown);
+    });
 }
 
 // ---------------------------------------------------------------------------
@@ -429,6 +480,8 @@ void uploadBytes(QObject* ctx, const QUrl& uploadUrl, const QByteArray& bytes, C
             { { "x-file-sha512", Hashing::hash(bytes, Hashing::Algorithm::Sha512).toUtf8() } });
 }
 
+static void sendFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, const QString& sha512, Callback cb);
+
 void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Callback cb)
 {
     auto deliverError = [ctx, cb](const QString& error) {
@@ -448,16 +501,28 @@ void uploadFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, Ca
     // official app sends it too); without it the PUT is rejected with 400.
     // Hashing streams the file once before the upload streams it again, so
     // memory stays flat even for very large jars and config bundles.
-    const QString sha512 = Hashing::hash(filePath, Hashing::Algorithm::Sha512);
-    if (sha512.isEmpty()) {
-        deliverError(QStringLiteral("Could not hash %1 for upload").arg(filePath));
-        return;
-    }
+    // Off the GUI thread: a large file takes seconds.
+    auto* hashing = new QFutureWatcher<QString>(ctx ? ctx : qApp);
+    QObject::connect(hashing, &QFutureWatcher<QString>::finished, hashing, [hashing, ctx, uploadUrl, filePath, cb, deliverError] {
+        hashing->deleteLater();
+        const QString sha512 = hashing->result();
+        if (sha512.isEmpty())
+            deliverError(QStringLiteral("Could not hash %1 for upload").arg(filePath));
+        else
+            sendFile(ctx, uploadUrl, filePath, sha512, cb);
+    });
+    hashing->setFuture(QtConcurrent::run([filePath] { return Hashing::hash(filePath, Hashing::Algorithm::Sha512); }));
+}
 
+static void sendFile(QObject* ctx, const QUrl& uploadUrl, const QString& filePath, const QString& sha512, Callback cb)
+{
     auto* file = new QFile(filePath);
     if (!file->open(QIODevice::ReadOnly)) {
         delete file;
-        deliverError(QStringLiteral("Could not open %1 for upload").arg(filePath));
+        Response bad;
+        bad.error = QStringLiteral("Could not open %1 for upload").arg(filePath);
+        if (cb)
+            cb(bad);
         return;
     }
 

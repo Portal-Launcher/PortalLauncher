@@ -691,7 +691,6 @@ void Friends::onSessionChanged()
 
 void Friends::startPacks()
 {
-    m_retriedSession = false;
     m_invitesLoaded = false;
     m_pollTimer.start();
     refreshInvites();
@@ -715,7 +714,6 @@ void Friends::clearInvites()
 
 void Friends::startSession()
 {
-    m_retriedSession = false;
     m_listLoaded = false;
     m_loading = true;
     m_presence->start();
@@ -820,27 +818,30 @@ void Friends::handleUnauthorized()
         reportFailure(tr("Modrinth refused the session"), QString());
         return;
     }
-    // A browser sign-in can usually be renewed; try that once before calling it over.
-    if (ModrinthShared::tokenIsSession() && !m_retriedSession) {
-        m_retriedSession = true;
-        ModrinthShared::refreshSession(this, [this](const Response& res) {
-            if (!res.ok)
-                handleUnauthorized();
-            else if (m_portal)
-                refreshInvites();
-            else
-                refresh();
-        });
-        return;
-    }
+    // A browser sign-in can usually be renewed; that comes before calling it over.
     if (ModrinthShared::tokenIsSession()) {
-        toast(QStringLiteral("warning"), tr("Your Modrinth session ended"), m_portal ? tr("Sign in again to keep shared packs up to date.") : tr("Sign in again to see your friends."));
-        ModrinthShared::clearSession();
+        ModrinthShared::sessionRefused(this, [this](ModrinthShared::Session session) {
+            if (session == ModrinthShared::Session::Usable)
+                m_portal ? refreshInvites() : refresh();
+            else if (session == ModrinthShared::Session::Over)
+                sessionOver();
+            else
+                reportFailure(tr("Could not reach Modrinth"), tr("Portal tries again by itself."));
+        });
         return;
     }
     // A token somebody typed in is theirs to fix.
     toast(QStringLiteral("error"), tr("Modrinth rejected your token"), tr("Check it under Settings, APIs."));
     emit changed();
+}
+
+void Friends::sessionOver()
+{
+    // Everybody who was refused hears it; only the first finds a session to end.
+    if (ModrinthShared::tokenIsSession()) {
+        toast(QStringLiteral("warning"), tr("Your Modrinth session ended"), m_portal ? tr("Sign in again to keep shared packs up to date.") : tr("Sign in again to see your friends."));
+        ModrinthShared::clearSession();
+    }
 }
 
 void Friends::reportFailure(const QString& what, const QString& detail)
@@ -872,7 +873,6 @@ void Friends::refresh()
             emit changed();
             return;
         }
-        m_retriedSession = false;
         applyFriendList(res.json);
     });
 }

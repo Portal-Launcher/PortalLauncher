@@ -651,6 +651,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthSharedSettle.h
     modplatform/modrinth/shared/ModrinthSharedSyncTask.cpp
     modplatform/modrinth/shared/ModrinthSharedSyncTask.h
+    modplatform/modrinth/shared/ModrinthSharedTurn.cpp
+    modplatform/modrinth/shared/ModrinthSharedTurn.h
     modplatform/modrinth/shared/ModrinthFriends.cpp
     modplatform/modrinth/shared/ModrinthFriends.h
     modplatform/modrinth/shared/ModrinthJoinFlow.cpp
