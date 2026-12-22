@@ -6,11 +6,13 @@
 #include <QImage>
 #include <QList>
 #include <QMutex>
+#include <QSet>
 #include <QString>
 
 #include <array>
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <optional>
 
 #include "Blocks.h"
@@ -75,6 +77,11 @@ class MapBook {
     // shows it as it was last time.
     bool recall(int dimension, const RegionFile& file, RegionLook* look = nullptr);
     void put(int dimension, const RegionFile& file, const RegionLook& look);
+    // Whether the map already shows a region as it was last time, without a file of its own being opened.
+    bool known(int dimension, RegionPlace place);
+    // What the whole world looks like from afar goes into one file, so it is there at once the next time: a file for each
+    // region is a thousand files to open. Without it, or when it is older, the regions' own files say the same.
+    void save();
     // The list of files alone gives a world its shape: a square for each region, as heavy as its file. Nothing is opened,
     // which on a PC that looks into every file it opens takes longer than all the rest. False when more is known already.
     bool sketch(int dimension, const RegionFile& file);
@@ -103,6 +110,18 @@ class MapBook {
         std::array<quint8, CHUNKS> lived{};  // 255 is not said
         bool sketched = false;               // only from the list of files
     };
+    // What the counts of a world need of a region that has been read, and which state of its file that was.
+    struct Brief {
+        qint64 size = 0;
+        qint64 modified = 0;
+        qint64 used = 0;
+        qint64 spare = 0;
+        int chunks = 0;
+        int damaged = 0;
+        int newest = 0;
+        int oldest = 0;
+        QList<Heavy> heavy;
+    };
     struct Loaded {
         QImage land;    // 512
         QImage middle;  // 128
@@ -113,10 +132,18 @@ class MapBook {
     QString fileOf(int dimension, RegionPlace place) const;
     std::shared_ptr<Loaded> loaded(int dimension, RegionPlace place, bool whole);
     void remember(int dimension, RegionPlace place, const RegionLook& look, const QImage& middle);
+    void brief(int dimension, RegionPlace place, qint64 size, qint64 modified, const RegionLook& look);
+    // Reads the overview, once.
+    void open();
+    QString overview() const;
 
     QString m_folder;
     QMutex m_lock;
     QHash<Key, Small> m_small;
+    std::once_flag m_opened;
+    QHash<Key, Brief> m_brief;  // of those in m_small that have been read
+    QSet<Key> m_files;          // regions with a file of their own, as it was when the book was opened
+    bool m_changed = false;     // since the overview was written
     QCache<Key, std::shared_ptr<Loaded>> m_loaded;
 };
 

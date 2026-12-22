@@ -26,6 +26,7 @@ namespace {
 constexpr quint32 MAGIC = 0x504d4150;  // "PMAP"
 // Counts up when the way a map is drawn changes, and every region is read again.
 constexpr quint32 DRAWN = 1;
+constexpr quint32 OVERVIEW = 0x504f5631;  // "POV1"
 constexpr int HEAVIEST = 32;
 // Land that is there and not drawn yet.
 constexpr QRgb UNSEEN = 0xff2c2742;
@@ -312,8 +313,142 @@ bool readRest(QDataStream& in, Kept* out, bool pictures)
 
 }  // namespace
 
+QString MapBook::overview() const
+{
+    return m_folder + QStringLiteral("/overview");
+}
+
+void MapBook::brief(int dimension, RegionPlace place, qint64 size, qint64 modified, const RegionLook& look)
+{
+    const QMutexLocker locked(&m_lock);
+    m_brief.insert(keyOf(dimension, place.x, place.z),
+                   Brief{ size, modified, look.used, look.spare, look.chunks, look.damaged, look.newest, look.oldest, look.heavy });
+    m_changed = true;
+}
+
+void MapBook::open()
+{
+    std::call_once(m_opened, [this] {
+        QSet<Key> files;
+        const QStringList dimensions = QDir(m_folder).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QString& dimension : dimensions) {
+            const QStringList names = QDir(m_folder + QLatin1Char('/') + dimension).entryList({ QStringLiteral("*.map") }, QDir::Files);
+            for (const QString& name : names) {
+                const QStringList parts = name.split(QLatin1Char('.'));
+                if (parts.size() == 3)
+                    files.insert(keyOf(dimension.toInt(), parts.at(0).toInt(), parts.at(1).toInt()));
+            }
+        }
+        QHash<Key, Small> smalls;
+        QHash<Key, Brief> briefs;
+        if (QFile kept(overview()); kept.open(QIODevice::ReadOnly)) {
+            const QByteArray all = qUncompress(kept.readAll());
+            QDataStream in(all);
+            quint32 magic = 0;
+            quint32 drawn = 0;
+            qint32 count = 0;
+            in >> magic >> drawn >> count;
+            const bool ours = in.status() == QDataStream::Ok && magic == OVERVIEW && drawn == DRAWN;
+            for (qint32 i = 0; ours && i < count; i++) {
+                Key key;
+                Brief said;
+                Small one;
+                QByteArray land;
+                qint32 heavy = 0;
+                in >> key.first >> key.second >> said.size >> said.modified >> said.used >> said.spare >> said.chunks >> said.damaged >> said.newest
+                    >> said.oldest >> heavy;
+                for (qint32 h = 0; h < heavy && h < HEAVIEST && in.status() == QDataStream::Ok; h++) {
+                    Heavy place;
+                    in >> place.chunkX >> place.chunkZ >> place.bytes >> place.things >> place.most >> place.mostCount;
+                    said.heavy.append(place);
+                }
+                in.readRawData(reinterpret_cast<char*>(one.size.data()), CHUNKS);
+                in.readRawData(reinterpret_cast<char*>(one.lived.data()), CHUNKS);
+                in >> land;
+                // Cut off or damaged: what came before is good, the rest is asked of the regions' own files.
+                if (in.status() != QDataStream::Ok || in.atEnd() != (i == count - 1))
+                    break;
+                if (land.size() == 32 * 32 * 4)
+                    one.land = QImage(reinterpret_cast<const uchar*>(land.constData()), 32, 32, 128, QImage::Format_ARGB32_Premultiplied).copy();
+                smalls.insert(key, one);
+                briefs.insert(key, said);
+            }
+        }
+        const QMutexLocker locked(&m_lock);
+        m_files = std::move(files);
+        for (auto it = smalls.cbegin(); it != smalls.cend(); ++it) {
+            // Without its own file there is nothing to show of it up close, so it is read again.
+            if (m_small.contains(it.key()) || !m_files.contains(it.key()))
+                continue;
+            m_small.insert(it.key(), it.value());
+            m_brief.insert(it.key(), briefs.value(it.key()));
+        }
+    });
+}
+
+void MapBook::save()
+{
+    QByteArray all;
+    {
+        const QMutexLocker locked(&m_lock);
+        if (!m_changed)
+            return;
+        m_changed = false;
+        QDataStream to(&all, QIODevice::WriteOnly);
+        to << OVERVIEW << DRAWN << static_cast<qint32>(m_brief.size());
+        for (auto it = m_brief.cbegin(); it != m_brief.cend(); ++it) {
+            const Brief& said = it.value();
+            const Small one = m_small.value(it.key());
+            const auto heavy = std::min<qsizetype>(said.heavy.size(), HEAVIEST);
+            to << it.key().first << it.key().second << said.size << said.modified << said.used << said.spare << said.chunks << said.damaged
+               << said.newest << said.oldest << static_cast<qint32>(heavy);
+            for (qsizetype h = 0; h < heavy; h++) {
+                const Heavy& place = said.heavy.at(h);
+                to << place.chunkX << place.chunkZ << place.bytes << place.things << place.most << place.mostCount;
+            }
+            to.writeRawData(reinterpret_cast<const char*>(one.size.data()), CHUNKS);
+            to.writeRawData(reinterpret_cast<const char*>(one.lived.data()), CHUNKS);
+            const bool whole = one.land.sizeInBytes() == 32 * 32 * 4 && one.land.format() == QImage::Format_ARGB32_Premultiplied;
+            to << (whole ? QByteArray(reinterpret_cast<const char*>(one.land.constBits()), one.land.sizeInBytes()) : QByteArray());
+        }
+    }
+    if (QSaveFile kept(overview()); kept.open(QIODevice::WriteOnly)) {
+        kept.write(qCompress(all, 1));
+        kept.commit();
+    }
+}
+
+bool MapBook::known(int dimension, RegionPlace place)
+{
+    open();
+    const QMutexLocker locked(&m_lock);
+    return m_brief.contains(keyOf(dimension, place.x, place.z));
+}
+
 bool MapBook::recall(int dimension, const RegionFile& file, RegionLook* look)
 {
+    open();
+    {
+        const Key key = keyOf(dimension, file.place.x, file.place.z);
+        const QMutexLocker locked(&m_lock);
+        if (const auto said = m_brief.constFind(key); said != m_brief.constEnd()) {
+            if (said->size != file.size || said->modified != file.modified)
+                return false;
+            if (look) {
+                look->good = true;
+                look->used = said->used;
+                look->spare = said->spare;
+                look->chunks = said->chunks;
+                look->damaged = said->damaged;
+                look->newest = said->newest;
+                look->oldest = said->oldest;
+                look->heavy = said->heavy;
+            }
+            return true;
+        }
+        if (!m_files.contains(key))
+            return false;
+    }
     QFile kept(fileOf(dimension, file.place));
     if (!kept.open(QIODevice::ReadOnly))
         return false;
@@ -325,6 +460,7 @@ bool MapBook::recall(int dimension, const RegionFile& file, RegionLook* look)
     if (!out.middle.isEmpty())
         middle.loadFromData(out.middle, "JPG");
     remember(dimension, file.place, out.look, middle);
+    brief(dimension, file.place, out.size, out.modified, out.look);
     if (out.size != file.size || out.modified != file.modified)
         return false;
     if (look)
@@ -338,6 +474,7 @@ bool MapBook::sketch(int dimension, const RegionFile& file)
     const qint64 land = file.size - 2 * SECTOR;
     if (land <= 0)
         return false;
+    open();
     Small one;
     one.sketched = true;
     one.land = QImage(32, 32, QImage::Format_ARGB32_Premultiplied);
@@ -400,6 +537,7 @@ void MapBook::put(int dimension, const RegionFile& file, const RegionLook& look)
     }
     const QString path = fileOf(dimension, file.place);
     QDir().mkpath(QFileInfo(path).absolutePath());
+    bool onDisk = false;
     // Without it on disk the map still shows from afar, and is read again the next time. So it is no reason to stop.
     if (QSaveFile kept(path); kept.open(QIODevice::WriteOnly)) {
         QDataStream to(&kept);
@@ -410,9 +548,11 @@ void MapBook::put(int dimension, const RegionFile& file, const RegionLook& look)
         for (const Heavy& one : look.heavy)
             to << one.chunkX << one.chunkZ << one.bytes << one.things << one.most << one.mostCount;
         to << (middle.isNull() ? QByteArray() : jpeg(middle, 90)) << land;
-        kept.commit();
+        onDisk = kept.commit();
     }
     remember(dimension, file.place, look, middle);
+    if (onDisk)
+        brief(dimension, file.place, file.size, file.modified, look);
 }
 
 std::shared_ptr<MapBook::Loaded> MapBook::loaded(int dimension, RegionPlace place, bool whole)

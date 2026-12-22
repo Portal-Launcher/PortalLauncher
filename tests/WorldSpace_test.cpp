@@ -531,6 +531,60 @@ class WorldSpaceTest : public QObject {
         QVERIFY(!book.sketch(0, regionFile(path)));
     }
 
+    // A world that was drawn is all there from one file, and what that file does not say comes from the regions' own.
+    void opensAgainFromOneFile()
+    {
+        QTemporaryDir dir;
+        QTemporaryDir cache;
+        QStringList paths;
+        for (int x = 0; x < 3; x++) {
+            paths.append(dir.filePath(QStringLiteral("region/r.%1.0.mca").arg(x)));
+            writeRegion(paths.last(), { { 0, chunk("minecraft:sand", 200) }, { 33, chunk("minecraft:stone", 20, 30) } });
+        }
+        QImage before;
+        {
+            MapBook book(cache.path());
+            Blocks blocks;
+            for (const QString& path : std::as_const(paths))
+                book.put(0, regionFile(path), lookAt(regionFile(path), blocks, nullptr));
+            before = book.tile(0, Layer::Size, 3, 0, 0);
+            book.save();
+        }
+        // Emptied, so an answer can only come from the one file.
+        const QString own = cache.filePath("0/0.0.map");
+        QVERIFY(QFile::exists(own));
+        writeFile(own, "");
+        {
+            MapBook book(cache.path());
+            RegionLook look;
+            QVERIFY(book.known(0, { 0, 0 }));
+            QVERIFY(!book.sketch(0, regionFile(paths.first())));
+            QVERIFY(book.recall(0, regionFile(paths.first()), &look));
+            QVERIFY(look.good);
+            QCOMPARE(look.chunks, 2);
+            QVERIFY(!look.heavy.isEmpty());
+            QCOMPARE(book.tile(0, Layer::Size, 3, 0, 0), before);
+            // A file that changed is read again, and shown as it was until then.
+            RegionFile later = regionFile(paths.at(1));
+            later.modified += 5000;
+            QVERIFY(!book.recall(0, later));
+            QVERIFY(!book.tile(0, Layer::Land, 0, 1, 0).isNull());
+        }
+        // A region whose own file is gone is read again.
+        QVERIFY(QFile::remove(own));
+        QVERIFY(!MapBook(cache.path()).known(0, { 0, 0 }));
+        // Any length the file is cut to: no crash, and the regions' own files answer.
+        QFile one(cache.filePath("overview"));
+        QVERIFY(one.open(QIODevice::ReadOnly));
+        const QByteArray whole = one.readAll();
+        one.close();
+        for (qsizetype length = 0; length < whole.size(); length += std::max<qsizetype>(1, whole.size() / 40)) {
+            writeFile(cache.filePath("overview"), whole.first(length));
+            MapBook book(cache.path());
+            QVERIFY(book.recall(0, regionFile(paths.at(2))));
+        }
+    }
+
     void wordsSizesLikeThePages()
     {
         QLocale::setDefault(QLocale::c());
