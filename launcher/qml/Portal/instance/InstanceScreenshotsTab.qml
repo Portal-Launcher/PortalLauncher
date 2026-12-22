@@ -18,25 +18,24 @@ FocusScope {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
-    readonly property int gap: 12
+    readonly property int gap: 16
     readonly property int headHeight: 44
-    readonly property int columns: Math.max(2, Math.floor((host.usable + gap) / (228 + gap)))
+    // Three across also in a small window: two would leave room for no more than those two.
+    readonly property int columns: Math.max(host.usable > 780 ? 3 : 2, Math.floor((host.usable + gap) / (290 + gap)))
     readonly property real tileWidth: Math.floor((host.usable - (columns - 1) * gap) / columns)
     readonly property real tileHeight: Math.round(tileWidth * 9 / 16)
+    readonly property size decodeSize: tileWidth * Screen.devicePixelRatio > 480 ? Qt.size(640, 360) : Qt.size(480, 270)
 
     // What is shown: everything, the favorites, or one place (a key of shots.places).
     property bool favoritesOnly: false
     property string place: ""
     readonly property var placeNow: place.length > 0 ? shots.places.find(p => p.key === place) ?? null : null
     readonly property bool filtered: favoritesOnly || place.length > 0
-    readonly property int favoriteCount: {
-        const f = shots.favorites
-        let n = 0
-        for (const s of shots.all)
-            if (f[s.shotId] === true)
-                n++
-        return n
-    }
+    // Every picture there is, and which ids those are. Read once each time they change: every look at shots.all makes
+    // the whole list anew, and somebody may have thousands.
+    property var every: []
+    property var everyId: ({})
+    readonly property int favoriteCount: Object.keys(shots.favorites).filter(id => everyId[id] === true).length
 
     // The pictures in sight, and the rows they are in: { head, text, start, count } or { start, items }.
     property var pictures: []
@@ -53,16 +52,23 @@ FocusScope {
     property var selection: ({})
     readonly property int selectionCount: Object.keys(selection).length
 
-    function sectionOf(ms, today) {
+    // The heading a picture goes under, and the moment that part begins.
+    function sectionOf(ms) {
+        const now = new Date()
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+        if (ms >= today)
+            return { text: qsTr("Today"), from: today }
+        const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).getTime()
+        if (ms >= yesterday)
+            return { text: qsTr("Yesterday"), from: yesterday }
         const d = new Date(ms)
-        const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-        const ago = Math.round((today - day) / 86400000)
-        if (ago <= 0)
-            return qsTr("Today")
-        if (ago === 1)
-            return qsTr("Yesterday")
         const name = Qt.locale().standaloneMonthName(d.getMonth(), Locale.LongFormat)
-        return (name.charAt(0).toUpperCase() + name.slice(1)) + " " + d.getFullYear()
+        return { text: (name.charAt(0).toUpperCase() + name.slice(1)) + " " + d.getFullYear(), from: new Date(d.getFullYear(), d.getMonth(), 1).getTime() }
+    }
+
+    function readAll() {
+        every = shots.all
+        everyId = picking(every.map(s => s.shotId))
     }
 
     function picking(ids) {
@@ -75,19 +81,17 @@ FocusScope {
     // `top`: another choice of pictures starts at its beginning; the same one that changed stays where it is.
     function rebuild(top) {
         const f = shots.favorites
-        const next = shots.all.filter(s => (!favoritesOnly || f[s.shotId] === true) && (place.length === 0 || s.placeKey === place))
-        const now = new Date()
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+        const next = filtered ? every.filter(s => (!favoritesOnly || f[s.shotId] === true) && (place.length === 0 || s.placeKey === place)) : every
         const out = []
         const where = []
         const byId = {}
         let i = 0
         while (i < next.length) {
-            const text = sectionOf(next[i].taken, today)
+            const section = sectionOf(next[i].taken)
             let end = i + 1
-            while (end < next.length && sectionOf(next[end].taken, today) === text)
+            while (end < next.length && next[end].taken >= section.from)
                 end++
-            out.push({ head: true, text: text, start: i, count: end - i })
+            out.push({ head: true, text: section.text, start: i, count: end - i })
             for (let at = i; at < end; at += columns) {
                 const items = next.slice(at, Math.min(end, at + columns))
                 for (let k = 0; k < items.length; k++) {
@@ -117,7 +121,10 @@ FocusScope {
             list.contentY = Math.max(list.originY - list.topMargin, Math.min(y, Math.max(list.originY - list.topMargin, list.originY + list.contentHeight - list.height + list.bottomMargin)))
     }
 
-    Component.onCompleted: rebuild(true)
+    Component.onCompleted: {
+        readAll()
+        rebuild(true)
+    }
     onColumnsChanged: rebuild(false)
     Connections {
         target: tab.shots
@@ -125,6 +132,7 @@ FocusScope {
             // The place that was being looked at has lost its last picture.
             if (tab.place.length > 0 && !tab.shots.loading && tab.placeNow === null)
                 tab.place = ""
+            tab.readAll()
             tab.rebuild(false)
         }
         function onFavoritesChanged() {
@@ -525,6 +533,7 @@ FocusScope {
 
                         width: tab.tileWidth
                         height: tab.tileHeight
+                        decodeSize: tab.decodeSize
                         shot: rowItem.modelData.head ? null : rowItem.modelData.items[index] ?? null
                         starred: shot !== null && tab.shots.favorites[shotId] === true
                         selected: shot !== null && tab.selection[shotId] === true
@@ -552,12 +561,12 @@ FocusScope {
     // An empty frame where the first one lands.
     EmptyList {
         objectName: "noScreenshots"
-        visible: tab.shots.all.length === 0 && !tab.shots.loading
+        visible: tab.every.length === 0 && !tab.shots.loading
         x: tab.host.gutter
         y: tab.host.fullInset + tab.barHeight
         width: tab.tileWidth
         height: tab.tileHeight
-        radius: Theme.radius
+        radius: Theme.radiusLg
         stacked: true
         text: qsTr("Take a screenshot in game and it shows up here")
 
@@ -572,7 +581,7 @@ FocusScope {
         objectName: "noShotsMatch"
         anchors.fill: parent
         anchors.topMargin: tab.host.fullInset + tab.barHeight
-        visible: tab.shots.all.length > 0 && tab.pictures.length === 0
+        visible: tab.every.length > 0 && tab.pictures.length === 0
         quiet: true
         title: tab.place.length > 0 ? qsTr("No favorites from here") : qsTr("No favorites yet")
         detail: tab.place.length > 0 ? "" : qsTr("The star on a screenshot puts it here.")
@@ -602,14 +611,14 @@ FocusScope {
             opacity: tab.scrollY > 2 ? 1 : 0
         }
         Label {
-            visible: tab.shots.all.length === 0
+            visible: tab.every.length === 0
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
             text: tab.shots.loading ? qsTr("Looking for screenshots") : qsTr("No screenshots")
             color: Theme.textMuted
         }
         Row {
-            visible: tab.shots.all.length > 0
+            visible: tab.every.length > 0
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
@@ -620,7 +629,7 @@ FocusScope {
                 checkable: false
                 checked: !tab.filtered
                 text: qsTr("All")
-                count: tab.shots.all.length
+                count: tab.every.length
                 onClicked: tab.showOnly(false, "")
             }
             InstanceFilterChip {
@@ -654,7 +663,7 @@ FocusScope {
 
                     Instantiator {
                         active: placeMenu.visible
-                        model: [{ key: "", name: qsTr("Anywhere"), count: tab.shots.all.length }].concat(tab.shots.places)
+                        model: [{ key: "", name: qsTr("Anywhere"), count: tab.every.length }].concat(tab.shots.places)
                         delegate: MenuItem {
                             required property var modelData
                             text: tab.shorter(modelData.name) + "  (" + InstanceWords.count(modelData.count) + ")"
