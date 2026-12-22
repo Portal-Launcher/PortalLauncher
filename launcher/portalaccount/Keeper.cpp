@@ -970,8 +970,9 @@ void Keeper::sendEvening(const RoomPtr& room)
                     room->looking = true;
                     if (!done.problem.isEmpty())
                         return later(room, done.problem);
-                    // The service noted this copy with it.
-                    room->saidHave = mark;
+                    // The others asked for it the moment the service had it, when it was still being put away here and nobody
+                    // could be given it. So they hear that it can be had now.
+                    room->saidHave.clear();
                     room->madeHere = mark;
                     write(room);
                     room->problem.clear();
