@@ -1113,6 +1113,12 @@ SET(LAUNCHER_SOURCES
     # The Portal account: friends by Minecraft name, joining each other's worlds, sync
     portalaccount/InstanceMatch.cpp
     portalaccount/InstanceMatch.h
+    portalaccount/Keeper.cpp
+    portalaccount/Keeper.h
+    portalaccount/KeeperHost.cpp
+    portalaccount/KeeperHost.h
+    portalaccount/SharedWorld.cpp
+    portalaccount/SharedWorld.h
     portalaccount/KeepLink.cpp
     portalaccount/KeepLink.h
     portalaccount/PeerLink.cpp
