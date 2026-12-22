@@ -324,9 +324,36 @@ class ShotsTest : public QObject {
         again.load();
         QCOMPARE(again.kept(kOne).place, (Place{ Place::Kind::Server, QString() }));
         QCOMPARE(again.kept(kTwo).place.name, QString("play.example.net"));
-        // The log still says it; the picture has its place already.
+        // The log still says it, and it is still private.
         again.learn(said, {}, pictures, {});
         QVERIFY(again.kept(kOne).place.name.isEmpty());
+    }
+
+    void aServerThatIsNotPrivateAnyMoreGetsItsPicturesBack()
+    {
+        QTemporaryDir dir;
+        const QHash<QString, qint64> pictures{ { kOne, 5'000'000 }, { kTwo, 6'000'000 } };
+        const QHash<QString, Place> said{ { kOne, { Place::Kind::Server, "secret.example.net" } }, { kTwo, { Place::Kind::Server, "other.example.net" } } };
+        const QHash<QString, Book::Stamp> logs{ { "latest.log", { 10, 20 } } };
+        {
+            Book book(dir.path(), [](const QString&) { return true; });
+            book.learn(said, logs, pictures, {});
+            QVERIFY(book.save().isEmpty());
+        }
+        QVERIFY(!bytesOf(dir.filePath(Book::kFile)).contains("example"));
+
+        // One of the two is not private any more. The logs are asked again, also those the file knows.
+        Book book(dir.path(), [](const QString& address) { return address.startsWith("other."); });
+        book.readAgain();
+        book.load();
+        QVERIFY(book.logs().isEmpty());
+        QCOMPARE(book.kept(kOne).place, (Place{ Place::Kind::Server, QString() }));
+        book.learn(said, logs, pictures, {});
+        QCOMPARE(book.kept(kOne).place.name, QString("secret.example.net"));
+        QVERIFY(book.kept(kTwo).place.name.isEmpty());
+        QCOMPARE(book.logs().size(), 1);
+        QVERIFY(book.save().isEmpty());
+        QVERIFY(!bytesOf(dir.filePath(Book::kFile)).contains("other.example"));
     }
 
     void theChosenPictureStaysWithItsWorld()

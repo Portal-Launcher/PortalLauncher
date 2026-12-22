@@ -14,8 +14,6 @@ Item {
     property string text
     // How that changes, in one sentence. Optional.
     property string detail
-    // A key that fills the list, drawn as a key cap above the words (F2 for a screenshot).
-    property string keyCap: ""
     property real radius: Theme.radiusLg
     // Words above the buttons, centred, for a slot shaped like a tile rather than a row.
     property bool stacked: width < 560
@@ -63,39 +61,6 @@ Item {
         anchors.verticalCenterOffset: slot.stacked && slot.hasActions ? -(actionRow.height + 12) / 2 : 0
         spacing: 4
 
-        Rectangle {
-            visible: slot.keyCap.length > 0
-            anchors.horizontalCenter: slot.stacked && slot.outlined ? parent.horizontalCenter : undefined
-            width: Math.max(28, cap.implicitWidth + 14)
-            height: 24
-            radius: 5
-            color: Theme.raised
-            border.width: 1
-            border.color: Theme.lineStrong
-
-            // The lower edge a key has, so the cap reads as something to press.
-            Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width - 2
-                height: 2
-                radius: 1
-                color: Theme.lineStrong
-            }
-            Label {
-                id: cap
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: -1
-                text: slot.keyCap
-                role: "meta"
-                color: Theme.text
-            }
-        }
-        Item {
-            visible: slot.keyCap.length > 0
-            width: 1
-            height: 4
-        }
         Label {
             width: parent.width
             horizontalAlignment: slot.stacked && slot.outlined ? Text.AlignHCenter : Text.AlignLeft

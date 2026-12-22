@@ -324,10 +324,11 @@ Heard hear(const QString& logs, const QHash<QString, Shots::Book::Stamp>& known,
     return heard;
 }
 
-// Also one whose world was not certain: the game may have said more since.
+// Also one whose world was not certain, as the game may have said more since, and one from a server that was private.
 bool placeOpen(const Shots::Book::Kept& kept)
 {
-    return kept.place.kind == Shots::Place::Kind::None || (kept.place.kind == Shots::Place::Kind::World && kept.folder.isEmpty());
+    return kept.place.kind == Shots::Place::Kind::None || (kept.place.kind == Shots::Place::Kind::World && kept.folder.isEmpty()) ||
+           (kept.place.kind == Shots::Place::Kind::Server && kept.place.name.isEmpty());
 }
 
 }  // namespace
@@ -373,20 +374,27 @@ void InstanceScreenshots::afterGame(const QString& instanceRoot, const QString& 
     });
 }
 
-void InstanceScreenshots::hidePrivate(const QStringList& instanceRoots, int tries)
+void InstanceScreenshots::privacyChanged(const QStringList& instanceRoots, bool shown, int tries)
 {
     QStringList closed = instanceRoots;
     // A page holds the book of what it shows.
     for (InstanceScreenshots* page : std::as_const(s_pages)) {
         closed.removeAll(page->m_root);
-        if (page->m_book && page->m_book->hideServers()) {
+        if (!page->m_book)
+            continue;
+        const bool hid = page->m_book->hideServers();
+        if (shown)
+            page->m_book->readAgain();
+        if (hid || shown) {
             page->keep();
             page->show();
         }
+        if (shown)
+            page->readLogs(page->m_generation);
     }
     if (closed.isEmpty() || privacyUnknown())
         return;
-    (void)QtConcurrent::run([closed, tries] {
+    (void)QtConcurrent::run([closed, shown, tries] {
         QStringList some;
         for (const QString& root : closed) {
             QFile file(QDir(root).filePath(QString::fromLatin1(Shots::Book::kFile)));
@@ -398,19 +406,21 @@ void InstanceScreenshots::hidePrivate(const QStringList& instanceRoots, int trie
             return;
         QMetaObject::invokeMethod(
             qApp,
-            [some, tries] {
+            [some, shown, tries] {
                 QStringList left;
                 for (const QString& root : some) {
                     if (std::any_of(s_pages.cbegin(), s_pages.cend(), [&root](const InstanceScreenshots* page) { return page->m_root == root; }))
                         continue;
                     Shots::Book book(root);
                     book.load();
+                    if (shown)
+                        book.readAgain();
                     // The save takes the addresses out, also when the file can only be read by then.
                     if (!book.save().isEmpty())
                         left.append(root);
                 }
                 if (!left.isEmpty() && tries > 1)
-                    QTimer::singleShot(5000, qApp, [left, tries] { hidePrivate(left, tries - 1); });
+                    QTimer::singleShot(5000, qApp, [left, shown, tries] { privacyChanged(left, shown, tries - 1); });
             },
             Qt::QueuedConnection);
     });

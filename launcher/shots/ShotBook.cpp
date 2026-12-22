@@ -94,7 +94,7 @@ bool Book::take(const QByteArray& data)
     const QJsonObject logs = root.value("logs").toObject();
     for (auto it = logs.begin(); it != logs.end(); ++it) {
         const QJsonObject log = it->toObject();
-        if (!m_logs.contains(it.key()))
+        if (!m_again && !m_logs.contains(it.key()))
             m_logs.insert(it.key(), { log.value("size").toInteger(), log.value("modified").toInteger() });
     }
     const QJsonObject former = root.value("formerNames").toObject();
@@ -204,9 +204,13 @@ void Book::learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>&
         const QString path = byName.value(it.key());
         if (path.isEmpty() || twice.contains(it.key()) || it->kind == Place::Kind::None)
             continue;
-        // What is known already stays: the worlds have been renamed and deleted since.
-        if (const auto known = m_places.constFind(path); known != m_places.cend() && (known->place.kind != Place::Kind::World || !known->folder.isEmpty()))
-            continue;
+        // What is known already stays: the worlds have been renamed and deleted since. A server without its address was
+        // kept private; it gets it back when it is not any more.
+        if (const auto known = m_places.constFind(path); known != m_places.cend()) {
+            const bool hidden = known->place.kind == Place::Kind::Server && known->place.name.isEmpty();
+            if (hidden ? it->kind != Place::Kind::Server || m_hidden(it->name) : known->place.kind != Place::Kind::World || !known->folder.isEmpty())
+                continue;
+        }
         Kept kept{ *it, {}, {} };
         if (it->kind == Place::Kind::World) {
             const qint64 taken = pictures.value(path);
@@ -249,6 +253,12 @@ bool Book::hideServers()
         any = true;
     }
     return any;
+}
+
+void Book::readAgain()
+{
+    m_logs.clear();
+    m_again = true;
 }
 
 void Book::forget(const QStringList& paths)

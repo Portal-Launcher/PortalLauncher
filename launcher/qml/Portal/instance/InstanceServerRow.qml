@@ -12,6 +12,8 @@ Item {
     property bool current: false
     // The last picture taken there and how many there are ({ last, count }), when that is certain.
     property var place: null
+    // Which of Portal's scenes it shows without one.
+    property int scene: -1
     // Whether any server in the list has one: then every row has a wide picture, so that the names stay in line.
     property bool wide: false
     // Friends by their name in the game, in lower case.
@@ -166,7 +168,7 @@ Item {
                 anchors.fill: parent
                 radius: Theme.radius
                 picture: picture.real ? row.place.last.thumbnail : ""
-                name: !row.server ? "" : row.unnamed ? row.server.address : row.server.name
+                scene: row.scene
                 zoom: pictureHover.hovered ? Theme.artZoom : 1
             }
             HoverHandler {
@@ -315,10 +317,10 @@ Item {
             }
         }
 
-        // Ping: five bars, or what is happening instead.
+        // Ping: five bars, or what is happening instead. Wider when the words are: they are longer in some languages.
         Item {
             anchors.verticalCenter: parent.verticalCenter
-            width: 78
+            width: Math.max(84, row.status === "pinging" ? askRow.implicitWidth : row.status === "unreachable" ? silentRow.implicitWidth : barRow.width + 8 + pingText.implicitWidth)
             height: 18
 
             Row {
@@ -345,6 +347,7 @@ Item {
                 }
             }
             Label {
+                id: pingText
                 visible: row.status === "online"
                 anchors.left: barRow.right
                 anchors.leftMargin: 8
@@ -355,6 +358,7 @@ Item {
                 color: Theme.textMuted
             }
             Row {
+                id: askRow
                 visible: row.status === "pinging"
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
@@ -370,6 +374,7 @@ Item {
                 }
             }
             Row {
+                id: silentRow
                 visible: row.status === "unreachable"
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 7

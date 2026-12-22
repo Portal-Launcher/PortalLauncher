@@ -207,8 +207,9 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: 10
-        anchors.bottomMargin: 8
+        // On the picture, which moves in when it is selected.
+        anchors.margins: tile.selected ? 16 : 10
+        anchors.bottomMargin: tile.selected ? 14 : 8
         active: tile.told && tile.shot !== null
         sourceComponent: Label {
             text: tile.shot ? tile.when(tile.shot.taken) + (tile.shot.world.length > 0 ? ", " + tile.shot.world : "") : ""

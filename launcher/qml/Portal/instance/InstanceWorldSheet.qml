@@ -4,7 +4,7 @@ import "../Format.js" as Format
 import "../stats/StatsWords.js" as Words
 import "InstanceWords.js" as InstanceWords
 
-// Everything there is to know about one world, with the last picture taken in it on top.
+// Everything there is to know about one world, with the pictures taken in it on top.
 Dialog {
     id: sheet
 
@@ -15,8 +15,19 @@ Dialog {
     readonly property var world: worlds ? worlds.all.find(w => w.folder === folder) ?? null : null
     property var counted: null
     property var place: null
+    // The screenshot the player chose for it, when they did.
+    property url chosen
     readonly property bool figures: counted !== null && counted !== undefined && counted.state === "ok"
-    readonly property var pictures: visible && place && host ? host.detail.screenshots.all.filter(s => s.placeKey === place.key).slice(0, 4) : []
+    // All that was taken here, newest first, behind the one the player chose. That one may be from somewhere else.
+    readonly property var taken: {
+        if (!visible || !host)
+            return []
+        const all = host.detail.screenshots.all
+        const here = place ? all.filter(s => s.placeKey === place.key) : []
+        const first = String(chosen).length > 0 ? all.find(s => String(s.thumbnail) === String(chosen)) : undefined
+        return first ? [first].concat(here.filter(s => s.shotId !== first.shotId)) : here
+    }
+    readonly property var pictures: taken.slice(0, 4)
 
     function show(which) {
         folder = which.folder
@@ -61,7 +72,7 @@ Dialog {
         }
     }
 
-    // The newest one large, the ones before it beside it.
+    // The first one large, the next ones beside it.
     Row {
         id: gallery
         visible: sheet.pictures.length > 0
@@ -114,9 +125,9 @@ Dialog {
         }
         function look() {
             const id = shot.shotId
-            const key = sheet.place.key
+            const ids = sheet.taken.map(s => s.shotId)
             sheet.close()
-            sheet.host.showShots(sheet.host.detail.screenshots.all.filter(s => s.placeKey === key).map(s => s.shotId), id)
+            sheet.host.showShots(ids, id)
         }
 
         Cover {
