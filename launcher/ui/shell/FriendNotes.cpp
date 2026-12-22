@@ -159,9 +159,11 @@ QVariantMap FriendNotes::of(const QString& userId) const
 {
     const QJsonObject one = all(m_account).value(userId).toObject();
     QStringList labels;
-    for (const QJsonValue& label : one.value(kLabels).toArray())
-        labels.append(label.toString());
     // Shortened again here: another PC's Portal, or a hand in the file, may have kept a longer one.
+    for (const QJsonValue& label : one.value(kLabels).toArray()) {
+        if (const QString text = tidy(label.toString(), kLabelLength); !text.isEmpty() && labels.size() < kLabelsEach)
+            labels.append(text);
+    }
     return { { QStringLiteral("favorite"), one.value(kFavorite).toBool() },
              { QStringLiteral("nick"), tidy(one.value(kNick).toString(), kNameLength) },
              { QStringLiteral("labels"), labels },
