@@ -42,6 +42,7 @@ class LauncherPartLaunch : public LaunchStep {
 
    private:
     void portalFinished();
+    void bringBackWindow();
 
     LoggedProcess m_process;
     QString m_command;
@@ -50,6 +51,8 @@ class LauncherPartLaunch : public LaunchStep {
     MinecraftTarget::Ptr m_targetToJoin;
 
     bool mayProceed = false;
+    // The launcher was told to stop it, by killing the game or by telling the starter not to begin.
+    bool m_stopAsked = false;
     bool m_portalFinished = false;
     // Since the game's process came up.
     QElapsedTimer m_sinceStart;

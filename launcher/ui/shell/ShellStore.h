@@ -9,6 +9,8 @@
 #include <QString>
 #include <QTimer>
 
+#include "KeptFile.h"
+
 namespace Portal {
 
 // What the new interface remembers about the library that the instance
@@ -88,6 +90,8 @@ class Store : public QObject {
 
     QString path() const { return m_path; }
     bool isDirty() const { return m_dirty; }
+    // False while the file is there but could not be read yet: an empty answer means nothing then.
+    bool isRead() const { return m_file.state() != KeptFile::State::Unreadable; }
     // Where the unreadable file went, empty when nothing was set aside.
     QString setAsidePath() const { return m_setAside; }
 
@@ -102,11 +106,14 @@ class Store : public QObject {
 
    signals:
     void noticesChanged();
+    // The file could not be read at the start and now it was: everything may be another.
+    void readAgain();
 
    private:
     void load();
-    bool parse(const QByteArray& data);
-    QString moveAside(bool copyOnly);
+    bool takeIn(const QByteArray& data);
+    void damaged();
+    bool caughtUp();
     void touch();
     void retryLater();
     QByteArray serialize() const;
@@ -115,6 +122,7 @@ class Store : public QObject {
     void saved(const QString& why);
 
     QString m_path;
+    KeptFile m_file;
     QSet<QString> m_pinned;
     QHash<QString, QString> m_covers;
     QHash<QString, GroupStyle> m_groups;

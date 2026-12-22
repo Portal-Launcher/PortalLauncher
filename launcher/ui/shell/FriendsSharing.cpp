@@ -11,6 +11,7 @@
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <array>
 
 #include "ActivityLedger.h"
 #include "Application.h"
@@ -22,7 +23,12 @@
 #include "ShellLibrary.h"
 #include "ShellNull.h"
 #include "ShellWindow.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
+#include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedSettle.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
 #include "portalsocial/SocialLink.h"
@@ -85,6 +91,45 @@ QVariantMap toMap(const Changes& changes)
 QVariantMap noChanges()
 {
     return toMap(Changes());
+}
+
+// Minecraft and the mod loader, when the owner's version runs on others than this copy does.
+QVariantList baseChanges(BaseInstance* instance, const RemoteVersion& remote)
+{
+    auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
+    PackProfile* profile = minecraft ? minecraft->loadedPackProfile() : nullptr;
+    if (!profile)
+        return {};
+    static const QList<std::array<QString, 3>> loaders{ { QStringLiteral("fabric"), QStringLiteral("net.fabricmc.fabric-loader"), QStringLiteral("Fabric") },
+                                                        { QStringLiteral("quilt"), QStringLiteral("org.quiltmc.quilt-loader"), QStringLiteral("Quilt") },
+                                                        { QStringLiteral("forge"), QStringLiteral("net.minecraftforge"), QStringLiteral("Forge") },
+                                                        { QStringLiteral("neoforge"), QStringLiteral("net.neoforged"), QStringLiteral("NeoForge") } };
+    QVariantList out;
+    const auto row = [&out](const QString& name, const QString& from, const QString& to) {
+        out.append(QVariantMap{ { QStringLiteral("name"), name }, { QStringLiteral("from"), from }, { QStringLiteral("to"), to } });
+    };
+    const QString game = profile->getComponentVersion(QStringLiteral("net.minecraft"));
+    if (!remote.gameVersion.isEmpty() && remote.gameVersion != game)
+        row(QStringLiteral("Minecraft"), game, remote.gameVersion);
+
+    QString had, hadVersion, gets;
+    for (const auto& [key, uid, name] : loaders) {
+        if (had.isEmpty() && profile->getComponent(uid)) {
+            had = name;
+            hadVersion = profile->getComponentVersion(uid);
+        }
+        if (key == remote.loader)
+            gets = name;
+    }
+    if (!gets.isEmpty() && !remote.loaderVersion.isEmpty()) {
+        if (gets == had && hadVersion != remote.loaderVersion)
+            row(gets, hadVersion, remote.loaderVersion);
+        else if (gets != had)
+            row(Sharing::tr("Mod loader"), had.isEmpty() ? Sharing::tr("none") : had + QLatin1Char(' ') + hadVersion, gets + QLatin1Char(' ') + remote.loaderVersion);
+    } else if (remote.loader == QLatin1String("vanilla") && !had.isEmpty()) {
+        row(Sharing::tr("Mod loader"), had + QLatin1Char(' ') + hadVersion, Sharing::tr("none"));
+    }
+    return out;
 }
 
 QString baseName(const QString& rel)
@@ -181,6 +226,21 @@ Sharing::Sharing(Friends* friends, Library* library, App* app, QObject* parent)
 {
     m_friends->setPackSource([this] { return packRefs(); }, [this] { return joinedIds(); });
     m_friends->setServerSource([this](const QString& instanceId) { return serverOf(instanceId); });
+    m_friends->setTrustAsker([library = QPointer<Library>(library)](const QString& pack, const QStringList& files) { return library && library->askToTrustFiles(pack, files); });
+
+    if (m_app) {
+        connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
+            static const QString letGo = QStringLiteral("sharing.letGo:");
+            if (!key.startsWith(letGo))
+                return;
+            for (SharedPack* pack : std::as_const(m_packs)) {
+                if (pack->m_instanceId == key.mid(letGo.size()) && pack->m_attachment.isOwner() && pack->m_busy.isEmpty()) {
+                    detach(pack);
+                    return;
+                }
+            }
+        });
+    }
 
     // Instances come and go, and so do their attachments (a join, the older dialogs); one pass a moment later covers a burst.
     m_reloadTimer.setSingleShot(true);
@@ -403,12 +463,15 @@ void Sharing::reload(bool askModrinth)
     // An attachment lists every file of its pack, and the fingerprint walks the mods folder.
     (void)QtConcurrent::run([self, locals, generation, askModrinth] {
         QList<Local> shared;
+        QVariantList damaged;
         for (Local local : locals) {
             if (!QFile::exists(Attachment::filePath(local.root)))
                 continue;
             const auto attachment = Attachment::load(local.root);
-            if (!attachment || attachment->id.isEmpty())
+            if (!attachment || attachment->id.isEmpty()) {
+                damaged.append(QVariantMap{ { QStringLiteral("instanceId"), local.instanceId }, { QStringLiteral("name"), local.name } });
                 continue;
+            }
             // An owner's attachment without a version is a first upload that did not finish; the job has it.
             if (attachment->isOwner() && attachment->appliedVersion < 0)
                 continue;
@@ -420,16 +483,17 @@ void Sharing::reload(bool askModrinth)
         }
         QMetaObject::invokeMethod(
             qApp,
-            [self, shared, generation, askModrinth] {
+            [self, shared, damaged, generation, askModrinth] {
                 if (self && generation == self->m_generation)
-                    self->apply(shared, askModrinth);
+                    self->apply(shared, damaged, askModrinth);
             },
             Qt::QueuedConnection);
     });
 }
 
-void Sharing::apply(const QList<Local>& locals, bool askModrinth)
+void Sharing::apply(const QList<Local>& locals, const QVariantList& damaged, bool askModrinth)
 {
+    m_damaged = damaged;
     QList<SharedPack*> next;
     QList<SharedPack*> fresh;
     for (const Local& local : locals) {
@@ -603,9 +667,24 @@ void Sharing::askVersion(SharedPack* pack)
 {
     QPointer<SharedPack> guard(pack);
     api()->latestVersion(this, pack->m_packId, [this, guard](const Response& res) {
-        if (!guard || !m_packs.contains(guard) || !res.ok)
+        if (!guard || !m_packs.contains(guard))
             return;
-        const auto remote = parseRemoteVersion(res.json);
+        const bool ended = res.status == 403 || res.status == 404 || res.status == 410;
+        const auto remote = res.ok ? parseRemoteVersion(res.json) : std::nullopt;
+        const bool unchecked = !ended && !remote;
+        const bool other = guard->m_ended != ended || guard->m_unchecked != unchecked;
+        guard->m_ended = ended;
+        guard->m_unchecked = unchecked;
+        if (remote)
+            guard->m_attachment.ended = false;
+        if (ended)
+            guard->m_update.clear();
+        if (other)
+            emit guard->changed();
+        if (!remote) {
+            emit changed();
+            return;
+        }
         const UpdateState state = updateState(guard->m_attachment.appliedVersion, remote);
         const bool uploading = state == UpdateState::Uploading;
         if (remote && (state == UpdateState::Available || state == UpdateState::NotInstalled)) {
@@ -629,35 +708,70 @@ void Sharing::describeUpdate(SharedPack* pack, const RemoteVersion& remote)
 {
     pack->m_remoteAsked = remote.version;
     QPointer<SharedPack> guard(pack);
+    // The files the owner uploaded come with a new address in every version. Which of them are really new is in
+    // the file next to them, when the owner's Portal is one that writes it.
+    QString meta;
+    bool uploads = false;
+    for (const ExternalFile& file : remote.externalFiles) {
+        if (file.name == QLatin1String(ModrinthShared::SHARE_META_FILE_NAME))
+            meta = file.url;
+        else if (file.type != QLatin1String("configs"))
+            uploads = true;
+    }
+    if (uploads && !meta.isEmpty() && ModrinthShared::isTrustedDownloadUrl(QUrl(meta))) {
+        api()->shareMeta(this, meta, [this, guard, remote](const Response& res) {
+            if (guard)
+                describeUpdate(guard, remote, res.ok ? ModrinthShared::uploadHashes(res.body) : QHash<QString, QString>());
+        });
+        return;
+    }
+    describeUpdate(pack, remote, {});
+}
+
+void Sharing::describeUpdate(SharedPack* pack, const RemoteVersion& remote, const QHash<QString, QString>& hashes)
+{
+    QPointer<SharedPack> guard(pack);
     const QStringList ids = versionIdsToResolve(pack->m_attachment.managedFiles, remote);
-    resolveVersions(api(), this, ids, [this, guard, remote](const Classification& known) {
+    resolveVersions(api(), this, ids, [this, guard, remote, hashes](const Classification& known) {
         if (!guard || !m_packs.contains(guard) || guard->m_remoteAsked != remote.version)
             return;
         const Changes changes = diffAgainstRemote(guard->m_attachment.managedFiles, remote, known.facts, known.titles);
 
-        // Files the owner uploaded that this PC does not have yet: the part Modrinth cannot vouch for.
-        QSet<QString> have;
-        for (const auto& file : std::as_const(guard->m_attachment.managedFiles)) {
-            if (versionIdOfSource(file.source).isEmpty())
-                have.insert(baseName(file.rel).toLower());
-        }
+        // Files the owner uploaded that this PC does not have yet, or has other bytes of: the part Modrinth
+        // cannot vouch for.
+        const auto have = [&](const ExternalFile& file) {
+            const auto& here = guard->m_attachment.managedFiles;
+            const QString said = hashes.value(file.type + QLatin1Char('/') + file.name);
+            return std::any_of(here.cbegin(), here.cend(), [&](const auto& one) {
+                return versionIdOfSource(one.source).isEmpty() && baseName(one.rel).compare(file.name, Qt::CaseInsensitive) == 0 &&
+                       (said.isEmpty() ? ModrinthShared::sameUpload(one, static_cast<qint64>(file.size), ModrinthShared::uploadLink(file.url)) : one.sha1 == said);
+            });
+        };
         QVariantList external;
         for (const ExternalFile& file : remote.externalFiles) {
-            if (file.type == QLatin1String("configs") || file.name == QLatin1String(ModrinthShared::SHARE_META_FILE_NAME) || have.contains(file.name.toLower()))
+            if (file.type == QLatin1String("configs") || file.name == QLatin1String(ModrinthShared::SHARE_META_FILE_NAME) || have(file))
                 continue;
             const QString kind = file.type == QLatin1String("mod")            ? tr("Mod")
                                  : file.type == QLatin1String("resourcepack") ? tr("Resource pack")
                                  : file.type == QLatin1String("shader")       ? tr("Shader pack")
                                  : file.type == QLatin1String("datapack")     ? tr("Data pack")
                                                                               : tr("File");
-            external.append(QVariantMap{ { QStringLiteral("name"), file.name }, { QStringLiteral("size"), std::max(0.0, file.size) }, { QStringLiteral("kind"), kind } });
+            external.append(QVariantMap{ { QStringLiteral("name"), file.name },
+                                         { QStringLiteral("rel"), ModrinthShared::folderForType(file.type) + QLatin1Char('/') + file.name },
+                                         { QStringLiteral("size"), std::max(0.0, file.size) }, { QStringLiteral("kind"), kind } });
         }
 
         QVariantMap update = toMap(changes);
+        // The biggest changes first: the game the pack runs on.
+        if (guard->m_attachment.appliedVersion >= 0) {
+            const QVariantList base = baseChanges(APPLICATION->instances()->getInstanceById(guard->m_instanceId), remote);
+            update.insert(QStringLiteral("updated"), base + update.value(QStringLiteral("updated")).toList());
+        }
         update.insert(QStringLiteral("version"), remote.version);
         update.insert(QStringLiteral("pushedAt"), remote.pushedAt);
         update.insert(QStringLiteral("changelog"), QString());
         update.insert(QStringLiteral("externalFiles"), external);
+        update.insert(QStringLiteral("settings"), std::any_of(remote.externalFiles.cbegin(), remote.externalFiles.cend(), [](const ExternalFile& file) { return file.type == QLatin1String("configs"); }));
         // The first download of a pack is an install, not a list of changes.
         update.insert(QStringLiteral("firstInstall"), guard->m_attachment.appliedVersion < 0);
         guard->m_update = update;
@@ -1134,9 +1248,11 @@ void Sharing::push(QObject* object, const QString&)
             fraction = 0.33 + 0.67 * static_cast<double>(current) / static_cast<double>(total);
         setBusy(guard, guard->m_busy, std::max(guard->m_progress, std::min(1.0, fraction)), guard->m_stage);
     });
-    connect(task, &Task::succeeded, this, [this, guard] {
+    connect(task, &Task::succeeded, this, [this, guard, push = QPointer<Task>(task)] {
         if (!guard)
             return;
+        const auto* sent = qobject_cast<ModrinthSharedPublishTask*>(push.data());
+        const QStringList left = sent ? sent->leftOut() : QStringList();
         ShareNotes notes = ShareNotes::load(guard->m_root);
         const auto attachment = Attachment::load(guard->m_root);
         if (attachment && attachment->appliedVersion != guard->m_attachment.appliedVersion) {
@@ -1146,7 +1262,8 @@ void Sharing::push(QObject* object, const QString&)
             notes.snapshotVersion = guard->m_currentKnown ? attachment->appliedVersion : -1;
             notes.save(guard->m_root);
             toast(QStringLiteral("success"), tr("Version %1 of %2 is out").arg(attachment->appliedVersion).arg(guard->m_name),
-                  tr("Friends get it the next time they play."));
+                  left.isEmpty() ? tr("Friends get it the next time they play.")
+                                 : tr("Friends get it the next time they play. Not in it: %1.").arg(left.join(QStringLiteral(", "))));
         } else {
             toast(QStringLiteral("info"), tr("%1 was already up to date").arg(guard->m_name));
         }
@@ -1182,7 +1299,11 @@ void Sharing::update(QObject* object)
     }
     setBusy(pack, QStringLiteral("updating"), 0, tr("Getting the update"));
 
-    Task* task = api()->updateTask(instance, /*confirmed*/ true);
+    // What is agreed to is what is on screen, not what has been heard of since.
+    QStringList files;
+    for (const QVariant& file : pack->m_update.value(QStringLiteral("externalFiles")).toList())
+        files.append(file.toMap().value(QStringLiteral("rel")).toString());
+    Task* task = api()->updateTask(instance, pack->m_update.value(QStringLiteral("version"), -1).toInt(), files);
     task->setParent(this);
     pack->m_task = task;
     QPointer<SharedPack> guard(pack);
@@ -1191,8 +1312,9 @@ void Sharing::update(QObject* object)
             setBusy(guard, guard->m_busy, guard->m_progress, status);
     });
     connect(task, &Task::progress, this, [this, guard](qint64 current, qint64 total) {
-        if (guard && total > 0)
-            setBusy(guard, guard->m_busy, std::min(1.0, static_cast<double>(current) / static_cast<double>(total)), guard->m_stage);
+        // Nothing to count: 0 until there is again.
+        if (guard)
+            setBusy(guard, guard->m_busy, total > 0 ? std::min(1.0, static_cast<double>(current) / static_cast<double>(total)) : 0, guard->m_stage);
     });
     connect(task, &Task::succeeded, this, [this, guard] {
         if (!guard)
@@ -1208,6 +1330,8 @@ void Sharing::update(QObject* object)
             return;
         setBusy(guard, QString(), 0, QString());
         toast(QStringLiteral("error"), tr("Could not update %1").arg(guard->m_name), reason);
+        // The owner may have pushed another version meanwhile; what is on screen is asked for again.
+        askVersion(guard);
     });
     connect(task, &Task::aborted, this, [this, guard] {
         if (guard)
@@ -1217,6 +1341,46 @@ void Sharing::update(QObject* object)
     if (Activity* activity = Activity::current())
         activity->track(task, QStringLiteral("share"), tr("Updating %1 from its share").arg(pack->m_name), pack->m_instanceId);
     task->start();
+}
+
+void Sharing::declineUpdate(QObject* object)
+{
+    SharedPack* pack = cast(object);
+    if (!pack || !pack->m_busy.isEmpty() || !pack->updateAvailable() || pack->m_attachment.appliedVersion < 0)
+        return;
+    auto attachment = Attachment::load(pack->m_root);
+    // An update that runs right now writes this file itself.
+    if (!attachment || ModrinthShared::PackTurn::get()->busy(pack->m_root))
+        return;
+    attachment->declinedVersion = pack->m_update.value(QStringLiteral("version"), -1).toInt();
+    if (attachment->save(pack->m_root)) {
+        pack->m_attachment.declinedVersion = attachment->declinedVersion;
+        emit pack->changed();
+    }
+}
+
+void Sharing::cancelUpdate(QObject* object)
+{
+    SharedPack* pack = cast(object);
+    if (pack && pack->m_task && pack->m_busy == QLatin1String("updating"))
+        pack->m_task->abort();
+}
+
+void Sharing::forget(const QString& instanceId)
+{
+    BaseInstance* instance = APPLICATION->instances()->getInstanceById(instanceId);
+    // Only what is damaged: anything that can be read is left or stopped in the usual way.
+    if (!instance || !Attachment::unreadable(instance->instanceRoot()))
+        return;
+    const QString file = Attachment::filePath(instance->instanceRoot());
+    QFile::remove(file + QStringLiteral(".damaged"));
+    if (!QFile::rename(file, file + QStringLiteral(".damaged"))) {
+        toast(QStringLiteral("warning"), tr("Another program is using that file"), tr("Try again in a moment."));
+        return;
+    }
+    Attachment::remove(instance->instanceRoot());
+    nudge(instanceId);
+    reload(false);
 }
 
 void Sharing::setOptional(QObject* object, const QString& modId, bool enabled)
@@ -1289,10 +1453,19 @@ void Sharing::stop(QObject* object)
         if (!guard || !m_packs.contains(guard))
             return;
         setBusy(guard, QString(), 0, QString());
-        // Gone already, or not this account's: either way the instance must not stay stuck as shared.
-        const bool gone = res.status == 401 || res.status == 403 || res.status == 404;
-        if (res.ok || gone) {
+        if (res.ok || res.status == 404 || res.status == 410) {
             detach(guard);
+            return;
+        }
+        // Still there, and only this PC knows which pack it is: letting go of it now would leave it up for good.
+        if (res.status == 401) {
+            toast(QStringLiteral("error"), tr("%1 is still shared").arg(guard->m_name), tr("Your Modrinth sign-in has run out. Sign in again, then stop sharing."));
+            return;
+        }
+        if (res.status == 403 && m_app) {
+            m_app->toastAction(QStringLiteral("warning"), tr("%1 is still shared").arg(guard->m_name),
+                               tr("Another Modrinth account shares it. Sign in with that one to take it down, or let go of it on this PC only."), tr("Let go here"),
+                               QStringLiteral("sharing.letGo:") + guard->m_instanceId);
             return;
         }
         toast(QStringLiteral("error"), tr("Could not stop sharing %1").arg(guard->m_name),

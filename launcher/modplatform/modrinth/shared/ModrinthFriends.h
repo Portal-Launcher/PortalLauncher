@@ -101,7 +101,6 @@ class ModrinthFriends : public QObject {
 
     bool m_refreshInFlight = false;
     bool m_refreshQueued = false;
-    bool m_refreshRetried = false;  // one 401 -> session refresh -> retry cycle
     bool m_authFailed = false;
     QString m_lastError;
     quint64 m_generation = 0;  // bumped on sign-out or a new account; older replies are dropped

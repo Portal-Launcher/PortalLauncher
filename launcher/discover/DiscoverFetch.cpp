@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "DiscoverFetch.h"
 
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include <QTimer>
@@ -176,6 +178,14 @@ QString standInBase()
 #else
     return {};
 #endif
+}
+
+QString idList(const QStringList& ids)
+{
+    QJsonArray array;
+    for (const QString& id : ids)
+        array.append(id);
+    return QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUtf8(QJsonDocument(array).toJson(QJsonDocument::Compact))));
 }
 
 QString modrinthBase()

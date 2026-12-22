@@ -17,11 +17,12 @@
 
 #include "SkinDocument.h"
 
+#include "KeptFile.h"
 #include "SkinGeometry.h"
 #include "SkinImage.h"
 
+#include <QBuffer>
 #include <QDir>
-#include <QFileInfo>
 #include <QHash>
 
 #include <algorithm>
@@ -194,24 +195,34 @@ bool SkinDocument::replace(const QUrl& file)
         return false;
     }
     setError({});
+    become(image, m_slim);
+    return true;
+}
+
+void SkinDocument::become(const QImage& image, bool slim)
+{
     beginStroke();
     m_image = image;
     m_strokeDirty = true;
+    if (m_slim != slim) {
+        m_slim = slim;
+        emit slimChanged();
+    }
     touched();
     endStroke();
-    return true;
+}
+
+void SkinDocument::revert()
+{
+    const State saved = m_saved;
+    become(saved.image, saved.slim);
 }
 
 bool SkinDocument::save(const QUrl& file)
 {
-    const QString path = SkinKit::localPath(file);
-    if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath()) || !m_image.save(path, "PNG")) {
-        setError(tr("The skin could not be saved to %1.").arg(QDir::toNativeSeparators(path)));
+    if (!saveCopy(file))
         return false;
-    }
-    setError({});
-    m_saved = state();
-    touched();
+    markSaved();
     return true;
 }
 
@@ -372,7 +383,10 @@ void SkinDocument::rewindStroke()
 bool SkinDocument::saveCopy(const QUrl& file)
 {
     const QString path = SkinKit::localPath(file);
-    if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath()) || !m_image.save(path, "PNG")) {
+    QBuffer png;
+    png.open(QIODevice::WriteOnly);
+    // A file that is there already keeps the old picture until the new one is written in full.
+    if (!m_image.save(&png, "PNG") || !KeptFile::save(path, png.data()).isEmpty()) {
         setError(tr("The skin could not be saved to %1.").arg(QDir::toNativeSeparators(path)));
         return false;
     }

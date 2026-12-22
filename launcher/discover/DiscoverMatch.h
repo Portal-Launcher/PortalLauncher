@@ -22,6 +22,10 @@ QString projectKey(const QString& source, const QString& id);
 QString sourceOfKey(const QString& key);
 QString rawIdOfKey(const QString& key);
 
+// The project behind a pack as a friend's game names it, "modrinth:<project>:<version>". That comes from
+// somebody else's PC and ends up in addresses, so anything that does not look like an id gives nothing.
+QString packKey(const QString& said);
+
 // One thing an instance has, as its .index folder describes it.
 struct Installed {
     QString key;
@@ -31,6 +35,8 @@ struct Installed {
     QString hash;
     QString hashFormat;
     QString type;
+    // Switched off: it is there, and the game does not see it.
+    bool off = false;
 };
 
 class InstalledSet {
@@ -60,6 +66,10 @@ struct Fit {
     QString reason;
     QString detail;
 };
+
+// What something another project needs is here. One Modrinth project can be both a mod and a data pack; then it
+// is what the one asking for it can use. `loaders` as the site lists them, `type` as it sorts the project.
+QString kindOfNeed(const QString& type, const QStringList& loaders, const QString& askerKind, const QString& targetLoader);
 
 // Whether a build made for these game versions and loaders runs on the target.
 bool versionFits(const QString& type, const QStringList& gameVersions, const QStringList& loaders, const Target& target);

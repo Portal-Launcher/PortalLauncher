@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "ModGroups.h"
 
-#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 
 #include "FileSystem.h"
 #include "minecraft/mod/Mod.h"
@@ -30,39 +28,46 @@ QString ModGroups::filePath(const QString& instanceRoot)
 
 void ModGroups::setInstanceRoot(const QString& instanceRoot)
 {
-    m_path = filePath(instanceRoot);
+    m_file = KeptFile(filePath(instanceRoot), QObject::tr("It could not be read, so the mods show without their groups."));
     m_groupByKey.clear();
 }
 
 bool ModGroups::load()
 {
     m_groupByKey.clear();
-    QFile file(m_path);
-    if (!file.exists() || !file.open(QIODevice::ReadOnly))
+    const auto data = m_file.read();
+    if (!data)
         return false;
+    if (parse(*data))
+        return true;
+    m_file.damaged();
+    return false;
+}
+
+// Under what is here already.
+bool ModGroups::parse(const QByteArray& data)
+{
     QJsonParseError err{};
-    const auto doc = QJsonDocument::fromJson(file.readAll(), &err);
+    const auto doc = QJsonDocument::fromJson(data, &err);
     if (err.error != QJsonParseError::NoError || !doc.isObject())
         return false;
     const auto groups = doc.object().value("groups").toObject();
     for (auto it = groups.constBegin(); it != groups.constEnd(); ++it) {
         for (const auto& key : it.value().toArray()) {
             const QString k = key.toString();
-            if (!k.isEmpty())
+            if (!k.isEmpty() && !m_groupByKey.contains(k))
                 m_groupByKey.insert(k, it.key());
         }
     }
     return true;
 }
 
-bool ModGroups::save() const
+bool ModGroups::save()
 {
-    if (m_path.isEmpty())
+    if (m_file.path().isEmpty() || !m_file.ready([this](const QByteArray& data) { return parse(data); }))
         return false;
-    if (m_groupByKey.isEmpty()) {
-        QFile::remove(m_path);
-        return true;
-    }
+    if (m_groupByKey.isEmpty())
+        return m_file.remove().isEmpty();
     QHash<QString, QJsonArray> members;
     for (auto it = m_groupByKey.constBegin(); it != m_groupByKey.constEnd(); ++it)
         members[it.value()].append(it.key());
@@ -73,11 +78,7 @@ bool ModGroups::save() const
     root.insert("formatVersion", 1);
     root.insert("groups", groups);
 
-    QSaveFile file(m_path);
-    if (!file.open(QIODevice::WriteOnly))
-        return false;
-    file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
-    return file.commit();
+    return m_file.write(QJsonDocument(root).toJson(QJsonDocument::Indented)).isEmpty();
 }
 
 QStringList ModGroups::keysFor(const Mod& mod)

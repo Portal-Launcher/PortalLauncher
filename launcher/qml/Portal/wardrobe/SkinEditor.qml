@@ -216,8 +216,8 @@ Item {
                         iconName: "undo-2"
                         enabled: doc.modified
                         onTriggered: {
-                            if (editor.skin)
-                                doc.replace(editor.skin.file)
+                            doc.revert()
+                            editor.swatches = doc.palette(16)
                         }
                     }
                 }
@@ -241,7 +241,6 @@ Item {
                 iconName: "save"
                 text: qsTr("Save")
                 enabled: doc.modified
-                tip: "Ctrl+S"
                 onClicked: editor.saveRequested()
             }
         }
@@ -263,15 +262,15 @@ Item {
                 objectName: "editorTools"
                 value: editor.tool
                 options: [
-                    { value: "pencil", icon: "pencil", tip: qsTr("Pencil (B)") },
-                    { value: "eraser", icon: "eraser", tip: qsTr("Eraser (E)") },
-                    { value: "fill", icon: "paint-bucket", tip: qsTr("Fill one face (G)") },
-                    { value: "pick", icon: "pipette", tip: qsTr("Pick a color from the skin (I, or hold Alt)") },
-                    { value: "line", icon: "minus", tip: qsTr("Straight line (L)") },
-                    { value: "box", icon: "square", tip: qsTr("Box outline (R)") },
-                    { value: "shade", icon: "moon", tip: qsTr("Darken what is there (D)") },
-                    { value: "lighten", icon: "sun", tip: qsTr("Lighten what is there (H)") },
-                    { value: "noise", icon: "dices", tip: qsTr("Grain: nudge each pixel a little lighter or darker (N)") }
+                    { value: "pencil", icon: "pencil", tip: qsTr("Pencil") },
+                    { value: "eraser", icon: "eraser", tip: qsTr("Eraser") },
+                    { value: "fill", icon: "paint-bucket", tip: qsTr("Fill one face") },
+                    { value: "pick", icon: "pipette", tip: qsTr("Pick a color from the skin") },
+                    { value: "line", icon: "minus", tip: qsTr("Straight line") },
+                    { value: "box", icon: "square", tip: qsTr("Box outline") },
+                    { value: "shade", icon: "moon", tip: qsTr("Darken what is there") },
+                    { value: "lighten", icon: "sun", tip: qsTr("Lighten what is there") },
+                    { value: "noise", icon: "dices", tip: qsTr("Grain: nudge each pixel a little lighter or darker") }
                 ]
                 onPicked: v => {
                     editor.tool = v
@@ -631,75 +630,6 @@ Item {
                             onClicked: {
                                 picker.setColor(modelData)
                                 picker.edited()
-                            }
-                        }
-                    }
-                }
-            }
-
-            // The keys worth knowing, when the panel has room to spare
-            Column {
-                id: keyHints
-                x: 14
-                width: parent.width - 28
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 14
-                spacing: 8
-                visible: side.height - sideColumn.y - sideColumn.height > height + 34
-
-                Label {
-                    text: qsTr("Keys")
-                    role: "group"
-                    color: Theme.textMuted
-                }
-                Grid {
-                    width: parent.width
-                    columns: 2
-                    columnSpacing: 8
-                    rowSpacing: 6
-
-                    Repeater {
-                        model: [
-                            { keys: "B", does: qsTr("Pencil") },
-                            { keys: "E", does: qsTr("Eraser") },
-                            { keys: "G", does: qsTr("Fill") },
-                            { keys: "I", does: qsTr("Pick") },
-                            { keys: "L", does: qsTr("Line") },
-                            { keys: "R", does: qsTr("Box") },
-                            { keys: "D", does: qsTr("Darken") },
-                            { keys: "H", does: qsTr("Lighten") },
-                            { keys: "M", does: qsTr("Mirror") },
-                            { keys: "[ ]", does: qsTr("Size") },
-                            { keys: "Alt", does: qsTr("Pick once") },
-                            { keys: "Esc", does: qsTr("Leave") }
-                        ]
-
-                        Row {
-                            required property var modelData
-                            width: (keyHints.width - 8) / 2
-                            spacing: 7
-
-                            Rectangle {
-                                width: Math.max(20, keyLabel.implicitWidth + 10)
-                                height: 20
-                                radius: 5
-                                color: Theme.raised
-                                border.width: 1
-                                border.color: Theme.line
-
-                                Label {
-                                    id: keyLabel
-                                    anchors.centerIn: parent
-                                    text: parent.parent.modelData.keys
-                                    role: "meta"
-                                    color: Theme.textMuted
-                                }
-                            }
-                            Label {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: parent.modelData.does
-                                role: "small"
-                                color: Theme.textMuted
                             }
                         }
                     }

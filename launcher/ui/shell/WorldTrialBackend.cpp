@@ -313,7 +313,7 @@ void WorldTrialView::backUp(const QStringList& folders)
                     return tr("%1 has a folder that leads somewhere else (%2), and a backup would be without it.").arg(folder, QFileInfo(link).fileName());
                 if (WorldSpace::lockOf(world) == WorldSpace::Lock::Held)
                     return open.arg(folder);
-                if (const QString problem = InstanceWorlds::backUpAs(root, world, QStringLiteral("update"), keep); !problem.isEmpty())
+                if (const QString problem = InstanceWorlds::backUpAs(root, world, QStringLiteral("update")); !problem.isEmpty())
                     return InstanceWorlds::plainReason(problem);
                 if (WorldSpace::lockOf(world) == WorldSpace::Lock::Held)
                     return open.arg(folder);

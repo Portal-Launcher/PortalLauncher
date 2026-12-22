@@ -19,11 +19,13 @@
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "archive/ExportToZipTask.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/VersionFile.h"
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
+#include "minecraft/InstanceReady.h"
 #include "palette/ExportRules.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -278,6 +280,12 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
         return;
     }
 
+    // The packs ask this themselves.
+    if (const QString held = InstanceReady::unsettled(instance); !held.isEmpty()) {
+        finish();
+        emit exportFailed(name, held);
+        return;
+    }
     // The whole instance. Listing a big one takes a while, so that part is done off the main thread.
     SaveIcon(instance);
     const QString root = instance->instanceRoot();
@@ -289,12 +297,13 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
     }
     const QHash<QString, QByteArray> stats = *made;
     QPointer<LibraryJobs> self(this);
-    (void)QtConcurrent::run([self, root, filter, stats, name, output] {
+    const auto reading = std::make_shared<FolderSwap::Reading>(root);
+    (void)QtConcurrent::run([self, root, filter, stats, name, output, reading] {
         QFileInfoList files;
         const bool ok = MMCZip::collectFileListRecursively(root, nullptr, &files, filter);
         QMetaObject::invokeMethod(
             qApp,
-            [self, root, files, ok, stats, name, output] {
+            [self, root, files, ok, stats, name, output, reading] {
                 if (!self)
                     return;
                 if (self->m_cancelled) {
@@ -308,6 +317,7 @@ void LibraryJobs::exportInstance(QObject* object, const QVariantMap& spec)
                     return;
                 }
                 auto* task = new MMCZip::ExportToZipTask(output, root, files, QString(), true);
+                task->keepUntilDone(reading);
                 task->setExcludeFiles(stats.keys());
                 for (auto it = stats.begin(); it != stats.end(); ++it)
                     task->addExtraFile(it.key(), it.value());

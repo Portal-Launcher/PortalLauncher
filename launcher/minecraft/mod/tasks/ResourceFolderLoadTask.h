@@ -37,6 +37,7 @@
 #pragma once
 
 #include <QDir>
+#include <QHash>
 #include <QMap>
 #include <QObject>
 #include <QRunnable>
@@ -71,6 +72,7 @@ class ResourceFolderLoadTask : public Task {
 
    private:
     void getFromMetadata();
+    void adoptOtherSpelling(const QFileInfo& file);
 
    private:
     QDir m_resource_dir, m_index_dir;
@@ -78,6 +80,8 @@ class ResourceFolderLoadTask : public Task {
     bool m_clean_orphan;
     std::function<Resource*(const QFileInfo&)> m_create_func;
     ResultPtr m_result;
+    // Names from the index in lower case, and as they are in it.
+    QHash<QString, QString> m_spellings;
 
     std::atomic<bool> m_aborted = false;
 

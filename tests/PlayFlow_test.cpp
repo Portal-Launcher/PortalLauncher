@@ -52,6 +52,9 @@ struct Rig {
     QVariantList people;
     HandTask* shared = nullptr;
     QStringList sharedLog;
+    QString sharedWhy;
+    QString sharedStop;
+    QString sharedRefused;
     PlayRun::Asker asker;
     HandTask* push = nullptr;
     HandTask* signIn = nullptr;
@@ -71,6 +74,9 @@ struct Rig {
             PlayRun::Shared result;
             result.task = shared;
             result.changes = [this] { return sharedLog; };
+            result.trouble = [this] { return sharedWhy; };
+            result.mustNotPlay = [this] { return sharedStop; };
+            result.refused = sharedRefused;
             return result;
         };
         out.sharedPush = [this]() -> Task* { return push; };
@@ -618,6 +624,50 @@ class PlayFlowTest : public QObject {
         QCOMPARE(rig.starts, 1);
     }
 
+    // The game starts on the version that was there, and nothing claims it is the newest.
+    void aSharedUpdateThatFailedIsSaid()
+    {
+        Rig rig;
+        HandTask shared;
+        rig.shared = &shared;
+        rig.sharedWhy = QStringLiteral("The network went away.");
+        rig.startWhy = QStringLiteral("stop here");
+        PlayRun run(rig.hooks());
+        QSignalSpy changed(&run, &PlayRun::sharedChanged);
+        QSignalSpy trouble(&run, &PlayRun::sharedTrouble);
+        run.begin();
+        shared.succeed();
+        QCOMPARE(changed.count(), 0);
+        QCOMPARE(trouble.count(), 1);
+        QCOMPARE(trouble.at(0).at(0).toString(), rig.sharedWhy);
+        QCOMPARE(rig.starts, 1);
+    }
+
+    // Part one version and part another, or never installed: nothing is started, and it says why.
+    void aPackThatIsNotWholeIsNotStarted()
+    {
+        for (const bool afterTask : { true, false }) {
+            Rig rig;
+            HandTask shared;
+            const QString why = QStringLiteral("Half of it is there.");
+            if (afterTask) {
+                rig.shared = &shared;
+                rig.sharedStop = why;
+            } else {
+                rig.sharedRefused = why;
+            }
+            PlayRun run(rig.hooks());
+            QSignalSpy ended(&run, &PlayRun::ended);
+            run.begin();
+            if (afterTask)
+                shared.succeed();
+            QCOMPARE(rig.starts, 0);
+            QCOMPARE(ended.count(), 1);
+            QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("failed"));
+            QCOMPARE(ended.at(0).at(1).toString(), why);
+        }
+    }
+
     void unverifiedFilesAreAskedInTheWindow()
     {
         Rig rig;
@@ -629,7 +679,7 @@ class PlayFlowTest : public QObject {
         run.begin();
         bool taken = false;
         bool answered = false;
-        rig.asker({ QStringLiteral("secret.jar") }, { QStringLiteral("Added: secret.jar") }, [&](bool take) {
+        rig.asker({ QStringLiteral("secret.jar") }, 3, { QStringLiteral("Added: secret.jar") }, [&](bool take) {
             answered = true;
             taken = take;
         });
@@ -770,6 +820,24 @@ class PlayFlowTest : public QObject {
         QCOMPARE(ended.count(), 1);
         QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("cancelled"));
         // The sign-in finishing later starts nothing.
+        check.succeed();
+        QCOMPARE(rig.starts, 0);
+        QCOMPARE(ended.count(), 1);
+    }
+
+    // The check is the account's own, and another start may be waiting for the same one.
+    void cancelWhileSigningInLeavesTheCheckAlone()
+    {
+        Rig rig;
+        HandTask check;
+        rig.signIn = &check;
+        PlayRun run(rig.hooks());
+        QSignalSpy ended(&run, &PlayRun::ended);
+        run.begin();
+        run.cancel();
+        QCOMPARE(ended.count(), 1);
+        QCOMPARE(ended.at(0).at(0).toString(), QStringLiteral("cancelled"));
+        QVERIFY(check.isRunning());
         check.succeed();
         QCOMPARE(rig.starts, 0);
         QCOMPARE(ended.count(), 1);

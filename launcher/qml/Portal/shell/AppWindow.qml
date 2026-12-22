@@ -87,6 +87,9 @@ Window {
             return
         close.accepted = false
         leaveAsk.active = true
+        // Asked already, or stopping what the answer said to stop: a second try changes nothing.
+        if (leaveAsk.item.visible)
+            return
         leaveAsk.item.quitting = false
         leaveAsk.item.open()
     }

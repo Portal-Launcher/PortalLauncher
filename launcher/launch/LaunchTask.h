@@ -100,6 +100,7 @@ class LaunchTask : public Task {
    protected: /* methods */
     virtual void emitFailed(QString reason) override;
     virtual void emitSucceeded() override;
+    virtual void emitAborted() override;
 
    signals:
     /**
@@ -119,7 +120,8 @@ class LaunchTask : public Task {
     void onProgressReportingRequested();
 
    private: /*methods */
-    void finalizeSteps(bool successful, const QString& error);
+    enum class Ending { Succeeded, Failed, Stopped };
+    void finalizeSteps(Ending how, const QString& error = {});
 
    protected:
     bool parseXmlLogs(const QString& line, MessageLevel level);
@@ -133,6 +135,7 @@ class LaunchTask : public Task {
     State state = NotStarted;
     qint64 m_pid = -1;
     bool m_quiet = false;
+    // A stop was asked for: whatever way the step under way ends, it is a stop and not a crash.
     bool m_stopPending = false;
     LogParser m_stdoutParser;
     LogParser m_stderrParser;

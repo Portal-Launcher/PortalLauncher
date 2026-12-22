@@ -30,7 +30,7 @@ void spread(QHash<qint64, QHash<QString, qint64>>& perDay, const Home::Session& 
     const qint64 from = session.start;
     const qint64 to = session.start + session.seconds * 1000;
     QDate day = QDateTime::fromMSecsSinceEpoch(from, zone).date();
-    // A session is at most a month long (SessionTracker), so this ends.
+    // No game is up for longer than this. A damaged file can say so, and this still ends.
     for (int guard = 0; guard < 40; ++guard) {
         const qint64 lo = std::max(from, midnight(day, zone));
         const qint64 hi = std::min(to, midnight(day.addDays(1), zone));

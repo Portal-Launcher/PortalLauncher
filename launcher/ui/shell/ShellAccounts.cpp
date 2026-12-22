@@ -42,9 +42,9 @@ bool hasFace(const MinecraftAccountPtr& account)
 QVariantMap describe(const MinecraftAccountPtr& account, bool active, bool checking)
 {
     const AccountState state = account->accountState();
-    // Anything that needs the person to sign in again, or that cannot be used, reads as expired.
-    const bool broken =
-        state == AccountState::Expired || state == AccountState::Errored || state == AccountState::Disabled || state == AccountState::Gone;
+    // Anything that needs the person to sign in again, or that cannot be used, reads as expired. A check that came to
+    // nothing (too many questions at once, an answer nobody can read) says nothing about the sign-in.
+    const bool broken = state == AccountState::Expired || state == AccountState::Disabled || state == AccountState::Gone;
     return QVariantMap{ { "accountId", account->internalId() },
                         { "name", account->profileName() },
                         { "profileId", account->profileId() },
@@ -89,6 +89,12 @@ Accounts::Accounts(App* app, QObject* parent) : QObject(parent), m_app(app)
     // An account refreshes in the background and can end up expired, or fine again.
     connect(list, &AccountList::listActivityChanged, this, &Accounts::changed);
     connect(ModrinthShared::SessionNotifier::get(), &ModrinthShared::SessionNotifier::sessionChanged, this, &Accounts::modrinthChanged);
+    if (m_app) {
+        connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
+            if (key == QLatin1String("accounts.modrinthSignOut"))
+                modrinthSignOut();
+        });
+    }
 }
 
 Accounts::~Accounts()
@@ -195,6 +201,10 @@ void Accounts::refreshEnded(const QString& accountId)
             m_app->toast(QStringLiteral("warning"), tr("Microsoft could not be reached"),
                          tr("%1 can still play offline. Check your connection and try again.").arg(name));
             break;
+        case AccountState::Errored:
+            m_app->toast(QStringLiteral("warning"), tr("%1 could not be checked just now").arg(name),
+                         tr("Microsoft gave no useful answer. The saved sign-in is kept; try again in a few minutes."));
+            break;
         case AccountState::Unchecked:
         case AccountState::Working:
             break;
@@ -217,6 +227,8 @@ void Accounts::signOut(const QString& accountId)
     kept.account = account;
     kept.wasDefault = list->defaultAccount() == account;
     m_signedOut.insert(accountId, kept);
+    // A check that only waited for its turn does not come any more. After Undo it can be asked for again.
+    m_checking.remove(accountId);
     list->removeAccount(list->index(rowOf(account)));
     // With the default gone the first account that is left takes over.
     if (kept.wasDefault && list->count() > 0 && !list->defaultAccount())
@@ -404,11 +416,22 @@ void Accounts::modrinthSignIn()
             m_app->toast(QStringLiteral("error"), tr("Could not sign in to Modrinth"), problem);
         task->deleteLater();
     };
-    connect(task, &Task::succeeded, this, [done] { done(QString()); });
+    connect(task, &Task::succeeded, this, [this, done] {
+        done(QString());
+        sayModrinthName(m_app);
+    });
     connect(task, &Task::aborted, this, [done] { done(QString()); });
     connect(task, &Task::failed, this, [done](const QString& reason) { done(reason); });
     emit modrinthChanged();
     task->start();
+}
+
+void Accounts::sayModrinthName(App* app)
+{
+    // The session came from the browser, so whose it is gets said, with a way out when it is somebody else's.
+    if (app && ModrinthShared::isSignedIn())
+        app->toastAction(QStringLiteral("success"), tr("Signed in to Modrinth as %1").arg(ModrinthShared::username()), QString(), tr("Sign out"),
+                         QStringLiteral("accounts.modrinthSignOut"));
 }
 
 void Accounts::modrinthCancelSignIn()

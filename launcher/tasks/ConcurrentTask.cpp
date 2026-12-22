@@ -72,9 +72,13 @@ bool ConcurrentTask::abort()
     m_queue.clear();
 
     if (m_doing.isEmpty()) {
-        // Don't call emitAborted() here, we want to bypass the 'is the task running' check
-        emit aborted();
-        emit finished();
+        if (isRunning()) {
+            // Between two parts, or before the first: the next one is already on its way and must find this ended.
+            emitAborted();
+        } else {
+            emit aborted();
+            emit finished();
+        }
 
         return true;
     }

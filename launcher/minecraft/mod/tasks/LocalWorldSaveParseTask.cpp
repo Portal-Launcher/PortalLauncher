@@ -100,6 +100,7 @@ bool processFolder(WorldSave& save)
 static std::tuple<bool, QString, bool> contains_level_dat(QString fileName)
 {
     MMCZip::ArchiveReader zip(fileName);
+    zip.takeWhatIsThere();
     if (!zip.collectFiles()) {
         return std::make_tuple(false, "", false);
     }

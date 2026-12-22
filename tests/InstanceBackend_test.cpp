@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
+#include <QFile>
+#include <QFileInfo>
+#include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
 
 #include <algorithm>
 #include <random>
@@ -316,6 +320,40 @@ class InstanceBackendTest : public QObject {
         QCOMPARE(when.time(), QTime(14, 31, 52));
         QCOMPARE(InstanceScreenshots::takenFromName(QStringLiteral("tinsley.apexmc.co_25565.png"), fallback), fallback);
         QCOMPARE(InstanceScreenshots::takenFromName(QStringLiteral("2026-13-45_99.99.99.png"), fallback), fallback);
+    }
+
+    void eachDeletedScreenshotComesBackByItsOwnNumber()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        InstanceScreenshots shots;
+        QList<int> tokens;
+        connect(&shots, &InstanceScreenshots::removed, this, [&tokens](const QString&, int token) { tokens.append(token); });
+
+        QStringList files;
+        for (const QString& name : { QStringLiteral("first.png"), QStringLiteral("second.png") }) {
+            const QString path = dir.filePath(name);
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            QVERIFY(file.write(name.toUtf8()) > 0);
+            file.close();
+            files.append(path);
+            shots.remove(QVariantMap{ { "shotId", QStringLiteral("p0") }, { "file", QUrl::fromLocalFile(path) } });
+            QVERIFY(!QFileInfo::exists(path));
+        }
+        QCOMPARE(tokens.size(), 2);
+        if (tokens.contains(0))
+            QSKIP("There is no recycle bin here that says where it put a file.");
+
+        // The first one, although another was deleted after it.
+        QVERIFY(shots.undoRemove(tokens.at(0)));
+        QVERIFY(QFileInfo::exists(files.at(0)));
+        QVERIFY(!QFileInfo::exists(files.at(1)));
+        QVERIFY(!shots.undoRemove(tokens.at(0)));  // once each
+        QVERIFY(shots.undoRemove(tokens.at(1)));
+        QFile second(files.at(1));
+        QVERIFY(second.open(QIODevice::ReadOnly));
+        QCOMPARE(second.readAll(), QByteArray("second.png"));
     }
 
     void backupsRememberWhyTheyExist()

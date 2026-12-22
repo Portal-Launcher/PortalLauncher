@@ -31,7 +31,9 @@
 #include "discover/DiscoverInstall.h"
 #include "discover/DiscoverParse.h"
 #include "discover/DiscoverQuery.h"
+#include "minecraft/FolderSwap.h"
 #include "minecraft/MinecraftInstance.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -262,6 +264,19 @@ QString UpdatesBackend::runsDir(const QString& instanceId) const
 {
     const QString root = rootOf(instanceId);
     return root.isEmpty() ? QString() : QDir(root).filePath(QStringLiteral(".portal-updates"));
+}
+
+::Updates::Home UpdatesBackend::homeOf(const QString& instanceId) const
+{
+    ::Updates::Home home{ instanceId, rootOf(instanceId), {} };
+    for (const ::Updates::Place& place : placesOf(m_library->itemFor(instanceId)))
+        home.folders.append(place.path);
+    // Another version of a data pack can be picked by hand, so a run may have worked there too.
+    if (const InstanceItem* item = m_library->itemFor(instanceId)) {
+        if (auto* instance = dynamic_cast<MinecraftInstance*>(item->instance()))
+            home.folders.append(instance->dataPacksDir());
+    }
+    return home;
 }
 
 QString UpdatesBackend::savedFile(const QString& instanceId) const
@@ -1826,7 +1841,14 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
     int kept = 0;
     for (const QString& name : names) {
         const QString path = QDir(dir).filePath(name);
-        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path);
+        bool leave = false;
+        std::optional<::Updates::Journal> journal = ::Updates::Journal::load(path, homeOf(instanceId), &leave);
+        if (leave) {
+            // Held by another program, damaged, from a newer Portal, or no run of this instance. Nothing it says is done,
+            // and the old files in it stay: they may be the only ones.
+            qWarning() << "The update run" << name << "in" << instanceId << "cannot be used, so it is left alone";
+            continue;
+        }
         if (!journal) {
             QDir(path).removeRecursively();
             continue;
@@ -1932,12 +1954,20 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
         m_app->toast(QStringLiteral("info"), tr("An update of %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
         return false;
     }
+    // The shared pack, an update of the whole instance and a copy being made use the same files.
+    const QString root = item->instance()->instanceRoot();
+    if (ModrinthShared::PackTurn::get()->busy(root) || FolderSwap::underWay(root) || FolderSwap::beingRead(root)) {
+        m_app->toast(QStringLiteral("info"), tr("Another change to %1 is still going").arg(item->name()), tr("Undo works once it has finished."));
+        return false;
+    }
     const QString dir = QDir(runsDir(instanceId)).filePath(runId);
-    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(dir);
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(dir, homeOf(instanceId));
     if (!journal || journal->doneCount() == 0)
         return false;
     const ::Updates::Journal copy = *journal;
     auto* watcher = new QFutureWatcher<QPair<bool, QStringList>>(this);
+    // Nobody else changes them until this is over; the turn ends with the watcher.
+    ModrinthShared::PackTurn::get()->take(root, watcher, [] {});
     connect(watcher, &QFutureWatcherBase::finished, this, [this, watcher, instanceId, runId, copy] {
         const auto result = watcher->result();
         watcher->deleteLater();
@@ -1980,7 +2010,7 @@ QObject* UpdatesBackend::finishUnfinished(const QString& instanceId)
         return nullptr;
     if (QObject* running = runFor(instanceId))
         return running;
-    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished));
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished), homeOf(instanceId));
     if (!journal) {
         watch.unfinished.clear();
         bump();
@@ -2002,7 +2032,7 @@ void UpdatesBackend::dropUnfinished(const QString& instanceId)
     Watch& watch = watchFor(instanceId);
     if (watch.unfinished.isEmpty())
         return;
-    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished));
+    std::optional<::Updates::Journal> journal = ::Updates::Journal::load(QDir(runsDir(instanceId)).filePath(watch.unfinished), homeOf(instanceId));
     if (journal) {
         QDir(journal->newDir()).removeRecursively();
         journal->steps.erase(std::remove_if(journal->steps.begin(), journal->steps.end(), [](const ::Updates::SwapStep& step) { return !step.finished(); }),

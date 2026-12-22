@@ -25,11 +25,20 @@ struct FriendEntry {
     bool incoming = false;
     // ms since epoch when the service says when it was sent, else 0.
     double sentAt = 0;
+    // False for a friend the service still wants a yes for from this account. Only Portal's says so.
+    bool confirmed = true;
 };
 
 // The service names the two ends of a request the wrong way round: "id" is the
 // recipient and "friend_id" is the sender. Whichever end is not `myId` is the other person.
 QList<FriendEntry> parseFriendList(const QJsonDocument& doc, const QString& myId);
+
+// Whether two people became friends again after the friendship a removal was meant for. Both times are the
+// service's own, so a wrong clock on this PC does not matter. 0 is not known, and counts as the same one.
+inline bool friendsAnew(double ended, double now)
+{
+    return ended > 0 && now > ended;
+}
 
 struct UserInfo {
     QString id;

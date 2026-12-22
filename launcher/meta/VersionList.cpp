@@ -280,11 +280,7 @@ void VersionList::waitToLoad()
     if (isLoaded()) {
         return;
     }
-    QEventLoop ev;
-    auto task = getLoadTask();
-    connect(task.get(), &Task::finished, &ev, &QEventLoop::quit);
-    task->start();
-    ev.exec();
+    getLoadTask()->startAndWait();
 }
 
 Version::Ptr VersionList::getRecommendedForParent(const QString& uid, const QString& version)

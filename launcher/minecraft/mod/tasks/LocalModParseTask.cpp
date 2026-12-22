@@ -587,6 +587,7 @@ bool processZIP(Mod& mod)
     ModDetails details;
 
     MMCZip::ArchiveReader zip(mod.fileinfo().filePath());
+    zip.takeWhatIsThere();
 
     bool baseForgePopulated = false;
     bool isNilMod = false;
@@ -689,6 +690,7 @@ bool processLitemod(Mod& mod)
     ModDetails details;
 
     MMCZip::ArchiveReader zip(mod.fileinfo().filePath());
+    zip.takeWhatIsThere();
 
     if (const auto dataRes = zip.readFile("litemod.json"); dataRes) {
         details = ReadLiteModInfo(dataRes.value());
@@ -717,6 +719,7 @@ QPixmap loadIconFile(ResourceType type, const QString& path, const QString& icon
     switch (type) {
         case ResourceType::ZIPFILE: {
             MMCZip::ArchiveReader zip(path);
+            zip.takeWhatIsThere();
             if (auto dataRes = zip.readFile(iconPath); dataRes) {
                 QPixmap result;
                 if (!result.loadFromData(dataRes.value())) {

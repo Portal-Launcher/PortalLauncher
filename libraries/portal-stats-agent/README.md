@@ -69,8 +69,9 @@ The agent is made to never get in the way of the game:
   minute (about 0.2 milliseconds for a player with thousands of statistics); everything else (sorting, writing the
   file) happens on a thread of its own at the lowest priority. In a real game on a server that thread used about
   25 milliseconds of processor time in nearly two minutes.
-- If anything goes wrong, even once, it turns itself off until the game is closed, and writes one line about it
-  to `.portal/stats/agent.log`. It never writes to the game's log or shows anything.
+- If anything goes wrong in the game, even once, it turns itself off until the game is closed, and writes one line
+  about it to `.portal/stats/agent.log`. It never writes to the game's log or shows anything. A file that another
+  program has open for a moment is only tried again.
 
 You can turn it off:
 

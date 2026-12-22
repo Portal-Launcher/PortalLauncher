@@ -245,6 +245,24 @@ public final class Checks {
         same(again.lastAsked("0123abcd"), 1000L, "when a server was asked, read back");
         same(again.lastAsked("ffff"), 2000L, "and another");
         same(again.lastAsked("nope"), 0L, "a server never asked");
+        // A file nobody can replace just now: a folder with something in it stands in its place.
+        File busy = new File(d.dir, "server-busy.json");
+        File inside = new File(busy, "x");
+        check(inside.mkdirs(), "a file that is in the way");
+        check(!d.keep("server-busy.json", "{\"v\":1}") && !d.keep("server-busy.json", "{\"v\":2}"), "a busy file waits and stops nothing");
+        check(d.keep("server-free.json", "{}") == false && new File(d.dir, "server-free.json").isFile(), "the others are written meanwhile");
+        check(inside.delete() && busy.delete() && d.again(), "and is written once it can be");
+        same(new String(Files.readAllBytes(busy.toPath()), StandardCharsets.UTF_8), "{\"v\":2}", "with its newest text");
+        File state = new File(d.dir, Disk.STATE);
+        check(state.delete() && new File(state, "x").mkdirs(), "a state that cannot be written");
+        boolean refused = false;
+        try {
+            d.asked("ffff", 3000);
+        } catch (java.io.IOException e) {
+            refused = true;
+        }
+        check(refused && d.lastAsked("ffff") == 2000L, "an ask that cannot be written down did not happen");
+        check(new File(state, "x").delete() && state.delete(), "the state is free again");
         Files.write(new File(d.dir, Disk.STATE).toPath(), "garbage\n0123 notanumber\n".getBytes(StandardCharsets.UTF_8));
         again.readState();
         same(again.lastAsked("0123"), 0L, "a state that cannot be read is no state");
@@ -265,8 +283,10 @@ public final class Checks {
             long first = w.firstAsk(0, now);
             check(first >= now + 45_000 && first <= now + 90_000, "first ask 45 to 90 s in: " + (first - now));
             long back = w.firstAsk(now - 10 * 60_000, now);
-            check(back >= now - 10 * 60_000 + 2 * 3600_000 - 600_000 && back <= now - 10 * 60_000 + 2 * 3600_000 + 600_000,
-                "asked 10 minutes ago: the next is 2 h after that, give or take 10 minutes");
+            check(back >= now + 20 * 60_000 && back <= now + 20 * 60_000 + 45_000,
+                "asked 10 minutes ago: the next once 30 have passed since: " + (back - now));
+            long justNow = w.firstAsk(now - 30 * 60_000 + 1000, now);
+            check(justNow >= now + 45_000 && justNow <= now + 90_000, "asked almost 30 minutes ago: 45 to 90 s in: " + (justNow - now));
             long later = w.firstAsk(now - 31 * 60_000, now);
             check(later <= now + 90_000, "asked 31 minutes ago: asked again on joining");
         }

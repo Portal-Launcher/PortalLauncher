@@ -80,6 +80,9 @@ struct Answer {
     QString text(Command::Kind kind) const;
 };
 
+// What a start is given again when Portal restarts itself: where its data is and how it looks, never what it was asked
+// to do. The game a shortcut started, the server it joined and the pack it imported were for that one time.
+QStringList argumentsForRestart(const QStringList& given);
 // The options this adds to the launcher's own.
 QList<QCommandLineOption> options();
 // Reads them, together with the launcher's --launch, --server, --world, --profile and --offline.

@@ -59,6 +59,8 @@ class SocialApi {
     virtual void removeMembers(QObject* ctx, const QString& packId, const QStringList& userIds, Callback cb) = 0;
     virtual void latestVersion(QObject* ctx, const QString& packId, Callback cb) = 0;
     virtual void instanceInfo(QObject* ctx, const QString& packId, Callback cb) = 0;
+    // The file Portal sends along with a version, from the address the version gives for it.
+    virtual void shareMeta(QObject* ctx, const QString& url, Callback cb) = 0;
     virtual void createInvite(QObject* ctx, const QString& packId, int maxAgeSeconds, int maxUses, Callback cb) = 0;
     virtual void inviteInfo(QObject* ctx, const QString& inviteId, Callback cb) = 0;
     virtual void acceptInvite(QObject* ctx, const QString& packId, const QString& inviteId, Callback cb) = 0;
@@ -75,8 +77,9 @@ class SocialApi {
     // are the ones of the launcher's tasks: a push counts 1..6 while it gets ready and then the files
     // it has uploaded; an update counts the bytes it has downloaded.
     virtual Task* pushTask(BaseInstance* instance, const PushOptions& options) = 0;
-    // `confirmed`: the person has seen which unverified files the update adds and agreed to them.
-    virtual Task* updateTask(BaseInstance* instance, bool confirmed) = 0;
+    // The person has seen what `confirmedVersion` changes and that it adds `confirmedFiles`, which nobody has
+    // verified, and agreed. -1 when nothing was shown yet.
+    virtual Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) = 0;
 };
 
 // Who is online and what they play. The live one reads the launcher's presence socket; a recorded

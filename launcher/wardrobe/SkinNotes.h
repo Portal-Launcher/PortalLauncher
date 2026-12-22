@@ -7,6 +7,8 @@
 #include <QString>
 #include <QTimer>
 
+#include "KeptFile.h"
+
 // Small things the wardrobe remembers about each saved skin: whether it is a
 // favourite and when it was last put on the account. Kept in a file of its own
 // beside the outfits, written a moment after a change. A file that cannot be
@@ -47,7 +49,10 @@ class SkinNotes : public QObject {
     void load();
     void touch();
 
+    bool takeIn(const QByteArray& data);
+
     QString m_path;
+    KeptFile m_file;
     QHash<QString, Note> m_notes;
     QTimer m_saveTimer;
     bool m_dirty = false;

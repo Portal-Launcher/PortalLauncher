@@ -72,6 +72,19 @@ set(CORE_SOURCES
     FileSystem.h
     FileSystem.cpp
 
+    # Pages that strangers wrote, for Qt's own text
+    WebAddress.h
+    CleanHtml.h
+    CleanHtml.cpp
+
+    # File names and folders that somebody else wrote down
+    SafeNames.h
+    SafeNames.cpp
+
+    # Portal starting itself again
+    Restart.h
+    Restart.cpp
+
     # Damaged settings files are copied aside before anything writes over them
     KeptFile.h
     KeptFile.cpp
@@ -143,6 +156,7 @@ set(NET_SOURCES
     net/HeaderProxy.h
     net/RawHeaderProxy.h
     net/ApiHeaderProxy.h
+    net/NetworkAccess.h
     net/ApiRequest.h
     net/Online.cpp
     net/Online.h
@@ -308,6 +322,12 @@ set(MINECRAFT_SOURCES
     minecraft/Component.cpp
     minecraft/Component.h
     minecraft/PackProfile.cpp
+    minecraft/FolderSwap.cpp
+    minecraft/FolderSwap.h
+    minecraft/PlayersFiles.cpp
+    minecraft/PlayersFiles.h
+    minecraft/InstanceReady.cpp
+    minecraft/InstanceReady.h
     minecraft/PackProfile.h
     minecraft/ComponentUpdateTask.cpp
     minecraft/ComponentUpdateTask.h
@@ -334,10 +354,13 @@ set(MINECRAFT_SOURCES
     minecraft/VersionFile.h
     minecraft/VersionFilterData.h
     minecraft/VersionFilterData.cpp
+    minecraft/NbtText.h
+    minecraft/NbtText.cpp
     minecraft/ServersDat.h
     minecraft/ServersDat.cpp
     minecraft/World.h
     minecraft/World.cpp
+    minecraft/WorldFiles.h
     minecraft/WorldBackup.h
     minecraft/WorldBackup.cpp
     minecraft/WorldList.h
@@ -442,6 +465,8 @@ set(RUNTIME_SOURCES
     minecraft/runtime/LoaderNeeds.h
     minecraft/runtime/McVersion.cpp
     minecraft/runtime/McVersion.h
+    minecraft/runtime/ModCheck.cpp
+    minecraft/runtime/ModCheck.h
     minecraft/runtime/ModResolver.cpp
     minecraft/runtime/ModResolver.h
     minecraft/runtime/ModTable.cpp
@@ -471,6 +496,10 @@ set(TASKS_SOURCES
     tasks/Task.cpp
     tasks/ConcurrentTask.h
     tasks/ConcurrentTask.cpp
+    tasks/WorkerTask.h
+    tasks/WorkerTask.cpp
+    Leaving.h
+    Leaving.cpp
     tasks/SequentialTask.h
     tasks/SequentialTask.cpp
     tasks/MultipleOptionsTask.h
@@ -655,12 +684,18 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthSharedJoinTask.h
     modplatform/modrinth/shared/ModrinthSharedPublishTask.cpp
     modplatform/modrinth/shared/ModrinthSharedPublishTask.h
+    modplatform/modrinth/shared/ModrinthSharedSettle.cpp
+    modplatform/modrinth/shared/ModrinthSharedSettle.h
     modplatform/modrinth/shared/ModrinthSharedSyncTask.cpp
     modplatform/modrinth/shared/ModrinthSharedSyncTask.h
+    modplatform/modrinth/shared/ModrinthSharedTurn.cpp
+    modplatform/modrinth/shared/ModrinthSharedTurn.h
     modplatform/modrinth/shared/ModrinthFriends.cpp
     modplatform/modrinth/shared/ModrinthFriends.h
     modplatform/modrinth/shared/ModrinthJoinFlow.cpp
     modplatform/modrinth/shared/ModrinthJoinFlow.h
+    modplatform/modrinth/shared/ModrinthSignInAnswer.cpp
+    modplatform/modrinth/shared/ModrinthSignInAnswer.h
     modplatform/modrinth/shared/ModrinthSignInTask.cpp
     modplatform/modrinth/shared/ModrinthSignInTask.h
     updater/ForkUpdater.cpp
@@ -719,6 +754,7 @@ set(LINKEXE_SOURCES
     Result.h
     StringUtils.h
     StringUtils.cpp
+    WebAddress.h
     DesktopServices.h
     DesktopServices.cpp
 )
@@ -776,8 +812,14 @@ set(PRISMUPDATER_SOURCES
     net/Sink.h
     net/Validator.h
     net/HeaderProxy.h
+    net/NetworkAccess.h
     net/RawHeaderProxy.h
 
+    WebAddress.h
+    CleanHtml.h
+    CleanHtml.cpp
+    ui/widgets/PageTextView.h
+    ui/widgets/PageTextView.cpp
     ui/dialogs/ProgressDialog.cpp
     ui/dialogs/ProgressDialog.h
     ui/widgets/SubTaskProgressBar.h
@@ -1079,12 +1121,20 @@ SET(LAUNCHER_SOURCES
     portalaccount/PeopleApi.h
     portalaccount/PlayerSignature.cpp
     portalaccount/PlayerSignature.h
+    minecraft/WorldModList.cpp
+    minecraft/WorldModList.h
+    portalaccount/SameMods.cpp
+    portalaccount/WorldTalk.cpp
+    portalaccount/WorldTalk.h
+    portalaccount/SameMods.h
     portalaccount/Service.cpp
     portalaccount/Service.h
     portalaccount/AccountStore.cpp
     portalaccount/AccountStore.h
     portalaccount/Later.cpp
     portalaccount/Later.h
+    portalaccount/WorldDoor.cpp
+    portalaccount/WorldDoor.h
     portalaccount/Worlds.cpp
     portalaccount/Account.h
     portalaccount/Account.cpp
@@ -1157,6 +1207,8 @@ SET(LAUNCHER_SOURCES
     ui/pages/instance/McResolver.h
     ui/pages/instance/ServerPingTask.cpp
     ui/pages/instance/ServerPingTask.h
+    ui/pages/instance/ServerPinger.cpp
+    ui/pages/instance/ServerPinger.h
 
     # GUI - global settings pages
     ui/pages/global/AccountListPage.cpp
@@ -1427,6 +1479,8 @@ SET(LAUNCHER_SOURCES
     ui/widgets/PageContainer.cpp
     ui/widgets/PageContainer.h
     ui/widgets/PageContainer_p.h
+    ui/widgets/PageTextView.h
+    ui/widgets/PageTextView.cpp
     ui/widgets/ProjectDescriptionPage.h
     ui/widgets/ProjectDescriptionPage.cpp
     ui/widgets/VariableSizedImageObject.h
@@ -1536,6 +1590,8 @@ SET(LAUNCHER_SOURCES
     wardrobe/SkinImports.h
     wardrobe/SkinNotes.cpp
     wardrobe/SkinNotes.h
+    wardrobe/SkinDrafts.cpp
+    wardrobe/SkinDrafts.h
     wardrobe/LaunchOutfit.cpp
     wardrobe/LaunchOutfit.h
     ui/shell/skin/SkinBrush.cpp
@@ -1577,6 +1633,8 @@ SET(LAUNCHER_SOURCES
     discover/DiscoverFetch.h
     discover/DiscoverInstall.cpp
     discover/DiscoverInstall.h
+    discover/WorldModsFind.cpp
+    discover/WorldModsFind.h
     discover/DiscoverMatch.cpp
     discover/DiscoverMatch.h
     discover/DiscoverParse.cpp
@@ -1598,6 +1656,7 @@ SET(LAUNCHER_SOURCES
     ui/shell/DiscoverList.cpp
     ui/shell/DiscoverList.h
     ui/shell/DiscoverProjects.cpp
+    ui/shell/DiscoverMissing.cpp
     ui/shell/DiscoverQueue.cpp
     onboarding/FirstRun.cpp
     onboarding/FirstRun.h
@@ -1634,6 +1693,8 @@ SET(LAUNCHER_SOURCES
     # The shared mod store: every mod and pack kept once, whatever number of instances have it
     store/CloudFolders.cpp
     store/CloudFolders.h
+    store/ContentSwap.cpp
+    store/ContentSwap.h
     store/FolderMove.cpp
     store/FolderMove.h
     store/StoreFiles.cpp
@@ -1698,6 +1759,8 @@ set(LAUNCHER_SOURCES
     ui/shell/FriendsLinks.h
     ui/shell/FriendsManifest.cpp
     ui/shell/FriendsManifest.h
+    ui/shell/FriendNotes.cpp
+    ui/shell/FriendNotes.h
     ui/shell/FriendsPackInvite.h
     ui/shell/FriendsSharing.cpp
     ui/shell/FriendsSharing.h
@@ -1741,10 +1804,16 @@ set(LAUNCHER_SOURCES
     playflow/PastedThing.h
     playflow/PlayRun.cpp
     playflow/PlayRun.h
+    playflow/ProvedMods.cpp
+    playflow/ProvedMods.h
     playflow/ProtocolKey.cpp
     playflow/ProtocolKey.h
     ui/shell/PlayWayIn.cpp
     ui/shell/PlayWayIn.h
+    ui/shell/JoinMods.cpp
+    ui/shell/JoinMods.h
+    ui/shell/PlayMods.cpp
+    ui/shell/PlayMods.h
     ui/shell/ShellPlay.cpp
 )
 
@@ -1842,13 +1911,14 @@ set(LAUNCHER_SOURCES
     notices/NoticeBook.h
     ui/shell/NoticesBackend.cpp
     ui/shell/NoticesBackend.h
-    # What takes up space in a world, and its map
+    # A world that friends carry on for each other
     worldkeep/HostPlayer.cpp
     worldkeep/HostPlayer.h
     worldkeep/KeptWorld.cpp
     worldkeep/KeptWorld.h
     worldkeep/WorldSave.cpp
     worldkeep/WorldSave.h
+    # What takes up space in a world, and its map
     worldspace/BlockTextures.cpp
     worldspace/BlockTextures.h
     worldspace/Blocks.cpp
@@ -1903,6 +1973,8 @@ set(LAUNCHER_SOURCES
     crashfix/CrashLadder.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
+    crashfix/ModHold.cpp
+    crashfix/ModHold.h
     crashfix/RunStage.cpp
     crashfix/RunStage.h
     # Portal's own crashes: the handler that writes a report as Portal goes down, reading it in plain
@@ -2317,6 +2389,10 @@ if(Launcher_BUILD_UPDATER)
         target_link_libraries(prism_updater_logic PkgConfig::libarchive)
     else()
         target_link_libraries(prism_updater_logic LibArchive::LibArchive)
+    endif()
+    # What says that a download is Portal's
+    if(TARGET portal_update)
+        target_link_libraries(prism_updater_logic portal_update)
     endif()
 
     add_executable("${Launcher_Name}_updater" WIN32 updater/prismupdater/updater_main.cpp)

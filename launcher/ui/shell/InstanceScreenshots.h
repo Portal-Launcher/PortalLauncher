@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QFileSystemWatcher>
+#include <QHash>
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
@@ -31,8 +32,8 @@ class InstanceScreenshots : public QObject {
     Q_INVOKABLE void open(const QVariant& shot);
     Q_INVOKABLE void openFolder();
     Q_INVOKABLE void remove(const QVariant& shot);
-    // Brings back the screenshot that was deleted last, when the recycle bin still has it.
-    Q_INVOKABLE bool undoRemove();
+    // Brings back the screenshot that `removed` gave this number for, when the recycle bin still has it.
+    Q_INVOKABLE bool undoRemove(int token);
 
     // "2026-10-02_14.31.52.png" is when it was taken; anything else falls back to the file's time.
     static double takenFromName(const QString& fileName, double fallback);
@@ -40,8 +41,8 @@ class InstanceScreenshots : public QObject {
    signals:
     void instanceChanged();
     void allChanged();
-    // A screenshot was deleted. `undoable` says whether undoRemove can bring it back.
-    void removed(const QString& name, bool undoable);
+    // A screenshot was deleted. `token` is what undoRemove takes to bring it back, or 0 when it is gone for good.
+    void removed(const QString& name, int token);
 
    private:
     QString folder() const;
@@ -52,9 +53,13 @@ class InstanceScreenshots : public QObject {
     QFileSystemWatcher m_watcher;
     QTimer m_timer;
     int m_generation = 0;
-    // Where the last deleted screenshot was, and where the recycle bin put it.
-    QString m_lastRemoved;
-    QString m_lastInBin;
+    // Where each deleted screenshot was, and where the recycle bin put it.
+    struct Binned {
+        QString path;
+        QString inBin;
+    };
+    QHash<int, Binned> m_binned;
+    int m_lastToken = 0;
 };
 
 }  // namespace Portal

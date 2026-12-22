@@ -31,6 +31,8 @@ class ModrinthSharedPublishTask : public Task {
     bool pushed() const { return m_pushed; }
     int pushedVersion() const { return m_pushedVersion; }
     int skippedDisabled() const { return m_skippedDisabled; }
+    /** What is in the instance's folders and does not travel with a shared pack, in words. */
+    QStringList leftOut() const;
     /** The optional-mods lists to push with, for a first share that has no attachment to read them from yet. */
     void setOptional(const QStringList& projects, const QStringList& files)
     {
@@ -60,6 +62,11 @@ class ModrinthSharedPublishTask : public Task {
         QStringList configHashLines;  // "rel:sha1" per selected config file
         QList<ServersDat::Entry> servers;  // the owner's multiplayer server list
         int skippedDisabled = 0;
+        int unpacked = 0;     // resource packs and shaders that are folders
+        int nested = 0;       // mods in folders inside the mods folder
+        int configsLeft = 0;  // chosen, and too big, too many or no settings
+        QString fingerprint;  // of the folders as they were before the first file was read
+        QString unreadable;   // a file that is there and could not be read
     };
 
     /** True when the user aborted; emits aborted() exactly once. Call at the
@@ -67,6 +74,8 @@ class ModrinthSharedPublishTask : public Task {
     bool bailIfAborted();
     /** Worker-thread body: everything it needs arrives as value copies. */
     ScanResult scanContent(const QString& gameRoot, const QString& instanceRoot, const QString& configSpec);
+    // Once nobody else works on this pack.
+    void begin();
     void afterScan(const ScanResult& scan);
     void classifyNextChunk();
     void afterClassify();
@@ -76,6 +85,7 @@ class ModrinthSharedPublishTask : public Task {
     void startOneUpload(const QJsonObject& upload);
     void uploadIconIfChanged(std::function<void()> next);
     void finish(int version);
+    bool save();
 
     QString computeSignature() const;
     QString buildConfigBundleFile();
@@ -109,6 +119,8 @@ class ModrinthSharedPublishTask : public Task {
 
     std::atomic_bool m_aborted{ false };
     bool m_abortEmitted = false;
+    bool m_waitingTurn = false;
+    QString m_fingerprint;
     std::unique_ptr<QTemporaryDir> m_configTempDir;  // holds the config bundle during upload
 
     QJsonArray m_uploads;  // external_files from the createVersion response
@@ -121,4 +133,7 @@ class ModrinthSharedPublishTask : public Task {
     bool m_pushed = false;
     int m_pushedVersion = -1;
     int m_skippedDisabled = 0;
+    int m_unpacked = 0;
+    int m_nested = 0;
+    int m_configsLeft = 0;
 };

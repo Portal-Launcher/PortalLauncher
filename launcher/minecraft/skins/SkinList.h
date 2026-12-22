@@ -21,7 +21,9 @@
 #include <QAbstractListModel>
 #include <QDir>
 #include <QFileSystemWatcher>
+#include <QTimer>
 
+#include "KeptFile.h"
 #include "QObjectPtr.h"
 #include "SkinModel.h"
 #include "minecraft/auth/MinecraftAccount.h"
@@ -30,7 +32,7 @@ class SkinList : public QAbstractListModel {
     Q_OBJECT
    public:
     explicit SkinList(QObject* parent, QString path, MinecraftAccountPtr acct);
-    virtual ~SkinList() { save(); };
+    ~SkinList() override;
 
     // Reading the folder decodes every picture in it, which with a couple of hundred skins
     // is too long to hold a window up for. These let it be done somewhere else:
@@ -46,13 +48,20 @@ class SkinList : public QAbstractListModel {
     struct Listing {
         QList<SkinModel> skins;
         bool needsSave = false;
+        // How reading index.json went, and what it says about skins whose picture would not open just now.
+        KeptFile::State index = KeptFile::State::Missing;
+        bool damaged = false;
+        QList<QJsonObject> unopened;
     };
     struct Deferred {};
     SkinList(QObject* parent, MinecraftAccountPtr acct, Deferred);
     static AccountSkin accountSkinOf(const MinecraftAccountPtr& acct);
-    static Listing readFolder(const QString& path, const AccountSkin& account);
+    // `before` is what was read last time: a picture that has not changed since is not read again, and what it says
+    // stands in for an index that cannot be read, or that `behind` says has not been brought up to date yet.
+    static Listing readFolder(const QString& path, const AccountSkin& account, const QList<SkinModel>& before = {}, bool behind = false);
     void adopt(const QString& path, const Listing& listing);
     bool isAdopted() const { return m_adopted; }
+    QList<SkinModel> skins() const { return m_skinList; }
 
     int getSkinIndex(const QString& key) const;
 
@@ -94,6 +103,11 @@ class SkinList : public QAbstractListModel {
     bool update();
 
    private:
+    void take(const Listing& listing);
+    bool putUnder(const QByteArray& index);
+    void writeIndex();
+    bool writeNow();
+
     shared_qobject_ptr<QFileSystemWatcher> m_watcher;
     bool m_isWatching;
     // False only for a Deferred list that has not been given its folder yet.
@@ -101,4 +115,11 @@ class SkinList : public QAbstractListModel {
     QList<SkinModel> m_skinList;
     QDir m_dir;
     MinecraftAccountPtr m_acct;
+
+    KeptFile m_index;
+    QTimer m_indexTimer;
+    // The index is there but has not been read yet, so the skins show without what it says about them.
+    bool m_unread = false;
+    bool m_dirty = false;
+    QList<QJsonObject> m_unopened;
 };

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceGoodSets.h"
-#include "InstanceHunt.h"
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -19,7 +18,9 @@
 
 #include "BaseInstance.h"
 #include "InstanceItem.h"
+#include "SafeNames.h"
 #include "ShellLibrary.h"
+#include "crashfix/ModHold.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/mod/Mod.h"
@@ -173,13 +174,16 @@ std::optional<Set> fromJson(const QByteArray& json)
         const QJsonObject entry = value.toObject();
         Mod mod;
         mod.file = entry.value(QLatin1String("file")).toString();
-        if (mod.file.isEmpty())
+        // Files and index entries are put back by these names, so each is a name in the mods folder and nothing else.
+        if (!SafeNames::isPlain(mod.file))
             continue;
         mod.key = entry.value(QLatin1String("key")).toString(mod.file);
         mod.name = entry.value(QLatin1String("name")).toString(mod.file);
         mod.version = entry.value(QLatin1String("version")).toString();
         mod.enabled = entry.value(QLatin1String("enabled")).toBool(true);
         mod.index = entry.value(QLatin1String("index")).toString();
+        if (!SafeNames::isPlain(mod.index) || !mod.index.endsWith(QLatin1String(".pw.toml")))
+            mod.index.clear();
         set.mods.append(mod);
     }
     return set;
@@ -364,7 +368,7 @@ QList<GoodSets::Mod> GoodSetRecorder::modsOf(BaseInstance* instance)
 void GoodSetRecorder::save(BaseInstance* instance, double playedMs)
 {
     // A test of the search for a broken mod runs with half the mods off on purpose; that is nobody's working set.
-    if (InstanceHunt::testing(instance->instanceRoot()) || InstanceHunt::switched(instance->instanceRoot()))
+    if (ModHold::live(instance->instanceRoot()) || ModHold::held(instance->instanceRoot()))
         return;
     auto* minecraft = dynamic_cast<MinecraftInstance*>(instance);
     ModFolderModel* model = minecraft ? minecraft->loaderModList() : nullptr;

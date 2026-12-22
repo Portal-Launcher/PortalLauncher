@@ -13,6 +13,10 @@ inputs:
     description: Visual Studio architecture to use
     required: true
     default: amd64
+  from-scratch:
+    description: Build the libraries here, with none taken from the binary cache ('true' for what a release publishes)
+    required: false
+    default: 'false'
 
 runs:
   using: composite
@@ -34,9 +38,16 @@ runs:
         distribution: zulu
         java-version: 17
 
-    # Every build type: without it a release rebuilt all 15 libraries from source, about 3.5 minutes
+    # A release builds its 15 libraries from source, about 3.5 minutes
+    - name: No vcpkg cache for a release (MSVC)
+      if: ${{ inputs.msystem == '' && inputs.from-scratch == 'true' }}
+      shell: pwsh
+      run: |
+        "VCPKG_BINARY_SOURCES=clear" | Out-File -Append $env:GITHUB_ENV
+
+    # Every other build, of either type
     - name: Setup vcpkg cache (MSVC)
-      if: ${{ inputs.msystem == '' }}
+      if: ${{ inputs.msystem == '' && inputs.from-scratch != 'true' }}
       shell: pwsh
       env:
         USERNAME: ${{ github.repository_owner }}

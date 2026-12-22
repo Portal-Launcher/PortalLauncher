@@ -192,7 +192,9 @@ class ExportFilesTest : public QObject {
 
     void zipRulesKeepTheirMeaning()
     {
-        QVERIFY(InstanceTransfer::leftOutOfZip("shared-instance.json", "minecraft", true, true, true));
+        for (const char* notes : { "shared-instance.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar" })
+            QVERIFY(InstanceTransfer::leftOutOfZip(notes, "minecraft", true, true, true));
+        QVERIFY(!InstanceTransfer::leftOutOfZip(".portal-swapped", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/good-sets/a", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/options/a", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/worlds/a.zip", "minecraft", false, true, true));
@@ -245,7 +247,7 @@ class ExportFilesTest : public QObject {
 
     void playTimeCanStayHome()
     {
-        const QByteArray cfg = "[General]\r\nConfigVersion=1.3\r\nlastLaunchTime=5\r\nname=lastTimePlayed=x\r\ntotalTimePlayed=9\r\nlastTimePlayed=3";
+        const QByteArray cfg = "[General]\r\nConfigVersion=1.3\r\nlastLaunchTime=5\r\nname=lastTimePlayed=x\r\ncountedSession=5\r\ntotalTimePlayed=9\r\nlastTimePlayed=3";
         QCOMPARE(PlayStats::without(cfg), QByteArray("[General]\r\nConfigVersion=1.3\r\nname=lastTimePlayed=x\r\n"));
         QCOMPARE(PlayStats::without(""), QByteArray());
     }

@@ -340,7 +340,7 @@ FocusScope {
     // The shell's shortcuts are still registered under this layer. Claiming the
     // same keys here makes each press ambiguous, so neither side acts on it.
     Shortcut {
-        sequences: ["Ctrl+P", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+,", "Ctrl+B", "Alt+Left", "Back", "Alt+Right", "Forward", "Ctrl+N", "Ctrl+F"]
+        sequences: ["Ctrl+P", "Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4", "Ctrl+5", "Ctrl+6", "Ctrl+,", "Ctrl+B", "Alt+Left", "Back", "Alt+Right", "Forward", "Ctrl+N", "Ctrl+F"]
     }
     Shortcut {
         sequence: "Ctrl+K"

@@ -6,7 +6,8 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
+
+#include "KeptFile.h"
 
 namespace PortalSocial {
 
@@ -66,19 +67,19 @@ ShareNotes ShareNotes::fromJson(const QByteArray& json)
 
 ShareNotes ShareNotes::load(const QString& instanceRoot)
 {
-    QFile file(filePath(instanceRoot));
-    if (!file.open(QIODevice::ReadOnly))
-        return {};
-    return fromJson(file.readAll());
+    auto state = KeptFile::State::NotRead;
+    const auto bytes = KeptFile::bytesOf(filePath(instanceRoot), &state);
+    ShareNotes notes = bytes ? fromJson(*bytes) : ShareNotes();
+    notes.unread = state == KeptFile::State::Unreadable;
+    return notes;
 }
 
 bool ShareNotes::save(const QString& instanceRoot) const
 {
-    QSaveFile file(filePath(instanceRoot));
-    if (!file.open(QIODevice::WriteOnly))
+    // These are not what the file says, only what was learned since: the file is worth more.
+    if (unread)
         return false;
-    file.write(toJson());
-    return file.commit();
+    return KeptFile::save(filePath(instanceRoot), toJson()).isEmpty();
 }
 
 void ShareNotes::remove(const QString& instanceRoot)

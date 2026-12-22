@@ -40,6 +40,8 @@
 #include "FileSystem.h"
 
 #include "InstanceList.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/sync/SyncService.h"
 #include "ui/dialogs/CustomMessageBox.h"
 
 QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldName, const QString& newName, QWidget* parent)
@@ -66,7 +68,7 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
         return QString();
     }
 
-    if (instance->isRunning()) {
+    if (instance->isRunning() || FolderSwap::underWay(oldRoot)) {
         QMessageBox::warning(parent, QObject::tr("Cannot rename instance folder"),
                              QObject::tr("The instance folder cannot be renamed while the instance is running.\n\n"
                                          "Only the instance name will be changed. The folder will keep its current name."));
@@ -109,6 +111,8 @@ QString askToUpdateInstanceDirName(BaseInstance* instance, const QString& oldNam
                                  .arg(oldRoot, newRoot));
         return QString();
     }
+    if (auto* sync = Sync::Service::instance())
+        sync->renamed(instance->id(), QFileInfo(newRoot).fileName(), oldRoot, newRoot);
     return newRoot;
 }
 

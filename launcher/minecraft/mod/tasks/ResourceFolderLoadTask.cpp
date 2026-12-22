@@ -38,9 +38,11 @@
 
 #include "Application.h"
 #include "FileSystem.h"
+#include "StringUtils.h"
 #include "minecraft/mod/MetadataHandler.h"
 
 #include <QThread>
+#include <filesystem>
 #include <utility>
 
 ResourceFolderLoadTask::ResourceFolderLoadTask(const QDir& resourceDir,
@@ -88,6 +90,7 @@ void ResourceFolderLoadTask::executeTask()
         Resource* resource = m_create_func(entry);
         resource->moveToThread(m_mainThread);
 
+        adoptOtherSpelling(entry);
         if (resource->enabled()) {
             if (m_result->resources.contains(resource->internalId())) {
                 m_result->resources[resource->internalId()]->setStatus(ResourceStatus::Installed);
@@ -123,7 +126,12 @@ void ResourceFolderLoadTask::executeTask()
         while (iter.hasNext()) {
             auto resource = iter.next().value();
             if (resource->status() == ResourceStatus::NotInstalled) {
-                resource->destroy(m_index_dir, false, false);
+                // Only what is known about it goes, never a file: one that is hidden is not in the listing either. And a
+                // folder that cannot be found says nothing about what is in it.
+                const QString file = resource->fileinfo().filePath();
+                if (m_resource_dir.exists() && !QFileInfo::exists(file) && !QFileInfo::exists(file + ".disabled")) {
+                    resource->destroyMetadata(m_index_dir);
+                }
                 iter.remove();
             }
         }
@@ -134,6 +142,39 @@ void ResourceFolderLoadTask::executeTask()
     } else {
         emitSucceeded();
     }
+}
+
+// Where Foo.jar and foo.jar are one file, what is known about the one belongs to the other.
+void ResourceFolderLoadTask::adoptOtherSpelling(const QFileInfo& file)
+{
+    QString id = file.fileName();
+    if (id.endsWith(".disabled")) {
+        id.chop(9);
+    }
+    if (m_result->resources.contains(id)) {
+        return;
+    }
+    const QString known = m_spellings.value(id.toLower());
+    if (known.isEmpty() || !m_result->resources.contains(known)) {
+        return;
+    }
+    const bool disabled = file.fileName().size() != id.size();
+    const QFileInfo other(m_resource_dir.filePath(disabled ? known + ".disabled" : known));
+    // Asked by what they are on the drive: Windows gives a path back in the capitals it was asked with.
+    std::error_code error;
+    if (!std::filesystem::equivalent(StringUtils::toStdString(other.absoluteFilePath()), StringUtils::toStdString(file.absoluteFilePath()), error)) {
+        return;
+    }
+    const auto metadata = m_result->resources.value(known)->metadata();
+    if (!metadata) {
+        return;
+    }
+    auto* resource = m_create_func(QFileInfo(m_resource_dir.filePath(id)));
+    resource->moveToThread(m_mainThread);
+    resource->setMetadata(*metadata);
+    resource->setStatus(ResourceStatus::NotInstalled);
+    m_result->resources.remove(known);
+    m_result->resources[id].reset(resource);
 }
 
 void ResourceFolderLoadTask::getFromMetadata()
@@ -155,5 +196,6 @@ void ResourceFolderLoadTask::getFromMetadata()
         resource->setMetadata(metadata);
         resource->setStatus(ResourceStatus::NotInstalled);
         m_result->resources[resource->internalId()].reset(resource);
+        m_spellings.insert(resource->internalId().toLower(), resource->internalId());
     }
 }

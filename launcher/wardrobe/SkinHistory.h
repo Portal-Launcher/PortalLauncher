@@ -5,6 +5,8 @@
 #include <QList>
 #include <QString>
 
+#include "KeptFile.h"
+
 // The skins one account has worn, as far as this PC can tell. Minecraft only says
 // what an account wears now, so the record is made here: each time Portal sees
 // the account in a skin it is written down with when, and skins other launchers
@@ -61,6 +63,8 @@ class SkinHistory {
     QByteArray serialize() const;
     // Writes everything that changed. The JSON goes through a save file, so it is the old file or the new one.
     bool save();
+    // Before a caller writes serialize() itself: a file that could not be read at load() is read now. False: not yet.
+    bool readyToSave();
     static bool writeWhole(const QString& path, const QByteArray& data);
 
     // Newest first: dated ones by when they were last seen, then the undated by when a source kept them.
@@ -70,7 +74,12 @@ class SkinHistory {
     QString setAsidePath() const { return m_setAside; }
     bool isDirty() const { return m_dirty; }
     // For a caller that writes serialize() itself, off this thread.
-    void markSaved() { m_dirty = false; }
+    // From here on the file is there and ours, so it is not read again and put under what was changed since.
+    void markSaved()
+    {
+        m_dirty = false;
+        m_file.written();
+    }
     void markDirty() { m_dirty = true; }
 
     // Portal saw the account wearing `png`. `how` says when: "account", "wardrobe" or "wore".
@@ -99,6 +108,7 @@ class SkinHistory {
     QList<HistoryEntry> m_entries;
     QString m_wearing;  // the key Portal last saw on the account
     QString m_setAside;
+    KeptFile m_file;
     bool m_dirty = false;
 };
 

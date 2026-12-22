@@ -338,7 +338,7 @@ void WardrobeHistory::sync()
 
 void WardrobeHistory::scheduleSave()
 {
-    m_saveTimer.start();
+    m_saveTimer.start(600);
 }
 
 void WardrobeHistory::writeNow()
@@ -346,9 +346,13 @@ void WardrobeHistory::writeNow()
     m_saveTimer.stop();
     if (!m_history.isDirty() || m_profile.isEmpty())
         return;
+    if (!m_history.readyToSave()) {
+        m_saveTimer.start(5000);
+        return;
+    }
     const QByteArray bytes = m_history.serialize();
     const QString path = m_history.filePath();
-    // Marked clean now; a write that fails marks it again, and the next change tries once more.
+    // Marked clean now; a write that fails marks it again and is tried once more in a while.
     m_history.markSaved();
     m_writes++;
     QPointer<WardrobeHistory> self(this);
@@ -358,8 +362,10 @@ void WardrobeHistory::writeNow()
         QMetaObject::invokeMethod(
             qApp,
             [self, path] {
-                if (self && self->m_history.filePath() == path)
+                if (self && self->m_history.filePath() == path) {
                     self->m_history.markDirty();
+                    self->m_saveTimer.start(5000);
+                }
             },
             Qt::QueuedConnection);
     });

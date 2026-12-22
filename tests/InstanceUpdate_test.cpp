@@ -1,0 +1,397 @@
+// SPDX-License-Identifier: GPL-3.0-only
+/*
+ *  Installing and updating through the list itself: an update keeps what is the player's, an install that is stopped
+ *  leaves nothing, and one whose files somebody has open still arrives.
+ */
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonObject>
+#include <QScopeGuard>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <functional>
+#include <memory>
+
+#include "InstanceCopyPrefs.h"
+#include "InstanceCopyTask.h"
+#include "InstanceList.h"
+#include "InstanceTask.h"
+#include "minecraft/FolderSwap.h"
+#include "minecraft/InstanceReady.h"
+#include "minecraft/MinecraftInstance.h"
+#include "minecraft/PlayersFiles.h"
+#include "settings/INISettingsObject.h"
+#include "settings/Setting.h"
+#include "SetAside.h"
+
+namespace {
+
+void put(const QString& path, const QByteArray& data)
+{
+    QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QCOMPARE(file.write(data), data.size());
+}
+
+QByteArray bytesOf(const QString& path)
+{
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("(not there)");
+}
+
+// An install or an update that has put its files in staging and waits to be told how it went.
+class Install : public InstanceTask {
+   public:
+    explicit Install(const QString& name) { setName(name); }
+
+    void updates(const QString& id, const QStringList& gone)
+    {
+        setOverride(true, id);
+        m_filesToRemove = gone;
+        m_afterUpdate = QJsonObject{ { "name", "Pack 2" }, { "nameWas", "Pack 1" }, { "packType", "modrinth" }, { "packId", "abc" },
+                                     { "packName", "Pack" }, { "versionId", "v2" }, { "versionName", "2" } };
+    }
+    QString staging() const { return m_stagingPath; }
+    void done() { emitSucceeded(); }
+
+    std::function<void()> work;
+    bool canAbort() const override { return true; }
+    bool abort() override
+    {
+        // The step that takes "stop" as "skip this", and goes on.
+        if (skips)
+            emitSucceeded();
+        else
+            emitAborted();
+        return true;
+    }
+    bool skips = false;
+
+   protected:
+    void executeTask() override
+    {
+        if (work)
+            work();
+    }
+};
+
+}  // namespace
+
+class InstanceUpdateTest : public QObject {
+    Q_OBJECT
+
+    std::unique_ptr<QTemporaryDir> m_dir;
+    std::unique_ptr<INISettingsObject> m_globals;
+    std::unique_ptr<InstanceList> m_list;
+    QString m_home;
+
+    QString root(const QString& id) const { return m_home + '/' + id; }
+    QStringList folders() const { return QDir(m_home).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name); }
+    QStringList staged() const { return QDir(m_home + "/.tmp").entryList(QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot); }
+
+   private slots:
+    void init()
+    {
+        m_dir = std::make_unique<QTemporaryDir>();
+        m_home = QDir(m_dir->path()).canonicalPath() + "/instances";
+        m_globals = std::make_unique<INISettingsObject>(m_dir->filePath("launcher.cfg"));
+        for (const char* name : { "ShowGameTime", "RecordGameTime", "ShowConsole", "AutoCloseConsole", "ShowConsoleOnError", "LogPrePostOutput",
+                                  "ConsoleOverflowStop" })
+            m_globals->registerSetting(name, false);
+        for (const char* name : { "PreLoadCommand", "PreLaunchCommand", "WrapperCommand", "PostExitCommand" })
+            m_globals->registerSetting(name, QString());
+        m_globals->registerSetting("ConsoleMaxLines", 100000);
+        // What the settings of an instance fall back on.
+        for (const char* name :
+             { "JavaPath", "JvmArgs", "OptimizedGcArgs", "OptimizedGcPreset", "IgnoreJavaCompatibility", "JavaSignature", "JavaArchitecture",
+               "JavaRealArchitecture", "JavaVersion", "JavaVendor", "LaunchMaximized", "MinecraftWinWidth", "MinecraftWinHeight", "MinMemAlloc",
+               "MaxMemAlloc", "LowMemWarning", "UseNativeOpenAL", "CustomOpenALPath", "UseNativeGLFW", "CustomGLFWPath", "UseNativeSDL",
+               "CustomSDLPath", "EnableFeralGamemode", "EnableMangoHud", "UseDiscreteGpu", "UseZink", "RuntimeBoost", "RuntimeTunedJava",
+               "RuntimeLaunchTiming", "RuntimeHighPerformanceGpu", "RuntimeProcessTuning", "RuntimeManagedMods", "RuntimeModTier",
+               "RuntimeKeepReady", "CloseAfterLaunch", "QuitAfterGameStop", "OnlineFixes", "Env", "AutomaticJavaSwitch" })
+            m_globals->registerSetting(name, QVariant());
+
+        const QString pack = m_home + "/pack";
+        put(pack + "/instance.cfg", "[General]\nConfigVersion=1.3\nInstanceType=OneSix\nname=Pack 1\nnotes=mine\ntotalTimePlayed=7200\n");
+        put(pack + "/mmc-pack.json", R"({"components":[{"uid":"net.minecraft","version":"1.21.1"}],"formatVersion":1})");
+        put(pack + "/minecraft/config/a.toml", "a 1");
+        PlayersFiles::record(pack, "minecraft");
+        put(pack + "/minecraft/options.txt", "fov:0.5\n");
+        put(pack + "/minecraft/mods/old.jar", "old");
+        put(pack + "/minecraft/saves/Home/level.dat", "my world");
+
+        m_list = std::make_unique<InstanceList>(m_globals.get(), QStringList{ m_home });
+        QCOMPARE(m_list->loadList(), InstanceList::NoError);
+        QCOMPARE(m_list->count(), 1);
+    }
+
+    void cleanup()
+    {
+        m_list.reset();
+        m_globals.reset();
+        m_dir.reset();
+    }
+
+    void fillUpdate(const QString& staging)
+    {
+        put(staging + "/instance.cfg", "[General]\nname=Something else\n");
+        put(staging + "/mmc-pack.json", R"({"components":[{"uid":"net.minecraft","version":"1.21.4"}],"formatVersion":1})");
+        put(staging + "/minecraft/config/a.toml", "a 2");
+        put(staging + "/minecraft/options.txt", "fov:0.0\nnew:1\n");
+        put(staging + "/minecraft/mods/new.jar", "new");
+        put(staging + "/minecraft/saves/Home/level.dat", "the pack's world");
+    }
+
+    void anUpdateBringsTheNewVersionAndKeepsWhatIsThePlayers()
+    {
+        put(root("pack") + "/minecraft/config/a.toml", "a, by hand");
+        QSignalSpy kept(m_list.get(), &InstanceList::settingsKept);
+        auto* update = new Install("Pack 2");
+        update->updates("pack", { root("pack") + "/minecraft/mods/old.jar" });
+        update->work = [this, update] {
+            fillUpdate(update->staging());
+            update->done();
+        };
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(update));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+
+        const QString game = root("pack") + "/minecraft";
+        QCOMPARE(bytesOf(game + "/mods/new.jar"), QByteArray("new"));
+        QVERIFY(!QFileInfo::exists(game + "/mods/old.jar"));
+        QCOMPARE(bytesOf(game + "/saves/Home/level.dat"), QByteArray("my world"));
+        QVERIFY(bytesOf(game + "/options.txt").contains("fov:0.5"));
+        QCOMPARE(bytesOf(game + "/config/a.toml"), QByteArray("a 2"));
+        QCOMPARE(kept.size(), 1);
+        QCOMPARE(bytesOf(kept.first().at(1).toString() + "/minecraft/config/a.toml"), QByteArray("a, by hand"));
+
+        auto* instance = m_list->getInstanceById("pack");
+        QVERIFY(instance);
+        QCOMPARE(instance->name(), QStringLiteral("Pack 2"));
+        QCOMPARE(instance->notes(), QStringLiteral("mine"));
+        QCOMPARE(instance->settings()->get("totalTimePlayed").toLongLong(), qint64{ 7200 });
+        QCOMPARE(instance->settings()->get("ManagedPackVersionID").toString(), QStringLiteral("v2"));
+        // Nothing of the swap is left, and the folder is free for the next one.
+        QVERIFY(!QFileInfo::exists(root("pack") + '/' + FolderSwap::Folder));
+        QVERIFY(!FolderSwap::underWay(root("pack")));
+        QTRY_VERIFY_WITH_TIMEOUT(staged().isEmpty(), 10000);
+    }
+
+    // The player renamed it while the update was downloading: that name stays.
+    void aNameGivenMeanwhileStays()
+    {
+        auto* update = new Install("Pack 2");
+        update->updates("pack", {});
+        update->work = [this, update] {
+            fillUpdate(update->staging());
+            m_list->getInstanceById("pack")->setName("Ours");
+            update->done();
+        };
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(update));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QCOMPARE(m_list->getInstanceById("pack")->name(), QStringLiteral("Ours"));
+        QCOMPARE(m_list->getInstanceById("pack")->settings()->get("ManagedPackVersionName").toString(), QStringLiteral("2"));
+    }
+
+    void anUpdateWaitsForACopyAndCanBeStoppedMeanwhile()
+    {
+        auto reading = std::make_unique<FolderSwap::Reading>(root("pack"));
+        auto* update = new Install("Pack 2");
+        update->updates("pack", {});
+        update->work = [this, update] {
+            fillUpdate(update->staging());
+            update->done();
+        };
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(update));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTest::qWait(300);
+        QCOMPARE(ended.size(), 0);
+        QVERIFY(!QFileInfo::exists(root("pack") + "/minecraft/mods/new.jar"));
+        QVERIFY(m_list->cancelInstanceTask(task.get()));
+        QCOMPARE(ended.size(), 1);
+        reading.reset();
+        QTest::qWait(1200);
+        QVERIFY(!QFileInfo::exists(root("pack") + "/minecraft/mods/new.jar"));
+        QCOMPARE(m_list->getInstanceById("pack")->name(), QStringLiteral("Pack 1"));
+        QTRY_VERIFY_WITH_TIMEOUT(staged().isEmpty(), 10000);
+    }
+
+    // The settings of an update that went in the moment before the PC stopped are taken from the journal by the next start.
+    void anUpdateCutOffBeforeItsSettingsIsFinishedByTheNextStart()
+    {
+        const QString staging = m_home + "/.tmp/by-hand";
+        fillUpdate(staging);
+        m_list.reset();
+        FolderSwap::Plan plan;
+        plan.live = root("pack");
+        plan.staged = staging;
+        plan.leaveOut = [](const QString& path) { return path == "instance.cfg"; };
+        plan.after = QJsonObject{ { "name", "Pack 2" }, { "nameWas", "Pack 1" }, { "packType", "modrinth" }, { "versionId", "v2" } };
+        QCOMPARE(FolderSwap::swap(plan), QString());
+
+        m_list = std::make_unique<InstanceList>(m_globals.get(), QStringList{ m_home });
+        m_list->loadList();
+        QCOMPARE(m_list->getInstanceById("pack")->name(), QStringLiteral("Pack 2"));
+        QCOMPARE(m_list->getInstanceById("pack")->settings()->get("ManagedPackVersionID").toString(), QStringLiteral("v2"));
+        QVERIFY(!FolderSwap::after(root("pack")).has_value());
+    }
+
+    void anInstallArrives()
+    {
+        auto* install = new Install("Fresh");
+        install->work = [install] {
+            put(install->staging() + "/instance.cfg", "[General]\nConfigVersion=1.3\nInstanceType=OneSix\nname=Fresh\n");
+            install->done();
+        };
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(install));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 10000);
+        QVERIFY(task->wasSuccessful());
+        QCOMPARE(folders(), QStringList({ "Fresh", "pack" }));
+    }
+
+    void anInstallThatIsStoppedLeavesNothing_data()
+    {
+        QTest::addColumn<bool>("skips");
+        QTest::newRow("it stops") << false;
+        QTest::newRow("it takes stop for skip") << true;
+    }
+    void anInstallThatIsStoppedLeavesNothing()
+    {
+        QFETCH(bool, skips);
+        auto* install = new Install("Fresh");
+        install->skips = skips;
+        install->work = [install] { put(install->staging() + "/instance.cfg", "[General]\nname=Fresh\n"); };
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(install));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QVERIFY(m_list->cancelInstanceTask(task.get()));
+        QTRY_COMPARE(ended.size(), 1);
+        QVERIFY(!task->wasSuccessful());
+        QCOMPARE(folders(), QStringList{ "pack" });
+        QTRY_VERIFY_WITH_TIMEOUT(staged().isEmpty(), 10000);
+    }
+
+    // The game has the world open, and on Windows nobody else can read the lock then.
+    void aCopyLeavesTheLockOfAnOpenWorld_data()
+    {
+        QTest::addColumn<bool>("links");
+        QTest::addColumn<QString>("game");
+        QTest::newRow("copied") << false << "minecraft";
+        QTest::newRow("hard links") << true << "minecraft";
+        QTest::newRow("hard links, a hidden game folder") << true << ".minecraft";
+    }
+    void aCopyLeavesTheLockOfAnOpenWorld()
+    {
+        QFETCH(bool, links);
+        QFETCH(QString, game);
+        if (game != "minecraft") {
+            QVERIFY(QDir(root("pack")).rename("minecraft", game));
+        }
+        const QString original = root("pack") + "/" + game + "/saves/Home";
+        put(original + "/session.lock", "lock");
+        put(original + "/data/my session.lock.txt", "a file of the player's");
+        put(root("pack") + "/" + game + "/config/mine.txt", "mine");
+        InstanceCopyPrefs prefs;
+        prefs.linkRecursively = links;
+        prefs.useHardLinks = links;
+        prefs.dontLinkSaves = links;
+        auto* copy = new InstanceCopyTask(m_list->getInstanceById("pack"), prefs);
+        copy->setName("Copy");
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(copy));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+        QCOMPARE(bytesOf(root("Copy") + "/" + game + "/config/mine.txt"), QByteArray("mine"));
+        QCOMPARE(QFileInfo::exists(root("Copy") + "/minecraft"), game == "minecraft");
+        const QString world = root("Copy") + "/" + game + "/saves/Home";
+        QCOMPARE(bytesOf(world + "/level.dat"), QByteArray("my world"));
+        QVERIFY(QFileInfo::exists(world + "/data/my session.lock.txt"));
+        QVERIFY(!QFileInfo::exists(world + "/session.lock"));
+        QVERIFY(QFileInfo::exists(original + "/session.lock"));
+        // Its worlds are its own: playing in the copy leaves the original's alone.
+        QFile played(world + "/level.dat");
+        QVERIFY(played.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        played.write("played on");
+        played.close();
+        QCOMPARE(bytesOf(original + "/level.dat"), QByteArray("my world"));
+    }
+
+    void aLinkedCopyNeedsNoWorlds()
+    {
+        QVERIFY(QDir(root("pack") + "/minecraft/saves").removeRecursively());
+        InstanceCopyPrefs prefs;
+        prefs.linkRecursively = true;
+        prefs.useHardLinks = true;
+        prefs.dontLinkSaves = true;
+        auto* copy = new InstanceCopyTask(m_list->getInstanceById("pack"), prefs);
+        copy->setName("Copy");
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(copy));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 20000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+        QCOMPARE(bytesOf(root("Copy") + "/minecraft/mods/old.jar"), QByteArray("old"));
+    }
+
+    // The player went back from a newer Portal. Its groups are not damaged, and not to be lost either.
+    void groupsOfANewerPortalAreKept()
+    {
+        const QByteArray theirs = R"({"formatVersion":"9","groups":{"Modded":["pack"]}})";
+        const QString before = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(m_dir->path()));
+        const auto back = qScopeGuard([before] { QDir::setCurrent(before); });
+        put(m_dir->filePath("instgroups.json"), theirs);
+        SetAside::take();
+        InstanceList list(m_globals.get(), QStringList{ m_home });
+        QCOMPARE(list.loadList(), InstanceList::NoError);
+        QCOMPARE(bytesOf(m_dir->filePath("instgroups.json")), theirs);
+        const auto told = SetAside::take();
+        QCOMPARE(told.size(), 1);
+        QCOMPARE(told.first().what, SetAside::Kept::What::Newer);
+
+        list.setInstanceGroup("pack", "Mine");
+        QVERIFY(bytesOf(m_dir->filePath("instgroups.json")).contains("Mine"));
+        QCOMPARE(bytesOf(m_dir->filePath("instgroups.json.bad")), theirs);
+        QVERIFY(SetAside::take().isEmpty());
+    }
+
+#ifdef Q_OS_WIN
+    // A virus scanner that never lets go of a file: the folder cannot be moved, but it can be copied.
+    void anInstallWhoseFilesAreHeldIsCopiedIn()
+    {
+        auto held = std::make_unique<QFile>();
+        auto* install = new Install("Fresh");
+        install->work = [install, &held] {
+            put(install->staging() + "/instance.cfg", "[General]\nConfigVersion=1.3\nInstanceType=OneSix\nname=Fresh\n");
+            put(install->staging() + "/minecraft/mods/a.jar", "jar");
+            held->setFileName(install->staging() + "/minecraft/mods/a.jar");
+            QVERIFY(held->open(QIODevice::ReadOnly));
+            install->done();
+        };
+        std::unique_ptr<Task> task(m_list->wrapInstanceTask(install));
+        QSignalSpy ended(task.get(), &Task::finished);
+        task->start();
+        QTRY_COMPARE_WITH_TIMEOUT(ended.size(), 1, 60000);
+        QVERIFY2(task->wasSuccessful(), qPrintable(task->failReason()));
+        QCOMPARE(bytesOf(root("Fresh") + "/minecraft/mods/a.jar"), QByteArray("jar"));
+        held->close();
+        QTRY_VERIFY_WITH_TIMEOUT(staged().isEmpty(), 30000);
+    }
+#endif
+};
+
+QTEST_GUILESS_MAIN(InstanceUpdateTest)
+
+#include "InstanceUpdate_test.moc"

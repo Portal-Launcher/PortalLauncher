@@ -22,6 +22,7 @@
 
 #include "FileSystem.h"
 #include "icons/IconUtils.h"
+#include "settings/INIFile.h"
 
 namespace LauncherImport {
 
@@ -404,8 +405,9 @@ FoundInstance parseMultiMCInstance(const QString& dir, Source source)
     inst.source = source;
     inst.instanceDir = dir;
     QString iconKey;
-    while (!cfg.atEnd()) {
-        const QString line = QString::fromUtf8(cfg.readLine()).trimmed();
+    const QByteArray config = cfg.readAll();
+    for (const QByteArray& raw : config.split('\n')) {
+        const QString line = QString::fromUtf8(raw).trimmed();
         const int eq = line.indexOf('=');
         if (eq <= 0)
             continue;
@@ -415,6 +417,16 @@ FoundInstance parseMultiMCInstance(const QString& dir, Source source)
             inst.name = value;
         else if (key == QLatin1String("iconKey"))
             iconKey = value;
+    }
+    // A comma or a quote mark in a value is written with quotes and backslashes around it. From memory: nothing is to be
+    // put right in a folder that belongs to somebody else.
+    const auto escaped = [](const QString& value) { return value.startsWith(QLatin1Char('"')) || value.contains(QLatin1Char('\\')); };
+    if (escaped(inst.name) || escaped(iconKey)) {
+        INIFile whole;
+        if (whole.loadFile(config)) {
+            inst.name = whole.get("name", inst.name).toString().simplified();
+            iconKey = whole.get("iconKey", iconKey).toString();
+        }
     }
     if (inst.name.isEmpty())
         inst.name = QFileInfo(dir).fileName();

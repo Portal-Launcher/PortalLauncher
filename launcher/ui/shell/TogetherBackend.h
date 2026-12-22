@@ -13,6 +13,7 @@
 
 #include "portalaccount/AccountSync.h"
 #include "portalaccount/InstanceMatch.h"
+#include "portalaccount/SameMods.h"
 
 class QSystemTrayIcon;
 
@@ -220,6 +221,9 @@ class Together : public QObject {
     // A notice of the system, for somebody who has the game in front.
     void notice(const QString& title, const QString& detail, bool alsoWhilePlaying = false);
     void startGame(const QString& instanceId, const QString& address);
+    void compareMods(const PortalAccount::WorldMods& world);
+    // Whose world is being compared with what is here.
+    QString m_comparingFor;
     bool toldDirect(std::function<void()> then);
     std::function<void()> m_afterTold;
     void keepWithAccount();

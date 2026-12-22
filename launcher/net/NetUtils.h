@@ -53,7 +53,10 @@ inline bool isServerError(QNetworkReply::NetworkError x)
                                                         QNetworkReply::ServiceUnavailableError,     // 503 | seen in logs in 2026
                                                         //QNetworkReply::GatewayTimeoutError,       // 504 | seen in logs in 2024
                                                         // Qt doesn't have it mapped. Unknown covers it
-                                                        QNetworkReply::UnknownServerError };
+                                                        QNetworkReply::UnknownServerError,
+                                                        // 429, too many requests: it says nothing about the sign-in, only to come back later. Qt has
+                                                        // no name for it either.
+                                                        QNetworkReply::UnknownContentError };
     return errors.contains(x);
 }
 }  // namespace Net

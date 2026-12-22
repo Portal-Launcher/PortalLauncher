@@ -8,6 +8,9 @@
 #include <QString>
 #include <QTimer>
 
+#include <functional>
+#include <utility>
+
 #include "net/NetJob.h"
 #include "updates/UpdateSwap.h"
 
@@ -73,15 +76,24 @@ class UpdateRun : public QObject {
         bool fromPool = false;
         int retryIn = 0;
         NetJob::Ptr net;
+        // Reading, summing or copying a whole file, off this thread. While it lasts the item's file is its own.
+        Task::Ptr work;
+        // The size and time of a download that was not the right one, so it is not read again before it changes.
+        std::pair<qint64, qint64> looked;
     };
 
     int indexOf(const QString& key) const;
     Item* itemFor(const QString& key);
     void pump();
     void fetch(int at);
+    void download(int at);
+    void staged(int at);
+    // Runs `work` for one item; `then` only comes if nobody stopped or changed the item meanwhile.
+    void workOn(int at, Task* work, const std::function<void(int at)>& then);
     void fetched(int at, bool ok, int status, const QString& reason);
     void settleIfIdle();
     void swap();
+    void giveTurnBack();
     void swapped(const Updates::Journal& journal, const QHash<int, Updates::FileProblem>& problems);
     void end();
     void publish();
@@ -101,6 +113,9 @@ class UpdateRun : public QObject {
     QPointer<DiscoverJob> m_job;
     bool m_started = false;
     bool m_swapping = false;
+    // The shared pack of this instance changes the same files, so one waits for the other: asked for the turn, has it.
+    bool m_asked = false;
+    bool m_turn = false;
     bool m_cancelled = false;
     bool m_paused = false;
     bool m_ended = false;

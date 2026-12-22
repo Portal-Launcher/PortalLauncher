@@ -15,6 +15,8 @@
 #include "InstanceMatch.h"
 #include "PeerLink.h"
 #include "People.h"
+#include "WorldDoor.h"
+#include "WorldTalk.h"
 
 class AgentWorld;
 class BaseInstance;
@@ -36,7 +38,7 @@ class Worlds : public QObject {
 
    public:
     // Who may come in: "off" nobody and nobody hears of it, "ask" friends who ask each time,
-    // "friends" any friend.
+    // "friends" any friend who was added, accepted or let in on this PC; the others ask, once.
     static QString audience();
     static void setAudience(const QString& audience);
 
@@ -58,6 +60,13 @@ class Worlds : public QObject {
         bool here = false;  // connected; before that they are on their way
         QPointer<PeerLink> link;
         QStringList early;  // notes that came before the link was made
+        QPointer<HostTalk> talk;
+        // 0 to 99 while they fetch the mods of this world, else -1.
+        int getting = -1;
+        bool looking = false;  // has the list of mods in front of them and has not said go yet
+        bool playing = false;  // their game goes through the link right now
+        bool been = false;     // and has before
+        Line line;
     };
     struct Knock {
         QString id;
@@ -67,6 +76,8 @@ class Worlds : public QObject {
         qint64 at = 0;
         // when the question is over, in ms since the epoch, on both PCs: the page counts down to this
         qint64 expires = 0;
+        // Friends come in without asking, and this one asks because they were never added on this PC.
+        bool first = false;
         bool operator==(const Knock& other) const = default;
     };
     // A world is being played and friends can come in, as the audience allows.
@@ -77,19 +88,31 @@ class Worlds : public QObject {
     void answerKnock(const QString& knockId, bool yes);
     void sendAway(const QString& friendId);
     void invite(const QString& friendId);
+    // The person at this PC added or accepted a friend, or took one off the list. Taken off counts at once, before the
+    // service is told, and ends their visit. True when they came in without asking until then, for an Undo.
+    void met(const QString& id);
+    void metByName(const QString& name);
+    bool parted(const QString& id);
 
     // ---- a friend's world
     struct Visit {
-        enum class Step { None, Asking, Waiting, Connecting, Starting, There, Failed } step = Step::None;
+        // Matching: the way is open, and what the world runs is compared with what is here before the game starts.
+        enum class Step { None, Asking, Waiting, Connecting, Matching, Starting, There, Failed } step = Step::None;
         QString host;
         QString name;
         Game game;
+        // Empty while nothing here is known to fit.
         QString instanceId;
+        // The person picked it, or it fits beyond doubt.
+        bool sure = false;
         QString pass;
         // Where the game connects; the link carries it on.
         QString address;
         // The instance was running already, so the person types the address in themselves.
         bool byHand = false;
+        // In, and then out again to the title screen: the game is up and the way back still open.
+        bool left = false;
+        Line line;
         QString problem;
     };
     const Visit& visit() const { return m_visit; }
@@ -97,8 +120,16 @@ class Worlds : public QObject {
     bool onTheWayTo(const QString& hostId) const { return m_visit.host == hostId && m_visit.step != Visit::Step::None && m_visit.step != Visit::Step::Failed; }
     // The instances here that run the friend's version, best first is matchInstance()'s answer.
     static QList<Candidate> instances();
-    void join(const QString& hostId, const QString& instanceId);
-    void acceptInvite(const Invite& invite, const QString& instanceId);
+    // `sure`: goes in with that one also when the friend's launcher does not say what the world runs. Without it the
+    // person is asked then (chooseInstance).
+    void join(const QString& hostId, const QString& instanceId, bool sure);
+    void acceptInvite(const Invite& invite, const QString& instanceId, bool sure);
+    // The answer to compareMods and chooseInstance: the game goes in with this one.
+    void goWith(const QString& hostId, const QString& instanceId);
+    // How far fetching what is missing is, for the host to see.
+    void getting(int percent);
+    // Whether friends who were let in are told which mods the world runs.
+    static bool tellsMods();
     void leave();
     // The game that startGame() asked for could not be started. `why` is a sentence for the person.
     void startFailed(const QString& instanceId, const QString& why);
@@ -111,6 +142,10 @@ class Worlds : public QObject {
     void guestLeft(const QString& name);
     // The game has to be started and sent to this address.
     void startGame(const QString& instanceId, const QString& address);
+    // What the friend's world runs. Whoever hears it answers with goWith() or leave().
+    void compareMods(const PortalAccount::WorldMods& world);
+    // The friend's launcher does not say what the world runs, and nothing here fits for sure. The same answers.
+    void chooseInstance();
     // Something that went wrong and has no place of its own on the page.
     void trouble(const QString& title, const QString& detail);
 
@@ -129,11 +164,15 @@ class Worlds : public QObject {
     void letIn(const QString& pass, const QString& who);
     void dropGuest(const QString& pass, bool tellThem);
     Guest* guest(const QString& pass);
-    void startVisit(const QString& hostId, const QString& instanceId);
+    void startVisit(const QString& hostId, const QString& instanceId, bool sure);
     void enter(const QString& pass);
     void visitFailed(const QString& problem);
     void visitEnded();
     void setStep(Visit::Step step);
+    void match(PeerLink* link);
+    void begin();
+    // Gives everybody who is in the list of this world's mods. It is read once for a world.
+    void tellMods();
     void friendsChanged();
     void quitting();
     // Makes a connection for a pass, with the servers the service names for it.
@@ -156,15 +195,25 @@ class Worlds : public QObject {
     std::optional<QList<MeetingPoint>> m_hostPoints;
     QList<Guest> m_guests;
     QList<Knock> m_knocks;
-    // Friends the person said yes to since this world was entered.
-    QStringList m_welcome;
+    // Who comes in without a question. Read when it is first asked for, for the account that is signed in then.
+    std::optional<WorldDoor> m_door;
+    WorldDoor& door();
+    void keepDoor();
     // Friends on whose way in somebody else was turned away, which is said once for each.
     QStringList m_warned;
+    // The mods of the world here, read when it opens for the first friend. Counted, so a slow answer about the world
+    // before is not taken for this one.
+    int m_worldTurn = 0;
+    bool m_readingMods = false;
+    std::optional<WorldMods> m_mods;
+    QString m_sharedPack;
     // The running games whose person was told that nobody hears of their world.
     QStringList m_toldSharing;
 
     Visit m_visit;
     QPointer<PeerLink> m_link;
+    QPointer<GuestTalk> m_talk;
+    Stuck m_stuck = Stuck::No;
     QStringList m_early;
     QTimer m_waiting;
     QTimer m_starting;

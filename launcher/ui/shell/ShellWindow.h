@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QObject>
+#include <QPointer>
 #include <QString>
 
 #include <atomic>
@@ -15,6 +16,7 @@ class Accounts;
 class Activity;
 class App;
 class Catalog;
+class DiscoverImageProvider;
 class Feed;
 class Library;
 class LibraryJobs;
@@ -50,6 +52,8 @@ class Window : public QObject {
 
     void show(bool minimized = false);
     void raise();
+    // A message in the window, once it is up to be read.
+    void say(const QString& kind, const QString& title, const QString& detail);
     QQuickWindow* window() const { return m_window; }
     App* app() const { return m_app; }
     Library* library() const { return m_library; }
@@ -108,6 +112,8 @@ class Window : public QObject {
     WindowFrame* m_frame = nullptr;
     UiDriver* m_driver = nullptr;  // only with Launcher_UI_DRIVER
     std::atomic<bool> m_framed{ false };
+    // The engine owns it.
+    QPointer<DiscoverImageProvider> m_discoverImages;
     bool m_failed = false;
 
 };

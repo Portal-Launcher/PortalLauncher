@@ -33,7 +33,12 @@ class ExtractZipTask : public Task {
     ExtractZipTask(QString input, QDir outputDir, QString subdirectory = "")
         : m_input(input), m_outputDir(outputDir), m_subdirectory(subdirectory)
     {}
-    virtual ~ExtractZipTask() = default;
+    // Let go of while it is unpacking (a Java download that was left): the worker stops at the next file, and is waited for.
+    virtual ~ExtractZipTask()
+    {
+        m_zipFuture.cancel();
+        m_zipFuture.waitForFinished();
+    }
 
    protected:
     virtual void executeTask() override;

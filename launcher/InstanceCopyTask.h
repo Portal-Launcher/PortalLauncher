@@ -1,16 +1,16 @@
 #pragma once
 
-#include <QFuture>
-#include <QFutureWatcher>
 #include <QUrl>
 #include "BaseInstance.h"
 #include "BaseVersion.h"
 #include "Filter.h"
 #include "InstanceCopyPrefs.h"
 #include "InstanceTask.h"
+#include "minecraft/FolderSwap.h"
 #include "net/NetJob.h"
 #include "settings/SettingsObject.h"
 #include "tasks/Task.h"
+#include "tasks/WorkerTask.h"
 
 class InstanceCopyTask : public InstanceTask {
     Q_OBJECT
@@ -22,13 +22,15 @@ class InstanceCopyTask : public InstanceTask {
     virtual void executeTask() override;
     bool abort() override;
     void copyFinished();
-    void copyAborted();
 
    private:
     /* data */
     BaseInstance* m_origInstance;
-    QFuture<bool> m_copyFuture;
-    QFutureWatcher<bool> m_copyFutureWatcher;
+    // For afterwards, when the original may be gone.
+    QString m_origId, m_origGameRoot;
+    shared_qobject_ptr<WorkerTask> m_copy;
+    // An update of the original waits until this is done.
+    std::unique_ptr<FolderSwap::Reading> m_reading;
     Filter m_matcher;
     bool m_keepPlaytime;
     bool m_useLinks = false;

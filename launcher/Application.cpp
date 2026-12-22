@@ -42,6 +42,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "Restart.h"
 
 #include "DesktopIntegration.h"
 #include "DataMigrationTask.h"
@@ -51,9 +52,13 @@
 #include <cstdlib>
 #include <thread>
 #include "Json.h"
+#include "Leaving.h"
+#include "crashfix/ModHold.h"
+#include "minecraft/InstanceReady.h"
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
+#include "net/NetworkAccess.h"
 #include "net/PasteUpload.h"
 #include "tasks/Task.h"
 #include "tools/GenericProfiler.h"
@@ -83,6 +88,7 @@
 #include "modplatform/ManagedPackUpdateTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/instanceview/AccessibleInstanceView.h"
 
@@ -99,6 +105,7 @@
 
 #include "onboarding/FirstRun.h"
 #include "onboarding/FirstRunDefaults.h"
+#include "onboarding/MemoryAdvice.h"
 #include "ui/setupwizard/AutoJavaWizardPage.h"
 #include "ui/setupwizard/JavaWizardPage.h"
 #include "ui/setupwizard/LanguageWizardPage.h"
@@ -135,6 +142,7 @@
 #include <QPixmapCache>
 #include <QLibraryInfo>
 #include <QList>
+#include <QLockFile>
 #include <QNetworkAccessManager>
 #include <QPushButton>
 #include <QStringList>
@@ -150,6 +158,7 @@
 #include "InstanceList.h"
 
 #include <minecraft/auth/AccountList.h>
+#include "home/HomeRecorder.h"
 #include "icons/IconList.h"
 #include "net/HttpMetaCache.h"
 
@@ -158,6 +167,7 @@
 #include "tools/JProfiler.h"
 #include "tools/JVisualVM.h"
 
+#include "SetAside.h"
 #include "settings/INISettingsObject.h"
 #include "cli/CliLibrary.h"
 #include "cli/CliOutput.h"
@@ -312,11 +322,117 @@ QString logLine(QtMsgType type, const QMessageLogContext& context, const QString
     return line;
 }
 
+// QFile is not made for several threads at once.
+static std::mutex s_loggerMutex;
+static bool s_logClosed = false;
+static std::vector<std::pair<MessageLevel, QString>> s_forTheList;
+
+static void fillLogList()
+{
+    std::vector<std::pair<MessageLevel, QString>> lines;
+    {
+        const std::lock_guard<std::mutex> lock(s_loggerMutex);
+        lines.swap(s_forTheList);
+    }
+    if (!APPLICATION->logModel)
+        return;
+    for (const auto& [level, line] : lines)
+        APPLICATION->logModel->append(level, line);
+}
+
+// The settings are there but cannot be read. True: try again (or go on, with the old file under another name). False: close.
+static bool askAboutUnreadableSettings(const QString& folder)
+{
+    const QString file = QDir(folder).filePath(BuildConfig.LAUNCHER_CONFIGFILE);
+    QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
+                    Application::tr("%1 cannot read its settings right now.").arg(BuildConfig.LAUNCHER_DISPLAYNAME) + "\n\n" +
+                        Application::tr("Another program may have the file open. Close it and try again. Nothing has been changed.") + "\n\n" +
+                        QDir::toNativeSeparators(file));
+    QPushButton* again = box.addButton(Application::tr("Try again"), QMessageBox::AcceptRole);
+    QPushButton* fresh = QFileInfo::exists(file) ? box.addButton(Application::tr("Start with new settings"), QMessageBox::DestructiveRole) : nullptr;
+    if (fresh)
+        fresh->setToolTip(Application::tr("The old file is kept next to the new one."));
+    QPushButton* close = box.addButton(Application::tr("Close"), QMessageBox::RejectRole);
+    box.setDefaultButton(again);
+    box.setEscapeButton(close);
+    box.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+    box.exec();
+    if (fresh && box.clickedButton() == fresh)
+        SetAside::moveAside(file, Application::tr("It could not be read, so Portal started with new settings."));
+    return box.clickedButton() != close;
+}
+
+}  // namespace
+
+// The lock LocalPeer holds is per version, so an installed Portal and a portable or older one did not see each other. This
+// one is in the folder itself. False: the player chose to close.
+bool Application::holdDataFolder()
+{
+    m_dataLock = std::make_unique<QLockFile>(QDir::current().absoluteFilePath("portal.lock"));
+    // Only a holder that has ended gives it up, however long it has been open.
+    m_dataLock->setStaleLockTime(0);
+    // On a shared drive it can be on another PC, and nobody here can tell whether that one is still open.
+    const auto elsewhere = [this] {
+        qint64 process = 0;
+        QString host, program;
+        return m_dataLock->getLockInfo(&process, &host, &program) && !host.isEmpty() && host != QSysInfo::machineHostName() ? host : QString();
+    };
+    // An update or a restart starts the next one while the last is still putting things away.
+    for (int tries = 0; tries < 40; tries++) {
+        if (m_dataLock->tryLock(250))
+            return true;
+        if (m_dataLock->error() != QLockFile::LockFailedError) {
+            qWarning() << "This folder cannot be locked, so another Portal in it would go unseen:" << m_dataLock->fileName();
+            return true;
+        }
+        if (!elsewhere().isEmpty())
+            break;
+    }
+    StartupGuard::settled();
+    for (;;) {
+        const QString host = elsewhere();
+        QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
+                        (host.isEmpty() ? tr("Another %1 is using this folder.").arg(BuildConfig.LAUNCHER_DISPLAYNAME)
+                                        : tr("%1 on %2 is using this folder.").arg(BuildConfig.LAUNCHER_DISPLAYNAME, host)) +
+                            "\n\n" +
+                            (host.isEmpty()
+                                 ? tr("Two at once can overwrite each other's settings, accounts and instances. Close the other one, then try again.")
+                                 : tr("Two at once can overwrite each other's settings, accounts and instances. Close the other one, then try again. "
+                                      "If that PC was switched off with it open, open it anyway.")) +
+                            "\n\n" + QDir::toNativeSeparators(QDir::currentPath()));
+        QPushButton* again = box.addButton(tr("Try again"), QMessageBox::AcceptRole);
+        QPushButton* anyway = box.addButton(tr("Open anyway"), QMessageBox::DestructiveRole);
+        QPushButton* close = box.addButton(tr("Close"), QMessageBox::RejectRole);
+        box.setDefaultButton(again);
+        box.setEscapeButton(close);
+        box.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+        box.exec();
+        if (box.clickedButton() == close)
+            return false;
+        if (box.clickedButton() == anyway) {
+            m_dataLock->removeStaleLockFile();
+            m_dataLock->tryLock(0);
+            return true;
+        }
+        if (m_dataLock->tryLock(1000))
+            return true;
+    }
+}
+
+namespace {
+
+// The copy of an older launcher's data was not finished, and the player chose to close (handleDataMigration).
+static bool s_leaveAfterMigration = false;
+
 /** This is used so that we can output to the log file in addition to the CLI. */
 void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QString& msg)
 {
-    static std::mutex s_loggerMutex;
-    const std::lock_guard<std::mutex> lock(s_loggerMutex);  // synchronized, QFile logFile is not thread-safe
+    const std::lock_guard<std::mutex> lock(s_loggerMutex);
+    if (s_logClosed) {
+        if (type == QtFatalMsg)
+            CrashGuard::reportFatal(LogScrub::secrets(msg).toUtf8());
+        return;
+    }
 
     // Qt says this each time something asks for a window Windows will not make. See windowsKeepFailing.
     if (type == QtWarningMsg && msg.startsWith(QLatin1String("Failed to create platform window"))) {
@@ -335,7 +451,12 @@ void appDebugOutput(QtMsgType type, const QMessageLogContext& context, const QSt
     const QString message = LogScrub::secrets(msg);
     QString out = logLine(type, context, message);
     if (APPLICATION->logModel) {
-        APPLICATION->logModel->append(MessageLevel::fromQtMsgType(type), out);
+        // Lines come from every thread, and the list is one a window may be showing. One turn of the event loop takes
+        // all that came in since the last.
+        if (s_forTheList.empty())
+            QMetaObject::invokeMethod(APPLICATION, fillLogList, Qt::QueuedConnection);
+        if (s_forTheList.size() < 20000)
+            s_forTheList.emplace_back(MessageLevel::fromQtMsgType(type), out);
     }
 
     const QByteArray bytes = out.toUtf8();
@@ -463,6 +584,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { "classic", "Use the classic main window for this run" },
           { "safe-mode", "Open with simpler graphics and without friends, play statistics and Discord, for a start that would not open" },
           { "after-crash", "Started again by a start that went down while opening (it offers safe mode)" },
+          { Restart::kOption, "Started again by a Portal that is closing; waits until that process has ended", "process" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
           { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
     // Has to be positional for some OS to handle that properly
@@ -755,6 +877,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
         return;
     }
+    if (!holdDataFolder()) {
+        m_status = Application::Succeeded;
+        return;
+    }
     if (m_cliTalks && m_cli.kind == Cli::Command::Kind::Launch)
         sayCli(launching);
 
@@ -910,6 +1036,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
                                 FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "../../multimc"),
                                 "MultiMC", "multimc.cfg");
         }
+        if (s_leaveAfterMigration) {
+            m_status = Application::Succeeded;
+            return;
+        }
     }
 
     {
@@ -993,8 +1123,17 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         // Fallbacks are copied to the new name on first start: prismlauncher.cfg
         // is what Portal 2.0.1 and earlier wrote, the others are for PolyMC/MultiMC.
-        m_settings.reset(
-            new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+        for (;;) {
+            m_settings.reset(
+                new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+            if (m_settings->isRead())
+                break;
+            // Where the instances are is in there. Without it Portal would open on an empty library.
+            if (!askAboutUnreadableSettings(m_dataPath)) {
+                m_status = Application::Succeeded;
+                return;
+            }
+        }
         // The updater's own settings were renamed along with the binary
         if (!QFileInfo::exists("portallauncher_update.cfg") && QFileInfo::exists("prismlauncher_update.cfg")) {
             QFile::copy("prismlauncher_update.cfg", "portallauncher_update.cfg");
@@ -1101,6 +1240,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Memory
         m_settings->registerSetting({ "MinMemAlloc", "MinMemoryAlloc" }, 512);
         m_settings->registerSetting({ "MaxMemAlloc", "MaxMemoryAlloc" }, SysInfo::defaultMaxJvmMem());
+        m_settings->registerSetting("MemoryByPortal", Onboarding::NotNoted);
         m_settings->registerSetting("LowMemWarning", true);
 
         // Java Settings
@@ -1154,6 +1294,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("PortalDirectTold", false);
         // Who may come into a singleplayer world: off, ask (each time) or friends.
         m_settings->registerSetting("WorldHosting", "ask");
+        // Friends who were let into it are told which mods it runs, by file name, so their launcher can get the same ones.
+        m_settings->registerSetting("TellFriendsMods", true);
 
         // Update channel: also offer GitHub pre-releases when set
         m_settings->registerSetting("UpdaterBetaChannel", false);
@@ -1371,7 +1513,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     StartupGuard::stage("setting up its network");
     // initialize network access and proxy setup
     {
-        m_network.reset(new QNetworkAccessManager());
+        m_network.reset(new Net::NetworkAccess());
         QString proxyTypeStr = settings()->get("ProxyType").toString();
         QString addr = settings()->get("ProxyAddr").toString();
         int port = settings()->get("ProxyPort").value<qint16>();
@@ -1520,6 +1662,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 #endif
 
     connect(this, &Application::aboutToQuit, this, [this]() {
+        Leaving::begin();
+        StartupGuard::closing();
         // First, while the pack pictures it may ask about are still there.
         DiscordPresence::get()->shutdown();
         // The new interface has to be torn down while Qt can still deliver
@@ -1537,10 +1681,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             // save any remaining instance state
             m_instances->saveNow();
         }
-        if (logFile) {
+        // The log stays open: what goes wrong from here on has to be in it too.
+        if (logFile)
             logFile->flush();
-            logFile->close();
-        }
     });
 
     StartupGuard::stage("looking for Java and the game's libraries");
@@ -1727,6 +1870,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         StartupGuard::stage("reading the play time record");
         Portal::Lifetime::LifeKeeper::get()->begin();
     }
+    // Before any game can start, and with or without a window: it counts the time played.
+    Portal::Home::SessionRecorder::ensure();
     StartupGuard::stage("opening its window");
     performMainStartupAction();
 }
@@ -1890,6 +2035,15 @@ void Application::finishCli(const Cli::Answer& answer)
     m_status = answer.exit == Cli::Ok ? Application::Succeeded : Application::Failed;
 }
 
+namespace {
+
+QString noAccountNamed(const QString& profile)
+{
+    return Application::tr("The shortcut plays as %1, and no account here has that name. Sign in with it, or make the shortcut again.").arg(profile);
+}
+
+}  // namespace
+
 void Application::performMainStartupAction()
 {
     m_status = Application::Initialized;
@@ -1903,9 +2057,12 @@ void Application::performMainStartupAction()
         });
         return;
     }
+    QString notStarted;
     if (!m_instanceIdToLaunch.isEmpty()) {
         auto* inst = instances()->getInstanceById(m_instanceIdToLaunch);
-        if (inst) {
+        if (!inst) {
+            notStarted = tr("There is no instance \"%1\" here any more. It may have been removed or renamed.").arg(m_instanceIdToLaunch);
+        } else {
             MinecraftTarget::Ptr targetToJoin = nullptr;
             MinecraftAccountPtr accountToUse = nullptr;
 
@@ -1921,15 +2078,16 @@ void Application::performMainStartupAction()
 
             if (!m_profileToUse.isEmpty()) {
                 accountToUse = accounts()->getAccountByProfileName(m_profileToUse);
-                if (!accountToUse) {
-                    return;
-                }
-                qDebug() << "   Launching with account" << m_profileToUse;
+                if (accountToUse)
+                    qDebug() << "   Launching with account" << m_profileToUse;
+                else
+                    notStarted = noAccountNamed(m_profileToUse);
             }
 
-            launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch);
+            if (notStarted.isEmpty())
+                launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch, &notStarted);
 
-            if (!m_showMainWindow) {
+            if (!m_showMainWindow && notStarted.isEmpty()) {
                 StartupGuard::settled();  // a game started from a shortcut: no window is wanted
                 return;
             }
@@ -1949,6 +2107,8 @@ void Application::performMainStartupAction()
         showMainWindow(false);
         qDebug() << "<> Main window shown.";
     }
+    if (!notStarted.isEmpty())
+        sayNotStarted(notStarted);
 
     // initialize the updater
     if (updaterEnabled()) {
@@ -1972,20 +2132,6 @@ void Application::performMainStartupAction()
         qDebug() << "<> Updater started.";
     }
 
-    {  // delete instances tmp dirctory
-        auto instDir = m_settings->get("InstanceDir").toString();
-        const QString tempRoot = FS::PathCombine(instDir, ".tmp");
-        if (m_urlsToImport.isEmpty()) {
-            // Leftovers from aborted instance creations can be large, so defer the cleanup to the
-            // event loop instead of delaying the first paint of the main window.
-            QTimer::singleShot(0, this, [tempRoot] { FS::deletePath(tempRoot); });
-        } else {
-            // An import requested on the command line may stage new files under the tmp directory
-            // right away, so clean up synchronously before processing it.
-            FS::deletePath(tempRoot);
-        }
-    }
-
     // Invite, friend and instance links belong to the new window; what it does not take goes on to the import code.
     Portal::FriendsLinks::deliver(m_urlsToImport);
     if (!m_urlsToImport.isEmpty()) {
@@ -2005,11 +2151,18 @@ void Application::showFatalErrorMessage(const QString& title, const QString& con
 
 Application::~Application()
 {
+    // Background work uses the instances, the settings, the network and the log, so it ends before any of them goes.
+    Leaving::finishWork();
+    // A start that had nothing to show (a command it answered itself) went well too.
+    if (m_status == Application::Succeeded)
+        StartupGuard::settled();
     // The session ended the way a session ends: the next start has nothing to tell.
     if (logFile && !m_dataPath.isEmpty())
         CrashReport::end(FS::PathCombine(m_dataPath, "logs"));
-    // Shut down logger by setting the logger function to nothing
+    // Shut down logger by setting the logger function to nothing. A thread can be inside it, or wait to get in.
     qInstallMessageHandler(nullptr);
+    const std::lock_guard<std::mutex> lock(s_loggerMutex);
+    s_logClosed = true;
 }
 
 namespace {
@@ -2114,6 +2267,8 @@ void Application::messageReceived(const QByteArray& message)
             instance = instances()->getInstanceById(id);
             if (!instance) {
                 qWarning() << "Launch command requires an valid instance ID. " << id << "resolves to nothing.";
+                if (replyName.isEmpty())
+                    sayNotStarted(tr("There is no instance \"%1\" here any more. It may have been removed or renamed.").arg(id));
                 tell(Cli::NotFound, QStringLiteral("There is no instance with the ID %1.").arg(id));
                 return;
             }
@@ -2134,6 +2289,8 @@ void Application::messageReceived(const QByteArray& message)
             if (!accountObject) {
                 qWarning() << "Launch command requires the specified profile to be valid. " << profile
                            << "does not resolve to any account.";
+                if (replyName.isEmpty())
+                    sayNotStarted(noAccountNamed(profile));
                 tell(Cli::NotFound, QStringLiteral("No account plays as %1. Add it in the launcher first.").arg(profile));
                 return;
             }
@@ -2148,7 +2305,11 @@ void Application::messageReceived(const QByteArray& message)
             tell(Cli::Ok, {}, instance);
             return;
         }
-        if (launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm))
+        QString why;
+        const bool started = launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm, &why);
+        if (!started && replyName.isEmpty())
+            sayNotStarted(why);
+        if (started)
             tell(Cli::Ok, {}, instance);
         else
             tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()), instance);
@@ -2206,23 +2367,50 @@ bool Application::releaseWarm(const QString& instanceId, QString* message)
     return runtime->release(message);
 }
 
+void Application::sayNotStarted(const QString& why)
+{
+    qWarning() << "A game asked for from outside did not start:" << why;
+    showMainWindow();
+    const QString title = tr("The game did not start");
+    if (m_shell) {
+        m_shell->say(QStringLiteral("error"), title, why);
+        return;
+    }
+    auto* box = CustomMessageBox::selectable(m_mainWindow, title, why, QMessageBox::Warning);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->show();
+}
+
 bool Application::launch(MinecraftInstance* instance,
                          LaunchMode mode,
                          MinecraftTarget::Ptr targetToJoin,
                          MinecraftAccountPtr accountToUse,
                          const QString& offlineName,
-                         bool warm)
+                         bool warm,
+                         QString* why)
 {
+    QString ignored;
+    if (!why)
+        why = &ignored;
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
+        *why = tr("Portal is updating itself. Play once that is done.");
     } else if (FolderMove::underWay()) {
         // The game would write to a folder that is being copied.
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
+        *why = tr("Your instances are being moved. Play once that is done.");
     } else if (instance->canLaunch()) {
+        // While a search for a broken mod is open, any start is a test of the half that is on: that half is never
+        // updated, pulled over or pushed to friends. A search left behind has its mods switched back on here.
+        const bool test = ModHold::live(instance->instanceRoot());
+        if (!test) {
+            if (*why = InstanceReady::unsettled(instance); !why->isEmpty())
+                return false;
+        }
         // Managed packs: when the instance opted in, offer the already-detected
         // pack update right before playing. Declining or failing never blocks
         // the game; rollback stays available from the Mods page afterwards.
-        if (instance->isManagedPack() && instance->settings()->get("ManagedPackUpdateOnLaunch").toBool() &&
+        if (!test && instance->isManagedPack() && instance->settings()->get("ManagedPackUpdateOnLaunch").toBool() &&
             instance->hasUpdateAvailable() && !instance->updateAvailableVersion().isEmpty()) {
             QMessageBox updateBox(m_mainWindow);
             updateBox.setIcon(QMessageBox::Question);
@@ -2242,21 +2430,29 @@ bool Application::launch(MinecraftInstance* instance,
                     // The update rebuilds the instance object; launch the fresh
                     // one and let this call end here.
                     if (auto* fresh = m_instances->getInstanceById(instanceId); fresh && fresh != instance)
-                        return launch(fresh, mode, targetToJoin, accountToUse, offlineName);
+                        return launch(fresh, mode, targetToJoin, accountToUse, offlineName, warm, why);
                 }
             }
         }
 
         // Shared instances: joined packs pull the owner's latest changes right
         // before launch; owners with auto-push publish their changes. Failures
-        // never block playing, and nothing runs when signed out.
-        if (ModrinthShared::isSignedIn()) {
+        // never block playing what is whole, and nothing runs when signed out.
+        const auto refuse = [this, instance](const QString& why) {
+            QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), why);
+            return false;
+        };
+        if (const QString half = InstanceReady::whole(instance); !half.isEmpty())
+            return refuse(half);
+        if (!test && ModrinthShared::isSignedIn()) {
             if (auto attachment = ModrinthShared::Attachment::load(instance->instanceRoot())) {
                 if (attachment->isMember()) {
                     ModrinthSharedSyncTask syncTask(instance, /*softFail*/ true);
                     ProgressDialog syncDialog(m_mainWindow);
                     syncDialog.showSkipButton(tr("Skip update"));
                     syncDialog.execWithTask(&syncTask);
+                    if (!syncTask.mustNotPlay().isEmpty())
+                        return refuse(syncTask.mustNotPlay());
                     if (syncTask.updated() && !syncTask.changeLog().isEmpty()) {
                         // Show what the owner changed before the game starts.
                         QMessageBox changesBox(m_mainWindow);
@@ -2280,7 +2476,7 @@ bool Application::launch(MinecraftInstance* instance,
                 }
             }
         }
-        return startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false) != nullptr;
+        return startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false, why) != nullptr;
     } else if (instance->isRunning()) {
         showInstanceWindow(instance, "console");
         return true;
@@ -2297,12 +2493,22 @@ LaunchController* Application::startController(MinecraftInstance* instance,
                                                MinecraftAccountPtr accountToUse,
                                                const QString& offlineName,
                                                bool warm,
-                                               bool quiet)
+                                               bool quiet,
+                                               QString* why)
 {
     // The game would write to a folder that is being copied.
     if (FolderMove::underWay()) {
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
+        *why = tr("Your instances are being moved. Play once that is done.");
         return nullptr;
+    }
+    // Every start comes through here, so no game ever loads half an update, or half its mods because of a search nobody is
+    // watching.
+    if (*why = InstanceReady::whole(instance); !why->isEmpty())
+        return nullptr;
+    if (!ModHold::live(instance->instanceRoot())) {
+        if (*why = InstanceReady::unsettled(instance); !why->isEmpty())
+            return nullptr;
     }
     if (warm) {
         // Portal Runtime reads this when the launch task is built
@@ -2310,6 +2516,7 @@ LaunchController* Application::startController(MinecraftInstance* instance,
     }
     auto* window = instance->window();
     if (window != nullptr && !window->saveAll()) {
+        *why = tr("An open settings window for this instance could not save its changes.");
         return nullptr;
     }
     instance->setLaunchController(std::make_unique<LaunchController>());
@@ -2368,8 +2575,8 @@ LaunchController* Application::launchQuietly(MinecraftInstance* instance,
         reason = tr("It is already running.");
     else if (!instance->canLaunch())
         reason = tr("Its version files need repairing first.");
-    else if (!(controller = startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, false, true)))
-        reason = tr("An open settings window for this instance could not save its changes.");
+    else
+        controller = startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, false, true, &reason);
     if (why)
         *why = reason;
     return controller;
@@ -2483,6 +2690,10 @@ void Application::controllerFinished()
     }
     instance->setLaunchController(nullptr);
     subRunningInstance(id);
+    // A test game that outlived its search (the page went to another instance, or the window was closed): nobody
+    // else is left to switch its mods back on.
+    if (!ModHold::live(instance->instanceRoot()))
+        InstanceReady::unsettled(instance);
 
     // quit when there are no more windows.
     if (shouldExitNow()) {
@@ -2937,9 +3148,19 @@ bool Application::handleDataMigration(const QString& currentData,
     }
 
     QString message;
-    bool currentExists = !underway && QFileInfo::exists(FS::PathCombine(currentData, BuildConfig.LAUNCHER_CONFIGFILE));
+    const QFileInfo currentConfig(FS::PathCombine(currentData, BuildConfig.LAUNCHER_CONFIGFILE));
+    bool currentExists = !underway && currentConfig.exists();
+    // Up to 2.2.0 Portal opened on what a stopped copy had brought. Settings written after the copy began are from then,
+    // and so is whatever was played since: nothing of the older launcher's goes over it.
+    const bool usedSince = underway && currentConfig.exists() &&
+                           currentConfig.lastModified() > QFileInfo(underwayPath).lastModified().addSecs(5) &&
+                           currentConfig.lastModified() != QFileInfo(FS::PathCombine(oldData, BuildConfig.LAUNCHER_CONFIGFILE)).lastModified();
 
-    if (underway) {
+    if (usedSince) {
+        message = tr("%1 was copying your data from %2 when it stopped, and you have used %1 since. Copy the files that are still "
+                     "missing? Nothing you have now is replaced, but worlds and mods you deleted since then come back.")
+                      .arg(BuildConfig.LAUNCHER_DISPLAYNAME, shownName);
+    } else if (underway) {
         message = tr("%1 was copying your data from %2 when it stopped. Pick up where it left off? What was already copied is kept.")
                       .arg(BuildConfig.LAUNCHER_DISPLAYNAME, shownName);
     } else if (currentExists) {
@@ -2964,7 +3185,7 @@ bool Application::handleDataMigration(const QString& currentData,
     // Asked before any window of Portal's own is open, often right after an installer: kept in front, so it is never left
     // waiting unseen behind another window (every later start of Portal would only hand over to it, and seem not to open).
     QMessageBox ask(QMessageBox::Question, BuildConfig.LAUNCHER_DISPLAYNAME, message, QMessageBox::Yes | QMessageBox::No);
-    ask.setDefaultButton(QMessageBox::Yes);
+    ask.setDefaultButton(usedSince ? QMessageBox::No : QMessageBox::Yes);
     ask.setWindowFlag(Qt::WindowStaysOnTopHint, true);
     s_migrationWindow = &ask;
     QTimer::singleShot(0, &ask, [&ask] {
@@ -3011,31 +3232,67 @@ bool Application::handleDataMigration(const QString& currentData,
         Filter matcher = copyAll ? inverse(any({ startsWith("logs/"), startsWith("cache/"), equals("metacache"), startsWith(".prism_launcher_update") }))
                                  : any(std::move(filters));
 
-        {
-            QDir().mkpath(currentData);
-            QFile underwayFile(underwayPath);
-            if (underwayFile.open(QIODevice::WriteOnly))
-                underwayFile.write(oldData.toUtf8());
-        }
-        ProgressDialog diag;
-        diag.setWindowTitle(tr("Copying your data into %1").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
-        DataMigrationTask task(oldData, currentData, std::move(matcher));
-        // Nothing else of Portal is open yet: keep this where it can be seen, and bring it back when Portal is started again
-        // (that second start only hands over to this one).
-        s_migrationWindow = &diag;
-        QTimer::singleShot(0, &diag, [&diag] {
-            diag.raise();
-            diag.activateWindow();
-        });
-        const int copied = diag.execWithTask(&task);
-        s_migrationWindow = nullptr;
-        if (copied != 0) {
-            qDebug() << "<> Migration succeeded";
-            QFile::remove(underwayPath);
-            setDoNotMigrate();
-        } else {
-            QString reason = task.failReason();
-            QMessageBox::critical(nullptr, BuildConfig.LAUNCHER_DISPLAYNAME, tr("Migration failed! Reason: %1").arg(reason));
+        // Again and again until it is whole or the player says otherwise: Portal does not open on half of somebody's data,
+        // where the next try would find the old files and the new ones mixed.
+        for (;;) {
+            ProgressDialog diag;
+            diag.setWindowTitle(tr("Copying your data into %1").arg(BuildConfig.LAUNCHER_DISPLAYNAME));
+            DataMigrationTask task(oldData, currentData, matcher);
+            if (usedSince)
+                task.keepWhatIsThere();
+            bool begun = underway;
+            task.whenCopyStarts([&begun, &underwayPath, &currentData, &oldData] {
+                begun = true;
+                if (QFileInfo::exists(underwayPath))
+                    return;
+                QDir().mkpath(currentData);
+                QFile underwayFile(underwayPath);
+                if (underwayFile.open(QIODevice::WriteOnly))
+                    underwayFile.write(oldData.toUtf8());
+            });
+            // Nothing else of Portal is open yet: keep this where it can be seen, and bring it back when Portal is started again
+            // (that second start only hands over to this one).
+            s_migrationWindow = &diag;
+            QTimer::singleShot(0, &diag, [&diag] {
+                diag.raise();
+                diag.activateWindow();
+            });
+            const int copied = diag.execWithTask(&task);
+            s_migrationWindow = nullptr;
+            if (copied != 0) {
+                qDebug() << "<> Migration succeeded";
+                QFile::remove(underwayPath);
+                setDoNotMigrate();
+                break;
+            }
+            const QStringList failed = task.failedFiles();
+            qWarning() << "<> Migration stopped:" << task.failReason() << failed;
+            QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
+                            tr("Your data was not copied whole.") + "\n\n" +
+                                (task.failReason().isEmpty() ? tr("The copy was stopped.") : task.failReason()) + "\n\n" +
+                                tr("The old folder is as it was. If a file is in use, close the program that uses it and try again."));
+            QPushButton* again = box.addButton(tr("Try again"), QMessageBox::AcceptRole);
+            // A file that can never be read must not lock anybody out of the rest.
+            QPushButton* without = begun && failed.isEmpty() ? nullptr : box.addButton(tr("Open without it"), QMessageBox::DestructiveRole);
+            QPushButton* close = box.addButton(tr("Close"), QMessageBox::RejectRole);
+            box.setDefaultButton(again);
+            box.setEscapeButton(close);
+            box.setDetailedText(failed.join('\n'));
+            box.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+            s_migrationWindow = &box;
+            box.exec();
+            s_migrationWindow = nullptr;
+            if (without && box.clickedButton() == without) {
+                if (begun) {
+                    QFile::remove(underwayPath);
+                    setDoNotMigrate();
+                }
+                break;
+            }
+            if (box.clickedButton() != again) {
+                s_leaveAfterMigration = true;
+                break;
+            }
         }
     } else {
         qWarning() << "<> Migration was skipped, due to existing data";

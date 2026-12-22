@@ -62,6 +62,8 @@ class Discover : public QObject, public Discovery::Prompts {
     Q_PROPERTY(QVariantMap facets READ facets NOTIFY searchChanged)
     Q_PROPERTY(bool hasMore READ hasMore NOTIFY searchChanged)
     Q_PROPERTY(bool loadingMore READ loadingMore NOTIFY searchChanged)
+    // A later page did not come: { sources: [names], problem }, or empty. The results are not at their end then.
+    Q_PROPERTY(QVariantMap moreFailed READ moreFailed NOTIFY searchChanged)
 
     Q_PROPERTY(QString frontState READ frontState NOTIFY frontChanged)
     Q_PROPERTY(QVariantMap front READ front NOTIFY frontChanged)
@@ -120,6 +122,7 @@ class Discover : public QObject, public Discovery::Prompts {
     QVariantMap facets() const { return {}; }
     bool hasMore() const;
     bool loadingMore() const { return m_loadingMore; }
+    QVariantMap moreFailed() const;
 
     QString frontState() const { return m_frontState; }
     // Always with both lists: the page reads them in the same breath as the state, in either order.
@@ -155,10 +158,15 @@ class Discover : public QObject, public Discovery::Prompts {
 
     Q_INVOKABLE void search(const QString& query, const QVariantMap& filters);
     Q_INVOKABLE void loadMore();
+    // Asks again for the page that did not come, from where the list stopped.
+    Q_INVOKABLE void retryMore();
     Q_INVOKABLE void retrySearch();
     Q_INVOKABLE void loadFront(const QString& type);
 
     Q_INVOKABLE QVariant hit(const QString& projectId) const;
+    // The same for a pack as a friend's game names it, "modrinth:<project>:<version>". Null until its site
+    // has said what it is, which is asked once; `revision` moves when it has.
+    Q_INVOKABLE QVariant packNamed(const QString& pack);
     Q_INVOKABLE void openProject(const QString& projectId, const QString& instanceId);
     // The page was left: what it still waits for is called off.
     Q_INVOKABLE void closeProject();
@@ -182,9 +190,11 @@ class Discover : public QObject, public Discovery::Prompts {
 
     Q_INVOKABLE QVariantMap status(const QString& projectId, const QString& instanceId);
     Q_INVOKABLE QVariantList installedIn(const QString& projectId);
-    Q_INVOKABLE QVariantList targets(const QString& projectId);
+    Q_INVOKABLE QVariantList targets(const QString& projectId, const QString& versionId = QString());
     Q_INVOKABLE QVariant plan(const QString& projectId, const QString& instanceId, const QString& versionId);
     Q_INVOKABLE QVariant updatePlan(const QString& projectId, const QString& versionId);
+    // Comparisons that got no answer are made again the next time updatePlan is asked.
+    Q_INVOKABLE void askPlansAgain();
     Q_INVOKABLE QVariantMap canRollback(const QString& projectId) const;
     Q_INVOKABLE QObject* updatePack(const QString& projectId, const QString& versionId);
     Q_INVOKABLE QObject* rollback(const QString& projectId);
@@ -195,6 +205,8 @@ class Discover : public QObject, public Discovery::Prompts {
     // "error"; `revision` moves when it changes. An empty version id means the one
     // an install would take.
     Q_INVOKABLE QVariantMap packContents(const QString& projectId, const QString& versionId);
+    // Reads again what is inside the open pack, when that failed.
+    Q_INVOKABLE void retryPackContents();
     // Opens Discover on the project an installed file came from, with its instance
     // as the place installs go; the web page when the file cannot be traced.
     Q_INVOKABLE void openInstalled(const QString& instanceId, const QString& fileName, const QString& link);
@@ -236,6 +248,17 @@ class Discover : public QObject, public Discovery::Prompts {
     void reopenExternal(DiscoverJob* job);
     // The one for a window, made when first needed, by the page or by anything else.
     static Discover* ensure(Library* library, App* app, QObject* window);
+    // What these files, by SHA-1, say on Modrinth they cannot run without and this instance does not have.
+    // Empty when nothing is known, or nobody could be asked.
+    void whatTheyNeed(const QString& instanceId, const QStringList& sha1, std::function<void(const QHash<QString, QList<Discovery::Require>>&)> done);
+    // Puts those in on the way to a start. The start says how it went, so the queue does not say it as well.
+    QObject* addForPlay(const QStringList& keys, const QString& instanceId, const QString& title);
+    // Files that are already settled down to the build, as one job: the mods of a friend's world. `byHand` are the
+    // steps the person has to fetch on their site; `rest` is switched off in the same change. Whoever asked says
+    // how it went; see announce() for when they stop listening.
+    QObject* addGiven(const QList<Discovery::InstallStep>& steps, const QList<int>& byHand, const QList<Discovery::FilesTask::Wake>& rest, const QString& instanceId, const QString& title);
+    // The queue says itself how this one ends, from now on.
+    void announce(QObject* job);
 
     // For Favorites (FavoritesDiscover.cpp): takes in what was saved of a project not seen this
     // session, without writing over what Discover knows; whether an instance has a mod that loads
@@ -278,6 +301,8 @@ class Discover : public QObject, public Discovery::Prompts {
         int offset = 0;
         qint64 total = 0;
         bool done = false;
+        // Its last page did not come. It is not asked by itself again, and it is not at its end.
+        QString failed;
     };
     struct Search {
         quint64 serial = 0;
@@ -311,6 +336,8 @@ class Discover : public QObject, public Discovery::Prompts {
         bool asked = false;
         // A forced reading asked for while one was running, done once that one ends.
         bool again = false;
+        // Who waits for a reading that began after they asked.
+        QList<std::function<void()>> waiting;
     };
 
     struct ProjectData {
@@ -347,6 +374,10 @@ class Discover : public QObject, public Discovery::Prompts {
     struct PackPlan {
         bool asked = false;
         bool ready = false;
+        // The two could be compared.
+        bool known = false;
+        // The site gave no answer. Kept only until the dialog is opened again.
+        bool failed = false;
         QVariantList added;
         QVariantList removed;
         QVariantList updated;
@@ -356,6 +387,8 @@ class Discover : public QObject, public Discovery::Prompts {
     struct Resolved {
         bool ok = false;
         QString error;
+        // The site could not be asked, which says nothing about whether there is a build.
+        bool unreached = false;
         QString key;
         QString title;
         ModPlatform::IndexedPack pack;
@@ -406,6 +439,9 @@ class Discover : public QObject, public Discovery::Prompts {
     // what instances have
     Content& contentFor(const QString& instanceId);
     void ensureContent(const QString& instanceId, bool force = false);
+    // Reads the instance's folders anew, then goes on with `done`.
+    void whenRead(const QString& instanceId, std::function<void()> done);
+    void contentRead(const QString& instanceId);
     void ensureAllContent();
     void lookupUnknown(const QString& instanceId, const QList<Discovery::UnknownFile>& files);
     bool hides(const QVariantMap& row) const;
@@ -431,7 +467,11 @@ class Discover : public QObject, public Discovery::Prompts {
                     const QString& type,
                     const Discovery::Target& target,
                     std::function<void(const Resolved&)> done);
+    void resolveAsked(const std::shared_ptr<Run>& run);
+    void resolveNeed(const std::shared_ptr<Run>& run, const QString& key, const QString& versionId, const QString& neededBy, std::function<void(const Resolved&)> done);
     void resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& from);
+    // Looks up the projects of builds that were named without one, then goes on with resolveNeeds.
+    void nameNeeds(const std::shared_ptr<Run>& run, const Resolved& from, const QStringList& versionIds);
     void resolveSettled(const std::shared_ptr<Run>& run);
     void startFiles(const std::shared_ptr<Run>& run);
     void placeFound(const std::shared_ptr<Run>& run);
@@ -443,6 +483,7 @@ class Discover : public QObject, public Discovery::Prompts {
     void resumeIfReady(const std::shared_ptr<Run>& run);
     void changed();
     std::shared_ptr<Run> runOf(QObject* job) const;
+    void markForPlay(const std::shared_ptr<Run>& run);
     void askPackPlan(const QString& key, const QString& fromId, const QString& toId);
     QVariantMap packVersionRow(const QString& key, const QString& versionId) const;
     void askPackContents(const QString& contentsKey, const QStringList& ids);
@@ -516,6 +557,8 @@ class Discover : public QObject, public Discovery::Prompts {
 
     // instances
     QHash<QString, Content> m_content;
+    // Packs whose site was asked what they are, and when.
+    QHash<QString, qint64> m_packsAsked;
     int m_revision = 0;
     QTimer m_revisionTimer;
     qint64 m_allScannedAt = 0;

@@ -44,6 +44,7 @@
 #include "lifetime/Ledger.h"
 
 #include "QObjectPtr.h"
+#include "SafeNames.h"
 #include "archive/ArchiveReader.h"
 #include "archive/ExtractZipTask.h"
 #include "icons/IconList.h"
@@ -56,13 +57,14 @@
 
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
+#include "tasks/WorkerTask.h"
+#include "ui/shell/ShellCovers.h"
 
 #include "net/ApiRequest.h"
 
 #include <QDateTime>
 #include <QDirListing>
 #include <QFileInfo>
-#include <QtConcurrentRun>
 #include <memory>
 #include <utility>
 
@@ -134,54 +136,68 @@ QString cleanPath(const QString& path)
 void InstanceImportTask::processZipPack()
 {
     setStatus(tr("Attempting to determine instance type"));
-    QDir extractDir(m_stagingPath);
     qDebug() << "Attempting to create instance from" << m_archivePath;
 
-    // open the zip and find relevant files in it
-    MMCZip::ArchiveReader packZip(m_archivePath);
-    qDebug() << "Attempting to determine instance type";
-
-    QString root;
-    // NOTE: Prioritize modpack platforms that aren't searched for recursively.
-    // Especially Flame has a very common filename for its manifest, which may appear inside overrides for example
-    // https://docs.modrinth.com/docs/modpacks/format_definition/#storage
-    auto detectInstance = [this, &extractDir, &root](MMCZip::ArchiveReader::File* f) -> Result<bool> {
-        if (!isRunning()) {
-            return true;
-        }
-        auto fileName = f->filename();
-        if (fileName == "modrinth.index.json") {
-            // process as Modrinth pack
-            qDebug() << "Modrinth:" << true;
-            m_modpackType = ModpackType::Modrinth;
-            return true;
-        } else if (fileName == "bin/modpack.jar" || fileName == "bin/version.json") {
-            // process as Technic pack
-            qDebug() << "Technic:" << true;
-            extractDir.mkpath("minecraft");
-            extractDir.cd("minecraft");
-            m_modpackType = ModpackType::Technic;
-            return true;
-        } else if (fileName == "manifest.json") {
-            qDebug() << "Flame:" << true;
-            m_modpackType = ModpackType::Flame;
-            return true;
-        } else if (QFileInfo fileInfo(fileName); fileInfo.fileName() == "instance.cfg") {
-            qDebug() << "MultiMC:" << true;
-            m_modpackType = ModpackType::MultiMC;
-            root = cleanPath(fileInfo.path());
-            return true;
-        }
-        QCoreApplication::processEvents();
-        return false;
+    // Looking through a big zip takes a while, so it is not done here.
+    struct Found {
+        ModpackType type = ModpackType::Unknown;
+        QString root;
     };
-    if (!packZip.parse(detectInstance)) {
-        emitFailed(tr("Unable to open supplied modpack zip file."));
-        return;
-    }
-    if (m_modpackType == ModpackType::Unknown) {
-        emitFailed(tr("Archive does not contain a recognized modpack type."));
-        return;
+    auto found = std::make_shared<Found>();
+    auto look = makeShared<WorkerTask>([found, archive = m_archivePath](WorkerTask::Job& job) -> Result<> {
+        // NOTE: Prioritize modpack platforms that aren't searched for recursively.
+        // Especially Flame has a very common filename for its manifest, which may appear inside overrides for example
+        // https://docs.modrinth.com/docs/modpacks/format_definition/#storage
+        auto detectInstance = [found, &job](MMCZip::ArchiveReader::File* f) -> Result<bool> {
+            if (job.stopped()) {
+                return true;
+            }
+            auto fileName = f->filename();
+            if (fileName == "modrinth.index.json") {
+                found->type = ModpackType::Modrinth;
+                return true;
+            }
+            if (fileName == "bin/modpack.jar" || fileName == "bin/version.json") {
+                found->type = ModpackType::Technic;
+                return true;
+            }
+            if (fileName == "manifest.json") {
+                found->type = ModpackType::Flame;
+                return true;
+            }
+            if (QFileInfo fileInfo(fileName); fileInfo.fileName() == "instance.cfg") {
+                found->type = ModpackType::MultiMC;
+                found->root = cleanPath(fileInfo.path());
+                return true;
+            }
+            return false;
+        };
+        MMCZip::ArchiveReader packZip(archive);
+        if (!packZip.parse(detectInstance)) {
+            return std::unexpected(InstanceImportTask::tr("Unable to open supplied modpack zip file."));
+        }
+        if (found->type == ModpackType::Unknown) {
+            return std::unexpected(InstanceImportTask::tr("Archive does not contain a recognized modpack type."));
+        }
+        return {};
+    });
+    connect(look.get(), &Task::failed, this, &InstanceImportTask::emitFailed);
+    connect(look.get(), &Task::aborted, this, &InstanceImportTask::emitAborted);
+    connect(look.get(), &Task::succeeded, this, [this, found] {
+        m_modpackType = found->type;
+        extract(found->root);
+    });
+    m_task.reset(look);
+    look->start();
+}
+
+void InstanceImportTask::extract(const QString& root)
+{
+    QDir extractDir(m_stagingPath);
+    qDebug() << "Kind of pack:" << static_cast<int>(m_modpackType);
+    if (m_modpackType == ModpackType::Technic) {
+        extractDir.mkpath("minecraft");
+        extractDir.cd("minecraft");
     }
     setStatus(tr("Extracting modpack"));
 
@@ -194,7 +210,7 @@ void InstanceImportTask::processZipPack()
         stepProgress(*progressStep);
     });
 
-    connect(zipTask.get(), &Task::succeeded, this, &InstanceImportTask::extractFinished, Qt::QueuedConnection);
+    connect(zipTask.get(), &Task::succeeded, this, &InstanceImportTask::fixPermissions, Qt::QueuedConnection);
     connect(zipTask.get(), &Task::aborted, this, &InstanceImportTask::emitAborted);
     connect(zipTask.get(), &Task::failed, this, [this, progressStep](QString reason) {
         progressStep->state = TaskStepState::Failed;
@@ -216,27 +232,56 @@ void InstanceImportTask::processZipPack()
     zipTask->start();
 }
 
+void InstanceImportTask::fixPermissions()
+{
+    qDebug() << "Fixing permissions for extracted pack files...";
+    auto unfixed = std::make_shared<QStringList>();
+    auto fix = makeShared<WorkerTask>([unfixed, folder = m_stagingPath](WorkerTask::Job& job) -> Result<> {
+        for (const auto& file : QDirListing(folder, QDirListing::IteratorFlag::ResolveSymlinks | QDirListing::IteratorFlag::Recursive)) {
+            if (job.stopped()) {
+                break;
+            }
+            auto permissions = QFile::permissions(file.absoluteFilePath());
+            auto origPermissions = permissions;
+            if (file.isDir()) {
+                // Folder +rwx for current user
+                permissions |= QFileDevice::Permission::ReadUser | QFileDevice::Permission::WriteUser | QFileDevice::Permission::ExeUser;
+            } else {
+                // File +rw for current user
+                permissions |= QFileDevice::Permission::ReadUser | QFileDevice::Permission::WriteUser;
+            }
+            if (origPermissions != permissions) {
+                if (!QFile::setPermissions(file.absoluteFilePath(), permissions)) {
+                    unfixed->append(file.absoluteFilePath());
+                } else {
+                    qDebug() << "Fixed" << file.absoluteFilePath();
+                }
+            }
+        }
+        return {};
+    });
+    connect(fix.get(), &Task::aborted, this, &InstanceImportTask::emitAborted);
+    connect(fix.get(), &Task::succeeded, this, [this, unfixed] {
+        for (const QString& path : std::as_const(*unfixed)) {
+            logWarning(tr("Could not fix permissions for %1").arg(path));
+        }
+        extractFinished();
+    });
+    m_task.reset(fix);
+    fix->start();
+}
+
 void InstanceImportTask::extractFinished()
 {
     setAbortable(false);
 
-    qDebug() << "Fixing permissions for extracted pack files...";
-    for (const auto& file : QDirListing(m_stagingPath, QDirListing::IteratorFlag::ResolveSymlinks | QDirListing::IteratorFlag::Recursive)) {
-        auto permissions = QFile::permissions(file.absoluteFilePath());
-        auto origPermissions = permissions;
-        if (file.isDir()) {
-            // Folder +rwx for current user
-            permissions |= QFileDevice::Permission::ReadUser | QFileDevice::Permission::WriteUser | QFileDevice::Permission::ExeUser;
-        } else {
-            // File +rw for current user
-            permissions |= QFileDevice::Permission::ReadUser | QFileDevice::Permission::WriteUser;
-        }
-        if (origPermissions != permissions) {
-            if (!QFile::setPermissions(file.absoluteFilePath(), permissions)) {
-                logWarning(tr("Could not fix permissions for %1").arg(file.absoluteFilePath()));
-            } else {
-                qDebug() << "Fixed" << file.absoluteFilePath();
-            }
+    // The launcher's own notes of something half done in an instance name files to move and to delete. They mean nothing
+    // in a new one, and nobody's zip gets to say it.
+    for (const char* note : { ".portal-swap", ".portal-hunt.json" }) {
+        const QString path = FS::PathCombine(m_stagingPath, QLatin1String(note));
+        if (const QFileInfo info(path); (info.exists() || info.isSymLink()) && !FS::deletePath(path)) {
+            emitFailed(tr("This pack carries notes of another launcher that could not be taken out, so nothing was imported."));
+            return;
         }
     }
 
@@ -279,25 +324,35 @@ void InstanceImportTask::extractFinished()
 
 namespace {
 
-bool installIcon(const QString& root, const QString& instIconKey)
+// The picture that came with a pack goes into the icons under `wanted`, unless another picture has that name: other
+// instances show that one. Then it gets a name of its own. Returns the name, or nothing when there is no picture.
+QString takeIcon(const QString& root, const QString& wanted)
 {
-    auto importIconPath = IconUtils::findBestIconIn(root, instIconKey);
-    if (importIconPath.isNull() || !QFile::exists(importIconPath)) {
-        importIconPath = IconUtils::findBestIconIn(root, "icon.png");
-    }
-    if (importIconPath.isNull() || !QFile::exists(importIconPath)) {
-        importIconPath = IconUtils::findBestIconIn(FS::PathCombine(root, "overrides"), "icon.png");
-    }
-    if (!importIconPath.isNull() && QFile::exists(importIconPath)) {
-        // import icon
-        auto* iconList = APPLICATION->icons();
-        if (iconList->iconFileExists(instIconKey)) {
-            iconList->deleteIcon(instIconKey);
+    QString picture = IconUtils::findBestIconIn(root, wanted);
+    if (picture.isNull() || !QFile::exists(picture))
+        picture = IconUtils::findBestIconIn(root, "icon.png");
+    if (picture.isNull() || !QFile::exists(picture))
+        picture = IconUtils::findBestIconIn(FS::PathCombine(root, "overrides"), "icon.png");
+    const auto bytes = picture.isNull() ? Result<QByteArray>() : FS::read(picture);
+    if (!bytes || bytes->isEmpty())
+        return {};
+
+    auto* icons = APPLICATION->icons();
+    const QString own = Portal::iconCopyKey(wanted, *bytes);
+    for (const QString& key : { wanted, own }) {
+        const QString there = IconUtils::findBestIconIn(icons->getDirectory(), key);
+        if (!there.isNull() && QFile::exists(there)) {
+            if (const auto known = FS::read(there); known && *known == *bytes)
+                return key;
+            continue;
         }
-        iconList->installIcon(importIconPath, instIconKey + "." + QFileInfo(importIconPath).suffix());
-        return true;
+        // One that comes with the launcher.
+        if (key == wanted && icons->icon(key))
+            continue;
+        icons->installIcon(picture, key + "." + QFileInfo(picture).suffix());
+        return key;
     }
-    return false;
+    return {};
 }
 }  // namespace
 
@@ -330,10 +385,8 @@ void InstanceImportTask::processFlame()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        auto iconKey = QString("Flame_%1_Icon").arg(name());
-
-        if (installIcon(m_stagingPath, iconKey)) {
-            m_instIcon = iconKey;
+        if (const QString key = takeIcon(m_stagingPath, QString("Flame_%1_Icon").arg(name())); !key.isEmpty()) {
+            m_instIcon = key;
         }
     }
     instCreationTask->setIcon(m_instIcon);
@@ -343,7 +396,7 @@ void InstanceImportTask::processFlame()
     auto weak = instCreationTask.toWeakRef();
     connect(instCreationTask.get(), &Task::succeeded, this, [this, weak] {
         if (auto sp = weak.lock()) {
-            setOverride(sp->shouldOverride(), sp->originalInstanceID());
+            takeOverrideFrom(*sp);
         }
         emitSucceeded();
     });
@@ -400,6 +453,8 @@ void InstanceImportTask::processMultiMC()
 
     // UUID is carried over on export, but this is a distinct instance, so give it its own
     instance.regenerateUuid();
+    // Nor are the shortcuts of the one it was made from its own; deleting it would delete them.
+    instance.setShortcuts({});
 
     // set a new nice name
     instance.setName(name());
@@ -409,8 +464,10 @@ void InstanceImportTask::processMultiMC()
         instance.setIconKey(m_instIcon);
     } else {
         m_instIcon = instance.iconKey();
-
-        installIcon(instance.instanceRoot(), m_instIcon);
+        if (const QString key = takeIcon(instance.instanceRoot(), m_instIcon); !key.isEmpty() && key != m_instIcon) {
+            m_instIcon = key;
+            instance.setIconKey(key);
+        }
     }
     emitSucceeded();
 }
@@ -452,10 +509,8 @@ void InstanceImportTask::processModrinth()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        auto iconKey = QString("Modrinth_%1_Icon").arg(name());
-
-        if (installIcon(m_stagingPath, iconKey)) {
-            m_instIcon = iconKey;
+        if (const QString key = takeIcon(m_stagingPath, QString("Modrinth_%1_Icon").arg(name())); !key.isEmpty()) {
+            m_instIcon = key;
         }
     }
     instCreationTask->setIcon(m_instIcon);
@@ -465,7 +520,7 @@ void InstanceImportTask::processModrinth()
     auto weak = instCreationTask.toWeakRef();
     connect(instCreationTask.get(), &Task::succeeded, this, [this, weak] {
         if (auto sp = weak.lock()) {
-            setOverride(sp->shouldOverride(), sp->originalInstanceID());
+            takeOverrideFrom(*sp);
         }
         emitSucceeded();
     });

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include "ManagedPackPage.h"
+#include "DesktopServices.h"
 #include <QDesktopServices>
 #include <QLineEdit>
 #include <QTimer>
@@ -76,11 +77,11 @@ ManagedPackPage::ManagedPackPage(MinecraftInstance* inst, InstanceWindow* instan
             auto decoded = QUrl::fromPercentEncoding(querry.toUtf8());
             auto newUrl = QUrl(decoded);
             if (newUrl.isValid() && (newUrl.scheme() == "http" || newUrl.scheme() == "https")) {
-                QDesktopServices ::openUrl(newUrl);
+                DesktopServices::openWeb(newUrl);
             }
             return;
         }
-        QDesktopServices::openUrl(url);
+        DesktopServices::openWeb(url);
     });
 
     connect(ui->urlLine, &QLineEdit::textChanged, this,

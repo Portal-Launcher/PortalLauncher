@@ -3,10 +3,16 @@
 
 #include <QHash>
 #include <QList>
+#include <QSet>
 #include <QString>
 
+#include <memory>
+
 #include "modplatform/ModIndex.h"
+#include <functional>
+
 #include "net/NetJob.h"
+#include "store/ContentSwap.h"
 #include "tasks/Task.h"
 
 namespace Discovery {
@@ -23,37 +29,100 @@ struct InstallStep {
     QString previousFile;
     QString packOrigin;
     bool userUpdated = false;
+    // The file itself when it is on this PC already, fetched by hand. It is copied, never moved.
+    QString local;
 };
 
 // Downloads the files of an install, checks them against the hashes the sites
 // gave, and writes the .index entries the launcher reads installed content from.
 // It is what ResourceDownloadTask does, without the retry window a failed
 // download would open, so the page can say what went wrong itself.
+//
+// Everything goes in as one: the files are gathered beside the instance's own, and only when all of them
+// are there do they take their places together with their entries. Stopped, failed or cut off by a power
+// cut, the instance is what it was before.
 class FilesTask : public Task {
     Q_OBJECT
 
    public:
     FilesTask(QList<InstallStep> steps, const QString& gameVersion, const QString& loader);
+    // The instance they go into. Without it each folder is changed on its own.
+    void setInstance(const QString& instanceRoot, const QString& gameRoot);
 
     bool abort() override;
     // The steps whose file could not be had, and the HTTP status each one got (0 when none arrived).
     struct Failure {
         int step = -1;
         int status = 0;
+        // Set when it was this PC that would not take the file: a full drive, a folder that may not be written to.
+        QString problem;
     };
     QList<Failure> failures() const { return m_failures; }
     const QList<InstallStep>& steps() const { return m_steps; }
+    // What something else needed and turned out to be there already, from the other site or put in by hand.
+    QStringList alreadyThere() const { return m_alreadyThere; }
+    // Something the install needs that is there and switched off. It is switched on in the same change.
+    struct Wake {
+        QString folder;
+        QString fileName;
+        QString title;
+    };
+    void setWake(const QList<Wake>& wake) { m_wake = wake; }
+    // The other way round: these are switched off in the same change.
+    void setRest(const QList<Wake>& rest) { m_rest = rest; }
+    // What was switched on, by name.
+    QStringList woken() const { return m_woken; }
 
    protected:
     void executeTask() override;
 
    private:
+    struct Place {
+        std::shared_ptr<ContentSwap> swap;
+        QString root;
+        QString staged;
+    };
+    void gather();
+    // The files of these steps that have to come from the site, once the store has given what it has.
+    void download(const QList<int>& steps);
     void finishFiles();
+    // Takes these into the store, off this thread, and goes on when it is done.
+    void keepInStore(const QList<int>& steps, std::function<void()> then);
+    void failDownload(const QString& reason);
+    void lookForTwins();
+    // A mod that is in the instance under another name or from another site, or twice in this very install.
+    struct Twins {
+        struct There {
+            QString fileName;
+            bool off = false;
+        };
+        QHash<int, There> there;
+        QSet<int> doubles;
+    };
+    void putIn(const Twins& twins);
+    // The one moment in which anything the player has is touched.
+    void change(const QStringList& indexDirs);
+    QString rootOf(const QString& folder) const;
+    std::shared_ptr<ContentSwap> swapFor(const QString& root);
+    void failWith(const QString& reason);
+    // Whatever was gathered goes, and the next one may work on this instance.
+    void letGo();
+
+    QString m_instanceRoot;
+    QString m_gameRoot;
+    QHash<QString, std::shared_ptr<ContentSwap>> m_swaps;
+    QList<Place> m_places;
+    QStringList m_alreadyThere;
+    QList<Wake> m_wake;
+    QList<Wake> m_rest;
+    QStringList m_woken;
+    bool m_over = false;
 
     QList<InstallStep> m_steps;
     QString m_gameVersion;
     QString m_loader;
     NetJob::Ptr m_job;
+    Task::Ptr m_storing;
     QList<Failure> m_failures;
     // Steps served from the content pool need no download and no pooling afterwards.
     QList<bool> m_pooled;
@@ -62,8 +131,9 @@ class FilesTask : public Task {
 };
 
 // Writes the entry that says where a file came from, replacing the one of an older
-// version (and removing that version's file).
-void writeIndexEntry(const InstallStep& step);
+// version (and removing that version's file). False when the entry could not be written or the old file
+// would not go.
+bool writeIndexEntry(const InstallStep& step);
 
 // "The newest of what fits", worded as a person would say it, for a download that failed with this status.
 QString downloadProblem(const QString& title, int status, const QString& raw);

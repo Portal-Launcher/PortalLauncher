@@ -7,7 +7,7 @@ concurrency:
 
 on:
   # Every push to main makes a Release build. Besides checking main, it leaves
-  # the compile caches a release starts from: a tag can only read main's caches.
+  # the compile caches branches start from. A release reads none of them.
   push:
     branches: [main]
   merge_group:
@@ -26,6 +26,14 @@ on:
         description: Build the files for this existing release, named and versioned as its own (add-to-release.yml)
         type: string
         default: ''
+    # The files each platform's own job made, for release-files.py: ids and SHA-256s, as JSON
+    outputs:
+      linux-files:
+        value: ${{ jobs.linux.outputs.files }}
+      windows-files:
+        value: ${{ jobs.windows.outputs.files }}
+      macos-files:
+        value: ${{ jobs.macos.outputs.files }}
   workflow_dispatch:
     inputs:
       build-type:
@@ -48,204 +56,110 @@ on:
 permissions: {}
 
 jobs:
-  build:
-    name: Build (${{ matrix.artifact-name }})
+  # One call per platform, not a matrix: each gets only the permissions it needs, and says itself which files it made.
+  # A lab build is one Windows zip to try out, so it runs the Windows job and nothing else.
+  linux:
+    name: Build (Linux)
+    if: ${{ !inputs.ui-driver }}
+    uses: $/.github/workflows/build-one.yml
+    permissions:
+      contents: read
+    with:
+      os: ubuntu-24.04
+      artifact-name: Linux
+      qt-version: 6.11.2
+      build-type: ${{ inputs.build-type || (github.event_name == 'push' && 'Release') || 'Debug' }}
+      environment: ${{ inputs.environment || '' }}
+      for-release: ${{ inputs.for-release || '' }}
+      keep-going: ${{ inputs.keep-going || false }}
+      ui-driver: ${{ inputs.ui-driver || false }}
+    secrets: inherit
 
-    environment: ${{ inputs.environment || '' }}
-
+  # Only what a release publishes gets built: Windows x64 (MSVC),
+  # macOS universal and Linux x86_64. The MinGW, Windows ARM64 and
+  # Linux aarch64 targets upstream carries were dropped in 1.0.7 to
+  # keep releases to a handful of downloads and CI runs short.
+  windows:
+    name: Build (Windows-MSVC)
+    uses: $/.github/workflows/build-one.yml
     permissions:
       contents: read
       # Required for Azure Trusted Signing
       id-token: write
       # Required for vcpkg binary cache
       packages: write
+    with:
+      os: windows-2022
+      artifact-name: Windows-MSVC
+      # TODO(@getchoo): This is the default in setup-dependencies/windows. Why isn't it working?!?!
+      vcvars-arch: amd64
+      qt-version: 6.11.2
+      build-type: ${{ inputs.build-type || (github.event_name == 'push' && 'Release') || 'Debug' }}
+      environment: ${{ inputs.environment || '' }}
+      for-release: ${{ inputs.for-release || '' }}
+      keep-going: ${{ inputs.keep-going || false }}
+      ui-driver: ${{ inputs.ui-driver || false }}
+    secrets: inherit
 
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-24.04
-            artifact-name: Linux
-            qt-version: 6.11.2
+  macos:
+    name: Build (macOS)
+    if: ${{ !inputs.ui-driver }}
+    uses: $/.github/workflows/build-one.yml
+    permissions:
+      contents: read
+      # Required for vcpkg binary cache, which Debug builds here use
+      packages: write
+    with:
+      os: macos-26
+      artifact-name: macOS
+      macosx-deployment-target: '13.0'
+      qt-version: 6.11.2
+      build-type: ${{ inputs.build-type || (github.event_name == 'push' && 'Release') || 'Debug' }}
+      environment: ${{ inputs.environment || '' }}
+      for-release: ${{ inputs.for-release || '' }}
+      keep-going: ${{ inputs.keep-going || false }}
+      ui-driver: ${{ inputs.ui-driver || false }}
+    secrets: inherit
 
-          # Only what a release publishes gets built: Windows x64 (MSVC),
-          # macOS universal and Linux x86_64. The MinGW, Windows ARM64 and
-          # Linux aarch64 targets upstream carries were dropped in 1.0.7 to
-          # keep releases to a handful of downloads and CI runs short.
-
-          - os: windows-2022
-            artifact-name: Windows-MSVC
-            # TODO(@getchoo): This is the default in setup-dependencies/windows. Why isn't it working?!?!
-            vcvars-arch: amd64
-            qt-version: 6.11.2
-
-          - os: macos-26
-            artifact-name: macOS
-            macosx-deployment-target: 13.0
-            qt-version: 6.11.2
-
-    runs-on: ${{ matrix.os }}
-
-    defaults:
-      run:
-        shell: ${{ matrix.msystem != '' && 'msys2 {0}' || 'bash' }}
-
-    env:
-      ARTIFACT_NAME: ${{ matrix.artifact-name }}-Qt6
-      BUILD_PLATFORM: official
-      BUILD_TYPE: ${{ inputs.build-type || (github.event_name == 'push' && 'Release') || 'Debug' }}
-      CMAKE_PRESET: ci
-      # Only a run somebody starts by hand with the box ticked: pushes, pull requests and releases have no such input.
-      UI_DRIVER: ${{ inputs.ui-driver && 'ON' || 'OFF' }}
-
-      CMAKE_OSX_ARCHITECTURES: x86_64;arm64
-      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.macosx-deployment-target }}
-
+  # What a release is put together with: .github/scripts, against a small server on the runner
+  scripts:
+    name: Test (release scripts)
+    if: ${{ !inputs.ui-driver }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-slim
     steps:
-      ##
-      # SETUP
-      ##
-
       - name: Checkout
         uses: actions/checkout@v7.0.1
-        with:
-          submodules: true
+      - name: Run tests
+        run: python3 -m unittest discover -v -s .github/scripts/tests
 
-      # Files for a release that is already out, such as a platform added to it later. The launcher reads its version
-      # from the tag on the commit it was built from (git_get_exact_tag), so the checkout is tagged with the release,
-      # here only and never pushed: the program then calls itself that version, not "<version>-<branch>", and the
-      # packages get the release's names.
-      - name: Build as an existing release
-        if: ${{ inputs.for-release != '' && inputs.for-release != null }}
+  # The files a release would take from this run, taken the same way, so that a change to the build shows here and not
+  # on the day of a release
+  take:
+    name: Test (taking the files)
+    needs: [linux, windows, macos]
+    if: ${{ github.ref_type != 'tag' && !inputs.ui-driver }}
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-slim
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Take them
         env:
-          FOR_RELEASE: ${{ inputs.for-release }}
+          GH_TOKEN: ${{ github.token }}
+          LINUX: ${{ needs.linux.outputs.files }}
+          WINDOWS: ${{ needs.windows.outputs.files }}
+          MACOS: ${{ needs.macos.outputs.files }}
+          SYMBOLS: ${{ (inputs.build-type || (github.event_name == 'push' && 'Release')) == 'Release' && 'symbols=taken/symbols' || '' }}
         run: |
-          want=$(sed -nE 's/^set\(Launcher_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)\)$/\2/p' CMakeLists.txt | paste -sd. -)
-          if [ "$FOR_RELEASE" != "$want" ]; then
-            echo "::error::$FOR_RELEASE is not the version in CMakeLists.txt, $want"
-            exit 1
-          fi
-          if [ "$BUILD_TYPE" != Release ]; then
-            echo "::error::Files for a release are a Release build"
-            exit 1
-          fi
-          git tag -f "$FOR_RELEASE"
-
-      - name: Setup dependencies
-        id: setup-dependencies
-        uses: $/.github/actions/setup-dependencies
-        with:
-          build-type: ${{ env.BUILD_TYPE }}
-          artifact-name: ${{ matrix.artifact-name }}
-          msystem: ${{ matrix.msystem }}
-          vcvars-arch: ${{ matrix.vcvars-arch }}
-          qt-version: ${{ matrix.qt-version }}
-
-      ##
-      # BUILD
-      ##
-
-      # The tests are built and run by the test job below.
-      # API keys come from repository secrets (docs/api-keys.md) and reach this one step only. Each secret that is set
-      # is passed to CMake; each one that is not leaves the default in CMakeLists.txt and puts a warning on the run.
-      # Pull requests from forks get no secrets and build with the defaults.
-      - name: Configure project
-        env:
-          PORTAL_MSA_CLIENT_ID: ${{ secrets.PORTAL_MSA_CLIENT_ID }}
-          PORTAL_CURSEFORGE_API_KEY: ${{ secrets.PORTAL_CURSEFORGE_API_KEY }}
-          PORTAL_IMGUR_CLIENT_ID: ${{ secrets.PORTAL_IMGUR_CLIENT_ID }}
-        run: |
-          keys=()
-          key() {
-            if [ -n "$2" ]; then
-              keys+=(-D "$1=$2")
-            else
-              echo "::warning title=Default API key in use::The $3 secret is not set, so this build uses the default $4 from CMakeLists.txt. docs/api-keys.md says how to get one."
-            fi
-          }
-          key Launcher_MSA_CLIENT_ID "$PORTAL_MSA_CLIENT_ID" PORTAL_MSA_CLIENT_ID "Microsoft client ID"
-          key Launcher_CURSEFORGE_API_KEY "$PORTAL_CURSEFORGE_API_KEY" PORTAL_CURSEFORGE_API_KEY "CurseForge API key"
-          key Launcher_IMGUR_CLIENT_ID "$PORTAL_IMGUR_CLIENT_ID" PORTAL_IMGUR_CLIENT_ID "Imgur client ID"
-          cmake --preset "$CMAKE_PRESET" -D VCPKG_HOST_TRIPLET="$VCPKG_TRIPLET" -D VCPKG_TARGET_TRIPLET="$VCPKG_TRIPLET" -D BUILD_TESTING=OFF -D Launcher_UI_DRIVER="$UI_DRIVER" "${keys[@]}"
-
-      - name: Run build
-        id: build
-        run: |
-          cmake --build --preset "$CMAKE_PRESET" --config "$BUILD_TYPE" ${{ inputs.keep-going && '-- -k 0' || '' }}
-
-      - name: Show compile cache stats
-        if: ${{ !cancelled() && runner.os == 'Windows' && matrix.msystem == '' }}
-        run: |
-          ccache --show-stats --verbose
-
-      # Not on tags: a tag's cache could only ever be read by that same tag
-      - name: Save compile cache
-        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.ref_type != 'tag' && runner.os == 'Windows' && matrix.msystem == '' }}
-        uses: actions/cache/save@v6.1.0
-        with:
-          path: ${{ env.CCACHE_DIR }}
-          key: ${{ env.COMPILE_CACHE_SAVE_KEY }}
-
-      ##
-      # PACKAGE
-      ##
-
-      - name: Get short version
-        id: short-version
-        shell: bash
-        env:
-          FOR_RELEASE: ${{ inputs.for-release }}
-        run: |
-          echo "version=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-          # what the packages are called and say they are: the tag on a release, else the commit
-          echo "release=${FOR_RELEASE:-${{ github.ref_type == 'tag' && github.ref_name || '' }}}" >> "$GITHUB_OUTPUT"
-
-      - name: Package (Linux)
-        if: ${{ runner.os == 'Linux' }}
-        uses: $/.github/actions/package/linux
-        with:
-          version: ${{ steps.short-version.outputs.version }}
-          release: ${{ steps.short-version.outputs.release }}
-          build-type: ${{ steps.setup-dependencies.outputs.build-type }}
-          artifact-name: ${{ matrix.artifact-name }}
-          qt-version: ${{ steps.setup-dependencies.outputs.qt-version }}
-
-          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
-          gpg-private-key-id: ${{ secrets.GPG_PRIVATE_KEY_ID }}
-
-      - name: Package (macOS)
-        if: ${{ runner.os == 'macOS' }}
-        uses: $/.github/actions/package/macos
-        with:
-          version: ${{ steps.short-version.outputs.version }}
-          release: ${{ steps.short-version.outputs.release }}
-          build-type: ${{ steps.setup-dependencies.outputs.build-type }}
-          artifact-name: ${{ matrix.artifact-name }}
-
-          apple-codesign-cert: ${{ secrets.APPLE_CODESIGN_CERT }}
-          apple-codesign-password: ${{ secrets.APPLE_CODESIGN_PASSWORD }}
-          apple-codesign-id: ${{ secrets.APPLE_CODESIGN_ID }}
-          apple-notarize-apple-id: ${{ secrets.APPLE_NOTARIZE_APPLE_ID }}
-          apple-notarize-team-id: ${{ secrets.APPLE_NOTARIZE_TEAM_ID }}
-          apple-notarize-password: ${{ secrets.APPLE_NOTARIZE_PASSWORD }}
-          sparkle-ed25519-key: ${{ secrets.SPARKLE_ED25519_KEY }}
-
-      - name: Package (Windows)
-        if: ${{ runner.os == 'Windows' }}
-        uses: $/.github/actions/package/windows
-        env:
-          CI_HAS_ACCESS_TO_AZURE: ${{ vars.CI_HAS_ACCESS_TO_AZURE || '' }}
-        with:
-          version: ${{ steps.short-version.outputs.version }}
-          build-type: ${{ steps.setup-dependencies.outputs.build-type }}
-          artifact-name: ${{ matrix.artifact-name }}
-          msystem: ${{ matrix.msystem }}
-
-          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          azure-subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-          azure-signing-account: ${{ vars.AZURE_SIGNING_ACCOUNT }}
-          azure-cert-profile: ${{ vars.AZURE_CERT_PROFILE }}
+          python3 .github/scripts/release-files.py "$WINDOWS" zip=taken/zip setup=taken/setup $SYMBOLS
+          python3 .github/scripts/release-files.py "$LINUX" appimage=taken/appimage zsync=taken/zsync
+          python3 .github/scripts/release-files.py "$MACOS" dmg=taken/dmg
+          test -f taken/zip/portallauncher.exe && test -f taken/setup/PortalLauncher-Setup.exe
+          test -f taken/dmg/PortalLauncher.dmg && ls taken/appimage taken/zsync
 
   # The tests build in their own job, side by side with the one that makes the
   # downloads, and without whole-program optimization. With it, every test
@@ -253,16 +167,17 @@ jobs:
   # each release build. What gets shipped is still fully optimized.
   test:
     name: Test (${{ matrix.artifact-name }})
+    if: ${{ !inputs.ui-driver }}
 
     permissions:
       contents: read
-      # Required for vcpkg binary cache
-      packages: write
+      # Reads the vcpkg binary cache the build jobs fill
+      packages: read
 
     strategy:
       fail-fast: false
       matrix:
-        # Same platforms as the build job above
+        # Same platforms as the build jobs above
         include:
           - os: ubuntu-24.04
             artifact-name: Linux
