@@ -256,6 +256,17 @@ Item {
         const row = lib.rowOf(page.selected)
         if (row >= 0)
             list.positionViewAtIndex(row, ListView.Contain)
+        sayWhere()
+    }
+
+    // The keyboard landed on a card or a heading. The focus stays on the list, so it is said.
+    function sayWhere() {
+        if (!list.activeFocus)
+            return
+        if (page.selected !== null)
+            list.Accessible.announce(page.selected.name + ". " + InstanceWords.spoken(page.selected))
+        else if (page.heading !== null)
+            list.Accessible.announce(page.heading.length > 0 ? page.heading : qsTr("Ungrouped"))
     }
 
     // The column of a card in its row.
@@ -300,6 +311,7 @@ Item {
             page.walked = to
         }
         list.positionViewAtIndex(row, ListView.Contain)
+        sayWhere()
         return true
     }
 
@@ -1063,10 +1075,21 @@ Item {
             }
             IconButton {
                 iconName: "folders"
-                active: lib.grouped
+                // Without a group there is nothing to turn on or off yet, so it makes the first one.
+                readonly property bool any: Library.groups.length > 1
+                active: any && lib.grouped
                 quiet: true
-                tip: lib.grouped ? qsTr("Stop grouping") : qsTr("Group instances")
-                onClicked: lib.grouped = !lib.grouped
+                tip: !any ? qsTr("New group") : lib.grouped ? qsTr("Stop grouping") : qsTr("Group instances")
+                onClicked: {
+                    if (any) {
+                        lib.grouped = !lib.grouped
+                        return
+                    }
+                    lib.grouped = true
+                    groupDialog.pending = null
+                    groupDialog.joining = []
+                    groupDialog.create()
+                }
             }
             Segmented {
                 objectName: "viewToggle"

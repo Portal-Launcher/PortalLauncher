@@ -2,6 +2,7 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "../Format.js" as Format
+import "../instance/InstanceWords.js" as InstanceWords
 
 // One instance in the library's compact view: no cover, just what tells it apart,
 // so a big library fits on a screen. Same states as the card, said in fewer pixels.
@@ -56,7 +57,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
+    Accessible.description: InstanceWords.spoken(instance)
     Accessible.selected: selected || picked
     Accessible.onPressAction: tile.clicked(0)
 
@@ -166,6 +167,11 @@ Item {
             text: tile.instance ? tile.instance.name : ""
             role: "title"
             font.pixelSize: 14
+
+            Tip {
+                text: tile.instance ? tile.instance.name : ""
+                shown: parent.truncated && tile.hot && !tile.menuOpen
+            }
         }
         Row {
             spacing: 8
