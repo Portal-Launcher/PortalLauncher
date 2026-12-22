@@ -29,7 +29,7 @@ Item {
     readonly property color fillLight: light.fill ? light.fill : keyLight
     // As ink. Two skins of nearly one colour would read as one player, so the second keeps clear of the first.
     property color apartFrom: "transparent"
-    readonly property color ownTone: Theme.dark ? Theme.mix(keyLight, Theme.onArt, 0.12) : Theme.mix(keyLight, Theme.text, 0.42)
+    readonly property color ownTone: Theme.dark ? Theme.mix(keyLight, Theme.onArt, 0.12) : Theme.mix(keyLight, Theme.text, 0.62)
     readonly property color tone: {
         const near = 60 / 360
         const away = apartFrom.a > 0 && apartFrom.hslSaturation > 0.12 && ownTone.hslSaturation > 0.12 ? ((ownTone.hslHue - apartFrom.hslHue + 1.5) % 1) - 0.5 : 1

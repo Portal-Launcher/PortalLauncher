@@ -266,6 +266,8 @@ FocusScope {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
+        // The page it lies over is not pointed at either.
+        hoverEnabled: true
         onWheel: wheel => wheel.accepted = true
     }
 

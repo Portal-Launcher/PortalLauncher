@@ -59,11 +59,13 @@ FocusScope {
             : qsTr("Your numbers are on their way to your account. They will be here the next time you look."))
         : !theirsThere ? qsTr("%1 shows no statistics yet.").arg(them) : ""
 
-    readonly property bool low: width < 900
+    readonly property bool low: width < 840
     readonly property int gutter: 28
-    readonly property int mid: Math.round(low ? width - 2 * gutter : Math.max(450, Math.min(620, width * 0.47)))
+    // The number of whoever is behind: there to read, and never louder than the other.
+    readonly property color quiet: Theme.dark ? Theme.textMuted : Theme.textDim
+    readonly property int mid: Math.round(low ? width - 2 * gutter : Math.max(440, Math.min(620, width * 0.47)))
     readonly property int side: Math.round(low ? width * 0.25 : (width - mid) / 2)
-    readonly property int stageHeight: low ? 268 : height
+    readonly property int stageHeight: low ? 240 : height
 
     // What the figures do for it. Not for ever: a walk that never ends is not looked at, and costs.
     property string act: ""
@@ -116,6 +118,8 @@ FocusScope {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
+        // What lies under it is not pointed at either.
+        hoverEnabled: true
         onWheel: wheel => wheel.accepted = true
     }
 
@@ -136,7 +140,8 @@ FocusScope {
             ends: true
             keyLight: lamp.tint
             fillLight: lamp.tint
-            opacity: 0.7
+            // On a light page it takes more to see where it stands.
+            amount: Theme.dark ? 0.7 : 1.8
         }
     }
     CompareFigure {
@@ -177,40 +182,47 @@ FocusScope {
             { left: false, name: view.them, n: view.score.them, hours: view.rows.length > 0 && view.rows[0].key === "hours" ? view.rows[0].them : null }
         ]
 
-        Column {
+        Item {
             id: who
             required property var modelData
-            readonly property int edge: modelData.left ? Text.AlignLeft : Text.AlignRight
             x: modelData.left ? view.gutter : view.width - width - view.gutter
-            y: view.low ? view.stageHeight + 8 : 66
-            width: view.low ? Math.round(view.width * 0.4) : view.side - view.gutter - 6
-            spacing: view.low ? 0 : 4
+            y: view.low ? view.stageHeight + 4 : 66
+            width: view.low ? Math.round((view.width - 2 * view.gutter - 24) / 2) : view.side - view.gutter - 6
+            height: view.low ? 32 : 100
 
+            // One under the other; where there is little height, side by side from the outer edge inwards.
+            function after(item, own) {
+                return modelData.left ? item.x + item.width + 12 : item.x - 12 - own.width
+            }
             Label {
-                width: parent.width
+                id: whoName
+                x: who.modelData.left ? 0 : who.width - width
+                width: view.low ? Math.min(implicitWidth, who.width - 24 - whoHours.implicitWidth - whoAhead.implicitWidth) : who.width
                 height: view.low ? 30 : 48
-                horizontalAlignment: who.edge
+                horizontalAlignment: who.modelData.left ? Text.AlignLeft : Text.AlignRight
                 verticalAlignment: Text.AlignBottom
                 text: who.modelData.name
                 role: "display"
                 font.pixelSize: view.low ? 24 : 42
                 fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 14
+                minimumPixelSize: 13
                 Accessible.role: Accessible.Heading
             }
             Label {
-                width: parent.width
-                horizontalAlignment: who.edge
+                id: whoHours
+                x: view.low ? who.after(whoName, whoHours) : who.modelData.left ? 0 : who.width - width
+                y: view.low ? 12 : 52
                 visible: who.modelData.hours !== null
-                text: PeopleWords.hoursLong(who.modelData.hours || 0)
+                text: visible ? PeopleWords.hoursLong(who.modelData.hours) : ""
                 role: view.low ? "strong" : "title"
                 color: Theme.mix(who.modelData.left ? mineFigure.tone : theirFigure.tone, Theme.text, 0.2)
             }
             Label {
-                width: parent.width
-                horizontalAlignment: who.edge
+                id: whoAhead
+                x: view.low ? who.after(whoHours, whoAhead) : who.modelData.left ? 0 : who.width - width
+                y: view.low ? 12 : 75
                 visible: view.mineThere && view.theirsThere && who.modelData.n > 0
-                text: qsTr("Ahead in %1").arg(who.modelData.n)
+                text: visible ? qsTr("Ahead in %1").arg(who.modelData.n) : ""
                 color: Theme.textMuted
             }
         }
@@ -295,7 +307,7 @@ FocusScope {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 visible: view.duel !== null
-                text: view.duel ? view.hourly && view.duel.kind === "count" ? qsTr("%1, for every hour").arg(view.duel.name) : view.duel.name : ""
+                text: view.duel ? view.hourly && view.duel.kind === "count" && !view.duel.rare ? qsTr("%1, for every hour").arg(view.duel.name) : view.duel.name : ""
                 role: "heading"
                 font.pixelSize: 17
                 fontSizeMode: Text.HorizontalFit
@@ -334,14 +346,14 @@ FocusScope {
                     horizontalAlignment: Text.AlignRight
                     text: numbers.mine
                     font.pixelSize: Math.max(18, Math.floor(numbers.mineAt * numbers.fit))
-                    color: numbers.lead === "them" ? Theme.textMuted : mineFigure.tone
+                    color: numbers.lead === "them" ? view.quiet : mineFigure.tone
                 }
                 Large {
                     x: numbers.width - width
                     horizontalAlignment: Text.AlignLeft
                     text: numbers.theirs
                     font.pixelSize: Math.max(18, Math.floor(numbers.theirAt * numbers.fit))
-                    color: numbers.lead === "me" ? Theme.textMuted : theirFigure.tone
+                    color: numbers.lead === "me" ? view.quiet : theirFigure.tone
                 }
             }
             Label {
@@ -413,7 +425,7 @@ FocusScope {
         id: list
         objectName: "compareList"
         x: Math.round((view.width - width) / 2)
-        y: view.low ? view.stageHeight + 78 : headline.y + headline.height + 6
+        y: view.low ? view.stageHeight + 46 : headline.y + headline.height + 6
         width: view.mid + 24
         height: Math.max(0, view.height - y)
         contentHeight: tape.height + 32
@@ -490,6 +502,7 @@ FocusScope {
                             them: view.them
                             myTone: mineFigure.tone
                             theirTone: theirFigure.tone
+                            quiet: view.quiet
                             grow: view.grow
                             picked: view.duel !== null && view.duel.key === key
                             ringed: picked && tape.activeFocus
