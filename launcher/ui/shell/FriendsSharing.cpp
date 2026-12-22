@@ -28,9 +28,11 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSettle.h"
+#include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/Worlds.h"
+#include "portalsocial/PackLive.h"
 #include "portalsocial/SocialLink.h"
 #include "portalaccount/PlayLedger.h"
 #ifdef LAUNCHER_UI_DRIVER
@@ -507,7 +509,7 @@ void Sharing::apply(const QList<Local>& locals, const QVariantList& damaged, boo
             QJSEngine::setObjectOwnership(pack, QJSEngine::CppOwnership);
             fresh.append(pack);
         }
-        const bool versionMoved = pack->m_attachment.appliedVersion != local.attachment.appliedVersion;
+        const bool versionMoved = pack->m_attachment.appliedVersion != local.attachment.appliedVersion || liveMark(pack->m_attachment.live) != liveMark(local.attachment.live);
         pack->m_name = local.name;
         pack->m_root = local.root;
         pack->m_gameRoot = local.gameRoot;
@@ -670,43 +672,54 @@ void Sharing::askVersion(SharedPack* pack)
         if (!guard || !m_packs.contains(guard))
             return;
         const bool ended = res.status == 403 || res.status == 404 || res.status == 410;
-        const auto remote = res.ok ? parseRemoteVersion(res.json) : std::nullopt;
-        const bool unchecked = !ended && !remote;
-        const bool other = guard->m_ended != ended || guard->m_unchecked != unchecked;
-        guard->m_ended = ended;
-        guard->m_unchecked = unchecked;
-        if (remote)
-            guard->m_attachment.ended = false;
-        if (ended)
-            guard->m_update.clear();
-        if (other)
-            emit guard->changed();
-        if (!remote) {
-            emit changed();
-            return;
-        }
-        const UpdateState state = updateState(guard->m_attachment.appliedVersion, remote);
-        const bool uploading = state == UpdateState::Uploading;
-        if (remote && (state == UpdateState::Available || state == UpdateState::NotInstalled)) {
-            if (guard->m_remoteAsked != remote->version || guard->m_update.isEmpty())
-                describeUpdate(guard, *remote);
-            guard->m_ownerUploading = false;
-            return;
-        }
-        const bool had = !guard->m_update.isEmpty();
-        guard->m_update.clear();
-        guard->m_remoteAsked = -1;
-        if (had || uploading != guard->m_ownerUploading) {
-            guard->m_ownerUploading = uploading;
-            emit guard->changed();
-            emit changed();
-        }
+        if (!res.ok || !guard->m_attachment.isMember())
+            return tellVersion(guard, ended, res.ok ? parseRemoteVersion(res.json) : std::nullopt);
+        // With what friends changed since, which is in no version of the owner's yet.
+        withLive(this, guard->m_attachment, res.json.object(), [this, guard](const QJsonObject& version, const QString&) {
+            if (guard && m_packs.contains(guard))
+                tellVersion(guard, false, parseRemoteVersion(QJsonDocument(version)));
+        });
     });
+}
+
+void Sharing::tellVersion(SharedPack* pack, bool ended, const std::optional<RemoteVersion>& remote)
+{
+    const bool unchecked = !ended && !remote;
+    const bool other = pack->m_ended != ended || pack->m_unchecked != unchecked;
+    pack->m_ended = ended;
+    pack->m_unchecked = unchecked;
+    if (remote)
+        pack->m_attachment.ended = false;
+    if (ended)
+        pack->m_update.clear();
+    if (other)
+        emit pack->changed();
+    if (!remote) {
+        emit changed();
+        return;
+    }
+    const UpdateState state = updateState(pack->m_attachment.appliedVersion, remote, liveMark(pack->m_attachment.live));
+    const bool uploading = state == UpdateState::Uploading;
+    if (remote && (state == UpdateState::Available || state == UpdateState::NotInstalled)) {
+        if (pack->m_remoteAsked != remote->version || pack->m_liveAsked != remote->live || pack->m_update.isEmpty())
+            describeUpdate(pack, *remote);
+        pack->m_ownerUploading = false;
+        return;
+    }
+    const bool had = !pack->m_update.isEmpty();
+    pack->m_update.clear();
+    pack->m_remoteAsked = -1;
+    if (had || uploading != pack->m_ownerUploading) {
+        pack->m_ownerUploading = uploading;
+        emit pack->changed();
+        emit changed();
+    }
 }
 
 void Sharing::describeUpdate(SharedPack* pack, const RemoteVersion& remote)
 {
     pack->m_remoteAsked = remote.version;
+    pack->m_liveAsked = remote.live;
     QPointer<SharedPack> guard(pack);
     // The files the owner uploaded come with a new address in every version. Which of them are really new is in
     // the file next to them, when the owner's Portal is one that writes it.
@@ -733,7 +746,7 @@ void Sharing::describeUpdate(SharedPack* pack, const RemoteVersion& remote, cons
     QPointer<SharedPack> guard(pack);
     const QStringList ids = versionIdsToResolve(pack->m_attachment.managedFiles, remote);
     resolveVersions(api(), this, ids, [this, guard, remote, hashes](const Classification& known) {
-        if (!guard || !m_packs.contains(guard) || guard->m_remoteAsked != remote.version)
+        if (!guard || !m_packs.contains(guard) || guard->m_remoteAsked != remote.version || guard->m_liveAsked != remote.live)
             return;
         const Changes changes = diffAgainstRemote(guard->m_attachment.managedFiles, remote, known.facts, known.titles);
 
@@ -768,6 +781,11 @@ void Sharing::describeUpdate(SharedPack* pack, const RemoteVersion& remote, cons
             update.insert(QStringLiteral("updated"), base + update.value(QStringLiteral("updated")).toList());
         }
         update.insert(QStringLiteral("version"), remote.version);
+        // Changes of friends in it that the owner has made no version of yet.
+        update.insert(QStringLiteral("live"), remote.live);
+        update.insert(QStringLiteral("liveBy"), remote.liveBy);
+        // The owner's version is here already; only what friends changed since is new.
+        update.insert(QStringLiteral("onlyLive"), guard->m_attachment.appliedVersion == remote.version);
         update.insert(QStringLiteral("pushedAt"), remote.pushedAt);
         update.insert(QStringLiteral("changelog"), QString());
         update.insert(QStringLiteral("externalFiles"), external);
@@ -1362,6 +1380,8 @@ void Sharing::update(QObject* object)
     for (const QVariant& file : pack->m_update.value(QStringLiteral("externalFiles")).toList())
         files.append(file.toMap().value(QStringLiteral("rel")).toString());
     Task* task = api()->updateTask(instance, pack->m_update.value(QStringLiteral("version"), -1).toInt(), files);
+    if (auto* sync = qobject_cast<ModrinthSharedSyncTask*>(task))
+        sync->setConfirmedLive(pack->m_update.value(QStringLiteral("live")).toString());
     task->setParent(this);
     pack->m_task = task;
     QPointer<SharedPack> guard(pack);
@@ -1411,8 +1431,10 @@ void Sharing::declineUpdate(QObject* object)
     if (!attachment || ModrinthShared::PackTurn::get()->busy(pack->m_root))
         return;
     attachment->declinedVersion = pack->m_update.value(QStringLiteral("version"), -1).toInt();
+    attachment->declinedLive = pack->m_update.value(QStringLiteral("live")).toString();
     if (attachment->save(pack->m_root)) {
         pack->m_attachment.declinedVersion = attachment->declinedVersion;
+        pack->m_attachment.declinedLive = attachment->declinedLive;
         emit pack->changed();
     }
 }

@@ -76,7 +76,7 @@ Changes compare(const Rows& before, const Rows& after)
 
 }  // namespace
 
-UpdateState updateState(int appliedVersion, const std::optional<RemoteVersion>& remote)
+UpdateState updateState(int appliedVersion, const std::optional<RemoteVersion>& remote, const QString& live)
 {
     if (appliedVersion < 0)
         return UpdateState::NotInstalled;
@@ -84,7 +84,7 @@ UpdateState updateState(int appliedVersion, const std::optional<RemoteVersion>& 
         return UpdateState::Unknown;
     if (!remote->ready)
         return UpdateState::Uploading;
-    return remote->version == appliedVersion ? UpdateState::UpToDate : UpdateState::Available;
+    return remote->version == appliedVersion && remote->live == live ? UpdateState::UpToDate : UpdateState::Available;
 }
 
 QString versionIdOfSource(const QString& source)

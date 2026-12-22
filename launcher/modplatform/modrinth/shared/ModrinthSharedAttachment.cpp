@@ -91,6 +91,8 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
     att.lastInviteLink = obj.value("lastInviteLink").toString();
     att.crew = obj.value("crew").toString();
     att.crewSent = obj.value("crewSent").toString();
+    att.live = obj.value("live").toArray();
+    att.declinedLive = obj.value("declinedLive").toString();
     att.packLoader = obj.value("packLoader").toString();
     for (const auto& value : obj.value("managedFiles").toArray()) {
         auto fileObj = value.toObject();
@@ -158,6 +160,10 @@ bool Attachment::save(const QString& instanceRoot) const
         obj["crew"] = crew;
     if (!crewSent.isEmpty())
         obj["crewSent"] = crewSent;
+    if (!live.isEmpty())
+        obj["live"] = live;
+    if (!declinedLive.isEmpty())
+        obj["declinedLive"] = declinedLive;
     if (!packLoader.isEmpty())
         obj["packLoader"] = packLoader;
     obj["lastChangeLog"] = QJsonArray::fromStringList(lastChangeLog);

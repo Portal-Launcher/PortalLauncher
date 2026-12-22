@@ -216,7 +216,7 @@ WorldModList::Of JoinMods::ofInstance(BaseInstance* instance)
         return out;
     out.modsFolder = minecraft->modsRoot();
     // One that is no longer shared, or whose newest version was declined, is not what the friend runs: its mods are compared.
-    if (const auto attachment = ModrinthShared::Attachment::load(minecraft->instanceRoot()); attachment && !attachment->ended && attachment->declinedVersion <= attachment->appliedVersion)
+    if (const auto attachment = ModrinthShared::Attachment::load(minecraft->instanceRoot()); attachment && !attachment->ended && attachment->declinedVersion < 0)
         out.sharedPack = attachment->id;
     return out;
 }

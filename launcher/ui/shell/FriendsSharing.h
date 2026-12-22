@@ -116,7 +116,7 @@ class SharedPack : public QObject {
     bool changesKnown() const { return m_changesKnown; }
     QVariant update() const;
     bool updateAvailable() const { return !m_update.isEmpty(); }
-    bool declined() const { return updateAvailable() && m_attachment.declinedVersion >= 0 && m_attachment.declinedVersion == m_update.value(QStringLiteral("version"), -1).toInt(); }
+    bool declined() const { return updateAvailable() && m_attachment.declinedVersion >= 0 && m_attachment.declinedVersion == m_update.value(QStringLiteral("version"), -1).toInt() && m_attachment.declinedLive == m_update.value(QStringLiteral("live")).toString(); }
     bool ownerUploading() const { return m_ownerUploading; }
     bool ended() const { return m_ended || m_attachment.ended; }
     bool unchecked() const { return m_unchecked; }
@@ -167,6 +167,7 @@ class SharedPack : public QObject {
     bool m_ended = false;
     bool m_unchecked = false;
     int m_remoteAsked = -1;
+    QString m_liveAsked;
     QVariantList m_optionalMods;
     QString m_busy;
     double m_progress = 0;
@@ -356,6 +357,7 @@ class Sharing : public QObject {
     void inviteThroughPortal(SharedPack* pack, const QString& friendId);
     void applyMembers(SharedPack* pack, const QStringList& ids, const QString& ownerId);
     void askVersion(SharedPack* pack);
+    void tellVersion(SharedPack* pack, bool ended, const std::optional<PortalSocial::RemoteVersion>& remote);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote);
     void describeUpdate(SharedPack* pack, const PortalSocial::RemoteVersion& remote, const QHash<QString, QString>& hashes);
     void describeOptional(SharedPack* pack);
