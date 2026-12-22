@@ -16,6 +16,9 @@
 #include "portalsettings/InstanceArchive.h"
 
 class StoreKeeper;
+namespace Care {
+class Housekeeper;
+}
 
 namespace Portal {
 
@@ -63,6 +66,8 @@ class Storage : public QObject {
 
     // What can be cleared and comes back by itself. [{ key, bytes }]: downloads, metadata, logs
     Q_PROPERTY(QVariantList caches READ caches NOTIFY measured)
+    // What tidies up by itself, see Care::Housekeeper::about().
+    Q_PROPERTY(QVariantMap housekeeping READ housekeeping NOTIFY housekeepingChanged)
 
     // The shared mod store keeps every mod, resource pack and shader pack once, whatever number of
     // instances have it, and takes in what arrives by itself. storeState: waiting (its first look
@@ -108,6 +113,7 @@ class Storage : public QObject {
     double storeProgress() const;
     QVariantMap sharing() const;
     QVariantMap fileCheck() const;
+    QVariantMap housekeeping() const;
     int storeRevision() const { return m_storeRevision; }
 
     // Bytes of the instances that sit directly in this folder, as far as measured.
@@ -131,6 +137,7 @@ class Storage : public QObject {
 
     Q_INVOKABLE void clearCache(const QString& key);
     Q_INVOKABLE void clearAllCaches();
+    Q_INVOKABLE void setHousekeeping(bool on);
 
     // Every instance through the store again, now, rather than when files arrive.
     Q_INVOKABLE void shareNow();
@@ -148,6 +155,7 @@ class Storage : public QObject {
     void archivesChanged();
     void workingChanged();
     void storeChanged();
+    void housekeepingChanged();
     void filesChecked();
     // frees: bytes that leave the disk with it (once out of the recycle bin); sharedBytes: its stored files
     // other instances use too, which stay; otherInstances: how many instances those are shared with.
@@ -226,6 +234,7 @@ class Storage : public QObject {
     QList<Recycled> m_recycled;
 
     StoreKeeper* m_keeper = nullptr;
+    Care::Housekeeper* m_housekeeper = nullptr;
     int m_storeRevision = 0;
     // Bytes of stored files that only one instance uses, by instance, as the keeper last counted them.
     // They are shown with that instance rather than with the shared files.

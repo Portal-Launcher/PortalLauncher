@@ -25,6 +25,7 @@
 #include "DesktopServices.h"
 #include "DiscordPresence.h"
 #include "FileSystem.h"
+#include "care/Housekeeper.h"
 #include "IconImageProvider.h"
 #include "InstanceCopyPrefs.h"
 #include "InstanceCopyTask.h"
@@ -769,6 +770,7 @@ void Library::leavingDone(const Leaving& job, bool ok, const QString& trashPath,
         return;
     }
     m_store->forget(job.id);
+    Care::Housekeeper::forget(job.root);
     m_sizes.remove(job.id);
     // The pin, cover and group are given back if this is undone.
     if (!job.forGood)
