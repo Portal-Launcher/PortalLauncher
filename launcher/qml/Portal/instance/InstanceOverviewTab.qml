@@ -14,6 +14,8 @@ Item {
     property var host: null
     readonly property var inst: host.instance
     readonly property var detail: host.detail
+    // Set by the page: rows come once the tab is finished, and leave before it does (see InstancePage).
+    property bool built: false
     readonly property real scrollY: flick.contentY - flick.originY + flick.topMargin
 
     readonly property int gap: 16
@@ -235,7 +237,8 @@ Item {
                                 return qsTr("Could not check for updates. %1").arg(s.problemText) + again
                             }
                             if (s.state === "ready" && s.checkedAt > 0)
-                                return tab.pendingUpdates.length > 0 ? qsTr("Checked for updates %1").arg(Format.ago(s.checkedAt).toLowerCase())
+                                // Files from neither site were not looked for, so nothing is claimed about them.
+                                return tab.pendingUpdates.length > 0 || s.untracked > 0 ? qsTr("Checked for updates %1").arg(Format.ago(s.checkedAt).toLowerCase())
                                                                      : qsTr("Every mod is up to date, checked %1").arg(Format.ago(s.checkedAt).toLowerCase())
                             return s.everyHours > 0 ? qsTr("Mods are checked for updates every %1 hours").arg(s.everyHours)
                                                     : qsTr("Mods are checked for updates only when you ask")
@@ -336,9 +339,20 @@ Item {
                                         tab.detail.health.cancelJava()
                                     else if (problem.crashed)
                                         tab.host.runCrashAction(tab.crashWay)
+                                    else if (problem.modelData.kind === "hunt")
+                                        tab.host.resumeHunt()
                                     else
                                         tab.detail.health.fix(problem.modelData.problemId)
                                 }
+                            },
+                            Button {
+                                objectName: "dropHunt"
+                                visible: problem.modelData.kind === "hunt"
+                                variant: "ghost"
+                                size: "sm"
+                                text: qsTr("Drop it")
+                                tip: qsTr("Forgets the answers so far. Your mods stay as they are.")
+                                onClicked: tab.detail.health.forgetHunt()
                             },
                             // The rest, the same list the Logs tab has, without leaving the page.
                             Button {
@@ -402,12 +416,12 @@ Item {
                     }
 
                     Repeater {
-                        model: tab.packProblems
+                        model: tab.built ? tab.packProblems : null
                         ProblemRow {}
                     }
 
                     Repeater {
-                        model: tab.otherProblems
+                        model: tab.built ? tab.otherProblems : null
                         ProblemRow {}
                     }
 
@@ -476,10 +490,7 @@ Item {
                                 variant: "ghost"
                                 size: "sm"
                                 text: qsTr("Review")
-                                onClicked: {
-                                    tab.host.openTab("content")
-                                    Qt.callLater(() => tab.host.currentTab.reviewUpdates(""))
-                                }
+                                onClicked: tab.host.openTab("content", content => content.reviewUpdates(""))
                             },
                             Button {
                                 objectName: "updateAll"
@@ -492,7 +503,7 @@ Item {
                         ]
 
                         Repeater {
-                            model: tab.pendingUpdates.slice(0, 3)
+                            model: tab.built ? tab.pendingUpdates.slice(0, 3) : null
 
                             Item {
                                 id: pending
@@ -623,7 +634,7 @@ Item {
                         width: parent.width
 
                         Repeater {
-                            model: tab.detail.worlds.all.slice(0, 4)
+                            model: tab.built ? tab.detail.worlds.all.slice(0, 4) : null
 
                             Item {
                                 id: worldRow
@@ -815,7 +826,7 @@ Item {
                     height: shots.cellHeight * 2 + 8
 
                     Repeater {
-                        model: shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
+                        model: tab.built && shots.mosaic ? tab.detail.screenshots.all.slice(0, shots.placed) : []
 
                         Shot {
                             readonly property int place: index - 1
@@ -835,7 +846,7 @@ Item {
                     spacing: 8
 
                     Repeater {
-                        model: shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
+                        model: !tab.built || shots.mosaic ? [] : tab.detail.screenshots.all.slice(0, strip.fit)
 
                         Shot {
                             width: strip.thumbWidth

@@ -80,7 +80,7 @@ Dialog {
         return Format.count(hours, qsTr("1 hour"), qsTr("%1 hours"))
     }
 
-    width: Math.min(620, parent.width - 48)
+    width: Math.min(620, roomWide - 48)
     title: isCrash ? qsTr("Portal closed unexpectedly") : qsTr("Portal's log")
     subtitle: isCrash ? whenLine : qsTr("Everything Portal noted since it started. Helpful to whoever is helping you.")
 

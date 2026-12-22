@@ -23,6 +23,8 @@
 
 #include "FileSystem.h"
 #include "SafeNames.h"
+#include "ui/shell/skin/SkinImage.h"
+#include "wardrobe/WearPlan.h"
 
 static void setAlpha(QImage& image, const QRect& region, const int alpha)
 {
@@ -48,6 +50,13 @@ static void doNotchTransparencyHack(QImage& image)
 
     setAlpha(image, { 32, 0, 32, 32 }, 0);
 }
+
+// Where the game draws the body itself, which it does without holes whatever the file says.
+static const QRect opaqueParts[] = {
+    { 0, 0, 32, 16 },
+    { 0, 16, 64, 16 },
+    { 16, 48, 32, 16 },
+};
 
 static QImage improveSkin(QImage skin)
 {
@@ -95,11 +104,6 @@ static QImage improveSkin(QImage skin)
         doNotchTransparencyHack(newSkin);
         skin = newSkin;
     }
-    static const QRect opaqueParts[] = {
-        { 0, 0, 32, 16 },
-        { 0, 16, 64, 16 },
-        { 16, 48, 32, 16 },
-    };
 
     for (const auto& p : opaqueParts) {
         setAlpha(skin, p, 255);
@@ -163,8 +167,18 @@ static QImage generatePreviews(QImage texture, bool slim)
 
     return preview;
 }
-SkinModel::SkinModel(QString path) : m_path(path), m_texture(getSkin(path)), m_model(Model::CLASSIC)
+void SkinModel::readTexture()
 {
+    // Looked at before the picture is read: a file that changes in between counts as changed.
+    const QFileInfo file(m_path);
+    m_written = file.lastModified().toMSecsSinceEpoch();
+    m_size = file.size();
+    m_texture = getSkin(m_path);
+}
+
+SkinModel::SkinModel(QString path) : m_path(path), m_model(Model::CLASSIC)
+{
+    readTexture();
     m_preview = generatePreviews(m_texture, false);
 }
 
@@ -180,7 +194,7 @@ SkinModel::SkinModel(QDir skinDir, QJsonObject obj)
         m_model = Model::SLIM;
     }
     m_path = skinDir.absoluteFilePath(name) + ".png";
-    m_texture = getSkin(m_path);
+    readTexture();
     m_preview = generatePreviews(m_texture, m_model == Model::SLIM);
 }
 
@@ -198,8 +212,46 @@ bool SkinModel::rename(QString newName)
     if (QFileInfo::exists(new_path)) {
         return false;
     }
+    if (!FS::move(info.absoluteFilePath(), new_path)) {
+        return false;
+    }
     m_path = new_path;
-    return FS::move(info.absoluteFilePath(), m_path);
+    return true;
+}
+
+void SkinModel::setDetails(const QJsonObject& entry)
+{
+    m_capeId = entry["capeId"].toString();
+    m_url = entry["url"].toString();
+    const Model model = entry["model"].toString() == "SLIM" ? Model::SLIM : Model::CLASSIC;
+    if (model != m_model) {
+        setModel(model);
+    }
+}
+
+bool SkinModel::isStill(const QFileInfo& file) const
+{
+    return m_size == file.size() && m_written == file.lastModified().toMSecsSinceEpoch();
+}
+
+bool SkinModel::looksLike(const QImage& skin) const
+{
+    QImage mine = SkinKit::read(m_path);
+    if (mine.isNull() || mine.size() != skin.size()) {
+        return false;
+    }
+    // A hole in the body shows nowhere, so an account that hands the skin back with it filled in has the same one.
+    for (const QRect& part : opaqueParts) {
+        for (int y = part.top(); y <= part.bottom(); y++) {
+            for (int x = part.left(); x <= part.right(); x++) {
+                const QRgb theirs = skin.pixel(x, y);
+                if (qAlpha(mine.pixel(x, y)) < 255 || qAlpha(theirs) < 255) {
+                    mine.setPixel(x, y, theirs);
+                }
+            }
+        }
+    }
+    return Wardrobe::sameLook(mine, skin);
 }
 
 QJsonObject SkinModel::toJSON() const
@@ -229,7 +281,7 @@ bool SkinModel::isValid() const
 }
 void SkinModel::refresh()
 {
-    m_texture = getSkin(m_path);
+    readTexture();
     m_preview = generatePreviews(m_texture, m_model == Model::SLIM);
 }
 void SkinModel::setModel(Model model)

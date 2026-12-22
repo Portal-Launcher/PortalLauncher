@@ -168,9 +168,9 @@ int DataPackFolderModel::columnCount(const QModelIndex& parent) const
     return parent.isValid() ? 0 : NumColumns;
 }
 
-Resource* DataPackFolderModel::createResource(const QFileInfo& file)
+ResourceFolderModel::ResourceMaker DataPackFolderModel::resourceMaker() const
 {
-    return new DataPack(file);
+    return [](const QFileInfo& file) -> Resource* { return new DataPack(file); };
 }
 
 Task* DataPackFolderModel::createParseTask(Resource& resource)

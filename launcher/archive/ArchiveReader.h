@@ -43,6 +43,14 @@ class ArchiveReader {
     explicit ArchiveReader(QString fileName) : m_archivePath(std::move(fileName)) {}
     virtual ~ArchiveReader() = default;
 
+    // For looking into a file somebody already has (a mod, a world to list): reads as far as it goes and calls that
+    // enough. Without this, an archive that is damaged or cut off is an error and never looks like a finished one.
+    ArchiveReader& takeWhatIsThere()
+    {
+        m_partIsEnough = true;
+        return *this;
+    }
+
     QStringList getFiles();
     QString getZipName();
     Result<> collectFiles(bool onlyFiles = true);
@@ -91,7 +99,10 @@ class ArchiveReader {
     Result<> readThrough(const std::function<Result<>(File*)>&);
 
    private:
+    Result<> openFor(File& file);
+
     QString m_archivePath;
+    bool m_partIsEnough = false;
     size_t m_blockSize = 10240;
 
     QStringList m_fileNames;

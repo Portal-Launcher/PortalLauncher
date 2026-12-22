@@ -39,7 +39,12 @@ class ExtractZipTask : public Task {
                    ArchiveRules::Source source = ArchiveRules::Source::Stranger)
         : m_input(input), m_outputDir(outputDir), m_subdirectory(subdirectory), m_source(source)
     {}
-    virtual ~ExtractZipTask() = default;
+    // Let go of while it is unpacking (a Java download that was left): the worker stops at the next file, and is waited for.
+    virtual ~ExtractZipTask()
+    {
+        m_stop = true;
+        m_zipFuture.waitForFinished();
+    }
 
    protected:
     virtual void executeTask() override;

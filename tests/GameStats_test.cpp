@@ -125,6 +125,40 @@ class GameStatsTest : public QObject {
         QVERIFY(place.entries > 10);
     }
 
+    // Minecraft 26.1 moved the players' files, and a world that is opened there takes them along.
+    void readsAWorldOf26AndAfter()
+    {
+        QTemporaryDir root;
+        const QString world = root.filePath("saves/New");
+        const QString before = world + "/stats/" + kMe + ".json";
+        writeJson(before, modernFile());
+        const GameStats::Place old = GameStats::readWorld(world, { kMe });
+        QCOMPARE(old.totals.value("mined"), 105.0);
+
+        const QString now = world + "/players/stats/" + kMe + ".json";
+        QVERIFY(QDir().mkpath(world + "/players/stats"));
+        QVERIFY(QFile::rename(before, now));
+        writeJson(world + "/players/advancements/" + kMe + ".json",
+                  advancementsFile({ { "minecraft:story/mine_diamond", "2026-04-20 12:00:00 +0000" } }));
+        const GameStats::Place place = GameStats::readWorld(world, { kMe }, &old);
+        QCOMPARE(place.state, QStringLiteral("ok"));
+        QCOMPARE(place.totals.value("mined"), 105.0);
+        QCOMPARE(place.advancements.size(), 1);
+
+        // Both are there: the one the game wrote last counts, whichever it is.
+        writeJson(before, QJsonObject{ { "stats", QJsonObject{ { "minecraft:mined", counts({ { "minecraft:dirt", 7 } }) } } } });
+        const auto date = [](const QString& path, int hoursAgo) {
+            QFile file(path);
+            return file.open(QIODevice::ReadWrite) &&
+                   file.setFileTime(QDateTime::currentDateTime().addSecs(-3600 * hoursAgo), QFileDevice::FileModificationTime);
+        };
+        QVERIFY(date(before, 5));
+        QVERIFY(date(now, 1));
+        QCOMPARE(GameStats::readWorld(world, { kMe }).totals.value("mined"), 105.0);
+        QVERIFY(date(now, 9));
+        QCOMPARE(GameStats::readWorld(world, { kMe }).totals.value("mined"), 7.0);
+    }
+
     void readsTheFlatFileOfBefore113()
     {
         QTemporaryDir root;
@@ -300,6 +334,40 @@ class GameStatsTest : public QObject {
         QCOMPARE(all.advancements.size(), 2);
         QCOMPARE(all.advancements.first().id, QStringLiteral("minecraft:nether/root"));
         QCOMPARE(GameStats::sum({ &broken }).state, QStringLiteral("none"));
+    }
+
+    void timePlayedAddsUpAcrossOldAndNewWorlds()
+    {
+        GameStats::Place before;
+        before.state = "ok";
+        before.custom = { { "minecraft:play_one_minute", 72000 } };
+        GameStats::Place now;
+        now.state = "ok";
+        now.custom = { { "minecraft:play_time", 36000 } };
+        QCOMPARE(GameStats::playedSeconds(GameStats::sum({ &before, &now }).custom), 5400.0);
+        QCOMPARE(GameStats::playedSeconds(GameStats::sum({ &before }).custom), 3600.0);
+        // A world that carries both counts once, by the name of today.
+        GameStats::Place moved;
+        moved.state = "ok";
+        moved.custom = { { "minecraft:play_time", 2000 }, { "minecraft:play_one_minute", 1000 } };
+        QCOMPARE(GameStats::playedSeconds(GameStats::sum({ &moved, &now }).custom), 1900.0);
+    }
+
+    void aThingFarDownInEveryWorldCanBeFirstInAll()
+    {
+        QTemporaryDir root;
+        QList<GameStats::Place> read;
+        for (int world = 0; world < 3; world++) {
+            // Thirty things of its own, and below them the one that is in all three.
+            QJsonObject mined{ { "minecraft:stone", 100 } };
+            for (int i = 0; i < 30; i++)
+                mined.insert(QStringLiteral("pack%1:ore_%2").arg(world).arg(i), 110);
+            const QString folder = root.filePath(QStringLiteral("saves/%1").arg(world));
+            writeJson(folder + "/stats/" + kMe + ".json", QJsonObject{ { "stats", QJsonObject{ { "minecraft:mined", mined } } } });
+            read.append(GameStats::readWorld(folder, { kMe }));
+        }
+        const GameStats::Place all = GameStats::sum({ &read.at(0), &read.at(1), &read.at(2) });
+        QCOMPARE(all.top.value("mined").first(), (GameStats::Count{ "minecraft:stone", 300 }));
     }
 
     void namesPeopleCanRead()

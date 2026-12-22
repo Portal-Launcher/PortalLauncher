@@ -49,6 +49,7 @@
 
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
+#include "minecraft/PlayersFiles.h"
 
 #include "modplatform/helpers/OverrideUtils.h"
 
@@ -61,6 +62,7 @@
 
 #include <QDebug>
 #include <QFileInfo>
+#include <QPointer>
 #include <algorithm>
 #include <expected>
 #include <utility>
@@ -82,6 +84,10 @@ bool FlameCreationTask::abort()
         return false;
     }
 
+    // This one ends when it has put down the file it has in hand, and only then may the folder go.
+    if (m_store && m_store->isRunning()) {
+        return m_store->abort();
+    }
     if (m_processUpdateFileInfoJob) {
         m_processUpdateFileInfoJob->abort();
     }
@@ -100,10 +106,14 @@ void FlameCreationTask::executeTask()
     auto* instanceList = APPLICATION->instances();
 
     // FIXME: How to handle situations when there's more than one install already for a given modpack?
-    BaseInstance* inst = nullptr;
+    // Questions are asked below, and the instance can be deleted before they are answered.
+    QPointer<BaseInstance> inst;
     if (auto originalId = originalInstanceID(); !originalId.isEmpty()) {
         inst = instanceList->getInstanceById(originalId);
-        Q_ASSERT(inst);
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
+            return;
+        }
     } else {
         inst = instanceList->getInstanceByManagedName(originalName());
 
@@ -140,6 +150,10 @@ void FlameCreationTask::executeTask()
             emitAborted();
             return;
         }
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
+            return;
+        }
     }
 
     const QDir oldInstDir(inst->instanceRoot());
@@ -148,11 +162,9 @@ void FlameCreationTask::executeTask()
     const QString oldIndexPath(FS::PathCombine(oldIndexFolder, "manifest.json"));
 
     const QFileInfo oldIndexFile(oldIndexPath);
-    auto createInst = [this, inst] {
-        setOverride(true, inst->id());
+    auto createInst = [this, id = inst->id()] {
+        setOverride(true, id);
         qDebug() << "Will override instance!";
-
-        m_oldInstance = inst;
 
         // We let it go through the createInstance() stage, just with a couple modifications for updating
         createInstance();
@@ -204,9 +216,8 @@ void FlameCreationTask::executeTask()
 
         const QDir oldMinecraftDir(inst->gameRoot());
 
-        // We will remove all the previous overrides, to prevent duplicate files!
-        // TODO: Currently 'overrides' will always override the stuff on update. How do we preserve unchanged overrides?
-        // FIXME: We may want to do something about disabled mods.
+        // We will remove all the previous overrides, to prevent duplicate files! What the player changed in them is looked
+        // after when the update goes in, see PlayersFiles.
         auto oldOverrides = Override::readOverrides("overrides", oldIndexFolder);
         for (const auto& entry : oldOverrides) {
             scheduleToDelete(m_parent, oldMinecraftDir, entry);
@@ -254,10 +265,12 @@ void FlameCreationTask::executeTask()
                             }
 
                             const QString relativePath(FS::PathCombine(file.targetFolder, file.version.fileName));
+                            if (oldMinecraftDir.exists(relativePath))
+                                m_wasOn.insert(file.version.addonId.toInt(), true);
+                            else if (oldMinecraftDir.exists(relativePath + ".disabled"))
+                                m_wasOn.insert(file.version.addonId.toInt(), false);
                             scheduleToDelete(m_parent, oldMinecraftDir, relativePath, true);
                         }
-
-                        createInst();
                         return {};
                     };
 
@@ -268,15 +281,11 @@ void FlameCreationTask::executeTask()
 
                     createInst();
                 });
-        connect(job.get(), &Task::aborted, this, [warnUser] {
-            warnUser(tr("Failed to fetch the old files."),
-                     tr("We couldn't fetch the old files because the task was aborted. This may cause "
-                        "some of the files to be duplicated. Do you want to continue?"));
-        });
-        connect(job.get(), &Task::failed, this, [warnUser](const QString& reason) {
-            warnUser(tr("Failed to fetch the old files."), tr("We couldn't fetch the old files because: %1. This may cause some of the "
-                                                              "files to be duplicated. Do you want to continue?")
-                                                               .arg(reason));
+        connect(job.get(), &Task::aborted, this, &FlameCreationTask::emitAborted);
+        // Going on without it would leave the mods of both versions in the instance, and the game would not start.
+        connect(job.get(), &Task::failed, this, [this](const QString& reason) {
+            emitFailed(tr("CurseForge did not say which files the old version had, so nothing was changed. Try again in a moment.\n%1")
+                           .arg(reason));
         });
 
         m_processUpdateFileInfoJob = job;
@@ -394,6 +403,8 @@ void FlameCreationTask::createInstance()
                 tr("The specified overrides folder (%1) is missing. Maybe the modpack was already used before?").arg(m_pack.overrides));
         }
     }
+
+    PlayersFiles::record(m_stagingPath, m_rootPath);
 
     if (!promptForUntrustedMods()) {
         emitAborted();
@@ -536,7 +547,7 @@ void FlameCreationTask::continueCreateInstance(const QString& loaderVersion)
     int recommendedRAM = m_pack.minecraft.recommendedRAM;
 
     // only set memory if this is a fresh instance
-    if (!m_oldInstance && recommendedRAM > 0) {
+    if (!shouldOverride() && recommendedRAM > 0) {
         const auto sysMiB = HardwareInfo::totalRamMiB();
         const auto max = static_cast<double>(sysMiB) * 0.9;
 
@@ -586,13 +597,21 @@ void FlameCreationTask::continueCreateInstance(const QString& loaderVersion)
     m_modIdResolver->start();
 }
 
+bool FlameCreationTask::arrivesOff(const Flame::File& file) const
+{
+    if (const auto was = m_wasOn.constFind(file.projectId); was != m_wasOn.constEnd())
+        return !*was;
+    const auto name = FS::RemoveInvalidPathChars(file.version.fileName);
+    return !file.required && !m_selectedOptionalMods.contains(FS::PathCombine(file.targetFolder, name));
+}
+
 void FlameCreationTask::idResolverSucceeded()
 {
     auto results = m_modIdResolver->getResults().files;
 
     QStringList optionalFiles;
     for (auto& result : results) {
-        if (!result.required) {
+        if (!result.required && !m_wasOn.contains(result.projectId)) {
             optionalFiles << FS::PathCombine(result.targetFolder, result.version.fileName);
         }
     }
@@ -629,10 +648,7 @@ void FlameCreationTask::idResolverSucceeded()
             blockedMod.matched = false;
             blockedMod.localPath = "";
             blockedMod.targetFolder = result.targetFolder;
-            auto fileName = result.version.fileName;
-            fileName = FS::RemoveInvalidPathChars(fileName);
-            auto relpath = FS::PathCombine(result.targetFolder, fileName);
-            blockedMod.disabled = !result.required && !m_selectedOptionalMods.contains(relpath);
+            blockedMod.disabled = arrivesOff(result);
 
             blockedMods.append(blockedMod);
 
@@ -666,7 +682,11 @@ void FlameCreationTask::idResolverSucceeded()
 
 void FlameCreationTask::setupDownloadJob()
 {
-    m_filesJob.reset(new NetJob(tr("Mod Download Flame"), APPLICATION->network()));
+    struct Download {
+        QString url;
+        ContentCache::Wanted file;
+    };
+    QList<Download> downloads;
     auto results = m_modIdResolver->getResults().files;
 
     for (const auto& result : results) {
@@ -674,7 +694,7 @@ void FlameCreationTask::setupDownloadJob()
         fileName = FS::RemoveInvalidPathChars(fileName);
         auto relpath = FS::PathCombine(result.targetFolder, fileName);
 
-        if (!result.required && !m_selectedOptionalMods.contains(relpath)) {
+        if (arrivesOff(result)) {
             relpath += ".disabled";
         }
 
@@ -688,42 +708,61 @@ void FlameCreationTask::setupDownloadJob()
         }
 
         if (!result.version.downloadUrl.isEmpty()) {
-            // Another instance may already have this exact file: link it from
-            // the content pool instead of downloading it again.
-            const QString hashType = result.version.hashType;
-            const QString hash = result.version.hash;
-            if (!hashType.isEmpty() && !hash.isEmpty()) {
-                const QString cached = ContentCache::find(hashType, hash);
-                if (!cached.isEmpty() && ContentCache::deploy(cached, *path, hashType, hash)) {
-                    qDebug() << "Served" << fileName << "from the content pool";
-                    continue;
-                }
-                m_pooledAfterDownload.append({ *path, hashType, hash });
-            }
-            qDebug() << "Will download" << result.version.downloadUrl << "to" << *path;
-            auto dl = Net::ApiRequest::makeFile(result.version.downloadUrl, *path);
-            if (!hashType.isEmpty() && !hash.isEmpty()) {
-                const auto algorithm = Hashing::algorithmFromString(hashType);
-                if (algorithm == Hashing::Algorithm::Sha1) {
-                    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, hash));
-                } else if (algorithm == Hashing::Algorithm::Md5) {
-                    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, hash));
-                }
-            }
-            m_filesJob->addNetAction(dl);
+            downloads.append(Download{ result.version.downloadUrl, { *path, result.version.hashType, result.version.hash } });
         }
     }
 
-    connect(m_filesJob.get(), &NetJob::succeeded, this, [this]() {
-        // downloads were hash-checked on the way in; pool them for the next instance
-        for (const auto& pooled : m_pooledAfterDownload) {
-            ContentCache::store(pooled.hashType, pooled.hash, pooled.path);
+    setStatus(tr("Downloading mods..."));
+    QList<ContentCache::Wanted> known;
+    for (const auto& download : downloads) {
+        if (!download.file.hashType.isEmpty() && !download.file.hash.isEmpty()) {
+            known.append(download.file);
         }
-        m_pooledAfterDownload.clear();
+    }
+    // Another instance may already have some of these exact files: they are linked from
+    // the content pool instead of downloaded again.
+    auto take = makeShared<ContentCache::TakeTask>(known);
+    connect(take.get(), &Task::aborted, this, &FlameCreationTask::emitAborted);
+    connect(take.get(), &Task::succeeded, this, [this, downloads, take = take.get()] {
+        const QSet<QString> taken = take->taken();
+        qDebug() << "Served" << taken.size() << "of" << downloads.size() << "files from the content pool";
+
+        QList<ContentCache::Wanted> fresh;
+        auto job = makeShared<NetJob>(tr("Mod Download Flame"), APPLICATION->network());
+        for (const auto& [url, file] : downloads) {
+            if (taken.contains(file.path)) {
+                continue;
+            }
+            qDebug() << "Will download" << url << "to" << file.path;
+            auto dl = Net::ApiRequest::makeFile(url, file.path);
+            if (!file.hashType.isEmpty() && !file.hash.isEmpty()) {
+                fresh.append(file);
+                const auto algorithm = Hashing::algorithmFromString(file.hashType);
+                if (algorithm == Hashing::Algorithm::Sha1) {
+                    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Sha1, file.hash));
+                } else if (algorithm == Hashing::Algorithm::Md5) {
+                    dl->addValidator(new Net::ChecksumValidator(QCryptographicHash::Md5, file.hash));
+                }
+            }
+            job->addNetAction(dl);
+        }
+        runDownloadJob(job, fresh);
     });
-    connect(m_filesJob.get(), &NetJob::finished, this, [this]() {
+    m_store = take;
+    take->start();
+}
+
+void FlameCreationTask::runDownloadJob(const NetJob::Ptr& job, const QList<ContentCache::Wanted>& fresh)
+{
+    m_filesJob = job;
+    connect(m_filesJob.get(), &NetJob::succeeded, this, [this, fresh]() {
         m_filesJob.reset();
-        validateOtherResources();
+        // downloads were hash-checked on the way in; pool them for the next instance
+        auto keep = makeShared<ContentCache::KeepTask>(fresh);
+        connect(keep.get(), &Task::succeeded, this, &FlameCreationTask::validateOtherResources);
+        connect(keep.get(), &Task::aborted, this, &FlameCreationTask::emitAborted);
+        m_store = keep;
+        keep->start();
     });
     connect(m_filesJob.get(), &NetJob::failed, this, [this](QString reason) {
         m_filesJob.reset();
@@ -735,7 +774,6 @@ void FlameCreationTask::setupDownloadJob()
     });
     connect(m_filesJob.get(), &NetJob::stepProgress, this, &FlameCreationTask::propagateStepProgress);
 
-    setStatus(tr("Downloading mods..."));
     m_filesJob->start();
 }
 
@@ -876,35 +914,23 @@ void FlameCreationTask::validateOtherResources()
 
 void FlameCreationTask::finishInstall()
 {
-    // Update information of the already installed instance, if any.
-    if (m_oldInstance) {
-        setAbortable(false);
-        setManagedPack(m_oldInstance.value_or(nullptr));
+    // Stopped while the notes about the mods were being written: that ends here, not in the update going through.
+    if (!isRunning() || (m_processUpdateFileInfoJob && m_processUpdateFileInfoJob->getState() == Task::State::AbortedByUser)) {
+        return;
     }
 
+    // Nothing of the installed instance is touched here. What it takes over is only noted; it goes in with the files.
     if (shouldOverride()) {
-        bool deleteFailed = false;
-
-        setAbortable(false);
-        setStatus(tr("Removing old conflicting files..."));
-        qDebug() << "Removing old files";
-
-        for (const QString& path : m_filesToRemove) {
-            if (!QFile::exists(path)) {
-                continue;
-            }
-
-            qDebug() << "Removing" << path;
-
-            if (!QFile::remove(path)) {
-                qCritical() << "Could not remove" << path;
-                deleteFailed = true;
-            }
-        }
-
-        if (deleteFailed) {
-            emitFailed(tr("Failed to remove old conflicting files."));
+        const auto* inst = instanceToOverride();
+        if (!inst) {
+            emitFailed(tr("The instance was removed while its update was being prepared."));
             return;
+        }
+        // A name that carries the old version follows the new one. One the player chose stays.
+        const QString oldVersion = inst->getManagedPackVersionName();
+        setAfterUpdate(inst, m_newInstance.get(), !oldVersion.isEmpty() && inst->name().contains(oldVersion) ? name() : QString());
+        if (m_newInstance->settings()->get("GlobalDataPacksEnabled").toBool()) {
+            m_afterUpdate.insert("dataPacks", true);
         }
     }
     downloadFiles(m_newInstance.get());

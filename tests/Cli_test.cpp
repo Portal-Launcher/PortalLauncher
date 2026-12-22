@@ -380,6 +380,20 @@ class CliTest : public QObject {
         QCOMPARE(exported(places, command).exit, int(Cli::NotFound));
         QVERIFY(QDir(dir.path()).mkdir("out"));
 
+        // Not while its files are half of one version and half of the next, nor with mods a search has switched off.
+        const QString alpha = dir.filePath("instances/alpha");
+        put(alpha + "/.portal-swap/swap.json", "{}");
+        const Answer half = exported(places, command);
+        QCOMPARE(half.exit, int(Cli::Failed));
+        QVERIFY(half.problem.contains("update"));
+        QVERIFY(QFile::exists(alpha + "/.portal-swap/swap.json"));
+        QVERIFY(QDir(alpha + "/.portal-swap").removeRecursively());
+        put(alpha + "/.portal-hunt.json", js("{'applied':true,'off':['b.jar']}"));
+        QCOMPARE(exported(places, command).exit, int(Cli::Failed));
+        // One that has put everything back is no obstacle, and stays here.
+        put(alpha + "/.portal-hunt.json", js("{'applied':false}"));
+        QVERIFY(!QFile::exists(command.output));
+
         const Answer first = exported(places, command);
         QVERIFY2(first.exit == Cli::Ok, qPrintable(first.problem));
         QCOMPARE(first.data.value("file").toString(), command.output);

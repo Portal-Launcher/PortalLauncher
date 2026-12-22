@@ -238,6 +238,8 @@ void Setup::adjustMemory()
         Onboarding::firstRunMemory(static_cast<qint64>(HardwareInfo::totalRamMiB()), setting->get().toInt(), setting->defValue().toInt());
     if (wanted <= 0)
         return;
+    // Written down that it was Portal, so it never counts as a limit the player set.
+    APPLICATION->settings()->set(QStringLiteral("MemoryByPortal"), wanted);
     APPLICATION->settings()->set(QStringLiteral("MaxMemAlloc"), wanted);
     m_memoryAdjusted = true;
 }

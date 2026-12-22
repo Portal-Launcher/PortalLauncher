@@ -40,8 +40,8 @@ class StatsBackend : public QObject {
     Q_PROPERTY(bool reading READ reading NOTIFY readingChanged)
     // Every instance has been read once since wantEverything().
     Q_PROPERTY(bool everythingRead READ everythingRead NOTIFY readingChanged)
-    // The play history file could not be read and was set aside: what came before is not in the charts.
-    Q_PROPERTY(bool historySetAside READ historySetAside CONSTANT)
+    // The play history file could not be read, or not yet: what came before is not in the charts.
+    Q_PROPERTY(bool historySetAside READ historySetAside NOTIFY revisionChanged)
     // The full list asked for with wantList(): { instanceId, place, kind, state (loading, ready), items: [{ id, name, space, n }] }.
     Q_PROPERTY(QVariantMap list READ list NOTIFY listChanged)
 

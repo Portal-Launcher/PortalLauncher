@@ -225,6 +225,97 @@ class FileSystemTest : public QObject {
         QCOMPARE(plain.totalFailed(), files);
     }
 
+    // Windows gives a copy its full size before its bytes are in it: a file cut off by a crash has the right size and
+    // another time, and is copied again. One the player has changed since stays when that is asked for.
+    void test_copy_again_over_a_file_that_was_cut_off()
+    {
+        QTemporaryDir from, to;
+        auto write = [](const QString& path, const QByteArray& data) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(data);
+        };
+        write(from.filePath("world.mca"), "the whole region");
+        QFile dated(from.filePath("world.mca"));
+        QVERIFY(dated.open(QIODevice::ReadWrite));
+        QVERIFY(dated.setFileTime(QDateTime::currentDateTime().addDays(-30), QFileDevice::FileModificationTime));
+        dated.close();
+        write(to.filePath("world.mca"), QByteArray(16, '\0'));
+
+        FS::copy keep(from.path(), to.path());
+        keep.skipSame(true).keepExisting(true);
+        QVERIFY(keep());
+        QCOMPARE(FS::read(to.filePath("world.mca")).value_or("?"), QByteArray(16, '\0'));
+
+        FS::copy again(from.path(), to.path());
+        again.skipSame(true).overwrite(true);
+        QVERIFY(again(true));
+        QCOMPARE(again.totalBytes(), 16);
+        QVERIFY(again());
+        QCOMPARE(FS::read(to.filePath("world.mca")).value_or("?"), QByteArray("the whole region"));
+        QCOMPARE(QDir(to.path()).entryList(QDir::Files).size(), 1);
+        // And now it is the same file.
+        QVERIFY(again(true));
+        QCOMPARE(again.totalBytes(), 0);
+    }
+
+    // Used to answer for the last file only.
+    void test_copy_says_when_a_file_was_left_out()
+    {
+        QTemporaryDir from, to;
+        for (const char* name : { "a.txt", "b.txt", "c.txt" }) {
+            QFile file(from.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(name);
+        }
+        // A folder in the way of the first one: that file cannot be written, the others can.
+        QVERIFY(QDir(to.path()).mkpath("a.txt/inside"));
+        FS::copy copy(from.path(), to.path());
+        QVERIFY(!copy());
+        QCOMPARE(copy.totalFailed(), 1);
+        QVERIFY(QFile::exists(to.filePath("c.txt")));
+    }
+
+    void test_copy_whole_or_nothing()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("from/deep/empty"));
+        QFile file(dir.filePath("from/deep/file"));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write("x");
+        file.close();
+        QVERIFY(FS::copyWhole(dir.filePath("from"), dir.filePath("to")));
+        QVERIFY(QFile::exists(dir.filePath("to/deep/file")));
+        QVERIFY(QDir(dir.filePath("to/deep/empty")).exists());
+        // Never over something, and nothing half done stays.
+        QVERIFY(!FS::copyWhole(dir.filePath("from"), dir.filePath("to")));
+        QVERIFY(!FS::copyWhole(dir.filePath("nothing"), dir.filePath("new")));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot), QStringList({ "from", "to" }));
+    }
+
+#ifdef Q_OS_WIN
+    // A file somebody holds open cannot be taken away. Copying the folder and clearing what could be cleared left two halves.
+    void test_move_with_a_file_in_use_changes_nothing()
+    {
+        QTemporaryDir dir;
+        QVERIFY(QDir(dir.path()).mkpath("from"));
+        for (const char* name : { "from/a", "from/b", "from/c" }) {
+            QFile file(dir.filePath(name));
+            QVERIFY(file.open(QIODevice::WriteOnly));
+            file.write(name);
+        }
+        QFile held(dir.filePath("from/b"));
+        QVERIFY(held.open(QIODevice::ReadOnly));
+        QVERIFY(!FS::move(dir.filePath("from"), dir.filePath("to")));
+        QVERIFY(!QFileInfo::exists(dir.filePath("to")));
+        QCOMPARE(QDir(dir.filePath("from")).entryList(QDir::Files), QStringList({ "a", "b", "c" }));
+        held.close();
+        QVERIFY(FS::move(dir.filePath("from"), dir.filePath("to")));
+        QVERIFY(!QFileInfo::exists(dir.filePath("from")));
+        QCOMPARE(QDir(dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot), QStringList({ "to" }));
+    }
+#endif
+
     void test_copy_with_blacklist()
     {
         QString folder = QFINDTESTDATA("testdata/FileSystem/test_folder");

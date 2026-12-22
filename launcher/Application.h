@@ -54,6 +54,7 @@
 
 class LaunchController;
 class LocalPeer;
+class QLockFile;
 class InstanceWindow;
 class MainWindow;
 class ViewLogWindow;
@@ -233,7 +234,8 @@ class Application : public QApplication {
                 std::shared_ptr<MinecraftTarget> targetToJoin = nullptr,
                 shared_qobject_ptr<MinecraftAccount> accountToUse = nullptr,
                 const QString& offlineName = QString(),
-                bool warm = false);
+                bool warm = false,
+                QString* why = nullptr);
     /// Lets a game started with warm = true open its window (Portal Runtime, keep the game ready)
     bool releaseWarm(const QString& instanceId, QString* message = nullptr);
     bool kill(BaseInstance* instance);
@@ -264,7 +266,10 @@ class Application : public QApplication {
                                       shared_qobject_ptr<MinecraftAccount> accountToUse,
                                       const QString& offlineName,
                                       bool warm,
-                                      bool quiet);
+                                      bool quiet,
+                                      QString* why);
+    // Shows the window and says there why the game asked for from outside (a shortcut, a link) did not start.
+    void sayNotStarted(const QString& why);
 
    private:
     // displayName is what the question calls the old launcher (name when empty).
@@ -356,6 +361,9 @@ class Application : public QApplication {
 
     // peer launcher instance connector - used to implement single instance launcher and signalling
     LocalPeer* m_peerInstance = nullptr;
+    // Held for as long as Portal runs, by whichever version has the data folder open.
+    std::unique_ptr<QLockFile> m_dataLock;
+    bool holdDataFolder();
 
    public:
     QString m_detectedGLFWPath;

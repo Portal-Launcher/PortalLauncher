@@ -109,7 +109,8 @@ class PlayRun : public QObject {
     bool m_cancelled = false;
     bool m_up = false;
     bool m_over = false;
-    int m_serial = 0;
+    // Counted for all starts together: two at once must not ask under the same name.
+    inline static int s_asked = 0;
     QVariantMap m_question;
     std::function<void(const QString&)> m_then;
     QPointer<Task> m_task;

@@ -166,6 +166,10 @@ PortalSettings::InheritStore InstanceSettings::store() const
              [mine](const QString& id, const QVariant& value) {
                  if (mine)
                      mine->set(id, value);
+             },
+             [mine](const QString& id) {
+                 if (mine)
+                     mine->reset(id);
              } };
 }
 
@@ -391,12 +395,7 @@ void InstanceSettings::setJavaManaged(bool on)
         // The gate also holds the Java check; it stays on only while that is the instance's own.
         PortalSettings::resetOwn(store(), kJavaGate, PortalSettings::gateIds(instanceCatalog(), kJavaGate), { QStringLiteral("JavaPath") });
     } else {
-        const QString path = javaPath();
-        const QVariant check = settings->get(QStringLiteral("IgnoreJavaCompatibility"));
-        settings->set(QStringLiteral("AutomaticJava"), false);
-        settings->set(kJavaGate, true);
-        settings->set(QStringLiteral("JavaPath"), path);
-        settings->set(QStringLiteral("IgnoreJavaCompatibility"), check);
+        chooseJava(javaPath());
     }
     touch();
 }
@@ -437,13 +436,20 @@ void InstanceSettings::setJavaPath(const QString& path)
     BaseInstance* inst = base();
     if (!inst || path.isEmpty())
         return;
-    SettingsObject* settings = inst->settings();
-    const QVariant check = settings->get(QStringLiteral("IgnoreJavaCompatibility"));
-    settings->set(QStringLiteral("AutomaticJava"), false);
-    settings->set(kJavaGate, true);
-    settings->set(QStringLiteral("JavaPath"), QDir::fromNativeSeparators(path));
-    settings->set(QStringLiteral("IgnoreJavaCompatibility"), check);
+    chooseJava(QDir::fromNativeSeparators(path));
     touch();
+}
+
+// The path stays the instance's own even when it is the launcher's: this row is own by being chosen, not by its value.
+void InstanceSettings::chooseJava(const QString& path)
+{
+    SettingsObject* settings = base()->settings();
+    // The Java check behind the same switch goes on following the launcher unless it was the instance's own already.
+    if (!settings->get(kJavaGate).toBool())
+        settings->reset(QStringLiteral("IgnoreJavaCompatibility"));
+    settings->set(QStringLiteral("AutomaticJava"), false);
+    settings->set(QStringLiteral("JavaPath"), path);
+    settings->set(kJavaGate, true);
 }
 
 void InstanceSettings::browseJava()

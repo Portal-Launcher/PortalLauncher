@@ -166,6 +166,7 @@ class Storage : public QObject {
         double bytes = 0;
         bool archive = false;
         QString root;  // where an instance was, to tell whether something else already brought it back
+        int removal = 0;  // what the library calls this removal, to undo this one and no other
         PortalSettings::ArchiveInfo info;
         QStringList trashed;  // where the archive's files went, in the order of filesOfArchive
     };
@@ -186,7 +187,7 @@ class Storage : public QObject {
     void clearCaches(const QStringList& keys, const QString& announce);
     void setWorking(const QString& id, double progress);
     void finishWork(const QString& id);
-    void finishArchive(const QString& instanceId, PortalSettings::ArchiveInfo info, const QString& root, bool ok, qint64 total, const QString& error);
+    void finishArchive(const QString& instanceId, const PortalSettings::ArchiveInfo& info, bool ok, const QString& error);
     void reloadArchives();
     QStringList instanceRoots() const;
     QList<QPair<QString, QString>> instancePairs() const;

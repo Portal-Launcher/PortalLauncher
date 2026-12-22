@@ -43,12 +43,14 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUuid>
+#include <utility>
 
 #include "Application.h"
 #include "Json.h"
 #include "LaunchController.h"
 #include "icons/IconList.h"
 #include "launch/LaunchTask.h"
+#include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 
 #include "BuildConfig.h"
@@ -131,18 +133,28 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
         m_settings->reset("totalTimePlayed");
     }
     m_settings->registerSetting("lastTimePlayed", 0);
+    // The start of the last stretch of play that is in the total, so that none is added twice.
+    m_settings->registerSetting("countedSession", 0);
 
     m_settings->registerSetting("linkedInstances", "[]");
     m_settings->registerSetting("shortcuts", QString());
     // The instance list may have given it one already, see InstanceList::loadInstance.
     m_settings->getOrRegisterSetting("uuid", QString());
 
-    const auto savedUUID = m_settings->get("uuid").toString();
-    if (savedUUID.isEmpty()) {
-        regenerateUuid();
-    } else {
-        m_uuid = savedUUID;
-    }
+    const auto takeUuid = [this] {
+        const auto savedUUID = m_settings->get("uuid").toString();
+        if (!savedUUID.isEmpty()) {
+            m_uuid = savedUUID;
+        } else if (m_settings->isRead()) {
+            regenerateUuid();
+        }
+    };
+    takeUuid();
+    // The name and everything else come with the file, once it can be read.
+    connect(m_settings.get(), &SettingsObject::readAgain, this, [this, takeUuid] {
+        takeUuid();
+        emit propertiesChanged();
+    });
 
     // Game time override
     auto gameTimeOverride = m_settings->registerSetting("OverrideGameTime", false);
@@ -253,7 +265,7 @@ void BaseInstance::setManagedPack(const QString& type,
     m_settings->set("ManagedPackVersionID", versionId);
     m_settings->set("ManagedPackVersionName", version);
 
-    if (APPLICATION->settings()->get("AutomaticJavaSwitch").toBool() && m_settings->get("AutomaticJava").toBool() &&
+    if (m_globalSettings->get("AutomaticJavaSwitch").toBool() && m_settings->get("AutomaticJava").toBool() &&
         m_settings->get("OverrideJavaLocation").toBool()) {
         m_settings->set("OverrideJavaLocation", false);
         m_settings->set("JavaPath", "");
@@ -286,9 +298,9 @@ void BaseInstance::setLinkedInstances(const QStringList& list)
 
 void BaseInstance::addLinkedInstanceId(const QString& id)
 {
-    auto linkedInstances = getLinkedInstances();
-    linkedInstances.append(id);
-    setLinkedInstances(linkedInstances);
+    m_settings->update("linkedInstances", [id](const QVariant& was) {
+        return Json::fromStringList(Json::toStringList(was.toString()) << id);
+    });
 }
 
 bool BaseInstance::removeLinkedInstanceId(const QString& id)
@@ -315,6 +327,9 @@ void BaseInstance::iconUpdated(const QString& key)
 
 void BaseInstance::invalidate()
 {
+    // Saving makes the folder, and one that was deleted must not come back with nothing but this in it.
+    if (auto* ini = dynamic_cast<INISettingsObject*>(m_settings.get()))
+        ini->stopSaving();
     changeStatus(Status::Gone);
     qDebug() << "Instance" << id() << "has been invalidated.";
 }
@@ -365,39 +380,42 @@ void BaseInstance::setMinecraftRunning(bool running)
 {
     emit minecraftRunningChanged(running);
 
-    if (!settings()->get("RecordGameTime").toBool()) {
+    if (running && settings()->get("RecordGameTime").toBool())
+        setLastLaunch();
+}
+
+void BaseInstance::playingSince(const QDateTime& since, qint64 before)
+{
+    m_timeStarted = since;
+    m_playedBefore = before;
+}
+
+void BaseInstance::addTimePlayed(qint64 stretch, qint64 seconds, qint64 sitting)
+{
+    if (settings()->get("countedSession").toLongLong() == stretch)
         return;
+    {
+        const SettingsObject::Lock together(settings());
+        settings()->update("totalTimePlayed", [seconds](const QVariant& was) { return qMax<qint64>(0, was.toLongLong()) + seconds; });
+        settings()->set("lastTimePlayed", sitting);
+        settings()->set("countedSession", stretch);
     }
-
-    if (running) {
-        m_timeStarted = QDateTime::currentDateTime();
-        setLastLaunch(m_timeStarted.toMSecsSinceEpoch());
-    } else {
-        QDateTime timeEnded = QDateTime::currentDateTime();
-        qint64 secondsPlayed = m_timeStarted.secsTo(timeEnded);
-        qint64 current = settings()->get("totalTimePlayed").toLongLong();
-        settings()->set("totalTimePlayed", current + secondsPlayed);
-        settings()->set("lastTimePlayed", secondsPlayed);
-
-        emit propertiesChanged();
-    }
+    emit propertiesChanged();
 }
 
 int64_t BaseInstance::totalTimePlayed() const
 {
     qint64 current = m_settings->get("totalTimePlayed").toLongLong();
-    if (m_isRunning) {
-        QDateTime timeNow = QDateTime::currentDateTime();
-        return current + m_timeStarted.secsTo(timeNow);
+    if (m_isRunning && m_timeStarted.isValid()) {
+        return current + qMax<qint64>(0, m_timeStarted.secsTo(QDateTime::currentDateTime()));
     }
     return current;
 }
 
 int64_t BaseInstance::lastTimePlayed() const
 {
-    if (m_isRunning) {
-        QDateTime timeNow = QDateTime::currentDateTime();
-        return m_timeStarted.secsTo(timeNow);
+    if (m_isRunning && m_timeStarted.isValid()) {
+        return m_playedBefore + qMax<qint64>(0, m_timeStarted.secsTo(QDateTime::currentDateTime()));
     }
     return m_settings->get("lastTimePlayed").toLongLong();
 }

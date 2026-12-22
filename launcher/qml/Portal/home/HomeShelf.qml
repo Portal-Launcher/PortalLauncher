@@ -153,12 +153,15 @@ FocusScope {
             } else if (event.key === Qt.Key_End) {
                 currentIndex = count - 1
             } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && inst) {
+                // Held down is one press.
+                if (event.isAutoRepeat) {
+                    event.accepted = true
+                    return
+                }
                 if (event.modifiers & Qt.ControlModifier)
                     shelf.opened(inst)
-                else if (inst.running || inst.launching)
-                    Library.stop(inst)
                 else
-                    Library.launch(inst)
+                    Library.press(inst)
             } else if (event.key === Qt.Key_Space && inst) {
                 shelf.opened(inst)
             } else if (event.key === Qt.Key_Menu && inst && currentItem) {

@@ -49,6 +49,11 @@ class App : public QObject {
     // whoever asked for the toast listens for its key.
     Q_INVOKABLE void toastAction(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel,
                                  const QString& actionKey);
+    // Takes back the messages whose key starts with `prefix`, shown or waiting: their button would do nothing now.
+    Q_INVOKABLE void withdrawToasts(const QString& prefix) { emit toastsWithdrawn(prefix); }
+    // A shortcut on the desktop that starts an instance, or goes straight into a world or a server of it:
+    // { instanceId, kind: "" | "world" | "server", name, folder | address }.
+    Q_INVOKABLE void makeShortcut(const QVariantMap& entry);
     Q_INVOKABLE void openLegacy(const QString& what, const QString& arg = QString());
     // Opens a web page in the browser, and nothing but a web page.
     Q_INVOKABLE void openExternal(const QString& url);
@@ -61,6 +66,9 @@ class App : public QObject {
     Q_INVOKABLE void tintFrame(const QColor& edge, bool dark) { emit frameTinted(edge, dark); }
     // Every toast asked for so far, kept only in a scripted run so a script can check what was said.
     Q_INVOKABLE QVariantList toastLog() const { return m_toastLog; }
+    // Sets a property the way C++ does, which leaves a binding the caller has on it in place.
+    // An assignment in QML ends it.
+    Q_INVOKABLE void put(QObject* object, const QString& property, const QVariant& value) const;
     // Hands memory the window no longer uses back to the system (see ShellRest.cpp).
     Q_INVOKABLE void rest();
 
@@ -70,6 +78,7 @@ class App : public QObject {
     void toastRequested(const QString& kind, const QString& title, const QString& detail);
     void toastActionRequested(const QString& kind, const QString& title, const QString& detail, const QString& actionLabel,
                               const QString& actionKey);
+    void toastsWithdrawn(const QString& prefix);
     // Emitted by the toast itself when its button is pressed.
     void toastActionTriggered(const QString& actionKey);
     void legacyRequested(const QString& what, const QString& arg);

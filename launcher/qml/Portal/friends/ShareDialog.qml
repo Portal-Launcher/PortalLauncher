@@ -57,7 +57,7 @@ Dialog {
             App.toast("info", qsTr("Another instance is still uploading"), qsTr("Share this one when that upload is done."))
     }
 
-    width: Math.min(760, parent.width - 48)
+    width: Math.min(760, roomWide - 48)
     title: view === "pick" ? qsTr("Share an instance")
          : view === "stop" ? qsTr("Stop sharing %1?").arg(shortName)
          : view === "manage" ? shortName
