@@ -209,12 +209,14 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 - **Statistics.** Your hours over the picture of the pack you played most.
 - **Settings.** The facts of a section on the page itself; the theme choice shows today's Home.
 - **Wardrobe.** The skin's name set large beside the stage.
+- **Friends.** The game most worth joining leads the page as a wide picture with Join on it. The name, the filter and Add friend share one line, and faces and rows are larger. Shared worlds show a picture of their place, and their windows use the same faces and headings.
+- **While a page loads.** Its place has the shape the page will open in, and a tab that is half built is never seen.
 - **Dialogs.** A larger title and more air, every one through one shared part. The preview of a copy shows the cover the copy will have.
 - **First-run setup.** Each step stands in a painted place instead of on plain black, and one night passes on the way: evening at sign-in, dusk, stars, a workshop at night, and morning at your first instance. The titles stay on one line from step to step.
 - **Keyboard.** Enter presses the sidebar, the tabs, Play and the buttons of an instance, as Space does. Search finds the Statistics page.
 
-**Where.** Home, Library, Statistics, Settings, Wardrobe, an instance's Overview, Content and Logs, first-run setup, and every dialog.
+**Where.** Home, Library, Statistics, Settings, Wardrobe, Friends and its shared worlds, an instance's Overview, Content, Statistics and Logs, first-run setup, and every dialog.
 
-**Files.** `launcher/qml/Portal/home/`, `library/`, `stats/`, `settings/`, `wardrobe/SkinDetails.qml`, `instance/InstanceHero.qml`, `instance/InstanceOverviewTab.qml`, `instance/InstanceContentTab.qml`, `instance/InstanceLogsTab.qml`. Shared: `controls/Scenes.qml`, `controls/scenes/`, `controls/InstanceArt.qml`, `controls/PackIcon.qml`, `controls/SectionHeading.qml`, `controls/Dialog.qml`. Setup: `onboarding/SetupBackdrop.qml`. The full pictures: `launcher/ui/shell/InstancePackArt.*`.
+**Files.** `launcher/qml/Portal/home/`, `library/`, `stats/`, `settings/`, `wardrobe/SkinDetails.qml`, `instance/InstanceHero.qml`, `instance/InstanceOverviewTab.qml`, `instance/InstanceContentTab.qml`, `instance/InstanceLogsTab.qml`. Shared: `controls/Scenes.qml`, `controls/scenes/`, `controls/InstanceArt.qml`, `controls/PackIcon.qml`, `controls/SectionHeading.qml`, `controls/Dialog.qml`. Setup: `onboarding/SetupBackdrop.qml`. Friends: `friends/`, with `friends/IconPoint.qml` new. While loading: `shell/PageSkeleton.qml`. The full pictures: `launcher/ui/shell/InstancePackArt.*`.
 
-**Take it out.** Each page has commits of its own, named after it ("Statistics…", "Settings:…", "Wardrobe:…", "Instance page:…", "Overview:…", "Content and Logs:…", "Dialogs:…", "Setup:…", "Search:…", "Sidebar:…", "Enter presses…"): revert those, newest first. Home and Library go together with "Whole launcher: Home and Library…". For the covers alone, change `Scenes.qml` and `scenes/`; every page asks that one file.
+**Take it out.** Each page has commits of its own, named after it ("Statistics…", "Settings:…", "Wardrobe:…", "Instance page:…", "Overview:…", "Content and Logs:…", "Dialogs:…", "Setup:…", "Friends:…", "Shared worlds: the card…", "Loading:…", "Search:…", "Sidebar:…", "Enter presses…"): revert those, newest first. Home and Library go together with "Whole launcher: Home and Library…". For the covers alone, change `Scenes.qml` and `scenes/`; every page asks that one file.
