@@ -7,7 +7,6 @@
 #include <QMap>
 #include <QSet>
 #include <QString>
-#include <QTimeZone>
 
 #include <optional>
 
@@ -174,13 +173,16 @@ struct Share {
     // The first of each kind (see Traits.h), ms since 1970.
     QHash<QString, qint64> firsts;
     qint64 since = 0;
+    // When the last session it has began, ms since 1970: what was played after that it knows nothing of.
+    qint64 last = 0;
     qint64 on = 0;
     qint64 off = 0;
     bool operator==(const Share&) const = default;
 
     QJsonObject toJson() const;
     static Share fromJson(const QJsonObject& object);
-    // Two states of the same PC's share.
+    // Two states of the same PC's share. It does not matter which is which: two PCs that put the same two together get
+    // the same, or they would correct each other for ever.
     static Share merged(const Share& a, const Share& b);
 };
 
@@ -214,9 +216,16 @@ class Ledger {
     // The name this PC writes under. A ledger that finds itself on another machine takes a new one, and what was played
     // before stays under the old: a copied data folder is not a second life.
     QString pc() const { return m_pc; }
-    // `name`: the one this PC had, when its record was lost: it goes on under it and is not a second PC to the account.
-    void onMachine(const QString& machine, const QString& name = {});
+    // `names`: what names() said of this PC, when its record was lost: it goes on under them, and is not a second PC to
+    // the account.
+    void onMachine(const QString& machine, const QStringList& names = {});
+    // The name it writes under now, then each one from before with the moment up to which the sessions are that one's.
+    QStringList names() const;
+    // A PC goes by a new name when its record was put back from a backup; that is still the same PC.
+    static QString pcOf(const QString& name) { return name.section(QLatin1Char('-'), 0, 0); }
 
+    // More than one person has played here, ever.
+    bool shared() const { return m_everyone.size() > 1; }
     // Everybody who plays on this PC. With one player, time nobody noted is theirs, unless somebody else ever played here.
     void setPlayers(const QStringList& players);
 
@@ -238,7 +247,8 @@ class Ledger {
     void nameUnnamed(const QString& player);
     QList<Doubt> doubts() const { return m_doubts; }
     // "Count it too": it is an origin of its own from now on. Gives back what the instance has to be told.
-    std::optional<Mark> countDoubt(const QString& instance);
+    // `seconds`: how much of it, when another PC has said where the rest was played.
+    std::optional<Mark> countDoubt(const QString& instance, qint64 seconds);
     // Hours on the clocks of this player's worlds that may be counted already, in seconds, and "count them too".
     qint64 perhaps(const QString& player) const;
     void countPerhaps(const QString& player);
@@ -246,7 +256,8 @@ class Ledger {
     void forget(const QString& player, qint64 at);
     qint64 forgotten(const QString& player) const { return m_forgotten.value(player); }
     // The account has a later state of this PC's share than this ledger, which was put back from a backup. What was taken
-    // back since is taken back here too. False when the account is not ahead.
+    // back since is taken back here too, and what is played from now on goes under a new name: a month is told as one
+    // number, and the account's larger one would swallow it. False when the account is not ahead.
     bool catchUp(const QString& player, const Share& there);
     // Seconds the history has of an origin, by everybody.
     qint64 datedIn(const QString& origin) const;
@@ -256,12 +267,13 @@ class Ledger {
     const QList<Session>& sessions() const { return m_sessions; }
     // This PC's share for `player`, and the share of each PC this ledger was on before. `told`: as it goes to the
     // account, without what was to be forgotten.
-    QHash<QString, Share> shares(const QString& player, const QTimeZone& zone, bool told) const;
+    QHash<QString, Share> shares(const QString& player, bool told) const;
 
    private:
     static QString keyOf(const QString& instance, qint64 start) { return instance + QLatin1Char('@') + QString::number(start); }
     // The one person who ever played here; empty when there were more.
     QString only() const;
+    void closeName(qint64 until);
     // Something that was told is less now: what the account has of it is replaced, and does not only grow.
     void tookBack();
 
@@ -273,8 +285,9 @@ class Ledger {
 
     QString m_pc;
     QString m_machine;
-    // The PCs before this one, each with how many sessions at the front of the list are its own.
-    QList<QPair<QString, qsizetype>> m_before;
+    // The names before this one, in order, each with when the last session that is its own began. By time and not by
+    // place in the list: a history that is read again gives every name what it had.
+    QList<QPair<QString, qint64>> m_before;
     QStringList m_players;
     // Everybody who ever did.
     QStringList m_everyone;

@@ -265,13 +265,15 @@ Item {
                         big: true
                         label: qsTr("Played")
                         // Your life, the number your profile says, where there is one: the instances added up count a
-                        // copied one twice and know nothing of a deleted one.
-                        readonly property var life: (People.life.total || 0) >= 3600 ? People.life : null
+                        // copied one twice and know nothing of a deleted one. Where more than one person plays, this page is
+                        // about all of them, and so is this.
+                        readonly property var life: (People.life.total || 0) >= 3600 && !People.life.shared ? People.life : null
                         value: Words.spanParts(life ? life.total : page.play.total)[0]
                         unit: Words.spanParts(life ? life.total : page.play.total)[1]
                         // The instances' own counters reach back before the history did; that part is said.
                         readonly property real before: life ? (life.total || 0) - (life.dated || 0) : page.play.before !== undefined ? page.play.before : Math.max(0, (page.play.total || 0) - (page.play.seconds || 0))
-                        detail: before >= 3600 && (page.play.first || 0) > 0 ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(page.play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
+                        detail: life && before >= 3600 ? qsTr("%1 of it timed by Portal").arg(Words.span(life.dated))
+                              : before >= 3600 && (page.play.first || 0) > 0 ? qsTr("%1 of it from before %2").arg(Words.span(before)).arg(new Date(page.play.first).toLocaleDateString(Qt.locale(), "MMMM yyyy"))
                               : (page.play.sessions || 0) > 0 ? qsTr("In %1").arg(Words.sessions(page.play.sessions)) : ""
                     }
                     StatsTile {

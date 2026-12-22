@@ -61,11 +61,12 @@ function road(km, used) {
     return ""
 }
 
-// Hours said so that they add up: how many have a date, and how many are from before. Null when there is no such split
-// worth saying; rounded hours never add up exactly.
+// Hours said so that they add up: how many Portal timed, and how many are from counters and worlds that were there
+// before it or came from somewhere else. Null when there is no such split worth saying; rounded hours never add up
+// exactly.
 function split(life, rough) {
     const years = Object.values(life.years || {})
-    if (years.length === 0 || !(life.since > 0))
+    if (years.length === 0)
         return null
     const dated = Math.floor(years.reduce((sum, s) => sum + s, 0) / 3600)
     const before = Math.floor(life.total / 3600) - dated
