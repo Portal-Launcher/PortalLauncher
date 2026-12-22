@@ -1113,6 +1113,8 @@ SET(LAUNCHER_SOURCES
     # The Portal account: friends by Minecraft name, joining each other's worlds, sync
     portalaccount/InstanceMatch.cpp
     portalaccount/InstanceMatch.h
+    portalaccount/KeepLink.cpp
+    portalaccount/KeepLink.h
     portalaccount/PeerLink.cpp
     portalaccount/PeerLink.h
     portalaccount/People.cpp
@@ -1914,6 +1916,8 @@ set(LAUNCHER_SOURCES
     # A world that friends carry on for each other
     worldkeep/HostPlayer.cpp
     worldkeep/HostPlayer.h
+    worldkeep/KeepTalk.cpp
+    worldkeep/KeepTalk.h
     worldkeep/KeptWorld.cpp
     worldkeep/KeptWorld.h
     worldkeep/WorldSave.cpp

@@ -3,13 +3,17 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QPointer>
+#include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUuid>
 #include <QtEndian>
 
 #include "GZip.h"
+#include "portalaccount/KeepLink.h"
 #include "worldkeep/HostPlayer.h"
+#include "worldkeep/KeepTalk.h"
 #include "worldkeep/KeptWorld.h"
 #include "worldkeep/WorldSave.h"
 #include "worldspace/Nbt.h"
@@ -203,6 +207,28 @@ std::expected<Kept, QString> send(const Kept& save, const KeptWorld& to)
             return std::unexpected(QStringLiteral("piece"));
     }
     return putTogether(get(save.folder + "/list"), to.all(), to.incoming(), to.saves());
+}
+
+KeepTaker::Ask askFor(const Kept& save, const KeptWorld& to)
+{
+    return { save.list.world, save.list.number, save.mark, to.all(), to.incoming(), to.saves(), 1LL << 40 };
+}
+
+// The two talk until neither has anything to say, or `most` messages went over. False when one of them hung up.
+bool converse(KeepTalk& giver, KeepTalk& taker, int most = 1 << 20)
+{
+    for (int i = 0; i < most;) {
+        const QByteArray asks = taker.next();
+        if (!asks.isEmpty() && (asks.size() > kLongestMessage || !giver.hear(asks)))
+            return false;
+        const QByteArray gives = giver.next();
+        if (!gives.isEmpty() && (gives.size() > kLongestMessage || !taker.hear(gives)))
+            return false;
+        i += (asks.isEmpty() ? 0 : 1) + (gives.isEmpty() ? 0 : 1);
+        if (asks.isEmpty() && gives.isEmpty())
+            return true;
+    }
+    return true;
 }
 
 KeptWorld::Taken taking(const QByteArray& from, int number, int turn = 1)
@@ -599,6 +625,195 @@ class WorldKeepTest : public QObject {
         QVERIFY(!named.contains("Skyhold"));
         QCOMPARE(withName(named, QStringLiteral("Skyhold")), levelWith(kAnn, 5));
         QVERIFY(withName("nothing", QStringLiteral("x")).isEmpty());
+    }
+
+    void aSaveTravelsAndGoesOnWhereItStopped()
+    {
+        Pc ann;
+        Pc mia;
+        makeWorld(ann.worlds + "/Skyhold");
+        // More than one part for a piece, and more than one piece for a file.
+        QByteArray large;
+        for (int i = 0; large.size() < 5 * kPiece + 1000; i++)
+            large += QCryptographicHash::hash(QByteArray::number(i), QCryptographicHash::Sha256);
+        put(ann.worlds + "/Skyhold/data/large.nbt", large);
+        KeptWorld hers = ann.kept();
+        const auto one = hers.first(ann.worlds + "/Skyhold", about());
+        QVERIFY2(one, qPrintable(one ? QString() : one.error()));
+
+        // The line breaks in the middle.
+        qint64 before = 0;
+        {
+            KeepGiver giver({ one->save });
+            KeepTaker taker(askFor(one->save, mia.kept()));
+            QVERIFY(converse(giver, taker, 14));
+            QCOMPARE(taker.state(), KeepTaker::State::Taking);
+            QVERIFY(taker.done() > 0);
+            QVERIFY(taker.done() < taker.total());
+            before = taker.done();
+        }
+        KeepGiver giver({ one->save });
+        KeepTaker taker(askFor(one->save, mia.kept()));
+        QVERIFY(converse(giver, taker));
+        QCOMPARE(taker.state(), KeepTaker::State::Whole);
+        QVERIFY(taker.over());
+        QVERIFY(giver.over());
+        QVERIFY(giver.done() > 0);
+        QCOMPARE(giver.done(), taker.done());
+        QCOMPARE(giver.total(), taker.total());
+        QVERIFY(taker.total() + before <= one->save.list.bytes());
+        const auto there = putTogether(taker.list(), {}, mia.kept().incoming(), mia.kept().saves());
+        QVERIFY2(there, qPrintable(there ? QString() : there.error()));
+        QCOMPARE(there->mark, one->save.mark);
+        QCOMPARE(contentOf(there->world()), contentOf(one->save.world()));
+
+        // The next evening changed one corner, and only that travels, also while somebody plays.
+        put(ann.worlds + "/Skyhold/region/r.1.0.mca", region(4, 'c'));
+        SaveList next = about();
+        next.number = 2;
+        next.before = one->save.mark;
+        const auto two = makeSave(ann.worlds + "/Skyhold", hers.saves(), next, one->save, false);
+        QVERIFY(two);
+        KeepGiver again(hers.all());
+        KeepTaker more(askFor(two->save, mia.kept()));
+        more.gently(true);
+        QVERIFY(converse(again, more));
+        QCOMPARE(more.state(), KeepTaker::State::Whole);
+        QCOMPARE(more.done(), qint64(region(4, 'c').size()));
+        QVERIFY(putTogether(more.list(), mia.kept().all(), mia.kept().incoming(), mia.kept().saves()));
+    }
+
+    void aSaveThatIsNotThereOrDoesNotFit()
+    {
+        Pc ann;
+        Pc mia;
+        makeWorld(ann.worlds + "/Skyhold");
+        const auto one = ann.kept().first(ann.worlds + "/Skyhold", about());
+        QVERIFY(one);
+        {
+            KeepGiver giver({});
+            KeepTaker taker(askFor(one->save, mia.kept()));
+            QVERIFY(converse(giver, taker));
+            QCOMPARE(taker.state(), KeepTaker::State::NotThere);
+            QVERIFY(taker.over() && giver.over());
+        }
+        {
+            KeepGiver giver({ one->save });
+            KeepTaker::Ask ask = askFor(one->save, mia.kept());
+            ask.room = 1000;
+            KeepTaker taker(ask);
+            QVERIFY(converse(giver, taker));
+            QCOMPARE(taker.state(), KeepTaker::State::NoRoom);
+            QVERIFY(taker.roomMissing() > 0);
+            QVERIFY(taker.over() && giver.over());
+            QCOMPARE(taker.done(), 0);
+        }
+        // It went away while it was being sent.
+        KeepGiver giver({ one->save });
+        KeepTaker taker(askFor(one->save, mia.kept()));
+        QVERIFY(taker.hear({}) == false);
+        QVERIFY(giver.hear(taker.next()));
+        QVERIFY(QDir(one->save.folder).removeRecursively());
+        QVERIFY(converse(giver, taker));
+        QCOMPARE(taker.state(), KeepTaker::State::NotThere);
+        QVERIFY(giver.over());
+        QVERIFY(mia.kept().all().isEmpty());
+    }
+
+    void aStrangerGetsAndGivesNothingElse()
+    {
+        Pc ann;
+        Pc mia;
+        makeWorld(ann.worlds + "/Skyhold");
+        const auto one = ann.kept().first(ann.worlds + "/Skyhold", about());
+        QVERIFY(one);
+        // Asking before saying which save, for something else than what is in it, in no shape, twice, and without end.
+        const QByteArray list = QByteArray(1, 'L') + one->save.mark;
+        const QByteArray piece = one->save.list.files.first().pieces.first();
+        QVERIFY(!KeepGiver({ one->save }).hear(QByteArray("P") + piece));
+        for (const QByteArray& bad : { QByteArray("P") + QByteArray(32, 'x'), QByteArray("P") + piece.first(31), QByteArray("P"), list, QByteArray("?"), QByteArray(),
+                                       QByteArray(kLongestMessage + 1, 'P'), QByteArray("Ex"), QByteArray("T1") }) {
+            KeepGiver giver({ one->save });
+            QVERIFY(giver.hear(list));
+            QVERIFY2(!giver.hear(bad), bad.first(std::min<qsizetype>(bad.size(), 8)).toHex().constData());
+        }
+        KeepGiver patient({ one->save });
+        QVERIFY(patient.hear(list));
+        int asked = 0;
+        while (asked < 10'000 && patient.hear(QByteArray("P") + piece))
+            asked++;
+        QVERIFY(asked < 1000);
+
+        // Another list than the mark says, a piece nobody asked for, one that is not what it is called.
+        const auto fresh = [&] {
+            auto taker = std::make_unique<KeepTaker>(askFor(one->save, mia.kept()));
+            taker->next();
+            return taker;
+        };
+        const auto number = [](quint32 value) {
+            QByteArray out(4, '\0');
+            qToBigEndian(value, out.data());
+            return out;
+        };
+        QByteArray bytes = writeList(one->save.list);
+        const QByteArray good = QByteArray("l") + number(static_cast<quint32>(bytes.size())) + bytes;
+        QVERIFY(good.size() < kLongestMessage);
+        QVERIFY(!fresh()->hear(QByteArray("p") + piece + number(1) + "x"));
+        QVERIFY(!fresh()->hear(QByteArray("l") + number(0xFFFFFFFF) + "x"));
+        QVERIFY(!fresh()->hear(QByteArray("l") + number(3) + "abcd"));
+        QByteArray other = good;
+        other[other.size() - 1] = static_cast<char>(other.back() ^ 1);
+        QVERIFY(!fresh()->hear(other));
+        auto taker = fresh();
+        QVERIFY(taker->hear(good));
+        QVERIFY(!taker->hear(QByteArray("p") + piece + number(1) + "x"));  // not asked for yet
+        taker = fresh();
+        QVERIFY(taker->hear(good));
+        while (!taker->next().isEmpty()) {
+        }
+        const auto size = static_cast<quint32>(std::min(kPiece, one->save.list.files.first().size));
+        QVERIFY(!taker->hear(QByteArray("p") + piece + number(size + 1) + "x"));
+        QVERIFY(size < kLongestMessage - 100);
+        QVERIFY(!taker->hear(QByteArray("p") + piece + number(size) + QByteArray(size, 'x')));
+        QCOMPARE(taker->done(), 0);
+    }
+
+    void twoLaunchersHandAWorldOver()
+    {
+        using PortalAccount::KeepLink;
+        if (!PortalAccount::PeerLink::supported())
+            QSKIP("built without the connection library");
+        Pc ann;
+        Pc mia;
+        makeWorld(ann.worlds + "/Skyhold");
+        QByteArray large;
+        for (int i = 0; large.size() < 12 * kPiece; i++)
+            large += QCryptographicHash::hash(QByteArray::number(i), QCryptographicHash::Sha256);
+        put(ann.worlds + "/Skyhold/data/large.nbt", large);
+        const auto one = ann.kept().first(ann.worlds + "/Skyhold", about());
+        QVERIFY(one);
+        const QPointer<KeepLink> gives = KeepLink::make(KeepLink::Side::Called, {}, std::make_unique<KeepGiver>(QList<Kept>{ one->save }));
+        const QPointer<KeepLink> takes = KeepLink::make(KeepLink::Side::Caller, {}, std::make_unique<KeepTaker>(askFor(one->save, mia.kept())));
+        connect(gives, &KeepLink::say, takes, &KeepLink::hear);
+        connect(takes, &KeepLink::say, gives, &KeepLink::hear);
+        QSignalSpy gave(gives, &KeepLink::ended);
+        QSignalSpy took(takes, &KeepLink::ended);
+        QSignalSpy moved(takes, &KeepLink::moved);
+        QMetaObject::invokeMethod(gives, &KeepLink::start, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(takes, &KeepLink::start, Qt::QueuedConnection);
+        QTRY_COMPARE_WITH_TIMEOUT(took.size(), 1, 60000);
+        QTRY_COMPARE_WITH_TIMEOUT(gave.size(), 1, 60000);
+        QCOMPARE(took.first().first().toString(), QString());
+        QCOMPARE(gave.first().first().toString(), QString());
+        const auto* taker = static_cast<KeepTaker*>(takes->talk());
+        QCOMPARE(taker->state(), KeepTaker::State::Whole);
+        QCOMPARE(moved.last().first().toLongLong(), taker->total());
+        const auto there = putTogether(taker->list(), {}, mia.kept().incoming(), mia.kept().saves());
+        QVERIFY2(there, qPrintable(there ? QString() : there.error()));
+        QCOMPARE(contentOf(there->world()), contentOf(one->save.world()));
+        gives->deleteLater();
+        takes->deleteLater();
+        QTRY_VERIFY(!gives && !takes);
     }
 };
 
