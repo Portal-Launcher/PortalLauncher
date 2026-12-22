@@ -70,7 +70,7 @@ Dialog {
         case "back":
             return {
                 title: qsTr("Go back to an earlier evening?"),
-                text: qsTr("%1 goes back to how it was %2, for everybody. The evenings after it stay on this PC for now, so you can change your mind.").arg(name).arg(extra ? Format.ago(extra.at).toLowerCase() : ""),
+                text: qsTr("%1 goes back to how it was %2, for everybody. The evenings after it stay on this PC for now, so you can change your mind.").arg(name).arg(extra ? Format.agoInside(extra.at) : ""),
                 stay: qsTr("Cancel"), go: qsTr("Go back to it"), look: "danger"
             }
         case "undo":

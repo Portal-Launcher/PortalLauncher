@@ -35,7 +35,7 @@ SettingsSection {
         SettingRow {
             label: Storage.scanning || pane.unmeasured ? qsTr("Measuring") : qsTr("Portal uses %1").arg(SettingsText.bytes(Storage.totalBytes))
             searchName: qsTr("Disk space Portal uses")
-            description: Storage.scanning || pane.unmeasured ? qsTr("Adding up every folder. Big libraries take a moment.") : qsTr("Measured %1.").arg(Format.ago(Storage.scannedAt).toLowerCase())
+            description: Storage.scanning || pane.unmeasured ? qsTr("Adding up every folder. Big libraries take a moment.") : qsTr("Measured %1.").arg(Format.agoInside(Storage.scannedAt))
             keywords: "disk space usage size storage drive gigabytes instances pool caches java backups"
 
             Button {
@@ -434,7 +434,7 @@ SettingsSection {
                 parts.push(qsTr("libraries no instance used any more"))
             if (entry.downloads > 0)
                 parts.push(qsTr("old downloads"))
-            return parts.join(qsTr(", and "))
+            return parts.length > 1 ? qsTr("%1 and %2").arg(parts[0]).arg(parts[1]) : parts.join("")
         }
 
         title: qsTr("Housekeeping")
@@ -449,10 +449,10 @@ SettingsSection {
         }
         SettingRow {
             present: tidyGroup.tidy.on === true || tidyGroup.last !== null
-            label: tidyGroup.last !== null ? qsTr("Last cleaned %1").arg(Format.ago(tidyGroup.last.at).toLowerCase()) : qsTr("Nothing to clean so far")
+            label: tidyGroup.last !== null ? qsTr("Last cleaned %1").arg(Format.agoInside(tidyGroup.last.at)) : qsTr("Nothing to clean so far")
             searchName: qsTr("What housekeeping cleaned")
             description: tidyGroup.last !== null ? tidyGroup.what(tidyGroup.last)
-                       : tidyGroup.tidy.lookedAt > 0 ? qsTr("Portal looked %1 and left everything where it is.").arg(Format.ago(tidyGroup.tidy.lookedAt).toLowerCase())
+                       : tidyGroup.tidy.lookedAt > 0 ? qsTr("Portal looked %1 and left everything where it is.").arg(Format.agoInside(tidyGroup.tidy.lookedAt))
                        : qsTr("Portal looks a few minutes after it starts, never while a game runs or something downloads.")
             keywords: "history cleaned freed log when"
             iconName: "brush-cleaning"
