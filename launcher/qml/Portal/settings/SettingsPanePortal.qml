@@ -557,7 +557,7 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Keep my play statistics")
             answers: qsTr("wrapped; year in review; track playtime; statistics; how long did i play")
-            description: qsTr("On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start and how it ended, the public servers you joined and the friends you played with, and Minecraft's own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal's admin. Turning it off stops the recording, and Remove deletes what was kept.")
+            description: qsTr("On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft's own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal's admin. Turning it off stops the recording, and Remove deletes what was kept.")
             keywords: "statistics stats wrapped year review playtime tracking hours sessions admin privacy opt out"
             switchName: "portalStats"
             dim: !pane.on
@@ -595,7 +595,7 @@ SettingsSection {
         SettingsToggleRow {
             label: qsTr("Help make Portal better")
             answers: qsTr("telemetry; analytics; usage data; crash reports; diagnostics")
-            description: qsTr("New accounts start with this off. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending; Remove my statistics deletes what was sent before.")
+            description: qsTr("New accounts start with this off. Sends how often you use Portal's features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal's version and your country), how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal's admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending; Remove my statistics deletes what was sent before.")
             keywords: "telemetry analytics usage data crash reports diagnostics features pc hardware privacy opt in"
             switchName: "portalHelp"
             dim: !pane.on

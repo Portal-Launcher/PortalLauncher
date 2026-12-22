@@ -43,7 +43,7 @@ SetupStep {
                     model: [
                         { icon: "layout-grid", name: qsTr("Which features you use"), text: qsTr("How many times a day, such as opening Discover or updating a pack.") },
                         { icon: "cpu", name: qsTr("What kind of PC you have"), text: qsTr("System, memory and how much the game gets, processor cores, graphics brand, screens and Java, with Portal's version and your country.") },
-                        { icon: "triangle-alert", name: qsTr("When a game crashes"), text: qsTr("When it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked.") }
+                        { icon: "triangle-alert", name: qsTr("How your games end"), text: qsTr("For a crash also when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked.") }
                     ]
 
                     Item {
