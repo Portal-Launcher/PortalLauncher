@@ -103,35 +103,48 @@ Dialog {
         scale: tap.pressed ? Theme.pressScaleLarge : 1
         Accessible.role: Accessible.Button
         Accessible.name: shot ? qsTr("Screenshot, %1").arg(Format.ago(shot.taken)) : ""
+        Accessible.onPressAction: look()
+        activeFocusOnTab: true
+        Keys.onPressed: event => {
+            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                return
+            if (!event.isAutoRepeat)
+                look()
+            event.accepted = true
+        }
+        function look() {
+            const id = shot.shotId
+            const key = sheet.place.key
+            sheet.close()
+            sheet.host.showShots(sheet.host.detail.screenshots.all.filter(s => s.placeKey === key).map(s => s.shotId), id)
+        }
 
         Cover {
             anchors.fill: parent
             radius: Theme.radius
             source: picture.shot ? picture.shot.thumbnail : ""
             decodeSize: picture.height > 100 ? Qt.size(960, 540) : Qt.size(384, 216)
-            zoom: look.hovered ? Theme.artZoom : 1
+            zoom: over.hovered ? Theme.artZoom : 1
 
             Behavior on zoom {
                 NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
             }
         }
         HoverHandler {
-            id: look
+            id: over
             cursorShape: Qt.PointingHandCursor
         }
         TapHandler {
             id: tap
             gesturePolicy: TapHandler.ReleaseWithinBounds
-            onTapped: {
-                const id = picture.shot.shotId
-                const key = sheet.place.key
-                sheet.close()
-                sheet.host.showShots(sheet.host.detail.screenshots.all.filter(s => s.placeKey === key).map(s => s.shotId), id)
-            }
+            onTapped: picture.look()
         }
         Tip {
             text: picture.shot ? Format.ago(picture.shot.taken) : ""
-            shown: look.hovered
+            shown: over.hovered || picture.activeFocus
+        }
+        FocusRing {
+            visible: picture.activeFocus
         }
     }
 

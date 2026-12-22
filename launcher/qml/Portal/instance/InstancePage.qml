@@ -118,13 +118,25 @@ Item {
     function offerUndo(message, undo) {
         const serial = ++undoSerial
         const next = {}
-        for (let i = serial - 5; i < serial; i++) {
+        for (let i = serial - 40; i < serial; i++) {
             if (undoActions[i] !== undefined)
                 next[i] = undoActions[i]
         }
         next[serial] = undo
         undoActions = next
         App.toastAction("success", message, "", qsTr("Undo"), undoKey + serial)
+    }
+
+    // One after the other within a moment is one message, and its Undo brings all of them back.
+    property var joined: ({})
+    function offerJoined(group, say, undo) {
+        const was = joined[group]
+        const goesOn = was !== undefined && Date.now() - was.at < 7000 && undoActions[was.serial] !== undefined
+        const undos = goesOn ? was.undos.concat([undo]) : [undo]
+        if (goesOn)
+            App.withdrawToasts(undoKey + was.serial)
+        offerUndo(say(undos.length), () => undos.slice().reverse().forEach(run => run()))
+        joined[group] = { serial: undoSerial, at: Date.now(), undos: undos }
     }
 
     function takeUndo(actionKey) {
@@ -795,23 +807,30 @@ Item {
         id: lightbox
         shots: info.screenshots
         // Closed while its own Undo was still up: the window offers it from here.
-        onUndoLeft: (name, token) => page.offerShot(name, 1, token)
+        onUndoLeft: (name, count, tokens) => page.offerShots(name, count, tokens)
     }
-    function offerShot(name, count, token) {
-        const said = count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %1 screenshots").arg(count)
-        // The file knows where it was, so this one works whichever instance is shown by then.
-        if (token > 0)
-            App.toastAction("success", said, "", qsTr("Undo"), "instance.undo:shot:" + token)
-        else
-            App.toast("success", said, "")
+    // Deleted one after the other they are one message, like offerJoined. The files know where they were, so this
+    // one works whichever instance is shown by then.
+    readonly property string shotKey: "instance.undo:shot:"
+    property var lastShots: null
+    function offerShots(name, count, tokens) {
+        const was = lastShots !== null && Date.now() - lastShots.at < 7000 ? lastShots : null
+        const all = was ? was.tokens.concat(tokens) : tokens
+        const many = was ? was.count + count : count
+        if (was)
+            App.withdrawToasts(shotKey + was.tokens.join(","))
+        lastShots = { tokens: all, count: many, at: Date.now() }
+        App.toastAction("success", many === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %1 screenshots").arg(many), "", qsTr("Undo"), shotKey + all.join(","))
     }
     // A deleted screenshot goes to the recycle bin; the message says so and offers it back.
     Connections {
         target: info.screenshots
         function onRemoved(name, count, token) {
             // The viewer says it itself, where the message would cover its buttons.
-            if (!lightbox.visible || token === 0)
-                page.offerShot(name, count, token)
+            if (token === 0)
+                App.toast("success", count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %1 screenshots").arg(count), "")
+            else if (!lightbox.visible)
+                page.offerShots(name, count, [token])
         }
         // The recycle bin did not take them. They are still there, and only go for good when the player says so.
         function onRefused(ids) {
@@ -878,8 +897,11 @@ Item {
         function onToastActionTriggered(actionKey) {
             if (actionKey.startsWith(page.undoKey))
                 page.takeUndo(actionKey)
-            else if (actionKey.startsWith("instance.undo:shot:"))
-                info.screenshots.undoRemove(Number(actionKey.slice("instance.undo:shot:".length)))
+            else if (actionKey.startsWith(page.shotKey)) {
+                page.lastShots = null
+                for (const token of actionKey.slice(page.shotKey.length).split(",").reverse())
+                    info.screenshots.undoRemove(Number(token))
+            }
             else if (actionKey === "instance.openCopy" && page.madeCopy)
                 page.navigate("instance", { id: page.madeCopy.instanceId })
         }

@@ -126,6 +126,35 @@ FocusScope {
         }
     }
 
+    // Carries pictures out of the window. The system runs the drag inside the call that starts it, and the list can change
+    // meanwhile, so it starts from here and not from the tile that asked for it.
+    Item {
+        id: carrier
+        // Fetched while the pointer is on the picture, so that it is there when a drag begins.
+        property string picture: ""
+        property string files: ""
+        function take(uris) {
+            files = uris
+            Qt.callLater(start)
+        }
+        function leave() {
+            files = ""
+            Drag.active = false
+        }
+        function start() {
+            if (files.length === 0)
+                return
+            Drag.mimeData = { "text/uri-list": files }
+            Drag.active = true
+        }
+        Drag.dragType: Drag.Automatic
+        Drag.supportedActions: Qt.CopyAction
+        Drag.proposedAction: Qt.CopyAction
+        Drag.imageSource: picture
+        Drag.imageSourceSize: Qt.size(192, 108)
+        Drag.hotSpot: Qt.point(96, 54)
+    }
+
     function showOnly(favorites, key) {
         favoritesOnly = favorites
         place = key
@@ -494,7 +523,9 @@ FocusScope {
                         selected: shot !== null && tab.selection[shotId] === true
                         selecting: tab.selectionCount > 0
                         current: shot !== null && tab.cursorId === shotId && list.activeFocus && !tab.byPointer
-                        dragged: () => tab.shots.uriList(tab.acting(shotId))
+                        onHovered: carrier.picture = shot.thumbnail
+                        onCarryRequested: carrier.take(tab.shots.uriList(tab.acting(shotId)))
+                        onCarryLeft: carrier.leave()
                         onActivated: modifiers => {
                             if (selecting || (modifiers & (Qt.ControlModifier | Qt.ShiftModifier)))
                                 tab.pick(shotId, modifiers)

@@ -14,5 +14,7 @@ bool toBin(const QString& path, QString* where = nullptr);
 // Also set from the start by PORTAL_UI_BIN=refuse.
 void setRefusing(bool refuse);
 bool refusing();
+// Tests only, before anything is deleted: this folder takes the place of the bin.
+void setStandIn(const QString& folder);
 
 }  // namespace Portal::Bin

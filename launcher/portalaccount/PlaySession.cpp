@@ -271,6 +271,7 @@ LogLine readLogLine(const QString& line)
         if (match.hasMatch()) {
             out.says = realms ? LogLine::Says::Realms : LogLine::Says::Connecting;
             out.what = match.captured(1).trimmed();
+            out.port = match.captured(2).toInt();
         }
     } else if (realms) {
         // Realms said something just before the game connects: the next address is probably a realm's.

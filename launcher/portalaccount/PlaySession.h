@@ -89,6 +89,8 @@ struct LogLine {
     Says says = Says::Nothing;
     // Connecting: the address as the game wrote it, without the port. Player: the Minecraft ID, no dashes.
     QString what;
+    // Connecting: the port, which the game writes apart.
+    int port = 0;
 };
 LogLine readLogLine(const QString& line);
 

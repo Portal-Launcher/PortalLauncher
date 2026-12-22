@@ -6,6 +6,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <optional>
+
 #include "KeptFile.h"
 #include "ShotLog.h"
 
@@ -21,8 +23,10 @@ class Book {
 
     struct Kept {
         Place place;
-        // The world's folder, when it is certain which one it was. The name can change and be there twice; this cannot.
+        // The world's folder, when it is certain which one it was, and the world's seed: the game gives the folder of a
+        // deleted world to the next one of that name.
         QString folder;
+        QString seed;
         bool operator==(const Kept&) const = default;
     };
     // A log as it was when it was read: one that has not changed is not read again.
@@ -36,6 +40,15 @@ class Book {
         QString name;
         // When the folder was made, ms since epoch; 0 when the drive does not say.
         qint64 made = 0;
+        // Empty when the world does not say.
+        QString seed;
+        // When the game last wrote in it, ms since epoch.
+        qint64 lastPlayed = 0;
+    };
+    // A name a world had, and until when.
+    struct Former {
+        QString name;
+        qint64 until = 0;
     };
 
     explicit Book(const QString& instanceRoot);
@@ -44,33 +57,40 @@ class Book {
     bool starred(const QString& path) const { return m_starred.contains(path); }
     const QSet<QString>& starred() const { return m_starred; }
     void star(const QStringList& paths, bool on);
+    bool later() const { return m_later; }
     Kept kept(const QString& path) const { return m_places.value(path); }
     const QHash<QString, Stamp>& logs() const { return m_logs; }
 
-    // What newly read logs said. `pictures` is every picture there is (path to when it was taken), `worlds` every world.
-    void learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>& logs, const QHash<QString, qint64>& pictures, const QList<World>& worlds);
+    // What newly read logs said. `pictures` is every picture there is (path to when it was taken), `worlds` every world,
+    // `ended` when the log that names a picture was last written to.
+    void learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>& logs, const QHash<QString, qint64>& pictures, const QList<World>& worlds,
+               const QHash<QString, qint64>& ended = {});
     // A world gets another name; logs that are read later still call it by this one.
-    void renamed(const QString& folder, const QString& formerName);
+    void renamed(const QString& folder, const QString& formerName, qint64 when);
     // A picture that is gone for good, and one that has moved.
     void forget(const QStringList& paths);
 
     // Empty when it worked, else why not. The change is kept in memory either way and goes out with the next save.
     QString save();
 
-    // Which world a name in the log means, or nothing when that is not certain: two worlds called "New World", or a
-    // world made after the picture was taken.
-    static QString folderOf(const QString& name, qint64 taken, const QList<World>& worlds, const QHash<QString, QStringList>& formerNames);
+    // Which world a name in the log means, or nothing when that is not certain: two worlds of that name, or one that was
+    // made after the picture or not played since. "New World" comes back with every new world somebody makes and deletes,
+    // so there the world also has to be the one that was played last when the log ended.
+    static std::optional<World> worldOf(const QString& name, qint64 taken, const QList<World>& worlds, const QHash<QString, QList<Former>>& formerNames, qint64 ended = 0);
 
    private:
     bool take(const QByteArray& data);
 
+    QString m_root;
     KeptFile m_file;
+    // Written by a later Portal, with things in it this one does not know: read, never written.
+    bool m_later = false;
     QSet<QString> m_starred;
     // Stars taken away before the file could be read: they are not to come back with it.
     QSet<QString> m_unstarred;
     QHash<QString, Kept> m_places;
     QHash<QString, Stamp> m_logs;
-    QHash<QString, QStringList> m_former;
+    QHash<QString, QList<Former>> m_former;
 };
 
 }  // namespace Shots
