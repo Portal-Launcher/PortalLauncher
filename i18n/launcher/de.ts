@@ -36002,6 +36002,10 @@ Bist du sicher?</numerusform>
         <translation>Die Sprache von Portal, umgestellt, sobald du eine wählst. Minecraft hat seine eigene Spracheinstellung.</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>Sprachen, für die dieses System keine Schrift hat, fehlen hier. Noto Sans CJK bringt Chinesisch, Japanisch und Koreanisch mit.</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>Sprachen suchen</translation>
     </message>

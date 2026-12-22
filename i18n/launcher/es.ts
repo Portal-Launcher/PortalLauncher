@@ -36002,6 +36002,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>El idioma de Portal, que cambia en cuanto eliges uno. Minecraft tiene su propio ajuste de idioma.</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>Los idiomas para los que este sistema no tiene fuente no aparecen. Noto Sans CJK añade chino, japonés y coreano.</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>Buscar idiomas</translation>
     </message>

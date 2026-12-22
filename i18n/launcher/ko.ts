@@ -35797,6 +35797,10 @@ Are you sure?</source>
         <translation>Portal이 사용하는 언어예요. 고르는 즉시 바뀌어요. Minecraft는 자체 언어 설정을 따로 써요.</translation>
     </message>
     <message>
+        <source>Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.</source>
+        <translation>이 시스템에 글꼴이 없는 언어는 목록에 나오지 않습니다. Noto Sans CJK를 설치하면 중국어, 일본어, 한국어를 쓸 수 있습니다.</translation>
+    </message>
+    <message>
         <source>Search languages</source>
         <translation>언어 검색</translation>
     </message>

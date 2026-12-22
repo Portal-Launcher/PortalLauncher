@@ -512,11 +512,21 @@ QVariantList Settings::languages() const
                              { "complete", true } });
     for (const QVariant& entry : all) {
         QVariantMap map = entry.toMap();
+        // One picked before stays, or the row would show another as picked.
+        if (const QString code = map.value("code").toString(); code != language() && !TranslationsModel::canShow(code))
+            continue;
         if (!map.value("complete").toBool() && map.value("code").toString() != QLatin1String("en_US"))
             map.insert("name", tr("%1 · %2% translated").arg(map.value("name").toString(), QLocale().toString(map.value("percent").toInt())));
         list.append(map);
     }
     return list;
+}
+
+bool Settings::languagesLeftOut() const
+{
+    const TranslationsModel* model = APPLICATION->translations();
+    const QVariantList all = model ? model->languageList() : QVariantList();
+    return std::any_of(all.begin(), all.end(), [](const QVariant& entry) { return !TranslationsModel::canShow(entry.toMap().value("code").toString()); });
 }
 
 QString Settings::appliedLanguage() const

@@ -81,7 +81,9 @@ const QStringList QtModules = { QStringLiteral("qtbase"), QStringLiteral("qtdecl
 QStringList systemWanted()
 {
     // The display languages the person set, best first (Windows' list, macOS's order, LANGUAGE on Linux).
-    return QLocale::system().uiLanguages(QLocale::TagSeparator::Underscore);
+    QStringList wanted = QLocale::system().uiLanguages(QLocale::TagSeparator::Underscore);
+    wanted.removeIf([](const QString& code) { return !TranslationsModel::canShow(code); });
+    return wanted;
 }
 
 QJsonObject builtInJson(const QString& name)
@@ -258,6 +260,34 @@ QStringList autoPickable(const QList<Language>& languages)
     return codes;
 }
 }  // namespace
+
+QFontDatabase::WritingSystem TranslationsModel::charactersOf(const QString& code)
+{
+    const QLocale locale(code);
+    switch (locale.language()) {
+        case QLocale::Chinese:
+            return locale.script() == QLocale::TraditionalChineseScript ? QFontDatabase::TraditionalChinese : QFontDatabase::SimplifiedChinese;
+        case QLocale::Japanese:
+            return QFontDatabase::Japanese;
+        case QLocale::Korean:
+            return QFontDatabase::Korean;
+        default:
+            return QFontDatabase::Any;
+    }
+}
+
+bool TranslationsModel::canShow([[maybe_unused]] const QString& code)
+{
+#ifdef Q_OS_LINUX
+    const auto characters = charactersOf(code);
+    if (characters == QFontDatabase::Any)
+        return true;
+    const QStringList families = QFontDatabase::families(characters);
+    return std::any_of(families.begin(), families.end(), [](const QString& family) { return !QFontDatabase::isPrivateFamily(family); });
+#else
+    return true;
+#endif
+}
 
 QString TranslationsModel::bestMatch(const QStringList& wanted, const QStringList& available, const QMultiHash<QString, QString>& also)
 {

@@ -24,6 +24,7 @@ SettingsSection {
             id: languageRow
             label: qsTr("Language")
             description: qsTr("The language Portal speaks, switched as soon as you pick one. Minecraft keeps its own language setting.")
+                + (Settings.languagesLeftOut ? " " + qsTr("Languages this system has no font for are left out. Noto Sans CJK adds Chinese, Japanese and Korean.") : "")
             keywords: "translation locale language english deutsch français español português русский 中文 日本語 한국어"
             store: Settings
             settingKey: "language"
