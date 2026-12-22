@@ -12,6 +12,7 @@
 #include <QEvent>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QGuiApplication>
 #include <QMutexLocker>
 #include <QJsonDocument>
@@ -1429,17 +1430,37 @@ void UiDriver::whenSettled(int limitMs, const std::function<void(const QString& 
 {
     auto waited = std::make_shared<QElapsedTimer>();
     auto calm = std::make_shared<QElapsedTimer>();
+    auto stood = std::make_shared<QElapsedTimer>();
+    auto last = std::make_shared<QImage>();
     waited->start();
     calm->start();
     auto* poll = new QTimer(m_window);
     poll->setInterval(100);
-    connect(poll, &QTimer::timeout, m_window, [this, limitMs, waited, calm, poll, then] {
+    connect(poll, &QTimer::timeout, m_window, [this, limitMs, waited, calm, stood, last, poll, then] {
         const QString still = stillComing(m_window->contentItem(), QRectF(0, 0, m_window->width(), m_window->height()));
-        if (!still.isEmpty())
+        if (!still.isEmpty()) {
             calm->restart();
+            poll->setProperty("alike", 0);
+        }
         // Nearly a second with nothing on its way: one picture often asks for the next, and a cover fades in.
-        if (calm->elapsed() < 900 && waited->elapsed() < limitMs)
+        const bool late = waited->elapsed() >= limitMs;
+        if (calm->elapsed() < 900 && !late)
             return;
+        // Then the picture itself has to stand still: a cover still fading in, a list whose files are being read.
+        // Something that always moves, like the player in the wardrobe, is given eight seconds and then taken as it is.
+        if (!late && calm->elapsed() < 8900) {
+            if (stood->isValid() && stood->elapsed() < 500)
+                return;
+            const QImage image = m_window->grabWindow();
+            const bool same = !last->isNull() && image == *last;
+            *last = image;
+            // The first look, or it changed: look again in half a second. Three alike in a row are enough.
+            const int alike = same ? poll->property("alike").toInt() + 1 : 0;
+            poll->setProperty("alike", alike);
+            stood->restart();
+            if (alike < 2)
+                return;
+        }
         poll->stop();
         poll->deleteLater();
         then(still);
