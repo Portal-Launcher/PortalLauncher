@@ -117,7 +117,7 @@ Dialog {
     }
     subtitle: {
         const s = review.state
-        const looked = s.checkedAt > 0 ? qsTr("Looked %1.").arg(Format.ago(s.checkedAt).toLowerCase()) : ""
+        const looked = s.checkedAt > 0 ? qsTr("Looked %1.").arg(Format.agoInside(s.checkedAt)) : ""
         return looked + " " + qsTr("Each file is fetched and checked before the one it replaces is touched, and the whole run can be undone from History.")
     }
 

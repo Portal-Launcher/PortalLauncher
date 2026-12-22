@@ -212,8 +212,8 @@ SetupStep {
                 key: "memory"
                 iconName: "memory-stick"
                 title: qsTr("Memory for Minecraft")
-                detail: (Settings.systemMemoryMb > 0 ? qsTr("How much of this PC's %1 Minecraft may use. Windows keeps the rest.").arg(Units.memory(Math.round(Settings.systemMemoryMb / 1024) * 1024))
-                        : qsTr("How much memory Minecraft may use. Windows keeps the rest."))
+                detail: (Settings.systemMemoryMb > 0 ? (Qt.platform.os === "windows" ? qsTr("How much of this PC's %1 Minecraft may use. Windows keeps the rest.") : qsTr("How much of this PC's %1 Minecraft may use. Your system keeps the rest.")).arg(Units.memory(Math.round(Settings.systemMemoryMb / 1024) * 1024))
+                        : (Qt.platform.os === "windows" ? qsTr("How much memory Minecraft may use. Windows keeps the rest.") : qsTr("How much memory Minecraft may use. Your system keeps the rest.")))
                     + (Setup.memoryAdjusted ? " " + qsTr("Portal chose this from the memory this PC has.") : "")
                 value: Units.memory(Settings.memoryMb)
 

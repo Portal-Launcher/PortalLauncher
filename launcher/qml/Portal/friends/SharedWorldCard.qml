@@ -140,7 +140,7 @@ Item {
         x: card.wordsX
         y: 48
         width: parent.width - x
-        text: card.there ? Words.detail(card.world, card.now, Format.ago) : ""
+        text: card.there ? Words.detail(card.world, card.now, Format.agoInside) : ""
         role: "small"
         color: card.there && card.world.problem.length > 0 ? Theme.warning : Theme.textDim
 

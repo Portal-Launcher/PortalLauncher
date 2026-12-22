@@ -37,6 +37,7 @@
 #include <expected>
 
 #include "FileSystem.h"
+#include "SystemWords.h"
 
 #include "net/Logging.h"
 #ifndef LAUNCHER_NO_STORE
@@ -66,9 +67,12 @@ QString saveProblem(const QString& path, QFileDevice::FileError error, const QSt
         return QCoreApplication::translate("Net::FileSink", "The drive is full, so nothing more could be saved in %1. Free some space on %2, then try again.")
             .arg(folder, QDir::toNativeSeparators(drive.rootPath()));
     if (error == QFileDevice::PermissionsError || detail.contains(QLatin1String("denied"), Qt::CaseInsensitive))
-        return QCoreApplication::translate("Net::FileSink",
-                                           "Access to %1 was denied (%2). An antivirus or Windows Controlled Folder Access may be "
-                                           "blocking the folder: allow Portal there, then try again.")
+        return (OnWindows ? QCoreApplication::translate("Net::FileSink",
+                                                        "Access to %1 was denied (%2). An antivirus or Windows Controlled Folder Access may be "
+                                                        "blocking the folder: allow Portal there, then try again.")
+                          : QCoreApplication::translate("Net::FileSink",
+                                                        "Access to %1 was denied (%2). Check that the folder belongs to you and that you may "
+                                                        "write to it, then try again."))
             .arg(folder, detail);
     return QCoreApplication::translate("Net::FileSink", "A file could not be saved in %1 (%2). Check that the drive is connected and has room, then try again.")
         .arg(folder, detail);

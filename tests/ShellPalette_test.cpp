@@ -140,6 +140,7 @@ class ShellPaletteTest : public QObject {
         QVERIFY(Export::excluded("minecraft/mods/Thumbs.db", "minecraft", zip));
         for (const char* notes : { "shared-instance.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar" })
             QVERIFY(Export::excluded(notes, "minecraft", zip));
+        QVERIFY(Export::excluded("minecraft/.portal/stats/server-a1b2c3.json", "minecraft", zip));
         QVERIFY(Export::excluded("backups/worlds/a/1.zip", "minecraft", zip));
         QVERIFY(Export::excluded("minecraft/screenshots/a.png", "minecraft", zip));
         QVERIFY(!Export::excluded("minecraft/saves/World/level.dat", "minecraft", zip));
@@ -163,6 +164,14 @@ class ShellPaletteTest : public QObject {
         QVERIFY(Export::excluded("minecraft/mods/.index", "minecraft", pack));
         QVERIFY(!Export::excluded("minecraft/mods/sodium.jar", "minecraft", pack));
         QVERIFY(!Export::excluded("minecraft/config/sodium-options.json", "minecraft", pack));
+
+        // What is the player's own, by choice.
+        QVERIFY(!Export::excluded("minecraft/options.txt", "minecraft", pack));
+        pack.settings = false;
+        for (const char* own : { "options.txt", "optionsof.txt", "servers.dat", "servers.dat_old" })
+            QVERIFY(Export::excluded(QStringLiteral("minecraft/") + own, "minecraft", pack));
+        QVERIFY(!Export::excluded("minecraft/config/options.txt", "minecraft", pack));
+        QVERIFY(Export::excluded("minecraft/backups/World.zip", "minecraft", pack));
     }
 
     void exportFileNames()

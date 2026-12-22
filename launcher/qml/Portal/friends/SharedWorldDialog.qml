@@ -113,7 +113,7 @@ Dialog {
     subtitle: making ? qsTr("You and your friends take turns: whoever has time opens it, the others come in, and everybody gets what was built. Only one of you has it open at a time.")
             : !there ? ""
             : offered ? (world.offered === "carry" ? qsTr("You can carry it on when nobody else is there, or only come in while somebody has it open.") : qsTr("You can come in whenever somebody has it open."))
-            : Words.state(world) + (Words.detail(world, Date.now(), Format.ago).length > 0 ? ". " + Words.detail(world, Date.now(), Format.ago) : "")
+            : Words.state(world) + (Words.detail(world, Date.now(), Format.agoInside).length > 0 ? ". " + Words.detail(world, Date.now(), Format.agoInside) : "")
 
     Column {
         width: parent ? parent.width : 0
@@ -353,7 +353,7 @@ Dialog {
                         x: 56
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 56 - putBack.width - 12
-                        text: qsTr("%Ln evenings, the last %1", "", left.modelData.saves).arg(Format.ago(left.modelData.at).toLowerCase())
+                        text: qsTr("%Ln evenings, the last %1", "", left.modelData.saves).arg(Format.agoInside(left.modelData.at))
                         color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone

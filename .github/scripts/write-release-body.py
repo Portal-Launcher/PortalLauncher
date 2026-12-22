@@ -53,7 +53,7 @@ SIGNPATH = " Free code signing provided by [SignPath.io](https://about.signpath.
 MACOS = """
 ### macOS
 
-Download **[PortalLauncher-macOS-{version}.dmg]({base}/PortalLauncher-macOS-{version}.dmg)**, open it and drag Portal Launcher into Applications. It runs on Apple silicon and Intel Macs, macOS 13 or newer. The first time you open it macOS will say it cannot check the app for malware: close that message, open System Settings, go to Privacy & Security, scroll down and click "Open Anyway" next to Portal Launcher. On macOS 14 and older, right click the app and choose Open instead. You only have to do this once.
+Download **[PortalLauncher-macOS-{version}.dmg]({base}/PortalLauncher-macOS-{version}.dmg)**, open it and drag Portal Launcher into Applications. It runs on Apple silicon and Intel Macs, macOS 13 or newer. The first time you open it macOS will say it cannot check the app for malware: close that message, open System Settings, go to Privacy & Security, scroll down and click "Open Anyway" next to Portal Launcher. On macOS 14 and older, right click the app and choose Open instead. It may ask again after an update.
 """
 
 LINUX = """
@@ -87,10 +87,10 @@ The SHA-256 of each download, to check a file by hand (`certutil -hashfile <file
 -->
 """
 
-# The AppImage updates through AppImageUpdate and the .zsync the release carries.
+# The AppImage updates through appimageupdatetool and the .zsync the release carries.
 LINUX_UPDATES = ", and so does the Linux AppImage"
 # A Mac build has no updater of its own yet (no Sparkle feed): it checks, and opens the download.
-MAC_UPDATES = " On a Mac, Check now under Settings > General says when a new version is out and downloads its disk image: open it and drag Portal Launcher into Applications to replace the old one. Your settings and instances stay where they are."
+MAC_UPDATES = " On a Mac, Portal says when a new version is out and downloads its disk image: open it and drag Portal Launcher into Applications to replace the old one. Your settings and instances stay where they are."
 
 
 def main() -> int:

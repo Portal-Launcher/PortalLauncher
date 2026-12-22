@@ -81,7 +81,7 @@ QtObject {
 
     readonly property color magenta: "#ff4fd8"
     readonly property color positive: dark ? "#2fe07a" : "#0f9a4b"
-    readonly property color warning: dark ? "#ffb84d" : "#b26a00"
+    readonly property color warning: dark ? "#ffb84d" : "#945700"
     readonly property color danger: dark ? "#ff5d7c" : "#c9234a"
     readonly property color info: dark ? "#6cb8ff" : "#1d6fc4"
 

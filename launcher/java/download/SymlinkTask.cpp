@@ -16,6 +16,8 @@
  *  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "java/download/SymlinkTask.h"
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 
 #include "FileSystem.h"
@@ -62,20 +64,23 @@ void SymlinkTask::executeTask()
 
     setStatus(tr("Collecting folders to symlink"));
     auto entries = QDir(folderToLink).entryInfoList(QDir::NoDotAndDotDot | QDir::AllEntries);
-    QList<FS::LinkPair> files;
     setProgress(0, entries.length());
-    for (auto& entry : entries) {
-        files.append({ entry.absoluteFilePath(), FS::PathCombine(m_path, entry.fileName()) });
-    }
 
     setStatus(tr("Symlinking Java binary path"));
-    FS::create_link folderLink(files);
-    connect(&folderLink, &FS::create_link::fileLinked, this, [this](QString src, QString dst) { setProgress(m_progress + 1, m_progressTotal); });
-    if (!folderLink()) {
-        emitFailed(folderLink.getOSError().message().c_str());
-    } else {
-        emitSucceeded();
+    // By their place next to the link, so they still lead there once the launcher's folder has been moved.
+    const QDir top(m_path);
+    for (auto& entry : entries) {
+        const QString link = top.filePath(entry.fileName());
+        if (QFileInfo(link).isSymLink())
+            QFile::remove(link);
+        QFile target(top.relativeFilePath(entry.absoluteFilePath()));
+        if (!target.link(link)) {
+            emitFailed(target.errorString());
+            return;
+        }
+        setProgress(m_progress + 1, m_progressTotal);
     }
+    emitSucceeded();
 }
 
 }  // namespace Java

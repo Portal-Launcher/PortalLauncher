@@ -13,13 +13,18 @@ struct Rules {
     QString format = QStringLiteral("zip");
     bool worlds = true;
     bool screenshots = false;
-    // World backups and the snapshots kept before mod updates. Only a whole instance has them.
+    // The backups of worlds that the launcher keeps beside the game. Only a whole instance has them.
     bool backups = false;
+    // The player's own options and server list.
+    bool settings = true;
 };
 
 // `path` is relative to the instance folder, with forward slashes. `game` is the
 // name of the game folder inside it ("minecraft" or ".minecraft").
 bool excluded(const QString& path, const QString& game, const Rules& rules);
+// Whether a path in the game folder is one of the player's own settings, or a copy of them: servers.dat_old, or one that
+// was damaged.
+bool isSettings(const QString& path);
 // The launcher's own notes about the instance on this PC. In no export, whichever way it is made.
 bool staysHere(const QString& path);
 

@@ -27,6 +27,8 @@ final class Record {
     /** category -> (id -> count), sorted, so the same numbers always make the same text. */
     final TreeMap<String, TreeMap<String, Integer>> stats = new TreeMap<>();
     final List<Object[]> advancements = new ArrayList<>(); // {id, doneAt}
+    /** The statistics of a game before 1.13, by the names it had for them ("stat.mineBlock.minecraft.stone"). */
+    final TreeMap<String, Integer> flat = new TreeMap<>();
     int statCount;
 
     Record(String kind, String uuid, String host, long at) {
@@ -55,6 +57,19 @@ final class Record {
         return true;
     }
 
+    /**
+     * Adds a statistic of a game before 1.13 as that game names it. The launcher has the names of today for them, the
+     * same ones it uses for the worlds of those versions, so nothing is translated here.
+     */
+    boolean flat(String name, int value) {
+        if (name == null || statCount >= STATS_AT_MOST || name.length() > 256
+            || !(name.startsWith("stat.") || name.startsWith("achievement.")))
+            return false;
+        if (flat.put(name, value) == null)
+            statCount++;
+        return true;
+    }
+
     /** "minecraft.stone" is minecraft:stone: the first dot was the colon (a mod's id has no dot in it). */
     static String id(String key) {
         int dot = key.indexOf('.');
@@ -75,7 +90,7 @@ final class Record {
     }
 
     boolean isEmpty() {
-        return stats.isEmpty();
+        return stats.isEmpty() && flat.isEmpty();
     }
 
     /** The file's text. {@code withTime} false leaves {@code at} out: what is compared to see whether anything changed. */
@@ -91,6 +106,10 @@ final class Record {
         }
         if (withTime)
             out.append(",\"at\":").append(at);
+        if (!flat.isEmpty()) {
+            out.append(",\"flat\":");
+            counts(out, flat);
+        }
         out.append(",\"stats\":{");
         boolean first = true;
         for (Map.Entry<String, TreeMap<String, Integer>> c : stats.entrySet()) {
@@ -98,16 +117,8 @@ final class Record {
                 out.append(',');
             first = false;
             string(out, c.getKey());
-            out.append(":{");
-            boolean inner = true;
-            for (Map.Entry<String, Integer> e : c.getValue().entrySet()) {
-                if (!inner)
-                    out.append(',');
-                inner = false;
-                string(out, e.getKey());
-                out.append(':').append(e.getValue().intValue());
-            }
-            out.append('}');
+            out.append(':');
+            counts(out, c.getValue());
         }
         out.append("},\"advancements\":{");
         Object[][] list = advancements.toArray(new Object[0][]);
@@ -134,6 +145,19 @@ final class Record {
         }
         out.append("}}");
         return out.toString();
+    }
+
+    private static void counts(StringBuilder out, TreeMap<String, Integer> of) {
+        out.append('{');
+        boolean first = true;
+        for (Map.Entry<String, Integer> e : of.entrySet()) {
+            if (!first)
+                out.append(',');
+            first = false;
+            string(out, e.getKey());
+            out.append(':').append(e.getValue().intValue());
+        }
+        out.append('}');
     }
 
     static void string(StringBuilder out, String s) {

@@ -181,6 +181,9 @@ void Later::sendNow()
         body.remove(body.keys().constLast());
         more = true;
     }
+    // What time it is on this PC: with a clock that is wrong, the service puts the times in here right instead of
+    // turning away what seems to come from the future.
+    body.insert(QStringLiteral("clock"), static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
     m_sending = true;
     m_timer.stop();
     m_account->call(this, "POST", QStringLiteral("/me/later"), body, [this, account, body, more](const Reply& reply) {

@@ -22,11 +22,13 @@
 
 #include "PrismUpdater.h"
 #include "updater/UpdateManifest.h"
+#include "updater/AppImageFile.h"
 #include "updater/ReleaseChecksum.h"
 #include "updater/UpdateTagFilter.h"
 #include "BuildConfig.h"
 #include "ui/dialogs/ProgressDialog.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <iostream>
 
@@ -36,6 +38,7 @@
 #include <QCommandLineParser>
 #include <QCryptographicHash>
 #include <QDir>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QMessageBox>
@@ -44,6 +47,9 @@
 #include <QNetworkRequest>
 #include <QProcess>
 #include <QProgressDialog>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QSysInfo>
 #include <QTimer>
 #include <memory>
 
@@ -64,7 +70,6 @@ namespace fs = std::filesystem;
 #include "MMCZip.h"
 
 #ifdef Q_OS_WIN
-#include <algorithm>
 #include <array>
 
 #if __has_include(<portal/update.h>)
@@ -395,6 +400,11 @@ void PrismUpdaterApp::fail(const QString& reason)
 {
     qCritical() << qPrintable(reason);
     m_status = Failed;
+    // Portal has closed for the update. It says why there is none, and opens again.
+    if (m_isAppimage && !m_checkOnly && !m_printOnly) {
+        sayNotUpdated(reason);
+        openAppImage();
+    }
     exit(1);
 }
 
@@ -474,9 +484,16 @@ void PrismUpdaterApp::run()
         return;
     }
     if (m_isAppimage) {
-        bool result = true;
-        if (need_update)
-            result = callAppImageUpdate();
+        // Portal has closed for this, so whatever comes of it, Portal opens again (as in fail()).
+        GitHubRelease wanted = latest;
+        for (const auto& release : m_releases) {
+            if (!m_userSelectedVersion.isEmpty() && !release.draft && release.version == m_userSelectedVersion) {
+                wanted = release;
+                need_update = m_allowDowngrade || needUpdate(release);
+            }
+        }
+        const bool result = !need_update || updateAppImage(wanted);
+        openAppImage();
         return exit(result ? 0 : 1);
     }
 
@@ -1018,22 +1035,105 @@ QFileInfo PrismUpdaterApp::downloadAsset(const GitHubReleaseAsset& asset)
     return out_file;
 }
 
-bool PrismUpdaterApp::callAppImageUpdate()
+void PrismUpdaterApp::sayNotUpdated(const QString& text)
 {
-    auto appimage_path = QProcessEnvironment::systemEnvironment().value(QStringLiteral("APPIMAGE"));
-    QProcess proc = QProcess();
-    qDebug() << "Calling: AppImageUpdate" << appimage_path;
-    // The AppImage carries its own AppImageUpdate (package/linux), beside the launcher
-    QString tool = FS::PathCombine(m_rootPath, "bin", "AppImageUpdate.AppImage");
-    if (const QString appDir = QProcessEnvironment::systemEnvironment().value(QStringLiteral("APPDIR"));
-        !QFileInfo(tool).isFile() && !appDir.isEmpty())
-        tool = FS::PathCombine(appDir, "bin", "AppImageUpdate.AppImage");
-    proc.setProgram(tool);
-    proc.setArguments({ appimage_path });
-    auto result = proc.startDetached();
-    if (!result)
-        qDebug() << "Failed to start AppImageUpdate reason:" << proc.errorString();
-    return result;
+    logUpdate(text);
+    QMessageBox box(QMessageBox::Warning, tr("Portal was not updated"), text, QMessageBox::Ok);
+    box.setTextInteractionFlags(Qt::TextSelectableByMouse);
+    box.exec();
+}
+
+bool PrismUpdaterApp::updateAppImage(const GitHubRelease& release)
+{
+    const auto notUpdated = [this](const QString& text) {
+        sayNotUpdated(text);
+        return false;
+    };
+    // Of a link to the file, the folder that counts is the file's own.
+    const QString real = QFileInfo(m_appimagePath).canonicalFilePath();
+    const QFileInfo image(real.isEmpty() ? m_appimagePath : real);
+    // The new version is made beside this file and then takes its name.
+    if (!QFileInfo(image.absolutePath()).isWritable()) {
+        return notUpdated(tr("Portal has no permission to change files in %1, so it could not be updated there. Move Portal's file to a "
+                             "folder of your own and update it again.")
+                              .arg(QDir::toNativeSeparators(image.absolutePath())));
+    }
+
+    // The files of exactly this release, so a beta or a chosen version works too.
+    const QString kind = QStringLiteral("-%1.appimage").arg(QSysInfo::buildCpuArchitecture().contains("arm64") ? "aarch64" : "x86_64");
+    GitHubReleaseAsset whole;
+    GitHubReleaseAsset parts;
+    for (const auto& asset : release.assets) {
+        if (asset.name.endsWith(kind, Qt::CaseInsensitive))
+            whole = asset;
+        else if (asset.name.endsWith(kind + QStringLiteral(".zsync"), Qt::CaseInsensitive))
+            parts = asset;
+    }
+    if (!whole.isValid() || !parts.isValid())
+        return notUpdated(tr("Portal %1 has no download for this computer yet. Try again later.").arg(release.tag_name));
+    const QString expected = releaseBodyChecksum(release.body, whole.name);
+    if (expected.isEmpty())
+        return notUpdated(tr("Portal %1 does not say what its download should contain, so there is no way to check it. Nothing was changed.")
+                              .arg(release.tag_name));
+
+    // The AppImage carries the update tool (package/linux), beside the launcher
+    QString tool = FS::PathCombine(m_rootPath, "bin", "appimageupdatetool.AppImage");
+    if (const QString appDir = qEnvironmentVariable("APPDIR"); !QFileInfo(tool).isFile() && !appDir.isEmpty())
+        tool = FS::PathCombine(appDir, "bin", "appimageupdatetool.AppImage");
+
+    QProgressDialog dialog(tr("Getting Portal %1").arg(release.tag_name), tr("Cancel"), 0, 100);
+    dialog.setWindowTitle(tr("Updating Portal"));
+    dialog.setMinimumWidth(420);
+    dialog.setMinimumDuration(0);
+    dialog.setAutoClose(false);
+    dialog.setAutoReset(false);
+    dialog.setValue(0);
+
+    AppImageFile change(m_appimagePath, tool, parts.browser_download_url, expected);
+    connect(&change, &AppImageFile::progress, &dialog, &QProgressDialog::setValue);
+    connect(&dialog, &QProgressDialog::canceled, &change, &AppImageFile::cancel);
+    auto how = AppImageFile::End::NotFetched;
+    QEventLoop waiting;
+    connect(&change, &AppImageFile::ended, &waiting, [&waiting, &how](AppImageFile::End end) {
+        how = end;
+        waiting.quit();
+    });
+    change.start();
+    waiting.exec();
+    dialog.hide();
+    logUpdate(change.said());
+
+    switch (how) {
+        case AppImageFile::End::Done:
+            logUpdate(tr("Portal %1 is in place.").arg(release.tag_name));
+            return true;
+        case AppImageFile::End::Cancelled:
+            return false;
+        case AppImageFile::End::NoPlace:
+            return notUpdated(tr("The new version could not be saved beside Portal's file in %1. Check that there is enough free space there, "
+                                 "then try again. Portal is unchanged.")
+                                  .arg(QDir::toNativeSeparators(image.absolutePath())));
+        case AppImageFile::End::NotTheSame:
+            return notUpdated(tr("The download does not match what Portal %1 should contain, so it was not used. Portal is unchanged.")
+                                  .arg(release.tag_name));
+        case AppImageFile::End::NotFetched:
+            break;
+    }
+    return notUpdated(tr("The new version could not be downloaded, so Portal is unchanged. Check your connection and try again."));
+}
+
+void PrismUpdaterApp::openAppImage()
+{
+    QProcess portal;
+    portal.setProcessEnvironment(AppImageFile::cleanEnvironment());
+    portal.setProgram(m_appimagePath);
+    const QString usual = QDir(FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), "..")).absolutePath();
+    if (QDir(m_dataPath).absolutePath() != usual)
+        portal.setArguments({ QStringLiteral("--dir"), QDir(m_dataPath).absolutePath() });
+    // Not from inside the file that is being left.
+    portal.setWorkingDirectory(QDir::homePath());
+    if (!portal.startDetached())
+        logUpdate(tr("Portal could not be opened again: %1").arg(portal.errorString()));
 }
 
 void PrismUpdaterApp::clearUpdateLog()

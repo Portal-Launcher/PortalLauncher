@@ -1224,6 +1224,33 @@ class SelfUpdateTest : public QObject {
         QVERIFY(fresh.autoUpdate());
     }
 
+    // Without a registry the choices are in a file, and are still there at the next start.
+    void theFileKeepsWhatWasChosen()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath(QStringLiteral("portallauncher_update.cfg"));
+        {
+            FileUpdateSettings settings(file);
+            QVERIFY(settings.autoUpdate());
+            QVERIFY(!settings.autoWritten());
+            QCOMPARE(settings.channel(), QStringLiteral("stable"));
+            settings.setChannel(QStringLiteral("beta"));
+            settings.setLastCheck(1790000000);
+        }
+        {
+            FileUpdateSettings settings(file);
+            QCOMPARE(settings.channel(), QStringLiteral("beta"));
+            QCOMPARE(settings.lastCheck(), qint64(1790000000));
+            QVERIFY(!settings.autoWritten());
+            settings.setAutoUpdate(false);
+            settings.setPinned(QStringLiteral("2.2.0"));
+        }
+        FileUpdateSettings settings(file);
+        QVERIFY(!settings.autoUpdate());
+        QVERIFY(settings.autoWritten());
+        QCOMPARE(settings.pinned(), QStringLiteral("2.2.0"));
+    }
+
 #ifdef Q_OS_WIN
     // The real registry, under a key of the test's own.
     void theRegistryIsOneTruth()

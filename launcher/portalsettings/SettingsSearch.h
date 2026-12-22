@@ -38,10 +38,15 @@ struct SearchRow {
     QString hay() const;
 };
 
+// What Qt.platform.os says on this system.
+QString thisSystem();
+
 // Every row of one pane file, read from its source: the first literal of the
 // label, every literal of the description and keywords, the keys it binds.
 // A row whose label is not written out (one made by a Repeater) is known by the first
 // question it answers, and left out when it answers none.
-QList<SearchRow> paneRows(const QString& source);
+// `system` is what Qt.platform.os says here ("windows", "osx", "linux"): of a sentence written for each system only
+// that one's is read, and a row another system alone has is left out.
+QList<SearchRow> paneRows(const QString& source, const QString& system = thisSystem());
 
 }  // namespace PortalSettings

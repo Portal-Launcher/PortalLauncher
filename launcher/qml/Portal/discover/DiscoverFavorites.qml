@@ -634,7 +634,7 @@ FocusScope {
                 iconName: "file-warning"
                 tone: Theme.warning
                 text: Favorites.fileState === "restored"
-                    ? qsTr("Your favorites file was damaged. Showing the copy from %1.").arg(Format.ago(Favorites.restoredFrom).toLowerCase())
+                    ? qsTr("Your favorites file was damaged. Showing the copy from %1.").arg(Format.agoInside(Favorites.restoredFrom))
                     : qsTr("Your favorites file could not be read. It is kept as %1.").arg(Favorites.setAside.split(/[\\/]/).pop())
                 Button {
                     size: "sm"

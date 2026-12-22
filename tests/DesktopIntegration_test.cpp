@@ -4,6 +4,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include "BuildConfig.h"
 #include "DesktopIntegration.h"
 
 using namespace DesktopIntegration;
@@ -126,6 +127,22 @@ class DesktopIntegrationTest : public QObject {
             ("[Desktop Entry]\nName=Portal Launcher\nExec=" + r.places.appImage + " %U\n").toUtf8());
         QCOMPARE(keep(r.places, false), Outcome::OthersEntry);
         QVERIFY(!QFileInfo::exists(r.entry()));
+    }
+
+    // A desktop only offers Portal for what its menu entry names: a link type missing there opens nothing.
+    void theShippedEntryNamesEverythingPortalOpens()
+    {
+        QByteArray shipped = get(QStringLiteral(PORTAL_DESKTOP_FILE));
+        QVERIFY(!shipped.isEmpty());
+        shipped.replace("@Launcher_APP_BINARY_NAME@", BuildConfig.LAUNCHER_APP_BINARY_NAME.toUtf8());
+        QStringList named;
+        for (const QByteArray& line : shipped.split('\n')) {
+            if (line.startsWith("MimeType="))
+                named = QString::fromUtf8(line.mid(9).trimmed()).split(QLatin1Char(';'), Qt::SkipEmptyParts);
+        }
+        QVERIFY(opens().contains(QStringLiteral("x-scheme-handler/portal")));
+        for (const QString& type : opens())
+            QVERIFY2(named.contains(type), qPrintable(type));
     }
 
     void outsideAnAppImageNothingHappens()

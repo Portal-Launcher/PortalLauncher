@@ -86,8 +86,8 @@ HomeRow {
             if (javaWorking || javaFailed)
                 return InstanceWords.javaFetchLine(java)
             // When, and what the log says once it has been read.
-            return crash !== null && String(crash.cause || "").length > 0 ? qsTr("Crashed %1. %2").arg(Format.ago(item.when).toLowerCase()).arg(crash.cause)
-                                                                         : qsTr("Crashed %1").arg(Format.ago(item.when).toLowerCase())
+            return crash !== null && String(crash.cause || "").length > 0 ? qsTr("Crashed %1. %2").arg(Format.agoInside(item.when)).arg(crash.cause)
+                                                                         : qsTr("Crashed %1").arg(Format.agoInside(item.when))
         case "crashes": return item.names
         // When, and the reading of it in a few words.
         case "portalCrash": return String(item.crash.cause || "").length > 0 ? qsTr("%1. %2").arg(Format.ago(item.when)).arg(item.crash.cause)
