@@ -47,6 +47,7 @@ InstanceDetail::InstanceDetail(QObject* parent)
     m_health->setContent(m_content);
     m_health->setSettings(m_settings);
     m_health->setSharing(m_sharing);
+    connect(m_worlds, &InstanceWorlds::worldRenamed, m_screenshots, &InstanceScreenshots::worldRenamed);
     m_step.setSingleShot(true);
     connect(&m_step, &QTimer::timeout, this, &InstanceDetail::bindNext);
 }

@@ -193,6 +193,7 @@ class ExportFilesTest : public QObject {
     void zipRulesKeepTheirMeaning()
     {
         QVERIFY(InstanceTransfer::leftOutOfZip("shared-instance.json", "minecraft", true, true, true));
+        QVERIFY(InstanceTransfer::leftOutOfZip("portal-shots.json", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/good-sets/a", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/options/a", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/worlds/a.zip", "minecraft", false, true, true));

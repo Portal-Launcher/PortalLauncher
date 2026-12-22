@@ -38,6 +38,9 @@ constexpr int KeepAll = -1;
  *  name from the start; a backup with a reason is never pruned and does not count. */
 bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error = nullptr, const QString& reason = {});
 
+/** The world as an importable zip at a place of the player's choice. It only gets its name once it is complete. */
+bool zipTo(const QString& worldDir, const QString& zipPath, QString* error = nullptr);
+
 /** Zip every world under worldsDir that changed since its newest backup.
  *  Runs fine off the GUI thread; touches only the paths given. */
 Result backupChangedWorlds(const QString& instanceRoot, const QString& worldsDir, int keep);

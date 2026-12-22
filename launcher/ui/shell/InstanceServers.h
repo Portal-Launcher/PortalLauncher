@@ -2,9 +2,11 @@
 #pragma once
 
 #include <QFileSystemWatcher>
+#include <QHash>
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
+#include <QStringList>
 #include <QUrl>
 #include <QVariantList>
 
@@ -28,6 +30,10 @@ class ServerEntry : public QObject {
     Q_PROPERTY(int players READ players NOTIFY changed)
     Q_PROPERTY(int maxPlayers READ maxPlayers NOTIFY changed)
     Q_PROPERTY(int ping READ ping NOTIFY changed)
+    // Some of the players on it, when the server says who.
+    Q_PROPERTY(QStringList who READ who NOTIFY changed)
+    // Being asked again, with the last answer still in sight.
+    Q_PROPERTY(bool asking READ asking NOTIFY changed)
 
    public:
     using Stored = ServersDat::Entry;
@@ -44,11 +50,14 @@ class ServerEntry : public QObject {
     int players() const { return m_players; }
     int maxPlayers() const { return m_max; }
     int ping() const { return m_ping; }
+    QStringList who() const { return m_who; }
+    bool asking() const { return m_asking; }
     const Stored& stored() const { return m_stored; }
 
     void setStored(const Stored& stored);
-    void setPinging();
-    void setOnline(const QString& motd, const QString& version, int players, int maxPlayers, int ping);
+    // `fresh`: nothing said so far counts any more, as when the address changed.
+    void setPinging(bool fresh);
+    void setOnline(const QString& motd, const QString& version, int players, int maxPlayers, int ping, const QStringList& who);
     void setUnreachable();
     // It has said something, or was found not to answer, since it is on this page.
     bool known() const { return m_status != QLatin1String("pinging"); }
@@ -66,6 +75,8 @@ class ServerEntry : public QObject {
     int m_players = 0;
     int m_max = 0;
     int m_ping = 0;
+    QStringList m_who;
+    bool m_asking = false;
 };
 
 // The instance's server list (servers.dat) and the pinger. The list is the
@@ -91,8 +102,12 @@ class InstanceServers : public QObject {
     Q_INVOKABLE void refresh();
     Q_INVOKABLE QObject* add(const QString& name, const QString& address);
     Q_INVOKABLE void edit(QObject* server, const QString& name, const QString& address);
-    Q_INVOKABLE void remove(QObject* server);
+    // Takes it off the list at once. The number is what putBack takes to bring it back to its place; 0 when nothing was removed.
+    Q_INVOKABLE int remove(QObject* server);
+    Q_INVOKABLE bool putBack(int token);
+    // The order is the one of the game's own menu.
     Q_INVOKABLE void move(QObject* server, int toIndex);
+    Q_INVOKABLE void copyAddress(QObject* server);
     Q_INVOKABLE void join(QObject* server);
     Q_INVOKABLE void joinAddress(const QString& address);
 
@@ -108,7 +123,7 @@ class InstanceServers : public QObject {
     void load(bool again = false);
     void showFile();
     bool save();
-    void ping(ServerEntry* server);
+    void ping(ServerEntry* server, bool fresh = false);
     void pingUnknown();
     ServerEntry* rowOf(const QString& id) const;
     QList<ServerEntry*> entries() const;
@@ -121,6 +136,17 @@ class InstanceServers : public QObject {
     int m_serial = 0;
     ServersDat::File m_file;
     ServerPinger m_pinger;
+    // Asks again now and then while the page shows the list.
+    QTimer m_again;
+    struct Removed {
+        QString path;
+        ServerEntry::Stored server;
+        int at = 0;
+    };
+    // What the game keeps in the file and shows nowhere: the last address typed into Direct Connection.
+    QList<ServerEntry::Stored> m_hidden;
+    QHash<int, Removed> m_removed;
+    int m_lastToken = 0;
 };
 
 }  // namespace Portal

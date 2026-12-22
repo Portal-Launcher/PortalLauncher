@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceWorlds.h"
 
+#include <QClipboard>
 #include <QDateTime>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMutex>
 #include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
@@ -32,8 +37,12 @@
 #include "ShellBin.h"
 #include "ShellNotice.h"
 #include "minecraft/MinecraftInstance.h"
+#include "archive/ArchiveReader.h"
+#include "minecraft/Library.h"
+#include "minecraft/PackProfile.h"
 #include "minecraft/World.h"
 #include "minecraft/WorldBackup.h"
+#include "minecraft/WorldEdit.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -76,8 +85,43 @@ void readLevel(const QString& levelDat, WorldEntry::Facts& facts)
         if (byteOf(data, "hardcore").value_or(0) != 0)
             facts.gameMode = QStringLiteral("hardcore");
         facts.cheats = byteOf(data, "allowCommands").value_or(0) != 0;
+        // Both since 1.9; an older world says neither.
+        if (data.has_key("DataVersion", nbt::tag_type::Int))
+            facts.dataVersion = data.at("DataVersion").as<nbt::tag_int>().get();
+        if (data.has_key("Version", nbt::tag_type::Compound)) {
+            const auto& version = data.at("Version").as<nbt::tag_compound>();
+            if (version.has_key("Name", nbt::tag_type::String))
+                facts.version = QString::fromStdString(version.at("Name").as<nbt::tag_string>().get()).left(40);
+        }
+        // The game's own day count: a day is 24,000 ticks, slept through or not.
+        if (data.has_key("DayTime", nbt::tag_type::Long))
+            facts.days = static_cast<int>(std::clamp<int64_t>(data.at("DayTime").as<nbt::tag_long>().get() / 24000, 0, 10'000'000));
     } catch (...) {
     }
+}
+
+// The number of the version in a client jar, which every world saved by it carries as well. 0 before 1.14, or when the
+// jar is not there yet. Runs on a worker.
+int dataVersionOf(const QString& clientJar)
+{
+    static QMutex lock;
+    static QHash<QString, int> known;
+    const QFileInfo file(clientJar);
+    if (clientJar.isEmpty() || !file.isFile())
+        return 0;
+    const QString key = file.absoluteFilePath() + QLatin1Char('|') + QString::number(file.lastModified().toMSecsSinceEpoch());
+    {
+        const QMutexLocker locked(&lock);
+        if (const auto it = known.constFind(key); it != known.cend())
+            return *it;
+    }
+    MMCZip::ArchiveReader jar(file.absoluteFilePath());
+    jar.takeWhatIsThere();
+    const auto about = jar.readFile(QStringLiteral("version.json"));
+    const int number = about ? QJsonDocument::fromJson(about.value()).object().value(QStringLiteral("world_version")).toInt() : 0;
+    const QMutexLocker locked(&lock);
+    known.insert(key, number);
+    return number;
 }
 
 double folderSize(const QString& dir)
@@ -104,9 +148,11 @@ QVariantList backupsOf(const QString& root, const QString& folder)
 }
 
 // Runs on a worker thread.
-QList<Found> scanSaves(const QString& saves, const QString& root)
+QList<Found> scanSaves(const QString& saves, const QString& root, const QString& clientJar)
 {
     WorldBackup::finishInterrupted(saves);
+    WorldEdit::clearUnfinished(saves);
+    const int plays = dataVersionOf(clientJar);
     QList<Found> out;
     const QDir dir(saves);
     for (const QFileInfo& entry : dir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Time)) {
@@ -136,6 +182,10 @@ QList<Found> scanSaves(const QString& saves, const QString& root)
                 break;
         }
         readLevel(QDir(entry.absoluteFilePath()).filePath(QStringLiteral("level.dat")), facts);
+        // Only when both say so: a guess here would scare people away from a good world.
+        facts.newer = plays > 0 && facts.dataVersion > plays;
+        if (world.seed() != 0)
+            facts.seed = QString::number(world.seed());
         facts.lastPlayed = static_cast<double>(world.lastPlayed().toMSecsSinceEpoch());
         facts.size = folderSize(entry.absoluteFilePath());
         facts.backups = backupsOf(root, entry.fileName());
@@ -314,9 +364,20 @@ void InstanceWorlds::reload()
     const int generation = ++m_generation;
     const QString saves = savesDir();
     const QString root = rootDir();
+    QString clientJar;
+    if (auto* inst = dynamic_cast<MinecraftInstance*>(m_item->instance())) {
+        if (const auto profile = inst->getPackProfile()->getProfile()) {
+            if (const LibraryPtr main = profile->getMainJar()) {
+                QStringList jars, native, native32, native64;
+                main->getApplicableFiles(inst->runtimeContext(), jars, native, native32, native64, inst->getLocalLibraryPath());
+                if (!jars.isEmpty())
+                    clientJar = QFileInfo(jars.first()).absoluteFilePath();
+            }
+        }
+    }
     QPointer<InstanceWorlds> self(this);
-    (void)QtConcurrent::run([self, saves, root, generation] {
-        const QList<Found> worlds = scanSaves(saves, root);
+    (void)QtConcurrent::run([self, saves, root, clientJar, generation] {
+        const QList<Found> worlds = scanSaves(saves, root, clientJar);
         const QList<Found> gone = scanDeleted(worlds, root);
         QMetaObject::invokeMethod(
             qApp,
@@ -425,9 +486,10 @@ void InstanceWorlds::work(WorldEntry* world, const QString& what, const QString&
     // Copying a world cannot be stopped half way without leaving half a world, so it is waited for.
     QString ledger;
     Activity* activity = Activity::current();
-    if (activity && (what == QLatin1String("backup") || what == QLatin1String("restore") || what == QLatin1String("copy"))) {
+    if (activity && (what == QLatin1String("backup") || what == QLatin1String("restore") || what == QLatin1String("copy") || what == QLatin1String("zip"))) {
         const QString title = what == QLatin1String("backup")    ? tr("Backing up %1").arg(world->name())
                               : what == QLatin1String("restore") ? tr("Restoring %1").arg(world->name())
+                              : what == QLatin1String("zip")     ? tr("Saving %1").arg(world->name())
                                                                  : tr("Copying %1").arg(world->name());
         ledger = activity->add(QStringLiteral("world"), title, m_item ? m_item->instanceId() : QString(), {});
     }
@@ -535,6 +597,106 @@ void InstanceWorlds::openFolder(QObject* world)
 {
     if (WorldEntry* entry = entryFor(world))
         DesktopServices::openPath(QDir(savesDir()).filePath(entry->folder()));
+}
+
+bool InstanceWorlds::isOpen(const WorldEntry* world, const QString& why) const
+{
+    const bool here = m_item && (m_item->running() || m_item->launching());
+    if (!here && !WorldEdit::inUse(QDir(savesDir()).filePath(world->folder())))
+        return false;
+    say(QStringLiteral("warning"), tr("Close the game first"), why);
+    return true;
+}
+
+void InstanceWorlds::rename(QObject* world, const QString& name)
+{
+    WorldEntry* entry = entryFor(world);
+    const QString wanted = name.simplified();
+    if (!entry || !m_item || wanted.isEmpty() || wanted == entry->name())
+        return;
+    // The game writes the name it knows when it closes, over ours.
+    if (isOpen(entry, tr("A world cannot be renamed while Minecraft has it open.")))
+        return;
+    const QString root = rootDir();
+    const QString folder = entry->folder();
+    const QString former = entry->name();
+    const QString dir = QDir(savesDir()).filePath(folder);
+    QPointer<InstanceWorlds> self(this);
+    work(entry, QStringLiteral("rename"), tr("%1 was not renamed").arg(former), [dir, wanted] { return WorldEdit::setName(dir, wanted); },
+         [self, root, folder, former] {
+             if (self)
+                 emit self->worldRenamed(root, folder, former);
+         });
+}
+
+QString InstanceWorlds::copyName(QObject* world) const
+{
+    const WorldEntry* entry = entryFor(world);
+    if (!entry)
+        return {};
+    QStringList taken;
+    for (const QVariant& value : m_all)
+        taken.append(value.value<WorldEntry*>()->name());
+    QString name = tr("%1 copy").arg(entry->name());
+    for (int n = 2; taken.contains(name, Qt::CaseInsensitive); n++)
+        name = tr("%1 copy %2").arg(entry->name()).arg(n);
+    return name;
+}
+
+void InstanceWorlds::duplicate(QObject* world, const QString& name)
+{
+    WorldEntry* entry = entryFor(world);
+    const QString wanted = name.simplified();
+    if (!entry || !m_item || wanted.isEmpty())
+        return;
+    // Half of what the game is about to write would be missing from the copy.
+    if (isOpen(entry, tr("A world cannot be copied while Minecraft has it open.")))
+        return;
+    const QString saves = savesDir();
+    const QString folder = entry->folder();
+    work(
+        entry, QStringLiteral("copy"), tr("%1 was not duplicated").arg(entry->name()), [saves, folder, wanted] { return WorldEdit::duplicate(saves, folder, wanted); },
+        [wanted] { say(QStringLiteral("success"), tr("Made %1").arg(wanted)); });
+}
+
+void InstanceWorlds::saveAs(QObject* world)
+{
+    WorldEntry* entry = entryFor(world);
+    if (!entry || !m_item || isOpen(entry, tr("A world cannot be saved to a file while Minecraft has it open.")))
+        return;
+#ifdef LAUNCHER_UI_DRIVER
+    // A scripted run has no one to pick a place.
+    if (UiDriver::requested())
+        return;
+#endif
+    const QString dir = QDir(savesDir()).filePath(entry->folder());
+    const QPointer<WorldEntry> still(entry);
+    const QString name = entry->name();
+    const QString place = QDir(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).filePath(FS::RemoveInvalidFilenameChars(name, QLatin1Char('-')) + QStringLiteral(".zip"));
+    QString file = QFileDialog::getSaveFileName(nullptr, tr("Save the world as"), place, tr("Worlds (*.zip)"));
+    // The dialog runs its own loop; the page may show another instance by now.
+    if (file.isEmpty() || !still)
+        return;
+    if (!file.endsWith(QLatin1String(".zip"), Qt::CaseInsensitive))
+        file += QLatin1String(".zip");
+    work(
+        still, QStringLiteral("zip"), tr("%1 was not saved").arg(name),
+        [dir, file] {
+            QString error;
+            if (!WorldBackup::zipTo(dir, file, &error))
+                return error.isEmpty() ? InstanceWorlds::tr("The file could not be written.") : error;
+            return QString();
+        },
+        [name, file] { say(QStringLiteral("success"), tr("Saved %1").arg(name), QFileInfo(file).fileName()); });
+}
+
+void InstanceWorlds::copySeed(QObject* world)
+{
+    const WorldEntry* entry = entryFor(world);
+    if (!entry || entry->seed().isEmpty())
+        return;
+    QGuiApplication::clipboard()->setText(entry->seed());
+    say(QStringLiteral("success"), tr("Seed copied"), entry->seed());
 }
 
 void InstanceWorlds::importWorld()

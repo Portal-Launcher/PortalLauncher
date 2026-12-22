@@ -116,6 +116,11 @@ QFileInfoList listBackups(const QString& instanceRoot, const QString& worldFolde
     return dir.entryInfoList({ "*.zip" }, QDir::Files, QDir::Time);  // newest first
 }
 
+bool zipTo(const QString& worldDir, const QString& zipPath, QString* error)
+{
+    return zipWorld(worldDir, zipPath, error);
+}
+
 bool backupOneWorld(const QString& instanceRoot, const QString& worldDir, int keep, QString* error, const QString& reason)
 {
     const QString worldName = QFileInfo(worldDir).fileName();

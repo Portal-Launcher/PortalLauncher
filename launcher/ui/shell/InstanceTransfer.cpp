@@ -31,6 +31,7 @@
 #include "modplatform/flame/FlamePackExportTask.h"
 #include "modplatform/modrinth/ModrinthPackExportTask.h"
 #include "settings/SettingsObject.h"
+#include "shots/ShotBook.h"
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
 #endif
@@ -285,6 +286,9 @@ bool InstanceTransfer::leftOutOfZip(const QString& relative, const QString& game
         return true;
     // A half-done search for a broken mod is about the files here.
     if (relative == QLatin1String(".portal-hunt.json"))
+        return true;
+    // Which world or server each screenshot was taken in is nobody else's business.
+    if (relative == QLatin1String(Shots::Book::kFile))
         return true;
     // Nor an update that is not finished.
     if (relative == QLatin1String(".portal-swap") || relative.startsWith(QLatin1String(".portal-swap/")))

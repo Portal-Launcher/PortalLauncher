@@ -348,6 +348,12 @@ set(MINECRAFT_SOURCES
     minecraft/World.cpp
     minecraft/WorldBackup.h
     minecraft/WorldBackup.cpp
+    minecraft/WorldEdit.h
+    minecraft/WorldEdit.cpp
+    shots/ShotBook.h
+    shots/ShotBook.cpp
+    shots/ShotLog.h
+    shots/ShotLog.cpp
     minecraft/WorldList.h
     minecraft/WorldList.cpp
     minecraft/WorldTasks.h
