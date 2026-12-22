@@ -768,6 +768,26 @@ FocusScope {
         function onShowRow(row) {
             page.showRow(row)
         }
+        function onFollowRow(row) {
+            follow.row = row
+            follow.restart()
+        }
+    }
+    Timer {
+        id: follow
+        property Item row: null
+        interval: Theme.normal + 140
+        onTriggered: {
+            const it = row
+            row = null
+            if (!it || !it.visible)
+                return
+            const top = it.mapToItem(scroller, 0, 0).y
+            if (top >= 0 && top + it.height <= scroller.height)
+                return
+            page.rowToShow = it
+            page.scrollToRow()
+        }
     }
 
     // After the filter has gone and the rows have settled where they belong.

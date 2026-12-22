@@ -18,7 +18,8 @@ Rectangle {
     }
 
     width: parent ? parent.width : 0
-    height: shownCount > 0 ? grid.height : 0
+    implicitHeight: shownCount > 0 ? grid.height : 0
+    height: implicitHeight
     visible: shownCount > 0
     radius: Theme.radius
     color: Theme.sunken

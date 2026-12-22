@@ -34,7 +34,8 @@ Item {
     }
     Icon {
         visible: !note.busy
-        y: body.lineCount > 1 ? 1 : Math.round((parent.height - height) / 2)
+        // The words stand a little above the middle of their line.
+        y: body.lineCount > 1 ? 1 : Math.round((parent.height - height) / 2) - 2
         name: note.iconName
         size: 14
         color: note.ink

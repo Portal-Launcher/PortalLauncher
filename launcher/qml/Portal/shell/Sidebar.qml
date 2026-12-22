@@ -377,6 +377,8 @@ Item {
             }
             // The account as its own figure, head and shoulders from its skin; the
             // face, or its first letter, until that is drawn or when there is no skin.
+            // The green dot says "online" everywhere, so with a Portal account it waits for Portal.
+            readonly property bool here: Accounts.active !== null && Accounts.active.online && (!Together.available || !Together.enabled || Together.online)
             readonly property var skin: Accounts.active && Busts.revision >= 0 ? Busts.account(Accounts.active.profileId) : ({})
 
             Avatar {
@@ -386,7 +388,7 @@ Item {
                 size: 34
                 name: Accounts.active ? Accounts.active.name : ""
                 image: Accounts.active && Accounts.active.head ? Accounts.active.head : ""
-                presence: Accounts.active && Accounts.active.online ? "online" : ""
+                presence: account.here ? "online" : ""
                 opacity: figure.ready ? 0 : 1
             }
             Bust {
@@ -399,7 +401,7 @@ Item {
                 slim: account.skin.slim === true
             }
             Rectangle {
-                visible: account.needsSignIn || (figure.ready && Accounts.active !== null && Accounts.active.online)
+                visible: account.needsSignIn || (figure.ready && account.here)
                 x: avatar.x + avatar.width - width + 2
                 y: avatar.y + avatar.height - height + 2
                 width: 11
