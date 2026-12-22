@@ -22,6 +22,7 @@
 #include "FileSystem.h"
 #include "InstanceItem.h"
 #include "InstancePins.h"
+#include "NoticesBackend.h"
 #include "ShellApp.h"
 #include "ShellLibrary.h"
 #include "ShellWindow.h"
@@ -46,6 +47,8 @@ namespace {
 
 const char* const kOnStart = "PortalUpdatesOnStart";
 const char* const kEvery = "PortalUpdatesEveryHours";
+// The bell's name for updates that were cut short, before the instance's id.
+const QString UNFINISHED = QStringLiteral("unfinished.");
 
 QUrl apiUrl(const QString& text)
 {
@@ -148,13 +151,15 @@ UpdatesBackend::UpdatesBackend(Library* library, App* app, QObject* parent) : QO
     connect(&m_timer, &QTimer::timeout, this, &UpdatesBackend::tick);
     m_timer.start();
 
+    connect(NoticeCentre::get(), &NoticeCentre::acted, this, [this](const QString& action, const QString& key) {
+        if (action == QLatin1String("updates.finish"))
+            finishUnfinished(key.mid(UNFINISHED.size()));
+    });
     connect(m_app, &App::toastActionTriggered, this, [this](const QString& key) {
         if (key.startsWith(QLatin1String("updates.undo:"))) {
             const QStringList parts = key.mid(13).split(QLatin1Char('|'));
             if (parts.size() == 2)
                 undoRun(parts.at(0), parts.at(1));
-        } else if (key.startsWith(QLatin1String("updates.finish:"))) {
-            finishUnfinished(key.mid(15));
         } else if (key.startsWith(QLatin1String("updates.open:"))) {
             emit m_app->navigateRequested(QStringLiteral("instance"), QVariantMap{ { "id", key.mid(13) }, { "tab", QStringLiteral("content") } });
         } else if (key.startsWith(QLatin1String("updates.retry:"))) {
@@ -1782,10 +1787,20 @@ void UpdatesBackend::loadRuns(const QString& instanceId)
     if (!watch.unfinished.isEmpty() && !m_toldUnfinished.contains(instanceId)) {
         m_toldUnfinished.insert(instanceId);
         const InstanceItem* item = m_library->itemFor(instanceId);
-        m_app->toastAction(QStringLiteral("info"),
-                           watch.unfinishedCount == 1 ? tr("An update in %1 did not finish").arg(item ? item->name() : QString())
-                                                      : tr("%1 updates in %2 did not finish").arg(watch.unfinishedCount).arg(item ? item->name() : QString()),
-                           tr("Portal closed before they were in. Nothing was left halfway."), tr("Finish them"), QStringLiteral("updates.finish:") + instanceId);
+        Notices::Notice n;
+        n.key = UNFINISHED + instanceId;
+        n.stamp = watch.unfinished;
+        n.act = Notices::Act::Fix;
+        n.weight = Notices::Weight::Now;
+        n.title = watch.unfinishedCount == 1 ? tr("An update in %1 did not finish").arg(item ? item->name() : QString())
+                                             : tr("%1 updates in %2 did not finish").arg(watch.unfinishedCount).arg(item ? item->name() : QString());
+        n.detail = tr("Portal closed before they were in. Nothing was left halfway.");
+        n.image = item ? item->icon().toString() : QString();
+        n.button = tr("Finish them");
+        n.action = QStringLiteral("updates.finish");
+        NoticeCentre::tell(n);
+    } else if (watch.unfinished.isEmpty()) {
+        NoticeCentre::settle(UNFINISHED + instanceId);
     }
     bump();
 }
@@ -1883,6 +1898,7 @@ bool UpdatesBackend::undoRun(const QString& instanceId, const QString& runId)
 QObject* UpdatesBackend::finishUnfinished(const QString& instanceId)
 {
     Watch& watch = watchFor(instanceId);
+    NoticeCentre::settle(UNFINISHED + instanceId);
     if (watch.unfinished.isEmpty())
         return nullptr;
     if (QObject* running = runFor(instanceId))
