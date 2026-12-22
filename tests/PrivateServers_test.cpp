@@ -223,6 +223,18 @@ class PrivateServersTest : public QObject {
 
         put(dir.filePath("minecraft/servers.dat_old"), "garbage");
         QCOMPARE(ask("minecraft/servers.dat_old", &instead), Travel::LeftOut);
+        // What was set aside, damaged or changed, holds the same addresses.
+        for (const char* aside : { "servers.dat.bad", "servers.dat.20261222-101500.bad", "servers.dat.changed" }) {
+            const QString path = QStringLiteral("minecraft/") + QLatin1String(aside);
+            put(dir.filePath(path), before.left(before.size() / 2));
+            QCOMPARE(ask(path, &instead), Travel::LeftOut);
+            put(dir.filePath(path), before);
+            QCOMPARE(ask(path, &instead), Travel::Instead);
+            QVERIFY(!instead.contains("home.example"));
+        }
+        put(dir.filePath("minecraft/options.txt.changed"), "lastServer:home.example.com\n");
+        QCOMPARE(ask("minecraft/options.txt.changed", &instead), Travel::Instead);
+        QCOMPARE(instead, QByteArray("lastServer:\n"));
 
         // The agent's file about the server is named after a hash of its address.
         const QByteArray id = QCryptographicHash::hash("server home.example.com:25565", QCryptographicHash::Sha256).toHex().left(24);

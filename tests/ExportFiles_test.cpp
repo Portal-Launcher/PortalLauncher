@@ -192,7 +192,8 @@ class ExportFilesTest : public QObject {
 
     void zipRulesKeepTheirMeaning()
     {
-        for (const char* notes : { "shared-instance.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar" })
+        for (const char* notes : { "shared-instance.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar",
+                                   "instance.cfg.bad", "instance.cfg.0123456789abcdef0123456789abcdef.part" })
             QVERIFY(InstanceTransfer::leftOutOfZip(notes, "minecraft", true, true, true));
         QVERIFY(!InstanceTransfer::leftOutOfZip(".portal-swapped", "minecraft", true, true, true));
         QVERIFY(InstanceTransfer::leftOutOfZip("backups/good-sets/a", "minecraft", true, true, true));
