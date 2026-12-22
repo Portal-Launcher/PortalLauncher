@@ -362,7 +362,7 @@ void InstanceScreenshots::show()
         }
         all.append(QVariantMap{ { "shotId", shot.id },
                                 { "file", QUrl::fromLocalFile(shot.path) },
-                                { "thumbnail", ContentImageProvider::fileUrl(shot.path) },
+                                { "thumbnail", ContentImageProvider::shotUrl(shot.path) },
                                 { "name", shot.name },
                                 { "taken", shot.taken },
                                 { "world", name },

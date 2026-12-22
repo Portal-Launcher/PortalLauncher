@@ -608,23 +608,25 @@ FocusScope {
                 trailingIconName: "chevron-down"
                 text: tab.placeNow ? tab.shorter(tab.placeNow.name) : qsTr("Anywhere")
                 tip: qsTr("Taken in one world or on one server")
-                onClicked: {
-                    placeMenu.fill()
-                    placeMenu.popup(placeButton, 0, placeButton.height + 6)
-                }
+                onClicked: placeMenu.popup(placeButton, 0, placeButton.height + 6)
 
                 Menu {
                     id: placeMenu
                     width: 300
 
-                    // The entries are made when the menu opens, because places come and go with the pictures.
-                    function fill() {
-                        while (count > 0)
-                            takeItem(0).destroy()
-                        const add = (text, key) => addItem(placeEntry.createObject(null, { text: text, key: key }))
-                        add(qsTr("Anywhere"), "")
-                        for (const p of tab.shots.places)
-                            add(tab.shorter(p.name) + "  (" + InstanceWords.count(p.count) + ")", p.key)
+                    Instantiator {
+                        active: placeMenu.visible
+                        model: [{ key: "", name: qsTr("Anywhere"), count: tab.shots.all.length }].concat(tab.shots.places)
+                        delegate: MenuItem {
+                            required property var modelData
+                            text: tab.shorter(modelData.name) + "  (" + InstanceWords.count(modelData.count) + ")"
+                            checkable: true
+                            autoExclusive: true
+                            checked: tab.place === modelData.key
+                            onTriggered: tab.showOnly(tab.favoritesOnly, modelData.key)
+                        }
+                        onObjectAdded: (index, object) => placeMenu.insertItem(index, object)
+                        onObjectRemoved: (index, object) => placeMenu.removeItem(object)
                     }
                 }
             }
@@ -642,17 +644,6 @@ FocusScope {
 
     function shorter(name) {
         return name.length > 30 ? name.substring(0, 29) + "..." : name
-    }
-
-    Component {
-        id: placeEntry
-
-        MenuItem {
-            property string key: ""
-            checkable: true
-            checked: tab.place === key
-            onTriggered: tab.showOnly(tab.favoritesOnly, key)
-        }
     }
 
     InstanceBulkBar {

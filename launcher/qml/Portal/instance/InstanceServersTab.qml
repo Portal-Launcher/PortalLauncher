@@ -32,7 +32,9 @@ FocusScope {
 
     // It goes at once and can be taken back, to the place it had.
     function remove(server) {
-        const name = server.name
+        const called = String(server.name).trim()
+        // What the game calls every server until someone names it says nothing.
+        const name = called.length === 0 || called === "Minecraft Server" ? server.address : called
         const from = servers
         const token = from.remove(server)
         if (token > 0)

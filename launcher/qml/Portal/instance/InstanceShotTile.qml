@@ -30,7 +30,18 @@ Item {
     scale: tap.pressed ? Theme.pressScaleLarge : 1
 
     Accessible.role: Accessible.Button
-    Accessible.name: shot ? qsTr("Screenshot, %1").arg(Format.ago(shot.taken)) + (shot.world.length > 0 ? ", " + shot.world : "") + (starred ? ", " + qsTr("favorite") : "") : ""
+    // By the calendar, like the headings: 25 hours ago can be two days back.
+    function when(ms) {
+        const d = new Date(ms)
+        const now = new Date()
+        const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000)
+        if (days <= 0)
+            return Format.ago(ms)
+        const time = d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
+        return days === 1 ? qsTr("Yesterday, %1").arg(time) : qsTr("%1 %2, %3").arg(d.getDate()).arg(Qt.locale().monthName(d.getMonth(), Locale.ShortFormat)).arg(time)
+    }
+
+    Accessible.name: shot ? qsTr("Screenshot, %1").arg(when(shot.taken)) + (shot.world.length > 0 ? ", " + shot.world : "") + (starred ? ", " + qsTr("favorite") : "") : ""
     Accessible.selected: selected
     Accessible.onPressAction: tile.activated(0)
 
@@ -192,7 +203,7 @@ Item {
         anchors.bottomMargin: 8
         active: tile.told && tile.shot !== null
         sourceComponent: Label {
-            text: tile.shot ? Format.ago(tile.shot.taken) + (tile.shot.world.length > 0 ? "  /  " + tile.shot.world : "") : ""
+            text: tile.shot ? tile.when(tile.shot.taken) + (tile.shot.world.length > 0 ? "  /  " + tile.shot.world : "") : ""
             role: "caption"
             color: Theme.onArt
         }

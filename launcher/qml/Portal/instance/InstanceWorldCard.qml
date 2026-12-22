@@ -155,6 +155,7 @@ Item {
             id: countedNone
             visible: card.showCounted && !figures.ok
             text: figures.unreadable ? qsTr("Statistics could not be read") : qsTr("Nothing counted yet")
+            width: Math.max(0, Math.min(implicitWidth, figures.width - played.width - figures.spacing))
             role: "small"
             color: Theme.textDim
             anchors.verticalCenter: parent.verticalCenter
@@ -243,7 +244,16 @@ Item {
         }
     }
 
+    // The size goes when there is no room for both. It is in About this world too.
     Label {
+        id: sizeAndBackup
+        visible: false
+        role: "small"
+        text: card.world && card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " + about.backedUp : about.backedUp
+    }
+    Label {
+        id: about
+        readonly property string backedUp: card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups")
         anchors.left: buttons.right
         anchors.leftMargin: 10
         anchors.right: more.left
@@ -265,8 +275,7 @@ Item {
                 return qsTr("Renaming")
             if (card.world.busy === "zip")
                 return qsTr("Saving")
-            const size = card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " : ""
-            return size + (card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups"))
+            return sizeAndBackup.implicitWidth <= width ? sizeAndBackup.text : backedUp
         }
     }
     IconButton {
