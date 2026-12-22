@@ -1476,6 +1476,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         qInfo() << "Loading accounts...";
         m_accounts->setListFilePath("accounts.json", true);
         m_accounts->setSealed(m_sealed.get());
+        connect(m_accounts.get(), &AccountList::listReadLate, m_accounts.get(), &AccountList::fillQueue);
         m_accounts->loadList();
         m_accounts->fillQueue();
         qInfo() << "<> Accounts loaded.";

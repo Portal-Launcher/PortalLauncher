@@ -133,6 +133,8 @@ class AccountList : public QAbstractListModel {
     void listActivityChanged();
     void defaultAccountChanged();
     void activityChanged(bool active);
+    //! The list file opened after all, by itself: its accounts can be refreshed, as they are after a start.
+    void listReadLate();
     //! signInsSealed() says something else now.
     void signInsSealedChanged();
 

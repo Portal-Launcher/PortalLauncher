@@ -237,7 +237,7 @@ class SecretScanTest : public QObject {
         const QByteArray lines = QByteArray("  \"some_setting_name\": \"token and password of nothing at all\", \n").repeated(30000);
         QVERIFY(!SecretScan::inText("config/a.json", lines.left(SecretScan::kTextLimit)));
         QVERIFY(!SecretScan::inText("config/a.json", QByteArray("token").repeated(400000)));
-        QVERIFY(!SecretScan::inText("config/a.json", "token://" + QByteArray(SecretScan::kTextLimit - 20, 'a') + "@"));
+        QVERIFY(!SecretScan::inText("config/a.json", "https://" + QByteArray(SecretScan::kTextLimit - 20, 'a') + "@"));
         QVERIFY2(timer.elapsed() < 20000, qPrintable(QString::number(timer.elapsed())));
     }
 };
