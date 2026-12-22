@@ -671,18 +671,16 @@ void InstanceWorlds::restoreRemoved(QObject* world)
         return;
     }
     const QString inBin = m_inBin.take(folder);
-    const QVariantList backups = entry->backups();
-    const QString newest = backups.isEmpty() ? QString() : backups.first().toMap().value(QStringLiteral("backupId")).toString();
-    work(entry, QStringLiteral("restore"), tr("%1 was not restored").arg(entry->name()), [saves, root, folder, inBin, newest] {
+    work(entry, QStringLiteral("restore"), tr("%1 was not restored").arg(entry->name()), [saves, root, folder, inBin] {
         // Still in the recycle bin: put the folder itself back, which is instant and exact.
         if (!inBin.isEmpty() && QFileInfo::exists(inBin) && !QFileInfo::exists(QDir(saves).filePath(folder))) {
             if (QFile::rename(inBin, QDir(saves).filePath(folder)))
                 return QString();
         }
-        if (newest.isEmpty())
+        const QString zip = WorldBackup::newestWhole(root, folder);
+        if (zip.isEmpty())
             return InstanceWorlds::tr("There is no backup of this world to restore.");
         QString error;
-        const QString zip = QDir(WorldBackup::backupsRoot(root)).filePath(folder + QLatin1Char('/') + newest);
         if (!WorldBackup::restoreBackup(root, saves, folder, zip, &error))
             return error.isEmpty() ? InstanceWorlds::tr("The backup could not be restored.") : error;
         return QString();

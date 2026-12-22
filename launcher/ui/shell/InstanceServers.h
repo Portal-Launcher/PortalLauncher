@@ -104,7 +104,9 @@ class InstanceServers : public QObject {
 
    private:
     QString path() const;
-    void load();
+    // `again`: only when it says something else than last time.
+    void load(bool again = false);
+    void showFile();
     bool save();
     void ping(ServerEntry* server);
     void pingUnknown();
@@ -117,7 +119,6 @@ class InstanceServers : public QObject {
     QTimer m_reload;
     bool m_active = false;
     int m_serial = 0;
-    qint64 m_savedAt = 0;
     ServersDat::File m_file;
     ServerPinger m_pinger;
 };

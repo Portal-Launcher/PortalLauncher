@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QSet>
 
+#include <algorithm>
 #include <sstream>
 
 #include <io/stream_reader.h>
@@ -62,6 +63,8 @@ File::File(const QString& path)
 File::State File::read(int tries)
 {
     servers.clear();
+    m_before.clear();
+    m_bytes.clear();
     m_written.reset();
     KeptFile::State found = KeptFile::State::NotRead;
     const auto bytes = KeptFile::bytesOf(m_path, &found, tries);
@@ -70,6 +73,7 @@ File::State File::read(int tries)
         return m_state;
     }
     m_state = State::Damaged;
+    m_bytes = *bytes;
     try {
         std::istringstream in(std::string(bytes->constData(), static_cast<size_t>(bytes->size())));
         const auto root = nbt::io::read_compound(in).second;
@@ -84,6 +88,7 @@ File::State File::read(int tries)
             }
         }
         servers = entries;
+        m_before = entries;
         m_written = std::make_shared<nbt::tag_compound>(*root);
         m_state = State::Read;
     } catch (const std::exception& error) {
@@ -92,10 +97,42 @@ File::State File::read(int tries)
     return m_state;
 }
 
-QString File::write()
+// Three lists: the one both started from, ours and theirs. What only one of them changed goes in, and where both changed the
+// same server ours does.
+void File::joinWith(const File& theirs)
+{
+    const auto isIt = [](const Entry& one) {
+        return [&one](const Entry& other) { return other.address == one.address && other.name == one.name; };
+    };
+    QList<Entry> both;
+    for (const Entry& entry : std::as_const(servers)) {
+        const auto before = std::ranges::find_if(m_before, isIt(entry));
+        if (before == m_before.end() || !(tagOf(entry) == tagOf(*before))) {
+            both.append(entry);
+        } else if (const auto now = std::ranges::find_if(theirs.servers, isIt(entry)); now != theirs.servers.end()) {
+            both.append(*now);
+        }
+    }
+    for (const Entry& entry : theirs.servers) {
+        if (std::ranges::none_of(m_before, isIt(entry)) && std::ranges::none_of(servers, isIt(entry)))
+            both.append(entry);
+    }
+    servers = both;
+    m_written = theirs.m_written;
+}
+
+QString File::write(bool* joined)
 {
     if (m_state == State::NotRead || m_state == State::Unreadable)
         return QCoreApplication::translate("ServersDat", "The server list is open in another program.");
+    if (m_state == State::Read || m_state == State::Missing) {
+        File now(m_path);
+        if (now.read() == State::Read && now.m_bytes != m_bytes) {
+            joinWith(now);
+            if (joined)
+                *joined = true;
+        }
+    }
     try {
         nbt::tag_compound root = m_written ? *m_written : nbt::tag_compound();
         nbt::tag_list list;
@@ -112,9 +149,12 @@ QString File::write()
             m_file.damaged();
         if (m_file.state() == KeptFile::State::Unreadable)
             return QCoreApplication::translate("ServersDat", "The server list is open in another program.");
-        const QString why = m_file.write(QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size())));
+        const QByteArray data(bytes.data(), static_cast<qsizetype>(bytes.size()));
+        const QString why = m_file.write(data);
         if (why.isEmpty()) {
             m_state = State::Read;
+            m_bytes = data;
+            m_before = servers;
             m_written = std::make_shared<nbt::tag_compound>(root);
         }
         return why;
