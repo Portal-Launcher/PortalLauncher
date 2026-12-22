@@ -529,19 +529,31 @@ bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
 {
     if (files.isEmpty())
         return true;
-    const QString id = QStringLiteral("files:%1").arg(++m_askSerial);
     const int count = static_cast<int>(files.size());
+    return askInPlace(packName, count == 1 ? tr("Put in 1 file nobody has checked?") : tr("Put in %1 files nobody has checked?").arg(count),
+                      count == 1 ? tr("This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only "
+                                    "put it in if you trust where the pack came from.")
+                               : tr("This pack brings %1 files that did not come from Modrinth or CurseForge, so neither site has checked "
+                                    "them. Only put them in if you trust where the pack came from.")
+                                     .arg(count),
+                      files);
+}
+
+bool Library::askAboutPack(const QString& packName, const ModrinthShared::PackQuestion& question)
+{
+    return question.nothing() || askInPlace(packName, question.title(), question.detail(), question.lines());
+}
+
+bool Library::askInPlace(const QString& packName, const QString& title, const QString& detail, const QStringList& items)
+{
+    const QString id = QStringLiteral("files:%1").arg(++m_askSerial);
     const QVariantMap question{
         { "id", id },
         { "what", QStringLiteral("untrusted") },
         { "instanceName", packName },
-        { "title", count == 1 ? tr("Put in 1 file nobody has checked?") : tr("Put in %1 files nobody has checked?").arg(count) },
-        { "detail", count == 1 ? tr("This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only "
-                                    "put it in if you trust where the pack came from.")
-                               : tr("This pack brings %1 files that did not come from Modrinth or CurseForge, so neither site has checked "
-                                    "them. Only put them in if you trust where the pack came from.")
-                                     .arg(count) },
-        { "items", QVariant(files) },
+        { "title", title },
+        { "detail", detail },
+        { "items", QVariant(items) },
         { "choices", QVariantList{ QVariantMap{ { "key", "stop" }, { "label", tr("Don't install") }, { "tone", "secondary" }, { "fix", false } },
                                    QVariantMap{ { "key", "take" }, { "label", tr("Put them in") }, { "tone", "primary" }, { "fix", false } } } },
     };
@@ -554,12 +566,12 @@ bool Library::askToTrustFiles(const QString& packName, const QStringList& files)
         loop.quit();
     });
     connect(qApp, &QCoreApplication::aboutToQuit, &loop, &QEventLoop::quit);
-    qInfo() << "Asking whether to put in" << count << "unchecked files of" << packName;
+    qInfo() << "Asking about" << items.size() << "files of" << packName;
     emit launchAsked(question);
     loop.exec();
     m_answers.remove(id);
     emit launchQuestionClosed(id);
-    qInfo() << "Unchecked files of" << packName << (answer == QLatin1String("take") ? "put in" : "refused");
+    qInfo() << "What nobody has checked in" << packName << (answer == QLatin1String("take") ? "put in" : "refused");
     return answer == QLatin1String("take");
 }
 

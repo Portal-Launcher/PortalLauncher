@@ -50,6 +50,9 @@ class JoinMods : public QObject {
     // Mods that only change what the friend sees. They come along unless they are switched off here.
     Q_PROPERTY(int looks READ looks NOTIFY changed)
     Q_PROPERTY(bool withLooks READ withLooks WRITE setWithLooks NOTIFY changed)
+    // The instance is on another build of the loader than the world and gets the world's: "Fabric 0.16.9". Empty when not.
+    Q_PROPERTY(QString loaderNow READ loaderNow NOTIFY changed)
+    Q_PROPERTY(QString loaderThen READ loaderThen NOTIFY changed)
     // The instance they go into, and whether it is there already.
     Q_PROPERTY(QString target READ target NOTIFY changed)
     Q_PROPERTY(bool targetNew READ targetNew NOTIFY changed)
@@ -82,8 +85,9 @@ class JoinMods : public QObject {
         std::function<void(bool mods)> asks;
     };
     void look(const Way& way, const PortalAccount::WorldMods& world);
-    // The world is closed, or the player was sent away. What is being fetched goes on by itself for the next time.
-    void closed(const QString& friendId);
+    // The world is closed, or the player was sent away. What is being fetched goes on by itself for the next time. With
+    // `forGood` the friendship ended with it: nothing more is fetched for somebody who is no friend any more.
+    void closed(const QString& friendId, bool forGood);
 
     QString phase() const { return m_phase; }
     QString friendName() const { return m_way.friendName; }
@@ -98,6 +102,8 @@ class JoinMods : public QObject {
     int looks() const { return static_cast<int>(m_looks); }
     bool withLooks() const { return m_withLooks; }
     void setWithLooks(bool with);
+    QString loaderNow() const;
+    QString loaderThen() const;
     QString target() const { return m_targetName; }
     bool targetNew() const { return m_targetId.isEmpty(); }
     QString chosen() const;
@@ -150,6 +156,8 @@ class JoinMods : public QObject {
     void setProgress(const QString& stage, double progress);
     void go(const QString& instanceId);
     void clear();
+    // The instance made for this friend has another build of the loader than the world.
+    bool loaderMoves() const;
 
     Library* m_library;
     App* m_app;

@@ -10,11 +10,13 @@
 #include <QStringList>
 #include <QTimer>
 
+#include <memory>
 #include <optional>
 
 #include "InstanceMatch.h"
 #include "PeerLink.h"
 #include "People.h"
+#include "Service.h"
 #include "WorldDoor.h"
 #include "WorldTalk.h"
 
@@ -37,10 +39,14 @@ class Worlds : public QObject {
     Q_OBJECT
 
    public:
-    // Who may come in: "off" nobody and nobody hears of it, "ask" friends who ask each time,
-    // "friends" any friend who was added, accepted or let in on this PC; the others ask, once.
+    // Who may come in: "off" nobody and nobody hears of it, "ask" friends who ask, and a yes counts until this world is
+    // left, "friends" any friend who was added, accepted or let in on this PC; the others ask, once.
+    // Each account on this PC chooses for itself: what one person wants for their friends is not what another wants.
     static QString audience();
     static void setAudience(const QString& audience);
+    // Whether the person was told what a direct line between two PCs means. Each account hears it itself.
+    static bool toldDirect();
+    static void setToldDirect();
 
     static Worlds* get();
 
@@ -122,6 +128,8 @@ class Worlds : public QObject {
     const Visit& visit() const { return m_visit; }
     // Asking, waiting, connecting, starting or in: anything but not started and failed.
     bool onTheWayTo(const QString& hostId) const { return m_visit.host == hostId && m_visit.step != Visit::Step::None && m_visit.step != Visit::Step::Failed; }
+    // Asked while a visit ends: whether it ends because they are no friend any more, also when the list still says so.
+    bool endedForGood(const QString& hostId) const { return m_parting == hostId || (Service::get()->people().loaded() && !Service::get()->people().find(hostId)); }
     // The instances here that run the friend's version, best first is matchInstance()'s answer.
     static QList<Candidate> instances();
     // `sure`: goes in with that one also when the friend's launcher does not say what the world runs. Without it the
@@ -204,6 +212,11 @@ class Worlds : public QObject {
     std::optional<WorldDoor> m_door;
     WorldDoor& door();
     void keepDoor();
+    // What was chosen for the whole PC, before each account chose for itself.
+    void settleChoices();
+    QString m_parting;
+    // How long each friend has been waited for in this world, whatever number of links that took.
+    QHash<QString, std::shared_ptr<HostTalk::Stay>> m_stays;
     // Friends on whose way in somebody else was turned away, which is said once for each.
     QStringList m_warned;
     // The mods of the world here, read when it opens for the first friend. Counted, so a slow answer about the world

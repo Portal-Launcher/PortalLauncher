@@ -33,6 +33,15 @@ Item {
         }
     }
 
+    // An update that was left to run in the background has something to ask.
+    Connections {
+        target: Sharing
+        function onAsked(pack) {
+            if (!updateDialog.opened || !updateDialog.asking)
+                updateDialog.show(pack)
+        }
+    }
+
     // Said once to somebody who has a Minecraft account here and has never had the Portal account on: that it
     // exists, and that it is off until they say so. Never during first-run setup.
     Timer {

@@ -49,6 +49,13 @@ QString plainSlug(const QString& slug)
     return plain.match(slug).hasMatch() ? slug : QString();
 }
 
+// The site says how large its file is, and that is what the player is told and what a download may be. A friend's PC that
+// names another size for the same sum is not telling the truth about one of them.
+bool sizeFits(qint64 size, const WorldMod& mod)
+{
+    return size > 0 && (mod.size <= 0 || mod.size == size);
+}
+
 // The strongest sum the friend's PC gave: it decides whether what arrives is that file.
 void holdTo(ModPlatform::IndexedVersion& version, const WorldMod& mod)
 {
@@ -78,7 +85,8 @@ QHash<QString, WorldMatch> readModrinthFiles(const QByteArray& body, const QHash
             const QString url = file.value(QLatin1String("url")).toString();
             if (sums.value(QLatin1String("sha1")).toString() != mod->sha1 || (!mod->sha512.isEmpty() && sums.value(QLatin1String("sha512")).toString() != mod->sha512))
                 continue;
-            if (!aJar(name) || !fromTheSite(url, QStringLiteral("modrinth.com")))
+            const auto size = static_cast<qint64>(file.value(QLatin1String("size")).toDouble());
+            if (!aJar(name) || !sizeFits(size, *mod) || !fromTheSite(url, QStringLiteral("modrinth.com")))
                 continue;
             WorldMatch match;
             match.where = WorldMatch::Where::Modrinth;
@@ -91,6 +99,7 @@ QHash<QString, WorldMatch> readModrinthFiles(const QByteArray& body, const QHash
             match.version.versionNumber = version.value(QLatin1String("version_number")).toString();
             match.version.downloadUrl = url;
             match.version.fileName = name;
+            match.version.fileSize = size;
             holdTo(match.version, *mod);
             out.insert(mod->sha1, match);
             break;
@@ -119,7 +128,8 @@ QHash<QString, WorldMatch> readCurseforgeFiles(const QByteArray& body, const QHa
         }
         // Found by a short sum that is easy to forge; the long one says whether it is the file.
         const auto mod = wanted.constFind(sha1);
-        if (mod == wanted.cend() || out.contains(sha1))
+        const auto size = static_cast<qint64>(file.value(QLatin1String("fileLength")).toDouble());
+        if (mod == wanted.cend() || out.contains(sha1) || !sizeFits(size, *mod))
             continue;
         WorldMatch match;
         match.mod = *mod;
@@ -129,7 +139,10 @@ QHash<QString, WorldMatch> readCurseforgeFiles(const QByteArray& body, const QHa
         match.version.fileId = id;
         match.version.version = file.value(QLatin1String("displayName")).toString();
         match.version.versionNumber = match.version.version;
+        if (match.version.versionNumber.endsWith(QLatin1String(".jar"), Qt::CaseInsensitive))
+            match.version.versionNumber.chop(4);
         match.version.fileName = name;
+        match.version.fileSize = size;
         const QString url = file.value(QLatin1String("downloadUrl")).toString();
         if (fromTheSite(url, QStringLiteral("forgecdn.net"))) {
             match.where = WorldMatch::Where::CurseForge;

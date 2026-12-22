@@ -96,10 +96,12 @@ class LiveApi : public SocialApi {
             task->setOptional(options.optionalProjects, options.optionalFiles);
         return task;
     }
-    Task* updateTask(BaseInstance* instance, int confirmedVersion, const QStringList& confirmedFiles) override
+    Task* updateTask(BaseInstance* instance, int confirmedVersion, ModrinthShared::PackAsker ask) override
     {
         auto* task = new ModrinthSharedSyncTask(instance, /*softFail*/ false);
-        task->setConfirmed(confirmedVersion, confirmedFiles);
+        task->setConfirmed(confirmedVersion);
+        if (ask)
+            task->setAsker(std::move(ask));
         return task;
     }
 };

@@ -21,6 +21,7 @@
 
 #include "ModrinthSharedAttachment.h"
 #include "ModrinthSharedSettle.h"
+#include "PackQuestion.h"
 #include "minecraft/ServersDat.h"
 #include "net/NetJob.h"
 #include "store/ContentSwap.h"
@@ -43,14 +44,9 @@ class ModrinthSharedSyncTask : public Task {
      *  last step failed. */
     QString trouble() const { return m_trouble; }
     int appliedVersion() const { return m_attachment.appliedVersion; }
-    /** The caller already showed what this version adds, with these files Modrinth cannot vouch for, and the user
-     *  agreed, so the task does not ask about them again. When the owner has pushed another one meanwhile, the
+    /** The version whose changes the player has just looked at. When the owner has pushed another one meanwhile, the
      *  task fails instead of putting that in unseen. */
-    void setConfirmed(int version, const QStringList& files)
-    {
-        m_confirmedVersion = version;
-        m_confirmedFiles = files;
-    }
+    void setConfirmed(int version) { m_confirmedVersion = version; }
     /** Why this instance must not be started as it is now: its files are part one version and part another, or
      *  none of them has ever arrived. Empty when it can be. */
     QString mustNotPlay() const { return m_mustNotPlay; }
@@ -58,13 +54,11 @@ class ModrinthSharedSyncTask : public Task {
      *  is neither version then, and halfWayText() says so. Not while an update of it is running. */
     static bool settleEarlier(MinecraftInstance* instance);
     static QString halfWayText();
-    /** The player was asked about files Modrinth cannot vouch for and said no. */
+    /** The player was asked about what this version brings and said no. */
     bool declined() const { return m_declined; }
-    /** The new window asks about files Modrinth cannot vouch for itself: with an asker set the
-     *  task hands it the file names and the change list and waits for the answer instead of
-     *  opening a message box. */
-    using Asker = std::function<void(const QStringList& files, int settings, const QStringList& changes, std::function<void(bool)> answer)>;
-    void setAsker(Asker asker) { m_asker = std::move(asker); }
+    /** The new window asks in its own way: with an asker set the task hands it the question and waits for the
+     *  answer instead of opening a message box. */
+    void setAsker(ModrinthShared::PackAsker asker) { m_asker = std::move(asker); }
     QStringList changeLog() const { return m_changeLog; }
     bool abort() override;
 
@@ -103,7 +97,7 @@ class ModrinthSharedSyncTask : public Task {
     // Looks at what came and what is there, off the GUI thread, and then settled().
     void settle();
     void settled(const ModrinthShared::SettleAnswer& answer);
-    void askAboutUnverified(const QStringList& files, std::function<void()> yes);
+    void askFirst(const ModrinthShared::PackQuestion& question, std::function<void()> yes);
     void adoptOwnerIcon(std::function<void()> next);
     // Copies the worlds first when something a world is made of changes or goes, which it does not come back from.
     void keepWorlds(std::function<void()> next);
@@ -125,9 +119,14 @@ class ModrinthSharedSyncTask : public Task {
     MinecraftInstance* m_instance = nullptr;
     bool m_soft = false;
     int m_confirmedVersion = -1;
-    QStringList m_confirmedFiles;
+    // What the player has said yes to, each with the contents it had.
+    QSet<QString> m_agreed;
+    // The settings are unpacked, and how often what is there was looked at.
+    bool m_unpacked = false;
+    int m_looks = 0;
+    bool m_iconAsked = false;
     bool m_declined = false;
-    Asker m_asker;
+    ModrinthShared::PackAsker m_asker;
     // Waiting for the asker's answer; an abort meanwhile ends the task at once.
     bool m_askPending = false;
     bool m_updated = false;

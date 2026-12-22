@@ -34,6 +34,9 @@ namespace {
 
 // Where who is known at this PC is kept, for each account.
 const QString kDoorNote = QStringLiteral("door");
+// Who may come into this account's worlds, and whether it was told what a direct line is.
+const QString kHostingNote = QStringLiteral("hosting");
+const QString kDirectNote = QStringLiteral("directTold");
 
 // How long a knock stays, on both PCs: who asked gives up then, and the question leaves the page of who
 // was asked. The service keeps it for 120 s, so this one, the shorter, is the one that counts.
@@ -90,15 +93,56 @@ Game gameOf(BaseInstance* instance)
 
 QString Worlds::audience()
 {
-    const QString chosen = APPLICATION->settings()->get("WorldHosting").toString();
-    return chosen == QLatin1String("off") || chosen == QLatin1String("friends") ? chosen : QStringLiteral("ask");
+    Service* service = Service::get();
+    const QString own = service->box().note(service->id(), kHostingNote).toString();
+    if (own == QLatin1String("off") || own == QLatin1String("friends") || own == QLatin1String("ask"))
+        return own;
+    // Somebody who has not chosen yet. A PC where nobody was to come in stays one; coming in without a question is
+    // never taken over from somebody else.
+    return APPLICATION->settings()->get("WorldHosting").toString() == QLatin1String("off") ? QStringLiteral("off") : QStringLiteral("ask");
 }
 
 void Worlds::setAudience(const QString& audience)
 {
-    APPLICATION->settings()->set("WorldHosting", audience);
+    Service* service = Service::get();
+    if (service->id().isEmpty())
+        APPLICATION->settings()->set("WorldHosting", audience == QLatin1String("off") ? QStringLiteral("off") : QStringLiteral("ask"));
+    else
+        service->box().setNote(service->id(), kHostingNote, audience);
     get()->show();
     emit get()->hostingChanged();
+}
+
+bool Worlds::toldDirect()
+{
+    return Service::get()->box().note(Service::get()->id(), kDirectNote).toBool();
+}
+
+void Worlds::setToldDirect()
+{
+    Service::get()->box().setNote(Service::get()->id(), kDirectNote, true);
+}
+
+// Up to 2.2.0 there was one choice for the PC. With one account on it that was this person's, and it stays theirs. With
+// more nobody can tell whose it was, so "friends come in without asking" is chosen again by whoever wants it.
+void Worlds::settleChoices()
+{
+    Service* service = Service::get();
+    const QString id = service->id();
+    SettingsObject* settings = APPLICATION->settings();
+    if (id.isEmpty() || !service->signedIn())
+        return;
+    const bool alone = APPLICATION->accounts()->count() == 1;
+    if (settings->get("WorldHosting").toString() == QLatin1String("friends")) {
+        if (alone && service->box().note(id, kHostingNote).toString().isEmpty())
+            service->box().setNote(id, kHostingNote, QStringLiteral("friends"));
+        settings->set("WorldHosting", QStringLiteral("ask"));
+    }
+    if (settings->get("PortalDirectTold").toBool()) {
+        if (alone)
+            service->box().setNote(id, kDirectNote, true);
+        settings->set("PortalDirectTold", false);
+    }
 }
 
 Worlds* Worlds::get()
@@ -135,6 +179,7 @@ Worlds::Worlds(QObject* parent) : QObject(parent)
             visitFailed(tr("The connection to Portal was lost."));
     });
     m_account = service->signedIn() ? service->id() : QString();
+    settleChoices();
     connect(service, &Service::stateChanged, this, &Worlds::accountChanged);
     m_retry.setSingleShot(true);
     connect(&m_retry, &QTimer::timeout, this, &Worlds::show);
@@ -193,7 +238,10 @@ void Worlds::accountChanged()
     const bool same = !m_account.isEmpty() && service->id() == m_account;
     if (service->signedIn() && (same || m_account.isEmpty())) {
         m_account = service->id();
+        settleChoices();
         show();
+        if (!same)
+            emit hostingChanged();
         return;
     }
     // proving who it is again, or waiting to have another go at it: still the same person, with the same friends
@@ -201,11 +249,13 @@ void Worlds::accountChanged()
         return;
     const bool other = service->signedIn() || (!service->id().isEmpty() && service->id() != m_account);
     m_account = service->signedIn() ? service->id() : QString();
+    settleChoices();
     // Nobody who came in as a friend of the old account stays, and the world closes what it opened for them.
     if (!m_guests.isEmpty() || m_shown)
         closeWorld(m_here);
     // the next account has friends of its own
     m_door.reset();
+    m_stays.clear();
     m_warned.clear();
     if (!m_knocks.isEmpty()) {
         m_knocks.clear();
@@ -221,6 +271,8 @@ void Worlds::accountChanged()
             visitFailed(tr("Portal is not signed in any more, so the way into %1's world was closed.").arg(host));
     }
     show();
+    // and what they chose about their worlds is their own
+    emit hostingChanged();
 }
 
 // ---------------------------------------------------------------------------
@@ -329,6 +381,7 @@ void Worlds::worldChanged(const QString& instanceId)
         }
         if (m_door)
             m_door->newWorld();
+        m_stays.clear();
         ++m_worldTurn;
         m_mods.reset();
         m_readingMods = false;
@@ -362,9 +415,9 @@ void Worlds::show()
         m_door->setAudience(who);
     const bool should = service->online() && world && world->playing() && who != QLatin1String("off") && service->playingInstance() == m_here;
     if (who == QLatin1String("off")) {
-        // Nobody may come in: whoever is in goes, and what was opened for them closes.
-        if (!m_guests.isEmpty() || m_shown)
-            closeWorld(m_here);
+        // Nobody may come in: whoever is in goes, and what was opened for them closes, also when the last of them left a
+        // while ago. A world that is not open has nothing to close.
+        closeWorld(m_here);
         m_knocks.clear();
     }
     if (!should) {
@@ -442,6 +495,8 @@ Worlds::Guest* Worlds::guest(const QString& pass)
 WorldDoor& Worlds::door()
 {
     if (m_door) {
+        if (m_door->follow(Service::get()->people()))
+            keepDoor();
         m_door->setAudience(audience());
         return *m_door;
     }
@@ -455,7 +510,7 @@ WorldDoor& Worlds::door()
         return nobody;
     }
     m_door = WorldDoor::read(kept, service->people());
-    if (!kept.isObject())
+    if (m_door->follow(service->people()) || !kept.isObject())
         keepDoor();
     m_door->setAudience(audience());
     return *m_door;
@@ -488,6 +543,12 @@ bool Worlds::parted(const QString& id)
     for (const Guest& one : QList<Guest>(m_guests)) {
         if (one.id == id)
             dropGuest(one.pass, true);
+    }
+    // It ends the other way round as well, and before the service hears of it: that can wait for an Undo.
+    if (onTheWayTo(id)) {
+        m_parting = id;
+        leave();
+        m_parting.clear();
     }
     show();
     return known;
@@ -530,6 +591,9 @@ void Worlds::letIn(const QString& pass, const QString& who)
             return;
         }
         one->link = link;
+        std::shared_ptr<HostTalk::Stay>& stay = m_stays[one->id];
+        if (!stay)
+            stay = std::make_shared<HostTalk::Stay>();
         // On this thread, beside the link and not inside it.
         one->talk = new HostTalk(
             link,
@@ -538,7 +602,7 @@ void Worlds::letIn(const QString& pass, const QString& who)
                 const QPointer<AgentWorld> played = m_worlds.value(m_here);
                 return asking && target && asking->link.data() == target.data() && played && played->playing();
             },
-            this);
+            this, stay);
         connect(one->talk, &HostTalk::gettingChanged, this, [this, pass](int percent) {
             if (Guest* here = guest(pass)) {
                 here->getting = percent;
@@ -573,7 +637,7 @@ void Worlds::letIn(const QString& pass, const QString& who)
         connect(link, &PeerLink::ended, this, [this, pass] { dropGuest(pass, true); });
         // The world lets in a connection only when it was told of it, by the port it comes from, and only for a
         // guest who is still let in, into the world friends are in now.
-        connect(link, &PeerLink::wantsDoor, this, [this, pass, target = QPointer<PeerLink>(link)](quint16 from) {
+        connect(link, &PeerLink::wantsDoor, this, [this, pass, target = QPointer<PeerLink>(link)](quint16 from, bool login) {
             const auto answer = [target, from](bool yes) {
                 if (PeerLink* to = target.data())
                     QMetaObject::invokeMethod(to, [to, from, yes] { yes ? to->doorOpen(from) : to->doorShut(from); }, Qt::QueuedConnection);
@@ -585,10 +649,11 @@ void Worlds::letIn(const QString& pass, const QString& who)
                 return;
             }
             // Only a game that logged in as the friend gets as far as this door.
-            world->allow(from, this, [this, pass, answer](bool yes) {
+            world->allow(from, this, [this, pass, login, answer](bool yes) {
                 answer(yes);
                 Guest* in = guest(pass);
-                if (!yes || !in || in->playing)
+                // A look at the server list is nobody in the world, and does not end the wait for them.
+                if (!yes || !login || !in || in->playing)
                     return;
                 in->playing = in->been = true;
                 if (in->talk)
@@ -673,6 +738,7 @@ void Worlds::dropGuest(const QString& pass, bool tellThem)
     m_guests.erase(at);
     // It may be the one that says so.
     if (gone.talk) {
+        gone.talk->over();
         gone.talk->disconnect(this);
         gone.talk->deleteLater();
     }
@@ -720,9 +786,11 @@ void Worlds::friendsChanged()
         if (!people.find(one.id))
             dropGuest(one.pass, true);
     }
-    door().keepOnly(people);
     if (door().recognise(people))
         keepDoor();
+    // Whoever is not a friend any more has no visitor here either.
+    if (people.loaded() && !m_visit.host.isEmpty() && onTheWayTo(m_visit.host) && !people.find(m_visit.host))
+        visitFailed(tr("%1 is not on your friends list any more, so the way into their world was closed.").arg(m_visit.name));
     if (m_knocks.removeIf([&](const Knock& knock) { return people.find(knock.who) == nullptr; }) > 0)
         emit hostingChanged();
     // somebody new on the list may have to ask, and whoever had to may be gone
@@ -733,6 +801,7 @@ void Worlds::sendAway(const QString& friendId)
 {
     // Until this world is left, or they are asked in again. They may ask.
     door().sendAway(friendId);
+    m_stays.remove(friendId);
     for (const Guest& one : QList<Guest>(m_guests)) {
         if (one.id == friendId)
             dropGuest(one.pass, true);
@@ -830,6 +899,9 @@ void Worlds::heard(const QJsonObject& said)
                 visitEnded();
         }
     } else if (kind == QLatin1String("friend.gone")) {
+        // Wherever that was done. On the list again, they ask like anybody new.
+        door().forget(text("id"));
+        keepDoor();
         sendAway(text("id"));
     }
 }

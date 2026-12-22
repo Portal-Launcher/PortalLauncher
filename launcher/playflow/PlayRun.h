@@ -12,6 +12,7 @@
 #include <functional>
 
 #include "LaunchCheck.h"
+#include "modplatform/modrinth/shared/PackQuestion.h"
 
 class Task;
 
@@ -25,8 +26,8 @@ namespace PlayFlow {
 class PlayRun : public QObject {
     Q_OBJECT
    public:
-    // A shared pack's update found files Modrinth cannot vouch for; `answer(true)` takes them.
-    using Asker = std::function<void(const QStringList& files, int settings, const QStringList& changes, std::function<void(bool)> answer)>;
+    // A shared pack's update brings what has to be agreed to first; `answer(true)` takes it.
+    using Asker = ModrinthShared::PackAsker;
 
     struct Shared {
         Task* task = nullptr;

@@ -9,6 +9,7 @@
 #include "modplatform/modrinth/shared/ModrinthSharedApi.h"
 #include "modplatform/modrinth/shared/ModrinthSharedAttachment.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSettle.h"
+#include "modplatform/modrinth/shared/PackQuestion.h"
 #include "minecraft/FolderSwap.h"
 #include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 
@@ -224,6 +225,49 @@ class ModrinthSharedTest : public QObject {
         QCOMPARE(answer.configs[0].choice, ConfigChoice::Player);
         QCOMPARE(answer.configs[1].rel, QStringLiteral("deep/a.toml"));
         QCOMPARE(answer.configs[1].choice, ConfigChoice::Pack);
+
+        // The player opens a settings file while they are being asked: what was decided about it is no longer so.
+        QVERIFY(stillSo(root, answer));
+        put(root + "/config/deep/a.toml", "changed while asked");
+        QVERIFY(!stillSo(root, answer));
+        const SettleAnswer again = settle(question);
+        QCOMPARE(again.configs[1].choice, ConfigChoice::PackOverOwn);
+        QVERIFY(stillSo(root, again));
+        // Also a file that was not there before, and one that is switched off.
+        put(root + "/config/b.toml", "mine, and longer");
+        QVERIFY(!stillSo(root, again));
+        const SettleAnswer third = settle(question);
+        QVERIFY(QFile::rename(root + "/mods/custom.jar", root + "/mods/custom.jar.disabled"));
+        QVERIFY(!stillSo(root, third));
+    }
+
+    // Whatever a new version does that nobody has checked, or to the player's own files, is in the question.
+    void test_theQuestionNamesEverything()
+    {
+        PackQuestion question;
+        question.changes = { "Updated: Sodium" };
+        QVERIFY(question.nothing());
+        question.settings = 2;
+        QVERIFY(!question.nothing());
+        QVERIFY(question.title().contains("settings"));
+        QVERIFY(question.detail().contains("2 settings files"));
+        question.ownSettings = 1;
+        QVERIFY(question.detail().contains("backups"));
+        question.files = { "secret.jar" };
+        question.own = { "mine.jar" };
+        question.doubles = { "Sodium" };
+        QVERIFY(question.title().contains("1 file"));
+        QVERIFY(question.detail().contains("settings"));
+        QCOMPARE(question.rows().size(), 3);
+        QCOMPARE(question.lines().first(), QStringLiteral("secret.jar"));
+        for (const QStringList& one : { QStringList{ "mine.jar" }, QStringList{ "other.jar" } }) {
+            PackQuestion alone;
+            alone.own = one;
+            QVERIFY(!alone.nothing());
+            PackQuestion twice;
+            twice.doubles = one;
+            QVERIFY(!twice.nothing());
+        }
     }
 
     void test_readsTheUploadHashes()

@@ -55,6 +55,11 @@ class KeptFile {
     // For a store whose worker does the writing: the file is there from now on, and it is ours.
     void written() { m_state = State::Read; }
 
+    // Goes through the copies that were set aside of this file ("<name>.bad" and the dated ones), for somebody who signs out:
+    // nothing of them stays behind in one. `without` gives back what a copy may keep, or nothing when it has to go whole,
+    // as one does that cannot be read. Any thread.
+    static void cleanCopies(const QString& path, const std::function<std::optional<QByteArray>(const QByteArray&)>& without);
+
     // Replaces the file in one step and tries again for a quarter of a second when somebody has it open. Any thread.
     static QString save(const QString& path, const QByteArray& data, QFileDevice::Permissions permissions = {}, int tries = 5);
     // Reads all of it or says that it could not. Any thread.

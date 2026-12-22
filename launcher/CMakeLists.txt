@@ -168,6 +168,7 @@ set(NET_SOURCES
     net/PasteUpload.cpp
     net/PasteUpload.h
     net/Sink.h
+    net/SizeValidator.h
     net/Validator.h
     net/HeaderProxy.h
     net/RawHeaderProxy.h
@@ -702,6 +703,8 @@ set(MODRINTH_SOURCES
     modplatform/modrinth/shared/ModrinthSharedJoinTask.h
     modplatform/modrinth/shared/ModrinthSharedPublishTask.cpp
     modplatform/modrinth/shared/ModrinthSharedPublishTask.h
+    modplatform/modrinth/shared/PackQuestion.cpp
+    modplatform/modrinth/shared/PackQuestion.h
     modplatform/modrinth/shared/ModrinthSharedSettle.cpp
     modplatform/modrinth/shared/ModrinthSharedSettle.h
     modplatform/modrinth/shared/ModrinthSharedSyncTask.cpp
