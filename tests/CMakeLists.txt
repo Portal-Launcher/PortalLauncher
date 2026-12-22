@@ -413,6 +413,9 @@ ecm_add_test(AgentJar_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJO
     TEST_NAME AgentJar)
 target_compile_definitions(AgentJar PRIVATE PORTAL_AGENT_JAR="${PORTAL_AGENT_SHIPPED_JAR}")
 
+ecm_add_test(LanguageFonts_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Gui Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME LanguageFonts)
+
 if (UNIX)
     ecm_add_test(UnixLaunch_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
         TEST_NAME UnixLaunch)

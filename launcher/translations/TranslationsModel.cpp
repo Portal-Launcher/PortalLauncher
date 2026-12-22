@@ -44,6 +44,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
+#include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -289,6 +290,34 @@ bool TranslationsModel::canShow([[maybe_unused]] const QString& code)
 #endif
 }
 
+QStringList TranslationsModel::fontsOf(const QString& code)
+{
+    switch (charactersOf(code)) {
+        case QFontDatabase::SimplifiedChinese:
+            return { "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC",
+                     "Source Han Sans SC", "WenQuanYi Micro Hei" };
+        case QFontDatabase::TraditionalChinese:
+            return { "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC" };
+        case QFontDatabase::Japanese:
+            return { "Yu Gothic UI", "Meiryo UI", "Hiragino Sans", "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP", "IPAPGothic" };
+        case QFontDatabase::Korean:
+            return { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans KR", "NanumGothic" };
+        default:
+            return {};
+    }
+}
+
+void TranslationsModel::useFontsOf(const QString& code)
+{
+    // The fonts belong to the window; without one there is nothing to set up.
+    if (!qobject_cast<QGuiApplication*>(QCoreApplication::instance()))
+        return;
+    QStringList here = fontsOf(code);
+    here.removeIf([](const QString& family) { return !QFontDatabase::hasFamily(family); });
+    for (const auto script : { QChar::Script_Han, QChar::Script_Hiragana, QChar::Script_Katakana, QChar::Script_Hangul, QChar::Script_Common })
+        QFontDatabase::setApplicationFallbackFontFamilies(script, here);
+}
+
 QString TranslationsModel::bestMatch(const QStringList& wanted, const QStringList& available, const QMultiHash<QString, QString>& also)
 {
     for (const QString& tag : wanted) {
@@ -328,6 +357,7 @@ void TranslationsModel::installEarly()
     installed.remove();
     putBuiltIn(installed, code);
     installed.code = code;
+    useFontsOf(code);
     QLocale::setDefault(QLocale(code));
     qInfo() << "Language from this PC:" << code << "ready in" << timer.elapsed() << "ms";
 }
@@ -635,6 +665,7 @@ bool TranslationsModel::selectLanguage(QString key) const
 
     QElapsedTimer timer;
     timer.start();
+    useFontsOf(langCode);
     d->m_installed.remove();
     bool successful = true;
     if (langPtr && langPtr->bundled && langPtr->localFileType != FileType::Po) {
