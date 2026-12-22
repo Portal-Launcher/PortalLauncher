@@ -14,8 +14,11 @@
 
 #include "FileSystem.h"
 #include "KeptFile.h"
-#include "MMCZip.h"
+#include "Result.h"
+#include "SafeNames.h"
 #include "archive/ArchiveWriter.h"
+#include "archive/Staging.h"
+#include "archive/Unpack.h"
 
 namespace PortalSettings {
 
@@ -88,11 +91,12 @@ bool writeArchive(const QString& instanceRoot, const QString& zipPath, const std
 
     qint64 total = 0;
     QList<QFileInfo> files;
-    QDirIterator it(instanceRoot, QDir::Files | QDir::Hidden | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    // Everything there is: shortcuts and system files are the person's as well, and the folder goes once this is done.
+    QDirIterator it(instanceRoot, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
     while (it.hasNext()) {
         it.next();
         // The lock file of an open world cannot be read, and the instance is not running anyway.
-        if (it.fileName() == QLatin1String("session.lock"))
+        if (it.fileName() == QLatin1String("session.lock") || (!it.fileInfo().isFile() && !it.fileInfo().isShortcut()))
             continue;
         files.append(it.fileInfo());
         total += it.fileInfo().size();
@@ -244,12 +248,13 @@ QStringList filesOfArchive(const ArchiveInfo& info)
 bool restoreArchive(const ArchiveInfo& info, QString* error)
 {
     const QString target = FS::PathCombine(info.instancesDir, info.folderName);
-    if (info.folderName.isEmpty() || info.folderName.contains(QLatin1Char('/')) || info.folderName.contains(QLatin1Char('\\')) ||
-        info.folderName == QLatin1String("..")) {
+    if (!SafeNames::isPlain(info.folderName)) {
         if (error)
             *error = QObject::tr("The archive does not say where the instance belongs");
         return false;
     }
+    // An earlier restore that was cut off goes first; it may be what is there.
+    MMCZip::Staging::settle(info.instancesDir);
     if (QFileInfo::exists(target)) {
         if (error)
             *error = QObject::tr("A folder named %1 is already there").arg(info.folderName);
@@ -260,21 +265,31 @@ bool restoreArchive(const ArchiveInfo& info, QString* error)
             *error = QObject::tr("The folder %1 is not there any more").arg(QDir::toNativeSeparators(info.instancesDir));
         return false;
     }
-    const auto extracted = MMCZip::restoreDir(info.zipPath, info.instancesDir);
-    // The archive is the only copy there is. It counts as unpacked when every byte that went in is out again.
-    qint64 bytes = 0;
-    if (extracted) {
-        QDirIterator it(target, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+    // Unpacked beside its place, so half an instance is never seen, and the archive stays until the whole of it is in.
+    auto unpackArchive = [&]() -> Result<> {
+        MMCZip::Staging work(info.instancesDir);
+        if (!work.isValid())
+            return std::unexpected{ MMCZip::Staging::noFolder() };
+        MMCZip::UnpackJob job;
+        job.archive = info.zipPath;
+        job.source = ArchiveRules::Source::OwnBackup;
+        TRY(MMCZip::unpackInto(job, work.fresh()))
+        if (work.folderFor(info.folderName) != info.folderName)
+            return std::unexpected{ QObject::tr("The instance is not in this archive. The archive was left as it is.") };
+        // The archive is the only copy there is: every byte that went in has to be out again before anything counts.
+        qint64 bytes = 0;
+        QDirIterator it(QDir(work.fresh()).filePath(info.folderName), QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
         while (it.hasNext())
             bytes += it.nextFileInfo().size();
-    }
-    if (!extracted || !QFileInfo(target).isDir() || bytes < info.originalBytes) {
-        qWarning() << "Unpacking" << info.zipPath << "gave" << bytes << "of" << info.originalBytes << "bytes"
-                   << (extracted ? QString() : extracted.error());
-        // Do not leave half an instance behind.
-        FS::deletePath(target);
+        if (bytes < info.originalBytes) {
+            qWarning() << "Unpacking" << info.zipPath << "gave" << bytes << "of" << info.originalBytes << "bytes";
+            return std::unexpected{ QObject::tr("The archive could not be unpacked whole, so it was left as it is") };
+        }
+        return work.swapFolder(info.folderName, info.folderName);
+    };
+    if (const auto done = unpackArchive(); !done) {
         if (error)
-            *error = QObject::tr("The archive could not be unpacked whole, so it was left as it is");
+            *error = done.error();
         return false;
     }
     return true;

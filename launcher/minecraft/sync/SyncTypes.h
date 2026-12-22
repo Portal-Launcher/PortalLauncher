@@ -18,6 +18,8 @@
 #include <QString>
 #include <QStringList>
 
+#include <optional>
+
 namespace Sync {
 
 enum class Category {
@@ -179,11 +181,13 @@ struct StoredValue {
 /**
  * The launcher's servers.dat helper, seen from here. servers.dat is NBT and
  * every entry carries an icon, so the engine never reads it: it only moves the
- * file around and asks this for the two things it needs to know.
+ * file around and asks this for what it needs to know.
  */
 class WholeFileMerger {
    public:
     virtual ~WholeFileMerger() = default;
+    /** What of an instance's file other instances may have. Nothing when that cannot be told; the shared copy stays as it is then. */
+    virtual std::optional<QByteArray> toShare(const QByteArray& file) { return file; }
 
     /** How many entries of `from` are missing in `into`. 0 means a merge would do
      *  nothing, -1 means `from` could not be read, -2 that `into` could not. `into` may not exist. */

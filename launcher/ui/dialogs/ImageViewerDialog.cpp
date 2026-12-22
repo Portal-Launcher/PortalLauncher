@@ -481,7 +481,7 @@ void ImageViewerDialog::playCurrentVideo()
 {
     if (m_index < 0 || m_index >= m_images.size())
         return;
-    DesktopServices::openUrl(MediaUtils::watchableUrl(QUrl(m_images[m_index].url)));
+    DesktopServices::openWeb(MediaUtils::watchableUrl(QUrl(m_images[m_index].url)));
 }
 
 void ImageViewerDialog::showImage(int index)

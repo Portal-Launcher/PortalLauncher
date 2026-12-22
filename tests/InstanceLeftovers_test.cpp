@@ -204,6 +204,16 @@ class InstanceLeftoversTest : public QObject {
         QCOMPARE(back->mods, set.mods);
         QCOMPARE(back->enabledCount(), 1);
         QVERIFY(!GoodSets::fromJson("[]").has_value());
+        // Files are put back by these names, so a name that leads out of the mods folder is not one of the set's.
+        GoodSets::Set odd = set;
+        odd.mods = { set.mods.first(), set.mods.first(), set.mods.first() };
+        odd.mods[1].file = QStringLiteral("../../../startup.jar");
+        odd.mods[2].index = QStringLiteral("../../x.pw.toml");
+        const auto read = GoodSets::fromJson(GoodSets::toJson(odd));
+        QVERIFY(read.has_value());
+        QCOMPARE(read->mods.size(), 2);
+        QCOMPARE(read->mods.at(0).file, set.mods.first().file);
+        QCOMPARE(read->mods.at(1).index, QString());
         QVERIFY(!GoodSets::fromJson("{\"id\": \"x\"}").has_value());
     }
 
