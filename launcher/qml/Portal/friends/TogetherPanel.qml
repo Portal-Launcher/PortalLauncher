@@ -318,6 +318,7 @@ Column {
                         readonly property string doing: !modelData.here ? qsTr("connecting")
                                                       : modelData.playing ? ""
                                                       : modelData.getting >= 0 ? qsTr("getting the mods, %1%").arg(modelData.getting)
+                                                      : modelData.looking ? qsTr("looking at the mods")
                                                       : modelData.been ? qsTr("left the world, can come back") : qsTr("starting the game")
 
                         width: parent.width

@@ -36,6 +36,8 @@ class WorldDoor {
     void welcome(const QString& id);
     // Sent away: they ask from now on, whatever was said before.
     void sendAway(const QString& id);
+    // The door was closed to everybody. Opened again, everybody asks again; who was sent away still does as well.
+    void takeBack() { m_welcome.clear(); }
     // Not a friend any more.
     void keepOnly(const People& people);
 

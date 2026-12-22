@@ -207,7 +207,8 @@ WorldModList::Of JoinMods::ofInstance(BaseInstance* instance)
     if (!minecraft)
         return out;
     out.modsFolder = minecraft->modsRoot();
-    if (const auto attachment = ModrinthShared::Attachment::load(minecraft->instanceRoot()))
+    // One that is no longer shared, or whose newest version was declined, is not what the friend runs: its mods are compared.
+    if (const auto attachment = ModrinthShared::Attachment::load(minecraft->instanceRoot()); attachment && !attachment->ended && attachment->declinedVersion <= attachment->appliedVersion)
         out.sharedPack = attachment->id;
     return out;
 }
@@ -250,8 +251,8 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
         // Any other is the player's own business, and there can be a hundred of them to read.
         if (!picked && !here.ours && !here.shared)
             continue;
-        if (picked && instance->isRunning()) {
-            // The game is up already; its mods are what they are.
+        if (picked && way.sure && instance->isRunning()) {
+            // The game is up already, and the player chose it; its mods are what they are.
             go(here.id);
             return;
         }
@@ -426,7 +427,7 @@ void JoinMods::offer()
     count();
     setPhase(QStringLiteral("offer"));
     if (m_way.asks)
-        m_way.asks();
+        m_way.asks(m_chosen.id.isEmpty() ? !m_rows.isEmpty() : m_chosen.apart.inTheWay() > 0);
 }
 
 void JoinMods::again()
@@ -506,7 +507,7 @@ void JoinMods::prepare()
             continue;
         ++*open;
         // Held until it is over; what it loaded is asked for above, not taken from how it ended.
-        connect(task.get(), &Task::finished, this, [task, done] { done(); });
+        connect(task.get(), &Task::finished, this, [task, done] { done(); }, Qt::SingleShotConnection);
         if (!task->isRunning())
             task->start();
     }
@@ -588,9 +589,24 @@ void JoinMods::fill(const QString& instanceId)
     if (steps.isEmpty() && rest.isEmpty())
         return go(instanceId);
     Discover* discover = Discover::ensure(m_library, m_app, m_library->parent());
-    m_job = discover ? qobject_cast<DiscoverJob*>(discover->addGiven(steps, byHand, rest, instanceId, tr("The mods of %1's world").arg(m_way.friendName))) : nullptr;
+    QStringList files{ instanceId };
+    for (const Discovery::InstallStep& step : std::as_const(steps))
+        files.append(step.version.fileName + QLatin1Char('|') + step.version.hash);
+    for (const Discovery::FilesTask::Wake& one : std::as_const(rest))
+        files.append(QLatin1Char('-') + one.file);
+    const bool goesOn = discover && m_lastJob && m_lastJob->instanceId() == instanceId && m_lastJob->phase() != QLatin1String("done") && m_lastJob->phase() != QLatin1String("failed");
+    if (goesOn && m_lastFiles == files) {
+        // They were here before, and this is still on its way from then.
+        m_job = m_lastJob;
+    } else {
+        if (goesOn)
+            discover->cancel(m_lastJob);
+        m_job = discover ? qobject_cast<DiscoverJob*>(discover->addGiven(steps, byHand, rest, instanceId, tr("The mods of %1's world").arg(m_way.friendName))) : nullptr;
+    }
     if (!m_job)
         return fail(tr("It could not be added to the install list."));
+    m_lastJob = m_job;
+    m_lastFiles = files;
     connect(m_job, &DiscoverJob::changed, this, &JoinMods::watchJob);
     connect(m_job, &DiscoverJob::phaseChanged, this, &JoinMods::watchJob);
     // Taken off the install list, there or on another page.
@@ -662,10 +678,13 @@ void JoinMods::closed(const QString& friendId)
         return;
     const QString name = m_way.friendName;
     QObject* job = m_job;
-    const bool working = job != nullptr;
+    Task* making = m_making;
     clear();
     setPhase(QString());
-    if (!working)
+    // An instance that is not whole yet would stay in the library with nothing to say whom it is for.
+    if (making)
+        APPLICATION->instances()->cancelInstanceTask(making);
+    if (!job)
         return;
     if (Discover::active())
         Discover::active()->announce(job);

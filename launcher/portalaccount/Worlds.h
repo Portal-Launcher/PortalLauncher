@@ -63,6 +63,7 @@ class Worlds : public QObject {
         QPointer<HostTalk> talk;
         // 0 to 99 while they fetch the mods of this world, else -1.
         int getting = -1;
+        bool looking = false;  // has the list of mods in front of them and has not said go yet
         bool playing = false;  // their game goes through the link right now
         bool been = false;     // and has before
         Line line;
