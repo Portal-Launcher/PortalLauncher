@@ -25,6 +25,7 @@ Item {
     property string note: ""
     // What stands under the name: the note, or that it is being played, wherever the card is shown.
     readonly property string line: note.length > 0 ? note : instance !== null && instance.running ? qsTr("Playing now") : ""
+    readonly property string when: instance === null ? "" : instance.lastPlayed > 0 ? Format.ago(instance.lastPlayed) : qsTr("Not played yet")
     // The list that holds the cards has keyboard focus, so the selected card shows a ring.
     property bool focusRing: false
 
@@ -95,7 +96,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") + (note.length > 0 ? ". " + note : instance.running ? ". " + qsTr("Playing") : "") + (stampText.length > 0 ? ". " + stampText : "") : ""
+    Accessible.description: instance ? InstanceWords.spoken(instance) + (instance.running ? "" : ". " + (note.length > 0 ? note : when)) + (stampText.length > 0 ? ". " + stampText : "") : ""
     Accessible.selected: selected || picked
     Accessible.onPressAction: card.clicked(0)
 
@@ -345,6 +346,12 @@ Item {
         text: card.instance ? card.instance.name : ""
         role: "title"
         font.pixelSize: 14
+
+        // The whole of a name that had to be cut.
+        Tip {
+            text: card.instance ? card.instance.name : ""
+            shown: parent.truncated && card.hot && !card.menuOpen && !card.dragging
+        }
     }
 
     Row {
@@ -386,17 +393,38 @@ Item {
         color: Theme.textMuted
     }
 
-    // The last four weeks of play, beside the version, when there was any.
+    // When it was last played stands beside the version. Under the pointer the last four weeks take
+    // its place, and say what they are.
+    readonly property real rest: card.width - versionRow.x - versionRow.width - 18
+    Label {
+        id: whenLabel
+        anchors.right: parent.right
+        anchors.rightMargin: 2
+        y: card.coverHeight + 33
+        visible: card.line.length === 0 && !weeks.visible && implicitWidth <= card.rest
+        text: card.when
+        role: "small"
+        color: Theme.textMuted
+    }
     StatsSparkline {
+        id: weeks
         anchors.right: parent.right
         anchors.rightMargin: 2
         y: card.coverHeight + 34
         width: implicitWidth
         height: 14
-        visible: any && card.line.length === 0 && versionRow.x + versionRow.width + 16 < x
+        visible: any && card.hot && card.line.length === 0 && implicitWidth <= card.rest
         values: {
             Stats.revision
-            return card.instance ? Stats.recentDays(card.instance.instanceId, 28) : []
+            return card.instance && card.hot ? Stats.recentDays(card.instance.instanceId, 28) : []
+        }
+
+        HoverHandler {
+            id: weeksHover
+        }
+        Tip {
+            text: qsTr("%1 in the last four weeks").arg(Format.playtime(weeks.values.reduce((sum, day) => sum + day, 0)))
+            shown: weeksHover.hovered && weeks.visible
         }
     }
 

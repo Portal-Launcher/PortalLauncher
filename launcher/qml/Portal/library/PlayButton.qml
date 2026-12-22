@@ -51,8 +51,8 @@ T.Button {
 
     background: Rectangle {
         radius: width / 2
-        // On artwork the dark disc reads in both themes; on a plain light surface it would be a hole.
-        readonly property color idle: control.onArt || Theme.dark ? Theme.artTag : Theme.pressed
+        // A dark disc on artwork, a plate that shows on the page elsewhere.
+        readonly property color idle: control.onArt ? Theme.artTag : Theme.pressed
         color: control.running ? (control.hovered ? Theme.danger : idle)
              : control.launching || (control.failed && !control.hovered) ? idle
              : control.down ? Theme.accentPressed : control.hovered ? Theme.accentHover : Theme.accent
@@ -65,13 +65,22 @@ T.Button {
     }
 
     contentItem: Item {
+        // Stop is a solid square, so it is never taken for a box to tick.
+        Rectangle {
+            anchors.centerIn: parent
+            visible: control.running
+            width: 12
+            height: 12
+            radius: 2.5
+            color: control.hovered ? Theme.dangerInk : control.onArt ? Theme.onArt : Theme.text
+        }
         Icon {
             anchors.centerIn: parent
+            visible: !control.running
             anchors.horizontalCenterOffset: control.running || control.launching || control.failed ? 0 : 1
-            name: control.running ? "square" : control.launching ? "x" : control.failed ? (control.hovered ? "rotate-ccw" : "circle-alert") : "play"
+            name: control.launching ? "x" : control.failed ? (control.hovered ? "rotate-ccw" : "circle-alert") : "play"
             size: control.running || control.launching || control.failed ? 14 : 17
-            color: control.running ? (control.hovered ? Theme.dangerInk : control.onArt ? Theme.onArt : Theme.text)
-                 : control.launching ? (control.onArt || Theme.dark ? Theme.onArt : Theme.text)
+            color: control.launching ? (control.onArt || Theme.dark ? Theme.onArt : Theme.text)
                  : control.failed && !control.hovered ? Theme.danger
                  : Theme.accentInk
         }

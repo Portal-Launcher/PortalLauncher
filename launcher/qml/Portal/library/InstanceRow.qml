@@ -58,7 +58,7 @@ Item {
 
     Accessible.role: Accessible.ListItem
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
+    Accessible.description: InstanceWords.spoken(instance)
     Accessible.selected: selected || picked
     Accessible.onPressAction: row.clicked(0)
 
