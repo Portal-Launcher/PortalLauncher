@@ -1828,6 +1828,27 @@ set(LAUNCHER_SOURCES
     notices/NoticeBook.h
     ui/shell/NoticesBackend.cpp
     ui/shell/NoticesBackend.h
+    # What takes up space in a world, and its map
+    worldspace/BlockTextures.cpp
+    worldspace/BlockTextures.h
+    worldspace/Blocks.cpp
+    worldspace/Blocks.h
+    worldspace/ChunkLook.cpp
+    worldspace/ChunkLook.h
+    worldspace/MapBook.cpp
+    worldspace/MapBook.h
+    worldspace/Nbt.cpp
+    worldspace/Nbt.h
+    worldspace/Region.cpp
+    worldspace/Region.h
+    worldspace/WorldFiles.cpp
+    worldspace/WorldFiles.h
+    worldspace/WorldScan.cpp
+    worldspace/WorldScan.h
+    ui/shell/WorldMapImages.cpp
+    ui/shell/WorldMapImages.h
+    ui/shell/WorldSpaceBackend.cpp
+    ui/shell/WorldSpaceBackend.h
     ui/shell/UpdatesRun.cpp
     ui/shell/UpdatesRun.h
     discover/DiscoverHide.cpp
