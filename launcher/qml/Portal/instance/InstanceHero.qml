@@ -169,7 +169,7 @@ Item {
         bottomRadius: 0
         decodeSize: Qt.size(1536, 1024)
         // In the dark look the picture ends in the page itself, so the banner has no bottom edge.
-        scrim: Theme.dark ? 1.0 : 0.92
+        scrim: Theme.dark ? 1.0 : 0.985
         scrimTone: Theme.dark ? Theme.window : "black"
         // Full strength by the line the name stands on, so nothing in the picture reads through the small print under it.
         scrimFrom: 0.14
