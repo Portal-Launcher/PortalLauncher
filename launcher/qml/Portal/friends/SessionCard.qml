@@ -312,6 +312,7 @@ Item {
                         objectName: "sessionFace-" + head.modelData.userId
                         anchors.fill: parent
                         size: people.face
+                        onArt: card.lead
                         name: head.modelData.name
                         image: String(head.modelData.avatar)
                         minecraftUuid: head.modelData.minecraftUuid || ""
@@ -390,6 +391,7 @@ Item {
                 id: onlyInstall
                 objectName: "leadInviteInstall"
                 visible: card.asks
+                onArt: true
                 size: "sm"
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Only install")
@@ -402,6 +404,7 @@ Item {
                 id: decline
                 objectName: "leadInviteDecline"
                 visible: card.asks
+                onArt: true
                 size: "sm"
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Decline")
@@ -445,6 +448,7 @@ Item {
             objectName: card.members.length > 0 ? "sessionFind-" + card.members[0].userId : ""
             size: card.lead ? "lg" : "sm"
             variant: card.lead ? "secondary" : "ghost"
+            onArt: card.lead
             iconName: card.publicPack.length > 0 ? "download" : "search"
             text: card.publicPack.length > 0 ? qsTr("Get this pack") : qsTr("Find this pack")
             tip: card.publicPack.length > 0 ? qsTr("Opens %1 in Discover, at the version they play").arg(card.known ? card.known.title : card.title)

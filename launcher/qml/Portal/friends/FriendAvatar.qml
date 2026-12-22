@@ -17,6 +17,7 @@ Item {
     property bool away: false
     property string minecraftUuid: ""
     property bool bust: false
+    property bool onArt: false
 
     // Asked for only while it can be seen: a page built ahead in a quiet moment must not send
     // Portal to Mojang for faces nobody is looking at. Once known, the face stays while hidden.
@@ -52,6 +53,7 @@ Item {
             name: root.name
             size: root.size
             skin: Friends.skinFor(root.name)
+            onArt: root.onArt
         }
     }
     Loader {
