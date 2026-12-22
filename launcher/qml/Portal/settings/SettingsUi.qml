@@ -132,6 +132,8 @@ QtObject {
 
     // A row found by a search while Advanced settings is off asks to be shown in its place.
     signal showRow(Item row)
+    // Something began further down that the reader waits for: bring its row into view, if it is not already.
+    signal followRow(Item row)
     // One pane sends the reader to another: "accounts", "privacy", "portal"...
     signal openSection(string key)
 

@@ -176,7 +176,7 @@ Item {
         // In the middle while there is nothing to say below it.
         y: statusLabel.text.length > 0 ? 11 : (row.height - height) / 2
         width: Math.min(implicitWidth, room - calledLabel.width)
-        text: calledLabel.two ? "  " + (calledLabel.calls ? row.shownName : row.minecraftName) : row.shownName
+        text: calledLabel.two ? " (" + (calledLabel.calls ? row.shownName : row.minecraftName) + ")" : row.shownName
         role: calledLabel.two ? "body" : "title"
         font.pixelSize: 15
         color: calledLabel.two ? Theme.textDim : row.presence === "offline" ? Theme.textMuted : Theme.text

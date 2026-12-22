@@ -51,7 +51,7 @@ Item {
             visible: empty.actionText.length > 0
             size: "sm"
             text: empty.actionText
-            trailingIconName: "chevron-right"
+            trailingIconName: "arrow-right"
             onClicked: empty.action()
             Keys.onReturnPressed: clicked()
             Keys.onEnterPressed: clicked()

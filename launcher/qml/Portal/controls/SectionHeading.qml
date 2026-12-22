@@ -1,0 +1,78 @@
+import QtQuick
+import Portal
+
+// The name of a part of a page, one line under it that says why these things are here, and what
+// is at its right: a page's own buttons, "See all", and the arrows of a row longer than the page.
+Item {
+    id: heading
+
+    property string title: ""
+    property string reason: ""
+    property bool more: false
+    property bool paged: false
+    property bool canBack: false
+    property bool canOn: false
+    signal moreRequested()
+    signal turned(int by)
+
+    // Anything put inside lands at the right, before the arrows.
+    default property alias tools: own.data
+
+    height: reason.length > 0 ? 46 : 28
+    implicitHeight: height
+
+    Column {
+        width: parent.width - right.width - 16
+        spacing: 3
+
+        Label {
+            width: parent.width
+            text: heading.title
+            role: "heading"
+            Accessible.role: Accessible.Heading
+            Accessible.name: heading.title
+            Accessible.description: heading.reason
+        }
+        Label {
+            visible: heading.reason.length > 0
+            width: parent.width
+            text: heading.reason
+            color: Theme.textMuted
+        }
+    }
+    Row {
+        id: right
+        anchors.right: parent.right
+        y: heading.reason.length > 0 ? 6 : -4
+        spacing: 4
+
+        Row {
+            id: own
+            spacing: 4
+        }
+        Button {
+            visible: heading.more
+            variant: "ghost"
+            text: qsTr("See all")
+            trailingIconName: "arrow-right"
+            Accessible.name: qsTr("See all: %1").arg(heading.title)
+            onClicked: heading.moreRequested()
+        }
+        IconButton {
+            visible: heading.paged
+            iconName: "chevron-left"
+            tip: qsTr("Previous")
+            enabled: heading.canBack
+            focusPolicy: Qt.NoFocus
+            onClicked: heading.turned(-1)
+        }
+        IconButton {
+            visible: heading.paged
+            iconName: "chevron-right"
+            tip: qsTr("Next")
+            enabled: heading.canOn
+            focusPolicy: Qt.NoFocus
+            onClicked: heading.turned(1)
+        }
+    }
+}

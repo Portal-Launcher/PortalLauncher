@@ -235,17 +235,13 @@ Item {
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
                 }
-                Rectangle {
-                    visible: pin.modelData.running
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: -2
-                    width: 10
-                    height: 10
-                    radius: 5
-                    color: Theme.positive
-                    border.width: 2
-                    border.color: Theme.sunken
+                // The lit line, as under a cover.
+                LaunchLine {
+                    y: parent.height + 1
+                    width: parent.width
+                    height: 2
+                    instance: pin.modelData
+                    stays: true
                 }
             }
             Label {
@@ -322,7 +318,7 @@ Item {
                 if (needsSignIn)
                     sidebar.signInRequested(block.accountId || "")
                 else if (People.available)
-                    menu.popup(account, 0, -menu.height - 6)
+                    menu.open()
                 else
                     sidebar.accountRequested()
             }
@@ -339,6 +335,8 @@ Item {
             Menu {
                 id: menu
                 objectName: "accountChipMenu"
+                // Above the chip: bound, because a menu has no height before it was open once.
+                y: -height - 6
 
                 MenuItem {
                     objectName: "chipProfile"
@@ -384,7 +382,6 @@ Item {
                 size: 34
                 name: Accounts.active ? Accounts.active.name : ""
                 image: Accounts.active && Accounts.active.head ? Accounts.active.head : ""
-                presence: Accounts.active && Accounts.active.online ? "online" : ""
                 opacity: figure.ready ? 0 : 1
             }
             Bust {
@@ -396,16 +393,22 @@ Item {
                 file: account.skin.file ?? ""
                 slim: account.skin.slim === true
             }
+            // Narrow, there is no line of words to say it: the sign-in arrow stands on the corner instead.
             Rectangle {
-                visible: account.needsSignIn || (figure.ready && Accounts.active !== null && Accounts.active.online)
-                x: avatar.x + avatar.width - width + 2
-                y: avatar.y + avatar.height - height + 2
-                width: 11
-                height: 11
-                radius: 5.5
-                color: account.needsSignIn ? Theme.warning : Theme.positive
-                border.width: 2
-                border.color: accountHover.hovered ? Theme.hover : Theme.surface
+                visible: account.needsSignIn && sidebar.compact
+                x: avatar.x + avatar.width - width + 5
+                y: avatar.y + avatar.height - height + 5
+                width: 18
+                height: 18
+                radius: 5
+                color: Theme.raised
+
+                Icon {
+                    anchors.centerIn: parent
+                    name: "log-in"
+                    size: 12
+                    color: Theme.warning
+                }
             }
             FocusRing {
                 visible: account.activeFocus

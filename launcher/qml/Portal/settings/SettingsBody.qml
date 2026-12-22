@@ -38,7 +38,8 @@ FocusScope {
     readonly property int railGap: Layout.railGap(width)
     readonly property real columnX: Layout.columnX(width)
     readonly property real columnWidth: Layout.columnWidth(width)
-    readonly property int topPad: 30
+    // The capitals of a section's name start level with those of the page's own.
+    readonly property int topPad: 16
 
     // estimate is the height of the section at the widest column, used until it is built.
     // Performance is all about the runtime boost, Sync about settings sync and Portal account about the account service. Each is left out
@@ -768,6 +769,26 @@ FocusScope {
         function onShowRow(row) {
             page.showRow(row)
         }
+        function onFollowRow(row) {
+            follow.row = row
+            follow.restart()
+        }
+    }
+    Timer {
+        id: follow
+        property Item row: null
+        interval: Theme.normal + 140
+        onTriggered: {
+            const it = row
+            row = null
+            if (!it || !it.visible)
+                return
+            const top = it.mapToItem(scroller, 0, 0).y
+            if (top >= 0 && top + it.height <= scroller.height)
+                return
+            page.rowToShow = it
+            page.scrollToRow()
+        }
     }
 
     // After the filter has gone and the rows have settled where they belong.
@@ -856,7 +877,7 @@ FocusScope {
             x: 16
             y: page.topPad
             width: page.columnWidth
-            spacing: 44
+            spacing: 72
 
             // What the filter found, in place of a page header.
             Loader {

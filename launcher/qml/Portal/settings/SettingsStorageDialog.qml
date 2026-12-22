@@ -276,7 +276,7 @@ Dialog {
             anchors.fill: parent
             visible: dlg.rows.length === 0
             quiet: dlg.words.length > 0
-            iconName: dlg.words.length > 0 ? "search-x" : dlg.tab === "stale" ? "circle-check" : dlg.tab === "archived" ? "archive" : "package-open"
+            iconName: dlg.words.length > 0 ? "search-x" : dlg.tab === "stale" ? "check" : dlg.tab === "archived" ? "archive" : "package-open"
             title: dlg.words.length > 0 ? qsTr("Nothing is called \"%1\"").arg(dlg.filter.trim())
                  : dlg.tab === "stale" ? qsTr("Nothing has been left alone that long")
                  : dlg.tab === "archived" ? qsTr("No archives yet")

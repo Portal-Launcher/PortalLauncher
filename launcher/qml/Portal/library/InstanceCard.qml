@@ -4,15 +4,14 @@ import Portal.Backend
 import "../Format.js" as Format
 import "../instance/InstanceWords.js" as InstanceWords
 
-// One instance in the library grid: cover art on top, identity underneath.
+// One instance in the library grid: its picture, and under it its icon, its name and what it runs,
+// in plain type on the page. The picture is the card; there is no box around the two.
 // A resting card is as few items as possible; the status pills,
 // the focus ring and the hover controls are only built when they are needed.
 Item {
     id: card
 
     property var instance: null
-    // The cards to this one's left and above it, so two with no art do not draw the same land side by side.
-    property var beside: []
     // The card the keyboard is on.
     property bool selected: false
     // Part of a selection of many, and whether a selection is being made at all:
@@ -22,6 +21,11 @@ Item {
     // Faded while it is being dragged somewhere.
     property bool dragging: false
     property bool menuOpen: false
+    // Said under the name instead of the version, where why it is here matters more (Home).
+    property string note: ""
+    // What stands under the name: the note, or that it is being played, wherever the card is shown.
+    readonly property string line: note.length > 0 ? note : instance !== null && instance.running ? qsTr("Playing now") : ""
+    readonly property string when: instance === null ? "" : instance.lastPlayed > 0 ? Format.ago(instance.lastPlayed) : qsTr("Not played yet")
     // The list that holds the cards has keyboard focus, so the selected card shows a ring.
     property bool focusRing: false
 
@@ -85,14 +89,14 @@ Item {
     // Where the stamp ends, for a page that puts something else beside it.
     readonly property real stampEnd: stamp.visible ? stamp.x + stamp.width : stamp.x - 8
 
-    implicitHeight: coverHeight + 64
+    implicitHeight: coverHeight + 56
     visible: instance !== null
     scale: tap.pressed ? Theme.pressScaleLarge : 1
     opacity: born * (dragging ? 0.45 : 1)
 
     Accessible.role: Accessible.Button
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: instance ? (instance.versionKnown ? qsTr("Minecraft %1, %2").arg(instance.mcVersion).arg(instance.loader) : qsTr("Version unknown")) + (instance.needsAttention ? ". " + qsTr("Needs attention") : "") : ""
+    Accessible.description: instance ? InstanceWords.spoken(instance) + (instance.running ? "" : ". " + (note.length > 0 ? note : when)) + (stampText.length > 0 ? ". " + stampText : "") : ""
     Accessible.selected: selected || picked
     Accessible.onPressAction: card.clicked(0)
 
@@ -144,43 +148,35 @@ Item {
         y: card.glideY * card.glide
     }
 
-    Rectangle {
-        id: body
-        anchors.fill: parent
-        radius: Theme.radiusLg
-        color: card.hot ? Theme.raised : Theme.surface
-        border.width: card.picked ? 2 : 1
-        border.color: card.selected || card.picked ? Theme.accent : card.hot ? Theme.lineStrong : Theme.line
-
-        Behavior on color {
-            ColorAnimation { duration: Theme.fast }
-        }
-        Behavior on border.color {
-            ColorAnimation { duration: Theme.fast }
-        }
-    }
-
     InstanceArt {
         id: cover
-        x: 1
-        y: 1
-        width: parent.width - 2
+        width: parent.width
         height: card.coverHeight
-        topLeftRadius: Theme.radiusLg - 1
-        topRightRadius: Theme.radiusLg - 1
-        bottomRadius: 0
         instance: card.instance
-        beside: card.beside
         // Enough pixels for a card on a scaled display, in two steps so cards share what is decoded.
         decodeSize: Screen.devicePixelRatio > 1.25 ? Qt.size(768, 432) : Qt.size(384, 216)
         zoom: card.hot ? Theme.artZoom : 1.0
-        scrim: card.hot ? 0.55 : 0.12
+        scrim: card.hot ? 0.5 : 0
 
         Behavior on zoom {
             NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
         }
         Behavior on scrim {
             NumberAnimation { duration: Theme.normal }
+        }
+    }
+
+    // The edge of the picture: a hair of light at rest, the accent once it is chosen.
+    Rectangle {
+        id: body
+        anchors.fill: cover
+        radius: Theme.radiusLg
+        color: "transparent"
+        border.width: card.picked ? 2 : 1
+        border.color: card.selected || card.picked ? Theme.accent : card.hot ? Theme.onArtLineStrong : Theme.dark ? Theme.onArtRim : Theme.line
+
+        Behavior on border.color {
+            ColorAnimation { duration: Theme.fast }
         }
     }
 
@@ -194,7 +190,7 @@ Item {
         sourceComponent: Rectangle {
             width: 22
             height: 22
-            radius: 11
+            radius: Theme.radiusSm
             color: card.picked ? Theme.accent : Theme.artTag
             border.width: card.picked ? 0 : 1.5
             border.color: Theme.onArtLineStrong
@@ -217,12 +213,6 @@ Item {
         sourceComponent: Row {
             spacing: 6
 
-            StatusPill {
-                visible: card.instance !== null && card.instance.running
-                text: qsTr("Playing")
-                tone: Theme.positive
-                pulsing: true
-            }
             // The arrow says what the number counts, as on any update badge.
             StatusPill {
                 visible: card.instance !== null && card.instance.updateCount > 0 && !card.active
@@ -255,22 +245,24 @@ Item {
     // Launch progress along the bottom edge of the cover; a download of the game files ahead
     // of time shows there the same way.
     Loader {
-        active: card.instance !== null && (card.launch.phase !== "idle" && card.launch.phase !== "running")
-        x: 1
-        y: card.coverHeight - 2
-        width: card.width - 2
+        active: card.instance !== null && card.launch.phase !== "idle"
+        x: Theme.radiusLg
+        y: card.coverHeight - 3
+        width: card.width - Theme.radiusLg * 2
         height: 3
         sourceComponent: LaunchLine {
             instance: card.instance
+            stays: true
         }
     }
     Loader {
         active: card.instance !== null && card.instance.fetching === true
-        x: 1
-        y: card.coverHeight - 2
+        x: Theme.radiusLg
+        y: card.coverHeight - 3
         sourceComponent: Rectangle {
             height: 3
-            width: (card.width - 2) * (card.instance ? card.instance.progress : 0)
+            radius: 1.5
+            width: (card.width - Theme.radiusLg * 2) * (card.instance ? card.instance.progress : 0)
             color: Theme.accent
 
             Behavior on width {
@@ -285,8 +277,8 @@ Item {
         x: 10
         y: card.coverHeight - height - 10
         width: Math.min(stampLabel.implicitWidth + 16, card.width - 70)
-        height: 22
-        radius: 6
+        height: 24
+        radius: Theme.radiusSm
         color: Theme.artTag
         visible: card.instance !== null && card.stampText.length > 0
 
@@ -339,63 +331,100 @@ Item {
     }
 
     // Identity row under the cover
-    Rectangle {
-        id: tile
-        x: 12
-        y: card.coverHeight + 12
-        width: 40
-        height: 40
-        radius: 9
-        color: Theme.sunken
-
-        Image {
-            anchors.fill: parent
-            anchors.margins: 5
-            source: card.instance ? card.instance.icon : ""
-            sourceSize: Qt.size(64, 64)
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            smooth: true
-        }
+    PackIcon {
+        x: 2
+        y: card.coverHeight + 14
+        width: 34
+        height: 34
+        source: card.instance ? card.instance.icon : ""
     }
 
     Label {
-        x: 62
-        y: card.coverHeight + 13
-        width: parent.width - x - 12
+        x: 47
+        y: card.coverHeight + 12
+        width: parent.width - x - 2
         text: card.instance ? card.instance.name : ""
-        role: "strong"
-        font.weight: Font.DemiBold
+        role: "title"
+        font.pixelSize: 14
+
+        // The whole of a name that had to be cut.
+        Tip {
+            text: card.instance ? card.instance.name : ""
+            shown: parent.truncated && card.hot && !card.menuOpen && !card.dragging
+        }
     }
 
     Row {
         id: versionRow
-        x: 62
-        y: card.coverHeight + 36
-        spacing: 8
+        x: 47
+        y: card.coverHeight + 33
+        spacing: 7
 
         Label {
+            id: noteLabel
+            visible: card.line.length > 0
+            width: Math.min(implicitWidth, card.width - 49)
+            text: card.line
+            role: "small"
+            font.weight: card.instance !== null && card.instance.running ? Font.DemiBold : Font.Normal
+            color: card.instance !== null && card.instance.running ? Theme.text : Theme.textMuted
+        }
+        Label {
+            visible: card.line.length === 0
             text: card.instance ? card.instance.mcVersion : ""
             role: "meta"
             color: Theme.textMuted
         }
         Label {
+            visible: card.line.length === 0
             text: card.instance ? card.instance.loader : ""
             role: "meta"
             color: card.instance ? Theme.loaderColor(card.instance.loader) : Theme.textDim
         }
     }
-    // The last four weeks of play, beside the version, when there was any.
-    StatsSparkline {
+    // With a note in its place, what it runs stands at the end of the line, where there is room.
+    Label {
         anchors.right: parent.right
-        anchors.rightMargin: 14
-        y: card.coverHeight + 36
+        anchors.rightMargin: 2
+        y: card.coverHeight + 33
+        visible: card.line.length > 0 && versionRow.visible && card.instance !== null && card.instance.versionKnown && implicitWidth < card.width - 65 - noteLabel.width
+        text: card.instance ? card.instance.mcVersion + "  " + card.instance.loader : ""
+        role: "small"
+        color: Theme.textMuted
+    }
+
+    // When it was last played stands beside the version. Under the pointer the last four weeks take
+    // its place, and say what they are.
+    readonly property real rest: card.width - versionRow.x - versionRow.width - 18
+    Label {
+        id: whenLabel
+        anchors.right: parent.right
+        anchors.rightMargin: 2
+        y: card.coverHeight + 33
+        visible: card.line.length === 0 && !weeks.visible && implicitWidth <= card.rest
+        text: card.when
+        role: "small"
+        color: Theme.textMuted
+    }
+    StatsSparkline {
+        id: weeks
+        anchors.right: parent.right
+        anchors.rightMargin: 2
+        y: card.coverHeight + 34
         width: implicitWidth
         height: 14
-        visible: any && versionRow.x + versionRow.width + 16 < x
+        visible: any && card.hot && card.line.length === 0 && implicitWidth <= card.rest
         values: {
             Stats.revision
-            return card.instance ? Stats.recentDays(card.instance.instanceId, 28) : []
+            return card.instance && card.hot ? Stats.recentDays(card.instance.instanceId, 28) : []
+        }
+
+        HoverHandler {
+            id: weeksHover
+        }
+        Tip {
+            text: qsTr("%1 in the last four weeks").arg(Format.playtime(weeks.values.reduce((sum, day) => sum + day, 0)))
+            shown: weeksHover.hovered && weeks.visible
         }
     }
 

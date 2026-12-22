@@ -24,6 +24,15 @@ Dialog {
     property bool everyWorld: true
     // The version it is being changed to.
     property string goal: ""
+    readonly property var groups: {
+        const lines = view.result.lines || []
+        return [
+            { tone: "loss", word: qsTr("Doesn't survive") },
+            { tone: "good", word: qsTr("Survives") },
+            { tone: "unknown", word: qsTr("Can't be told") },
+            { tone: "note", word: qsTr("Makes no difference") }
+        ].map(g => ({ tone: g.tone, word: g.word, lines: lines.filter(l => l.tone === g.tone) })).filter(g => g.lines.length > 0)
+    }
     readonly property bool canApply: (view.result.outcome === "works" || view.result.outcome === "loses") && !view.result.stale
 
     property string mcVersion: ""
@@ -156,13 +165,12 @@ Dialog {
         TrialNote {
             objectName: "trialProblem"
             visible: view.problem.length > 0
-            tone: "loss"
+            urgent: true
             title: qsTr("The test did not get to an answer")
             detail: view.problem
         }
         TrialNote {
             visible: view.state === "other"
-            tone: "note"
             title: qsTr("Another world is being tried on %1").arg(view.trying)
             detail: qsTr("One at a time, so the game has the PC to itself.")
         }
@@ -347,11 +355,11 @@ Dialog {
                         size: 16
                     }
                     Icon {
-                        visible: !line.now
+                        visible: line.done
                         anchors.centerIn: parent
-                        name: line.done ? "check" : "circle"
-                        size: line.done ? 16 : 8
-                        color: line.done ? Theme.positive : Theme.textDim
+                        name: "check"
+                        size: 16
+                        color: Theme.positive
                     }
                 }
                 Label {
@@ -394,7 +402,7 @@ Dialog {
             id: asks
             objectName: "trialAsks"
             visible: view.asking
-            tone: "note"
+            urgent: true
             title: qsTr("Minecraft may be asking something")
             detail: qsTr("Look at its window and answer there. Whatever you pick, it is only the copy.")
         }
@@ -410,61 +418,55 @@ Dialog {
         TrialNote {
             objectName: "trialLeft"
             visible: view.left !== 0 && !sheet.applying
-            tone: "loss"
+            urgent: true
             title: view.left < 0 ? qsTr("The mods did not come along") : view.left === 1 ? qsTr("1 mod did not come along") : qsTr("%1 mods did not come along").arg(view.left)
-            detail: qsTr("The instance is on the new version. Keep out of your worlds until the Updates tab has brought its mods there too. The backups are made.")
-        }
-        Row {
-            width: parent.width
-            spacing: 14
-
-            Rectangle {
-                id: seal
-                readonly property string outcome: view.result.outcome || ""
-                readonly property color tint: outcome === "works" ? Theme.positive : outcome === "loses" ? Theme.warning : outcome === "fails" ? Theme.danger : Theme.textMuted
-                width: 44
-                height: 44
-                radius: 22
-                color: Qt.alpha(tint, 0.14)
-                Icon {
-                    anchors.centerIn: parent
-                    name: seal.outcome === "works" ? "check" : seal.outcome === "loses" ? "triangle-alert" : seal.outcome === "fails" ? "x" : "circle-help"
-                    size: 22
-                    color: seal.tint
-                }
-            }
-            Column {
-                width: parent.width - 58
-                spacing: 4
-                Label {
-                    objectName: "trialTitle"
-                    width: parent.width
-                    text: view.result.title || ""
-                    role: "heading"
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
-                Label {
-                    width: parent.width
-                    text: view.result.detail || ""
-                    color: Theme.textMuted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                    lineHeight: 1.3
-                }
-            }
+            detail: qsTr("The instance is on the new version. Don't open your worlds until you have updated its mods in the Updates tab. The backups are made.")
         }
         Column {
             width: parent.width
-            spacing: 10
+            spacing: 4
+            Label {
+                objectName: "trialTitle"
+                width: parent.width
+                text: view.result.title || ""
+                role: "heading"
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+            }
+            Label {
+                width: parent.width
+                text: view.result.detail || ""
+                color: Theme.textMuted
+                wrapMode: Text.WordWrap
+                elide: Text.ElideNone
+                lineHeight: 1.3
+            }
+        }
+        // What it found, sorted by what it means for the world, the worst first.
+        Repeater {
+            model: sheet.groups
 
-            Repeater {
-                model: view.result.lines || []
-                TrialNote {
-                    required property var modelData
-                    tone: modelData.tone
-                    title: modelData.title
-                    detail: modelData.detail
+            Column {
+                id: group
+
+                required property var modelData
+                width: parent.width
+                spacing: 8
+
+                Label {
+                    width: parent.width
+                    text: group.modelData.word
+                    role: "group"
+                    color: group.modelData.tone === "loss" ? Theme.warning : group.modelData.tone === "good" ? Theme.positive : Theme.textDim
+                    Accessible.role: Accessible.Heading
+                }
+                Repeater {
+                    model: group.modelData.lines
+                    TrialNote {
+                        required property var modelData
+                        title: modelData.title
+                        detail: modelData.detail
+                    }
                 }
             }
         }

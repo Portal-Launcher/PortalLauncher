@@ -189,7 +189,7 @@ SettingsSection {
                     visible: updateRow.phase === "idle" || updateRow.phase === "checking" || updateRow.phase === "current"
                     busy: updateRow.phase === "checking"
                     tone: updateRow.phase === "current" ? "good" : "plain"
-                    iconName: updateRow.phase === "current" ? "circle-check" : "clock"
+                    iconName: updateRow.phase === "current" ? "check" : "clock"
                     text: updateRow.phase === "checking" ? qsTr("Looking for a newer version.")
                         : updateRow.phase === "current" ? (PortalUpdate.lastCheck > 0 ? qsTr("You are up to date. Checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("You are up to date."))
                         : PortalUpdate.lastCheck > 0 ? qsTr("Last checked %1.").arg(Format.ago(PortalUpdate.lastCheck).toLowerCase()) : qsTr("Not checked yet.")
