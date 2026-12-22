@@ -2246,14 +2246,19 @@ class PortalAccountTest : public QObject {
     {
         using Portal::Home::Session;
         using PortalAccount::PlayLedger;
-        QCOMPARE(PlayLedger::firstUp({}), qint64(0));
-        QCOMPARE(PlayLedger::firstUp({ Session{ "a", 1000, 8, "crashed", {}, {} } }), qint64(0));
-        QCOMPARE(PlayLedger::firstUp({ Session{ "a", 1000, 8, {}, {}, {} } }), qint64(0));
-        QCOMPARE(PlayLedger::firstUp({ Session{ "a", 1000, 8, "crashed", {}, {} }, Session{ "a", 9000, 600, "crashed", {}, {} }, Session{ "b", 5000, 20, "closed", {}, {} } }), qint64(5000));
+        const qint64 t = 1'790'000'000'000;
+        const qint64 now = t + 100'000;
+        QCOMPARE(PlayLedger::firstUp({}, now), qint64(0));
+        for (const QString& ended : { QString("crashed"), QString("killed"), QString() })
+            QCOMPARE(PlayLedger::firstUp({ Session{ "a", t, 8, ended, {}, {} } }, now), qint64(0));
+        QCOMPARE(PlayLedger::firstUp({ Session{ "a", t, 8, "crashed", {}, {} }, Session{ "a", t + 9000, 600, "crashed", {}, {} }, Session{ "b", t + 5000, 20, "closed", {}, {} } }, now), t + 5000);
+        // The clock stood in 2000, and once in a year to come.
+        QCOMPARE(PlayLedger::firstUp({ Session{ "a", 946'684'800'000, 600, "closed", {}, {} }, Session{ "a", t, 600, "closed", {}, {} }, Session{ "a", now + 1, 600, "closed", {}, {} } }, now), t);
 
         const QString who("069a79f444e94726a5befca90e38aaf5");
         const QJsonObject said{ { "pc", "" }, { "prefs", QJsonObject{ { "stats", true }, { "help", true }, { "names", QJsonValue::Null } } } };
-        const auto stepsAfter = [&](qint64 first, bool died) {
+        const auto stepsAfter = [&](qint64 first, bool died, const QJsonObject& had = {}, qint64 gaveUpAfter = 0) {
+            qint64 clock = 5000;
             QTemporaryDir dir;
             FakeAccount account(dir.filePath("box.json"));
             PortalAccount::Later later(&account);
@@ -2263,9 +2268,19 @@ class PortalAccountTest : public QObject {
             stats.ledger()->setParts(partsOf({}));
             stats.ledger()->setFirstPlayed([first] { return first; });
             account.signIn(who, said);
+            if (!had.isEmpty())
+                account.box().setNote(who, "help:steps", had);
             if (died) {
                 stats.started("one", known(), dir.path());
                 stats.stopped("one", false, "crash");
+            }
+            if (gaveUpAfter > 0) {
+                stats.setClock([&clock] { return clock; });
+                stats.started("one", known(), dir.path());
+                stats.launched("one", {});
+                clock += gaveUpAfter;
+                stats.exited("one", 0, true, false);
+                stats.stopped("one", false);
             }
             later.sendNow();
             QTest::qWait(50);
@@ -2276,6 +2291,15 @@ class PortalAccountTest : public QObject {
         QCOMPARE(steps.value("up").toDouble(), day);
         QCOMPARE(steps.value("play").toDouble(), day);
         QVERIFY(!stepsAfter(0, false).contains("up"));
+        // A step noted while the clock stood in 2000 gets a moment the service takes, and the good one keeps its own.
+        steps = stepsAfter(0, false, QJsonObject{ { "play", 946684800000.0 }, { "up", day } });
+        QVERIFY(steps.value("play").toDouble() > day);
+        QCOMPARE(steps.value("up").toDouble(), day);
+        // No window yet, and they pressed Stop. After a while it was up, also when nobody saw the window come.
+        steps = stepsAfter(0, false, {}, 30 * 1000);
+        QVERIFY(steps.contains("play") && !steps.contains("up"));
+        QCOMPARE(steps.value("stopped").toString(), QString("cancelled"));
+        QVERIFY(stepsAfter(0, false, {}, 10 * 60 * 1000).contains("up"));
         // What Portal saw itself stands: the first game died, whatever the history says by now.
         steps = stepsAfter(static_cast<qint64>(day), true);
         QCOMPARE(steps.value("stopped").toString(), QString("crash"));

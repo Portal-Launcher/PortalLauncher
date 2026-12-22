@@ -78,7 +78,7 @@ class PlayLedger : public QObject {
     // time of each is kept. What stopped a start counts until one comes up.
     void step(const QString& account, const QString& name, qint64 at = 0);
     // When the first of these sessions that got into the game began; 0 when none did.
-    static qint64 firstUp(const QList<Portal::Home::Session>& sessions);
+    static qint64 firstUp(const QList<Portal::Home::Session>& sessions, qint64 now);
     void stoppedAt(const QString& account, const QString& why);
     // A start of the game: {id, at, minecraft, loader, memoryMb, java, ended, launchMs, gpu, server}. What the PC is
     // goes along. More about it can come until it is sent.

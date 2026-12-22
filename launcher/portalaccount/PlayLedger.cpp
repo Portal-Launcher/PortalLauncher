@@ -118,12 +118,15 @@ bool hasInstances()
     return launcher && launcher->instances() && launcher->instances()->count() > 0;
 }
 
+// No PC runs Portal earlier than this: a moment before it was read off a wrong clock. The service draws the same line.
+constexpr qint64 kFirstMoment = 1'200'000'000'000;
+
 // When a game first came up on this PC, by Portal's own history of play; 0 when none did. Not by the time an instance
 // says it was played: that one counts from the start of the process, and comes along with an imported instance.
 qint64 firstPlayed()
 {
     const Application* launcher = APPLICATION_DYN;
-    return launcher && launcher->instances() ? PlayLedger::firstUp(Portal::Home::SessionRecorder::ensure()->log().sessions()) : 0;
+    return launcher && launcher->instances() ? PlayLedger::firstUp(Portal::Home::SessionRecorder::ensure()->log().sessions(), QDateTime::currentMSecsSinceEpoch()) : 0;
 }
 
 // What the service takes in one round, and what a PC keeps while it cannot send.
@@ -540,6 +543,20 @@ QJsonObject PlayLedger::setupNow(const QString& account)
     }
     if (hasInstances() && !m_service->box().note(account, stepsNote()).toObject().contains(QStringLiteral("instance")))
         step(account, QStringLiteral("instance"));
+    // Written down while the PC's clock stood wrong: what happened stays, the moment is not to be had any more. The
+    // service refuses a PC with a moment that cannot be, so it would never be seen again.
+    if (const qint64 wall = QDateTime::currentMSecsSinceEpoch(); wall >= kFirstMoment) {
+        QJsonObject steps = m_service->box().note(account, stepsNote()).toObject();
+        bool wrong = false;
+        for (const QString& name : { QStringLiteral("instance"), QStringLiteral("play"), QStringLiteral("up") }) {
+            if (const double at = steps.value(name).toDouble(); steps.contains(name) && (at < kFirstMoment || at > wall)) {
+                steps.insert(name, static_cast<double>(wall));
+                wrong = true;
+            }
+        }
+        if (wrong)
+            m_service->box().setNote(account, stepsNote(), steps);
+    }
     // Somebody who said yes after they had played has played: the service must not take them for stuck. Asked only until
     // Portal has seen them press Play itself: from then on it knows better how far they got.
     const QJsonObject got = m_service->box().note(account, stepsNote()).toObject();
@@ -555,12 +572,14 @@ QJsonObject PlayLedger::setupNow(const QString& account)
     return now;
 }
 
-qint64 PlayLedger::firstUp(const QList<Portal::Home::Session>& sessions)
+qint64 PlayLedger::firstUp(const QList<Portal::Home::Session>& sessions, qint64 now)
 {
     qint64 first = 0;
     for (const auto& session : sessions) {
-        // The same line as for a start (PlayStats::countStart): one that crashed within a minute never came up.
-        if (session.start > 0 && (session.seconds >= 60 || session.ended == QLatin1String("closed") || session.ended == QLatin1String("killed")))
+        // The same line as for a start (PlayStats::countStart): one that crashed or was stopped within a minute never came up.
+        const bool up = session.seconds >= 60 || session.ended == QLatin1String("closed");
+        // One from a day the PC's clock was wrong says that a game came up, not when.
+        if (up && session.start >= kFirstMoment && session.start <= now)
             first = first == 0 ? session.start : std::min(first, session.start);
     }
     return first;

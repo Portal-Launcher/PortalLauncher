@@ -1437,8 +1437,11 @@ void PlayStats::countStart(const Running& run, const QString& ended, qint64 play
     one.insert(QStringLiteral("ended"), ended);
     m_ledger->start(run.account, one);
     // A game that ran for a while came up, also one whose log says it in words nobody knows.
-    if (ended == QLatin1String("failed") || (ended == QLatin1String("crashed") && run.session.launchMs < 0 && played < 60 * 1000))
+    const bool never = run.session.launchMs < 0 && played < 60 * 1000;
+    if (ended == QLatin1String("failed") || (ended == QLatin1String("crashed") && never))
         m_ledger->stoppedAt(run.account, QStringLiteral("crash"));
+    else if (ended == QLatin1String("killed") && never)
+        m_ledger->stoppedAt(run.account, QStringLiteral("cancelled"));  // no window yet, and they stopped waiting
     else
         m_ledger->step(run.account, QStringLiteral("up"));
 }
