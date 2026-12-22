@@ -798,8 +798,9 @@ void PlayStats::takeUpAnswer()
     if (!here.isBool() || !m_service->signedIn() || !prefs.contains(QStringLiteral("help")))
         return;
     const QString who = m_service->id();
-    // An account that has answered keeps its answer: this one may have been given by somebody else.
-    if (!prefs.value(QStringLiteral("help")).isBool() && !m_service->box().note(who, answerNote()).isBool())
+    // A no always counts: the service may hold a yes nobody gave, from before this was a question. A yes may have been
+    // given by somebody else, so an account that has answered keeps its answer.
+    if (!here.toBool() || (!prefs.value(QStringLiteral("help")).isBool() && !m_service->box().note(who, answerNote()).isBool()))
         m_service->box().setNote(who, answerNote(), here);
     m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
 }
@@ -809,7 +810,8 @@ QJsonValue PlayStats::waitingAnswer() const
     const QString who = m_service->id();
     const QJsonValue none(QJsonValue::Null);
     const QJsonValue here = m_service->box().note(thisPc(), answerNote());
-    if (who.isEmpty())
+    // The same rule as takeUpAnswer(): a no is everybody's until the account has it.
+    if (who.isEmpty() || (here.isBool() && !here.toBool()))
         return here.isBool() ? here : none;
     const QJsonValue own = m_service->box().note(who, answerNote());
     if (own.isBool())
@@ -867,6 +869,9 @@ void PlayStats::sendAnswer(bool changed)
     auto then = [this, answer, who](const Reply& reply) {
         m_answering = false;
         const bool same = m_service->box().note(who, answerNote()) == answer;
+        // What the account holds now, also for a start with no connection before it is read again.
+        if (reply.ok)
+            m_service->box().setNote(who, QStringLiteral("help:on"), answer);
         if (same && reply.ok)
             m_service->box().setNote(who, answerNote(), QJsonValue());
         if (same && !reply.ok) {

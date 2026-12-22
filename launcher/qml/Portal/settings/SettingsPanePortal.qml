@@ -607,8 +607,10 @@ SettingsSection {
                 text: !Together.helpWaiting
                     ? qsTr("You have not answered this yet, so nothing of the kind is sent.")
                     : Together.helpAnswer === "yes"
-                    ? qsTr("Portal's service has not heard this yet. It is told when you are connected, and nothing is sent before then.")
-                    : qsTr("Portal's service has not heard this yet. It is told when you are connected. This PC has stopped sending already.")
+                    ? (Together.online ? qsTr("Portal's service did not take this yet. It is asked again later, and nothing is sent before then.")
+                                       : qsTr("Portal's service has not heard this yet. It is told when you are connected, and nothing is sent before then."))
+                    : (Together.online ? qsTr("Portal's service did not take this yet. It is asked again later. This PC has stopped sending already.")
+                                       : qsTr("Portal's service has not heard this yet. It is told when you are connected. This PC has stopped sending already."))
             }
         }
     }
