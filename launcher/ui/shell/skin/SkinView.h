@@ -78,12 +78,16 @@ class SkinView : public QQuickRhiItem {
     Q_PROPERTY(bool gameCape MEMBER m_gameCape NOTIFY appearanceChanged)
     Q_PROPERTY(bool showElytra READ showElytra WRITE setShowElytra NOTIFY elytraChanged)
     Q_PROPERTY(bool elytraSpread READ elytraSpread WRITE setElytraSpread NOTIFY elytraChanged)
+    // How far spread wings open: 1 is level, less is a V.
+    Q_PROPERTY(float wingReach READ wingReach WRITE setWingReach NOTIFY elytraChanged)
     Q_PROPERTY(QColor wingColor READ wingColor WRITE setWingColor NOTIFY elytraChanged)
     // Body parts taken off the figure, by key: head, body, rightArm, leftArm, rightLeg, leftLeg.
     Q_PROPERTY(QStringList hiddenParts READ hiddenParts WRITE setHiddenParts NOTIFY hiddenPartsChanged)
     // Ground under the feet that reaches a little way round them, or (stage) one that runs back into the dark.
     Q_PROPERTY(bool floor MEMBER m_floor NOTIFY framingChanged)
     Q_PROPERTY(bool stage MEMBER m_stage NOTIFY framingChanged)
+    // The camera stays as it is for somebody who stands, whatever they do: a leap and open wings may leave the frame.
+    Q_PROPERTY(bool steady MEMBER m_steady NOTIFY framingChanged)
     Q_PROPERTY(QColor glowColor MEMBER m_glowColor NOTIFY appearanceChanged)
     // Pixels at the top and bottom of the item that other things sit on. The figure is framed in what is left.
     Q_PROPERTY(qreal insetTop MEMBER m_insetTop NOTIFY framingChanged)
@@ -142,6 +146,8 @@ class SkinView : public QQuickRhiItem {
     bool showElytra() const { return m_showElytra; }
     void setShowElytra(bool show);
     bool elytraSpread() const { return m_elytraSpread; }
+    float wingReach() const { return m_wingReach; }
+    void setWingReach(float reach);
     void setElytraSpread(bool spread);
     QColor wingColor() const { return m_wingColor; }
     void setWingColor(const QColor& color);
@@ -381,6 +387,7 @@ class SkinView : public QQuickRhiItem {
     bool m_showCape = true;
     bool m_showElytra = false;
     bool m_elytraSpread = false;
+    float m_wingReach = 1;
     QColor m_wingColor = QColor(0x8a, 0x86, 0x9c);
     QStringList m_hiddenParts;
     std::array<bool, 6> m_hidden{};
@@ -388,6 +395,7 @@ class SkinView : public QQuickRhiItem {
     int m_framesDrawn = 0;
     bool m_floor = false;
     bool m_stage = false;
+    bool m_steady = false;
     qreal m_insetTop = 0;
     qreal m_insetBottom = 0;
     qreal m_insetLeft = 0;

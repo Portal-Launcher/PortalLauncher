@@ -335,6 +335,17 @@ void SkinView::setElytraSpread(bool spread)
     refresh();
 }
 
+void SkinView::setWingReach(float reach)
+{
+    reach = std::clamp(reach, 0.0f, 1.0f);
+    if (qFuzzyCompare(1 + m_wingReach, 1 + reach))
+        return;
+    m_wingReach = reach;
+    emit elytraChanged();
+    m_quiet = 0;
+    refresh();
+}
+
 void SkinView::setWingColor(const QColor& color)
 {
     if (m_wingColor == color)
@@ -694,10 +705,12 @@ SkinKit::Camera SkinView::camera(const QSizeF& size, bool framed) const
     camera.pitch = m_pitch;
     camera.zoom = m_zoom;
     camera.pan = m_pan;
-    camera.tall = m_joints.tall;
-    camera.wide = m_joints.wide;
-    camera.mid = m_joints.mid;
-    if (wingsOut())
+    const SkinKit::Joints standing;
+    const SkinKit::Joints& fits = m_steady ? standing : m_joints;
+    camera.tall = fits.tall;
+    camera.wide = fits.wide;
+    camera.mid = fits.mid;
+    if (wingsOut() && !m_steady)
         camera.wide = std::max(camera.wide, 26.0f + 38.0f * m_wings);
     if (framed && (m_floor || m_stage)) {
         // Room under the feet for the floor to be seen as a floor.
@@ -1024,7 +1037,12 @@ bool SkinView::tick(float seconds)
     busy |= spring(m_look[0], m_lookSpeed[0], look.x(), 120, 20, seconds);
     busy |= spring(m_look[1], m_lookSpeed[1], look.y(), 120, 20, seconds);
 
-    busy |= spring(m_wings, m_wingsSpeed, m_elytraSpread ? 1.0f : 0.0f, 60, 11, seconds);
+    if (m_paused) {
+        // Standing still, it is as it was asked to be.
+        m_wings = m_elytraSpread ? m_wingReach : 0.0f;
+        m_wingsSpeed = 0;
+    }
+    busy |= spring(m_wings, m_wingsSpeed, m_elytraSpread ? m_wingReach : 0.0f, 60, 11, seconds);
     if (m_flourish != 0 || m_flourishSpeed != 0)
         busy |= spring(m_flourish, m_flourishSpeed, 0, 95, 13, seconds);
 
