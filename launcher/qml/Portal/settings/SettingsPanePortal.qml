@@ -874,7 +874,7 @@ SettingsSection {
                 visible: pane.on
                 width: Math.min(implicitWidth, parent ? parent.width : implicitWidth)
                 height: visible ? implicitHeight : 0
-                uuid: Together.uuid
+                uuid: People.myId
                 name: Together.name
                 presence: Together.prefs.presence === "nobody" ? "offline" : "online"
                 line: Together.prefs.presence === "nobody" ? qsTr("Offline, as your friends see you")

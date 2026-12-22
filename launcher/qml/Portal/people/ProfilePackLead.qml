@@ -87,24 +87,26 @@ Item {
             color: Theme.onArtMuted
         }
     }
-    Rectangle {
-        visible: lead.pinning
+    Loader {
+        active: lead.pinning
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 8
-        width: 32
-        height: 32
-        radius: Theme.radius
-        color: Theme.alpha(Theme.obsidian, 0.7)
+        sourceComponent: Rectangle {
+            width: 32
+            height: 32
+            radius: Theme.radius
+            color: Theme.alpha(Theme.obsidian, 0.7)
 
-        IconButton {
-            anchors.centerIn: parent
-            extent: 28
-            iconSize: 14
-            iconName: "pin"
-            active: lead.pinned
-            tip: lead.pinned ? qsTr("No longer first") : qsTr("Show it first")
-            onClicked: lead.pinToggled()
+            IconButton {
+                anchors.centerIn: parent
+                extent: 28
+                iconSize: 14
+                iconName: "pin"
+                active: lead.pinned
+                tip: lead.pinned ? qsTr("No longer first") : qsTr("Show it first")
+                onClicked: lead.pinToggled()
+            }
         }
     }
 }

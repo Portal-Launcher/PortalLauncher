@@ -130,7 +130,8 @@ QVariantMap Busts::account(const QString& profileId)
     if (profileId.isEmpty() || !APPLICATION || !APPLICATION->accounts())
         return {};
     AccountList* list = APPLICATION->accounts();
-    const int row = list->findAccountByProfileId(profileId);
+    // Written with dashes or without: both are the same player.
+    const int row = list->findAccountByProfileId(plainUuid(profileId));
     if (row < 0)
         return {};
     const auto& skin = list->at(row)->accountData()->minecraftProfile.skin;
