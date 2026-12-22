@@ -44,8 +44,9 @@ class PeerStrangerTest : public QObject {
                 const QJsonObject one{ { "at", QString::fromStdString(candidate.candidate()) }, { "mid", QString::fromStdString(candidate.mid()) } };
                 tell({ { "candidates", QJsonArray{ one } } });
             });
-            control = open();
         }
+        // Only once somebody listens to the host: its answer comes at once, from a thread of its own.
+        void begin() { control = open(); }
         ~Stranger()
         {
             peer->resetCallbacks();
@@ -100,6 +101,7 @@ class PeerStrangerTest : public QObject {
         QMetaObject::invokeMethod(host, &PeerLink::start, Qt::QueuedConnection);
         auto stranger = std::make_unique<Stranger>(host);
         connect(host, &PeerLink::say, this, [&stranger](const QString& text) { stranger->hear(text); });
+        stranger->begin();
         QTRY_COMPARE_WITH_TIMEOUT(up.size(), 1, 20000);
         QTRY_VERIFY_WITH_TIMEOUT(stranger->opened->load() == 1, 20000);
         QCOMPARE(ended.size(), 0);
