@@ -262,7 +262,8 @@ runs:
           echo "::error::The AppImage has no SQLite driver, so the Modrinth App's instances are not found"
           exit 1
         fi
-        xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
+        # With this system's libraries. Said by hand: left to itself it would take its own when these do not fit, and pass
+        PORTAL_LIBRARIES=system xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \
           bash .github/scripts/smoke-packaged-app.sh "$unpacked/squashfs-root/AppRun"
         # The way it starts on a system older than this runner
         PORTAL_LIBRARIES=own xvfb-run --auto-servernum --server-args="-screen 0 1600x1000x24" \

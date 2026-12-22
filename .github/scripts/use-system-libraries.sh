@@ -9,6 +9,8 @@
 # system/bin has the programs, asking for the system's loader; system/lib links to those of the bundled libraries that
 # are used either way. The libraries and plugins themselves are there once.
 set -euo pipefail
+# The runner's own Qt must not stand in for a library that is not found here
+unset LD_LIBRARY_PATH
 tree=$(cd "$1" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 case $(uname -m) in
