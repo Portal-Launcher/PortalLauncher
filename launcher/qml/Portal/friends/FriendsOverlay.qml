@@ -16,10 +16,9 @@ Item {
         target: ShareFlow
         function onShareRequested(instance, view) {
             if (!Friends.packsSignedIn) {
-                App.toast("info", qsTr("Sign in with Modrinth to share"), Friends.source === "portal"
-                          ? qsTr("A shared pack is kept on Modrinth, so sharing needs a Modrinth account. Connect one on the Friends page.")
-                          : qsTr("Sharing uses your Modrinth account. Sign in on the Friends page."))
-                overlay.navigate("friends", {})
+                shareSignIn.instanceId = instance ? instance.instanceId : ""
+                shareSignIn.view = view
+                shareSignIn.open()
                 return
             }
             // A pack you joined is not yours to manage; it has the update window.
@@ -31,6 +30,15 @@ Item {
         }
         function onUpdateRequested(pack) {
             updateDialog.show(pack)
+        }
+    }
+
+    // An update that was left to run in the background has something to ask.
+    Connections {
+        target: Sharing
+        function onAsked(pack) {
+            if (!updateDialog.opened || !updateDialog.asking)
+                updateDialog.show(pack)
         }
     }
 
@@ -126,6 +134,57 @@ Item {
         onNavigate: (page, args) => overlay.navigate(page, args)
     }
 
+    // Sharing is the one thing here that needs a Modrinth account. It is asked for at that moment, and the share
+    // goes on where it was once the browser is done.
+    Dialog {
+        id: shareSignIn
+        objectName: "shareSignInDialog"
+        property string instanceId: ""
+        property string view: ""
+
+        // Nobody is waiting for the browser any more.
+        onClosed: if (Friends.signingIn && !Friends.packsSignedIn) Friends.cancelSignIn()
+
+        title: qsTr("Sharing a pack uses Modrinth")
+        subtitle: qsTr("The pack is kept on Modrinth, and your friends' launchers get it and its updates from there. You need a free Modrinth account for it, and so does everybody who joins the pack.")
+
+        Label {
+            width: parent ? parent.width : 0
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            color: Theme.textMuted
+            lineHeight: 1.3
+            text: Friends.signingIn ? qsTr("Finish signing in in your browser. Portal goes on by itself.")
+                                    : qsTr("Your friends list and joining each other's worlds do not need it.")
+        }
+
+        Connections {
+            target: Friends
+            enabled: shareSignIn.opened
+            function onPackSessionChanged() {
+                if (!Friends.packsSignedIn)
+                    return
+                shareSignIn.close()
+                ShareFlow.share(shareSignIn.instanceId.length > 0 ? Library.byId(shareSignIn.instanceId) : null, shareSignIn.view)
+            }
+        }
+
+        actions: [
+            Button {
+                text: Friends.signingIn ? qsTr("Cancel") : qsTr("Not now")
+                onClicked: shareSignIn.close()
+            },
+            Button {
+                objectName: "shareSignInGo"
+                variant: "primary"
+                visible: !Friends.signingIn
+                iconName: "log-in"
+                text: qsTr("Sign in with Modrinth")
+                onClicked: Friends.signIn()
+            }
+        ]
+    }
+
     PackUpdateDialog {
         id: updateDialog
         onNavigate: (page, args) => overlay.navigate(page, args)
@@ -155,20 +214,37 @@ Item {
         floating: true
     }
 
+    // Made the first time it is needed; it opens by itself.
+    Loader {
+        active: JoinMods.phase.length > 0 || item !== null
+        sourceComponent: JoinModsDialog {
+            parent: overlay
+            onPackRequested: wait => overlay.rememberJoin(wait)
+        }
+    }
+
     ChooseInstanceDialog {
         id: chooser
         onCreateRequested: preset => {
             // Once the instance is there, the question of which one joins comes back by itself.
-            overlay.pendingJoin = preset
-            pendingFor.restart()
+            overlay.rememberJoin(preset)
             overlay.createRequested(preset)
         }
+        onPackRequested: wait => overlay.rememberJoin(wait)
+    }
+
+    // Who you were on the way to while a pack or an instance is being got ready. It is only that: whoever hosts
+    // still decides, and it is dropped with the account it was asked with and with the friendship.
+    function rememberJoin(wait) {
+        overlay.pendingJoin = Object.assign({ account: Together.uuid }, wait)
+        pendingFor.restart()
     }
 
     property var pendingJoin: null
     Timer {
         id: pendingFor
-        interval: 15 * 60 * 1000
+        // A large pack on a slow line takes its time.
+        interval: overlay.pendingJoin && overlay.pendingJoin.pack ? 90 * 60 * 1000 : 15 * 60 * 1000
         onTriggered: overlay.pendingJoin = null
     }
     Connections {
@@ -176,9 +252,13 @@ Item {
         enabled: overlay.pendingJoin !== null
         function onChanged() {
             const wait = overlay.pendingJoin
-            if (!wait || Together.choices(wait.game).length === 0)
+            const here = wait ? Together.choices(wait.game) : []
+            // One of the same Minecraft version may have been there all along; it is the pack that is waited for.
+            if (here.length === 0 || (wait.pack && !here.some(o => o.fit === "pack")))
                 return
             overlay.pendingJoin = null
+            if (wait.account !== Together.uuid || !Friends.byId(wait.userId))
+                return
             chooser.ask(wait.userId, wait.friendName, wait.game, wait.inviteId)
         }
     }
@@ -250,6 +330,7 @@ Item {
             Friends.lab(c)
             break
         case "sharing": Sharing.lab(c); break
+        case "joinMods": JoinMods.lab(c); break
         case "share": {
             const inst = c.id ? Library.byId(c.id) : c.index !== undefined ? Library.all[c.index] : null
             if (c.close)

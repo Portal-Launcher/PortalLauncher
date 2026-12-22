@@ -165,6 +165,7 @@ const QStringList kWatched = { "Language",
                                "DiscordClientId",
                                "DiscordDetail",
                                "ShowWhatIPlay",
+                               "TellFriendsMods",
                                "OptimizeSharedPacks",
                                "InstanceDir",
                                "AdditionalInstanceDirs",
@@ -176,7 +177,8 @@ const QStringList kStored = {
     "language",    "updateChannel",   "autoUpdate",           "doubleClickAction", "closeWhenGameStarts", "theme",
     "accent",      "uiScale",         "reduceMotion",         "controller",        "libraryView",         "sidebarCollapsed",
     "memoryMb",    "windowMode",      "windowWidth",          "windowHeight",      "javaAutomatic",       "javaOverride",
-    "consoleMode", "discordPresence", "discordApplicationId", "discordDetail",     "showPlaying",         "optimizeResourcePacks"
+    "consoleMode", "discordPresence", "discordApplicationId", "discordDetail",     "showPlaying",         "optimizeResourcePacks",
+    "tellWorldMods"
 };
 
 QString cleanPath(const QString& path)
@@ -423,6 +425,7 @@ void Settings::registerKeys()
                      { "discordDetail", QStringLiteral("pack") },
                      { "showOnline", true },
                      { "showPlaying", def("ShowWhatIPlay").toBool() },
+                     { "tellWorldMods", def("TellFriendsMods").toBool() },
                      { "showLibrary", false },
                      { "optimizeResourcePacks", def("OptimizeSharedPacks").toBool() } };
 }
@@ -906,6 +909,17 @@ bool Settings::showPlaying() const
 void Settings::setShowPlaying(bool on)
 {
     put("ShowWhatIPlay", on);
+}
+
+// Friends who were let into the world hear which mods it runs.
+bool Settings::tellWorldMods() const
+{
+    return value("TellFriendsMods").toBool();
+}
+
+void Settings::setTellWorldMods(bool on)
+{
+    put("TellFriendsMods", on);
 }
 
 bool Settings::optimizeResourcePacks() const

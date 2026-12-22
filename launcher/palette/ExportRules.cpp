@@ -4,6 +4,7 @@
 #include <QStringList>
 
 #include "FileSystem.h"
+#include "SafeNames.h"
 #include "shots/ShotBook.h"
 
 namespace Portal::Export {
@@ -20,12 +21,14 @@ bool under(const QString& path, const QString& folder)
 bool staysHere(const QString& path)
 {
     // This install's link to a shared pack, and its notes on it: a copy that carried them would claim the same share. Then
-    // a search for a broken mod and an update that are not finished: both are about the files here. Then which world or
-    // server each screenshot was taken in, which is nobody else's business.
+    // which world or server each screenshot was taken in, which is nobody else's business. Then all that an import would
+    // throw away: updates and searches that are not finished, and which friend an instance was made for.
     // One that was damaged is kept beside the new one, with the same things in it (name.bad, name.<date>.bad).
-    for (const char* note : { "shared-instance.json", "portal-share.json", ".portal-hunt.json", Shots::Book::kFile }) {
-        const QString name = QString::fromLatin1(note);
-        if (path.compare(name, Qt::CaseInsensitive) == 0 || path.startsWith(name + QLatin1Char('.'), Qt::CaseInsensitive))
+    const QStringList notes = QStringList{ QStringLiteral("shared-instance.json"), QStringLiteral("portal-share.json"),
+                                           QString::fromLatin1(Shots::Book::kFile) } +
+                              SafeNames::ownWorkFiles();
+    for (const QString& name : notes) {
+        if (under(path, name) || path.startsWith(name + QLatin1Char('.'), Qt::CaseInsensitive))
             return true;
     }
     // What was set beside the settings, or left of them: a zip gets settings made for it, and never these, which can hold
@@ -46,8 +49,8 @@ bool excluded(const QString& path, const QString& game, const Rules& rules)
     if (name.compare(QLatin1String(".DS_Store"), Qt::CaseInsensitive) == 0 || name.compare(QLatin1String("thumbs.db"), Qt::CaseInsensitive) == 0)
         return true;
 
-    // Left behind by a run and of no use to anyone else.
-    for (const char* folder : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
+    // Left behind by a run and of no use to anyone else, and files that were only half exchanged.
+    for (const char* folder : { "logs", "crash-reports", ".cache", ".fabric", ".quilt", ".portal-swap" }) {
         if (under(path, game + QLatin1Char('/') + QLatin1String(folder)))
             return true;
     }

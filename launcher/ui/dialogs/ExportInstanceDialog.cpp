@@ -97,7 +97,7 @@ void ExportInstanceDialog::leaveOut(FileIgnoreProxy* proxy, const QString& game)
 {
     // Server lists from before one kept private was taken out: they hold its address.
     proxy->ignoreFilesWithPath().insert("backups/servers");
-    for (auto path : { "logs", "crash-reports", ".cache", ".fabric", ".quilt" }) {
+    for (auto path : { "logs", "crash-reports", ".cache", ".fabric", ".quilt", ".portal-swap" }) {
         proxy->ignoreFilesWithPath().insert(FS::PathCombine(game, path));
     }
     proxy->ignoreFilesWithName().append({ ".DS_Store", "thumbs.db", "Thumbs.db" });

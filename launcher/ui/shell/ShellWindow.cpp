@@ -54,6 +54,7 @@
 #include "SettingsJavaGet.h"
 #include "PortalUpdate.h"
 #include "SettingsSourceUpdate.h"
+#include "JoinMods.h"
 #include "TogetherBackend.h"
 #include "SyncedFolders.h"
 #include "ThemeShare.h"
@@ -156,6 +157,7 @@ void registerBackend()
     qmlRegisterSingletonType<Connection>(uri, 1, 0, "Connection", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Connection::of(Window::active())); });
     qmlRegisterSingletonType<Diagnostics>(uri, 1, 0, "Diagnostics", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Diagnostics::of(Window::active())); });
     qmlRegisterSingletonType<UpdatesBackend>(uri, 1, 0, "Updates", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(UpdatesBackend::of(Window::active())); });
+    qmlRegisterSingletonType<JoinMods>(uri, 1, 0, "JoinMods", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(JoinMods::of(Window::active())); });
     qmlRegisterSingletonType<Together>(uri, 1, 0, "Together", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(Together::of(Window::active())); });
     qmlRegisterSingletonType<FavoritesBackend>(uri, 1, 0, "Favorites", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(FavoritesBackend::of(Window::active())); });
     qmlRegisterSingletonType<StatsBackend>(uri, 1, 0, "Stats", [](QQmlEngine*, QJSEngine*) -> QObject* { return lend(StatsBackend::of(Window::active())); });

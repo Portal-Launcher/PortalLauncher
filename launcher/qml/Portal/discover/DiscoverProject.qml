@@ -210,7 +210,7 @@ FocusScope {
             variant: "ghost"
             iconName: "x"
             text: qsTr("Close")
-            tip: qsTr("Back to the results (Esc)")
+            tip: qsTr("Back to the results")
             onClicked: view.host.closeProject()
         }
         Label {

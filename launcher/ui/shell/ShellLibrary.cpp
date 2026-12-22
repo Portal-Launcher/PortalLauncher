@@ -742,6 +742,7 @@ void Library::takeAway(InstanceItem* item, bool forGood, int batch)
     // As the list does before it deletes: out of its group first, so a group left empty goes with it.
     APPLICATION->instances()->setInstanceGroup(job.id, QString());
     m_leaving.insert(job.id);
+    emit leaving(job.id);
     rebuild();
 
     QPointer<Library> self(this);

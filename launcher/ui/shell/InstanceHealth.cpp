@@ -39,6 +39,7 @@
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/PackProfile.h"
 #include "settings/SettingsObject.h"
+#include "tasks/Task.h"
 #include "updates/UpdateFacts.h"
 
 namespace Portal {
@@ -320,6 +321,7 @@ void InstanceHealth::setInstance(QObject* instance)
     m_huntWasLive = m_hunt->live();
     m_problems.clear();
     m_crash.clear();
+    m_stops = {};
     m_fixing.clear();
     m_lastGood.clear();
     m_lastGoodDiff.clear();
@@ -625,13 +627,20 @@ void InstanceHealth::rebuild()
         // Two enabled copies of the same mod: the game refuses to start with both.
         QHash<QString, QList<ContentItem*>> byName;
         QList<ContentItem*> wrong;
+        // What the look at the mods found switched off gets its row from there, so it is said and put right the same way
+        // here and when Play is pressed.
+        const auto toldBelow = [this](const ContentItem* item) {
+            return std::any_of(m_stops.list.cbegin(), m_stops.list.cend(), [item](const ModTrouble& one) {
+                return one.stop.kind == ::Runtime::ModStop::Kind::SwitchedOff && one.stop.byFiles.contains(item->fileName());
+            });
+        };
         for (ContentItem* item : m_content->all()) {
             if (item->kind() != QLatin1String("mod") || !item->enabled())
                 continue;
             if (!item->name().isEmpty())
                 byName[item->name().toLower()].append(item);
             // What the content list itself found wrong with one file: a mod it needs is off, or the file is empty.
-            if (item->trouble() == QLatin1String("needsOff")) {
+            if (item->trouble() == QLatin1String("needsOff") && !toldBelow(item)) {
                 problems.append(QVariantMap{ { "problemId", QStringLiteral("needs:") + item->fileId() },
                                              { "kind", "needs" },
                                              { "severity", "warning" },
@@ -665,6 +674,19 @@ void InstanceHealth::rebuild()
                                          { "detail", tr("%1 are all in the mods folder.").arg(versions.join(QLatin1String(", "))) },
                                          { "fixLabel", tr("Keep the newer one") } });
         }
+        // What keeps the game from opening.
+        for (const ModTrouble& one : std::as_const(m_stops.list)) {
+            // One mod, one row.
+            if (one.stop.kind == ::Runtime::ModStop::Kind::Refuses)
+                wrong.removeIf([&one](const ContentItem* item) { return one.stop.byFiles.contains(item->fileName()); });
+            problems.append(QVariantMap{ { "problemId", QStringLiteral("stops:") + one.key },
+                                         { "kind", "stops" },
+                                         { "severity", "warning" },
+                                         { "title", one.title },
+                                         { "detail", one.detail + QLatin1Char(' ') + tr("The game would stop before it opens.") },
+                                         { "fixLabel", one.fixLabel } });
+        }
+        readMods();
         if (!wrong.isEmpty()) {
             QStringList names;
             for (ContentItem* item : std::as_const(wrong))
@@ -1093,6 +1115,61 @@ QVariantMap InstanceHealth::lab(const QVariantMap& command)
 }
 #endif
 
+void InstanceHealth::readMods()
+{
+    MinecraftInstance* instance = m_item ? m_item->instance() : nullptr;
+    // While a search for a broken mod is on, mods are off on purpose.
+    if (!instance || m_hunt->live() || ModHold::held(instance->instanceRoot())) {
+        m_stops = {};
+        return;
+    }
+    if (m_readingMods) {
+        m_readModsAgain = true;
+        return;
+    }
+    m_readingMods = true;
+    (void)QtConcurrent::run([id = m_item->instanceId(), mods = instance->modsRoot(), game = instance->gameRoot(), facts = gameFactsOf(m_item), known = m_stops] {
+        return std::make_pair(id, modTroubles(id, mods, game, facts, known));
+    }).then(this, [this](const std::pair<QString, ModTroubles>& read) {
+        m_readingMods = false;
+        const bool again = std::exchange(m_readModsAgain, false);
+        if (!m_item || m_item->instanceId() != read.first) {
+            m_soon.start();
+            return;
+        }
+        const bool same = read.second.mark == m_stops.mark && read.second.list.size() == m_stops.list.size();
+        m_stops = read.second;
+        // Only a new answer needs the rows again: they ask for it themselves.
+        if (!same || again)
+            m_soon.start();
+    });
+}
+
+void InstanceHealth::mend(const QString& problemId)
+{
+    const QString key = problemId.mid(6);
+    const auto trouble = std::find_if(m_stops.list.cbegin(), m_stops.list.cend(), [&key](const ModTrouble& one) { return one.key == key; });
+    Task* task = trouble == m_stops.list.cend() || !m_item ? nullptr : mendMod(m_item->library(), m_item, key);
+    if (!task)
+        return;
+    m_fixing = problemId;
+    emit fixingChanged();
+    const auto over = [this, problemId] {
+        if (m_fixing != problemId)
+            return;
+        m_fixing.clear();
+        emit fixingChanged();
+        m_soon.start();
+    };
+    connect(task, &Task::succeeded, this, over);
+    connect(task, &Task::aborted, this, over);
+    connect(task, &Task::failed, this, [over, title = trouble->title](const QString& why) {
+        say(QStringLiteral("warning"), title, why);
+        over();
+    });
+    task->start();
+}
+
 void InstanceHealth::fix(const QString& problemId)
 {
     if (problemId == QLatin1String("pack")) {
@@ -1133,6 +1210,10 @@ void InstanceHealth::fix(const QString& problemId)
             m_content->setEnabled(off, true);
         }
         m_soon.start();
+        return;
+    }
+    if (problemId.startsWith(QLatin1String("stops:"))) {
+        mend(problemId);
         return;
     }
     if (!problemId.startsWith(QLatin1String("duplicate:")))
