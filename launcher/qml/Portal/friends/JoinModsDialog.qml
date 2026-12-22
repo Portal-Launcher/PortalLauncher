@@ -198,12 +198,12 @@ Dialog {
                 readonly property string label: manual ? modelData.title : modelData.name
                 readonly property bool found: manual && modelData.state === "found"
                 // Left out by the switch below.
-                readonly property bool left: !manual && modelData.left === true
+                readonly property bool skipped: !manual && modelData.left === true
                 readonly property bool stuck: !manual && (modelData.where === "notListed" || modelData.where === "unknown")
 
                 width: list.width - (list.contentHeight > list.height ? 14 : 0)
                 height: 44
-                opacity: left ? 0.4 : 1
+                opacity: skipped ? 0.4 : 1
                 Behavior on opacity {
                     enabled: !Theme.reduceMotion
                     NumberAnimation { duration: 140 }
@@ -235,7 +235,7 @@ Dialog {
                     text: row.manual ? (row.found ? qsTr("Found in your Downloads folder") : row.modelData.name)
                                      : [dialog.whereWords(row.modelData),
                                         row.modelData.have.length > 0 ? qsTr("you have %1, the world %2").arg(row.modelData.have).arg(row.modelData.version || qsTr("another build")) : row.modelData.version,
-                                        row.left ? qsTr("left out") : row.modelData.looks ? qsTr("optional") : ""].filter(t => t.length > 0).join(" · ")
+                                        row.skipped ? qsTr("left out") : row.modelData.looks ? qsTr("optional") : ""].filter(t => t.length > 0).join(" · ")
                 }
                 Row {
                     id: end
