@@ -83,7 +83,11 @@ if ($FromSource) {
     # The index `import Portal` needs, made fresh so a new file is known at once.
     & (Join-Path $PSScriptRoot 'write-qmldir.ps1') | Out-Null
     $env:PORTAL_QML_DIR = Join-Path $repo 'launcher\qml'
-} else { Remove-Item Env:\PORTAL_QML_DIR -ErrorAction SilentlyContinue }
+    # With next to no memory free Qt has loaded QtQuick a second time, refused it ("Cannot install element ... into
+    # protected module") and left every page shut. Why is not known; this writes each import into stderr.txt, so the
+    # next run that does it shows the step before.
+    $env:QML_IMPORT_TRACE = '1'
+} else { Remove-Item Env:\PORTAL_QML_DIR, Env:\QML_IMPORT_TRACE -ErrorAction SilentlyContinue }
 
 # StartupGuard keeps how the last start went in %LOCALAPPDATA%\PortalLauncher\startup.txt, the installed Portal's
 # own. A run killed at its timeout would leave "starting" there: the person's Portal would then ask about safe
@@ -162,7 +166,7 @@ foreach ($s in ($r.steps | Where-Object { $_.error })) { '  step failed: {0} {1}
 'start to first frame {0:N0} ms (window up {1:N0} ms)' -f $r.firstFrameMs, $r.startupMs
 'qml warnings: {0}' -f @($r.qmlWarnings).Count
 foreach ($w in ($r.qmlWarnings | Select-Object -First 8)) { '  ' + $w }
-$other = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QQuick|QML|qrc:|Cannot|TypeError|ReferenceError' -and $_ -notmatch 'UI driver' } | Select-Object -First 6
+$other = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QQuick|QML|qrc:|Cannot|TypeError|ReferenceError' -and $_ -notmatch 'UI driver|qt\.qml\.import' } | Select-Object -First 6
 foreach ($l in $other) { '  stderr: ' + $l }
 
 # A screen that reads a name its model or backend does not have still draws, with a hole in it: the
