@@ -144,7 +144,7 @@ void InstancePackNotes::ask()
 
     if (modrinth) {
         if (!versionId.isEmpty()) {
-            Discovery::fetch(this, QUrl(Discovery::modrinthBase() + QStringLiteral("/version/") + versionId), [this, key](const Discovery::Reply& reply) {
+            Discovery::fetchKept(this, QUrl(Discovery::modrinthBase() + QStringLiteral("/version/") + versionId), [this, key](const Discovery::Reply& reply) {
                 if (reply.ok || reply.problem == QLatin1String("notFound"))
                     finish(key, QJsonDocument::fromJson(reply.body).object().value(QLatin1String("changelog")).toString());
                 else if (key == m_key)
@@ -152,7 +152,7 @@ void InstancePackNotes::ask()
             });
             return;
         }
-        Discovery::fetch(this, QUrl(Discovery::modrinthBase() + QStringLiteral("/project/") + project + QStringLiteral("/version")), [this, key, version](const Discovery::Reply& reply) {
+        Discovery::fetchKept(this, QUrl(Discovery::modrinthBase() + QStringLiteral("/project/") + project + QStringLiteral("/version")), [this, key, version](const Discovery::Reply& reply) {
             if (!reply.ok) {
                 if (key == m_key)
                     set(QString(), QString());
@@ -177,7 +177,7 @@ void InstancePackNotes::ask()
             return;
         }
         const QString url = Discovery::curseforgeBase() + QStringLiteral("/mods/") + project + QStringLiteral("/files/") + QString::number(fileId) + QStringLiteral("/changelog");
-        Discovery::fetch(this, QUrl(url), [this, key](const Discovery::Reply& reply) {
+        Discovery::fetchKept(this, QUrl(url), [this, key](const Discovery::Reply& reply) {
             if (reply.ok || reply.problem == QLatin1String("notFound"))
                 finish(key, QJsonDocument::fromJson(reply.body).object().value(QLatin1String("data")).toString());
             else if (key == m_key)
@@ -192,7 +192,7 @@ void InstancePackNotes::ask()
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("pageSize"), QStringLiteral("30"));
     files.setQuery(query);
-    Discovery::fetch(this, files, [this, key, version, changelog](const Discovery::Reply& reply) {
+    Discovery::fetchKept(this, files, [this, key, version, changelog](const Discovery::Reply& reply) {
         if (!reply.ok) {
             if (key == m_key)
                 set(QString(), QString());

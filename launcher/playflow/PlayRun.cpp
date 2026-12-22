@@ -249,7 +249,7 @@ void PlayRun::runPush()
     watch(push, [this, task = QPointer<Task>(push)] {
         if (m_cancelled)
             return finish(QStringLiteral("cancelled"));
-        if (task && task->getState() == Task::State::Failed)
+        if (task && task->getState() == Task::State::Failed && !m_lineLost)
             emit pushTrouble(task->failReason());
         next();
     });
@@ -266,7 +266,7 @@ void PlayRun::runSignIn()
     watch(check, [this, task = QPointer<Task>(check)] {
         if (m_cancelled)
             return finish(QStringLiteral("cancelled"));
-        if (task && task->getState() == Task::State::AbortedByUser)
+        if (task && task->getState() == Task::State::AbortedByUser && !m_lineLost)
             return finish(QStringLiteral("cancelled"));
         // The account says how it went; the checks read it again.
         next();
@@ -312,6 +312,23 @@ void PlayRun::gameCameUp()
         return;
     m_up = true;
     setPhase(Phase::Up);
+}
+
+void PlayRun::lineLost()
+{
+    if (m_over || m_cancelled || !waitsForServer())
+        return;
+    m_lineLost = true;
+    Task* task = m_task;
+    if (!task || !task->isRunning())
+        return;
+    // Stopped the way Cancel stops it, and then the start goes on. One that cannot stop is left to finish by itself,
+    // but not a pack update: it is at the step that puts files in place, and the game must not start in the middle of it.
+    if (task->abort() || m_phase == Phase::Updating)
+        return;
+    task->disconnect(this);
+    m_task = nullptr;
+    next();
 }
 
 void PlayRun::cancel()

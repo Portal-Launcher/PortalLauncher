@@ -291,6 +291,8 @@ Item {
                     const where = j.type === "modpack" && j.kind === "install" ? qsTr("New instance") : j.instanceName
                     if (entry.failed)
                         return j.error
+                    if (j.waitingFor === "internet" && !entry.done)
+                        return qsTr("Waits for the internet, then goes on by itself")
                     if (j.kind === "modUpdate") {
                         if (entry.done)
                             return qsTr("In %1. Undo is in its History.").arg(j.instanceName)

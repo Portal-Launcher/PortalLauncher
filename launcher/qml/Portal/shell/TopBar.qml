@@ -160,15 +160,16 @@ Item {
                 anchors.centerIn: parent
                 spacing: 2
 
-                // Only while there is no connection. What it means for the person, and the way to find out why.
+                // Only while nothing gets through. What it means for the person, and the way to find out why.
                 IconButton {
                     id: offlineMark
                     objectName: "offlineMark"
-                    visible: Connection.offline
+                    readonly property string words: Connection.offline ? qsTr("No internet") : Connection.signInPage ? qsTr("This network wants you to sign in first") : qsTr("The internet does not answer")
+                    visible: Connection.offline || Connection.troubled
                     iconName: "wifi-off"
                     iconColor: Theme.warning
-                    tip: qsTr("No internet. What is installed still plays.")
-                    Accessible.name: qsTr("No internet connection")
+                    tip: qsTr("%1. What is installed still plays.").arg(words)
+                    Accessible.name: words
                     Accessible.description: qsTr("What is installed still plays. Opens the connection check.")
                     onClicked: {
                         Connection.check()
