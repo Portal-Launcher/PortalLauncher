@@ -25,6 +25,7 @@
 #include "discover/DiscoverParse.h"
 #include "discover/DiscoverQuery.h"
 #include "discover/FrontPlan.h"
+#include "net/Online.h"
 
 namespace Portal {
 
@@ -163,6 +164,10 @@ CreatorsBackend::CreatorsBackend(Discover* discover, StorefrontBackend* store, Q
 {
     load();
     loadReleases();
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        if (m_page.value(QStringLiteral("state")).toString() == QLatin1String("offline"))
+            open(QVariantMap(m_page));
+    });
     // What they put out lately, on the front page: one line for each of them.
     m_store->addLive([this](const QString& type) {
         Discovery::Front::Shelf shelf;
@@ -568,7 +573,7 @@ void CreatorsBackend::open(const QVariantMap& creator)
         showPage(QStringLiteral("ready"));
     };
     if (key.startsWith(kFlame)) {
-        Discovery::fetch(this, flameWork(key.mid(kFlame.size())), [this, round, problem, fill](const Discovery::Reply& reply) {
+        Discovery::fetchKept(this, flameWork(key.mid(kFlame.size())), [this, round, problem, fill](const Discovery::Reply& reply) {
             if (round != m_pageRound)
                 return;
             if (reply.ok)
@@ -580,7 +585,7 @@ void CreatorsBackend::open(const QVariantMap& creator)
     }
     const bool group = key.startsWith(kGroup);
     const QString id = key.mid(group ? kGroup.size() : kUser.size());
-    Discovery::fetch(this, modrinth3((group ? QStringLiteral("/organization/") : QStringLiteral("/user/")) + id), [this, round, group, id, key, problem, fill](const Discovery::Reply& reply) {
+    Discovery::fetchKept(this, modrinth3((group ? QStringLiteral("/organization/") : QStringLiteral("/user/")) + id), [this, round, group, id, key, problem, fill](const Discovery::Reply& reply) {
         if (round != m_pageRound)
             return;
         if (!reply.ok) {
@@ -602,7 +607,7 @@ void CreatorsBackend::open(const QVariantMap& creator)
             set(key, kept);
         }
         const auto work = [this, round, problem, fill](const QStringList& any) {
-            Discovery::fetch(this, search(any, QStringLiteral("downloads"), 100), [this, round, problem, fill](const Discovery::Reply& answer) {
+            Discovery::fetchKept(this, search(any, QStringLiteral("downloads"), 100), [this, round, problem, fill](const Discovery::Reply& answer) {
                 if (round != m_pageRound)
                     return;
                 if (answer.ok)
@@ -615,7 +620,7 @@ void CreatorsBackend::open(const QVariantMap& creator)
             work({ QStringLiteral("author:") + name });
             return;
         }
-        Discovery::fetch(this, modrinth3(QStringLiteral("/organization/%1/projects").arg(id)), [this, round, work, problem, fill](const Discovery::Reply& answer) {
+        Discovery::fetchKept(this, modrinth3(QStringLiteral("/organization/%1/projects").arg(id)), [this, round, work, problem, fill](const Discovery::Reply& answer) {
             if (round != m_pageRound)
                 return;
             if (!answer.ok) {

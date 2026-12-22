@@ -101,7 +101,7 @@ Item {
         x: 68
         y: 36
         width: side.x - x - 16
-        text: row.status === "online" ? row.server.motd : qsTr("No answer. The server may be offline, or the address may be wrong.")
+        text: row.status === "online" ? row.server.motd : Connection.offline || Connection.troubled ? qsTr("Asked again once you are back online.") : qsTr("No answer. The server may be offline, or the address may be wrong.")
         role: "small"
         color: row.status === "online" ? Theme.textMuted : Theme.textDim
     }

@@ -23,6 +23,7 @@
 #include "net/ApiRequest.h"
 #include "net/ChecksumValidator.h"
 #include "net/ContentCache.h"
+#include "net/Online.h"
 #include "settings/SettingsObject.h"
 
 namespace Portal {
@@ -106,11 +107,17 @@ UpdateRun::UpdateRun(UpdatesBackend* owner, const QString& instanceId, Updates::
     m_retryTimer.setInterval(1000);
     connect(&m_retryTimer, &QTimer::timeout, this, [this] {
         bool any = false;
+        bool held = false;
         for (int at = 0; at < m_items.size(); at++) {
             Item& item = m_items[at];
             if (item.retryIn <= 0)
                 continue;
             any = true;
+            // No clock runs while nothing gets through; it goes on when the connection does.
+            if (item.problem == QLatin1String("offline") && Net::Online::silent()) {
+                held = true;
+                continue;
+            }
             if (--item.retryIn == 0 && item.state == QLatin1String("failed")) {
                 item.state = QStringLiteral("queued");
                 item.problem.clear();
@@ -118,6 +125,8 @@ UpdateRun::UpdateRun(UpdatesBackend* owner, const QString& instanceId, Updates::
         }
         if (!any)
             m_retryTimer.stop();
+        if (m_job && (held || m_job->waitingFor() == QLatin1String("internet")))
+            m_job->setWaitingFor(held ? QStringLiteral("internet") : QString());
         publish();
         pump();
     });
@@ -389,6 +398,11 @@ void UpdateRun::fetched(int at, bool ok, int status, const QString& reason)
         // A site that asked us to slow down is asked again by itself, once, after a pause.
         if (item.problem == QLatin1String("rateLimited")) {
             item.retryIn = 30;
+            m_retryTimer.start();
+        }
+        // So is everybody when it was the connection. One that turns out to be fine leaves it at this one more try.
+        if (item.problem == QLatin1String("offline") && m_fault.isEmpty() && (Net::Online::silent() || Net::Online::get()->doubtful())) {
+            item.retryIn = Net::Online::HELLO_MS / 1000 + 1;
             m_retryTimer.start();
         }
         item.detail = reason;

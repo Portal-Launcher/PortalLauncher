@@ -31,6 +31,7 @@
 #include "discover/DiscoverMatch.h"
 #include "discover/DiscoverParse.h"
 #include "discover/DiscoverQuery.h"
+#include "net/Online.h"
 
 #ifdef LAUNCHER_UI_DRIVER
 #include "UiDriver.h"
@@ -325,6 +326,11 @@ FavoritesBackend::FavoritesBackend(Library* library, App* app, QObject* parent)
     }
     m_model = new FavoritesModel(this);
     m_model->rebuild();
+
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        if (m_refreshState == QLatin1String("offline"))
+            refresh(true);
+    });
 
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(300);

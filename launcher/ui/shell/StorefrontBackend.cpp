@@ -27,6 +27,7 @@
 #include "discover/DiscoverParse.h"
 #include "discover/DiscoverQuery.h"
 #include "discover/FrontPicks.h"
+#include "net/Online.h"
 #include "portalaccount/Service.h"
 
 namespace Portal {
@@ -153,6 +154,10 @@ StorefrontBackend::StorefrontBackend(Library* library, Discover* discover, QObje
     connect(&m_looksLater, &QTimer::timeout, this, [this] {
         m_looks++;
         emit looksChanged();
+    });
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        if (!m_type.isEmpty() && (m_stale.value(m_type) || !m_problem.isEmpty()))
+            retry();
     });
     QFile kept(cacheFile(QStringLiteral("store-day.json")));
     if (kept.open(QIODevice::ReadOnly)) {

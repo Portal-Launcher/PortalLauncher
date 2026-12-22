@@ -99,9 +99,11 @@ void BaseEntityLoadTask::executeTask()
 {
     const QString fname = QDir("meta").absoluteFilePath(m_entity->localFilename());
     auto hashMatches = false;
+    // The file is not the one the index asks for. It is kept until the right one has arrived, for a start without a connection.
+    auto outdated = false;
     // the file exists on disk try to load it
     if (QFile::exists(fname)) {
-        auto parse = [this, &hashMatches, fname] -> Result<> {
+        auto parse = [this, &hashMatches, &outdated, fname] -> Result<> {
             QByteArray fileData;
             // read local file if nothing is loaded yet
             if (m_entity->m_loadStatus == BaseEntity::LoadStatus::NotLoaded || m_entity->m_fileSha256.isEmpty()) {
@@ -117,6 +119,7 @@ void BaseEntityLoadTask::executeTask()
             const auto& actual = m_entity->m_fileSha256;
             hashMatches = expected == actual;
             if (m_mode == Net::Mode::Online && !m_entity->m_sha256.isEmpty() && !hashMatches) {
+                outdated = true;
                 return std::unexpected(QString("Checksum mismatch, expected sha256: %1, got: %2").arg(expected, actual));
             }
 
@@ -129,9 +132,11 @@ void BaseEntityLoadTask::executeTask()
         };
         auto res = parse();
         if (!res) {
-            qCritical() << QString("Unable to parse file %1: %2").arg(fname, res.error());
-            // just make sure it's gone and we never consider it again.
-            FS::deletePath(fname);
+            qCritical() << QString("Unable to use file %1: %2").arg(fname, res.error());
+            if (!outdated) {
+                // just make sure it's gone and we never consider it again.
+                FS::deletePath(fname);
+            }
             m_entity->m_loadStatus = BaseEntity::LoadStatus::NotLoaded;
         }
     }
@@ -147,15 +152,30 @@ void BaseEntityLoadTask::executeTask()
     // the metadata server being down does not stop launches. A refresh someone asked for still fails.
     const bool localCopyUsable = !m_forceReload && m_entity->m_loadStatus == BaseEntity::LoadStatus::Local &&
                                  (m_entity->m_sha256.isEmpty() || hashMatches);
-    if (localCopyUsable && Net::Online::unplugged()) {
+    // The file the index no longer asks for was good until a moment ago. It is worth more than none, and the right one is
+    // fetched with the next start.
+    const auto useOutdated = [this, outdated, fname] {
+        if (!outdated || m_forceReload)
+            return false;
+        const auto data = FS::read(fname);
+        if (!data || !Json::requireObject(*data, fname).and_then([this](const auto& v) { return m_entity->parse(v); }))
+            return false;
+        qWarning() << "Using the older copy of meta file" << m_entity->localFilename();
+        m_entity->m_fileSha256 = m_entity->m_sha256;
+        m_entity->m_loadStatus = BaseEntity::LoadStatus::Local;
+        return true;
+    };
+    const bool silent = Net::Online::silent();
+    if (silent && (localCopyUsable || useOutdated())) {
         emitSucceeded();
         return;
     }
     m_task.reset(new NetJob(QObject::tr("Download of meta file %1").arg(m_entity->localFilename()), APPLICATION->network()));
     auto url = m_entity->url();
     auto entry = APPLICATION->metacache()->resolveEntry("meta", m_entity->localFilename());
-    if (m_forceReload) {
-        // clear validators so manual refreshes fetch a fresh body
+    if (m_forceReload || outdated) {
+        // clear validators so manual refreshes fetch a fresh body, and so does a file that turned out to be the wrong one:
+        // asked whether it had changed, the server could say no to a damaged copy for ever
         entry->setETag({});
         entry->setRemoteChangedTimestamp({});
     }
@@ -171,13 +191,13 @@ void BaseEntityLoadTask::executeTask()
     dl->addValidator(new ParsingValidator(m_entity));
     m_task->addNetAction(dl);
     m_task->setAskRetry(false);
-    if (localCopyUsable) {
+    if (localCopyUsable || silent) {
         // Nobody waits long for news about something that is here: one short try, then the copy.
         dl->setPatience(4000);
         m_task->setRetries(0);
     }
-    connect(m_task.get(), &Task::failed, this, [this, localCopyUsable](const QString& reason) {
-        if (!localCopyUsable) {
+    connect(m_task.get(), &Task::failed, this, [this, localCopyUsable, useOutdated](const QString& reason) {
+        if (!localCopyUsable && !useOutdated()) {
             emitFailed(reason);
             return;
         }

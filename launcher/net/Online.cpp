@@ -6,14 +6,24 @@
 #include <QNetworkAccessManager>
 #include <QNetworkInformation>
 #include <QNetworkReply>
+#include <QNetworkRequest>
 #include <QPointer>
 #include <QThread>
+#include <QTimer>
+
+#include <algorithm>
+#include <array>
 
 #include "Application.h"
+#include "BuildConfig.h"
 
 namespace Net {
 
 namespace {
+
+// While nothing answers: how long until the next hello. Someone who walks back into the Wi-Fi does not wait long, and
+// a night without a connection is not a night of asking.
+constexpr std::array AGAIN_S{ 5, 10, 20, 30, 60 };
 
 LineSense::System heardFrom(QNetworkInformation::Reachability reachability)
 {
@@ -54,8 +64,24 @@ bool Online::unplugged()
     return get()->m_sense.unplugged();
 }
 
+bool Online::silent()
+{
+    if (QThread::currentThread() != QCoreApplication::instance()->thread())
+        return false;
+    const Online* line = get();
+    return line->m_offline || line->m_troubled;
+}
+
 Online::Online(QObject* parent) : QObject(parent)
 {
+    m_again.setSingleShot(true);
+    connect(&m_again, &QTimer::timeout, this, &Online::ask);
+    // Nothing is asked while a game runs; once it is over the line is looked at right away.
+    if (auto* running = APPLICATION_DYN)
+        connect(running, &Application::updateAllowedChanged, this, [this](bool idle) {
+            if (idle && m_sense.silent() && !m_sense.unplugged())
+                wonder();
+        });
     listenToSystem();
     auto* app = APPLICATION_DYN;
     if (QNetworkAccessManager* network = app ? app->network() : nullptr)
@@ -65,11 +91,24 @@ Online::Online(QObject* parent) : QObject(parent)
 
 void Online::listenToSystem()
 {
-    if (!QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability))
+    // One that also knows about sign-in pages, where the system has it.
+    if (!QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability | QNetworkInformation::Feature::CaptivePortal)
+        && !QNetworkInformation::loadBackendByFeatures(QNetworkInformation::Feature::Reachability))
         return;
     QNetworkInformation* system = QNetworkInformation::instance();
+    if (system->supports(QNetworkInformation::Feature::CaptivePortal)) {
+        m_sense.signInPage = system->isBehindCaptivePortal();
+        connect(system, &QNetworkInformation::isBehindCaptivePortalChanged, this, [this](bool behind) {
+            m_sense.signInPage = behind && !m_pretend;
+            weigh();
+            if (!behind)
+                wonder();
+        });
+    }
     m_sense.system = heardFrom(system->reachability());
     connect(system, &QNetworkInformation::reachabilityChanged, this, [this](QNetworkInformation::Reachability reachability) {
+        if (m_pretend)
+            return;
         m_sense.system = heardFrom(reachability);
         // What failed before the line changed says nothing about the line as it is now.
         m_sense.missed.clear();
@@ -80,11 +119,15 @@ void Online::listenToSystem()
 void Online::answered(QNetworkReply* reply)
 {
     const QString host = reply->url().host();
-    if (host.isEmpty() || onThisPc(host) || reply->attribute(QNetworkRequest::SourceIsFromCacheAttribute).toBool())
+    if (m_pretend || host.isEmpty() || onThisPc(host) || reply->attribute(QNetworkRequest::SourceIsFromCacheAttribute).toBool())
         return;
     if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() > 0) {
-        // Any answer at all, an error page too, came through the line.
+        // Any answer at all, an error page too, came through the line. Without encryption it may as well be from the
+        // hotel's own page, which answers for everybody.
+        if (reply->url().scheme() != QLatin1String("https"))
+            return;
         m_sense.missed.clear();
+        m_sense.signInPage = false;
     } else {
         switch (reply->error()) {
             case QNetworkReply::HostNotFoundError:
@@ -107,9 +150,82 @@ void Online::answered(QNetworkReply* reply)
     weigh();
 }
 
+void Online::silence(const QString& host)
+{
+    if (m_pretend || host.isEmpty() || onThisPc(host))
+        return;
+    m_sense.missed.insert(host);
+    weigh();
+}
+
+void Online::wonder()
+{
+    if (m_asking > 0 || m_pretend || m_sense.unplugged())
+        return;
+    m_round = 0;
+    m_again.stop();
+    ask();
+}
+
+void Online::ask()
+{
+    auto* app = APPLICATION_DYN;
+    QNetworkAccessManager* network = app ? app->network() : nullptr;
+    if (!network || m_asking > 0 || m_pretend || m_sense.unplugged() || !app->updatesAreAllowed())
+        return;
+    m_asked.start();
+    for (const QString& address : { BuildConfig.META_URL, BuildConfig.MODRINTH_PROD_URL }) {
+        const QUrl url(address);
+        if (url.scheme() != QLatin1String("https"))
+            continue;
+        QNetworkRequest request(url);
+        request.setHeader(QNetworkRequest::UserAgentHeader, app->getUserAgent().toUtf8());
+        request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+        // Straight back with whatever it says: where a sign-in page would send it is not the point.
+        request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+        QNetworkReply* reply = network->head(request);
+        m_asking++;
+        QTimer::singleShot(HELLO_MS, reply, [this, reply] {
+            silence(reply->url().host());
+            reply->abort();
+        });
+        connect(reply, &QNetworkReply::finished, this, [this, reply] {
+            reply->deleteLater();
+            m_asking--;
+            // Its own turn, so that what it says about the line has been heard first.
+            if (m_asking == 0)
+                QTimer::singleShot(0, this, &Online::askedAll);
+        });
+    }
+}
+
+void Online::askedAll()
+{
+    if (!m_sense.silent() || m_sense.unplugged() || m_asking > 0)
+        return;
+    m_again.start(AGAIN_S.at(static_cast<size_t>(m_round)) * 1000);
+    m_round = std::min(m_round + 1, static_cast<int>(AGAIN_S.size()) - 1);
+}
+
+void Online::pretend(bool unplugged)
+{
+    if (m_pretend == unplugged)
+        return;
+    m_pretend = unplugged;
+    m_sense = {};
+    const QNetworkInformation* system = QNetworkInformation::instance();
+    m_sense.system = unplugged ? LineSense::System::Unplugged : system ? heardFrom(system->reachability()) : LineSense::System::Unknown;
+    m_sense.signInPage = !unplugged && system && system->supports(QNetworkInformation::Feature::CaptivePortal) && system->isBehindCaptivePortal();
+    weigh();
+}
+
 void Online::weigh()
 {
-    const bool wasOffline = m_offline;
+    // One server that does not answer may be its own trouble. Two others know; and one that is down all day does not
+    // have them asked all day.
+    if (!m_sense.missed.isEmpty() && !m_sense.silent() && m_asking == 0 && !m_again.isActive() && (!m_asked.isValid() || m_asked.elapsed() > 30000))
+        ask();
+    const bool wasSilent = m_offline || m_troubled;
     const bool offline = m_sense.offline();
     const bool troubled = m_sense.troubled();
     if (offline == m_offline && troubled == m_troubled)
@@ -117,7 +233,15 @@ void Online::weigh()
     m_offline = offline;
     m_troubled = troubled;
     emit changed();
-    if (wasOffline && !m_offline)
+    if (offline || troubled) {
+        if (!m_sense.unplugged() && m_asking == 0 && !m_again.isActive()) {
+            m_round = 0;
+            askedAll();
+        }
+        return;
+    }
+    m_again.stop();
+    if (wasSilent)
         emit cameBack();
 }
 

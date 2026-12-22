@@ -15,6 +15,7 @@
 #include "Version.h"
 #include "icons/IconList.h"
 #include "meta/Index.h"
+#include "net/Online.h"
 
 namespace Portal {
 
@@ -75,6 +76,16 @@ Catalog::Catalog(Library* library, QObject* parent) : QObject(parent), m_library
     // thread, a tenth to a fifth of a second per list, and at start that landed beside the first
     // frame and the library filling in. The window asks once its warm-up is over (prepare), and a
     // dialog that wants the lists before then starts the fetch itself.
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        if (!m_started || m_pending > 0)
+            return;
+        // Only when a list is missing: what was here is as good as it was, and it is looked at again with the next start.
+        bool missing = m_versions.isEmpty();
+        for (const LoaderInfo& loader : kLoaders)
+            missing = missing || !APPLICATION->metadataIndex()->get(QLatin1String(loader.uid))->isLoaded();
+        if (missing)
+            start(false);
+    });
 }
 
 void Catalog::prepare()

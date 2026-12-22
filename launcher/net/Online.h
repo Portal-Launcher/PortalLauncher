@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QSet>
 #include <QString>
+#include <QTimer>
 
 class QNetworkReply;
 
@@ -16,15 +18,20 @@ struct LineSense {
     System system = System::Unknown;
     // The servers that could not be reached since one last answered. One of them down is that server's trouble.
     QSet<QString> missed;
+    // The system sees a page somebody has to sign in on first, as hotels and trains have it.
+    bool signInPage = false;
 
     bool unplugged() const { return system == System::Unplugged; }
     bool nothingAnswers() const { return missed.size() >= 2; }
     bool offline() const { return unplugged() || (system != System::Online && nothingAnswers()); }
     // The system sees a network, and yet nothing gets through.
-    bool troubled() const { return !offline() && nothingAnswers(); }
+    bool troubled() const { return !offline() && (nothingAnswers() || signInPage); }
+    // Whatever the reason: asking a server now only costs time.
+    bool silent() const { return offline() || troubled(); }
 };
 
-// The one place that knows whether there is an internet connection. It asks nobody anything itself.
+// The one place that knows whether there is an internet connection. It listens to the launcher's own requests, and
+// asks for itself only when one of them got no answer: two of the servers they go to anyway, for nothing but a hello.
 class Online : public QObject {
     Q_OBJECT
 
@@ -32,10 +39,25 @@ class Online : public QObject {
     static Online* get();
     // No network at all, by the system's word: asking a server anything is pointless.
     static bool unplugged();
+    // Nothing gets through, whatever the system says. What is on the disk will do, and is there at once.
+    static bool silent();
+    // How long a server has to say hello.
+    static constexpr int HELLO_MS = 5000;
+    // A server did not answer, and whether that is the line is being found out.
+    bool doubtful() const { return m_asking > 0 && !m_sense.silent(); }
 
     bool offline() const { return m_offline; }
     bool troubled() const { return m_troubled; }
+    bool signInPage() const { return m_sense.signInPage; }
     const LineSense& sense() const { return m_sense; }
+
+    // Somebody has waited for an answer longer than usual, or wants to try again: finds out within a few seconds.
+    void wonder();
+    // This server stayed silent until the request was given up. The network's own word for that is the same as for a
+    // request stopped on purpose, so whoever set the time limit says it.
+    void silence(const QString& host);
+    // Scripted runs: as if the cable was out.
+    void pretend(bool unplugged);
 
    signals:
     void changed();
@@ -47,10 +69,18 @@ class Online : public QObject {
     void listenToSystem();
     void answered(QNetworkReply* reply);
     void weigh();
+    void ask();
+    void askedAll();
 
     LineSense m_sense;
     bool m_offline = false;
     bool m_troubled = false;
+    bool m_pretend = false;
+    // Hellos on their way, and when the next ones go out while nothing answers.
+    int m_asking = 0;
+    int m_round = 0;
+    QTimer m_again;
+    QElapsedTimer m_asked;
 };
 
 }  // namespace Net

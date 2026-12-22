@@ -19,6 +19,8 @@ class Connection : public QObject {
     Q_PROPERTY(bool offline READ offline NOTIFY changed)
     // There is a network, but the servers asked last did not answer.
     Q_PROPERTY(bool troubled READ troubled NOTIFY changed)
+    // The network has a page somebody signs in on first, the way hotels and trains do it.
+    Q_PROPERTY(bool signInPage READ signInPage NOTIFY changed)
     // The speed downloads are held to right now, in words; empty when they are not.
     Q_PROPERTY(QString limit READ limit NOTIFY limitChanged)
     // The speeds to choose from: [{ value (KiB a second), label }].
@@ -39,6 +41,7 @@ class Connection : public QObject {
 
     bool offline() const;
     bool troubled() const;
+    bool signInPage() const;
     QString limit() const;
     QVariantList speeds() const;
     QString state() const { return m_state; }

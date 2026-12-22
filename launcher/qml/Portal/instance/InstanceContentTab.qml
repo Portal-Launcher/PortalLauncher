@@ -1361,6 +1361,8 @@ FocusScope {
                     case "running":
                         if (j.waitingFor === "game")
                             return qsTr("Ready, waiting for the game to close")
+                        if (j.waitingFor === "internet")
+                            return qsTr("Updates wait for the internet")
                         if (j.phase === "blocked")
                             return qsTr("Waiting for a file from your browser")
                         if (j.paused)
@@ -1400,6 +1402,8 @@ FocusScope {
                     case "running": {
                         if (j.waitingFor === "game")
                             return qsTr("Fetched and checked. Nothing in the instance is touched until it closes.")
+                        if (j.waitingFor === "internet")
+                            return qsTr("They go on by themselves once you are back online.")
                         if (j.phase === "blocked" || j.paused)
                             return j.stage
                         const bits = [qsTr("%1 of %2").arg(updates.sizeText(j.received)).arg(updates.sizeText(j.total))]

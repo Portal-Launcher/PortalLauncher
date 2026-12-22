@@ -843,7 +843,7 @@ void InstanceContent::probeRemoteIcons()
     }
     QPointer<InstanceContent> self(this);
     const auto lookup = [self](const QString& endpoint, const QStringList& paths) {
-        Discovery::fetch(self, QUrl(endpoint), [self, paths](const Discovery::Reply& reply) {
+        Discovery::fetchKept(self, QUrl(endpoint), [self, paths](const Discovery::Reply& reply) {
             if (!self || !reply.ok)
                 return;
             QJsonObject project = QJsonDocument::fromJson(reply.body).object();
@@ -1027,7 +1027,7 @@ void InstanceContent::probeAuthors()
                 if (!authors.value(it.key()).isEmpty())
                     continue;
                 const QString path = it.key();
-                Discovery::fetch(self, QUrl(Discovery::curseforgeBase() + QStringLiteral("/mods/") + it.value()),
+                Discovery::fetchKept(self, QUrl(Discovery::curseforgeBase() + QStringLiteral("/mods/") + it.value()),
                     [self, path](const Discovery::Reply& reply) {
                         if (!self || !reply.ok)
                             return;
@@ -1065,7 +1065,7 @@ void InstanceContent::probeAuthors()
                     }
                     for (auto it = projects.begin(); it != projects.end(); ++it) {
                         const QStringList files = it.value();
-                        Discovery::fetch(self, QUrl(Discovery::modrinthBase() + QStringLiteral("/project/") + it.key() + QStringLiteral("/members")),
+                        Discovery::fetchKept(self, QUrl(Discovery::modrinthBase() + QStringLiteral("/project/") + it.key() + QStringLiteral("/members")),
                             [self, files](const Discovery::Reply& members) {
                                 if (!self || !members.ok)
                                     return;
