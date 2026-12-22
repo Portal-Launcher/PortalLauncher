@@ -407,7 +407,7 @@ SettingsSection {
 
             label: qsTr("Modrinth")
             answers: qsTr("sign out of modrinth; connect modrinth; modrinth friends")
-            description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish signing in in your browser.")
+            description: Accounts.modrinthSigningIn ? qsTr("Waiting for you to finish the sign-in in your browser.")
                        : linked && here ? qsTr("Connected as %1. Packs you share are kept there. Portal looked at your Modrinth friends once, when you connected, and does not look again.").arg(who)
                        : linked ? qsTr("Connected as %1. Portal keeps the name and not the sign-in, so sign in here too to share packs from this PC.").arg(who)
                        : here && pane.uses && !connects ? (pane.step === "noAccount" ? qsTr("Signed in on this PC as %1. You can connect it to Portal once you add a Minecraft account.") : pane.step === "connecting" ? qsTr("Signed in on this PC as %1. Connect it, and friends who connect theirs become friends here.") : qsTr("Signed in on this PC as %1. You can connect it to Portal once Portal is back.")).arg(who)

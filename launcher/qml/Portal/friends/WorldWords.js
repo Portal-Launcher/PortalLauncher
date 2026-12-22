@@ -53,8 +53,8 @@ function tone(w) {
     return ""
 }
 
-// The line under it: what went wrong, else what is going on, else who played last. `ago` is Format.ago.
-function detail(w, now, ago) {
+// The line under it: what went wrong, else what is going on, else who played last. `agoInside` is Format.agoInside.
+function detail(w, now, agoInside) {
     if (w.problem)
         return w.problem
     if (w.givingTo)
@@ -91,7 +91,7 @@ function detail(w, now, ago) {
         return qsTr("The last evening is only on this PC so far")
     if (!w.lastAt)
         return qsTr("Nobody has played it yet")
-    return w.lastMine ? qsTr("You played last, %1").arg(ago(w.lastAt).toLowerCase()) : qsTr("%1 played last, %2").arg(w.lastBy).arg(ago(w.lastAt).toLowerCase())
+    return w.lastMine ? qsTr("You played last, %1").arg(agoInside(w.lastAt)) : qsTr("%1 played last, %2").arg(w.lastBy).arg(agoInside(w.lastAt))
 }
 
 // The one thing to do next: { key, text, icon }, or null.
@@ -136,5 +136,5 @@ function copies(w) {
     const has = up.length === all.length ? qsTr("Everybody who may carry it on has the newest evening") : up.length > 0 ? qsTr("The newest evening is with %1").arg(up.join(", ")) : ""
     if (w.shelved)
         return qsTr("The newest evening is in Google Drive, so nobody's PC has to be on")
-    return behind.length === 0 || up.length === 0 ? has : has + ". " + qsTr("%1 gets it when they are online").arg(behind.map(p => p.me ? qsTr("You") : p.name).join(", "))
+    return behind.length === 0 || up.length === 0 ? has : has + ". " + qsTr("Still on its way to: %1").arg(behind.map(p => p.me ? qsTr("you") : p.name).join(", "))
 }

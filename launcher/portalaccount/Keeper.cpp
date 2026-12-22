@@ -141,7 +141,7 @@ bool passing(const Reply& reply)
 
 QString ownName(const QString& name, qint64 at)
 {
-    return Keeper::tr("%1, evening of %2").arg(name, QLocale().toString(QDateTime::fromMSecsSinceEpoch(at).date(), QStringLiteral("d MMMM")));
+    return Keeper::tr("%1, evening of %2").arg(name, QLocale().toString(QDateTime::fromMSecsSinceEpoch(at).date(), Keeper::tr("d MMMM", "how a day and its month are written, in Qt's letters: 3 December")));
 }
 
 }  // namespace
@@ -1766,7 +1766,7 @@ void Keeper::call(const RoomPtr& room, const QString& who, const QString& line)
                 if (state == State::NotKept) {
                     room->problem = tr("The drive didn't take the newest state of this world.");
                 } else if (reason == QLatin1String("unreachable")) {
-                    room->problem = tr("Your PC and the one of %1 could not reach each other. A phone's hotspot or another network often works.")
+                    room->problem = tr("This PC and %1 could not reach each other. A phone's hotspot or another network often works.")
                                         .arg(room->seen ? room->seen->nameOf(room->gettingFrom) : QString());
                 }
                 // Somebody else may have it, and what has come stays.

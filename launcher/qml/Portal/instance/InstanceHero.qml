@@ -334,7 +334,7 @@ Item {
             parts.push(qsTr("%Ln mods", "", inst.modCount))
         parts.push(inst.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(inst.playtime)) : parts.length > 0 ? qsTr("not played yet") : qsTr("Not played yet"))
         if (inst.lastPlayed > 0 && !inst.running)
-            parts.push(qsTr("last played %1").arg(Format.ago(inst.lastPlayed).toLowerCase()))
+            parts.push(qsTr("last played %1").arg(Format.agoInside(inst.lastPlayed)))
         return parts
     }
 

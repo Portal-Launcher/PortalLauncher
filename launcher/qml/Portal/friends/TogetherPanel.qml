@@ -39,7 +39,7 @@ Column {
         const ends = left >= 48 * 3600 * 1000 ? qsTr("ends in %n day(s)", "", Math.round(left / 86400000))
                    : left >= 2 * 3600 * 1000 ? qsTr("ends in %n hour(s)", "", Math.round(left / 3600000))
                    : qsTr("ends in %n min", "", mins)
-        return qsTr("Invited %1, %2").arg(Format.ago(sent).toLowerCase()).arg(ends)
+        return qsTr("Invited %1, %2").arg(Format.agoInside(sent)).arg(ends)
     }
 
     // How long somebody stays at the door, as the service keeps it.
