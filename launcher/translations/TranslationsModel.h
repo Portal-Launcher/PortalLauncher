@@ -76,6 +76,11 @@ class TranslationsModel : public QAbstractListModel {
     // Whether this system has a font for it. Windows and macOS have one for every language Portal speaks; a small
     // Linux may have none for Chinese, Japanese or Korean, and would show an empty box for every character.
     static bool canShow(const QString& code);
+    // The systems' own fonts for it, the best first; none for a language every font can write. Portal's fonts have no
+    // Chinese, Japanese or Korean, and the system's stand-in goes by the PC's language: on an English PC one Chinese word
+    // came out of two fonts, because a Japanese one has only some of its characters.
+    static QStringList fontsOf(const QString& code);
+    static void useFontsOf(const QString& code);
 
    private:
     int columnCount(const QModelIndex& parent) const override;
