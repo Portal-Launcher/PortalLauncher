@@ -35,6 +35,7 @@
  */
 
 #include "World.h"
+#include "NbtText.h"
 #include <QDebug>
 #include <QDir>
 #include <QLoggingCategory>
@@ -375,7 +376,7 @@ bool World::rename(const QString& newName)
         return false;
     }
     auto& dataCompound = val.as<nbt::tag_compound>();
-    dataCompound.put("LevelName", nbt::value_initializer(newName.toUtf8().data()));
+    dataCompound.put("LevelName", nbt::value_initializer(NbtText::write(newName)));
     data = serializeLevelDat(worldData.get());
     if (data.isEmpty()) {
         return false;
@@ -404,7 +405,7 @@ optional<QString> read_string(nbt::value& parent, const char* name)
             return nullopt;
         }
         auto& tag_str = namedValue.as<nbt::tag_string>();
-        return QString::fromUtf8(tag_str.get());
+        return NbtText::read(tag_str.get());
     } catch ([[maybe_unused]] const std::out_of_range& e) {
         // fallback for old world formats
         qWarning() << "String NBT tag" << name << "could not be found.";

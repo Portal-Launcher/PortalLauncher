@@ -914,6 +914,17 @@ void ExternalLinkFileProcess::runLinkFile()
     qDebug() << "Process exited";
 }
 
+bool rename(const QString& source, const QString& dest)
+{
+    std::error_code err;
+    if (!ensureFilePathExists(dest))
+        return false;
+    fs::rename(StringUtils::toStdString(source), StringUtils::toStdString(dest), err);
+    if (err)
+        qDebug() << "Could not rename" << source << "to" << dest << ":" << QString::fromStdString(err.message());
+    return !err;
+}
+
 bool move(const QString& source, const QString& dest)
 {
     std::error_code err;

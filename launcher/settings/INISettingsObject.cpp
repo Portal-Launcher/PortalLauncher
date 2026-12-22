@@ -136,6 +136,8 @@ bool INISettingsObject::folderIsThere() const
 // A second, then longer, never more than a minute.
 void INISettingsObject::retryLater()
 {
+    if (m_retired)
+        return;
     if (!m_retry) {
         m_retry = new QTimer(this);
         m_retry->setSingleShot(true);
@@ -231,8 +233,18 @@ void INISettingsObject::changeSetting(const Setting& setting, QVariant value)
     }
 }
 
+void INISettingsObject::stopSaving()
+{
+    m_retired = true;
+    m_doSave = false;
+    if (m_retry)
+        m_retry->stop();
+}
+
 void INISettingsObject::doSave()
 {
+    if (m_retired)
+        return;
     if (m_suspendSave) {
         m_doSave = true;
         return;

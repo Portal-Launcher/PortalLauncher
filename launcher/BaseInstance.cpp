@@ -50,6 +50,7 @@
 #include "LaunchController.h"
 #include "icons/IconList.h"
 #include "launch/LaunchTask.h"
+#include "settings/INISettingsObject.h"
 #include "settings/Setting.h"
 
 #include "BuildConfig.h"
@@ -324,6 +325,9 @@ void BaseInstance::iconUpdated(const QString& key)
 
 void BaseInstance::invalidate()
 {
+    // Saving makes the folder, and one that was deleted must not come back with nothing but this in it.
+    if (auto* ini = dynamic_cast<INISettingsObject*>(m_settings.get()))
+        ini->stopSaving();
     changeStatus(Status::Gone);
     qDebug() << "Instance" << id() << "has been invalidated.";
 }

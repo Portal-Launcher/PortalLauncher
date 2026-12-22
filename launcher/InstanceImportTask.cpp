@@ -56,6 +56,7 @@
 #include "settings/INISettingsObject.h"
 #include "tasks/Task.h"
 #include "tasks/WorkerTask.h"
+#include "ui/shell/ShellCovers.h"
 
 #include "net/ApiRequest.h"
 
@@ -321,25 +322,35 @@ void InstanceImportTask::extractFinished()
 
 namespace {
 
-bool installIcon(const QString& root, const QString& instIconKey)
+// The picture that came with a pack goes into the icons under `wanted`, unless another picture has that name: other
+// instances show that one. Then it gets a name of its own. Returns the name, or nothing when there is no picture.
+QString takeIcon(const QString& root, const QString& wanted)
 {
-    auto importIconPath = IconUtils::findBestIconIn(root, instIconKey);
-    if (importIconPath.isNull() || !QFile::exists(importIconPath)) {
-        importIconPath = IconUtils::findBestIconIn(root, "icon.png");
-    }
-    if (importIconPath.isNull() || !QFile::exists(importIconPath)) {
-        importIconPath = IconUtils::findBestIconIn(FS::PathCombine(root, "overrides"), "icon.png");
-    }
-    if (!importIconPath.isNull() && QFile::exists(importIconPath)) {
-        // import icon
-        auto* iconList = APPLICATION->icons();
-        if (iconList->iconFileExists(instIconKey)) {
-            iconList->deleteIcon(instIconKey);
+    QString picture = IconUtils::findBestIconIn(root, wanted);
+    if (picture.isNull() || !QFile::exists(picture))
+        picture = IconUtils::findBestIconIn(root, "icon.png");
+    if (picture.isNull() || !QFile::exists(picture))
+        picture = IconUtils::findBestIconIn(FS::PathCombine(root, "overrides"), "icon.png");
+    const auto bytes = picture.isNull() ? Result<QByteArray>() : FS::read(picture);
+    if (!bytes || bytes->isEmpty())
+        return {};
+
+    auto* icons = APPLICATION->icons();
+    const QString own = Portal::iconCopyKey(wanted, *bytes);
+    for (const QString& key : { wanted, own }) {
+        const QString there = IconUtils::findBestIconIn(icons->getDirectory(), key);
+        if (!there.isNull() && QFile::exists(there)) {
+            if (const auto known = FS::read(there); known && *known == *bytes)
+                return key;
+            continue;
         }
-        iconList->installIcon(importIconPath, instIconKey + "." + QFileInfo(importIconPath).suffix());
-        return true;
+        // One that comes with the launcher.
+        if (key == wanted && icons->icon(key))
+            continue;
+        icons->installIcon(picture, key + "." + QFileInfo(picture).suffix());
+        return key;
     }
-    return false;
+    return {};
 }
 }  // namespace
 
@@ -372,10 +383,8 @@ void InstanceImportTask::processFlame()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        auto iconKey = QString("Flame_%1_Icon").arg(name());
-
-        if (installIcon(m_stagingPath, iconKey)) {
-            m_instIcon = iconKey;
+        if (const QString key = takeIcon(m_stagingPath, QString("Flame_%1_Icon").arg(name())); !key.isEmpty()) {
+            m_instIcon = key;
         }
     }
     instCreationTask->setIcon(m_instIcon);
@@ -437,6 +446,8 @@ void InstanceImportTask::processMultiMC()
 
     // UUID is carried over on export, but this is a distinct instance, so give it its own
     instance.regenerateUuid();
+    // Nor are the shortcuts of the one it was made from its own; deleting it would delete them.
+    instance.setShortcuts({});
 
     // set a new nice name
     instance.setName(name());
@@ -446,8 +457,10 @@ void InstanceImportTask::processMultiMC()
         instance.setIconKey(m_instIcon);
     } else {
         m_instIcon = instance.iconKey();
-
-        installIcon(instance.instanceRoot(), m_instIcon);
+        if (const QString key = takeIcon(instance.instanceRoot(), m_instIcon); !key.isEmpty() && key != m_instIcon) {
+            m_instIcon = key;
+            instance.setIconKey(key);
+        }
     }
     emitSucceeded();
 }
@@ -489,10 +502,8 @@ void InstanceImportTask::processModrinth()
     instCreationTask->setOriginalName(originalName(), version());
     // if the icon was specified by user, use that. otherwise pull icon from the pack
     if (m_instIcon == "default") {
-        auto iconKey = QString("Modrinth_%1_Icon").arg(name());
-
-        if (installIcon(m_stagingPath, iconKey)) {
-            m_instIcon = iconKey;
+        if (const QString key = takeIcon(m_stagingPath, QString("Modrinth_%1_Icon").arg(name())); !key.isEmpty()) {
+            m_instIcon = key;
         }
     }
     instCreationTask->setIcon(m_instIcon);

@@ -66,6 +66,9 @@ class INISettingsObject : public SettingsObject {
 
     // Sets a value and writes the file on a worker thread. Saves asked for meanwhile
     // wait for that write and follow it, so the file never goes back to an older state.
+    // The folder is no longer this one's to write in. Values can still be read and set, for whoever is not done with them.
+    void stopSaving();
+
     void setInBackground(const QString& id, const QVariant& value);
 
    protected slots:
@@ -102,6 +105,7 @@ class INISettingsObject : public SettingsObject {
     Change m_change;
     bool m_unread = false;
     int m_failures = 0;
+    bool m_retired = false;
     QTimer* m_retry = nullptr;
     QFuture<bool> m_writing;
 };

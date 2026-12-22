@@ -52,7 +52,7 @@ class ModrinthCreationTask final : public InstanceTask {
    private:
     bool parseManifest(const QString&, std::vector<File>&, bool setInternalData = true, bool showOptionalDialog = true);
 
-    void downloadFiles(const QList<ContentCache::Wanted>& known, const QSet<QString>& taken, const QString& preferredLoader);
+    void downloadMissing(const QList<ContentCache::Wanted>& known, const QSet<QString>& taken, const QString& preferredLoader);
     void ensureMetaLoop();
     void setManagedPack(BaseInstance* instance);
 

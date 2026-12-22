@@ -5,13 +5,6 @@
 #include <QFile>
 #include <QFileInfo>
 
-#include <io/stream_reader.h>
-#include <io/stream_writer.h>
-#include <tag_list.h>
-#include <tag_primitive.h>
-#include <tag_string.h>
-#include <sstream>
-
 #include "Application.h"
 #include "BaseInstance.h"
 #include "ContentImageProvider.h"
@@ -127,6 +120,16 @@ void InstanceServers::setInstance(QObject* instance)
 
 void InstanceServers::load()
 {
+    ServersDat::File file(path());
+    if (m_item && file.read(1) == ServersDat::File::State::Unreadable) {
+        // The game or a backup has it open. The rows stay as they are until it can be read, and nothing is saved meanwhile.
+        m_file = file;
+        m_reload.start();
+        emit allChanged();
+        return;
+    }
+    m_file = file;
+
     // Rows the page holds stay while the list is read again.
     // The same server can be in the list twice, and each line keeps a row.
     QMultiHash<QString, ServerEntry*> old;
@@ -134,35 +137,10 @@ void InstanceServers::load()
     for (auto it = before.crbegin(); it != before.crend(); ++it)
         old.insert((*it)->address() + QLatin1Char('\n') + (*it)->name(), *it);
 
-    QList<ServerEntry::Stored> stored;
-    QFile file(path());
-    if (m_item && file.open(QIODevice::ReadOnly)) {
-        try {
-            std::istringstream stream(std::string(file.readAll().toStdString()));
-            auto pair = nbt::io::read_compound(stream);
-            if (pair.second && pair.second->has_key("servers", nbt::tag_type::List)) {
-                auto& list = pair.second->at("servers").as<nbt::tag_list>();
-                for (auto it = list.begin(); it != list.end(); ++it) {
-                    auto& tag = (*it).as<nbt::tag_compound>();
-                    ServerEntry::Stored s;
-                    if (tag.has_key("ip", nbt::tag_type::String))
-                        s.address = QString::fromUtf8(tag.at("ip").as<nbt::tag_string>().get().c_str());
-                    if (tag.has_key("name", nbt::tag_type::String))
-                        s.name = QString::fromUtf8(tag.at("name").as<nbt::tag_string>().get().c_str());
-                    if (tag.has_key("icon", nbt::tag_type::String))
-                        s.icon = tag.at("icon").as<nbt::tag_string>().get();
-                    if (tag.has_key("acceptTextures", nbt::tag_type::Byte))
-                        s.acceptTextures = tag.at("acceptTextures").as<nbt::tag_byte>().get();
-                    if (tag.has_key("hidden", nbt::tag_type::Byte))
-                        s.hidden = tag.at("hidden").as<nbt::tag_byte>().get();
-                    if (s.name.isEmpty())
-                        s.name = s.address;
-                    stored.append(s);
-                }
-            }
-        } catch (...) {
-            qWarning() << "servers.dat could not be read:" << path();
-        }
+    QList<ServerEntry::Stored> stored = file.servers;
+    for (ServerEntry::Stored& s : stored) {
+        if (s.name.isEmpty())
+            s.name = s.address;
     }
 
     QVariantList next;
@@ -193,34 +171,11 @@ void InstanceServers::setActive(bool on)
 
 bool InstanceServers::save()
 {
-    nbt::tag_compound out;
-    nbt::tag_list list;
-    for (ServerEntry* entry : entries()) {
-        const ServerEntry::Stored& s = entry->stored();
-        nbt::tag_compound tag;
-        tag.insert("name", s.name.trimmed().toUtf8().toStdString());
-        tag.insert("ip", s.address.trimmed().toUtf8().toStdString());
-        if (!s.icon.empty())
-            tag.insert("icon", s.icon);
-        if (s.acceptTextures)
-            tag.insert("acceptTextures", nbt::tag_byte(static_cast<int8_t>(*s.acceptTextures)));
-        if (s.hidden)
-            tag.insert("hidden", nbt::tag_byte(static_cast<int8_t>(*s.hidden)));
-        list.push_back(std::move(tag));
-    }
-    out.insert("servers", nbt::value(std::move(list)));
-    try {
-        if (!FS::ensureFilePathExists(path()))
-            return false;
-        std::ostringstream stream;
-        nbt::io::write_tag("", out, stream);
-        const std::string bytes = stream.str();
-        if (!FS::write(path(), QByteArray(bytes.data(), static_cast<qsizetype>(bytes.size())))) {
-            say(QStringLiteral("error"), tr("Could not save the server list"));
-            return false;
-        }
-    } catch (...) {
-        say(QStringLiteral("error"), tr("Could not save the server list"));
+    m_file.servers.clear();
+    for (const ServerEntry* entry : entries())
+        m_file.servers.append(entry->stored());
+    if (const QString why = m_file.write(); !why.isEmpty()) {
+        say(QStringLiteral("error"), tr("Could not save the server list"), why);
         return false;
     }
     m_savedAt = QDateTime::currentMSecsSinceEpoch();

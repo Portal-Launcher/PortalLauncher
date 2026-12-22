@@ -76,6 +76,7 @@
 
 #include "InstanceTask.h"
 #include "InstanceCopyTask.h"
+#include "LaunchController.h"
 #include "minecraft/VanillaInstanceCreationTask.h"
 #include "modplatform/import_launchers/LauncherImportTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedJoinTask.h"
@@ -93,6 +94,8 @@
 #endif
 
 const static int g_GROUP_FILE_FORMAT_VERSION = 1;
+// First letter of the staging folders Portal makes. The other launchers of the family use hexadecimal digits only.
+const static QLatin1Char g_STAGING_MARK('p');
 
 InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs, QObject* parent)
     : QAbstractListModel(parent), m_globalSettings(settings), m_watcher(new QFileSystemWatcher(this))
@@ -120,6 +123,8 @@ InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs
     // What an install that was stopped or cut off in an earlier run left in staging (a file can be
     // held when the install is stopped, see dropStaging). Only folders from before this start, so an
     // install already under way is never touched; late and off the window's thread, with the disk quiet.
+    // Prism and MultiMC keep theirs in the same place when the instance folder is shared with them, and may be filling
+    // one right now, so what has no mark of ours is only cleared when it has been lying there for a week.
     const QDateTime started = QDateTime::currentDateTime();
     const QStringList roots = m_instDirs;
     QTimer::singleShot(45 * 1000, this, [roots, started] {
@@ -127,7 +132,10 @@ InstanceList::InstanceList(SettingsObject* settings, const QStringList& instDirs
             for (const QString& root : roots) {
                 const QDir staging(FS::PathCombine(root, ".tmp"));
                 for (const QFileInfo& left : staging.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot | QDir::Hidden)) {
-                    if (left.birthTime().isValid() && left.birthTime() < started && FS::deletePath(left.absoluteFilePath()))
+                    const bool ours = left.fileName().startsWith(g_STAGING_MARK);
+                    const QDateTime before = ours ? started : started.addDays(-7);
+                    if (left.birthTime().isValid() && left.birthTime() < before && left.lastModified() < before &&
+                        FS::deletePath(left.absoluteFilePath()))
                         qDebug() << "Cleared what a stopped install left in" << left.absoluteFilePath();
                 }
             }
@@ -737,6 +745,9 @@ InstanceList::InstListError InstanceList::loadList()
 {
     // A load in steps that is under way is overtaken: everything is here when this returns.
     const bool wasStepping = m_stepping;
+    // A look at the folders that is under way began before this one, and would take away what came in since.
+    if (m_scanRunning)
+        m_scanAgain = true;
     m_stepQueue.clear();
     m_stepping = false;
     const InstListError result = applyDiscovered(discoverInstances(), true);
@@ -775,15 +786,11 @@ InstanceList::InstListError InstanceList::applyDiscovered(const QList<InstanceId
         int backBookmark = -1;
         int currentItem = -1;
         auto removeNow = [this, &frontBookmark, &backBookmark, &currentItem]() {
-            beginRemoveRows(QModelIndex(), frontBookmark, backBookmark);
-            m_instances.erase(m_instances.begin() + frontBookmark, m_instances.begin() + backBookmark + 1);
-            endRemoveRows();
+            letGo(frontBookmark, backBookmark);
             frontBookmark = -1;
             backBookmark = currentItem;
         };
         for (auto& removedItem : deadList) {
-            auto* instPtr = removedItem.first;
-            instPtr->invalidate();
             currentItem = removedItem.second;
             if (backBookmark == -1) {
                 // no bookmark yet
@@ -806,6 +813,18 @@ InstanceList::InstListError InstanceList::applyDiscovered(const QList<InstanceId
     m_dirty = false;
     updateTotalPlayTime();
     return NoError;
+}
+
+void InstanceList::letGo(int first, int last)
+{
+    beginRemoveRows(QModelIndex(), first, last);
+    const auto from = m_instances.begin() + first;
+    const auto to = m_instances.begin() + last + 1;
+    for (auto it = from; it != to; ++it)
+        (*it)->invalidate();
+    m_gone.insert(m_gone.end(), std::make_move_iterator(from), std::make_move_iterator(to));
+    m_instances.erase(from, to);
+    endRemoveRows();
 }
 
 // ---- loading without holding the interface up
@@ -1341,9 +1360,8 @@ void InstanceList::on_InstFolderChanged([[maybe_unused]] const Setting& setting,
             m_watcher->addPath(dir);
         }
         m_groupsLoaded = false;
-        beginRemoveRows(QModelIndex(), 0, count());
-        m_instances.erase(m_instances.begin(), m_instances.end());
-        endRemoveRows();
+        if (count() > 0)
+            letGo(0, count() - 1);
         emit instancesChanged();
     }
 }
@@ -1366,9 +1384,16 @@ namespace {
 // everything after it; it is tried again a few times, and what still stands is cleared at the next start.
 void dropStaging(const QString& path, int attempt = 0)
 {
-    if (path.isEmpty() || FS::deletePath(path) || !QFileInfo::exists(path) || attempt >= 6)
+    if (path.isEmpty())
         return;
-    QTimer::singleShot(250 << attempt, QCoreApplication::instance(), [path, attempt] { dropStaging(path, attempt + 1); });
+    // A big pack is thousands of files, which is seconds of work.
+    (void)QtConcurrent::run([path, attempt] {
+        if (FS::deletePath(path) || !QFileInfo::exists(path) || attempt >= 6)
+            return;
+        QMetaObject::invokeMethod(qApp, [path, attempt] {
+            QTimer::singleShot(250 << attempt, qApp, [path, attempt] { dropStaging(path, attempt + 1); });
+        });
+    });
 }
 
 class InstanceStaging : public Task {
@@ -1530,14 +1555,16 @@ class InstanceStaging : public Task {
     void commitWithRetry()
     {
         const unsigned sleepTime = m_backoff();
-        if (m_parent->commitStagedInstance(m_stagingPath, *m_child, m_child->group())) {
+        const bool lastTry = sleepTime == m_maxBackoff;
+        if (m_parent->commitStagedInstance(m_stagingPath, *m_child, m_child->group(), lastTry)) {
             m_backoffTimer.stop();
             emitSucceeded();
             return;
         }
         // we actually failed, retry?
-        if (sleepTime == m_maxBackoff) {
+        if (lastTry) {
             m_backoffTimer.stop();
+            dropStaging(m_stagingPath);
             emitFailed(tr("Failed to commit instance, even after multiple retries. It is being blocked by something."));
             return;
         }
@@ -1608,7 +1635,7 @@ QString InstanceList::getStagedInstancePath(const QString& targetDir)
             return {};
         }
 
-        const QString key = QUuid::createUuid().toString(QUuid::Id128).left(6);
+        const QString key = g_STAGING_MARK + QUuid::createUuid().toString(QUuid::Id128).left(6);
         result = FS::PathCombine(tempRoot, key);
     } while (QFileInfo::exists(result));
 
@@ -1621,7 +1648,7 @@ QString InstanceList::getStagedInstancePath(const QString& targetDir)
     return result;
 }
 
-bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask& instanceTask, QString groupName)
+bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask& instanceTask, QString groupName, bool lastTry)
 {
     if (groupName.isEmpty() && !groupName.isNull()) {
         groupName = QString();
@@ -1642,9 +1669,13 @@ bool InstanceList::commitStagedInstance(const QString& path, const InstanceTask&
     {
         WatchLock lock(m_watcher, targetDir);
         QString destination = FS::PathCombine(targetDir, instID);
-        if (!FS::move(path, destination)) {
+        // Something may be looking at the new files for a moment, which is worth waiting for. When it does not let go,
+        // they are copied, and the ones in staging go when they can.
+        if (!FS::rename(path, destination)) {
             qWarning() << "Failed to move" << path << "to" << destination;
-            return false;
+            if (!lastTry || !FS::copyWhole(path, destination))
+                return false;
+            dropStaging(path);
         }
 
         m_instanceGroupIndex[instID] = groupName;
