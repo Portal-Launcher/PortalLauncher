@@ -42,6 +42,7 @@
 
 #ifdef LAUNCHER_APPLICATION
 #include "Application.h"
+#include "net/Online.h"
 #include "settings/SettingsObject.h"
 #include "ui/dialogs/NetworkJobFailedDialog.h"
 #endif
@@ -72,8 +73,14 @@ auto NetJob::addNetAction(const Net::Request::Ptr& action) -> bool
 
 void NetJob::executeNextSubTask()
 {
-    // We're finished, check for failures and retry if we can (up to 3 times)
-    if (isRunning() && m_queue.isEmpty() && m_doing.isEmpty() && !m_failed.isEmpty() && m_try <= m_maxTries) {
+    // We're finished, check for failures and retry if we can (up to 3 times). Without any network, asking again
+    // at once only takes longer to say the same.
+#ifdef LAUNCHER_APPLICATION
+    const bool worthIt = !Net::Online::unplugged();
+#else
+    const bool worthIt = true;
+#endif
+    if (worthIt && isRunning() && m_queue.isEmpty() && m_doing.isEmpty() && !m_failed.isEmpty() && m_try <= m_maxTries) {
         m_try += 1;
         m_failed.removeIf([this](QHash<Task*, Task::Ptr>::iterator task) {
             // there is no point in retying on 404 Not Found

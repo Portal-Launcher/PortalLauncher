@@ -271,6 +271,14 @@ Item {
         whenBuilt(gameDialog, item => item.show(instance, info.loaderVersion, focus || ""))
     }
 
+    // The same from the command palette, where nothing says yet whether it can be done now.
+    function askChangeGame() {
+        if (instance.running || instance.launching)
+            App.toast("info", qsTr("Close the game first"), qsTr("The version of %1 can be changed while it is not running.").arg(instance.name))
+        else
+            changeGame("")
+    }
+
     function duplicate() {
         if (instance)
             whenBuilt(duplicateDialog, item => item.show(instance))

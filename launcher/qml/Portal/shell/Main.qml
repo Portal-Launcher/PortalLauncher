@@ -932,6 +932,8 @@ Item {
                             // Home's crash row: the way out it offered is taken here, as the Overview would.
                             if (args.crashAction !== undefined && it.takeCrashAction !== undefined)
                                 it.takeCrashAction(args.crashAction, args)
+                            if (args.changeGame === true && inst !== null && it.askChangeGame !== undefined)
+                                it.askChangeGame()
                         } else if (it.args !== undefined) {
                             it.args = args
                         } else if (name === "settings") {
@@ -1138,6 +1140,7 @@ Item {
             item.laneY = Qt.binding(() => topBar.y + 4)
             item.laneWidth = Qt.binding(() => topBar.laneWidth)
             item.laneHeight = Qt.binding(() => topBar.height - 8)
+            item.asleep = Qt.binding(() => shell.asleep)
         }
     }
     Connections {
