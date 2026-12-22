@@ -13,6 +13,8 @@
 #include <QThreadPool>
 #include <QtConcurrent>
 
+#include <utility>
+
 #include "Application.h"
 #include "BaseInstance.h"
 #include "FileSystem.h"
@@ -1079,6 +1081,7 @@ void Discover::ensureContent(const QString& instanceId, bool force)
             content.again = false;
             ensureContent(instanceId, true);
         }
+        contentRead(instanceId);
     });
     watcher->setFuture(QtConcurrent::run([folders, hashToo, memo] {
         Discovery::Scan scan = Discovery::scanFolders(folders);
@@ -1088,6 +1091,24 @@ void Discover::ensureContent(const QString& instanceId, bool force)
         }
         return scan;
     }));
+}
+
+void Discover::whenRead(const QString& instanceId, std::function<void()> done)
+{
+    contentFor(instanceId).waiting.append(std::move(done));
+    ensureContent(instanceId, true);
+    // An instance that is gone has nothing to read.
+    contentRead(instanceId);
+}
+
+void Discover::contentRead(const QString& instanceId)
+{
+    Content& content = contentFor(instanceId);
+    if (content.scanning)
+        return;
+    const QList<std::function<void()>> waiting = std::exchange(content.waiting, {});
+    for (const std::function<void()>& next : waiting)
+        next();
 }
 
 void Discover::ensureAllContent()

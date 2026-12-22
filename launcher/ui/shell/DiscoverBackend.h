@@ -318,6 +318,8 @@ class Discover : public QObject, public Discovery::Prompts {
         bool asked = false;
         // A forced reading asked for while one was running, done once that one ends.
         bool again = false;
+        // Who waits for a reading that began after they asked.
+        QList<std::function<void()>> waiting;
     };
 
     struct ProjectData {
@@ -363,6 +365,8 @@ class Discover : public QObject, public Discovery::Prompts {
     struct Resolved {
         bool ok = false;
         QString error;
+        // The site could not be asked, which says nothing about whether there is a build.
+        bool unreached = false;
         QString key;
         QString title;
         ModPlatform::IndexedPack pack;
@@ -413,6 +417,9 @@ class Discover : public QObject, public Discovery::Prompts {
     // what instances have
     Content& contentFor(const QString& instanceId);
     void ensureContent(const QString& instanceId, bool force = false);
+    // Reads the instance's folders anew, then goes on with `done`.
+    void whenRead(const QString& instanceId, std::function<void()> done);
+    void contentRead(const QString& instanceId);
     void ensureAllContent();
     void lookupUnknown(const QString& instanceId, const QList<Discovery::UnknownFile>& files);
     bool hides(const QVariantMap& row) const;
@@ -438,6 +445,8 @@ class Discover : public QObject, public Discovery::Prompts {
                     const QString& type,
                     const Discovery::Target& target,
                     std::function<void(const Resolved&)> done);
+    void resolveAsked(const std::shared_ptr<Run>& run);
+    void resolveNeed(const std::shared_ptr<Run>& run, const QString& key, const QString& neededBy, std::function<void(const Resolved&)> done);
     void resolveNeeds(const std::shared_ptr<Run>& run, const Resolved& from);
     void resolveSettled(const std::shared_ptr<Run>& run);
     void startFiles(const std::shared_ptr<Run>& run);
