@@ -8,7 +8,7 @@ QString PackQuestion::title() const
     if (!files.isEmpty())
         return tr("Add %Ln files that are not from Modrinth?", "", files.size());
     if (settings > 0)
-        return tr("Take the owner's settings?");
+        return tr("Take the owner's config files?");
     return tr("Make room for the pack's version?");
 }
 
@@ -19,14 +19,14 @@ QString PackQuestion::detail() const
         out.append(files.size() == 1 ? tr("The owner uploaded it, and nobody else has checked it.") : tr("The owner uploaded them, and nobody else has checked them."));
     if (settings > 0) {
         if (files.isEmpty())
-            out.append(tr("This version changes %Ln settings files, and nobody else has checked them.", "", settings));
+            out.append(tr("This version changes %Ln config files, and nobody else has checked them.", "", settings));
         else
-            out.append(tr("%Ln settings files come along, which nobody has checked either.", "", settings));
+            out.append(tr("%Ln config files come along, which nobody has checked either.", "", settings));
     }
     if (!files.isEmpty() || settings > 0)
         out.append(tr("Only say yes if you trust whoever shares this pack."));
     if (ownSettings > 0)
-        out.append(tr("You changed %Ln of the settings files yourself; your versions are kept in this instance's backups folder.", "", ownSettings));
+        out.append(tr("You changed %Ln of the config files yourself; your versions are kept in this instance's backups folder.", "", ownSettings));
     if (!own.isEmpty())
         out.append(tr("%Ln files of your own are replaced; yours are kept in this instance's backups folder.", "", own.size()));
     if (!doubles.isEmpty())

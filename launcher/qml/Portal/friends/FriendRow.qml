@@ -82,7 +82,7 @@ Item {
 
     Accessible.role: Accessible.ListItem
     Accessible.name: nick.length > 0 && !gone ? qsTr("%1, %2").arg(nick).arg(shownName) : shownName
-    Accessible.description: favorite ? qsTr("Favourite. %1").arg(statusLabel.text) : statusLabel.text
+    Accessible.description: favorite ? qsTr("Favorite. %1").arg(statusLabel.text) : statusLabel.text
     Accessible.onPressAction: row.activated()
 
     onFlashAtChanged: {

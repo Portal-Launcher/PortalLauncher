@@ -811,7 +811,7 @@ QStringList ModrinthSharedPublishTask::leftOut() const
     if (m_unpacked > 0)
         out.append(tr("%Ln resource packs or shaders that are folders, not zip files", "", m_unpacked));
     if (m_configsLeft > 0)
-        out.append(tr("%Ln config files that are too big or not settings files", "", m_configsLeft));
+        out.append(tr("%Ln files that are too big or not config files", "", m_configsLeft));
     return out;
 }
 

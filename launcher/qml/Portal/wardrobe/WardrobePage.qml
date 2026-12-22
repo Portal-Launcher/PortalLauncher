@@ -847,7 +847,7 @@ Item {
                         visible: page.tab === "skins"
                         iconName: "star"
                         active: page.favoritesOnly
-                        tip: page.favoritesOnly ? qsTr("Show every skin") : qsTr("Show favourites only")
+                        tip: page.favoritesOnly ? qsTr("Show every skin") : qsTr("Show favorites only")
                         onClicked: page.favoritesOnly = !page.favoritesOnly
                     }
                     IconButton {
@@ -1036,7 +1036,7 @@ Item {
 
                         IconButton {
                             iconName: "star"
-                            tip: qsTr("Favourite, or not")
+                            tip: qsTr("Favorite, or not")
                             enabled: page.pickedIds.length > 0
                             onClicked: page.favoriteMarked()
                         }
@@ -1228,7 +1228,7 @@ Item {
                     visible: page.tab === "skins" && Wardrobe.skins.length > 0 && page.shownSkins.length === 0
                     quiet: true
                     iconName: search.text.trim().length > 0 ? "search-x" : "star"
-                    title: search.text.trim().length > 0 ? qsTr("No skin is called \"%1\"").arg(search.text.trim()) : qsTr("No favourites yet")
+                    title: search.text.trim().length > 0 ? qsTr("No skin is called \"%1\"").arg(search.text.trim()) : qsTr("No favorites yet")
                     detail: search.text.trim().length > 0 ? qsTr("The filter looks at skin names only.") : qsTr("Press the star on a skin to keep it here.")
 
                     Button {
@@ -1335,7 +1335,7 @@ Item {
         // The star on a card shows under the pointer; from the keyboard or a controller it is here.
         MenuItem {
             objectName: "skinMenuFavorite"
-            text: skinMenu.skin && skinMenu.skin.favorite === true ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+            text: skinMenu.skin && skinMenu.skin.favorite === true ? qsTr("Remove from favorites") : qsTr("Add to favorites")
             iconName: "star"
             onTriggered: Wardrobe.setFavorite(skinMenu.skin.skinId, !(skinMenu.skin.favorite === true))
         }
