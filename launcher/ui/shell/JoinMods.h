@@ -125,6 +125,8 @@ class JoinMods : public QObject {
         WorldModList::Of of;
         // Made by Portal for this friend.
         bool ours = false;
+        // Files in it that Portal put there for this friend and that the world runs no longer.
+        int leftOver = 0;
         // The same shared pack.
         bool shared = false;
         PortalAccount::ModsApart apart;

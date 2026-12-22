@@ -225,6 +225,7 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
     setPhase(QString());
 
     QList<Here> all;
+    QHash<QString, QStringList> put;
     InstanceList* list = APPLICATION->instances();
     for (int i = 0; i < list->count(); i++) {
         BaseInstance* instance = list->at(i);
@@ -241,7 +242,10 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
         here.of.minecraft = facts.minecraftVersion;
         here.of.loader = facts.loader;
         here.of.loaderVersion = facts.loaderVersion;
-        here.ours = readNote(instance->instanceRoot()).friendId == way.friendId;
+        const ForFriend note = readNote(instance->instanceRoot());
+        here.ours = !note.friendId.isEmpty() && note.friendId == way.friendId;
+        if (here.ours)
+            put.insert(here.id, note.sums);
         here.shared = !world.shared.isEmpty() && PortalAccount::sharedMark(here.of.sharedPack, world.salt) == world.shared;
         // Any other is the player's own business, and there can be a hundred of them to read.
         if (!picked && !here.ours && !here.shared)
@@ -256,9 +260,12 @@ void JoinMods::look(const Way& way, const PortalAccount::WorldMods& world)
     const int turn = m_turn;
     Discovery::offThread<QList<Here>>(
         this,
-        [all, theirs = world.mods]() mutable {
-            for (Here& here : all)
+        [all, put, theirs = world.mods]() mutable {
+            for (Here& here : all) {
                 here.apart = PortalAccount::compareMods(theirs, WorldModList::readForComparing(here.of));
+                const QStringList sums = put.value(here.id);
+                here.leftOver = static_cast<int>(std::count_if(here.apart.extra.begin(), here.apart.extra.end(), [&sums](const WorldMod& mod) { return sums.contains(mod.sha1); }));
+            }
             return all;
         },
         [this, turn](const QList<Here>& read) {
@@ -289,10 +296,18 @@ void JoinMods::compared(QList<Here> all)
     for (const Here& here : std::as_const(all)) {
         if (!here.ours)
             continue;
-        if (good(here))
+        if (good(here) && here.leftOver == 0)
             return go(here.id);
         m_into = here;
         m_targetId = here.id;
+        if (good(here)) {
+            // Only what Portal put in itself has to go, so there is nothing to ask.
+            const InstanceItem* item = m_library->itemFor(here.id);
+            m_targetName = item ? item->name() : QString();
+            setPhase(QStringLiteral("getting"));
+            setProgress(tr("Getting ready"), 0);
+            return prepare();
+        }
     }
     if (const InstanceItem* item = m_library->itemFor(m_targetId)) {
         m_targetName = item->name();
