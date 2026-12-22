@@ -14,6 +14,10 @@ whose private halves are in the repository, and nothing built with those may eve
         Signs with the private key in $PORTAL_MANIFEST_KEY (PEM), or --key-file, after checking it is the private
         half of the engine's first key (or of --expect), then checks the signature as the engine will.
     manifest-keys.py verify <portal-files.json> <portal-files.json.sig> --keys <manifest-keys.h>
+    manifest-keys.py check-tag <ref>
+        Fails unless the ref is a release tag Portal signs: x.y.z, or a pre-release x.y.z-alpha.N, -beta.N or -rc.N
+        (refs/tags/ in front or not). The Manifest environment lets any tag matching [0-9]*.[0-9]*.[0-9]* deploy,
+        which 1.2.3-x and 1.2.3.4 match too: release.yml signs only what this takes.
 
 The signature file is one line: the hex of the ECDSA P-256 signature, r || s, 32 bytes each, of the SHA-256 of the
 manifest's exact bytes. The private key is never printed, and its file is gone before this script ends. Needs only
@@ -152,7 +156,9 @@ def sign(args: argparse.Namespace) -> int:
             # from the first line of the PEM on: a byte-order mark or a blank line before it is not the key's
             pem = pem[pem.find("-----BEGIN") :] if "-----BEGIN" in pem else ""
             if "PRIVATE KEY" not in pem:
-                fail("PORTAL_MANIFEST_KEY is not set, so the manifest cannot be signed: run tools/dev/make-manifest-keys.ps1")
+                fail("PORTAL_MANIFEST_KEY is not set, so the manifest cannot be signed: it is a secret of the Manifest "
+                     "environment alone, which only a release tag may deploy to. Never make new keys: every engine out "
+                     "there trusts Portal's own (README.md, \"Signed manifests\").")
             key_file = os.path.join(scratch, "key.pem")
             descriptor = os.open(key_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
             with os.fdopen(descriptor, "w", encoding="ascii") as f:
@@ -191,6 +197,22 @@ def verify(args: argparse.Namespace) -> int:
     return 1
 
 
+# x.y.z, numbers without leading zeros, and the pre-releases of the beta channel; nothing else is ever signed
+RELEASE_TAG = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*))?")
+
+
+def check_tag(args: argparse.Namespace) -> int:
+    ref = args.ref
+    if ref.startswith("refs/"):
+        if not ref.startswith("refs/tags/"):
+            fail(f"{ref} is not a tag: only a release tag is signed")
+        ref = ref[len("refs/tags/"):]
+    if not RELEASE_TAG.fullmatch(ref):
+        fail(f"{ref!r} is not a release tag (x.y.z, or x.y.z-alpha.N, -beta.N or -rc.N): it is not signed")
+    print(f"{ref} is a release tag")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -209,6 +231,9 @@ def main() -> int:
     v.add_argument("signature")
     v.add_argument("--keys", required=True)
     v.set_defaults(run=verify)
+    t = commands.add_parser("check-tag")
+    t.add_argument("ref")
+    t.set_defaults(run=check_tag)
     args = parser.parse_args()
     return args.run(args)
 
