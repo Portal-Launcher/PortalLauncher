@@ -27,13 +27,16 @@ system+='|libglib-2|libgobject-2|libgio-2|libgmodule-2|libgthread-2|libpcre2-8|l
 
 mkdir -p "$tree/system/bin" "$tree/system/lib"
 ln -sfn ../share "$tree/system/share"
+# sharun keeps Qt's libraries under shared/lib in the folder they had on the runner
+qt=$(dirname "$(cd "$tree" && find shared/lib -name libQt6Core.so.6 -print -quit)")
+test -e "$tree/$qt/libQt6Core.so.6"
 taken=()
-for lib in "$tree"/shared/lib/*.so*; do
+for lib in "$tree"/shared/lib/*.so* "$tree/$qt"/*.so*; do
     name=$(basename "$lib")
     if [[ $name =~ ^($system)(\.0)?\.so ]]; then
         taken+=("$name")
     else
-        ln -sfn "../../shared/lib/$name" "$tree/system/lib/$name"
+        ln -sfn "../../$(realpath -s --relative-to="$tree" "$lib")" "$tree/system/lib/$name"
     fi
 done
 echo "From the system when it is new enough: ${taken[*]}"
@@ -69,5 +72,13 @@ sed -e "s#@LOADER@#$loader#" -e "s#@FILES@#${files% }#" "$here/AppRun.sh" > "$tr
 chmod +x "$tree/AppRun"
 sh -n "$tree/AppRun"
 
-# On the machine it was built on, the system's way has to fit
-"$loader" --list "$tree/system/bin/portallauncher" | sort
+# On the machine it was built on, the system's way has to fit, with the AppImage's own Qt
+for file in $files; do
+    echo "$file:"
+    "$loader" --list "$tree/$file" | sort | tee "$tree.libraries"
+    if grep "not found" "$tree.libraries" || ! grep -qF "system/lib/libQt6Core.so.6 " "$tree.libraries"; then
+        echo "::error::$file does not find its libraries beside the system's"
+        exit 1
+    fi
+done
+rm "$tree.libraries"
