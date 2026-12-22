@@ -28,12 +28,21 @@ T.Popup {
         const message = { kind: kind, title: title, detail: detail || "", actionLabel: actionLabel || "", actionKey: actionKey || "" }
         // Messages wait their turn. A burst keeps the newest few.
         const next = queue.concat([message])
-        queue = next.length > 5 ? next.slice(next.length - 5) : next
+        const dropped = next.slice(0, Math.max(0, next.length - 5))
+        queue = next.slice(dropped.length)
+        dropped.forEach(host.left)
         if (current === null)
             advance()
     }
 
+    // It cannot be pressed any more. What waited for that goes ahead now, and not by a clock of its own.
+    function left(message) {
+        if (message !== null && message.actionKey.length > 0)
+            App.toastLeft(message.actionKey)
+    }
+
     function advance() {
+        left(current)
         if (queue.length === 0) {
             current = null
             close()
@@ -53,7 +62,9 @@ T.Popup {
     // Takes back the messages whose button key starts with `prefix`, shown or waiting: what
     // they say is seen somewhere else now, or is no longer true.
     function withdraw(prefix) {
+        const taken = queue.filter(m => m.actionKey.startsWith(prefix))
         queue = queue.filter(m => !m.actionKey.startsWith(prefix))
+        taken.forEach(host.left)
         if (current !== null && current.actionKey.startsWith(prefix))
             advance()
     }
@@ -76,8 +87,9 @@ T.Popup {
         if (current === null || !hasAction)
             return
         const key = current.actionKey
-        dismiss()
+        // Pressed before it leaves, so that leaving does not count as letting it go by.
         App.toastActionTriggered(key)
+        dismiss()
     }
 
     parent: T.Overlay.overlay

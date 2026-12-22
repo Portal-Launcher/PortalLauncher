@@ -119,6 +119,8 @@ class Friends : public QObject {
     Q_INVOKABLE void signOut();
     // Asks Modrinth again for the list and the invites.
     Q_INVOKABLE void refresh();
+    // Asks for the connection to Portal again, and shows that it does.
+    Q_INVOKABLE void reconnect();
 
     // People. `add` answers through addFinished with one of: sent, already, pending, incoming,
     // notFound, self, invalid, offline.
@@ -240,6 +242,9 @@ class Friends : public QObject {
     void seedPlayers();
     void sendRemoval(const QString& userId);
     void deliverRemoval(const QString& userId, bool first);
+    void undoLeft(const QString& account, const QString& userId);
+    void tellAgain();
+    void askBack(const QString& userId);
     // Removals the service has not confirmed yet, in the notes of the Portal account they were made with: they
     // go out when that account is back, however Portal ended. { friend's id: since when they were friends }
     QJsonObject unconfirmed(const QString& account) const;
@@ -268,6 +273,15 @@ class Friends : public QObject {
     QList<PortalSocial::FriendEntry> m_entries;
     // Friends taken off the list and not yet told to Modrinth, with the timer that will.
     QHash<QString, QTimer*> m_removals;
+    // Removals whose Undo can still be pressed, as "<account>:<friend>". They outlive a switch of accounts.
+    QSet<QString> m_undoShown;
+    // Undo was pressed while the service was being told.
+    QSet<QString> m_keptAfterAll;
+    // Taken off, and a list from before may still have them. { friend's id: since when they were friends }
+    QHash<QString, double> m_parted;
+    // Tells the service again of removals it could not take, more and more slowly.
+    QTimer m_tellAgain;
+    int m_tellAgainAfter = 0;
     // On their way to the service right now.
     QSet<QString> m_removing;
     // Whose list is on the page: see person().

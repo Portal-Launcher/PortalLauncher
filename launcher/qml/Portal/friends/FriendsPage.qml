@@ -1083,15 +1083,15 @@ Item {
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
         width: page.listWidth
-        iconName: "wifi-off"
+        iconName: "cloud-off"
         title: qsTr("Portal can't be reached")
-        detail: qsTr("Your friends are still your friends. They show up here by themselves as soon as you are connected again, and your games keep working.")
+        detail: qsTr("It can be your connection, or Portal itself. Your friends are still your friends. They show up here by themselves as soon as it answers, and your games keep working.")
 
         Button {
             objectName: "friendsRetry"
             iconName: "rotate-cw"
             text: qsTr("Try again")
-            onClicked: Together.retry()
+            onClicked: Friends.reconnect()
         }
     }
 
