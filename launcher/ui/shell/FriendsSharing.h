@@ -352,7 +352,6 @@ class Sharing : public QObject {
     Library* m_library;
     App* m_app;
     ShareJob* m_job;
-    double m_jobStartedAt = 0;
     QList<SharedPack*> m_packs;
     QHash<QString, ShareManifest*> m_manifests;
     QTimer m_reloadTimer;

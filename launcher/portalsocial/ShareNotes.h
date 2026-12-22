@@ -36,8 +36,8 @@ struct ShareNotes {
     // ms since epoch when the link stops working, 0 when that is not known.
     double linkExpires() const { return linkMadeAt > 0 && linkDays > 0 ? linkMadeAt + linkDays * 86400000.0 : 0; }
 
-    // Writes down what went out with a push that began at `startedAt`: `now` without what was private by then.
-    void sentServers(const QList<ServersDat::Entry>& now, double startedAt, const PrivateServers::Store& kept);
+    // Writes down what friends were sent at `at`.
+    void sentServers(const QList<ServersDat::Entry>& sent, double at);
     // The first server that friends still have and that is private by now, by its name, else its address; empty when
     // there is none. `now` stands in for notes from before the servers were written down.
     QString privateSince(const QList<ServersDat::Entry>& now, const PrivateServers::Store& kept) const;

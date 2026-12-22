@@ -198,7 +198,8 @@ void AccountList::removeAccount(QModelIndex index)
 {
     int row = index.row();
     if (index.isValid() && row >= 0 && row < m_accounts.size()) {
-        auto& account = m_accounts[row];
+        // its own hold on it: saving can read accounts in that were out of reach before
+        const MinecraftAccountPtr account = m_accounts[row];
         if (account == m_defaultAccount) {
             m_defaultAccount = nullptr;
             onDefaultAccountChanged();
@@ -496,7 +497,7 @@ bool AccountList::loadList()
     if (!file.open(QIODevice::ReadOnly)) {
         qCritical() << QString("Failed to read the account list file %1 (%2).").arg(m_listFilePath).arg(file.errorString()).toUtf8();
         // One that is there is asked for again until it opens, and nothing is written over it before.
-        m_unread = file.exists();
+        m_unread = QFileInfo(m_listFilePath).isFile();
         if (m_unread) {
             if (!m_lateTimer) {
                 m_lateTimer = new QTimer(this);
@@ -507,11 +508,13 @@ bool AccountList::loadList()
                     if (readLate())
                         fillQueue();
                     else if (++m_tries == 3)
-                        SetAside::unopened(m_listFilePath, tr("Another program is using it, so your accounts are not shown yet. They are safe, and "
-                                                              "Portal keeps trying."));
+                        SetAside::unopened(m_listFilePath, tr("Your accounts are safe in it, and Portal keeps trying. Until it opens, a new sign-in "
+                                                              "lasts only while Portal is open. Another program may be using it, or your PC "
+                                                              "does not let Portal read it."));
                 });
             }
-            m_lateTimer->start(3000);
+            // a scanner is done in seconds; what takes longer is not asked every few of them
+            m_lateTimer->start(m_tries < 20 ? 3000 : 60000);
         }
         return false;
     }
