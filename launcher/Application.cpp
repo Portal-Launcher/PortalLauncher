@@ -2670,7 +2670,7 @@ void Application::addRunningInstance()
     }
 }
 
-void Application::subRunningInstance(const QString& stoppedId)
+void Application::subRunningInstance(const QString& stoppedId, const QString& stoppedAt)
 {
     if (m_runningInstances == 0) {
         qCritical() << "Something went really wrong and we now have less than 0 running instances... WTF";
@@ -2682,7 +2682,7 @@ void Application::subRunningInstance(const QString& stoppedId)
         PortalAccount::Worlds::get()->gameStopped(stoppedId);
         PortalAccount::Service::get()->stoppedPlaying(stoppedId);
         const BaseInstance* stopped = m_instances ? m_instances->getInstanceById(stoppedId) : nullptr;
-        PortalAccount::PlayStats::get()->stopped(stoppedId, stopped && stopped->hasCrashed());
+        PortalAccount::PlayStats::get()->stopped(stoppedId, stopped && stopped->hasCrashed(), stoppedAt);
     }
     if (m_runningInstances == 0) {
         emit updateAllowedChanged(true);
@@ -2741,7 +2741,7 @@ void Application::controllerFinished()
         }
     }
     instance->setLaunchController(nullptr);
-    subRunningInstance(id);
+    subRunningInstance(id, controller->stoppedAt());
     // A test game that outlived its search (the page went to another instance, or the window was closed): nobody
     // else is left to switch its mods back on.
     if (!ModHold::live(instance->instanceRoot()))

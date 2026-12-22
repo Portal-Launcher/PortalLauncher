@@ -61,6 +61,13 @@ class Together : public QObject {
     // False while the account's own answer has not been read, and true while one waits to reach the service.
     Q_PROPERTY(bool helpKnown READ helpKnown NOTIFY accountChanged)
     Q_PROPERTY(bool helpWaiting READ helpWaiting NOTIFY accountChanged)
+    // The names of the processor and the graphics cards, which belong to that yes: "yes", "no", or empty while nobody
+    // has answered.
+    Q_PROPERTY(QString namesAnswer READ namesAnswer NOTIFY accountChanged)
+    // They said yes before the question spoke of those names, and have not been told that they can be sent now.
+    Q_PROPERTY(bool namesUntold READ namesUntold NOTIFY accountChanged)
+    // The question was never put to them: they had set Portal up before there was one. Said once.
+    Q_PROPERTY(bool helpUntold READ helpUntold NOTIFY accountChanged)
     // What Portal's service holds about this account, asked of it by lookUpHeld() and never remembered:
     // [{ kind, what }], and "", "looking", "failed" or "known".
     Q_PROPERTY(QVariantList held READ held NOTIFY heldChanged)
@@ -129,6 +136,11 @@ class Together : public QObject {
     QString helpAnswer() const;
     bool helpKnown() const;
     bool helpWaiting() const;
+    QString namesAnswer() const;
+    bool namesUntold() const;
+    Q_INVOKABLE void namesTold();
+    bool helpUntold() const;
+    Q_INVOKABLE void helpTold();
     QVariantList held() const { return m_held; }
     QString heldState() const { return m_heldState; }
     QVariantMap modrinth() const;
@@ -148,7 +160,8 @@ class Together : public QObject {
 
     Q_INVOKABLE void retry();
     Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
-    Q_INVOKABLE void answerHelp(bool on);
+    Q_INVOKABLE void answerHelp(bool on, bool named);
+    Q_INVOKABLE void answerNames(bool on);
     Q_INVOKABLE void lookUpHeld();
     // A use of one of the launcher's features (PlayLedger). Nothing unless the player helps make Portal better.
     Q_INVOKABLE void used(const QString& name);
