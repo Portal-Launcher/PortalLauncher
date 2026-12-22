@@ -244,8 +244,8 @@ Item {
                         label: qsTr("This week")
                         value: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[0]
                         unit: Words.spanParts(page.thisWeek ? page.thisWeek.seconds : 0)[1]
-                        readonly property var lead: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
-                        detail: lead ? qsTr("Most in %1").arg(lead.name) : ""
+                        readonly property var topPack: page.thisWeek && page.thisWeek.played && page.thisWeek.played.length > 0 ? Library.byId(page.thisWeek.played[0].instanceId) : null
+                        detail: topPack ? qsTr("Most in %1").arg(topPack.name) : ""
                     }
                     StatsTile {
                         width: parent.cellWidth
