@@ -200,7 +200,7 @@ Column {
 
     SettingsNote {
         visible: group.secrets !== null && group.phase !== "looking" && group.secrets.notLookedInto.length > 0
-        text: visible ? qsTr("Too big to look through: %1. Leave them out if you are not sure what is in them.").arg(group.names(group.secrets.notLookedInto)) : ""
+        text: visible ? qsTr("Could not look through %1. Leave them out if you are not sure what is in them.").arg(group.names(group.secrets.notLookedInto)) : ""
     }
     SettingsNote {
         visible: group.secrets !== null && group.secrets.serversLeftOut

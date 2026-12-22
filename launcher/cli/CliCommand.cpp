@@ -98,7 +98,7 @@ QString privateWords(const QJsonObject& data)
     if (!taken.isEmpty())
         out += QStringLiteral("Taken along, though they may hold something private:\n") + rows(taken);
     if (!tooBig.isEmpty())
-        out += QStringLiteral("Too big to look through for passwords and keys:\n  ") + tooBig.join(QStringLiteral("\n  ")) + QLatin1Char('\n');
+        out += QStringLiteral("Could not be looked through for passwords and keys:\n  ") + tooBig.join(QStringLiteral("\n  ")) + QLatin1Char('\n');
     if (data.value(QLatin1String("privateServersLeftOut")).toBool())
         out += QStringLiteral("The servers you keep private were left out.\n");
     return out;
