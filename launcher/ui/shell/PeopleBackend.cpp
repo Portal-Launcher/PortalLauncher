@@ -779,6 +779,7 @@ QVariantMap PeopleBackend::life() const
                { str("card"), Lifetime::cardOf(life).toVariantMap() },
                { str("doubts"), doubts },
                { str("folder"), QVariantMap{ { str("there"), keeper->ownFolderThere() }, { str("on"), keeper->ownFolder() } } },
+               { str("kept"), !available() || keeper->sharing(service()->id()) },
                { str("tell"), keeper->tellDue() } };
     return m_life;
 }

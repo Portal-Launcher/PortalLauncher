@@ -62,6 +62,8 @@ class LifeKeeper : public QObject {
     // There is something to show and the player has not been told yet.
     bool tellDue() const;
     void setTold();
+    // Whether what is played is kept with this account. Off, nobody else sees any of it either.
+    bool sharing(const QString& account) const;
 
    signals:
     void changed();
@@ -121,7 +123,6 @@ class LifeKeeper : public QObject {
     void lookAtHands();
     QStringList players() const;
     void joinAccount();
-    bool sharing(const QString& account) const;
     // What the account, or the last telling, says of this PC. When that is more than the record here has, the record was
     // put back from a backup, and goes on under a new name. `heard`: as the account has it.
     void heed(const QString& account, const QJsonObject& there, bool heard);

@@ -29,8 +29,9 @@ Dialog {
     readonly property var story: me && other ? Compare.story(me, other, pack) : null
     readonly property bool untold: People.life.tell === true
     // Nothing of yours is there to stand beside theirs: that is yours to change, so the way there is here.
+    readonly property bool mineOff: People.life.kept === false
     readonly property bool mineHidden: People.mine.state === "ready" && (People.mine.who || {}).stats === "nobody"
-    readonly property bool mineMissing: story !== null && story.me.length === 0 && (untold || mineHidden)
+    readonly property bool mineMissing: story !== null && story.me.length === 0 && !mineOff && (untold || mineHidden)
 
     title: qsTr("You and %1").arg(them)
     width: Math.min(900, parent ? parent.width - 48 : 900)
@@ -63,10 +64,12 @@ Dialog {
 
     Item {
         id: stage
-        width: parent.width
+        // From one side of the window to the other: the light ends nowhere, it only gets less.
+        x: -27
+        width: parent.width + 54
         // As tall as the window has room for beside the words.
         height: Math.max(180, Math.min(330, (sheet.parent ? sheet.parent.height : 800) - 480))
-        readonly property real stand: Math.round(width * 0.36)
+        readonly property real stand: Math.round(width * 0.4)
 
         CompareFigure {
             id: mineFigure
@@ -84,6 +87,24 @@ Dialog {
             name: sheet.them
             stand: stage.stand
             running: sheet.opened
+        }
+
+        Rectangle {
+            width: parent.width
+            height: 72
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.surface }
+                GradientStop { position: 1; color: Theme.alpha(Theme.surface, 0) }
+            }
+        }
+        Rectangle {
+            width: parent.width
+            height: 40
+            anchors.bottom: parent.bottom
+            gradient: Gradient {
+                GradientStop { position: 0; color: Theme.alpha(Theme.surface, 0) }
+                GradientStop { position: 1; color: Theme.surface }
+            }
         }
 
         // Together: one sum, never two numbers against each other.
@@ -192,7 +213,9 @@ Dialog {
                     horizontalAlignment: side.edge
                     text: side.modelData.left && sheet.untold ? qsTr("Your side is empty because you have not said yet who may see your profile.")
                         : side.modelData.sent ? (side.modelData.left ? qsTr("You play a bit of everything.") : qsTr("Plays a bit of everything."))
-                        : side.modelData.left && sheet.mineHidden ? qsTr("You keep your statistics to yourself.") : qsTr("No statistics to see here yet.")
+                        : !side.modelData.left ? qsTr("No statistics to see here yet.")
+                        : sheet.mineOff ? qsTr("Your play statistics are not kept with your account, so there is nothing to put beside theirs.")
+                        : sheet.mineHidden ? qsTr("You keep your statistics to yourself.") : qsTr("Your numbers are on their way to your account. They will be here the next time you look.")
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
