@@ -71,6 +71,8 @@ class SharedPack : public QObject {
     // Member: an update the owner pushed that you have not applied yet, or null.
     Q_PROPERTY(QVariant update READ update NOTIFY changed)
     Q_PROPERTY(bool updateAvailable READ updateAvailable NOTIFY changed)
+    // The player said no to the version that is waiting.
+    Q_PROPERTY(bool declined READ declined NOTIFY changed)
     // Member: the owner's newest push is still uploading.
     Q_PROPERTY(bool ownerUploading READ ownerUploading NOTIFY changed)
     // Member: the pack is gone, or not shared with this account any more
@@ -113,6 +115,7 @@ class SharedPack : public QObject {
     bool changesKnown() const { return m_changesKnown; }
     QVariant update() const;
     bool updateAvailable() const { return !m_update.isEmpty(); }
+    bool declined() const { return updateAvailable() && m_attachment.declinedVersion >= 0 && m_attachment.declinedVersion == m_update.value(QStringLiteral("version"), -1).toInt(); }
     bool ownerUploading() const { return m_ownerUploading; }
     bool ended() const { return m_ended || m_attachment.ended; }
     bool unchecked() const { return m_unchecked; }
@@ -296,6 +299,8 @@ class Sharing : public QObject {
     // Member: apply the waiting update. Files in it that Modrinth cannot vouch for must have been
     // confirmed by the person before this is called.
     Q_INVOKABLE void update(QObject* pack);
+    // Member: Play leaves the waiting version alone. It can still be brought in by hand.
+    Q_INVOKABLE void declineUpdate(QObject* pack);
     // Member: the version from before stays, all of it.
     Q_INVOKABLE void cancelUpdate(QObject* pack);
     // Lets go of a damaged note, so the instance can be shared or joined again.

@@ -36,17 +36,6 @@
 
 namespace {
 
-QString folderForType(const QString& type)
-{
-    if (type == QLatin1String("resourcepack"))
-        return "resourcepacks";
-    if (type == QLatin1String("shader"))
-        return "shaderpacks";
-    if (type == QLatin1String("datapack"))
-        return "datapacks";
-    return "mods";
-}
-
 struct Kept {
     int target;
     QString sha1;
@@ -307,6 +296,12 @@ void ModrinthSharedSyncTask::onLatestVersion(const QJsonObject& version)
         softOrFail(tr("The owner sent version %1 while you were looking at version %2. Have a look at the new one first.").arg(remote).arg(m_confirmedVersion), true);
         return;
     }
+    // Asked by hand it is offered again; Play leaves a version alone that was already turned down.
+    if (m_soft && m_attachment.appliedVersion >= 0 && m_attachment.declinedVersion == remote) {
+        m_declined = true;
+        softOrFail(tr("Version %1 was left out, as you chose.").arg(remote), true);
+        return;
+    }
     setStatus(tr("Updating shared pack to version %1…").arg(remote));
     m_versionIdsPending.clear();
     for (const auto& value : version.value("modrinth_ids").toArray())
@@ -482,7 +477,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
         }
         const bool isDatapackOnly = hasDatapackLoader && !hasInstanceLoader;
         const QString projectType = projectTypeById.value(version.value("project_id").toString());
-        const QString folder = isDatapackOnly ? QStringLiteral("datapacks") : folderForType(projectType);
+        const QString folder = isDatapackOnly ? QStringLiteral("datapacks") : ModrinthShared::folderForType(projectType);
 
         TargetFile target;
         target.rel = folder + '/' + fileName;
@@ -537,7 +532,7 @@ void ModrinthSharedSyncTask::buildTargetsAndDownload()
         if (!isSafeFileName(fileName))
             continue;
         TargetFile target;
-        target.rel = folderForType(fileType) + '/' + fileName;
+        target.rel = ModrinthShared::folderForType(fileType) + '/' + fileName;
         target.url = ext.value("url").toString();
         target.size = static_cast<qint64>(ext.value("file_size").toDouble(-1));
         target.source = "external";
@@ -853,8 +848,8 @@ void ModrinthSharedSyncTask::settled(const ModrinthShared::SettleAnswer& answer)
     }
     QStringList files;
     for (const QString& rel : answer.unverified) {
-        if (const QString name = QFileInfo(rel).fileName(); !m_confirmedFiles.contains(name))
-            files.append(name);
+        if (!m_confirmedFiles.contains(rel))
+            files.append(QFileInfo(rel).fileName());
     }
     askAboutUnverified(files, [this] { adoptOwnerIcon([this] { keepWorlds([this] { swapIn(); }); }); });
 }
@@ -870,13 +865,19 @@ void ModrinthSharedSyncTask::askAboutUnverified(const QStringList& files, std::f
     }
     const auto declined = [this] {
         m_declined = true;
+        m_attachment.declinedVersion = m_remoteVersion.value("version").toInt(-1);
+        (void)m_attachment.save(m_instance->instanceRoot());
         softOrFail(m_attachment.appliedVersion < 0 ? tr("The pack was not installed.") : tr("Update skipped - the shared pack was left at version %1.").arg(m_attachment.appliedVersion),
                    true);
     };
+    // Settings come from the owner in one bundle, which nobody has checked either.
+    const auto settings = static_cast<int>(std::count_if(m_settled.configs.cbegin(), m_settled.configs.cend(), [](const auto& config) {
+        return config.choice == ModrinthShared::ConfigChoice::Pack || config.choice == ModrinthShared::ConfigChoice::PackOverOwn;
+    }));
     if (m_asker) {
         m_askPending = true;
         QPointer<ModrinthSharedSyncTask> self(this);
-        m_asker(files, m_changeLog, [self, yes = std::move(yes), declined](bool take) {
+        m_asker(files, settings, m_changeLog, [self, yes = std::move(yes), declined](bool take) {
             if (!self || !self->m_askPending)
                 return;
             self->m_askPending = false;
@@ -887,6 +888,8 @@ void ModrinthSharedSyncTask::askAboutUnverified(const QStringList& files, std::f
         return;
     }
     QString text = tr("The owner's version of \"%1\" has files that are not verified by Modrinth:\n\n%2\n\n").arg(m_instance->name(), files.join('\n'));
+    if (settings > 0)
+        text += tr("The owner's settings come with them, which nobody has checked either.\n\n");
     if (!m_changeLog.isEmpty())
         text += tr("Full change list:\n%1\n\n").arg(m_changeLog.join('\n'));
     text += tr("Only add them if you trust whoever shares this pack. Add them?");
@@ -1187,6 +1190,7 @@ void ModrinthSharedSyncTask::finish()
 
     m_changeLog = m_yours + m_changeLog;
     m_attachment.appliedVersion = m_remoteVersion.value("version").toInt(-1);
+    m_attachment.declinedVersion = -1;
     if (!m_changeLog.isEmpty()) {
         m_attachment.lastChangeLog = m_changeLog;
         m_attachment.lastChangeVersion = m_attachment.appliedVersion;

@@ -26,7 +26,7 @@ class PlayRun : public QObject {
     Q_OBJECT
    public:
     // A shared pack's update found files Modrinth cannot vouch for; `answer(true)` takes them.
-    using Asker = std::function<void(const QStringList& files, const QStringList& changes, std::function<void(bool)> answer)>;
+    using Asker = std::function<void(const QStringList& files, int settings, const QStringList& changes, std::function<void(bool)> answer)>;
 
     struct Shared {
         Task* task = nullptr;

@@ -241,9 +241,9 @@ class Friends : public QObject {
     void sendRemoval(const QString& userId);
     void deliverRemoval(const QString& userId, bool first);
     // Removals the service has not confirmed yet, in the notes of the Portal account they were made with: they
-    // go out when that account is back, however Portal ended. { friend's id: when }
+    // go out when that account is back, however Portal ended. { friend's id: since when they were friends }
     QJsonObject unconfirmed(const QString& account) const;
-    void setUnconfirmed(const QString& account, const QString& userId, bool on);
+    void setUnconfirmed(const QString& account, const QString& userId, bool on, double since = 0);
     // Whose list this is.
     QString person() const;
 

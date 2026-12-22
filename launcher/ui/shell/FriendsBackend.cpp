@@ -375,13 +375,13 @@ QJsonObject Friends::unconfirmed(const QString& account) const
     return PortalAccount::Service::get()->box().note(account, QStringLiteral("removedFriends")).toObject();
 }
 
-void Friends::setUnconfirmed(const QString& account, const QString& userId, bool on)
+void Friends::setUnconfirmed(const QString& account, const QString& userId, bool on, double since)
 {
     if (!m_live || !m_portal || account.isEmpty())
         return;
     QJsonObject all = unconfirmed(account);
     if (on)
-        all.insert(userId, static_cast<double>(QDateTime::currentMSecsSinceEpoch()));
+        all.insert(userId, since);
     else if (all.contains(userId))
         all.remove(userId);
     else
@@ -969,12 +969,15 @@ void Friends::applyFriendList(const QJsonDocument& doc)
         const QString userId = it.key();
         if (m_removals.contains(userId) || m_removing.contains(userId))
             continue;
-        if (std::any_of(m_entries.cbegin(), m_entries.cend(), [&](const PortalSocial::FriendEntry& e) { return e.accepted && e.userId == userId; }))
+        const auto still = std::find_if(m_entries.cbegin(), m_entries.cend(), [&](const PortalSocial::FriendEntry& e) { return e.accepted && e.userId == userId; });
+        if (still != m_entries.cend() && !PortalSocial::friendsAnew(it.value().toDouble(), still->sentAt))
             deliverRemoval(userId, false);
         else
+            // Gone already, or friends again since, on another PC: that friendship is not the one that was ended.
             setUnconfirmed(m_person, userId, false);
     }
-    m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.accepted && (m_removals.contains(e.userId) || waiting.contains(e.userId)); });
+    const QJsonObject left = unconfirmed(m_person);
+    m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.accepted && (m_removals.contains(e.userId) || left.contains(e.userId)); });
 
     QStringList missing;
     for (const auto& entry : std::as_const(m_entries)) {
@@ -1339,10 +1342,11 @@ void Friends::cancelRequest(const QString& userId)
 
 void Friends::remove(const QString& userId)
 {
-    const auto before = m_entries.size();
-    m_entries.removeIf([&](const PortalSocial::FriendEntry& e) { return e.userId == userId && e.accepted; });
-    if (m_entries.size() == before || m_removals.contains(userId))
+    const auto at = std::find_if(m_entries.cbegin(), m_entries.cend(), [&](const PortalSocial::FriendEntry& e) { return e.userId == userId && e.accepted; });
+    if (at == m_entries.cend() || m_removals.contains(userId))
         return;
+    const double since = at->sentAt;
+    m_entries.erase(at);
     ++m_generation;
     rebuildPeople();
     // Modrinth has no undo: asking again sends a request they would have to accept. So the removal
@@ -1352,7 +1356,7 @@ void Friends::remove(const QString& userId)
     waiting->setInterval(9000);
     connect(waiting, &QTimer::timeout, this, [this, userId] { sendRemoval(userId); });
     m_removals.insert(userId, waiting);
-    setUnconfirmed(m_person, userId, true);
+    setUnconfirmed(m_person, userId, true, since);
     waiting->start();
     const QString name = m_users.value(userId).username;
     if (m_app)

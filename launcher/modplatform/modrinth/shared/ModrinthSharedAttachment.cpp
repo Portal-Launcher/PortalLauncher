@@ -75,6 +75,7 @@ std::optional<Attachment> Attachment::load(const QString& instanceRoot)
     for (const auto& value : obj.value("lastChangeLog").toArray())
         att.lastChangeLog.append(value.toString());
     att.lastChangeVersion = obj.value("lastChangeVersion").toInt(-1);
+    att.declinedVersion = obj.value("declinedVersion").toInt(-1);
     att.ended = obj.value("ended").toBool(false);
     att.lastInviteLink = obj.value("lastInviteLink").toString();
     for (const auto& value : obj.value("managedFiles").toArray()) {
@@ -138,6 +139,8 @@ bool Attachment::save(const QString& instanceRoot) const
     obj["lastPushEnvironment"] = lastPushEnvironment;
     obj["lastChangeLog"] = QJsonArray::fromStringList(lastChangeLog);
     obj["lastChangeVersion"] = lastChangeVersion;
+    if (declinedVersion >= 0)
+        obj["declinedVersion"] = declinedVersion;
     if (ended)
         obj["ended"] = true;
     obj["lastInviteLink"] = lastInviteLink;

@@ -63,7 +63,7 @@ class ModrinthSharedSyncTask : public Task {
     /** The new window asks about files Modrinth cannot vouch for itself: with an asker set the
      *  task hands it the file names and the change list and waits for the answer instead of
      *  opening a message box. */
-    using Asker = std::function<void(const QStringList& files, const QStringList& changes, std::function<void(bool)> answer)>;
+    using Asker = std::function<void(const QStringList& files, int settings, const QStringList& changes, std::function<void(bool)> answer)>;
     void setAsker(Asker asker) { m_asker = std::move(asker); }
     QStringList changeLog() const { return m_changeLog; }
     bool abort() override;

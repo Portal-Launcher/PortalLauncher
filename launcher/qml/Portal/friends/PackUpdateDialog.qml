@@ -83,10 +83,12 @@ Dialog {
          : firstInstall ? qsTr("Finish installing %1").arg(Social.clip(pack.name, 32)) : update || view === "working" ? qsTr("Update for %1").arg(Social.clip(pack.name, 38))
          : Social.clip(pack.name, 48)
     subtitle: !pack ? "" : view === "confirm" ? qsTr("These did not come from Modrinth. %1 uploaded them, and nobody else has checked them. Only add them if you trust whoever shares this pack.").arg(dialog.ownerName)
+                                                         + (update && update.settings ? " " + qsTr("Their settings files come along, and nobody has checked those either.") : "")
             : view === "done" ? qsTr("You are on version %1, the newest one.").arg(pack.version)
             : view === "leave" ? qsTr("You keep the instance and your worlds. It stops updating and becomes an ordinary instance.")
             : view === "working" ? qsTr("Your worlds and your own mods stay. Nothing changes until everything is here.")
             : firstInstall ? qsTr("The pack is in your library, but its files did not finish downloading. Version %1 is the newest.").arg(update.version)
+            : pack.declined ? qsTr("You said no to version %1, so Play leaves it alone. You can still bring it in here.").arg(update.version)
             // Starting the pack pulls the owner's version in before the game opens, so this is
             // where to look at it first, not the only way it can arrive.
             : update && update.pushedAt > 0 ? qsTr("%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.").arg(dialog.ownerName).arg(update.version).arg(Social.ago(update.pushedAt))
@@ -533,21 +535,36 @@ Dialog {
                     border.width: 1
                     border.color: Theme.alpha(Theme.warning, 0.4)
 
-                    Column {
-                        y: 4
-                        width: parent.width
+                    ListView {
+                        id: extraList
+                        objectName: "packConfirmFiles"
+                        anchors.fill: parent
+                        anchors.topMargin: 4
+                        anchors.bottomMargin: 4
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: contentHeight > height
+                        activeFocusOnTab: interactive
+                        keyNavigationEnabled: true
+                        model: dialog.files
+                        Accessible.role: Accessible.List
+                        Accessible.name: qsTr("Files that are not from Modrinth")
 
-                        Repeater {
-                            model: dialog.files
+                        SmoothWheel {
+                            flickable: extraList
+                        }
+                        ScrollBar.vertical: ScrollBar {}
 
-                            Item {
+                        delegate: Item {
                                 id: extra
 
                                 required property var modelData
                                 required property int index
 
-                                width: parent.width
+                                width: ListView.view.width
                                 height: 48
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: modelData.name + ", " + modelData.kind + ", " + Social.bytes(modelData.size)
 
                                 Rectangle {
                                     visible: extra.index > 0
@@ -595,7 +612,6 @@ Dialog {
                                     tabular: true
                                     color: Theme.textMuted
                                 }
-                            }
                         }
                     }
                 }
@@ -619,7 +635,10 @@ Dialog {
 
                         Button {
                             text: qsTr("Do not update")
-                            onClicked: dialog.close()
+                            onClicked: {
+                                Sharing.declineUpdate(dialog.pack)
+                                dialog.close()
+                            }
                         }
                         Button {
                             objectName: "packConfirmAdd"

@@ -32,6 +32,17 @@ QString present(const QString& root, const QString& rel)
 
 }  // namespace
 
+QString folderForType(const QString& type)
+{
+    if (type == QLatin1String("resourcepack"))
+        return "resourcepacks";
+    if (type == QLatin1String("shader"))
+        return "shaderpacks";
+    if (type == QLatin1String("datapack"))
+        return "datapacks";
+    return "mods";
+}
+
 ConfigChoice chooseConfig(const QString& packWrote, const QString& here, const QString& coming)
 {
     if (here == coming)

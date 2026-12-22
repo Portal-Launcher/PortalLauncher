@@ -589,7 +589,7 @@ void Library::stageAsk(QObject* object, const QString& what)
     hooks.sharedUpdate = [what](const PlayRun::Asker& ask) {
         // The unverified-files question comes from inside a shared pack's update.
         if (what == QLatin1String("unverified"))
-            ask({ QStringLiteral("better-chunks-1.4.2.jar"), QStringLiteral("owner-tweaks.zip") },
+            ask({ QStringLiteral("better-chunks-1.4.2.jar"), QStringLiteral("owner-tweaks.zip") }, 12,
                 { QStringLiteral("Added: better-chunks-1.4.2.jar"), QStringLiteral("Added: owner-tweaks.zip"), QStringLiteral("Updated: Sodium 0.6.1") }, [](bool) {});
         return PlayRun::Shared();
     };
