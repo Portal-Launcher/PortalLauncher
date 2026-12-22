@@ -70,6 +70,9 @@ std::optional<Where> dimensionOf(const QString& path)
 
 bool isFarView(const QString& path)
 {
+    // A data pack about it is something the player put there.
+    if (path.startsWith(QLatin1String("datapacks/"), Qt::CaseInsensitive))
+        return false;
     const QString name = path.section(QLatin1Char('/'), -1).toLower();
     return name.startsWith(QLatin1String("distanthorizons.sqlite")) || path.contains(QLatin1String("Distant_Horizons"), Qt::CaseInsensitive) ||
            path.startsWith(QLatin1String("voxy/"));
