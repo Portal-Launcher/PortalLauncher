@@ -155,7 +155,7 @@ class Together : public QObject {
 
     Q_INVOKABLE void retry();
     Q_INVOKABLE void setPref(const QString& key, const QVariant& value);
-    Q_INVOKABLE void answerHelp(bool on);
+    Q_INVOKABLE void answerHelp(bool on, bool named);
     Q_INVOKABLE void answerNames(bool on);
     Q_INVOKABLE void lookUpHeld();
     // A use of one of the launcher's features (PlayLedger). Nothing unless the player helps make Portal better.

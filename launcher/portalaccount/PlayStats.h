@@ -99,8 +99,8 @@ class PlayStats : public QObject {
     // and changed in Settings. Until somebody answers, nothing of the kind is kept or sent. It has nothing to do with
     // the player's year (`stats`): either may be on alone. An answer waits on this PC until the service has it: under
     // the account that gave it, or, given before anybody was signed in, for the next account that has not answered.
-    // The question names the processor and the graphics cards, so a yes is a yes to them too.
-    void answerHelp(bool on);
+    // `named`: the words that were answered named the processor and the graphics cards, so the yes is one to them too.
+    void answerHelp(bool on, bool named);
     // The names alone, for somebody who said yes before the question spoke of them, or changes only that. Counts only
     // together with a yes to the rest.
     void answerNames(bool on);
@@ -122,6 +122,8 @@ class PlayStats : public QObject {
     void setClock(std::function<qint64()> clock) { m_clock = std::move(clock); }
     // The PC's own clock, which anybody may change at any time. A test brings its own.
     void setWall(std::function<qint64()> wall) { m_wall = std::move(wall); }
+    // One that only goes forward, also while the PC sleeps. A test brings its own.
+    void setPassed(std::function<qint64()> passed) { m_passed = std::move(passed); }
     // A game that is up is written down every few minutes and when the launcher closes. If the launcher or the PC
     // goes down with the game, the next start finds it and keeps it as a session that ended at the last mark.
     void mark();
@@ -205,6 +207,8 @@ class PlayStats : public QObject {
         // When the game itself came up: by the clock on the wall, and by the one that only goes forward.
         qint64 start = 0;
         qint64 upAt = 0;
+        // The same moment on the clock that goes on while the PC sleeps.
+        qint64 upPassed = 0;
         // When Play was pressed, on the clock that only goes forward.
         qint64 playAt = 0;
         bool up = false;
@@ -242,6 +246,7 @@ class PlayStats : public QObject {
     PlayLedger* m_ledger;
     std::function<qint64()> m_clock;
     std::function<qint64()> m_wall;
+    std::function<qint64()> m_passed;
     std::function<bool(const QString&)> m_isFriend;
     std::function<bool(const Game&)> m_agentAllowed;
     std::function<void(const QString&, QObject*, std::function<void(bool)>)> m_resolve;

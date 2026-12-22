@@ -1933,14 +1933,14 @@ class PortalAccountTest : public QObject {
 
         // No to all of it takes the names along, and the question itself answers both.
         QTRY_VERIFY(!account.box().note(who, "names:answer").isBool());
-        stats.answerHelp(false);
+        stats.answerHelp(false, true);
         QTRY_COMPARE(last(), (QJsonObject{ { "help", false } }));
         QVERIFY(stats.namesAnswer().isNull());
         QTRY_VERIFY(!account.box().note(who, "help:answer").isBool());
         account.signIn(who, said(false, QJsonValue::Null));
         stats.answerNames(true);
         QVERIFY2(stats.namesAnswer().isNull(), "names alone are no yes to the rest");
-        stats.answerHelp(true);
+        stats.answerHelp(true, true);
         QTRY_COMPARE(last(), (QJsonObject{ { "help", true }, { "names", true } }));
     }
 
@@ -2123,7 +2123,7 @@ class PortalAccountTest : public QObject {
         stats.setClock([&clock] { return clock; });
         QSignalSpy changed(&stats, &PortalAccount::PlayStats::helpChanged);
         QVERIFY(stats.helpAnswer().isNull());
-        stats.answerHelp(true);
+        stats.answerHelp(true, true);
         QCOMPARE(stats.helpAnswer(), QJsonValue(true));
         QVERIFY(changed.size() > 0);
         QCOMPARE(account.count("PATCH", "/me"), 0);
@@ -2142,8 +2142,8 @@ class PortalAccountTest : public QObject {
         const auto last = [&account] {
             return std::find_if(account.calls.crbegin(), account.calls.crend(), [](const FakeAccount::Call& one) { return one.verb == "PATCH"; })->body;
         };
-        stats.answerHelp(false);
-        stats.answerHelp(true);
+        stats.answerHelp(false, true);
+        stats.answerHelp(true, true);
         QCOMPARE(stats.helpAnswer(), QJsonValue(true));
         QTRY_VERIFY(!account.box().note(who, "help:answer").isBool());
         QCOMPARE(account.count("PATCH", "/me"), 3);
@@ -2151,7 +2151,7 @@ class PortalAccountTest : public QObject {
 
         // Refused: the answer is kept and holds here, and is not offered again each time the account is read.
         account.refuse = true;
-        stats.answerHelp(false);
+        stats.answerHelp(false, true);
         QTRY_COMPARE(account.count("PATCH", "/me"), 4);
         QTest::qWait(20);
         for (int i = 0; i < 5; ++i)
@@ -2170,7 +2170,7 @@ class PortalAccountTest : public QObject {
         // A service from before the question is never asked about it.
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
         const int before = account.count("PATCH", "/me");
-        stats.answerHelp(true);
+        stats.answerHelp(true, true);
         QTest::qWait(20);
         QCOMPARE(account.count("PATCH", "/me"), before);
 
@@ -2206,7 +2206,7 @@ class PortalAccountTest : public QObject {
         account.offlineAs(anna);
         QVERIFY(stats.helpKnown());
         QCOMPARE(stats.helpAnswer(), QJsonValue(true));
-        stats.answerHelp(false);
+        stats.answerHelp(false, true);
         QCOMPARE(stats.helpAnswer(), QJsonValue(false));
         QVERIFY(stats.helpWaiting());
 
@@ -2226,9 +2226,9 @@ class PortalAccountTest : public QObject {
 
         // Chosen away while an answer is out: the reply is about Anna, and Ben's own goes after it.
         account.signIn(anna, said(false));
-        stats.answerHelp(true);
+        stats.answerHelp(true, true);
         account.offlineAs(ben);
-        stats.answerHelp(false);
+        stats.answerHelp(false, true);
         account.signIn(ben, said(true));
         QTRY_COMPARE(account.count("PATCH", "/me"), 3);
         QCOMPARE(last(), (QJsonObject{ { "help", false } }));
@@ -2237,7 +2237,7 @@ class PortalAccountTest : public QObject {
 
         // Answered with no account: only one that has not answered takes it, and it is used once.
         account.offlineAs({});
-        stats.answerHelp(true);
+        stats.answerHelp(true, true);
         account.signIn(ben, said(false));
         QCOMPARE(stats.helpAnswer(), QJsonValue(false));
         QTest::qWait(20);
@@ -2250,7 +2250,7 @@ class PortalAccountTest : public QObject {
         // A no given with no account counts for whoever signs in, also where the service holds a yes: it holds one for
         // everybody who had statistics on before this was a question.
         account.offlineAs({});
-        stats.answerHelp(false);
+        stats.answerHelp(false, true);
         account.offlineAs(ben);
         QCOMPARE(stats.helpAnswer(), QJsonValue(false));
         account.signIn(ben, said(true));
@@ -2514,6 +2514,14 @@ class PortalAccountTest : public QObject {
         qint64 wall = QDateTime::currentMSecsSinceEpoch();
         stats.setClock([&awake] { return awake; });
         stats.setWall([&wall] { return wall; });
+        // Time that goes by: awake, and asleep on top of it. Setting the clock is `wall` alone.
+        qint64 passed = 9000;
+        stats.setPassed([&passed] { return passed; });
+        const auto pass = [&](qint64 minutes, qint64 asleep = 0) {
+            awake += minutes * kMinute;
+            wall += (minutes + asleep) * kMinute;
+            passed += (minutes + asleep) * kMinute;
+        };
         stats.setResolver([](const QString&, QObject*, const std::function<void(bool)>& then) { then(true); });
         stats.setPrivateLookup([](const QString&, QObject*, const std::function<void(bool)>& then) { then(false); });
         const auto waiting = [&] { return account.box().note(who, "stats:waiting").toArray(); };
@@ -2539,8 +2547,7 @@ class PortalAccountTest : public QObject {
         const QString one = dir.filePath("one");
         const qint64 began = wall;
         play("one", one);
-        awake += 90 * kMinute;
-        wall += 570 * kMinute;
+        pass(90, 480);
         writeWorld(one, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", {}, levelDat(0, false));
         stop("one", 1);
         QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 90 * 60);
@@ -2551,10 +2558,10 @@ class PortalAccountTest : public QObject {
         // The clock is put forward a day and back again while playing: as long as it was.
         play("one", one);
         wall += 24 * 60 * kMinute;
-        awake += 10 * kMinute;
+        pass(10);
         stats.mark();
-        wall -= 24 * 60 * kMinute - 20 * kMinute;
-        awake += 10 * kMinute;
+        wall -= 24 * 60 * kMinute;
+        pass(10);
         stop("one", 2);
         QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 20 * 60);
 
@@ -2562,8 +2569,8 @@ class PortalAccountTest : public QObject {
         // hours, where the service would turn it away.
         wall += 120 * kMinute;
         play("one", one);
-        awake += 30 * kMinute;
-        wall -= 90 * kMinute;
+        pass(30);
+        wall -= 120 * kMinute;
         stop("one", 3);
         QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 30 * 60);
         QCOMPARE(waiting().last().toObject().value("start").toDouble(), static_cast<double>(wall - 30 * kMinute));
@@ -2574,8 +2581,7 @@ class PortalAccountTest : public QObject {
         stats.gameLine("one", "[12:00:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
         stats.gameLine("one", "[12:10:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
         writeWorld(one, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":31}}}", {}, levelDat(0, false));
-        awake += 20 * kMinute;
-        wall += 20 * kMinute;
+        pass(20);
         stop("one", 4);
         QTRY_COMPARE(mined(worlds().value(mine)), 31);
         QCOMPARE(worlds().size(), 1);
@@ -2591,8 +2597,7 @@ class PortalAccountTest : public QObject {
         };
         play("one", one);
         play("two", two);
-        awake += 40 * kMinute;
-        wall += 40 * kMinute;
+        pass(40);
         server(one, wall - 10 * kMinute, 500);
         server(two, wall - 30 * kMinute, 300);
         stop("one", 5);
@@ -2603,18 +2608,28 @@ class PortalAccountTest : public QObject {
         };
         QTRY_COMPARE(mined(ofServer()), 500);
         QCOMPARE(ofServer().value("at").toDouble(), static_cast<double>(wall - 10 * kMinute));
-        awake += 5 * kMinute;
-        wall += 5 * kMinute;
+        pass(5);
         stop("two", 6);
         QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 45 * 60);
         QCOMPARE(mined(ofServer()), 500);
         QCOMPARE(worlds().size(), 2);
 
-        // Each of the six is a session of its own, and all of them go with what time it is on this PC.
+        // A PC that woke up over a year behind, slept, and got its time from the internet while the game ran: the session is
+        // of today, not of the year before.
+        constexpr qint64 kFar = 400 * 24 * 60 * kMinute;
+        wall -= kFar;
+        play("one", one);
+        pass(10, 60);
+        wall += kFar;
+        stop("one", 7);
+        QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 10 * 60);
+        QCOMPARE(waiting().last().toObject().value("start").toDouble(), static_cast<double>(wall - 70 * kMinute));
+
+        // Each of the seven is a session of its own, and all of them go with what time it is on this PC.
         QSet<QString> ids;
         for (const auto& session : waiting())
             ids.insert(session.toObject().value("id").toString());
-        QCOMPARE(ids.size(), 6);
+        QCOMPARE(ids.size(), 7);
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
         later.sendNow();
         QTRY_VERIFY(waiting().isEmpty());

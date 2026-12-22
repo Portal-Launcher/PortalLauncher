@@ -20,6 +20,7 @@
 #include <QtConcurrentRun>
 
 #include <algorithm>
+#include <cstdlib>
 #include <optional>
 #include <tuple>
 
@@ -54,7 +55,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
-#elif defined(Q_OS_MACOS)
+#else
 #include <time.h>
 #endif
 
@@ -68,6 +69,8 @@ const qint64 kStatsFileAtMost = 500 * 1024;
 // What the service takes in the statistics of one world, and the advancements kept for one.
 constexpr int kStatsEntriesAtMost = 20000;
 constexpr int kAdvancementsAtMost = 2000;
+// A clock that is off by more than this was set; less is drift, or the system keeping time.
+constexpr qint64 kClockSet = 5 * 60 * 1000;
 
 QString waitingNote()
 {
@@ -776,6 +779,23 @@ PlayStats::PlayStats(Account* account, Later* later) : QObject(account), m_servi
         return static_cast<qint64>(since.elapsed());
     };
     m_wall = [] { return QDateTime::currentMSecsSinceEpoch(); };
+    // The one that goes on while the PC sleeps: only against it a sleep and a changed clock can be told apart.
+    m_passed = [] {
+#if defined(Q_OS_WIN)
+        return static_cast<qint64>(GetTickCount64());
+#else
+#if defined(Q_OS_MACOS)
+        constexpr clockid_t which = CLOCK_MONOTONIC_RAW;
+#elif defined(CLOCK_BOOTTIME)
+        constexpr clockid_t which = CLOCK_BOOTTIME;
+#else
+        constexpr clockid_t which = CLOCK_MONOTONIC;
+#endif
+        timespec now{};
+        clock_gettime(which, &now);
+        return static_cast<qint64>(now.tv_sec) * 1000 + static_cast<qint64>(now.tv_nsec) / 1000000;
+#endif
+    };
     m_isFriend = [](const QString&) { return false; };
     // What the service's last hello said about the agent, kept for this account (StatsAgent::hear)
     m_agentAllowed = [this](const Game& game) { return StatsAgent::allowed(*m_service, game); };
@@ -846,11 +866,11 @@ void PlayStats::noteChoice()
     emit helpChanged();
 }
 
-void PlayStats::answerHelp(bool on)
+void PlayStats::answerHelp(bool on, bool named)
 {
     const QString who = m_service->id();
     m_service->box().setNote(who.isEmpty() ? thisPc() : who, answerNote(), on);
-    m_service->box().setNote(who.isEmpty() ? thisPc() : who, namesNote(), on ? QJsonValue(true) : QJsonValue());
+    m_service->box().setNote(who.isEmpty() ? thisPc() : who, namesNote(), on && named ? QJsonValue(true) : QJsonValue());
     // Newer than one given before anybody was signed in, which is not handed to the next account after this.
     if (!who.isEmpty()) {
         m_service->box().setNote(thisPc(), answerNote(), QJsonValue());
@@ -1333,6 +1353,7 @@ void PlayStats::gameUp(const QString& instanceId)
     found->up = true;
     found->start = m_wall();
     found->upAt = m_clock();
+    found->upPassed = m_passed();
     found->session.start = found->start;
     found->session.end = found->start;
     // The player's clock as the session begins: one that changes mid-game leaves it on the day it began.
@@ -1600,8 +1621,13 @@ void PlayStats::stopped(const QString& instanceId, bool crashed, const QString& 
     // The files of the session are looked for from here on, whatever happened to the clock.
     const qint64 wall = m_wall();
     qint64 since = run.start;
-    // The PC's clock was put back to before the game began, so the start was wrong and would be in the future: the
-    // session is put where it belongs, at the end of it now.
+    // The PC's clock was changed while the game ran. The one it has now is taken for the right one, so the start moves by
+    // as much as it was put forward or back. Files from before the change carry the old time and are still looked for.
+    if (const qint64 moved = (wall - run.start) - (m_passed() - run.upPassed); std::abs(moved) > kClockSet) {
+        since = std::min(run.start, run.start + moved);
+        run.start = run.session.start = run.start + moved;
+    }
+    // Whatever happened, it did not begin after now.
     if (wall < run.start)
         since = run.start = run.session.start = wall - played;
     Session session = run.session;
@@ -1701,8 +1727,8 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
     bool changed = false;
     // A server's numbers are one count wherever they were read, so every instance that joins it has the same key: with
     // a key each, what one of them added would count again when the next one reads it. A launcher from before that gave
-    // each instance its own; the reading that starts the shared one still goes to the old one too, so nothing between
-    // the two is lost.
+    // each instance its own: the first reading of the shared one names it (`from`), and the service, which knows whether
+    // another PC moved it already, counts what came between the two once.
     QJsonArray keyed;
     for (const auto& value : worlds) {
         QJsonObject world = value.toObject();
@@ -1710,10 +1736,8 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
         const QString own = worldKey(account, instanceId, folder);
         const bool shared = world.contains(QStringLiteral("kind"));
         const QString key = shared ? worldKey(account, QString(), folder) : own;
-        if (shared && !sent.contains(key) && !kept.contains(key) && (sent.contains(own) || kept.contains(own))) {
-            world.insert(QStringLiteral("key"), own);
-            keyed.append(world);
-        }
+        if (shared && !sent.contains(key) && (sent.contains(own) || kept.contains(own)))
+            world.insert(QStringLiteral("from"), own);
         world.insert(QStringLiteral("key"), key);
         keyed.append(world);
     }
@@ -1722,8 +1746,9 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
         const QString key = value.toObject().value(QStringLiteral("key")).toString();
         const QJsonObject before = sent.value(key).toObject();
         const double at = std::min(world.value(QStringLiteral("at")).toDouble(static_cast<double>(end)), static_cast<double>(end));
-        // Newer numbers of the same server are waiting already.
-        if (world.contains(QStringLiteral("kind")) && kept.value(key).toObject().value(QStringLiteral("at")).toDouble() > at)
+        // Newer numbers of the same server are waiting already. Ones from after now were read by a clock that was ahead.
+        const double waits = kept.value(key).toObject().value(QStringLiteral("at")).toDouble();
+        if (world.contains(QStringLiteral("kind")) && waits > at && waits <= static_cast<double>(m_wall() + kClockSet))
             continue;
         // Only the advancements the service does not have yet.
         const double had = before.value(QStringLiteral("a")).toDouble();
@@ -1733,6 +1758,11 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
             if (it.value().toDouble() > had)
                 advancements.insert(it.key(), it.value());
         }
+        // More of them are new than have a newer time: the PC's clock was ahead when the last ones were earned. All of
+        // them go, and the service knows which it has.
+        const int earned = before.value(QStringLiteral("n")).toInt(-1);
+        if (earned >= 0 && all.size() - earned > advancements.size())
+            advancements = all;
         QJsonObject entry{ { QStringLiteral("key"), key },
                            { QStringLiteral("year"), year },
                            { QStringLiteral("pack"), run.game.name.left(80) },
@@ -1746,6 +1776,11 @@ void PlayStats::sendWorlds(const QJsonArray& worlds, const Running& run, const Q
         }
         if (!advancements.isEmpty())
             entry.insert(QStringLiteral("advancements"), advancements);
+        entry.insert(QStringLiteral("earned"), static_cast<int>(all.size()));
+        for (const QJsonObject& from : { world, kept.value(key).toObject() }) {
+            if (from.contains(QStringLiteral("from")))
+                entry.insert(QStringLiteral("from"), from.value(QStringLiteral("from")));
+        }
         // Nothing new since the service last took this world: it does not go again.
         if (before.value(QStringLiteral("h")).toString() == worldPrint(entry) && advancements.isEmpty())
             continue;
@@ -1834,9 +1869,10 @@ void PlayStats::addSections()
         if (Later::notNow(error))
             return;
         QSet<QString> later;
+        QSet<QString> refused;
         for (const auto& value : said.value(QStringLiteral("rejected")).toArray()) {
-            if (Later::notNow(value.toObject().value(QStringLiteral("why")).toString()))
-                later.insert(value.toObject().value(QStringLiteral("key")).toString());
+            const QJsonObject one = value.toObject();
+            (Later::notNow(one.value(QStringLiteral("why")).toString()) ? later : refused).insert(one.value(QStringLiteral("key")).toString());
         }
         QJsonObject kept = m_service->box().note(account, worldsNote()).toObject();
         QJsonObject taken = m_service->box().note(account, worldsSentNote()).toObject();
@@ -1848,12 +1884,12 @@ void PlayStats::addSections()
             // A world read again while the round was out keeps its newer reading for the next one.
             if (kept.value(key) == one)
                 kept.remove(key);
-            // What the service has of it now, so the next reading sends only what changed. Refused as a whole (off,
-            // say): the service has nothing new.
-            if (error.isEmpty()) {
+            // What the service has of it now, so the next reading sends only what changed. Refused, alone or as a whole
+            // (off, say): the service has nothing new.
+            if (error.isEmpty() && !refused.contains(key)) {
                 const double newest = std::max(taken.value(key).toObject().value(QStringLiteral("a")).toDouble(),
                                                newestAdvancement(one.value(QStringLiteral("advancements")).toObject()));
-                taken.insert(key, QJsonObject{ { QStringLiteral("h"), worldPrint(one) }, { QStringLiteral("a"), newest } });
+                taken.insert(key, QJsonObject{ { QStringLiteral("h"), worldPrint(one) }, { QStringLiteral("a"), newest }, { QStringLiteral("n"), one.value(QStringLiteral("earned")).toInt() } });
             }
         }
         while (taken.size() > kWorldsRemembered)
