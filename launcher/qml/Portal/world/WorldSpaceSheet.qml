@@ -42,7 +42,7 @@ T.Popup {
         if (!at)
             return
         map.lit = index
-        map.goTo(at.x, at.z, 2.5)
+        map.goTo(at.x, at.z, Math.min(2.5, Math.min(map.width / at.wide, map.height / at.deep) / 3))
     }
     // Hours are what people know; under one, minutes.
     function span(seconds) {
@@ -69,7 +69,11 @@ T.Popup {
 
     readonly property FocusReturn keeper: FocusReturn { popup: sheet }
     onAboutToShow: keeper.take()
-    onOpened: map.forceActiveFocus(Qt.OtherFocusReason)
+    onOpened: {
+        // The keys work at once; the ring comes with the first of them.
+        map.pressed = true
+        map.forceActiveFocus(Qt.OtherFocusReason)
+    }
     onClosed: {
         keeper.give()
         // The reading stops and the pictures are let go of.
@@ -132,6 +136,21 @@ T.Popup {
                 dimension: sheet.dimension
                 shows: sheet.layer
                 marks: sheet.layer === "size" || lit >= 0 ? sheet.heavy : []
+
+                // The sheet's own corners. Drawn again only when the map moves.
+                layer.enabled: true
+                layer.effect: ShaderEffect {
+                    property real zoom: 1
+                    property real scrim: 0
+                    property real scrimFrom: 0
+                    property real scrimTo: 1
+                    property color scrimTone: "black"
+                    property real dim: 0
+                    property vector2d size: Qt.vector2d(width, height)
+                    property vector2d crop: Qt.vector2d(1, 1)
+                    property vector4d radii: Qt.vector4d(Theme.radiusXl, sheet.narrow ? Theme.radiusXl : 0, 0, sheet.narrow ? 0 : Theme.radiusXl)
+                    fragmentShader: "../shaders/cover.frag.qsb"
+                }
             }
 
             // Listing: a moment, also for a big world.
@@ -437,10 +456,11 @@ T.Popup {
                             Rectangle {
                                 required property var modelData
                                 required property int index
-                                readonly property real room: bar.width - (space.kinds.length - 1) * 2
+                                // Each gets two dots to be seen at all, and the rest is shared by size.
+                                readonly property real room: bar.width - space.kinds.length * 4 + 2
                                 height: 10
                                 radius: 2
-                                width: Math.max(2, room * modelData.bytes / Math.max(1, space.bytes))
+                                width: 2 + room * modelData.bytes / Math.max(1, space.bytes)
                                 color: index < Theme.series.length ? Theme.series[index] : Theme.textDim
                             }
                         }
@@ -484,7 +504,7 @@ T.Popup {
                 Column {
                     x: 8
                     width: parent.width - 16
-                    visible: sheet.heavy.length > 0
+                    visible: sheet.heavy.length > 0 || (sheet.place !== null && sheet.place.regions > 0 && space.progress >= 1)
                     spacing: 2
 
                     Label {
@@ -493,6 +513,14 @@ T.Popup {
                         role: "group"
                         color: Theme.textDim
                         bottomPadding: 4
+                    }
+                    Label {
+                        x: 12
+                        width: parent.width - 24
+                        visible: sheet.heavy.length === 0
+                        text: qsTr("None stands out. The size is spread over all of the land.")
+                        color: Theme.textMuted
+                        wrapMode: Text.WordWrap
                     }
                     Repeater {
                         model: sheet.heavy.slice(0, 5)
