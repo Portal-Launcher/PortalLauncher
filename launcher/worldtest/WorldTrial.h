@@ -65,9 +65,11 @@ class WorldTrial : public QObject {
     QString begin(MinecraftInstance* instance, const QString& folder, const QString& worldName, const Target& target);
     void stop();
 
-    // The last answer about a world: { target, minecraft, loader, loaderVersion, packVersionId, at, stale, verdict } or nothing.
-    // `stale` when the world was played since.
-    QJsonObject result(const QString& instanceId, const QString& worldFolder, const QString& worldPath);
+    // The last answer about a world: { target, minecraft, loader, loaderVersion, packVersionId, at, stale, over, bring, verdict }
+    // or nothing. `stale` when it is no answer about the world as it is now, and `over` says why: the instance runs another
+    // "version", the world was "played", the "mods" are others, or it is "old". `bring` is what became of the mods, see
+    // TrialMods::Outcome.
+    QJsonObject result(MinecraftInstance* instance, const QString& worldFolder);
 
    signals:
     void changed();
@@ -114,6 +116,9 @@ class WorldTrial : public QObject {
     QString m_realRoot;
     QString m_realGame;
     QString m_stamp;
+    QString m_modsStamp;
+    QString m_ran;
+    QJsonObject m_bring;
     Target m_target;
 
     QString m_root;   // the copy

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "WorldTrial.h"
 
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -12,6 +13,7 @@
 #include <QUuid>
 #include <QtConcurrent>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -61,6 +63,8 @@ constexpr qint64 WONDER_MS = 45LL * 1000;          // up and not opening: it pro
 constexpr qint64 LOOK_MS = 30LL * 1000;
 constexpr qint64 CLOSE_MS = 120LL * 1000;
 constexpr int KEPT = 200;
+// And of so many, the exact files each mod became. An older one is tried again before the instance changes.
+constexpr int KEPT_FILES = 6;
 
 // The questions a pack's import can stop to ask. Nobody is there to answer for a test, so what needs a person ends it.
 class TrialPrompts : public Discovery::Prompts {
@@ -97,6 +101,29 @@ QString stampOf(const QString& world)
 {
     const QFileInfo level(world + QLatin1String("/level.dat"));
     return level.isFile() ? QString::number(level.lastModified().toMSecsSinceEpoch()) + QLatin1Char('-') + QString::number(level.size()) : QString();
+}
+
+// The mods that are switched on, so that a result can tell whether they are still the ones it was made with.
+QString modsStampOf(const QString& game)
+{
+    QCryptographicHash hash(QCryptographicHash::Sha1);
+    for (const QFileInfo& info : QDir(game + QStringLiteral("/mods")).entryInfoList({ QStringLiteral("*.jar") }, QDir::Files, QDir::Name))
+        hash.addData((info.fileName() + QLatin1Char('/') + QString::number(info.size()) + QLatin1Char('\n')).toUtf8());
+    return QString::fromLatin1(hash.result().toHex());
+}
+
+// What the instance runs: "1.21.1" and its loader, as one word.
+QString runsOf(MinecraftInstance* instance)
+{
+    const PackProfile* profile = instance->loadedPackProfile();
+    if (!profile)
+        return {};
+    QStringList out{ profile->getComponentVersion(QStringLiteral("net.minecraft")) };
+    for (const char* uid : { "net.fabricmc.fabric-loader", "org.quiltmc.quilt-loader", "net.neoforged", "net.minecraftforge", "com.mumfrey.liteloader" }) {
+        if (const QString version = profile->getComponentVersion(QLatin1String(uid)); !version.isEmpty())
+            out.append(QLatin1String(uid) + QLatin1Char(' ') + version);
+    }
+    return out.join(QLatin1Char(' '));
 }
 
 QByteArray bytesOf(const QString& path)
@@ -265,6 +292,9 @@ QString WorldTrial::begin(MinecraftInstance* instance, const QString& folder, co
     m_realRoot = instance->instanceRoot();
     m_realGame = instance->gameRoot();
     m_stamp = stampOf(m_worldPath);
+    m_modsStamp = modsStampOf(m_realGame);
+    m_ran = runsOf(instance);
+    m_bring = {};
     m_target = target;
     m_stop = std::make_shared<std::atomic_bool>(false);
     m_facts = {};
@@ -588,6 +618,8 @@ void WorldTrial::mods()
         m_facts.byHand = outcome.byHand;
         m_facts.byHandFiles = outcome.byHandFiles;
         m_facts.unsure = outcome.unsure;
+        if (!m_target.ofPack())
+            m_bring = { { "taken", outcome.taken }, { "off", outcome.off } };
         m_modsDone = true;
         if (m_idsDone)
             launch();
@@ -619,6 +651,10 @@ void WorldTrial::readIds()
 
 void WorldTrial::launch()
 {
+    // A mod that makes backups may be set to a folder outside the game's, and would clear the player's own out of it to make
+    // room for ones of the copy. It adds nothing to a world, so the copy goes without.
+    for (const QFileInfo& info : QDir(game() + QStringLiteral("/mods")).entryInfoList({ QStringLiteral("*backup*.jar"), QStringLiteral("*fastback*.jar") }, QDir::Files))
+        QFile::remove(info.filePath());
     go(Step::Fetching);
     const auto profile = m_instance->getPackProfile()->getProfile();
     if (!profile || !profile->hasTrait(QStringLiteral("feature:is_quick_play_singleplayer"))) {
@@ -793,6 +829,9 @@ void WorldTrial::judgeIt()
                                           { "packVersionId", m_target.packVersionId },
                                           { "at", QDateTime::currentMSecsSinceEpoch() },
                                           { "stamp", m_stamp },
+                                          { "modsStamp", m_modsStamp },
+                                          { "ran", m_ran },
+                                          { "bring", m_bring },
                                           { "verdict", verdict.toJson() } });
             save();
             finish({}, true);
@@ -906,15 +945,41 @@ void WorldTrial::save()
         }
         m_results.remove(oldest);
     }
+    QList<QPair<double, QString>> full;
+    for (auto it = m_results.constBegin(); it != m_results.constEnd(); ++it) {
+        if (const QJsonObject one = it.value().toObject(); one.contains(QStringLiteral("bring")))
+            full.append({ one.value(QStringLiteral("at")).toDouble(), it.key() });
+    }
+    std::sort(full.begin(), full.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    for (qsizetype i = KEPT_FILES; i < full.size(); i++) {
+        QJsonObject one = m_results.value(full.at(i).second).toObject();
+        one.remove(QStringLiteral("bring"));
+        m_results.insert(full.at(i).second, one);
+    }
     m_file.write(QJsonDocument(QJsonObject{ { "version", 1 }, { "worlds", m_results } }).toJson(QJsonDocument::Compact));
 }
 
-QJsonObject WorldTrial::result(const QString& instanceId, const QString& worldFolder, const QString& worldPath)
+QJsonObject WorldTrial::result(MinecraftInstance* instance, const QString& worldFolder)
 {
     load();
-    QJsonObject out = m_results.value(instanceId + QLatin1Char('/') + worldFolder).toObject();
-    if (!out.isEmpty())
-        out.insert(QStringLiteral("stale"), out.value(QStringLiteral("stamp")).toString() != stampOf(worldPath));
+    QJsonObject out = m_results.value(instance->id() + QLatin1Char('/') + worldFolder).toObject();
+    if (out.isEmpty())
+        return out;
+    // The first of these that is so: what it was tried with is not what is there now.
+    QString over;
+    const QString ran = out.take(QStringLiteral("ran")).toString();
+    const QString stamp = out.take(QStringLiteral("stamp")).toString();
+    const QString mods = out.take(QStringLiteral("modsStamp")).toString();
+    if (ran != runsOf(instance))
+        over = QStringLiteral("version");
+    else if (stamp != stampOf(instance->gameRoot() + QStringLiteral("/saves/") + worldFolder))
+        over = QStringLiteral("played");
+    else if (mods != modsStampOf(instance->gameRoot()))
+        over = QStringLiteral("mods");
+    else if (!out.contains(QStringLiteral("bring")))
+        over = QStringLiteral("old");
+    out.insert(QStringLiteral("over"), over);
+    out.insert(QStringLiteral("stale"), !over.isEmpty());
     return out;
 }
 

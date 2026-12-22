@@ -2,6 +2,8 @@
 #include "WorldTrialBackend.h"
 
 #include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -12,11 +14,14 @@
 #include "InstanceWorlds.h"
 #include "NoticesBackend.h"
 #include "ShellCatalog.h"
+#include "UpdatesBackend.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
 #include "minecraft/MinecraftInstance.h"
 #include "modplatform/PackUpdateChecker.h"
 #include "settings/SettingsObject.h"
+#include "worldspace/WorldFiles.h"
+#include "worldtest/TrialFiles.h"
 #include "worldtest/WorldTrial.h"
 
 namespace Portal {
@@ -87,6 +92,7 @@ void WorldTrialView::setInstance(QObject* instance)
     if (item == m_item)
         return;
     m_item = item;
+    anotherWorld();
     m_problem.clear();
     m_pack.clear();
     m_packState = QStringLiteral("none");
@@ -100,6 +106,7 @@ void WorldTrialView::setFolder(const QString& folder)
     if (folder == m_folder)
         return;
     m_folder = folder;
+    anotherWorld();
     m_problem.clear();
     emit targetChanged();
     read();
@@ -117,28 +124,39 @@ void WorldTrialView::setShown(bool shown)
     }
 }
 
+void WorldTrialView::anotherWorld()
+{
+    m_round++;
+    m_bringing = false;
+    m_left = 0;
+}
+
 void WorldTrialView::settle()
 {
     if (m_item && !m_folder.isEmpty())
         NoticeCentre::settle(noticeKey(m_item->instanceId(), m_folder));
 }
 
-QString WorldTrialView::worldPath() const
-{
-    if (!m_item || !m_item->instance() || m_folder.isEmpty())
-        return {};
-    return QDir(m_item->instance()->worldDir()).filePath(m_folder);
-}
-
 void WorldTrialView::read()
 {
     m_result.clear();
-    if (m_item && !m_folder.isEmpty()) {
-        QJsonObject kept = WorldTrial::get()->result(m_item->instanceId(), m_folder, worldPath());
+    m_bring = {};
+    if (m_item && m_item->instance() && !m_folder.isEmpty()) {
+        QJsonObject kept = WorldTrial::get()->result(m_item->instance(), m_folder);
         if (!kept.isEmpty()) {
             const QJsonObject verdict = kept.take(QStringLiteral("verdict")).toObject();
-            kept.remove(QStringLiteral("stamp"));
+            m_bring = kept.take(QStringLiteral("bring")).toObject();
             m_result = kept.toVariantMap();
+            int fresh = 0;
+            int added = 0;
+            for (const QJsonValue& one : m_bring.value(QStringLiteral("taken")).toArray())
+                (one.toObject().value(QStringLiteral("old")).toString().isEmpty() ? added : fresh)++;
+            QStringList off;
+            for (const QJsonValue& one : m_bring.value(QStringLiteral("off")).toArray())
+                off.append(one.toObject().value(QStringLiteral("title")).toString());
+            m_result.insert(QStringLiteral("updates"), fresh);
+            m_result.insert(QStringLiteral("adds"), added);
+            m_result.insert(QStringLiteral("off"), off);
             m_result.insert(verdict.toVariantMap());
         }
     }
@@ -274,15 +292,31 @@ void WorldTrialView::backUp(const QStringList& folders)
         emit backedUp(false, tr("Close the game first."));
         return;
     }
+    if (UpdatesBackend* updates = UpdatesBackend::active(); updates && updates->runFor(m_item->instanceId())) {
+        emit backedUp(false, tr("Its mods are being updated. Try it once that is done."));
+        return;
+    }
+    // What the player saw is what is done, whatever is looked at meanwhile.
+    m_doing = m_bring;
+    m_left = 0;
     m_backingUp = true;
     emit changed();
     const int keep = instance->settings()->get(QStringLiteral("WorldBackupKeep")).toInt();
     Discovery::offThread<QString>(
         this,
         [root = instance->instanceRoot(), saves = instance->worldDir(), folders, keep] {
+            const QString open = tr("%1 is open in Minecraft. Close it first.");
             for (const QString& folder : folders) {
-                if (const QString problem = InstanceWorlds::backUpAs(root, QDir(saves).filePath(folder), QStringLiteral("update"), keep); !problem.isEmpty())
+                const QString world = QDir(saves).filePath(folder);
+                // This backup is the way back, so it has to be all of the world, at one moment.
+                if (const QString link = WorldTest::planWorld(world, world).link; !link.isEmpty())
+                    return tr("%1 has a folder that leads somewhere else (%2), and a backup would be without it.").arg(folder, QFileInfo(link).fileName());
+                if (WorldSpace::lockOf(world) == WorldSpace::Lock::Held)
+                    return open.arg(folder);
+                if (const QString problem = InstanceWorlds::backUpAs(root, world, QStringLiteral("update"), keep); !problem.isEmpty())
                     return InstanceWorlds::plainReason(problem);
+                if (WorldSpace::lockOf(world) == WorldSpace::Lock::Held)
+                    return open.arg(folder);
             }
             return QString();
         },
@@ -293,8 +327,43 @@ void WorldTrialView::backUp(const QStringList& folders)
         });
 }
 
+void WorldTrialView::bringMods()
+{
+    const MinecraftInstance* instance = m_item ? m_item->instance() : nullptr;
+    if (!instance || m_bringing)
+        return;
+    // Off, not gone: the file stays where it is and can be switched on again.
+    const QDir mods(instance->modsRoot());
+    int left = 0;
+    for (const QJsonValue& one : m_doing.value(QStringLiteral("off")).toArray()) {
+        const QString path = mods.filePath(one.toObject().value(QStringLiteral("file")).toString());
+        if (QFileInfo(path).isFile() && !QFile::rename(path, path + QStringLiteral(".disabled")))
+            left++;
+    }
+    UpdatesBackend* updates = UpdatesBackend::active();
+    const QJsonArray taken = m_doing.value(QStringLiteral("taken")).toArray();
+    m_doing = {};
+    const auto over = [self = QPointer<WorldTrialView>(this), left, round = m_round](int more) {
+        if (!self || self->m_round != round)
+            return;
+        self->m_bringing = false;
+        self->m_left = more < 0 ? -1 : left + more;
+        self->read();
+        emit self->modsBrought(self->m_left == 0);
+    };
+    if (taken.isEmpty() || !updates) {
+        over(taken.isEmpty() ? 0 : -1);
+        return;
+    }
+    m_bringing = true;
+    emit changed();
+    updates->bringAlong(m_item->instanceId(), taken, over);
+}
+
 void WorldTrialView::lab(const QVariantMap& command)
 {
+    if (command.contains(QStringLiteral("left")))
+        m_left = command.value(QStringLiteral("left")).toInt();
     m_lab = command.value(QStringLiteral("working")).toMap();
     if (command.contains(QStringLiteral("result")))
         m_result = command.value(QStringLiteral("result")).toMap();

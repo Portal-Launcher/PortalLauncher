@@ -206,10 +206,24 @@ void TrialMods::take(const Updates::Build& build, const Updates::Have* instead, 
         m_wanted.insert(key);
     if (build.browserOnly()) {
         m_out.byHand.append(title);
-        if (instead)
+        if (instead) {
             m_out.byHandFiles.insert(instead->fileName);
+            m_out.off.append(QJsonObject{ { "file", instead->fileName }, { "title", title } });
+        }
         return;
     }
+    QJsonObject raw = build.raw;
+    raw.remove(QStringLiteral("changelog"));
+    m_out.taken.append(QJsonObject{ { "key", build.key },
+                                    { "title", title },
+                                    { "old", instead ? instead->fileName : QString() },
+                                    { "from", instead ? instead->versionNumber : QString() },
+                                    { "file", build.fileName },
+                                    { "to", build.number },
+                                    { "slug", instead && !instead->slug.isEmpty() ? instead->slug : Discovery::rawIdOfKey(build.key) },
+                                    { "origin", instead ? instead->origin : QStringLiteral("added") },
+                                    { "site", build.site },
+                                    { "raw", raw } });
     Discovery::InstallStep step;
     const bool flame = build.site == QLatin1String("curseforge");
     step.pack.provider = flame ? ModPlatform::ResourceProvider::FLAME : ModPlatform::ResourceProvider::MODRINTH;
@@ -252,6 +266,7 @@ void TrialMods::settle()
             continue;
         } else {
             m_out.without.append(title);
+            m_out.off.append(QJsonObject{ { "file", have.fileName }, { "title", title } });
         }
         // This is the copy: the player's own file is where it was.
         QFile::remove(folder.filePath(have.fileName));
@@ -368,8 +383,14 @@ void TrialMods::fetch()
             }
             const Discovery::InstallStep& step = files->steps().at(failure.step);
             m_out.byHand.append(step.title);
-            if (!step.previousFile.isEmpty())
+            if (!step.previousFile.isEmpty()) {
                 m_out.byHandFiles.insert(step.previousFile);
+                m_out.off.append(QJsonObject{ { "file", step.previousFile }, { "title", step.title } });
+            }
+            for (qsizetype i = m_out.taken.size() - 1; i >= 0; i--) {
+                if (m_out.taken.at(i).toObject().value(QStringLiteral("file")).toString() == step.version.fileName)
+                    m_out.taken.removeAt(i);
+            }
         }
         end(files->failures().isEmpty() ? reason : QString());
     });
