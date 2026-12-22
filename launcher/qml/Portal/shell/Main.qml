@@ -141,6 +141,9 @@ Item {
         case "memory":
             go("instance", { id: instanceId, tab: "settings" })
             break
+        case "mods":
+            go("instance", { id: instanceId, tab: "content" })
+            break
         case "files":
             Library.repairGameFiles(Library.byId(instanceId))
             break
@@ -1523,6 +1526,11 @@ Item {
             const root = c.object ? LayoutProbe.find(Window.window.contentItem, c.object) : pages.itemFor(page)
             return JSON.stringify(root ? LayoutProbe.probe(root, c.limit || 40) : [{ kind: "missing", what: c.object || page }])
         }
+        // Whether an item is on screen, for a script's `until`: friends, search results and pages come when they come.
+        case "there": {
+            const item = LayoutProbe.find(Window.window.contentItem, c.object)
+            return JSON.stringify({ there: !!item && item.visible && item.width > 0 })
+        }
         // The page's Tab stops in the order Tab takes them.
         case "padState": {
             const pool = padNav.candidates()
@@ -1570,7 +1578,7 @@ Item {
             break
         }
         case "motion": Theme.reduceMotion = !c.on; break
-        case "friends": case "sharing": case "share": case "packUpdate":
+        case "friends": case "sharing": case "share": case "packUpdate": case "joinMods":
             if (social.item) {
                 social.item.lab(c)
             } else {

@@ -76,6 +76,7 @@ Dialog {
         hit = target
         versionId = version
         askBack = intent === "rollback" && Discover.canRollback(target.id).available
+        Discover.askPlansAgain()
         plan = Discover.updatePlan(target.id, version)
         const active = Discover.jobFor(target.id, "")
         job = active && (active.kind === "update" || active.kind === "rollback") && active.phase !== "done" ? active : null
@@ -233,12 +234,31 @@ Dialog {
         }
 
         Label {
+            id: nothing
+            readonly property bool failed: dialog.plan !== null && dialog.plan.changesFailed === true
             visible: list.count === 0
             anchors.centerIn: parent
-            text: dialog.plan && dialog.plan.loading ? qsTr("Comparing the two versions")
+            anchors.verticalCenterOffset: failed ? -20 : 0
+            text: failed ? qsTr("Modrinth did not answer, so what changes is not known")
+                : dialog.plan && dialog.plan.loading ? qsTr("Comparing the two versions")
                 : dialog.plan && dialog.plan.changesKnown === false ? qsTr("The pack does not list what changed between these versions")
                 : qsTr("Nothing here")
             color: Theme.textDim
+        }
+
+        Button {
+            objectName: "packUpdateAskAgain"
+            visible: nothing.visible && nothing.failed
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: nothing.bottom
+            anchors.topMargin: 10
+            size: "sm"
+            iconName: "refresh-cw"
+            text: qsTr("Try again")
+            onClicked: {
+                Discover.askPlansAgain()
+                dialog.plan = Discover.updatePlan(dialog.hit.id, dialog.versionId)
+            }
         }
 
         delegate: Item {

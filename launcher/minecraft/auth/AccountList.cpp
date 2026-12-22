@@ -53,6 +53,7 @@
 #include "Json.h"
 
 #include <QDebug>
+#include <algorithm>
 
 #include <FileSystem.h>
 
@@ -106,6 +107,12 @@ QString entryName(const QString& profileId, const QString& sealedAs)
 QString entryName(const AccountData* data)
 {
     return data->type == AccountType::MSA ? entryName(data->profileId(), data->sealedAs) : QString();
+}
+
+// What tells an account apart from the others, also one that has no Minecraft profile.
+QString keyOf(const AccountData* data)
+{
+    return data->profileId().isEmpty() ? data->sealedAs : data->profileId();
 }
 
 }  // namespace
@@ -175,6 +182,7 @@ void AccountList::addAccount(const MinecraftAccountPtr account)
         qDebug() << "Tried to add account that's already on the accounts list!";
         return;
     }
+    m_removed.remove(keyOf(account->accountData()));
 
     // hook up notifications for changes in the account
     connect(account.get(), &MinecraftAccount::changed, this, &AccountList::accountChanged);
@@ -196,6 +204,7 @@ void AccountList::addAccount(const MinecraftAccountPtr account)
             existingAccountPtr->disconnect(this);
             emit dataChanged(index(existingAccount), index(existingAccount, columnCount(QModelIndex()) - 1));
             onListChanged();
+            noticeActivity();
             return;
         }
     }
@@ -209,6 +218,7 @@ void AccountList::addAccount(const MinecraftAccountPtr account)
     endInsertRows();
 
     onListChanged();
+    noticeActivity();
 }
 
 void AccountList::removeAccount(QModelIndex index)
@@ -217,6 +227,10 @@ void AccountList::removeAccount(QModelIndex index)
     if (index.isValid() && row >= 0 && row < m_accounts.size()) {
         // its own hold on it: saving can read accounts in that were out of reach before
         const MinecraftAccountPtr account = m_accounts[row];
+        emit accountLeaving(account->profileId());
+        const QString key = keyOf(account->accountData());
+        if (!key.isEmpty() && m_file.state() == KeptFile::State::Unreadable)
+            m_removed.insert(key);
         if (account == m_defaultAccount) {
             m_defaultAccount = nullptr;
             onDefaultAccountChanged();
@@ -229,6 +243,9 @@ void AccountList::removeAccount(QModelIndex index)
         m_accounts.removeAt(index.row());
         endRemoveRows();
         onListChanged();
+        if (!key.isEmpty())
+            cleanCopies({ key });
+        noticeActivity();
     }
 }
 
@@ -301,7 +318,7 @@ void AccountList::accountChanged()
     onListChanged();
 }
 
-void AccountList::accountActivityChanged(bool active)
+void AccountList::accountActivityChanged(bool)
 {
     MinecraftAccount* account = qobject_cast<MinecraftAccount*>(sender());
     bool found = false;
@@ -314,11 +331,7 @@ void AccountList::accountActivityChanged(bool active)
     }
     if (found) {
         emit listActivityChanged();
-        if (active) {
-            beginActivity();
-        } else {
-            endActivity();
-        }
+        noticeActivity();
     }
 }
 
@@ -516,8 +529,10 @@ bool AccountList::loadList()
         }
         return false;
     }
-    if (takeIn(*jsonData))
+    if (takeIn(*jsonData)) {
+        m_wasRead = true;
         return true;
+    }
     // Signing in again rewrites this file, so the damaged one is kept first and the window says so.
     m_file.damaged();
     return false;
@@ -555,6 +570,11 @@ bool AccountList::loadV3(QJsonObject& root)
         MinecraftAccountPtr account = MinecraftAccount::loadFromJsonV3(accountObj);
         if (account.get() != nullptr) {
             account->accountData()->unopened = unopened;
+            if (m_removed.contains(keyOf(account->accountData()))) {
+                if (const QString name = entryName(account->accountData()); m_sealed && !name.isEmpty())
+                    m_gone.insert(name);
+                continue;
+            }
             needsSignIn(account->accountData());
             auto profileId = account->profileId();
             if (profileId.size()) {
@@ -580,9 +600,15 @@ bool AccountList::loadV3(QJsonObject& root)
 bool AccountList::readLate()
 {
     const bool late = m_file.state() == KeptFile::State::Unreadable;
+    bool read = false;
     // Never renamed aside, however long it takes: everybody is in there.
-    if (!m_file.tryAgain([this](const QByteArray& data) { return takeIn(data); }))
+    if (!m_file.tryAgain([this, &read](const QByteArray& data) { return read = takeIn(data); }))
         return false;
+    m_wasRead = m_wasRead || read;
+    if (!m_removed.isEmpty()) {
+        // It may have turned out damaged, and then a copy of it was just made.
+        cleanCopies(std::exchange(m_removed, {}));
+    }
     if (late) {
         m_tries = 0;
         emit listChanged();
@@ -590,6 +616,29 @@ bool AccountList::readLate()
         emit listReadLate();
     }
     return true;
+}
+
+void AccountList::cleanCopies(const QSet<QString>& accounts) const
+{
+    KeptFile::cleanCopies(m_listFilePath, [&accounts](const QByteArray& bytes) -> std::optional<QByteArray> {
+        QJsonObject root = QJsonDocument::fromJson(bytes).object();
+        const QJsonValue list = root.value(QLatin1String("accounts"));
+        // One that says nothing any more could still be searched for a sign-in.
+        if (!list.isArray())
+            return std::nullopt;
+        QJsonArray left;
+        for (const QJsonValue& one : list.toArray()) {
+            const QString id = one.toObject().value(QLatin1String("profile")).toObject().value(QLatin1String("id")).toString();
+            if (!accounts.contains(id) && !accounts.contains(one.toObject().value(QLatin1String("sealed-as")).toString()))
+                left.append(one);
+        }
+        if (left.isEmpty())
+            return std::nullopt;
+        if (left.size() == list.toArray().size())
+            return bytes;
+        root.insert(QStringLiteral("accounts"), left);
+        return QJsonDocument(root).toJson();
+    });
 }
 
 // A scanner is done in seconds; what takes longer is not asked every few of them.
@@ -866,6 +915,7 @@ void AccountList::tryNext()
                 }
                 m_currentTask = account->refresh();
                 if (m_currentTask) {
+                    m_currentAccount = account;
                     connect(m_currentTask.get(), &Task::succeeded, this, &AccountList::authSucceeded);
                     connect(m_currentTask.get(), &Task::failed, this, &AccountList::authFailed);
                     // Stopped by somebody who waited for the same check: the next ones still get their turn.
@@ -890,6 +940,7 @@ void AccountList::authSucceeded()
 {
     qDebug() << "RefreshSchedule: Background account refresh succeeded";
     m_currentTask.reset();
+    m_currentAccount.reset();
     m_nextTimer->start(1000 * 20);
 }
 
@@ -897,32 +948,23 @@ void AccountList::authFailed(QString reason)
 {
     qDebug() << "RefreshSchedule: Background account refresh failed:" << reason;
     m_currentTask.reset();
+    m_currentAccount.reset();
     m_nextTimer->start(1000 * 20);
 }
 
 bool AccountList::isActive() const
 {
-    return m_activityCount != 0;
+    return std::any_of(m_accounts.begin(), m_accounts.end(), [](const MinecraftAccountPtr& account) { return account->isActive(); });
 }
 
-void AccountList::beginActivity()
+void AccountList::noticeActivity()
 {
-    bool activating = m_activityCount == 0;
-    m_activityCount++;
-    if (activating) {
-        emit activityChanged(true);
-    }
-}
-
-void AccountList::endActivity()
-{
-    if (m_activityCount == 0) {
-        qWarning() << "Activity count would become below zero";
+    const bool active = isActive();
+    if (active == m_wasActive)
         return;
-    }
-    bool deactivating = m_activityCount == 1;
-    m_activityCount--;
-    if (deactivating) {
-        emit activityChanged(false);
-    }
+    m_wasActive = active;
+    emit activityChanged(active);
+    // One that was asked for while somebody else's check ran waits for nobody any more.
+    if (!active && !m_currentTask && !m_nextTimer->isActive() && !m_explicitRefreshes.isEmpty())
+        m_nextTimer->start(0);
 }

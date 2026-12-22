@@ -921,6 +921,44 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>JoinModsDialog</name>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods have to be downloaded by you</source>
+        <translation>
+            <numerusform>%Ln mod has to be downloaded by you</numerusform>
+            <numerusform>%Ln mods have to be downloaded by you</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without them. Ask %1 for them.</source>
+        <translation>
+            <numerusform>%Ln of them is on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without it. Ask %1 for it.</numerusform>
+            <numerusform>%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without them. Ask %1 for them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of them could not be looked up, because a mod site did not answer.</source>
+        <translation>
+            <numerusform>%Ln of them could not be looked up, because a mod site did not answer.</numerusform>
+            <numerusform>%Ln of them could not be looked up, because a mod site did not answer.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Also the %Ln optional mods</source>
+        <translation>
+            <numerusform>Also the optional mod</numerusform>
+            <numerusform>Also the %Ln optional mods</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>LauncherImport::ImportLaunchersPage</name>
     <message numerus="yes">
         <source>%n instance(s) found. Pick one to import it; the original is left untouched.</source>
@@ -1028,12 +1066,130 @@ This may be permanent.</numerusform>
     </message>
 </context>
 <context>
+    <name>ModrinthShared::PackQuestion</name>
+    <message numerus="yes">
+        <source>Add %Ln files that are not from Modrinth?</source>
+        <translation>
+            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
+            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>This version changes %Ln settings files, and nobody else has checked them.</source>
+        <translation>
+            <numerusform>This version changes %Ln settings file, and nobody else has checked it.</numerusform>
+            <numerusform>This version changes %Ln settings files, and nobody else has checked them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings files come along, which nobody has checked either.</source>
+        <translation>
+            <numerusform>%Ln settings file comes along, which nobody has checked either.</numerusform>
+            <numerusform>%Ln settings files come along, which nobody has checked either.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>You changed %Ln of the settings files yourself; your version is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>%Ln file of your own is replaced; yours is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
+        <translation>
+            <numerusform>%Ln mod you added yourself is switched off, because the pack has it too.</numerusform>
+            <numerusform>%Ln mods you added yourself are switched off, because the pack has them too.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>ModrinthSharedPublishTask</name>
+    <message numerus="yes">
+        <source>%Ln mods in folders inside the mods folder</source>
+        <translation>
+            <numerusform>%Ln mod in a folder inside the mods folder</numerusform>
+            <numerusform>%Ln mods in folders inside the mods folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln resource packs or shaders that are folders, not zip files</source>
+        <translation>
+            <numerusform>%Ln resource pack or shader that is a folder, not a zip file</numerusform>
+            <numerusform>%Ln resource packs or shaders that are folders, not zip files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files that are too big or not settings files</source>
+        <translation>
+            <numerusform>%Ln config file that is too big or not a settings file</numerusform>
+            <numerusform>%Ln config files that are too big or not settings files</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>ModrinthSharedSyncTask</name>
     <message numerus="yes">
         <source>Added %n server(s) to your server list</source>
         <translation>
             <numerusform>Added %n server to your server list</numerusform>
             <numerusform>Added %n servers to your server list</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Not there: %Ln mods of this pack are not on Modrinth any more</source>
+        <translation>
+            <numerusform>Not there: %Ln mod of this pack is not on Modrinth any more</numerusform>
+            <numerusform>Not there: %Ln mods of this pack are not on Modrinth any more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Downloading %Ln files…</source>
+        <translation>
+            <numerusform>Downloading %Ln file…</numerusform>
+            <numerusform>Downloading %Ln files…</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Copied your %Ln worlds first</source>
+        <translation>
+            <numerusform>Copied your world first</numerusform>
+            <numerusform>Copied your %Ln worlds first</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Updated: %Ln config files</source>
+        <translation>
+            <numerusform>Updated: %Ln config file</numerusform>
+            <numerusform>Updated: %Ln config files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Kept: %Ln config files you changed yourself</source>
+        <translation>
+            <numerusform>Kept: %Ln config file you changed yourself</numerusform>
+            <numerusform>Kept: %Ln config files you changed yourself</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files now have the owner&apos;s settings; what you had is in this instance&apos;s backups folder</source>
+        <translation>
+            <numerusform>%Ln config file now has the owner&apos;s settings; what you had is in this instance&apos;s backups folder</numerusform>
+            <numerusform>%Ln config files now have the owner&apos;s settings; what you had is in this instance&apos;s backups folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left out: %Ln files among the settings that are not settings</source>
+        <translation>
+            <numerusform>Left out: %Ln file among the settings that is not a setting</numerusform>
+            <numerusform>Left out: %Ln files among the settings that are not settings</numerusform>
         </translation>
     </message>
 </context>
@@ -1127,13 +1283,6 @@ This may be permanent.</numerusform>
 <context>
     <name>PackUpdateDialog</name>
     <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
-            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln people in this pack</source>
         <translation>
             <numerusform>%Ln person in this pack</numerusform>
@@ -1147,14 +1296,11 @@ This may be permanent.</numerusform>
             <numerusform>%Ln files are not from Modrinth. You are asked about them next.</numerusform>
         </translation>
     </message>
-</context>
-<context>
-    <name>PlayFlow::PlayRun</name>
     <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
+        <source>and %Ln more</source>
         <translation>
-            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
-            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
+            <numerusform>and %Ln more</numerusform>
+            <numerusform>and %Ln more</numerusform>
         </translation>
     </message>
 </context>
@@ -1304,6 +1450,44 @@ This may be permanent.</numerusform>
             <numerusform>Put in %Ln files nobody has checked?</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln things would stop the game before it opens</source>
+        <translation>
+            <numerusform>%Ln thing would stop the game before it opens</numerusform>
+            <numerusform>%Ln things would stop the game before it opens</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can put %Ln of them right by itself.</source>
+        <translation>
+            <numerusform>Portal can put one of them right by itself.</numerusform>
+            <numerusform>Portal can put %Ln of them right by itself.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</source>
+        <translation>
+            <numerusform>This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only put it in if you trust where the pack came from.</numerusform>
+            <numerusform>This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::PlayMods</name>
+    <message numerus="yes">
+        <source>%Ln things would stop the game before it opens</source>
+        <translation>
+            <numerusform>%Ln thing would stop the game before it opens</numerusform>
+            <numerusform>%Ln things would stop the game before it opens</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can put %Ln of them right by itself.</source>
+        <translation>
+            <numerusform>Portal can put one of them right by itself.</numerusform>
+            <numerusform>Portal can put %Ln of them right by itself.</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>Portal::ServerCopies</name>
@@ -1349,6 +1533,16 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%n server</numerusform>
             <numerusform>%n servers</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>Portal::Sharing</name>
+    <message numerus="yes">
+        <source>%Ln config files of %1 stayed on this PC</source>
+        <translation>
+            <numerusform>%Ln config file of %1 stayed on this PC</numerusform>
+            <numerusform>%Ln config files of %1 stayed on this PC</numerusform>
         </translation>
     </message>
 </context>
@@ -1483,6 +1677,16 @@ Do you wish to proceed?</numerusform>
         <translation>
             <numerusform>%Ln hour ago</numerusform>
             <numerusform>%Ln hours ago</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>RecentPlayerTile</name>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln day</numerusform>
+            <numerusform>%Ln days</numerusform>
         </translation>
     </message>
 </context>
@@ -1870,6 +2074,20 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>Push update to %Ln member</numerusform>
             <numerusform>Push update to %Ln members</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files stay on this PC, because they look like they hold passwords or keys: %1</source>
+        <translation>
+            <numerusform>%Ln config file stays on this PC, because it looks like it holds a password or key: %1</numerusform>
+            <numerusform>%Ln config files stay on this PC, because they look like they hold passwords or keys: %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes since version %1</source>
+        <translation>
+            <numerusform>%Ln change since version %1</numerusform>
+            <numerusform>%Ln changes since version %1</numerusform>
         </translation>
     </message>
 </context>

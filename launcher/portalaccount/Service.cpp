@@ -12,6 +12,7 @@
 #include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSysInfo>
+#include <QSet>
 #include <QTimer>
 #include <QWebSocket>
 
@@ -236,7 +237,17 @@ Service::Service(QObject* parent) : Account(parent), m_box(FS::PathCombine(APPLI
             m_again.stop();
         follow();
     });
-    QTimer::singleShot(0, this, &Service::follow);
+    connect(APPLICATION->accounts(), &AccountList::accountLeaving, this, &Service::accountLeft);
+    connect(APPLICATION->accounts(), &AccountList::listReadLate, this, &Service::dropStrangers);
+    QTimer::singleShot(0, this, [this] {
+        dropStrangers();
+        // Switched off with an older Portal, which ended only one of the sign-ins.
+        if (labAccount().isEmpty() && !APPLICATION->settings()->get("PortalAccountEnabled").toBool()) {
+            for (const QString& token : m_box.takeTokens())
+                endSession(token);
+        }
+        follow();
+    });
 }
 
 bool Service::eventFilter(QObject* watched, QEvent* event)
@@ -364,14 +375,48 @@ void Service::forget()
     m_people.clear();
 }
 
+void Service::accountLeft(const QString& profileId)
+{
+    const QString id = QString(profileId).remove(QLatin1Char('-')).toLower();
+    if (id.isEmpty())
+        return;
+    endSession(id == m_id && !m_token.isEmpty() ? m_token : m_box.token(id));
+    m_box.forget(id);
+}
+
+void Service::dropStrangers()
+{
+    // A list that was not read says nothing about who has an account here.
+    if (!labAccount().isEmpty() || !APPLICATION->accounts()->wasRead())
+        return;
+    QSet<QString> here;
+    for (int i = 0; i < APPLICATION->accounts()->count(); i++)
+        here.insert(APPLICATION->accounts()->at(i)->profileId().remove(QLatin1Char('-')).toLower());
+    for (const QString& id : m_box.strangers(here))
+        accountLeft(id);
+}
+
+void Service::endSession(const QString& token)
+{
+    if (token.isEmpty() || !available())
+        return;
+    QNetworkRequest request = requestTo(QUrl(serviceAddress() + QStringLiteral("/me/sessions/current")));
+    request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    QNetworkReply* reply = APPLICATION->network()->sendCustomRequest(request, "DELETE", QByteArray());
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+}
+
 void Service::setEnabled(bool enabled)
 {
     if (APPLICATION->settings()->get("PortalAccountEnabled").toBool() == enabled)
         return;
-    if (!enabled && !m_token.isEmpty()) {
-        // the service forgets this launcher too, not only the other way round
-        call(nullptr, "DELETE", QStringLiteral("/me/sessions/current"), {}, {});
-        m_box.setToken(m_id, {});
+    if (!enabled) {
+        // For every account on this PC, and the service forgets this launcher too, not only the other way round.
+        QStringList tokens = m_box.takeTokens();
+        if (!m_token.isEmpty() && !tokens.contains(m_token))
+            tokens.append(m_token);
+        for (const QString& token : std::as_const(tokens))
+            endSession(token);
     }
     APPLICATION->settings()->set("PortalAccountEnabled", enabled);
     if (enabled)
@@ -418,6 +463,11 @@ void Service::signIn()
             // Minecraft's own sign-in could not be renewed (no connection, most often). Nothing says when that
             // changes, so it is said as it is and looked at again, more and more slowly.
             fail(tr("Minecraft's sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself."));
+            m_onMinecraft = true;
+            return;
+        case AccountState::Errored:
+            // Asked too often, or an answer nobody can read. That is no reason to sign in anew.
+            fail(tr("Minecraft's sign-in could not be checked just now, so Portal cannot tell who you are yet. It tries again by itself."));
             m_onMinecraft = true;
             return;
         default:
@@ -922,11 +972,13 @@ void Service::lineLost()
     else
         m_lineAgain.start(held(wasUp ? 2 * 1000 + static_cast<int>(QRandomGenerator::global()->bounded(13 * 1000)) : pause));
     // A line that never opens may mean the same; a plain call tells.
-    if (signedOut || m_lineFailures == 3 || m_me.isEmpty())
+    if (signedOut || m_lineFailures % 3 == 0 || m_me.isEmpty())
         refreshMe();
     // Without the line nobody says whether the kept documents moved: they are read to find out.
     if (!settled())
         settle(false, {});
+    if (!wasUp)
+        emit lineFailed();
 }
 
 void Service::flushLine()

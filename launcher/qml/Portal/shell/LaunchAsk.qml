@@ -13,6 +13,8 @@ Dialog {
     property var question: null
     readonly property var choices: question ? question.choices : []
     readonly property var items: question ? question.items : []
+    // Beside each of them, why it is the player's to see to. Empty for one Portal can put right.
+    readonly property var notes: question && question.notes ? question.notes : []
     readonly property bool picking: question !== null && question.what === "chooseAccount"
     readonly property var people: picking ? choices.filter(c => c.tone === "account") : []
     readonly property var buttons: picking ? choices.filter(c => c.tone !== "account") : choices
@@ -150,26 +152,48 @@ Dialog {
                 Repeater {
                     model: dialog.items
 
-                    Row {
+                    Item {
+                        id: item
                         required property string modelData
+                        required property int index
+                        readonly property bool sorted: dialog.notes.length > index
+                        readonly property string note: sorted ? dialog.notes[index] : ""
+                        readonly property bool fixable: sorted && note.length === 0
+
                         width: itemsColumn.width
-                        height: 24
-                        spacing: 8
+                        height: note.length > 0 ? 24 + noteLabel.height + 4 : 24
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: modelData + (fixable ? ". " + qsTr("Portal can fix this") : note.length > 0 ? ". " + note : "")
 
                         Icon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: dialog.question && dialog.question.what === "unverified" ? "file-warning" : "dot"
+                            y: 5
+                            name: dialog.question && dialog.question.what === "unverified" ? "file-warning" : item.fixable ? "wrench" : item.sorted ? "hand" : "dot"
                             size: 13
-                            color: dialog.question && dialog.question.what === "unverified" ? Theme.warning : Theme.textDim
+                            color: dialog.question && dialog.question.what === "unverified" ? Theme.warning : item.fixable ? Theme.accentText : item.sorted ? Theme.warning : Theme.textDim
                         }
                         Label {
-                            anchors.verticalCenter: parent.verticalCenter
+                            id: noteLabel
+                            visible: item.note.length > 0
+                            x: 21
+                            y: 24
                             width: parent.width - 21
-                            text: parent.modelData
-                            font.family: Theme.fontMono
-                            font.pixelSize: 12
+                            text: item.note
+                            role: "small"
+                            color: Theme.textMuted
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
+                        }
+                        Label {
+                            x: 21
+                            y: (24 - height) / 2
+                            width: parent.width - 21
+                            text: item.modelData
+                            // File names stand in the type for file names; sentences do not.
+                            readonly property bool words: dialog.question !== null && dialog.question.what === "mods"
+                            font.family: words ? Theme.fontUi : Theme.fontMono
+                            font.pixelSize: words ? 13 : 12
                             color: Theme.text
-                            elide: Text.ElideMiddle
+                            elide: words ? Text.ElideRight : Text.ElideMiddle
                         }
                     }
                 }
@@ -219,6 +243,7 @@ Dialog {
                         : modelData.key === "update" ? "arrow-up"
                         : modelData.key === "stop" ? "square"
                         : modelData.key === "java" ? "coffee"
+                        : modelData.key === "mods" ? "package"
                         : ""
                 Component.onCompleted: {
                     if (modelData.tone === "primary" || modelData.tone === "danger")

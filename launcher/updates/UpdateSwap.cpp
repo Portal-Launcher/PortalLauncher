@@ -292,10 +292,12 @@ bool Journal::save() const
     return file.commit();
 }
 
-std::optional<Journal> Journal::load(const QString& dir, const Home& home, bool* foreign)
+std::optional<Journal> Journal::load(const QString& dir, const Home& home, bool* leave)
 {
-    if (foreign)
-        *foreign = false;
+    // From here on there is a note: one that cannot be read or understood is no reason to throw the old files away.
+    const bool noted = QFile::exists(QDir(dir).filePath(QStringLiteral("run.json")));
+    if (leave)
+        *leave = noted;
     QFile file(QDir(dir).filePath(QStringLiteral("run.json")));
     if (!file.open(QIODevice::ReadOnly))
         return std::nullopt;
@@ -312,11 +314,10 @@ std::optional<Journal> Journal::load(const QString& dir, const Home& home, bool*
     journal.state = root.value(QStringLiteral("state")).toString();
     for (const QJsonValue& value : root.value(QStringLiteral("steps")).toArray())
         journal.steps.append(loadStep(value.toObject()));
-    if (!settle(journal, home)) {
-        if (foreign)
-            *foreign = true;
+    if (!settle(journal, home))
         return std::nullopt;
-    }
+    if (leave)
+        *leave = false;
     return journal;
 }
 

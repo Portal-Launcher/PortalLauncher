@@ -76,6 +76,8 @@ class People {
     // Everything at once: the first message of the line, or the answer to GET /friends.
     void reset(const QJsonObject& all);
     void clear() { *this = People(); }
+    // Whether the service has said who is on the list. Until then nobody on it means nothing.
+    bool loaded() const { return m_loaded; }
     // Further requests, past the first page. True when any of them was new.
     bool more(const QJsonArray& incoming);
     // One message of the line. None when it is about something else or changed nothing.
@@ -94,6 +96,7 @@ class People {
     QString nameOf(const QString& id) const;
 
    private:
+    bool m_loaded = false;
     QList<Person> m_friends;
     // Where each friend is in the list, made again when somebody joins or leaves it. A list of 500 is asked
     // about for every one of its rows, so looking through it each time adds up.
