@@ -309,7 +309,7 @@ SettingsSection {
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("%1, %2").arg(Format.count(Storage.keptCount, qsTr("1 file"), qsTr("%1 files"))).arg(SettingsText.bytes(Storage.keptBytes))
+                text: qsTr("%1, %2").arg(qsTr("%Ln files", "", Storage.keptCount)).arg(SettingsText.bytes(Storage.keptBytes))
                 tabular: true
                 color: Theme.text
             }
@@ -361,7 +361,7 @@ SettingsSection {
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.busy ?? 0) > 0
-                    text: qsTr("%1 written to just now, so nothing was done there. Check again once that is over.").arg(Format.count(shareGroup.check.busy ?? 0, qsTr("1 file was"), qsTr("%1 files were")))
+                    text: qsTr("%Ln files were written to just now, so nothing was done there. Check again once that is over.", "", shareGroup.check.busy ?? 0)
                 },
                 SettingsNote {
                     visible: shareGroup.check.done === true && (shareGroup.check.released ?? []).length > 0
@@ -480,14 +480,15 @@ SettingsSection {
                     visible: tidyGroup.tidy.on === true && String(tidyGroup.tidy.why ?? "").length === 0 && tidyGroup.soon.length > 0
                     iconName: "clock"
                     text: tidyGroup.soon.length > 0
-                          ? qsTr("Next: %1, after %2 without anything needing them.").arg(tidyGroup.named(tidyGroup.soon.map(n => n.name), 4)).arg(Format.count(tidyGroup.soon[0].days, qsTr("1 more day"), qsTr("%1 more days")))
+                          ? qsTr("Next: %1, after %Ln more days without anything needing them.", "", tidyGroup.soon[0].days).arg(tidyGroup.named(tidyGroup.soon.map(n => n.name), 4))
                           : ""
                 },
                 SettingsNote {
                     visible: (tidyGroup.tidy.away ?? []).length > 0
                     iconName: "hard-drive"
                     text: (tidyGroup.tidy.away ?? []).length > 0
-                          ? qsTr("%1 not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.").arg(Format.count(tidyGroup.tidy.away.length, qsTr("%1 is").arg(tidyGroup.tidy.away[0]), qsTr("%1 instances are")))
+                          ? (tidyGroup.tidy.away.length === 1 ? qsTr("%1 is not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.").arg(tidyGroup.tidy.away[0])
+                                                                 : qsTr("%Ln instances are not here right now, perhaps on a drive that is not plugged in. What was needed there is kept.", "", tidyGroup.tidy.away.length))
                           : ""
                 },
                 Repeater {

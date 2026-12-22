@@ -193,7 +193,7 @@ void WorldMove::tell(const QString& instanceId, bool now)
     notice.act = Notices::Act::Fix;
     notice.weight = now ? Notices::Weight::Now : Notices::Weight::Soon;
     notice.image = item->icon().toString();
-    notice.title = left < 0 ? tr("The mods of %1 did not come along").arg(item->name()) : left == 1 ? tr("1 mod of %1 did not come along").arg(item->name()) : tr("%1 mods of %2 did not come along").arg(left).arg(item->name());
+    notice.title = left < 0 ? tr("The mods of %1 did not come along").arg(item->name()) : tr("%Ln mods of %1 did not come along", "", left).arg(item->name());
     notice.detail = tr("It is on Minecraft %1 now. Bring them before you open a world in it, or what your worlds have from them is lost.").arg(move.value(QStringLiteral("minecraft")).toString());
     notice.button = tr("Bring them");
     notice.action = QStringLiteral("worldmove.bring");

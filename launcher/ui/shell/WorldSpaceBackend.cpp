@@ -124,26 +124,26 @@ QString fromSpawn(double x, double z)
     if (away < 200)
         return WorldSpaceView::tr("Near spawn");
     const int step = away < 1000 ? 50 : away < 10000 ? 100 : 1000;
-    const QString blocks = QLocale().toString(static_cast<int>(std::round(away / step)) * step);
+    const int blocks = static_cast<int>(std::round(away / step)) * step;
     // The nearest of the eight directions, from north and on with the sun.
     const int which = (static_cast<int>(std::round(std::atan2(x, -z) / (std::numbers::pi / 4))) + 8) % 8;
     switch (which) {
         case 0:
-            return WorldSpaceView::tr("%1 blocks north of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks north of spawn", "", blocks);
         case 1:
-            return WorldSpaceView::tr("%1 blocks northeast of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks northeast of spawn", "", blocks);
         case 2:
-            return WorldSpaceView::tr("%1 blocks east of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks east of spawn", "", blocks);
         case 3:
-            return WorldSpaceView::tr("%1 blocks southeast of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks southeast of spawn", "", blocks);
         case 4:
-            return WorldSpaceView::tr("%1 blocks south of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks south of spawn", "", blocks);
         case 5:
-            return WorldSpaceView::tr("%1 blocks southwest of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks southwest of spawn", "", blocks);
         case 6:
-            return WorldSpaceView::tr("%1 blocks west of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks west of spawn", "", blocks);
         default:
-            return WorldSpaceView::tr("%1 blocks northwest of spawn").arg(blocks);
+            return WorldSpaceView::tr("%Ln blocks northwest of spawn", "", blocks);
     }
 }
 
@@ -388,19 +388,19 @@ void WorldSpaceView::find()
     }
     if (damaged > 0) {
         out.append(QVariantMap{ { "kind", "damaged" },
-                                { "title", damaged == 1 ? tr("1 chunk cannot be read") : tr("%1 chunks cannot be read").arg(damaged) },
+                                { "title", tr("%Ln chunks cannot be read", "", damaged) },
                                 { "detail", tr("Minecraft makes such land again from nothing. A backup from before may still have it.") },
                                 { "bytes", 0 } });
     }
     if (unread > 0) {
         out.append(QVariantMap{ { "kind", "unread" },
-                                { "title", unread == 1 ? tr("1 region file could not be opened") : tr("%1 region files could not be opened").arg(unread) },
+                                { "title", tr("%Ln region files could not be opened", "", unread) },
                                 { "detail", tr("They are missing on the map. Another program may have them open.") },
                                 { "bytes", 0 } });
     }
     if (away > 0) {
         out.append(QVariantMap{ { "kind", "away" },
-                                { "title", away == 1 ? tr("1 region file is not on this PC") : tr("%1 region files are not on this PC").arg(away) },
+                                { "title", tr("%Ln region files are not on this PC", "", away) },
                                 { "detail", tr("They are only in the cloud, for example in OneDrive, and missing on the map. Portal does not download them just to draw it.") },
                                 { "bytes", 0 } });
     }
@@ -584,14 +584,11 @@ void WorldSpaceView::tighten()
                     case Packed::End::Whole: {
                         QStringList rest;
                         if (done.leftAlone > 0)
-                            rest.append(done.leftAlone == 1 ? tr("1 file was left alone, because something in it could not be read for certain.")
-                                                            : tr("%1 files were left alone, because something in them could not be read for certain.").arg(done.leftAlone));
+                            rest.append(tr("%Ln files were left alone, because something in them could not be read for certain.", "", done.leftAlone));
                         if (done.guarded > 0)
-                            rest.append(done.guarded == 1 ? tr("1 file was left alone, because it is write-protected, linked or only in the cloud.")
-                                                          : tr("%1 files were left alone, because they are write-protected, linked or only in the cloud.").arg(done.guarded));
+                            rest.append(tr("%Ln files were left alone, because they are write-protected, linked or only in the cloud.", "", done.guarded));
                         if (done.notNow > 0)
-                            rest.append(done.notNow == 1 ? tr("1 file could not be written just now and is as it was.")
-                                                         : tr("%1 files could not be written just now and are as they were.").arg(done.notNow));
+                            rest.append(tr("%Ln files could not be written just now and are as they were.", "", done.notNow));
                         if (done.saved > 0)
                             say(QStringLiteral("success"), tr("%1 is %2 smaller").arg(name, size),
                                 rest.isEmpty() ? tr("Every chunk is where it was in the world.") : rest.join(QLatin1Char(' ')));

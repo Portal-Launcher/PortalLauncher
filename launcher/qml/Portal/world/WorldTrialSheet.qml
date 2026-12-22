@@ -105,11 +105,11 @@ Dialog {
         const off = result.off || []
         const parts = []
         if ((result.updates || 0) > 0)
-            parts.push(result.updates === 1 ? qsTr("1 mod gets the version it was tried with.") : qsTr("%1 mods get the versions they were tried with.").arg(result.updates))
+            parts.push(qsTr("%Ln mods get the versions they were tried with.", "", result.updates))
         if ((result.adds || 0) > 0)
-            parts.push(result.adds === 1 ? qsTr("1 more comes along, because they need it.") : qsTr("%1 more come along, because they need them.").arg(result.adds))
+            parts.push(qsTr("%Ln more come along, because they need them.", "", result.adds))
         if (off.length > 0)
-            parts.push(qsTr("Switched off, because there is no new version of it in the test: %1.").arg(off.length > 6 ? qsTr("%1 and %2 more").arg(off.slice(0, 5).join(", ")).arg(off.length - 5) : off.join(", ")))
+            parts.push(qsTr("Switched off, because there is no new version of it in the test: %1.").arg(off.length > 6 ? qsTr("%1 and %Ln more", "", off.length - 5).arg(off.slice(0, 5).join(", ")) : off.join(", ")))
         return parts.join(" ")
     }
     function lab(c) {
@@ -441,7 +441,7 @@ Dialog {
             objectName: "trialLeft"
             visible: view.left !== 0 && !sheet.applying
             urgent: true
-            title: view.left < 0 ? qsTr("The mods did not come along") : view.left === 1 ? qsTr("1 mod did not come along") : qsTr("%1 mods did not come along").arg(view.left)
+            title: view.left < 0 ? qsTr("The mods did not come along") : qsTr("%Ln mods did not come along", "", view.left)
             detail: qsTr("The instance is on the new version. Bring them before you open a world in it, or what your worlds have from them is lost. The backups are made.")
 
             Button {
@@ -542,8 +542,7 @@ Dialog {
         Label {
             width: parent.width
             text: sheet.others.length === 0 ? qsTr("Changing for real backs the world up first. That backup is the only way back to %1.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                : sheet.others.length === 1 ? qsTr("Changing for real moves the whole instance, with the 1 other world in it, which was not tried. The backups are the only way back to %1.").arg(sheet.instance ? sheet.instance.mcVersion : "")
-                : qsTr("Changing for real moves the whole instance, with the %1 other worlds in it, which were not tried. The backups are the only way back to %2.").arg(sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
+                : qsTr("Changing for real moves the whole instance, with the %Ln other worlds in it, which were not tried. The backups are the only way back to %1.", "", sheet.others.length).arg(sheet.instance ? sheet.instance.mcVersion : "")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
@@ -563,7 +562,7 @@ Dialog {
             visible: sheet.others.length > 0
             enabled: !sheet.applying
             checked: sheet.everyWorld
-            text: sheet.others.length === 1 ? qsTr("Back up the other world too") : qsTr("Back up the other %1 worlds too").arg(sheet.others.length)
+            text: qsTr("Back up the other %Ln worlds too", "", sheet.others.length)
             onToggled: sheet.everyWorld = checked
         }
     }

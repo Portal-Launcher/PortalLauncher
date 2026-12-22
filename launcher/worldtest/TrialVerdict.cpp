@@ -12,15 +12,9 @@ namespace WorldTest {
 
 namespace {
 
-QString tr(const char* text)
-{
-    return QCoreApplication::translate("WorldTest", text);
-}
-
-QString number(int n)
-{
-    return QLocale().toString(n);
-}
+struct Words {
+    Q_DECLARE_TR_FUNCTIONS(WorldTest)
+};
 
 QByteArray spaceOf(const QByteArray& id)
 {
@@ -41,11 +35,11 @@ QString some(QStringList names, qsizetype most = 4)
     names.removeDuplicates();
     if (names.size() > most) {
         const qsizetype rest = names.size() - most + 1;
-        return tr("%1 and %2 more").arg(names.mid(0, most - 1).join(QStringLiteral(", ")), number(static_cast<int>(rest)));
+        return Words::tr("%1 and %Ln more", "", static_cast<int>(rest)).arg(names.mid(0, most - 1).join(QStringLiteral(", ")));
     }
     if (names.size() < 2)
         return names.join(QString());
-    return tr("%1 and %2").arg(names.mid(0, names.size() - 1).join(QStringLiteral(", ")), names.last());
+    return Words::tr("%1 and %2").arg(names.mid(0, names.size() - 1).join(QStringLiteral(", ")), names.last());
 }
 
 struct Loss {
@@ -74,18 +68,18 @@ QString whatOf(const Loss& loss)
     QStringList parts;
     if (!loss.blocks.isEmpty()) {
         const int most = std::max_element(loss.blocks.cbegin(), loss.blocks.cend())->first;
-        const QString chunks = most == 1 ? tr("1 chunk") : tr("%1 chunks").arg(number(most));
-        parts.append(loss.blocks.size() == 1 ? tr("%1, in %2").arg(plain(loss.blocks.first().second), chunks)
-                                             : tr("%1 kinds of blocks, in %2 or more (%3)").arg(number(static_cast<int>(loss.blocks.size())), chunks, some(names(loss.blocks), 3)));
+        const QString chunks = Words::tr("%Ln chunks", "", most);
+        parts.append(loss.blocks.size() == 1 ? Words::tr("%1, in %2").arg(plain(loss.blocks.first().second), chunks)
+                                             : Words::tr("%Ln kinds of blocks, in %1 or more (%2)", "", static_cast<int>(loss.blocks.size())).arg(chunks, some(names(loss.blocks), 3)));
     }
     if (!loss.things.isEmpty())
-        parts.append(tr("in chests: %1").arg(some(names(loss.things), 3)));
+        parts.append(Words::tr("in chests: %1").arg(some(names(loss.things), 3)));
     if (!loss.carried.isEmpty())
-        parts.append(tr("carried: %1").arg(some(names(loss.carried), 3)));
+        parts.append(Words::tr("carried: %1").arg(some(names(loss.carried), 3)));
     if (!loss.creatures.isEmpty())
-        parts.append(tr("creatures: %1").arg(some(names(loss.creatures), 3)));
+        parts.append(Words::tr("creatures: %1").arg(some(names(loss.creatures), 3)));
     if (!loss.places.isEmpty())
-        parts.append(tr("places: %1").arg(some(names(loss.places), 3)));
+        parts.append(Words::tr("places: %1").arg(some(names(loss.places), 3)));
     return parts.join(QStringLiteral("; "));
 }
 
@@ -181,17 +175,17 @@ Verdict judge(const Facts& facts)
     for (const ByHand& mod : facts.byHand) {
         QString detail;
         if (mod.file.isEmpty()) {
-            detail = tr("Another mod needs it, and it was not in the test.");
+            detail = Words::tr("Another mod needs it, and it was not in the test.");
         } else if (wanted.contains(mod.title)) {
             QStringList parts;
             for (auto it = missed.constBegin(); it != missed.constEnd(); ++it) {
                 if (titleOf(it.key()) == mod.title)
                     parts.append(whatOf(*it));
             }
-            detail = tr("Your world has something from it: %1.").arg(parts.join(QStringLiteral("; ")));
+            detail = Words::tr("Your world has something from it: %1.").arg(parts.join(QStringLiteral("; ")));
         } else {
-            detail = certain ? tr("Portal found nothing from it in your world. Without the new version it is switched off.")
-                             : tr("Not all of your world could be read, so whether it has something from this mod can't be told. Without the new version it is switched off.");
+            detail = certain ? Words::tr("Portal found nothing from it in your world. Without the new version it is switched off.")
+                             : Words::tr("Not all of your world could be read, so whether it has something from this mod can't be told. Without the new version it is switched off.");
         }
         out.lines.append({ QStringLiteral("fetch"), mod.title, detail, mod.page });
     }
@@ -202,15 +196,15 @@ Verdict judge(const Facts& facts)
         const Loss& loss = losses[space];
         const QString title = titleOf(space);
         out.lines.append({ QStringLiteral("loss"),
-                           loss.whole ? tr("%1 is not in %2").arg(title, facts.version) : tr("%1 no longer has some of what is in your world").arg(title),
+                           loss.whole ? Words::tr("%1 is not in %2").arg(title, facts.version) : Words::tr("%1 no longer has some of what is in your world").arg(title),
                            !loss.whole            ? whatOf(loss) + QLatin1Char('.')
-                           : loss.blocks.isEmpty() ? tr("%1. All of it would be gone.").arg(whatOf(loss))
-                                                   : tr("%1. All of it would be gone, and its blocks leave holes.").arg(whatOf(loss)),
+                           : loss.blocks.isEmpty() ? Words::tr("%1. All of it would be gone.").arg(whatOf(loss))
+                                                   : Words::tr("%1. All of it would be gone, and its blocks leave holes.").arg(whatOf(loss)),
                            {} });
     }
     if (order.isEmpty() && missed.isEmpty() && strangers.isEmpty() && certain && facts.world.chunks > 0)
-        out.lines.append({ QStringLiteral("good"), tr("Every block has a place in it"),
-                           tr("Portal read all %1 chunks of your world and compared them with the mods for this version.").arg(number(facts.world.chunks)), {} });
+        out.lines.append({ QStringLiteral("good"), Words::tr("Every block has a place in it"),
+                           Words::tr("Portal read all %Ln chunks of your world and compared them with the mods for this version.", "", facts.world.chunks), {} });
 
     // Mods that go although nothing of theirs is in the world: a map, a menu. Worth knowing, no loss to it.
     QStringList alsoGone;
@@ -220,11 +214,11 @@ Verdict judge(const Facts& facts)
             alsoGone.append(mod);
     }
     if (!alsoGone.isEmpty()) {
-        const QString title = alsoGone.size() == 1 ? tr("%1 has no version for it").arg(alsoGone.first()) : tr("%1 mods have no version for it").arg(number(static_cast<int>(alsoGone.size())));
+        const QString title = alsoGone.size() == 1 ? Words::tr("%1 has no version for it").arg(alsoGone.first()) : Words::tr("%Ln mods have no version for it", "", static_cast<int>(alsoGone.size()));
         // Only what was looked at is said to be free of them.
-        QString detail = !certain                    ? tr("Not all of your world and mods could be read, so whether something from there is lost can't be told.")
-                         : facts.world.placesByNumber ? tr("Portal found nothing from there in the blocks, chests and creatures of your world. Biomes can't be told in a world this old.")
-                                                      : tr("Portal found nothing from there in the blocks, chests, creatures and places of your world. What a mod keeps in files of its own, like a map's markers, it did not look at.");
+        QString detail = !certain                    ? Words::tr("Not all of your world and mods could be read, so whether something from there is lost can't be told.")
+                         : facts.world.placesByNumber ? Words::tr("Portal found nothing from there in the blocks, chests and creatures of your world. Biomes can't be told in a world this old.")
+                                                      : Words::tr("Portal found nothing from there in the blocks, chests, creatures and places of your world. What a mod keeps in files of its own, like a map's markers, it did not look at.");
         if (alsoGone.size() > 1)
             detail = some(alsoGone) + QStringLiteral(". ") + detail;
         out.lines.append({ certain ? QStringLiteral("note") : QStringLiteral("unknown"), title, detail, {} });
@@ -235,7 +229,7 @@ Verdict judge(const Facts& facts)
     bool lost = !order.isEmpty();
     if (entered) {
         if (!facts.saved)
-            out.lines.append({ QStringLiteral("unknown"), tr("The game did not finish saving"), tr("So what you carry and the land could not be compared afterwards.") });
+            out.lines.append({ QStringLiteral("unknown"), Words::tr("The game did not finish saving"), Words::tr("So what you carry and the land could not be compared afterwards.") });
         if (facts.saved) {
             const int before = all(facts.world.carried, held);
             const int after = all(facts.after.carried, held);
@@ -247,24 +241,24 @@ Verdict judge(const Facts& facts)
             }
             missing.sort();
             if (facts.after.unread > 0) {
-                out.lines.append({ QStringLiteral("unknown"), tr("What you carry could not be compared"), tr("The game's own file about you could not be read afterwards.") });
+                out.lines.append({ QStringLiteral("unknown"), Words::tr("What you carry could not be compared"), Words::tr("The game's own file about you could not be read afterwards.") });
             } else if (!missing.isEmpty() || after < before) {
                 lost = true;
                 out.lines.append({ QStringLiteral("loss"),
-                                   before - after == 1 ? tr("1 stack you carry is gone") : before > after ? tr("%1 of the %2 stacks you carry are gone").arg(number(before - after), number(before)) : tr("Some of what you carry is gone"),
-                                   missing.isEmpty() ? tr("The game did not say which.") : some(missing, 6) + QLatin1Char('.') });
+                                   before > after ? Words::tr("%Ln stacks you carry are gone", "", before - after) : Words::tr("Some of what you carry is gone"),
+                                   missing.isEmpty() ? Words::tr("The game did not say which.") : some(missing, 6) + QLatin1Char('.') });
             } else if (before > 0) {
-                out.lines.append({ QStringLiteral("good"), tr("You still have everything you carry"), tr("All %1 stacks, your armor and your ender chest included.").arg(number(before)) });
+                out.lines.append({ QStringLiteral("good"), Words::tr("You still have everything you carry"), Words::tr("All %Ln stacks, your armor and your ender chest included.", "", before) });
             }
         }
         if (facts.saved && facts.vanished > 0) {
             lost = true;
-            out.lines.append({ QStringLiteral("loss"), facts.vanished == 1 ? tr("The game threw 1 chunk away") : tr("The game threw %1 chunks away").arg(number(facts.vanished)),
-                               tr("They were in the copy before it was opened and not after. Minecraft would build new land there.") });
+            out.lines.append({ QStringLiteral("loss"), Words::tr("The game threw %Ln chunks away", "", facts.vanished),
+                               Words::tr("They were in the copy before it was opened and not after. Minecraft would build new land there.") });
         } else if (facts.log.badLand() > 0) {
             lost = true;
-            out.lines.append({ QStringLiteral("loss"), tr("The game had trouble with some of the land"),
-                               facts.log.badLand() == 1 ? tr("It said so once while the copy was open.") : tr("It said so %1 times while the copy was open.").arg(number(facts.log.badLand())) });
+            out.lines.append({ QStringLiteral("loss"), Words::tr("The game had trouble with some of the land"),
+                               Words::tr("It said so %Ln times while the copy was open.", "", facts.log.badLand()) });
         }
         QStringList said;
         for (auto it = facts.log.unknown().constBegin(); it != facts.log.unknown().constEnd(); ++it) {
@@ -274,33 +268,33 @@ Verdict judge(const Facts& facts)
         said.sort();
         if (!said.isEmpty()) {
             lost = true;
-            out.lines.append({ QStringLiteral("loss"), tr("The game did not know some of what it found"), some(said, 6) + QLatin1Char('.') });
+            out.lines.append({ QStringLiteral("loss"), Words::tr("The game did not know some of what it found"), some(said, 6) + QLatin1Char('.') });
         }
     }
 
     // ---- What nobody can tell
     if (entered && facts.world.chunks > 0) {
         out.lines.append({ QStringLiteral("unknown"),
-                           facts.saved && facts.visited > 0 ? tr("The game itself opened %1 of %2 chunks").arg(number(std::min(facts.visited, facts.world.chunks)), number(facts.world.chunks))
-                                                            : tr("The game itself opened only the land around you"),
-                           tr("How machines, farms and other mods behave over time only shows when you play there.") });
+                           facts.saved && facts.visited > 0 ? Words::tr("The game itself opened %1 of %Ln chunks", "", facts.world.chunks).arg(QLocale().toString(std::min(facts.visited, facts.world.chunks)))
+                                                            : Words::tr("The game itself opened only the land around you"),
+                           Words::tr("How machines, farms and other mods behave over time only shows when you play there.") });
     }
     if (!strangers.isEmpty()) {
         strangers.removeDuplicates();
         strangers.sort();
-        out.lines.append({ QStringLiteral("unknown"), tr("Some of your world belongs to no mod Portal knows"),
-                           tr("It goes by %1. Portal can't tell which mod that is, or whether it survives.").arg(some(strangers)), {} });
+        out.lines.append({ QStringLiteral("unknown"), Words::tr("Some of your world belongs to no mod Portal knows"),
+                           Words::tr("It goes by %1. Portal can't tell which mod that is, or whether it survives.").arg(some(strangers)), {} });
     }
     if (!shut.isEmpty())
-        out.lines.append({ QStringLiteral("unknown"), tr("Some mod files could not be read"), some(shut) + QLatin1Char('.'), {} });
+        out.lines.append({ QStringLiteral("unknown"), Words::tr("Some mod files could not be read"), some(shut) + QLatin1Char('.'), {} });
     if (!facts.unsure.isEmpty())
         out.lines.append({ QStringLiteral("unknown"),
-                           facts.unsure.size() == 1 ? tr("Nobody says whether %1 fits this version").arg(facts.unsure.first()) : tr("Nobody says whether %1 mods fit this version").arg(number(static_cast<int>(facts.unsure.size()))),
-                           facts.unsure.size() == 1 ? tr("Neither Modrinth nor CurseForge knows the file. It was tried as it is.") : tr("%1. They were tried as they are.").arg(some(facts.unsure)) });
+                           facts.unsure.size() == 1 ? Words::tr("Nobody says whether %1 fits this version").arg(facts.unsure.first()) : Words::tr("Nobody says whether %Ln mods fit this version", "", static_cast<int>(facts.unsure.size())),
+                           facts.unsure.size() == 1 ? Words::tr("Neither Modrinth nor CurseForge knows the file. It was tried as it is.") : Words::tr("%1. They were tried as they are.").arg(some(facts.unsure)) });
     if (facts.world.unread > 0)
         out.lines.append({ QStringLiteral("unknown"),
-                           facts.world.unread == 1 ? tr("1 chunk or file of your world could not be read") : tr("%1 chunks or files of your world could not be read").arg(number(facts.world.unread)),
-                           tr("This result says nothing about what is in them.") });
+                           Words::tr("%Ln chunks or files of your world could not be read", "", facts.world.unread),
+                           Words::tr("This result says nothing about what is in them.") });
 
     // ---- The answer
     switch (facts.end) {
@@ -308,35 +302,35 @@ Verdict judge(const Facts& facts)
             if (!wanted.isEmpty())
                 break;
             out.outcome = lost ? QStringLiteral("loses") : QStringLiteral("works");
-            out.title = lost ? tr("It opens, but not all of it survives") : tr("Your world opens in %1").arg(facts.version);
-            out.detail = lost ? tr("The copy opened in %1. This is what would be gone.").arg(facts.version) : tr("Nothing Portal can check is lost.");
+            out.title = lost ? Words::tr("It opens, but not all of it survives") : Words::tr("Your world opens in %1").arg(facts.version);
+            out.detail = lost ? Words::tr("The copy opened in %1. This is what would be gone.").arg(facts.version) : Words::tr("Nothing Portal can check is lost.");
             break;
         case Facts::End::Crashed:
             out.outcome = QStringLiteral("fails");
-            out.title = facts.log.entered() ? tr("It opens, and then the game stops") : tr("%1 stops before you are in the world").arg(facts.version);
-            out.detail = facts.crash.isEmpty() ? tr("The game closed without saying why.") : facts.crashWhy.isEmpty() ? facts.crash : facts.crash + QStringLiteral(". ") + facts.crashWhy;
+            out.title = facts.log.entered() ? Words::tr("It opens, and then the game stops") : Words::tr("%1 stops before you are in the world").arg(facts.version);
+            out.detail = facts.crash.isEmpty() ? Words::tr("The game closed without saying why.") : facts.crashWhy.isEmpty() ? facts.crash : facts.crash + QStringLiteral(". ") + facts.crashWhy;
             break;
         case Facts::End::Asked:
             out.outcome = QStringLiteral("unsure");
-            out.title = tr("Minecraft waited for an answer");
-            out.detail = tr("It came up, but did not open the copy by itself. It may have asked something in its window.");
+            out.title = Words::tr("Minecraft waited for an answer");
+            out.detail = Words::tr("It came up, but did not open the copy by itself. It may have asked something in its window.");
             break;
         case Facts::End::Closed:
             out.outcome = QStringLiteral("unsure");
-            out.title = tr("The game was closed too early");
-            out.detail = tr("It was not in the world yet, so only the comparison with the mods says anything.");
+            out.title = Words::tr("The game was closed too early");
+            out.detail = Words::tr("It was not in the world yet, so only the comparison with the mods says anything.");
             break;
         case Facts::End::NotAble:
             if (!wanted.isEmpty())
                 break;
             out.outcome = lost ? QStringLiteral("loses") : QStringLiteral("unsure");
-            out.title = lost ? tr("Not all of it would survive") : tr("Nothing speaks against it so far");
-            out.detail = tr("%1 cannot be told to open a world by itself, so Portal compared your world with the mods and did not start the game.").arg(facts.version);
+            out.title = lost ? Words::tr("Not all of it would survive") : Words::tr("Nothing speaks against it so far");
+            out.detail = Words::tr("%1 cannot be told to open a world by itself, so Portal compared your world with the mods and did not start the game.").arg(facts.version);
             break;
         case Facts::End::NeverUp:
             out.outcome = QStringLiteral("unsure");
-            out.title = tr("It took too long");
-            out.detail = tr("The game had not come up when Portal stopped waiting.");
+            out.title = Words::tr("It took too long");
+            out.detail = Words::tr("The game had not come up when Portal stopped waiting.");
             break;
     }
     // However it went: it was not the world the player would play.
@@ -344,9 +338,9 @@ Verdict judge(const Facts& facts)
         QStringList mods(wanted.cbegin(), wanted.cend());
         mods.sort();
         out.outcome = QStringLiteral("part");
-        out.title = mods.size() == 1 ? tr("%1 has to be in the test").arg(mods.first()) : tr("%1 mods have to be in the test").arg(number(static_cast<int>(mods.size())));
-        out.detail = mods.size() == 1 ? tr("Only you can download it for this version, and your world has something from it. Get it, leave it in your downloads, and try again.")
-                                      : tr("Only you can download them for this version, and your world has something from them. Get them, leave them in your downloads, and try again.");
+        out.title = mods.size() == 1 ? Words::tr("%1 has to be in the test").arg(mods.first()) : Words::tr("%Ln mods have to be in the test", "", static_cast<int>(mods.size()));
+        out.detail = mods.size() == 1 ? Words::tr("Only you can download it for this version, and your world has something from it. Get it, leave it in your downloads, and try again.")
+                                      : Words::tr("Only you can download them for this version, and your world has something from them. Get them, leave them in your downloads, and try again.");
     }
     return out;
 }
