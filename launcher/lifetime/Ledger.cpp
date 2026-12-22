@@ -350,7 +350,7 @@ QList<Mark> Ledger::look(const QList<Seen>& instances, qint64 now)
         else
             worldsOf[place] |= seen.worlds;
     }
-    std::stable_sort(unknown.begin(), unknown.end(), [&own](const Seen* a, const Seen* b) { return a->counter - own.value(a->instance) > b->counter - own.value(b->instance); });
+    std::stable_sort(unknown.begin(), unknown.end(), [](const Seen* a, const Seen* b) { return a->counter > b->counter; });
 
     const QString owner = playerOr({});
     const auto whose = [this](const QString& tag, const QString& otherwise) {
@@ -385,6 +385,14 @@ QList<Mark> Ledger::look(const QList<Seen>& instances, qint64 now)
             if (id.isEmpty())
                 id = QUuid::createUuid().toString(QUuid::Id128);
             QString proven, likely;
+            // The one with less on its counter can still be the original: its copy was played on for longer.
+            QList<Session> played;
+            for (Session session : std::as_const(m_sessions)) {
+                if (session.instance != seen->instance)
+                    continue;
+                session.origin = id;
+                played.append(session);
+            }
             if (undated >= kWorthAsking) {
                 for (auto it = m_origins.cbegin(); it != m_origins.cend(); ++it) {
                     const bool world = worldsOf.value(it.key()).intersects(seen->worlds);
@@ -393,7 +401,7 @@ QList<Mark> Ledger::look(const QList<Seen>& instances, qint64 now)
                     const bool samePack = !seen->pack.isEmpty() && seen->pack == it->pack;
                     if (!world && !named && !sameName && !samePack)
                         continue;
-                    if (saidOnce(undated, it->undated, m_sessions, it.key()))
+                    if (saidOnce(undated, it->undated, m_sessions, it.key()) || saidOnce(it->undated, undated, played, id))
                         proven = it.key();
                     else if (world || named || (sameName && samePack))
                         likely = it.key();

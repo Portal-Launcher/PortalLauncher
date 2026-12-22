@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QTest>
 #include <QTimeZone>
+#include <QUuid>
 
 #include "PlayStats.h"
 #include "lifetime/Hands.h"
@@ -35,7 +36,8 @@ Session played(const QString& instance, int day, qint64 seconds, const QString& 
 
 Seen instance(const QString& id, qint64 counter, const QString& name = {}, const QString& pack = {}, const QSet<QString>& worlds = {})
 {
-    return { id, id + QStringLiteral("-uuid"), {}, -1, {}, counter, name.isEmpty() ? id : name, pack, worlds };
+    // The launcher's own ID for an instance is a UUID, and a file that says anything else is not believed.
+    return { id, QUuid::createUuidV5(QUuid(), id).toString(QUuid::WithoutBraces), {}, -1, {}, counter, name.isEmpty() ? id : name, pack, worlds };
 }
 
 // An instance that has been told what it is, as the settings keep it.
@@ -149,6 +151,18 @@ class LifetimeTest : public QObject {
         // Copied after the first session, when the counter stood at 25 hours, and given another name.
         ledger.look({ instance("a", 30 * kHour, "Skies", "modrinth:abc"), instance("b", 25 * kHour, "My skies", "modrinth:abc") }, kThen + kDay);
         QCOMPARE(lifeIn(ledger).total, 30 * kHour);
+        QVERIFY(ledger.doubts().isEmpty());
+    }
+
+    void aCopyPlayedLongerThanItsOriginalIsKnownToo()
+    {
+        Ledger ledger = fresh();
+        ledger.add(played("a", 0, 5 * kHour));
+        ledger.add(played("a", 1, 5 * kHour));
+        ledger.add(played("b", 2, 20 * kHour));
+        // Twenty hours from before, ten here, and twenty more in the copy that was made after the first five.
+        ledger.look({ instance("a", 30 * kHour, "Skies", "modrinth:abc"), instance("b", 45 * kHour, "My skies", "modrinth:abc") }, kThen + 3 * kDay);
+        QCOMPARE(lifeIn(ledger).total, 50 * kHour);
         QVERIFY(ledger.doubts().isEmpty());
     }
 
@@ -449,8 +463,9 @@ class LifetimeTest : public QObject {
         look(10, true);
         hands.settle(at);
         const Hands::Piece all = hands.take(0, at);
-        QCOMPARE(all.on, 20 * 60 * 1000);
-        QCOMPARE(all.off, 40 * 60 * 1000);
+        // Away until the moment something was touched again, which is one look later.
+        QCOMPARE(all.off, 40 * 60 * 1000 + Hands::kLookEvery);
+        QCOMPARE(all.on + all.off, 60 * 60 * 1000);
     }
 
     void readingAQuestBookIsPlaying()
