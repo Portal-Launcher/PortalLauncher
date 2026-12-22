@@ -37,7 +37,7 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: skin ? skin.name : ""
-    Accessible.description: skin ? (wearing ? qsTr("Wearing now. ") : "") + (favorite ? qsTr("Favourite. ") : "")
+    Accessible.description: skin ? (wearing ? qsTr("Wearing now. ") : "") + (favorite ? qsTr("Favorite. ") : "")
                                    + (skin.slim ? qsTr("Slim arms") : qsTr("Classic arms")) : ""
     Accessible.onPressAction: card.picked(0)
 
@@ -203,7 +203,7 @@ Item {
                 iconSize: 15
                 iconName: "star"
                 active: card.favorite
-                tip: card.favorite ? qsTr("Remove from favourites") : qsTr("Add to favourites")
+                tip: card.favorite ? qsTr("Remove from favorites") : qsTr("Add to favorites")
                 onClicked: card.favoriteToggled()
             }
         }
