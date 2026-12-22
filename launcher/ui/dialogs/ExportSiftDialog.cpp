@@ -45,7 +45,7 @@ ExportSiftDialog::ExportSiftDialog(QWidget* parent, const SecretScan::Result& se
         QStringList few = secrets.notLookedInto.mid(0, 5);
         if (secrets.notLookedInto.size() > few.size())
             few.append(tr("and %n more", nullptr, static_cast<int>(secrets.notLookedInto.size() - few.size())));
-        layout->addWidget(paragraph(tr("Too big to look through: %1").arg(few.join(QStringLiteral(", "))), this));
+        layout->addWidget(paragraph(tr("Could not look through: %1").arg(few.join(QStringLiteral(", "))), this));
     }
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     buttons->button(QDialogButtonBox::Ok)->setText(tr("Export"));
