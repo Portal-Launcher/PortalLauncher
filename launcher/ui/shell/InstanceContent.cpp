@@ -133,6 +133,13 @@ QString plainNotes(QString notes)
     if (notes.contains(QLatin1Char('<')) && notes.contains(QLatin1Char('>')))
         notes = QTextDocumentFragment::fromHtml(notes).toPlainText();
     static const QRegularExpression marks(QStringLiteral("(?m)^\\s{0,3}#{1,6}\\s*|\\*\\*|__|`"));
+    // A picture or a link leaves its words, and a list its lines, set in a little.
+    static const QRegularExpression pictures(QStringLiteral("!\\[[^\\]\\n]*\\]\\([^)\\n]*\\)"));
+    notes.remove(pictures);
+    static const QRegularExpression links(QStringLiteral("\\[([^\\]\\n]+)\\]\\([^)\\n]*\\)"));
+    notes.replace(links, QStringLiteral("\\1"));
+    static const QRegularExpression items(QStringLiteral("(?m)^[ \\t]*[*+-][ \\t]+"));
+    notes.replace(items, QStringLiteral("    "));
     notes.remove(marks);
     static const QRegularExpression gaps(QStringLiteral("\\n{3,}"));
     notes.replace(gaps, QStringLiteral("\n\n"));
