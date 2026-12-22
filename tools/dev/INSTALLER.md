@@ -44,6 +44,9 @@ reputation build up on it and stop warning. That decides the design:
   The workflow publishes the signed file whenever code signing is set up, and then never the unsigned one. Without
   it, the unsigned file goes up only when the run ticks `unsigned`. Signing the installer later makes a new file
   with a new hash, so its reputation starts over: a choice to make then, on purpose.
+- **Waiting for the next time the file changes** (none is worth a new file by itself):
+  - Changing down from an installed version (`warnOlder` in `installer/ui/words.js`) warns about settings and
+    instances, and should also say that older versions miss security fixes. `warnPinned` already says they get no fixes.
 
 One engine does all of it, inside the installer and inside the launcher. Updating is fast and dependable on
 both sides for the same reasons.

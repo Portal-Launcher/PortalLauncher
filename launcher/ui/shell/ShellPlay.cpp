@@ -19,6 +19,7 @@
 #include "BaseInstance.h"
 #include "CrashJava.h"
 #include "FileSystem.h"
+#include "FriendsSharing.h"
 #include "HardwareInfo.h"
 #include "InstanceItem.h"
 #include "PlayMods.h"
@@ -314,6 +315,7 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (!attachment || !attachment->isOwner() || !attachment->autoPush)
             return nullptr;
         auto* task = new ModrinthSharedPublishTask(inst, /*force*/ false);
+        connect(task, &Task::succeeded, task, [task, name = inst->name()] { Sharing::tellHeld(task, name); });
         connect(task, &Task::finished, task, &QObject::deleteLater);
         if (Activity* activity = Activity::current())
             activity->track(task, QStringLiteral("share"), tr("Sending your changes to %1").arg(inst->name()), guard->instanceId());

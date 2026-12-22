@@ -173,6 +173,8 @@ void Request::executeTask()
               Net::SpeedLimit::get()->chosen();
     // Small files arrive whole, faster than the limit allows; the next one is asked for when they are paid for.
     if (const int owed = m_paced ? Net::SpeedLimit::get()->owedMs() : 0; owed > 0) {
+        // Still on its way to where a redirect led, and not from the start again.
+        m_following = !m_home.isEmpty();
         m_retryTimer.start(owed);
         return;
     }
@@ -590,8 +592,7 @@ qint64 Request::readSome(qint64 most)
     if (m_state == State::Running) {
         // The page that comes with a redirect is not what was asked for.
         if (const int status = replyStatusCode(); status >= 300 && status < 400 && m_reply->hasRawHeader("Location")) {
-            m_reply->readAll();
-            return 0;
+            return m_reply->readAll().size();
         }
         if (!beginSink()) {
             m_state = Task::State::Failed;

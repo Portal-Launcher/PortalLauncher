@@ -1406,6 +1406,7 @@ FocusScope {
             scale: flight.mix(1, flight.titleSize / Math.max(1, flight.fromFont.pixelSize))
             opacity: 1 - flight.span(0.1, 0.55)
             text: flight.hit ? flight.hit.title : ""
+            textFormat: Text.PlainText
             font: flight.fromFont
             color: flight.fromInk
             elide: Text.ElideRight

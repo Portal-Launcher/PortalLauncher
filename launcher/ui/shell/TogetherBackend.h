@@ -75,6 +75,8 @@ class Together : public QObject {
     Q_PROPERTY(QString audience READ audience WRITE setAudience NOTIFY worldChanged)
     Q_PROPERTY(bool hosting READ hosting NOTIFY worldChanged)
     Q_PROPERTY(QString hostingInstance READ hostingInstance NOTIFY worldChanged)
+    // Portal's part for opening a world to friends was left out of the last game: its file is missing or not the right one.
+    Q_PROPERTY(bool worldsShut READ worldsShut NOTIFY worldChanged)
     // { id, name, uuid, here }
     Q_PROPERTY(QVariantList guests READ guests NOTIFY worldChanged)
     // { id, who, name, uuid, at }
@@ -122,6 +124,7 @@ class Together : public QObject {
     QString audience() const;
     void setAudience(const QString& audience);
     bool hosting() const;
+    bool worldsShut() const;
     QString hostingInstance() const;
     QVariantList guests() const;
     QVariantList knocks() const;

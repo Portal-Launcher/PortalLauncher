@@ -17,6 +17,7 @@
 
 #include "ModrinthSharedAttachment.h"
 #include "minecraft/ServersDat.h"
+#include "portalsocial/ShareNotes.h"
 #include "tasks/Task.h"
 
 class MinecraftInstance;
@@ -33,6 +34,8 @@ class ModrinthSharedPublishTask : public Task {
     int skippedDisabled() const { return m_skippedDisabled; }
     /** What is in the instance's folders and does not travel with a shared pack, in words. */
     QStringList leftOut() const;
+    /** Config files that were held back for the first time with this push, because they look like they hold a secret. */
+    const QList<PortalSocial::HeldFile>& newlyHeld() const { return m_newlyHeld; }
     /** The optional-mods lists to push with, for a first share that has no attachment to read them from yet. */
     void setOptional(const QStringList& projects, const QStringList& files)
     {
@@ -60,11 +63,11 @@ class ModrinthSharedPublishTask : public Task {
         QList<ContentFile> files;
         QStringList configPaths;      // relative to <gameRoot>/config
         QStringList configHashLines;  // "rel:sha1" per selected config file
-        QList<ServersDat::Entry> servers;  // the owner's multiplayer server list
         int skippedDisabled = 0;
         int unpacked = 0;     // resource packs and shaders that are folders
         int nested = 0;       // mods in folders inside the mods folder
         int configsLeft = 0;  // chosen, and too big, too many or no settings
+        QList<PortalSocial::HeldFile> held;  // chosen, and with what looks like a secret in it
         QString fingerprint;  // of the folders as they were before the first file was read
         QString unreadable;   // a file that is there and could not be read
     };
@@ -73,7 +76,7 @@ class ModrinthSharedPublishTask : public Task {
      *  top of every async continuation. */
     bool bailIfAborted();
     /** Worker-thread body: everything it needs arrives as value copies. */
-    ScanResult scanContent(const QString& gameRoot, const QString& instanceRoot, const QString& configSpec);
+    ScanResult scanContent(const QString& gameRoot, const QString& instanceRoot, const QString& configSpec, const QStringList& letGo);
     // Once nobody else works on this pack.
     void begin();
     void afterScan(const ScanResult& scan);
@@ -86,6 +89,8 @@ class ModrinthSharedPublishTask : public Task {
     void uploadIconIfChanged(std::function<void()> next);
     void finish(int version);
     bool save();
+    // Writes down which servers friends have from now on and which files stayed here, whichever way the push was started.
+    void noteSent();
 
     QString computeSignature() const;
     QString buildConfigBundleFile();
@@ -115,7 +120,7 @@ class ModrinthSharedPublishTask : public Task {
     QString m_environment;  // gameVersion/loader/loaderVersion|configSpec
     QString m_signature;    // full content signature, computed once per run
     QStringList m_configHashLines;  // from the scan; feeds computeSignature
-    QList<ServersDat::Entry> m_sharedServers;  // from the scan; rides the share metadata
+    QList<ServersDat::Entry> m_sharedServers;  // the owner's, without the private ones; rides the share metadata
 
     std::atomic_bool m_aborted{ false };
     bool m_abortEmitted = false;
@@ -136,4 +141,8 @@ class ModrinthSharedPublishTask : public Task {
     int m_unpacked = 0;
     int m_nested = 0;
     int m_configsLeft = 0;
+    // Unset when the files were not looked at, because nothing had changed.
+    std::optional<QList<PortalSocial::HeldFile>> m_held;
+    QList<PortalSocial::HeldFile> m_newlyHeld;
+    QStringList m_letGo;  // held once, and sent all the same because the owner said so
 };

@@ -21,12 +21,14 @@
 #include <QDateTime>
 #include <QDir>
 #include <QStringList>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <utility>
 
 #include "Handle.h"
 #include "Result.h"
+#include "archive/ArchiveRules.h"
 
 struct archive;
 struct archive_entry;
@@ -66,8 +68,18 @@ class ArchiveReader {
 
         Result<QByteArray> readAll();
         Result<> skip();
-        Result<> writeFile(archive* out, const QString& targetFileName = "", bool notBlock = false);
-        Result<> writeFile(archive* out, const QString& targetFileName, std::optional<QDir> root, bool notBlock = false);
+        // Into another archive. What goes to the disk goes through archive/Unpack.
+        Result<> writeFile(archive* out);
+
+        // What the archive says about it.
+        ArchiveRules::Entry entry();
+        bool isExecutable();
+        // A file with holes in it, whose last one is only in the stated size.
+        bool isSparse();
+        bool hasDateTime();
+        // All of the contents, piece by piece with where each goes. Unlike readAll(), contents that are cut off or do not
+        // match their sum are an error.
+        Result<> read(const std::function<Result<>(const char* data, qint64 size, qint64 offset)>& take);
 
        private:
         int readNextHeader();
@@ -82,6 +94,9 @@ class ArchiveReader {
     Result<QByteArray> readFile(const QString& fileName);
     Result<> parse(const std::function<Result<>(File*)>&);
     Result<> parse(const std::function<Result<bool>(File*)>&);
+    // Every entry to the very end, for unpacking: an archive that breaks off halfway is an error, where parse() takes it
+    // for the end. Only the kinds of archive that packs, worlds and Java come in are read, and only by code in Portal.
+    Result<> readThrough(const std::function<Result<>(File*)>&);
 
    private:
     Result<> openFor(File& file);

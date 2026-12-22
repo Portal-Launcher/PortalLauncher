@@ -50,17 +50,28 @@ Item {
 
     function send() {
         const ids = Object.keys(chosen)
-        if (ids.length === 0 || !pack)
-            return
+        if (ids.length > 0 && pack)
+            privateAsk.ask(pack, () => pane.sendTo(ids))
+    }
+
+    function sendTo(ids) {
         Sharing.invite(pack, ids)
         chosen = ({})
         App.toast("success", Format.count(ids.length, qsTr("Invite sent"), qsTr("%1 invites sent")), qsTr("They get a notification on Modrinth."))
     }
 
     function copy() {
+        privateAsk.ask(pack, pane.copyNow)
+    }
+
+    function copyNow() {
         Sharing.copyLink(pack)
         copied = true
         copiedTimer.restart()
+    }
+
+    SharePrivateAsk {
+        id: privateAsk
     }
 
     Timer {
