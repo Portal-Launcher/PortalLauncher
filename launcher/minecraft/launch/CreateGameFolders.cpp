@@ -1,7 +1,12 @@
 #include "CreateGameFolders.h"
+
+#include <QFutureWatcher>
+#include <QtConcurrent>
+
 #include "FileSystem.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/WorldBackup.h"
 
 CreateGameFolders::CreateGameFolders(LaunchTask* parent) : LaunchStep(parent) {}
 
@@ -19,5 +24,18 @@ void CreateGameFolders::executeTask()
     if (!FS::ensureFolderPathExists(FS::PathCombine(instance->gameRoot(), "server-resource-packs"))) {
         emit logLine("Couldn't create the 'server-resource-packs' folder", MessageLevel::Error);
     }
-    emitSucceeded();
+
+    // A world restore that was cut off is finished before the game could make a new world in its place.
+    const QString worlds = FS::PathCombine(instance->gameRoot(), "saves");
+    if (!WorldBackup::needsSettling(worlds)) {
+        emitSucceeded();
+        return;
+    }
+    setStatus(tr("Finishing a world restore…"));
+    auto* watcher = new QFutureWatcher<void>(this);
+    connect(watcher, &QFutureWatcher<void>::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        emitSucceeded();
+    });
+    watcher->setFuture(QtConcurrent::run([worlds] { WorldBackup::settle(worlds); }));
 }
