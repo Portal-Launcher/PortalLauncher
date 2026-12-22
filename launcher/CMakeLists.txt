@@ -1826,6 +1826,8 @@ set(LAUNCHER_SOURCES
     crashfix/CrashLadder.h
     crashfix/LogScrub.cpp
     crashfix/LogScrub.h
+    crashfix/ModHold.cpp
+    crashfix/ModHold.h
     crashfix/RunStage.cpp
     crashfix/RunStage.h
     # Portal's own crashes: the handler that writes a report as Portal goes down, reading it in plain

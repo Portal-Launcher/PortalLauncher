@@ -51,6 +51,7 @@
 #include <cstdlib>
 #include <thread>
 #include "Json.h"
+#include "crashfix/ModHold.h"
 #include "java/JavaInstallList.h"
 #include "minecraft/MinecraftInstance.h"
 #include "minecraft/RuntimeLaunch.h"
@@ -1880,6 +1881,15 @@ void Application::finishCli(const Cli::Answer& answer)
     m_status = answer.exit == Cli::Ok ? Application::Succeeded : Application::Failed;
 }
 
+namespace {
+
+QString noAccountNamed(const QString& profile)
+{
+    return Application::tr("The shortcut plays as %1, and no account here has that name. Sign in with it, or make the shortcut again.").arg(profile);
+}
+
+}  // namespace
+
 void Application::performMainStartupAction()
 {
     m_status = Application::Initialized;
@@ -1893,9 +1903,12 @@ void Application::performMainStartupAction()
         });
         return;
     }
+    QString notStarted;
     if (!m_instanceIdToLaunch.isEmpty()) {
         auto* inst = instances()->getInstanceById(m_instanceIdToLaunch);
-        if (inst) {
+        if (!inst) {
+            notStarted = tr("There is no instance \"%1\" here any more. It may have been removed or renamed.").arg(m_instanceIdToLaunch);
+        } else {
             MinecraftTarget::Ptr targetToJoin = nullptr;
             MinecraftAccountPtr accountToUse = nullptr;
 
@@ -1911,15 +1924,16 @@ void Application::performMainStartupAction()
 
             if (!m_profileToUse.isEmpty()) {
                 accountToUse = accounts()->getAccountByProfileName(m_profileToUse);
-                if (!accountToUse) {
-                    return;
-                }
-                qDebug() << "   Launching with account" << m_profileToUse;
+                if (accountToUse)
+                    qDebug() << "   Launching with account" << m_profileToUse;
+                else
+                    notStarted = noAccountNamed(m_profileToUse);
             }
 
-            launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch);
+            if (notStarted.isEmpty())
+                launch(inst, m_launchOffline ? LaunchMode::Offline : LaunchMode::Normal, targetToJoin, accountToUse, m_offlineName, m_warmLaunch, &notStarted);
 
-            if (!m_showMainWindow) {
+            if (!m_showMainWindow && notStarted.isEmpty()) {
                 StartupGuard::settled();  // a game started from a shortcut: no window is wanted
                 return;
             }
@@ -1939,6 +1953,8 @@ void Application::performMainStartupAction()
         showMainWindow(false);
         qDebug() << "<> Main window shown.";
     }
+    if (!notStarted.isEmpty())
+        sayNotStarted(notStarted);
 
     // initialize the updater
     if (updaterEnabled()) {
@@ -2104,6 +2120,8 @@ void Application::messageReceived(const QByteArray& message)
             instance = instances()->getInstanceById(id);
             if (!instance) {
                 qWarning() << "Launch command requires an valid instance ID. " << id << "resolves to nothing.";
+                if (replyName.isEmpty())
+                    sayNotStarted(tr("There is no instance \"%1\" here any more. It may have been removed or renamed.").arg(id));
                 tell(Cli::NotFound, QStringLiteral("There is no instance with the ID %1.").arg(id));
                 return;
             }
@@ -2124,6 +2142,8 @@ void Application::messageReceived(const QByteArray& message)
             if (!accountObject) {
                 qWarning() << "Launch command requires the specified profile to be valid. " << profile
                            << "does not resolve to any account.";
+                if (replyName.isEmpty())
+                    sayNotStarted(noAccountNamed(profile));
                 tell(Cli::NotFound, QStringLiteral("No account plays as %1. Add it in the launcher first.").arg(profile));
                 return;
             }
@@ -2138,7 +2158,11 @@ void Application::messageReceived(const QByteArray& message)
             tell(Cli::Ok, {}, instance);
             return;
         }
-        if (launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm))
+        QString why;
+        const bool started = launch(instance, offline ? LaunchMode::Offline : LaunchMode::Normal, serverObject, accountObject, offlineName, warm, &why);
+        if (!started && replyName.isEmpty())
+            sayNotStarted(why);
+        if (started)
             tell(Cli::Ok, {}, instance);
         else
             tell(Cli::Failed, QStringLiteral("%1 cannot be started right now.").arg(instance->name()), instance);
@@ -2196,23 +2220,50 @@ bool Application::releaseWarm(const QString& instanceId, QString* message)
     return runtime->release(message);
 }
 
+void Application::sayNotStarted(const QString& why)
+{
+    qWarning() << "A game asked for from outside did not start:" << why;
+    showMainWindow();
+    const QString title = tr("The game did not start");
+    if (m_shell) {
+        m_shell->say(QStringLiteral("error"), title, why);
+        return;
+    }
+    auto* box = CustomMessageBox::selectable(m_mainWindow, title, why, QMessageBox::Warning);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    box->show();
+}
+
 bool Application::launch(MinecraftInstance* instance,
                          LaunchMode mode,
                          MinecraftTarget::Ptr targetToJoin,
                          MinecraftAccountPtr accountToUse,
                          const QString& offlineName,
-                         bool warm)
+                         bool warm,
+                         QString* why)
 {
+    QString ignored;
+    if (!why)
+        why = &ignored;
     if (m_updateRunning) {
         qDebug() << "Cannot launch instances while an update is running. Please try again when updates are completed.";
+        *why = tr("Portal is updating itself. Play once that is done.");
     } else if (FolderMove::underWay()) {
         // The game would write to a folder that is being copied.
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
+        *why = tr("Your instances are being moved. Play once that is done.");
     } else if (instance->canLaunch()) {
+        // While a search for a broken mod is open, any start is a test of the half that is on: that half is never
+        // updated, pulled over or pushed to friends. A search left behind has its mods switched back on here.
+        const bool test = ModHold::live(instance->instanceRoot());
+        if (!test) {
+            if (*why = ModHold::unsettled(instance); !why->isEmpty())
+                return false;
+        }
         // Managed packs: when the instance opted in, offer the already-detected
         // pack update right before playing. Declining or failing never blocks
         // the game; rollback stays available from the Mods page afterwards.
-        if (instance->isManagedPack() && instance->settings()->get("ManagedPackUpdateOnLaunch").toBool() &&
+        if (!test && instance->isManagedPack() && instance->settings()->get("ManagedPackUpdateOnLaunch").toBool() &&
             instance->hasUpdateAvailable() && !instance->updateAvailableVersion().isEmpty()) {
             QMessageBox updateBox(m_mainWindow);
             updateBox.setIcon(QMessageBox::Question);
@@ -2232,7 +2283,7 @@ bool Application::launch(MinecraftInstance* instance,
                     // The update rebuilds the instance object; launch the fresh
                     // one and let this call end here.
                     if (auto* fresh = m_instances->getInstanceById(instanceId); fresh && fresh != instance)
-                        return launch(fresh, mode, targetToJoin, accountToUse, offlineName);
+                        return launch(fresh, mode, targetToJoin, accountToUse, offlineName, warm, why);
                 }
             }
         }
@@ -2240,7 +2291,7 @@ bool Application::launch(MinecraftInstance* instance,
         // Shared instances: joined packs pull the owner's latest changes right
         // before launch; owners with auto-push publish their changes. Failures
         // never block playing, and nothing runs when signed out.
-        if (ModrinthShared::isSignedIn()) {
+        if (!test && ModrinthShared::isSignedIn()) {
             if (auto attachment = ModrinthShared::Attachment::load(instance->instanceRoot())) {
                 if (attachment->isMember()) {
                     ModrinthSharedSyncTask syncTask(instance, /*softFail*/ true);
@@ -2270,7 +2321,7 @@ bool Application::launch(MinecraftInstance* instance,
                 }
             }
         }
-        return startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false) != nullptr;
+        return startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, warm, false, why) != nullptr;
     } else if (instance->isRunning()) {
         showInstanceWindow(instance, "console");
         return true;
@@ -2287,12 +2338,19 @@ LaunchController* Application::startController(MinecraftInstance* instance,
                                                MinecraftAccountPtr accountToUse,
                                                const QString& offlineName,
                                                bool warm,
-                                               bool quiet)
+                                               bool quiet,
+                                               QString* why)
 {
     // The game would write to a folder that is being copied.
     if (FolderMove::underWay()) {
         qWarning() << "Not starting" << instance->name() << "while the instance folder is being moved.";
+        *why = tr("Your instances are being moved. Play once that is done.");
         return nullptr;
+    }
+    // Every start comes through here, so no game ever loads half its mods because of a search nobody is watching.
+    if (!ModHold::live(instance->instanceRoot())) {
+        if (*why = ModHold::unsettled(instance); !why->isEmpty())
+            return nullptr;
     }
     if (warm) {
         // Portal Runtime reads this when the launch task is built
@@ -2300,6 +2358,7 @@ LaunchController* Application::startController(MinecraftInstance* instance,
     }
     auto* window = instance->window();
     if (window != nullptr && !window->saveAll()) {
+        *why = tr("An open settings window for this instance could not save its changes.");
         return nullptr;
     }
     instance->setLaunchController(std::make_unique<LaunchController>());
@@ -2354,8 +2413,8 @@ LaunchController* Application::launchQuietly(MinecraftInstance* instance,
         reason = tr("It is already running.");
     else if (!instance->canLaunch())
         reason = tr("Its version files need repairing first.");
-    else if (!(controller = startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, false, true)))
-        reason = tr("An open settings window for this instance could not save its changes.");
+    else
+        controller = startController(instance, mode, std::move(targetToJoin), std::move(accountToUse), offlineName, false, true, &reason);
     if (why)
         *why = reason;
     return controller;
@@ -2469,6 +2528,10 @@ void Application::controllerFinished()
     }
     instance->setLaunchController(nullptr);
     subRunningInstance(id);
+    // A test game that outlived its search (the page went to another instance, or the window was closed): nobody
+    // else is left to switch its mods back on.
+    if (!ModHold::live(instance->instanceRoot()))
+        ModHold::unsettled(instance);
 
     // quit when there are no more windows.
     if (shouldExitNow()) {

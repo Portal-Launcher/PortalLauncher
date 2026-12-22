@@ -31,6 +31,7 @@
 #include <memory>
 #include "Application.h"
 #include "Json.h"
+#include "crashfix/ModHold.h"
 #include "minecraft/PackProfile.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "modplatform/ModIndex.h"
@@ -50,6 +51,10 @@ FlamePackExportTask::FlamePackExportTask(FlamePackExportOptions&& options)
 
 void FlamePackExportTask::executeTask()
 {
+    if (const QString held = ModHold::unsettled(m_options.instance); !held.isEmpty()) {
+        emitFailed(held);
+        return;
+    }
     setStatus(tr("Searching for files..."));
     setProgress(0, 5);
     // The manifest's game version and loader come from the component list, which nothing may have read yet.

@@ -26,7 +26,6 @@
 #include "InstanceContent.h"
 #include "InstanceDetail.h"
 #include "InstanceGoodSets.h"
-#include "InstanceHunt.h"
 #include "InstanceItem.h"
 #include "InstancePackNotes.h"
 #include "LibraryView.h"
@@ -215,8 +214,6 @@ bool Window::load()
     PortalUpdate::of(this);
     // Saves the mods of an instance each time its game closes cleanly, for "go back to the last working set".
     new GoodSetRecorder(m_library, this);
-    // Puts back any search for a broken mod the launcher was closed in the middle of.
-    new HuntKeeper(m_library, this);
     // Says so when instances are in a folder a cloud client keeps in sync, and moves them out of it.
     auto* synced = new SyncedFolders(m_app, m_library, m_store, this);
     connect(m_settings, &Settings::instanceFolderAdded, synced, &SyncedFolders::look);
@@ -386,6 +383,11 @@ void Window::deliverNotices()
             m_app->openExternal(QUrl::fromLocalFile(key.mid(int(qstrlen("setaside.folder:")))).toString());
     });
     QTimer::singleShot(900, this, show);
+}
+
+void Window::say(const QString& kind, const QString& title, const QString& detail)
+{
+    QTimer::singleShot(m_framed ? 0 : 900, this, [this, kind, title, detail] { m_app->toast(kind, title, detail); });
 }
 
 void Window::restoreGeometry()

@@ -50,6 +50,8 @@ class Window : public QObject {
 
     void show(bool minimized = false);
     void raise();
+    // A message in the window, once it is up to be read.
+    void say(const QString& kind, const QString& title, const QString& detail);
     QQuickWindow* window() const { return m_window; }
     App* app() const { return m_app; }
     Library* library() const { return m_library; }

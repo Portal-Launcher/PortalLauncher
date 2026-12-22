@@ -38,6 +38,7 @@
 #include "MinecraftInstance.h"
 #include "Application.h"
 #include "LaunchController.h"
+#include "crashfix/ModHold.h"
 #include "portalaccount/PlayStats.h"
 #include "portalaccount/Service.h"
 #include "portalaccount/StatsAgent.h"
@@ -1399,7 +1400,8 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         if (!filter.isEmpty())
             process->setCensorFilter(filter);
     }
-    if (m_settings->get("QuitAfterGameStop").toBool()) {
+    // A test of the search for a broken mod is followed by the next one.
+    if (m_settings->get("QuitAfterGameStop").toBool() && !ModHold::live(instanceRoot())) {
         process->appendStep(makeShared<QuitAfterGameStop>(pptr));
     }
     m_launchProcess = std::move(process);
