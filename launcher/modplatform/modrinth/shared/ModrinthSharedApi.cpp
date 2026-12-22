@@ -215,7 +215,7 @@ static QString plainError(const QByteArray& verb, const QUrl& url, int status, c
     if (status == 404 || status == 410)
         return text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth does not have that any more."));
     if (status == 429)
-        return text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth gets too many requests right now. Try again in a minute."));
+        return text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth is getting too many requests right now. Try again in a minute."));
     if (status >= 500)
         return text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth has a problem of its own right now. Try again in a few minutes."));
     return detail.isEmpty() ? text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth did not accept that.")) : text(QT_TRANSLATE_NOOP("ModrinthShared", "Modrinth did not accept that: %1")).arg(detail);

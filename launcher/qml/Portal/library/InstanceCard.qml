@@ -71,7 +71,7 @@ Item {
         // The unplayed ones are the end of the list, and say nothing rather than the same thing each.
         case "playtime": return it.playtime >= 60 ? qsTr("%1 played").arg(Format.playtime(it.playtime)) : ""
         case "size": return it.size >= 0 ? InstanceWords.bytes(it.size) : ""
-        case "created": return it.created > 0 ? qsTr("Made %1").arg(Format.ago(it.created).toLowerCase()) : ""
+        case "created": return it.created > 0 ? qsTr("Made %1").arg(Format.agoInside(it.created)) : ""
         }
         return ""
     }

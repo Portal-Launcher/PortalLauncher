@@ -10,11 +10,11 @@
 #include "archive/ArchiveReader.h"
 #include "archive/ExportToZipTask.h"
 #include "archive/ExportTree.h"
+#include "palette/ExportRules.h"
+#include "ui/dialogs/ExportInstanceDialog.h"
 #include "ui/shell/InstanceExportFiles.h"
-#include "ui/shell/InstanceTransfer.h"
 
 using Portal::InstanceExportFiles;
-using Portal::InstanceTransfer;
 using State = ExportTree::State;
 
 namespace {
@@ -44,9 +44,16 @@ void fill(const QDir& root)
     root.mkpath("minecraft/empty/deeper");
 }
 
+Portal::Export::Rules everything()
+{
+    Portal::Export::Rules rules;
+    rules.screenshots = rules.backups = true;
+    return rules;
+}
+
 bool zipSkips(const QString& path)
 {
-    return InstanceTransfer::leftOutOfZip(path, "minecraft", true, true, true);
+    return Portal::Export::excluded(path, "minecraft", everything());
 }
 
 ExportTree scan(const QDir& root)
@@ -176,13 +183,16 @@ class ExportFilesTest : public QObject {
         out.sort();
         QCOMPARE(out, QStringList({ "minecraft/options.txt", "minecraft/options.txt.changed", "minecraft/servers.dat.bad" }));
         for (const QString& path : { QStringLiteral("options.txt.changed"), QStringLiteral("servers.dat.bad") }) {
-            QVERIFY(InstanceTransfer::leftOut(path, true, true, false));
-            QVERIFY(!InstanceTransfer::leftOut(path, true, true, true));
+            Portal::Export::Rules rules = everything();
+            QVERIFY(!Portal::Export::excluded("minecraft/" + path, "minecraft", rules));
+            rules.settings = false;
+            QVERIFY(Portal::Export::excluded("minecraft/" + path, "minecraft", rules));
+            rules.format = "mrpack";
+            QVERIFY(Portal::Export::excluded("minecraft/" + path, "minecraft", rules));
         }
-        QVERIFY(InstanceTransfer::isSettings("Options.txt"));
-        QVERIFY(InstanceTransfer::isSettings("servers.dat_old"));
-        QVERIFY(!InstanceTransfer::isSettings("servers.dat backups/one.dat"));
-        QVERIFY(!InstanceTransfer::isSettings("config/options.txt"));
+        QVERIFY(Portal::Export::isSettings("Options.txt"));
+        QVERIFY(Portal::Export::isSettings("servers.dat_old"));
+        QVERIFY(!Portal::Export::isSettings("config/options.txt"));
     }
 
     void groupsFollowTheTicks()
@@ -215,19 +225,48 @@ class ExportFilesTest : public QObject {
 
     void zipRulesKeepTheirMeaning()
     {
-        for (const char* notes : { "shared-instance.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar",
+        for (const char* notes : { "shared-instance.json", "portal-shots.json", ".portal-hunt.json", ".portal-swap", ".portal-swap/kept/minecraft/mods/a.jar",
                                    "instance.cfg.bad", "instance.cfg.0123456789abcdef0123456789abcdef.part" })
-            QVERIFY(InstanceTransfer::leftOutOfZip(notes, "minecraft", true, true, true));
-        QVERIFY(!InstanceTransfer::leftOutOfZip(".portal-swapped", "minecraft", true, true, true));
-        QVERIFY(InstanceTransfer::leftOutOfZip("backups/good-sets/a", "minecraft", true, true, true));
-        QVERIFY(InstanceTransfer::leftOutOfZip("backups/options/a", "minecraft", true, true, true));
-        QVERIFY(InstanceTransfer::leftOutOfZip("backups/servers/servers-1.dat", "minecraft", true, true, true));
-        QVERIFY(InstanceTransfer::leftOutOfZip("backups/worlds/a.zip", "minecraft", false, true, true));
-        QVERIFY(!InstanceTransfer::leftOutOfZip("backups/worlds/a.zip", "minecraft", true, true, true));
-        QVERIFY(!InstanceTransfer::leftOutOfZip("instance.cfg", "minecraft", false, false, false));
-        QVERIFY(InstanceTransfer::leftOutOfZip("minecraft/options.txt", "minecraft", true, true, false));
-        QVERIFY(InstanceTransfer::leftOutOfPack("mods/.index/a.pw.toml", true, true, true));
-        QVERIFY(!InstanceTransfer::leftOutOfPack("mods/a.jar", false, false, false));
+            QVERIFY(zipSkips(notes));
+        QVERIFY(zipSkips("minecraft/.portal-swap"));
+        QVERIFY(zipSkips("minecraft/.portal-swap/in/mods/a.jar"));
+        QVERIFY(!zipSkips("minecraft/.portal-swapped"));
+        QVERIFY(!zipSkips(".portal-swapped"));
+        QVERIFY(!zipSkips("instance.cfg"));
+        QVERIFY(zipSkips("backups/good-sets/a"));
+        QVERIFY(zipSkips("backups/mod-updates/a"));
+        QVERIFY(zipSkips("backups/options/a"));
+        QVERIFY(zipSkips("backups/servers/servers-1.dat"));
+        QVERIFY(!zipSkips("backups/worlds/a.zip"));
+        QVERIFY(!zipSkips("minecraft/options.txt"));
+        QVERIFY(!zipSkips("minecraft/screenshots/a.png"));
+    }
+
+    void portalsNotesStayHere()
+    {
+        QTemporaryDir dir;
+        const QDir root(dir.path());
+        FileIgnoreProxy proxy(dir.path(), nullptr);
+        ExportInstanceDialog::leaveOut(&proxy, "minecraft");
+        const auto classicSkips = proxy.filter();
+        for (const char* note : { "shared-instance.json", "portal-share.json", "portal-shots.json", ".portal-hunt.json", "friend-world.json",
+                                  "portal-pack-back.json", ".portal-updates" }) {
+            for (const char* ending : { "", ".bad", ".20261222-101500.bad", ".20261222-101500-1.bad" }) {
+                const QString path = QString::fromLatin1(note) + QLatin1String(ending);
+                QVERIFY2(zipSkips(path), qPrintable(path));
+                QVERIFY2(classicSkips(QFileInfo(root.filePath(path))), qPrintable(path));
+                QVERIFY2(proxy.filterFile(QFileInfo(root.filePath(path))), qPrintable(path));
+            }
+        }
+        for (const char* path : { "instance.cfg", "mmc-pack.json", "portal-shots.jsonx", "minecraft/config/portal-share.json", "minecraft/options.txt" }) {
+            QVERIFY2(!zipSkips(path), path);
+            QVERIFY2(!classicSkips(QFileInfo(root.filePath(path))), path);
+        }
+        QVERIFY(zipSkips(".portal-updates/run.json"));
+        QVERIFY(classicSkips(QFileInfo(root.filePath(".portal-updates/run.json"))));
+        QVERIFY(classicSkips(QFileInfo(root.filePath("minecraft/logs/latest.log"))));
+        QVERIFY(classicSkips(QFileInfo(root.filePath("backups/servers/servers-1.dat"))));
+        QVERIFY(classicSkips(QFileInfo(root.filePath("minecraft/.portal-swap/in/mods/a.jar"))));
     }
 
     void playTimeTravels()

@@ -39,6 +39,7 @@
 #include <QFileInfo>
 #include <QSortFilterProxyModel>
 #include <functional>
+#include <utility>
 #include "SeparatorPrefixTree.h"
 
 class FileIgnoreProxy : public QSortFilterProxyModel {
@@ -71,6 +72,9 @@ class FileIgnoreProxy : public QSortFilterProxyModel {
     // list of relative paths that need to be removed completely from model
     inline SeparatorPrefixTree<'/'>& ignoreFilesWithPath() { return m_ignoreFilePaths; }
 
+    // One more rule for what is removed completely, asked with the relative path. Any thread.
+    inline void setNeverTaken(std::function<bool(const QString& path)> rule) { m_neverTaken = std::move(rule); }
+
     bool filterFile(const QFileInfo& fileName) const;
     // The same question as something of its own: what is ticked now, for a worker and for after this is gone.
     std::function<bool(const QFileInfo&)> filter() const;
@@ -91,4 +95,5 @@ class FileIgnoreProxy : public QSortFilterProxyModel {
     QStringList m_ignoreFiles;
     QStringList m_ignoreFilesSuffixes;
     SeparatorPrefixTree<'/'> m_ignoreFilePaths;
+    std::function<bool(const QString& path)> m_neverTaken;
 };

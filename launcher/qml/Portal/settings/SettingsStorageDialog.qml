@@ -46,7 +46,7 @@ Dialog {
     }
 
     function sayMoved(id, name, bytes) {
-        say(qsTr("%1 moved to the recycle bin. Portal now uses %2 less.").arg(name).arg(SettingsText.bytes(bytes)), () => Storage.undoMove(id))
+        say((Qt.platform.os === "windows" ? qsTr("%1 moved to the recycle bin. Portal now uses %2 less.") : qsTr("%1 moved to the trash. Portal now uses %2 less.")).arg(name).arg(SettingsText.bytes(bytes)), () => Storage.undoMove(id))
         noteMove = { id: id, name: name, bytes: bytes }
     }
 

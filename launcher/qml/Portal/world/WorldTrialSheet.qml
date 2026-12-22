@@ -96,7 +96,7 @@ Dialog {
     }
     function whyOver(over) {
         return over === "version" ? qsTr("The instance runs another version by now, so this no longer holds.")
-             : over === "mods" ? qsTr("Its mods are others since, so try it again before you rely on this.")
+             : over === "mods" ? qsTr("Its mods have changed since, so try it again before you rely on this.")
              : over === "old" ? qsTr("Try it again before you change for real.")
              : qsTr("You played the world since, so try it again before you rely on this.")
     }
@@ -529,8 +529,8 @@ Dialog {
             elide: Text.ElideNone
             lineHeight: 1.3
             text: !sheet.hasResult ? ""
-                : view.result.stale && view.left === 0 ? qsTr("Tried on %1, %2. %3").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase()).arg(sheet.whyOver(view.result.over))
-                : qsTr("Tried on %1, %2.").arg(view.result.target).arg(Format.ago(view.result.at).toLowerCase())
+                : view.result.stale && view.left === 0 ? qsTr("Tried on %1, %2. %3").arg(view.result.target).arg(Format.agoInside(view.result.at)).arg(sheet.whyOver(view.result.over))
+                : qsTr("Tried on %1, %2.").arg(view.result.target).arg(Format.agoInside(view.result.at))
         }
     }
 

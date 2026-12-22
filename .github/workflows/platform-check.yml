@@ -1,0 +1,302 @@
+name: Linux and macOS check
+
+# The packages people download, opened and played on Linux and macOS (tools/platform/README.md): Portal starts, walks
+# through its pages, fetches Java, the game and a loader by itself, and real games reach their title screen and a world.
+# Not on every push: it takes a Mac for most of an hour. By itself it runs once for every release, when that is published;
+# before that it is started by hand with the id of the release's Build run.
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: A release (2.2.0), or the id of a finished Build run
+        type: string
+        required: true
+      linux:
+        type: boolean
+        default: true
+      mac:
+        description: Which Macs. Portal is built for both kinds
+        type: choice
+        options: [both, apple, intel, none]
+        default: both
+      windows:
+        description: Every page in every language on Windows as well
+        type: boolean
+        default: false
+      languages:
+        description: Languages for the page walk, as en,de (empty for the ones this version has)
+        type: string
+        default: ''
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  what:
+    name: What to check
+    runs-on: ubuntu-slim
+    # The installer's own pre-release has no packages to open
+    if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
+    permissions:
+      contents: read
+    outputs:
+      from: ${{ steps.read.outputs.from }}
+      linux: ${{ steps.read.outputs.linux }}
+      macs: ${{ steps.macs.outputs.macs }}
+      windows: ${{ steps.read.outputs.windows }}
+      languages: ${{ steps.read.outputs.languages }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: read
+        env:
+          FROM: ${{ inputs.from || github.event.release.tag_name }}
+          LINUX: ${{ github.event_name == 'release' || inputs.linux }}
+          MAC: ${{ inputs.mac || 'both' }}
+          WINDOWS: ${{ github.event_name == 'release' || inputs.windows }}
+          LANGUAGES: ${{ inputs.languages }}
+        run: |
+          printf 'from=%s\nlinux=%s\nmac=%s\nwindows=%s\nlanguages=%s\n' "$FROM" "$LINUX" "$MAC" "$WINDOWS" "$LANGUAGES" | tee -a "$GITHUB_OUTPUT"
+      - id: macs
+        env:
+          MAC: ${{ steps.read.outputs.mac }}
+        run: |
+          apple='{"name": "Apple silicon", "os": "macos-26", "file": "macos"}'
+          intel='{"name": "Intel", "os": "macos-26-intel", "file": "macos-intel"}'
+          case $MAC in
+            both) macs="[$apple, $intel]" ;;
+            apple) macs="[$apple]" ;;
+            intel) macs="[$intel]" ;;
+            *) macs="[]" ;;
+          esac
+          echo "macs=$macs" | tee -a "$GITHUB_OUTPUT"
+
+  linux-games:
+    name: Games on Linux
+    needs: what
+    if: ${{ needs.what.outputs.linux == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: A screen, and nothing of Portal's service
+        run: &linux-screen |
+          echo '127.0.0.1 api.portallauncher.com portallauncher.com www.portallauncher.com' | sudo tee -a /etc/hosts
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb xauth openbox imagemagick libgl1 libegl1 libgl1-mesa-dri \
+            mesa-utils xdotool xdg-utils x11-xserver-utils sway grim xwayland > /tmp/apt.log || { tail -30 /tmp/apt.log; exit 1; }
+          for n in 91 92; do
+            Xvfb ":$n" -screen 0 1600x1000x24 > "/tmp/xvfb-$n.log" 2>&1 &
+            sleep 1
+            DISPLAY=":$n" openbox > "/tmp/openbox-$n.log" 2>&1 &
+          done
+          sleep 2
+          DISPLAY=:91 glxinfo -B | grep -E 'renderer|core profile version'
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      # A player's computer has no Java, so Portal fetches the one each version needs
+      - name: No Java here
+        run: sudo mv /usr/lib/jvm /usr/lib/jvm-away; ! java -version
+      - name: Play
+        timeout-minutes: 60
+        run: |
+          play() { DISPLAY=$1 python3 tools/platform/portal_check.py play --portal "$PORTAL" --qml "$PORTAL_QML" --out "out/$2" --work "$RUNNER_TEMP/$2" --cases "$3" --port "$4" > "$2.txt" 2>&1; }
+          mkdir -p out
+          play :91 lane1 26.4.1,1.21.1+fabric,1.12.2+forge 25600 & one=$!
+          play :92 lane2 1.20.1+forge,1.16.5,1.7.10 25700 & two=$!
+          bad=0
+          wait $one || bad=1
+          wait $two || bad=1
+          cat lane1.txt lane2.txt
+          exit $bad
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: linux-games
+          path: out/
+
+  linux-window:
+    name: Window, languages, links and other systems on Linux
+    needs: what
+    if: ${{ needs.what.outputs.linux == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      DISPLAY: ':91'
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: A screen, and nothing of Portal's service
+        run: *linux-screen
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      # As a file somebody double-clicks: with FUSE as Ubuntu has it, and with Ubuntu's own rule for sandboxes
+      - name: The AppImage as one file
+        timeout-minutes: 5
+        if: ${{ !cancelled() }}
+        run: |
+          sysctl kernel.apparmor_restrict_unprivileged_userns || true
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1 || true
+          dpkg -l 'libfuse2*' | grep ^ii || echo "no libfuse2 here"
+          "$PORTAL_FILE" --version
+          bash .github/scripts/smoke-packaged-app.sh "$PORTAL_FILE"
+      - name: Pages
+        timeout-minutes: 20
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/platform/portal_check.py pages --portal "$PORTAL" --out out --qml "$PORTAL_QML" --together 3 --screen \
+            --languages "${{ needs.what.outputs.languages || 'en_US' }}"
+      - name: The first start in each language, with the fonts this machine has
+        timeout-minutes: 15
+        if: ${{ !cancelled() }}
+        run: |
+          for l in zh ja ko ru; do echo "fonts for $l: $(fc-list ":lang=$l" family | sort -u | head -3 | paste -sd';')"; done
+          python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out/first-bare
+          sudo apt-get install -y -q --no-install-recommends fonts-noto-cjk > /dev/null
+          python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out/first-fonts --languages zh_CN,ja,ko
+      - name: Links
+        timeout-minutes: 6
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/platform/portal_check.py links --portal "$PORTAL_FILE" --out out
+          cat ~/.local/share/applications/*ortal* || true
+      # Back to 2.2.0, the first version there was for Linux; its own updater is another program, with a window to click
+      - name: Updating
+        timeout-minutes: 8
+        if: ${{ !cancelled() && needs.what.outputs.from != '2.2.0' }}
+        run: python3 tools/platform/portal_check.py update --portal "$PORTAL_FILE" --out out
+      - name: Wayland
+        timeout-minutes: 12
+        if: ${{ !cancelled() }}
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/run" WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
+          mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+          printf 'output HEADLESS-1 resolution 1600x1000\nxwayland enable\n' > sway.conf
+          env -u DISPLAY sway -c sway.conf > sway.log 2>&1 &
+          sleep 5
+          export WAYLAND_DISPLAY=$(ls "$XDG_RUNTIME_DIR" | grep -E '^wayland-[0-9]+$' | head -1) XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway
+          export DISPLAY=$(ls /tmp/.X11-unix | sed 's/X/:/' | grep -vE ':9[12]$' | tail -1)
+          echo "Wayland $WAYLAND_DISPLAY, Xwayland $DISPLAY"
+          python3 tools/platform/portal_check.py play --portal "$PORTAL" --qml "$PORTAL_QML" --out out/wayland --cases 1.21.1 --titles-only
+      - name: Other systems
+        timeout-minutes: 25
+        if: ${{ !cancelled() }}
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          bash tools/platform/linux-systems.sh "$(dirname "$PORTAL")" out/systems
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: linux-window
+          path: out/
+
+  mac:
+    name: macOS (${{ matrix.mac.name }})
+    needs: what
+    if: ${{ needs.what.outputs.macs != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: ${{ fromJSON(needs.what.outputs.macs) }}
+    runs-on: ${{ matrix.mac.os }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Nothing of Portal's service
+        run: |
+          echo '127.0.0.1 api.portallauncher.com portallauncher.com www.portallauncher.com' | sudo tee -a /etc/hosts
+          sw_vers; sysctl -n machdep.cpu.brand_string hw.memsize
+          /usr/bin/pgrep -q oahd && echo "Rosetta is here" || echo "no Rosetta"
+          /usr/libexec/java_home -V 2>&1 | head -8 || true
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      # What macOS says about a downloaded copy, and what a player does about it
+      - name: Gatekeeper
+        timeout-minutes: 5
+        if: ${{ !cancelled() }}
+        run: |
+          app="/Applications/Portal Launcher.app"
+          codesign -dvv "$app" 2>&1 | grep -E 'Identifier|Signature|TeamIdentifier|flags' || true
+          spctl --assess --type execute -vv "$app" 2>&1 || true
+          copy="$RUNNER_TEMP/quarantined/Portal Launcher.app"
+          mkdir -p "$(dirname "$copy")" && ditto "$app" "$copy"
+          xattr -w com.apple.quarantine "0081;$(printf %x "$(date +%s)");Safari;$(uuidgen)" "$copy"
+          mkdir -p out/shots
+          (open "$copy" || true) & sleep 12
+          screencapture -x out/shots/gatekeeper.png || true
+          pgrep -fl "$copy" || echo "macOS did not start the downloaded copy"
+          pkill -f "$copy" || true
+          killall CoreServicesUIAgent || true
+          rm -rf "$RUNNER_TEMP/quarantined"
+      - name: Pages
+        timeout-minutes: 20
+        if: ${{ !cancelled() }}
+        run: |
+          python3 tools/platform/portal_check.py pages --portal "$PORTAL" --out out --qml "$PORTAL_QML" --screen \
+            --languages "${{ needs.what.outputs.languages || 'en_US' }}"
+      - name: The first start in each language
+        timeout-minutes: 15
+        if: ${{ !cancelled() }}
+        run: python3 tools/platform/portal_check.py first --portal "$PORTAL" --out out
+      - name: Links
+        timeout-minutes: 6
+        if: ${{ !cancelled() }}
+        run: python3 tools/platform/portal_check.py links --portal "$PORTAL" --out out
+      - name: Play
+        timeout-minutes: 60
+        if: ${{ !cancelled() }}
+        run: |
+          sudo mv /Library/Java/JavaVirtualMachines /Library/Java/away || true
+          python3 tools/platform/portal_check.py play --portal "$PORTAL" --qml "$PORTAL_QML" --out out --work "$RUNNER_TEMP/play"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: ${{ matrix.mac.file }}
+          path: out/
+
+  windows:
+    name: Pages on Windows
+    needs: what
+    if: ${{ needs.what.outputs.windows == 'true' }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      QSG_RHI_PREFER_SOFTWARE_RENDERER: '1'
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Nothing of Portal's service
+        run: echo '127.0.0.1 api.portallauncher.com portallauncher.com www.portallauncher.com' >> /c/Windows/System32/drivers/etc/hosts
+      - name: Fetch the package
+        run: bash tools/platform/fetch-package.sh "${{ needs.what.outputs.from }}" "$RUNNER_TEMP/package"
+      - name: Pages
+        timeout-minutes: 30
+        run: |
+          python tools/platform/portal_check.py pages --portal "$PORTAL" --out out --qml "$PORTAL_QML" --together 3 \
+            --languages "${{ needs.what.outputs.languages || 'en_US' }}"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-pages
+          path: out/

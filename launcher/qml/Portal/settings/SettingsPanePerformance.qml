@@ -252,6 +252,8 @@ SettingsSection {
             description: Runtime.hasTwoGpus ? qsTr("This PC has two graphics chips, and Windows sometimes starts Minecraft on the weaker one. Portal asks Windows for the faster one.")
                                             : qsTr("This PC has one graphics chip, so there is nothing to choose. The switch does nothing here.")
             keywords: "gpu graphics card nvidia amd intel integrated dedicated discrete high performance"
+            // Linux has its own switch for this, with the game's settings (Run on the dedicated graphics card); a Mac chooses by itself.
+            present: Qt.platform.os === "windows"
             store: Runtime
             settingKey: "preferFastGpu"
             quiet: true
@@ -269,6 +271,7 @@ SettingsSection {
             label: qsTr("Favour fast cores and raise priority while playing")
             description: qsTr("Keeps the game on your processor's performance cores and tells Windows it comes first. Other apps may slow down a little until you close the game.")
             keywords: "cpu cores priority affinity processor efficiency performance p-core e-core"
+            present: Qt.platform.os === "windows"
             store: Runtime
             settingKey: "prioritize"
             quiet: true
@@ -335,7 +338,7 @@ SettingsSection {
                 SettingsNote {
                     visible: !pane.measuring && pane.result !== null
                     iconName: "ruler"
-                    text: pane.result && pane.example ? qsTr("Measured on this PC %1, with %2. Other packs and other PCs will give other numbers.").arg(Format.ago(pane.result.at).toLowerCase()).arg(pane.example.name) : ""
+                    text: pane.result && pane.example ? qsTr("Measured on this PC %1, with %2. Other packs and other PCs will give other numbers.").arg(Format.agoInside(pane.result.at)).arg(pane.example.name) : ""
                 },
                 SettingsCompareBars {
                     visible: !pane.measuring && pane.result !== null

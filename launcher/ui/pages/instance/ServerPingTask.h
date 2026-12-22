@@ -2,7 +2,9 @@
 
 #include <QElapsedTimer>
 #include <QObject>
+#include <QJsonObject>
 #include <QString>
+#include <QStringList>
 
 #include <tasks/Task.h>
 
@@ -25,6 +27,11 @@ class ServerPingTask : public Task {
     int m_outputLatencyMs = -1;
     QString m_outputVersion;
     QString m_outputMotd;
+    // Some of the players, as the server names them. A server may leave this out, or put lines of text there.
+    QStringList m_outputSample;
+
+    // The players' names out of a status answer: only what can be a name, each once, a dozen at most.
+    static QStringList sampleOf(const QJsonObject& status);
 
    private:
     QString m_domain;

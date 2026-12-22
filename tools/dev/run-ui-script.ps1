@@ -167,7 +167,7 @@ foreach ($s in ($r.steps | Where-Object { $_.error })) { '  step failed: {0} {1}
 'start to first frame {0:N0} ms (window up {1:N0} ms)' -f $r.firstFrameMs, $r.startupMs
 'qml warnings: {0}' -f @($r.qmlWarnings).Count
 foreach ($w in ($r.qmlWarnings | Select-Object -First 8)) { '  ' + $w }
-$other = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QQuick|QML|qrc:|Cannot|TypeError|ReferenceError' -and $_ -notmatch 'UI driver' } | Select-Object -First 6
+$other = Get-Content $errFile -ErrorAction SilentlyContinue | Where-Object { $_ -match 'QQuick|QML|qrc:|Cannot|TypeError|ReferenceError' -and $_ -notmatch 'UI driver|qt\.qml\.import' } | Select-Object -First 6
 foreach ($l in $other) { '  stderr: ' + $l }
 
 # A screen that reads a name its model or backend does not have still draws, with a hole in it: the

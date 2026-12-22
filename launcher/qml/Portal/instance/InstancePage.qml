@@ -101,8 +101,17 @@ Item {
     function showShot(index) {
         lightbox.show(index)
     }
+    // `ids`: the pictures to step through, null for all; `done` is told which one was on at the end.
+    function showShots(ids, id, done) {
+        lightbox.showFrom(ids, id, done)
+    }
+    // The gallery with only what was taken in one place (a key of the screenshots' places).
+    function openPlace(key) {
+        openTab("screenshots", gallery => gallery.showPlace(key))
+    }
 
     function confirm(title, detailText, actionLabel, action) {
+        refusedShots = []
         confirmer.ask(title, detailText, actionLabel, action)
     }
 
@@ -111,19 +120,33 @@ Item {
     // (the window holds five at most). Each acts on the instance shown here, so they go
     // when the page moves to another one.
     readonly property string undoKey: "instance.undo:page:"
+    // The pictures the open question is about, when it is the one about a recycle bin that took nothing.
+    property var refusedShots: []
     property var undoActions: ({})
     property int undoSerial: 0
 
     function offerUndo(message, undo) {
         const serial = ++undoSerial
         const next = {}
-        for (let i = serial - 5; i < serial; i++) {
+        for (let i = serial - 40; i < serial; i++) {
             if (undoActions[i] !== undefined)
                 next[i] = undoActions[i]
         }
         next[serial] = undo
         undoActions = next
         App.toastAction("success", message, "", qsTr("Undo"), undoKey + serial)
+    }
+
+    // One after the other within a moment is one message, and its Undo brings all of them back.
+    property var joined: ({})
+    function offerJoined(group, say, undo) {
+        const was = joined[group]
+        const goesOn = was !== undefined && Date.now() - was.at < 7000 && undoActions[was.serial] !== undefined
+        const undos = goesOn ? was.undos.concat([undo]) : [undo]
+        if (goesOn)
+            App.withdrawToasts(undoKey + was.serial)
+        offerUndo(say(undos.length), () => undos.slice().reverse().forEach(run => run()))
+        joined[group] = { serial: undoSerial, at: Date.now(), undos: undos }
     }
 
     function takeUndo(actionKey) {
@@ -307,12 +330,12 @@ Item {
 
     function duplicate() {
         if (instance)
-            whenBuilt(duplicateDialog, item => item.show(instance))
+            LibraryFlow.duplicate(instance)
     }
 
     function exportInstance() {
         if (instance)
-            whenBuilt(exportDialog, item => item.show(instance))
+            LibraryFlow.exportInstance(instance)
     }
 
     // Dialogs are built the first time they are asked for.
@@ -339,7 +362,7 @@ Item {
             settings: { memoryMb: info.settings.memoryMb, memoryDefaultMb: info.settings.memoryDefaultMb, backupOnLaunch: info.settings.backupOnLaunch, windowWidth: info.settings.windowWidth, notes: info.settings.notes },
             worlds: info.worlds.all.length,
             servers: info.servers.all.length,
-            screenshots: info.screenshots.all.length,
+            screenshots: info.screenshots.count,
             log: { selected: info.log.selectedLog, available: info.log.logs, lines: info.log.lines.count, errors: info.log.errorCount, warnings: info.log.warningCount, crashLine: info.log.crashLine },
             problems: info.health.problems.length,
             hero: heroHeight,
@@ -360,7 +383,6 @@ Item {
             game: { mcVersion: instance ? instance.mcVersion : "", loader: instance ? instance.loader : "", loaderVersion: info.loaderVersion, busy: info.game.busy },
             environment: info.settings.environment,
             jvmArgs: info.settings.jvmArgs,
-            transfer: info.transfer.busy,
             performance: { boost: info.settings.boost, startupSeconds: info.performance.startupSeconds, usualStartupSeconds: info.performance.usualStartupSeconds, launches: info.performance.launchCount }
         }
         if (currentTab && currentTab.probe)
@@ -392,7 +414,7 @@ Item {
     property string deleteMeasuring: ""
 
     function deleteDetail(frees, sharedBytes, sharedFiles, others) {
-        const undo = qsTr("It goes to the recycle bin, and a message right after lets you undo it.")
+        const undo = (Qt.platform.os === "windows" ? qsTr("It goes to the recycle bin, and a message right after lets you undo it.") : qsTr("It goes to the trash, and a message right after lets you undo it."))
         if (frees < 0)
             return undo
         let text = qsTr("%1 comes back once the bin is emptied.").arg(InstanceWords.bytes(frees))
@@ -493,7 +515,6 @@ Item {
         case "duplicate": duplicate(); break
         case "delete": deleteInstance(); break
         case "export": exportInstance(); break
-        case "exportTo": whenBuilt(exportDialog, item => { item.format = c.format || "zip"; item.start(c.file) }); break
         case "crashAction": runCrashAction(c.key); break
         case "boost": info.settings.boost = c.on !== false; break
         // Scripted runs cannot start the game, so they ask for the set a clean exit would have saved.
@@ -760,7 +781,7 @@ Item {
                 { key: "content", label: qsTr("Content"), count: !info.ready.content || info.content.loading || info.content.count === 0 ? undefined : Number(info.content.count).toLocaleString(Qt.locale(), "f", 0) },
                 { key: "worlds", label: qsTr("Worlds"), count: info.ready.worlds && info.worlds.all.length > 0 ? info.worlds.all.length : undefined },
                 { key: "servers", label: qsTr("Servers"), count: info.ready.servers && info.servers.all.length > 0 ? info.servers.all.length : undefined },
-                { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.all.length > 0 ? info.screenshots.all.length : undefined },
+                { key: "screenshots", label: qsTr("Screenshots"), count: info.ready.screenshots && info.screenshots.count > 0 ? info.screenshots.count : undefined },
                 { key: "stats", label: qsTr("Statistics") },
                 { key: "logs", label: qsTr("Logs") },
                 { key: "settings", label: qsTr("Settings") }
@@ -801,16 +822,41 @@ Item {
     InstanceLightbox {
         id: lightbox
         shots: info.screenshots
+        // Closed while its own Undo was still up: the window offers it from here.
+        onUndoLeft: (name, count, tokens) => page.offerShots(name, count, tokens)
+    }
+    // Deleted one after the other they are one message, like offerJoined. The files know where they were, so this
+    // one works whichever instance is shown by then.
+    readonly property string shotKey: "instance.undo:shot:"
+    property var lastShots: null
+    function offerShots(name, count, tokens) {
+        const was = lastShots !== null && Date.now() - lastShots.at < 7000 ? lastShots : null
+        const all = was ? was.tokens.concat(tokens) : tokens
+        const many = was ? was.count + count : count
+        if (was)
+            App.withdrawToasts(shotKey + was.tokens.join(","))
+        lastShots = { tokens: all, count: many, at: Date.now() }
+        App.toastAction("success", many === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %Ln screenshots", "", many), "", qsTr("Undo"), shotKey + all.join(","))
     }
     // A deleted screenshot goes to the recycle bin; the message says so and offers it back.
     Connections {
         target: info.screenshots
-        function onRemoved(name, token) {
-            // The file knows where it was, so this one works whichever instance is shown by then.
-            if (token > 0)
-                App.toastAction("success", qsTr("Deleted %1").arg(name), "", qsTr("Undo"), "instance.undo:shot:" + token)
-            else
-                App.toast("success", qsTr("Deleted %1").arg(name), "")
+        function onRemoved(name, count, token) {
+            // The viewer says it itself, where the message would cover its buttons.
+            if (token === 0)
+                App.toast("success", count === 1 ? qsTr("Deleted %1").arg(name) : qsTr("Deleted %Ln screenshots", "", count), "")
+            else if (!lightbox.visible)
+                page.offerShots(name, count, [token])
+        }
+        // The recycle bin did not take them. They are still there, and only go for good when the player says so.
+        function onRefused(more) {
+            // Deleted one after the other they come one by one, and the open question is about all of them.
+            const ids = page.refusedShots.concat(more)
+            page.confirm(ids.length === 1 ? qsTr("Delete this screenshot for good?") : qsTr("Delete %Ln screenshots for good?", "", ids.length),
+                         ids.length === 1 ? (Qt.platform.os === "windows" ? qsTr("The recycle bin did not take it. This cannot be undone.") : qsTr("The trash did not take it. This cannot be undone."))
+                                          : (Qt.platform.os === "windows" ? qsTr("The recycle bin did not take them. This cannot be undone.") : qsTr("The trash did not take them. This cannot be undone.")),
+                         qsTr("Delete for good"), () => info.screenshots.removeForGood(ids))
+            page.refusedShots = ids
         }
     }
 
@@ -838,32 +884,9 @@ Item {
             game: info.game
         }
     }
-    LazyDialog {
-        id: duplicateDialog
-        sourceComponent: InstanceDuplicateDialog {
-            transfer: info.transfer
-            onCopied: made => {
-                if (!made) {
-                    App.toast("success", qsTr("Copy made"), qsTr("It is in your library."))
-                    return
-                }
-                page.madeCopy = made
-                App.toastAction("success", qsTr("Made %1").arg(made.name), "", qsTr("Open"), "instance.openCopy")
-            }
-        }
-    }
-    LazyDialog {
-        id: exportDialog
-        sourceComponent: InstanceExportDialog {
-            transfer: info.transfer
-        }
-    }
-
-    // The copy the last duplicate made, for the Open button of its message.
-    property var madeCopy: null
-
     InstanceConfirm {
         id: confirmer
+        onClosed: page.refusedShots = []
     }
 
     Connections {
@@ -871,10 +894,11 @@ Item {
         function onToastActionTriggered(actionKey) {
             if (actionKey.startsWith(page.undoKey))
                 page.takeUndo(actionKey)
-            else if (actionKey.startsWith("instance.undo:shot:"))
-                info.screenshots.undoRemove(Number(actionKey.slice("instance.undo:shot:".length)))
-            else if (actionKey === "instance.openCopy" && page.madeCopy)
-                page.navigate("instance", { id: page.madeCopy.instanceId })
+            else if (actionKey.startsWith(page.shotKey)) {
+                page.lastShots = null
+                for (const token of actionKey.slice(page.shotKey.length).split(",").reverse())
+                    info.screenshots.undoRemove(Number(token))
+            }
         }
     }
 

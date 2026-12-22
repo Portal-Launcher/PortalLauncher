@@ -26,6 +26,13 @@ function ago(ms) {
     return qsTr("%Ln years ago", "", Math.round(d / 365))
 }
 
+// The same inside a sentence: "Played 3 hours ago". Only its first letter changes: other languages have capitals of
+// their own further on ("vor 3 Stunden").
+function agoInside(ms) {
+    const text = ago(ms)
+    return text.charAt(0).toLowerCase() + text.slice(1)
+}
+
 function playtime(seconds) {
     if (!seconds || seconds < 60)
         return qsTr("Not played")

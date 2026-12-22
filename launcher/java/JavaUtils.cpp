@@ -409,6 +409,21 @@ QList<QString> JavaUtils::FindJavaPaths()
         javas.append(userLibraryJVMDir.absolutePath() + "/" + java + "/Contents/Commands/java");
     }
 
+    // javas from Homebrew: "brew install openjdk@21" links them nowhere the system looks. Apple silicon, then Intel.
+    for (const char* const prefix : { "/opt/homebrew/opt", "/usr/local/opt" }) {
+        const QDir brewDir(QString::fromLatin1(prefix));
+        for (const QString& java : brewDir.entryList({ "openjdk*" }, QDir::Dirs | QDir::NoDotAndDotDot))
+            javas.append(brewDir.absolutePath() + "/" + java + "/libexec/openjdk.jdk/Contents/Home/bin/java");
+    }
+
+    // javas downloaded by gradle
+    const QDir gradleDir(FS::PathCombine(home, ".gradle/jdks"));
+    for (const QFileInfo& java : gradleDir.entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        javas.append(java.absoluteFilePath() + "/Contents/Home/bin/java");
+        for (const QFileInfo& inner : QDir(java.absoluteFilePath()).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot))
+            javas.append(inner.absoluteFilePath() + "/Contents/Home/bin/java");
+    }
+
     javas.append(getMinecraftJavaBundle());
     javas.append(getPrismJavaBundle());
     javas = addJavasFromEnv(javas);

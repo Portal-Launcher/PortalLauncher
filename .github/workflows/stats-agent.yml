@@ -2,7 +2,9 @@ name: Stats agent
 
 # The Portal stats agent (libraries/portal-stats-agent): its jar and tests on every Java it is made for, the check
 # of its name table against the real game jars, and a real game on a real server. The launcher's own build packs the
-# jar too (CMake); this workflow is where the agent is proven.
+# jar too (CMake); this workflow is where the agent is proven. A push runs the checks alone. The real games are many and
+# are started by hand: a pull request plays one of each kind, "play" says which to play otherwise (tools/plan.py), and the
+# "Results" job makes the list of played games (played.txt, TABLE.md, results.json) to commit.
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -25,6 +27,10 @@ on:
         default: false
       only:
         description: Versions for the name table, separated by spaces (empty is every release)
+        type: string
+        default: ""
+      play:
+        description: "Real games to play: changed, newest, packs, missing, all, or loader:version, separated by commas"
         type: string
         default: ""
       build_run:
@@ -67,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every Java a Minecraft from 1.14.4 on runs with (8 to 1.16.5, 16 and 17 to 1.20.4, 21 from 1.20.5, 25 from 26.1)
+        # Every Java a Minecraft from 1.7.10 on runs with (8 to 1.16.5, 16 and 17 to 1.20.4, 21 from 1.20.5, 25 from 26.1)
         # and the ones between that a player may pick. The launcher adds the agent on these alone
         # (PortalAccount::StatsAgent::javaChecked): a Java added here is added there too.
         java: [8, 11, 16, 17, 21, 22, 23, 24, 25]
@@ -89,67 +95,95 @@ jobs:
           name: portal-stats-agent
           path: ${{ runner.temp }}/agent/portal-stats-agent.jar
 
-  e2e:
-    name: In a real game (${{ matrix.version }} ${{ matrix.loader }}, Java ${{ matrix.java }}${{ matrix.fail == 'none' && ', no agent' || matrix.fail && format(', failing on purpose in {0}', matrix.fail) || '' }}${{ matrix.pack && ', with a modpack' || '' }})
-    needs: checks
+  plan:
+    name: Which games
+    if: ${{ github.event_name == 'pull_request' || inputs.play }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: plan
+        env:
+          PLAY: ${{ inputs.play || 'changed' }}
+        run: |
+          jobs=$(python3 libraries/portal-stats-agent/tools/plan.py "$PLAY")
+          echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
+
+  e2e:
+    name: Played (${{ matrix.job.name }})
+    needs: [checks, plan]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 10
       matrix:
-        include:
-          - { version: 1.21.4, loader: vanilla, java: 21 }
-          - { version: 1.19.2, loader: vanilla, java: 17 }
-          - { version: 1.20.1, loader: fabric, java: 17 }
-          - { version: "26.1", loader: vanilla, java: 25 }
-          # Forge with its SRG names at run time, NeoForge with Mojang's: both on modlauncher's module layers
-          - { version: 1.20.1, loader: forge, java: 17 }
-          - { version: 1.21.1, loader: neoforge, java: 21 }
-          # with the client mods a modpack has, the heavy ones that change how the game draws and loads (mixins, coremods)
-          - { version: 1.20.1, loader: forge, java: 17, pack: "embeddium,modernfix,ferrite-core,jei,jade,appleskin,xaeros-minimap" }
-          - { version: 1.21.1, loader: neoforge, java: 21, pack: "sodium,modernfix,ferrite-core,jei,jade,appleskin,xaeros-minimap" }
-          # the agent fails on purpose: the game must play on
-          - { version: 1.20.1, loader: fabric, java: 17, fail: game }
-          - { version: 1.21.4, loader: vanilla, java: 21, fail: watch }
-          - { version: 1.20.1, loader: forge, java: 17, fail: game }
-          - { version: 1.21.1, loader: neoforge, java: 21, fail: watch }
-          # 1.16.5 and 1.17.1 are not played: on these runners they stop at the first block they draw on a server, 1.16.5
-          # with no agent as well (runs 50477506347, 50479516912). The agent stays out of anything older than 1.19
-          # (Watch.PLAYED_FROM) until a version of that era is played here.
+        job: ${{ fromJSON(needs.plan.outputs.jobs) }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: ${{ matrix.java }}
+          java-version: |
+            8
+            17
+            21
+            25
       - uses: actions/download-artifact@v8
         with:
           name: portal-stats-agent
           path: ${{ runner.temp }}/agent
-      - uses: actions/cache@v6.1.0
-        with:
-          path: |
-            ${{ runner.temp }}/e2e/libraries
-            ${{ runner.temp }}/e2e/assets
-          key: e2e-files-${{ matrix.version }}-${{ matrix.loader }}
-      - name: A screen with no screen
-        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 imagemagick
+      - name: A screen with no screen, and hands
+        run: >-
+          sudo apt-get update -q && sudo apt-get install -y -q xvfb openbox xdotool x11-xserver-utils imagemagick
+          libgl1-mesa-dri libglx-mesa0 libxxf86vm1 libxcursor1 libxrandr2 libopenal1
       - name: Play
+        env:
+          GAMES: ${{ matrix.job.games }}
+          EXTRA: ${{ matrix.job.args }}
         run: |
-          xvfb-run -a -s "-screen 0 1280x720x24" python3 libraries/portal-stats-agent/tools/e2e.py \
-            --version "${{ matrix.version }}" --loader "${{ matrix.loader }}" --java "$JAVA_HOME/bin/java" \
-            --agent "$RUNNER_TEMP/agent/portal-stats-agent.jar" --work "$RUNNER_TEMP/e2e" \
-            --mods "${{ matrix.pack }}" ${{ matrix.fail == 'none' && '--no-agent' || matrix.fail && format('--fail {0}', matrix.fail) || '' }}
+          javas="8=$JAVA_HOME_8_X64/bin/java,17=$JAVA_HOME_17_X64/bin/java,21=$JAVA_HOME_21_X64/bin/java,25=$JAVA_HOME_25_X64/bin/java"
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension RANDR" bash -c 'openbox & sleep 1; exec "$@"' play \
+            python3 libraries/portal-stats-agent/tools/e2e.py --games "$GAMES" --javas "$javas" \
+            --agent "$RUNNER_TEMP/agent/portal-stats-agent.jar" --work "$RUNNER_TEMP/e2e" $EXTRA
       - uses: actions/upload-artifact@v7
         if: ${{ always() }}
         with:
-          name: e2e-${{ matrix.version }}-${{ matrix.loader }}${{ matrix.fail && format('-fail-{0}', matrix.fail) || '' }}${{ matrix.pack && '-pack' || '' }}
+          name: ${{ matrix.job.args == '' && 'results' || 'extra' }}-${{ matrix.job.n }}
           path: |
-            ${{ runner.temp }}/e2e/*.log
-            ${{ runner.temp }}/e2e/screen.png
-            ${{ runner.temp }}/e2e/game/.portal/
-            ${{ runner.temp }}/e2e/game/logs/
+            ${{ runner.temp }}/e2e/results.json
+            ${{ runner.temp }}/e2e/*/*.log
+            ${{ runner.temp }}/e2e/*/screen.png
+            ${{ runner.temp }}/e2e/*/server-stats.json
+            ${{ runner.temp }}/e2e/*/game/.portal/
+            ${{ runner.temp }}/e2e/*/game/crash-reports/
           if-no-files-found: ignore
+          include-hidden-files: true
+
+  results:
+    name: Results
+    if: ${{ always() && needs.plan.result == 'success' && needs.e2e.result != 'cancelled' }}
+    needs: [plan, e2e]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: results
+      - name: Make the list and the table
+        run: |
+          cd libraries/portal-stats-agent
+          python3 tools/table.py $(find ../../results -name results.json) | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo; cat TABLE.md; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: played
+          path: |
+            libraries/portal-stats-agent/TABLE.md
+            libraries/portal-stats-agent/results.json
+            libraries/portal-stats-agent/src/main/resources/portal-stats/played.txt
 
   release-zip:
     name: The release zip, end to end

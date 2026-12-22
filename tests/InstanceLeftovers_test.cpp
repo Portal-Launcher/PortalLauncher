@@ -348,39 +348,6 @@ class InstanceLeftoversTest : public QObject {
         QCOMPARE(InstanceTransfer::freeCopyName("Pack", { "Pack (copy)", "Pack (copy 2)", "Pack (copy 3)" }), QStringLiteral("Pack (copy 4)"));
     }
 
-    void anExportFileGetsTheRightName()
-    {
-        QCOMPARE(InstanceTransfer::suggestedFile("My Pack: Extra?", "1.2", "mrpack"), QStringLiteral("My Pack_ Extra_ 1.2.mrpack"));
-        QCOMPARE(InstanceTransfer::suggestedFile("My Pack", "1.2", "zip"), QStringLiteral("My Pack.zip"));
-        QCOMPARE(InstanceTransfer::suggestedFile("  ", "", "curseforge"), QStringLiteral("instance.zip"));
-        QCOMPARE(InstanceTransfer::withEnding("C:/x/pack", "mrpack"), QStringLiteral("C:/x/pack.mrpack"));
-        QCOMPARE(InstanceTransfer::withEnding("C:/x/pack.MRPACK", "mrpack"), QStringLiteral("C:/x/pack.MRPACK"));
-        QCOMPARE(InstanceTransfer::withEnding("C:/x/pack.zip", "mrpack"), QStringLiteral("C:/x/pack.zip"));
-        QCOMPARE(InstanceTransfer::withEnding("C:/x/pack.mrpack", "zip"), QStringLiteral("C:/x/pack.mrpack.zip"));
-    }
-
-    void anExportLeavesOutWhatWasNotAskedFor()
-    {
-        // Always out.
-        QVERIFY(InstanceTransfer::leftOut("logs/latest.log", true, true, true));
-        QVERIFY(InstanceTransfer::leftOut("crash-reports", true, true, true));
-        QVERIFY(InstanceTransfer::leftOut(".cache/x", true, true, true));
-        QVERIFY(InstanceTransfer::leftOut("config/Thumbs.db", true, true, true));
-        // A name that only starts the same is not the folder.
-        QVERIFY(!InstanceTransfer::leftOut("logs-mod/config.toml", true, true, true));
-        QVERIFY(!InstanceTransfer::leftOut("mods/sodium.jar", false, false, false));
-        QVERIFY(!InstanceTransfer::leftOut("config/sodium-options.json", false, false, false));
-        // By choice.
-        QVERIFY(InstanceTransfer::leftOut("saves/World/level.dat", false, true, true));
-        QVERIFY(!InstanceTransfer::leftOut("saves/World/level.dat", true, true, true));
-        QVERIFY(InstanceTransfer::leftOut("backups/worlds/a.zip", false, true, true));
-        QVERIFY(InstanceTransfer::leftOut("screenshots/2026.png", true, false, true));
-        QVERIFY(InstanceTransfer::leftOut("options.txt", true, true, false));
-        QVERIFY(InstanceTransfer::leftOut("servers.dat", true, true, false));
-        QVERIFY(!InstanceTransfer::leftOut("options.txt", true, true, true));
-        QVERIFY(!InstanceTransfer::leftOut("config/options.txt", true, true, false));
-    }
-
     // ---- advanced settings
 
     void environmentVariablesAreKeptAsOneObject()

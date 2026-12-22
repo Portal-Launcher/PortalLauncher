@@ -165,6 +165,8 @@ void LauncherPartLaunch::executeTask()
         }
         emit logLine("Wrapper command is:\n" + wrapperCommandStr + "\n\n", MessageLevel::Launcher);
         args.prepend(javaPath);
+        // A script that starts the game and waits for it: Stop is about the game, not the script alone.
+        m_process.setKillsChildren();
         m_process.start(wrapperCommand, wrapperArgs + args);
     } else {
         m_process.start(javaPath, args);

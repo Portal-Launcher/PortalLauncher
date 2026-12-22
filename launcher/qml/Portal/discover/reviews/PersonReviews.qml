@@ -107,7 +107,7 @@ Item {
                     }
                     Label {
                         width: parent.width
-                        text: [Words.time(row.modelData.minutes, row.modelData.kind), Format.ago(row.modelData.changed || row.modelData.at).toLowerCase()].join(", ")
+                        text: [Words.time(row.modelData.minutes, row.modelData.kind), Format.agoInside(row.modelData.changed || row.modelData.at)].join(", ")
                         role: "small"
                         color: Theme.textDim
                     }

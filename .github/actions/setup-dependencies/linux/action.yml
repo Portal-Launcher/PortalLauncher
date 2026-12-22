@@ -12,7 +12,7 @@ runs:
         sudo apt-get -y install \
           dpkg-dev \
           ninja-build extra-cmake-modules pkg-config scdoc \
-          gamemode-dev libxcb-cursor-dev
+          gamemode-dev libxcb-cursor-dev patchelf
 
     - name: Setup AppImage tooling
       shell: bash
@@ -35,5 +35,5 @@ runs:
         # Each at one version, with its SHA-256: .github/tools.txt
         python3 .github/scripts/fetch-tool.py "sharun-$APPIMAGE_ARCH" ~/bin/sharun
         python3 .github/scripts/fetch-tool.py "mkappimage-$APPIMAGE_ARCH" ~/bin/mkappimage
-        python3 .github/scripts/fetch-tool.py "AppImageUpdate-$APPIMAGE_ARCH" ~/bin/AppImageUpdate.AppImage
+        python3 .github/scripts/fetch-tool.py "appimageupdatetool-$APPIMAGE_ARCH" ~/bin/appimageupdatetool.AppImage
         echo "$HOME/bin" >> "$GITHUB_PATH"

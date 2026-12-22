@@ -625,8 +625,8 @@ FocusScope {
 
                 Label {
                     width: parent.width
-                    text: tab.crash ? (tab.crash.afterSeconds >= 0 ? qsTr("Crashed %1, %2 seconds after launch").arg(Format.ago(tab.crash.when).toLowerCase()).arg(tab.crash.afterSeconds)
-                                                                    : qsTr("Crashed %1").arg(Format.ago(tab.crash.when).toLowerCase())) : ""
+                    text: tab.crash ? (tab.crash.afterSeconds >= 0 ? qsTr("Crashed %1, %2 seconds after launch").arg(Format.agoInside(tab.crash.when)).arg(tab.crash.afterSeconds)
+                                                                    : qsTr("Crashed %1").arg(Format.agoInside(tab.crash.when))) : ""
                     role: "title"
                 }
                 Label {
@@ -973,7 +973,7 @@ FocusScope {
 
         Label {
             width: parent.width
-            text: qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.")
+            text: (Qt.platform.os === "windows" ? qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your Windows user name and your account names, also where they appear in folder paths.") : qsTr("Anyone with the link can read it. Portal takes out what names you first: sign-in tokens, your user name on this computer and your account names, also where they appear in folder paths."))
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
