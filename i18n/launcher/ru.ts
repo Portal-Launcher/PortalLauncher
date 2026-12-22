@@ -37,7 +37,7 @@
     </message>
     <message>
         <source>Assets Server</source>
-        <translation>Cервер ресурсов</translation>
+        <translation>Сервер ресурсов</translation>
     </message>
     <message>
         <source>You can set this to another server if you have problems with downloading assets.</source>
@@ -156,7 +156,7 @@
     </message>
     <message>
         <source>Failed to extract configs: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось извлечь конфигурации: %1</translation>
     </message>
     <message>
         <source>Selecting optional mods...</source>
@@ -298,7 +298,7 @@
     <name>AccountList</name>
     <message>
         <source>Your accounts are safe in it, and Portal keeps trying. Until it opens, a new sign-in lasts only while Portal is open. Another program may be using it, or your PC does not let Portal read it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши учётные записи в нём целы, и Portal продолжает попытки. Пока он не откроется, новый вход действует, только пока открыт Portal. Возможно, файл занят другой программой или ПК не даёт Portal его прочитать.</translation>
     </message>
     <message>
         <source>MSA</source>
@@ -341,7 +341,7 @@
     </message>
     <message>
         <source>There is no sign-in saved for this account. Sign in again to use it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Для этой учётной записи не сохранён вход. Войдите снова, чтобы пользоваться ею.</translation>
     </message>
     <message>
         <source>It could not be read, so you are signed out. Sign in again to carry on.</source>
@@ -349,7 +349,7 @@
     </message>
     <message>
         <source>Aborted</source>
-        <translation type="unfinished">Прервано</translation>
+        <translation>Прервано</translation>
     </message>
 </context>
 <context>
@@ -445,23 +445,23 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     </message>
     <message>
         <source>No internet connection</source>
-        <translation type="unfinished">Нет подключения к Интернету</translation>
+        <translation>Нет подключения к интернету</translation>
     </message>
     <message>
         <source>The servers do not answer</source>
-        <translation type="unfinished"></translation>
+        <translation>Серверы не отвечают</translation>
     </message>
     <message>
         <source>Held to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не быстрее %1</translation>
     </message>
     <message>
         <source>Find out why</source>
-        <translation type="unfinished"></translation>
+        <translation>Узнать причину</translation>
     </message>
     <message>
         <source>Change</source>
-        <translation type="unfinished">Изменить</translation>
+        <translation>Изменить</translation>
     </message>
     <message>
         <source>Waiting its turn</source>
@@ -711,7 +711,7 @@ If you&apos;re new here, you can select the &quot;Add Microsoft&quot; button to 
     <name>AnonymizeLogTask</name>
     <message>
         <source>Taking names, sign-ins and addresses out of the log</source>
-        <translation type="unfinished"></translation>
+        <translation>Убираем из журнала имена, данные входа и адреса</translation>
     </message>
 </context>
 <context>
@@ -984,11 +984,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>The shortcut plays as %1, and no account here has that name. Sign in with it, or make the shortcut again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ярлык запускает игру от имени %1, а учётной записи с таким именем здесь нет. Войдите в неё или создайте ярлык заново.</translation>
     </message>
     <message>
         <source>There is no instance &quot;%1&quot; here any more. It may have been removed or renamed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Экземпляра «%1» здесь больше нет. Возможно, его удалили или переименовали.</translation>
     </message>
     <message>
         <source>there is no instance with the id %1</source>
@@ -1000,7 +1000,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>The game did not start</source>
-        <translation type="unfinished"></translation>
+        <translation>Игра не запустилась</translation>
     </message>
     <message>
         <source>Pack update available</source>
@@ -1044,19 +1044,19 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Your data was not copied whole.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши данные скопированы не полностью.</translation>
     </message>
     <message>
         <source>The copy was stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>Копирование остановлено.</translation>
     </message>
     <message>
         <source>The old folder is as it was. If a file is in use, close the program that uses it and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Старая папка осталась как была. Если какой-то файл занят, закройте программу, которая его использует, и попробуйте снова.</translation>
     </message>
     <message>
         <source>Open without it</source>
-        <translation type="unfinished"></translation>
+        <translation>Открыть без них</translation>
     </message>
     <message>
         <source>Portal is updating itself. Play once that is done.</source>
@@ -1080,51 +1080,51 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 cannot read its settings right now.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сейчас %1 не может прочитать свои настройки.</translation>
     </message>
     <message>
         <source>Another program may have the file open. Close it and try again. Nothing has been changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Возможно, файл открыт в другой программе. Закройте её и попробуйте снова. Ничего не изменилось.</translation>
     </message>
     <message>
         <source>Try again</source>
-        <translation type="unfinished">Повторить</translation>
+        <translation>Повторить</translation>
     </message>
     <message>
         <source>Start with new settings</source>
-        <translation type="unfinished"></translation>
+        <translation>Начать с новыми настройками</translation>
     </message>
     <message>
         <source>The old file is kept next to the new one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Старый файл сохранён рядом с новым.</translation>
     </message>
     <message>
         <source>Close</source>
-        <translation type="unfinished">Закрыть</translation>
+        <translation>Закрыть</translation>
     </message>
     <message>
         <source>It could not be read, so Portal started with new settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать файл, поэтому Portal запустился с новыми настройками.</translation>
     </message>
     <message>
         <source>Another %1 is using this folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Эту папку использует другой %1.</translation>
     </message>
     <message>
         <source>%1 on %2 is using this folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Эту папку использует %1 на %2.</translation>
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Если открыть два сразу, они могут перезаписать настройки, учётные записи и экземпляры друг друга. Закройте другой и попробуйте снова.</translation>
     </message>
     <message>
         <source>Two at once can overwrite each other&apos;s settings, accounts and instances. Close the other one, then try again. If that PC was switched off with it open, open it anyway.</source>
-        <translation type="unfinished"></translation>
+        <translation>Если открыть два сразу, они могут перезаписать настройки, учётные записи и экземпляры друг друга. Закройте другой и попробуйте снова. Если тот ПК выключили, не закрыв его, всё равно откройте.</translation>
     </message>
     <message>
         <source>Open anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>Всё равно открыть</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -1132,7 +1132,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 was copying your data from %2 when it stopped, and you have used %1 since. Copy the files that are still missing? Nothing you have now is replaced, but worlds and mods you deleted since then come back.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 копировал ваши данные из %2, когда остановился, и с тех пор вы пользовались %1. Скопировать недостающие файлы? Ничего из того, что есть сейчас, не заменится, но вернутся миры и моды, которые вы с тех пор удалили.</translation>
     </message>
     <message>
         <source>%1 was copying your data from %2 when it stopped. Pick up where it left off? What was already copied is kept.</source>
@@ -1897,11 +1897,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Check the connection</source>
-        <translation type="unfinished"></translation>
+        <translation>Проверить подключение</translation>
     </message>
     <message>
         <source>Find out why a download or a sign-in fails</source>
-        <translation type="unfinished"></translation>
+        <translation>Узнать, почему не удаётся загрузка или вход</translation>
     </message>
     <message>
         <source>Free up disk space</source>
@@ -1925,11 +1925,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Portal help</source>
-        <translation type="unfinished"></translation>
+        <translation>Справка Portal</translation>
     </message>
     <message>
         <source>Guides and answers on portallauncher.com</source>
-        <translation type="unfinished"></translation>
+        <translation>Инструкции и ответы на portallauncher.com</translation>
     </message>
     <message>
         <source>Report a problem</source>
@@ -1941,11 +1941,11 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Ask in Portal&apos;s Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>Спросить в Discord Portal</translation>
     </message>
     <message>
         <source>Quick questions and people to play with</source>
-        <translation type="unfinished"></translation>
+        <translation>Быстрые вопросы и те, с кем можно поиграть</translation>
     </message>
     <message>
         <source>About Portal</source>
@@ -1973,99 +1973,99 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Open %1&apos;s folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Открыть папку «%1»</translation>
     </message>
     <message>
         <source>folder files explorer directory</source>
-        <translation type="unfinished"></translation>
+        <translation>папка файлы проводник каталог</translation>
     </message>
     <message>
         <source>Mods and packs of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Моды и наборы «%1»</translation>
     </message>
     <message>
         <source>content mods resource packs shaders update</source>
-        <translation type="unfinished"></translation>
+        <translation>содержимое моды наборы ресурсов ресурспаки шейдеры обновить mods</translation>
     </message>
     <message>
         <source>Worlds of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Миры «%1»</translation>
     </message>
     <message>
         <source>worlds saves backup</source>
-        <translation type="unfinished"></translation>
+        <translation>миры сохранения резервная копия бэкап</translation>
     </message>
     <message>
         <source>Servers of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Серверы «%1»</translation>
     </message>
     <message>
         <source>servers</source>
-        <translation type="unfinished"></translation>
+        <translation>серверы</translation>
     </message>
     <message>
         <source>Screenshots of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Снимки экрана «%1»</translation>
     </message>
     <message>
         <source>screenshots pictures</source>
-        <translation type="unfinished"></translation>
+        <translation>снимки экрана скриншоты картинки</translation>
     </message>
     <message>
         <source>Logs of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Журналы «%1»</translation>
     </message>
     <message>
         <source>logs crash report</source>
-        <translation type="unfinished"></translation>
+        <translation>журналы логи вылет краш отчёт logs</translation>
     </message>
     <message>
         <source>Settings of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Настройки «%1»</translation>
     </message>
     <message>
         <source>settings memory java options</source>
-        <translation type="unfinished"></translation>
+        <translation>настройки память java параметры озу</translation>
     </message>
     <message>
         <source>Change the version of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Сменить версию «%1»</translation>
     </message>
     <message>
         <source>version minecraft loader fabric forge neoforge quilt change</source>
-        <translation type="unfinished"></translation>
+        <translation>версия minecraft загрузчик fabric forge neoforge quilt сменить изменить</translation>
     </message>
     <message>
         <source>Desktop shortcut to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ярлык «%1» на рабочий стол</translation>
     </message>
     <message>
         <source>shortcut desktop icon</source>
-        <translation type="unfinished"></translation>
+        <translation>ярлык рабочий стол значок</translation>
     </message>
     <message>
         <source>Export %1</source>
-        <translation type="unfinished">Экспорт %1</translation>
+        <translation>Экспортировать «%1»</translation>
     </message>
     <message>
         <source>export zip mrpack</source>
-        <translation type="unfinished"></translation>
+        <translation>экспорт экспортировать zip mrpack</translation>
     </message>
     <message>
         <source>Duplicate %1</source>
-        <translation type="unfinished">Дублировать %1</translation>
+        <translation>Дублировать «%1»</translation>
     </message>
     <message>
         <source>duplicate copy clone</source>
-        <translation type="unfinished"></translation>
+        <translation>дублировать копия копировать клонировать</translation>
     </message>
     <message>
         <source>Share %1 with friends</source>
-        <translation type="unfinished"></translation>
+        <translation>Поделиться «%1» с друзьями</translation>
     </message>
     <message>
         <source>share friends send</source>
-        <translation type="unfinished"></translation>
+        <translation>поделиться друзья отправить</translation>
     </message>
     <message>
         <source>Home</source>
@@ -2089,7 +2089,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Statistics</source>
-        <translation type="unfinished">Статистика</translation>
+        <translation>Статистика</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -2201,7 +2201,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>With an instance</source>
-        <translation type="unfinished"></translation>
+        <translation>С экземпляром</translation>
     </message>
     <message>
         <source>Pages</source>
@@ -2659,7 +2659,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>Finishing a world restore…</source>
-        <translation type="unfinished"></translation>
+        <translation>Завершаем восстановление мира…</translation>
     </message>
 </context>
 <context>
@@ -3106,7 +3106,7 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     </message>
     <message>
         <source>%1 files could not be copied, the first being %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось скопировать файлы (%1), первый из них — %2.</translation>
     </message>
 </context>
 <context>
@@ -6032,7 +6032,7 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation type="unfinished">Не удалось прочитать настройки «%1» (instance.cfg), поэтому ничего не экспортировано.</translation>
+        <translation>Не удалось прочитать настройки «%1» (instance.cfg), поэтому ничего не экспортировано.</translation>
     </message>
 </context>
 <context>
@@ -6118,117 +6118,117 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <name>ExportPrivate</name>
     <message numerus="yes">
         <source>%1 and %n more</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%1 и ещё %n</numerusform>
+            <numerusform>%1 и ещё %n</numerusform>
+            <numerusform>%1 и ещё %n</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>%n file(s) may hold something private and stay on this PC</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n файл может содержать личные данные и останется на этом ПК</numerusform>
+            <numerusform>%n файла могут содержать личные данные и останутся на этом ПК</numerusform>
+            <numerusform>%n файлов могут содержать личные данные и останутся на этом ПК</numerusform>
         </translation>
     </message>
     <message>
         <source>Looking for passwords, keys and sign-ins</source>
-        <translation type="unfinished"></translation>
+        <translation>Ищем пароли, ключи и данные входа</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="unfinished">Остановить</translation>
+        <translation>Остановить</translation>
     </message>
     <message>
         <source>Nothing private found</source>
-        <translation type="unfinished"></translation>
+        <translation>Личных данных не найдено</translation>
     </message>
     <message>
         <source>Not looked through for passwords and keys yet. That happens before the file is written.</source>
-        <translation type="unfinished"></translation>
+        <translation>Паролей и ключей здесь ещё не искали. Это произойдёт до записи файла.</translation>
     </message>
     <message>
         <source>Look now</source>
-        <translation type="unfinished"></translation>
+        <translation>Проверить сейчас</translation>
     </message>
     <message>
         <source>The files could not be looked through. Is the drive they are on connected?</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось проверить файлы. Подключён ли диск, на котором они лежат?</translation>
     </message>
     <message>
         <source>Try again</source>
-        <translation type="unfinished">Повторить</translation>
+        <translation>Повторить</translation>
     </message>
     <message>
         <source>These may hold something private</source>
-        <translation type="unfinished"></translation>
+        <translation>Здесь могут быть личные данные</translation>
     </message>
     <message>
         <source>Nothing was written yet. They stay on this PC unless you include them. Export again when you have looked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Пока ничего не записано. Они останутся на этом ПК, если вы их не включите. Просмотрите их и экспортируйте снова.</translation>
     </message>
     <message>
         <source>They stay on this PC unless you include them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Они останутся на этом ПК, если вы их не включите.</translation>
     </message>
     <message>
         <source>Files that may hold something private</source>
-        <translation type="unfinished"></translation>
+        <translation>Файлы, в которых могут быть личные данные</translation>
     </message>
     <message>
         <source>%1. The pack may need this file to work.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1. Возможно, без этого файла сборка не заработает.</translation>
     </message>
     <message>
         <source>Include anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>Всё равно включить</translation>
     </message>
     <message>
         <source>Include %1 anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>Всё равно включить %1</translation>
     </message>
     <message>
         <source>Show fewer</source>
-        <translation type="unfinished">Свернуть</translation>
+        <translation>Свернуть</translation>
     </message>
     <message>
         <source>Show all %1</source>
-        <translation type="unfinished">Показать все (%1)</translation>
+        <translation>Показать все (%1)</translation>
     </message>
     <message>
         <source>Could not look through %1. Leave them out if you are not sure what is in them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось проверить %1. Если не уверены, что внутри, не включайте.</translation>
     </message>
     <message>
         <source>Servers you keep private stay out</source>
-        <translation type="unfinished"></translation>
+        <translation>Приватные серверы не попадут в экспорт</translation>
     </message>
 </context>
 <context>
     <name>ExportSift::SiftTask</name>
     <message>
         <source>Looking for private files</source>
-        <translation type="unfinished"></translation>
+        <translation>Ищем личные файлы</translation>
     </message>
 </context>
 <context>
     <name>ExportSiftDialog</name>
     <message>
         <source>These may hold something private</source>
-        <translation type="unfinished"></translation>
+        <translation>Здесь могут быть личные данные</translation>
     </message>
     <message>
         <source>These files stay on this PC. Tick one to include it anyway.</source>
-        <translation type="unfinished"></translation>
+        <translation>Эти файлы останутся на этом ПК. Отметьте файл, чтобы всё равно его включить.</translation>
     </message>
     <message>
         <source>%1. The pack may need this file to work.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1. Возможно, без этого файла сборка не заработает.</translation>
     </message>
     <message numerus="yes">
         <source>and %n more</source>
-        <translation type="unfinished">
+        <translation>
             <numerusform>и ещё %n</numerusform>
             <numerusform>и ещё %n</numerusform>
             <numerusform>и ещё %n</numerusform>
@@ -6236,23 +6236,23 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     </message>
     <message>
         <source>Could not look through: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось проверить: %1</translation>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished">Экспортировать</translation>
+        <translation>Экспортировать</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished">Отмена</translation>
+        <translation>Отмена</translation>
     </message>
     <message>
         <source>Error</source>
-        <translation type="unfinished">Ошибка</translation>
+        <translation>Ошибка</translation>
     </message>
     <message>
         <source>The instance folder could not be read.</source>
-        <translation type="unfinished">Не удалось прочитать папку экземпляра.</translation>
+        <translation>Не удалось прочитать папку экземпляра.</translation>
     </message>
 </context>
 <context>
@@ -7507,12 +7507,13 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>The instance was removed while its update was being prepared.</source>
-        <translation type="unfinished"></translation>
+        <translation>Экземпляр удалили, пока готовилось его обновление.</translation>
     </message>
     <message>
         <source>CurseForge did not say which files the old version had, so nothing was changed. Try again in a moment.
 %1</source>
-        <translation type="unfinished"></translation>
+        <translation>CurseForge не сообщил, какие файлы были в старой версии, поэтому ничего не изменилось. Повторите чуть позже.
+%1</translation>
     </message>
     <message>
         <source>Copying Blocked Mods...</source>
@@ -7743,51 +7744,51 @@ Are you sure you want to do this?</source>
     <name>FolderSwap</name>
     <message>
         <source>The copy could not be finished.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось завершить копирование.</translation>
     </message>
     <message>
         <source>The folder for it could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось создать для него папку.</translation>
     </message>
     <message>
         <source>%1 could not be moved: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось переместить %1: %2</translation>
     </message>
     <message>
         <source>Another program has it open.</source>
-        <translation type="unfinished"></translation>
+        <translation>Он открыт в другой программе.</translation>
     </message>
     <message>
         <source>It is being updated right now. That takes a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Он как раз обновляется. Это ненадолго.</translation>
     </message>
     <message>
         <source>An update of it was interrupted, and its old files could not all be put back. %1 Close whatever has the file open, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Его обновление прервалось, и не все старые файлы удалось вернуть. %1 Закройте программу, в которой открыт файл, и попробуйте снова.</translation>
     </message>
     <message>
         <source>An earlier update of it is not finished yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>Его прошлое обновление ещё не завершено.</translation>
     </message>
     <message>
         <source>Its folder is not there anymore.</source>
-        <translation type="unfinished"></translation>
+        <translation>Его папки больше нет.</translation>
     </message>
     <message>
         <source>%1 is a folder here, and a file in the new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 здесь — папка, а в новой версии — файл.</translation>
     </message>
     <message>
         <source>%1 is a file here, and a folder in the new version.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 здесь — файл, а в новой версии — папка.</translation>
     </message>
     <message>
         <source>Nothing can be written into its folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>В его папку нельзя ничего записать.</translation>
     </message>
     <message>
         <source>Some old files are still set aside; they go back as soon as they can be moved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Некоторые старые файлы пока отложены; они вернутся, как только их можно будет переместить.</translation>
     </message>
 </context>
 <context>
@@ -8730,11 +8731,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>Portal&apos;s friends are down for everyone</source>
-        <translation type="unfinished"></translation>
+        <translation>Друзья в Portal не работают ни у кого</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in is down for everyone</source>
-        <translation type="unfinished"></translation>
+        <translation>Вход в Minecraft не работает ни у кого</translation>
     </message>
     <message>
         <source>Portal could not sign you in</source>
@@ -8770,11 +8771,11 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>It isn&apos;t your PC or your connection: Portal&apos;s own service isn&apos;t answering anyone right now. Friends come back by themselves as soon as it does, and your games keep working.</source>
-        <translation type="unfinished"></translation>
+        <translation>Дело не в вашем ПК и не в подключении: сервис Portal сейчас не отвечает никому. Друзья вернутся сами, как только он заработает, а играть можно и дальше.</translation>
     </message>
     <message>
         <source>Microsoft&apos;s sign-in isn&apos;t answering anyone right now, so Portal can&apos;t tell who you are yet. Nothing on this PC needs fixing, and Portal tries again by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вход Microsoft сейчас не отвечает никому, поэтому Portal пока не может узнать, кто вы. На этом ПК ничего чинить не нужно, Portal сам попробует снова.</translation>
     </message>
     <message>
         <source>Check your connection, then try again.</source>
@@ -8802,7 +8803,7 @@ Are you sure you want to do this?</source>
     </message>
     <message>
         <source>See Portal&apos;s status</source>
-        <translation type="unfinished"></translation>
+        <translation>Состояние сервисов Portal</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -9549,55 +9550,55 @@ Modrinth не проверяет общие экземпляры — прини�
     <name>HelpStep</name>
     <message>
         <source>Help make Portal better?</source>
-        <translation type="unfinished"></translation>
+        <translation>Поможете сделать Portal лучше?</translation>
     </message>
     <message>
         <source>Portal can send a little about how it runs for you, so what breaks or goes unused can be found and fixed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal может отправлять немного данных о своей работе у вас, чтобы находить и исправлять то, что ломается или никому не нужно.</translation>
     </message>
     <message>
         <source>Which features you use</source>
-        <translation type="unfinished"></translation>
+        <translation>Какими функциями вы пользуетесь</translation>
     </message>
     <message>
         <source>How many times a day, such as opening Discover or updating a pack.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сколько раз в день: например, открыть каталог или обновить сборку.</translation>
     </message>
     <message>
         <source>What kind of PC you have</source>
-        <translation type="unfinished"></translation>
+        <translation>Какой у вас ПК</translation>
     </message>
     <message>
         <source>System, memory and how much the game gets, processor cores, graphics brand, screens and Java, with Portal&apos;s version and your country.</source>
-        <translation type="unfinished"></translation>
+        <translation>Система, память и сколько её получает игра, ядра процессора, марка видеокарты, экраны и Java, а также версия Portal и ваша страна.</translation>
     </message>
     <message>
         <source>How your games end</source>
-        <translation type="unfinished"></translation>
+        <translation>Чем заканчиваются ваши игры</translation>
     </message>
     <message>
         <source>For a crash also when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Для вылета ещё и когда он случился, версия Minecraft и загрузчик, код выхода, проблемный мод и помогло ли исправление.</translation>
     </message>
     <message>
         <source>Portal&apos;s admin can see it with your account. Never your files, logs or chat. Change your answer any time in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Их видит администратор Portal вместе с вашей учётной записью. Никаких файлов, журналов и чата. Ответ можно изменить в любой момент в «Настройках».</translation>
     </message>
     <message>
         <source>Portal is not connected to an account now, so your answer is kept on this PC until it is.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal сейчас не подключён к учётной записи, поэтому ваш ответ пока хранится на этом ПК.</translation>
     </message>
     <message>
         <source>Yes, help</source>
-        <translation type="unfinished"></translation>
+        <translation>Да, помогу</translation>
     </message>
     <message>
         <source>No, thanks</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет, спасибо</translation>
     </message>
     <message>
         <source>%1, chosen</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, выбрано</translation>
     </message>
 </context>
 <context>
@@ -10132,11 +10133,11 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>Portal&apos;s friends are down for everyone right now. They come back by themselves.</source>
-        <translation type="unfinished"></translation>
+        <translation>Друзья в Portal сейчас не работают ни у кого. Они вернутся сами.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s sign-in is down for everyone right now, so friends are not shown.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вход в Minecraft сейчас не работает ни у кого, поэтому друзья не показаны.</translation>
     </message>
     <message>
         <source>Portal could not sign you in, so friends are not shown.</source>
@@ -10168,7 +10169,7 @@ Modrinth не проверяет общие экземпляры — прини�
     </message>
     <message>
         <source>See status</source>
-        <translation type="unfinished"></translation>
+        <translation>Состояние</translation>
     </message>
     <message>
         <source>Try again</source>
@@ -10418,7 +10419,7 @@ Modrinth не проверяет общие экземпляры — прини�
     <name>INISettingsObject</name>
     <message>
         <source>Another program may have it open. Portal keeps trying, and what you change waits until then.</source>
-        <translation type="unfinished"></translation>
+        <translation>Возможно, он открыт в другой программе. Portal продолжает попытки, а ваши изменения пока ждут.</translation>
     </message>
 </context>
 <context>
@@ -11920,7 +11921,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>No updates found</source>
-        <translation type="unfinished"></translation>
+        <translation>Обновлений не найдено</translation>
     </message>
     <message>
         <source>Not looked for updates yet</source>
@@ -12418,7 +12419,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>The settings of the copy could not be read. Another program may have them open; try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать настройки копии. Возможно, они открыты в другой программе; повторите чуть позже.</translation>
     </message>
 </context>
 <context>
@@ -12576,7 +12577,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished">Экспортировать</translation>
+        <translation>Экспортировать</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -12844,7 +12845,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Everything here can be undone</source>
-        <translation type="unfinished"></translation>
+        <translation>Всё здесь можно отменить</translation>
     </message>
     <message>
         <source>Undo</source>
@@ -12872,7 +12873,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Nothing to undo. Updates stay listed here, other changes until you open another instance.</source>
-        <translation type="unfinished"></translation>
+        <translation>Отменять нечего. Обновления остаются в этом списке, другие изменения — пока вы не откроете другой экземпляр.</translation>
     </message>
     <message numerus="yes">
         <source>%Ln mods</source>
@@ -12975,7 +12976,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Reading how it went.</source>
-        <translation type="unfinished"></translation>
+        <translation>Смотрим, как всё прошло.</translation>
     </message>
     <message>
         <source>The game is starting with this set.</source>
@@ -13027,7 +13028,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>This pack is the owner&apos;s: keeping a mod off lasts until their next update. The note tells them what to fix for everybody.</source>
-        <translation>Эта сборка принадлежит владельцу: отключённый мод останется отключённым до следующего обновления от владельца. Заметка подскажет владельцу, что исправить для всех.</translation>
+        <translation>Эта сборка принадлежит владельцу: отключённый мод останется отключённым до следующего обновления от владельца. Сообщение подскажет владельцу, что исправить для всех.</translation>
     </message>
     <message>
         <source>Your friends get the change with your next push.</source>
@@ -13059,7 +13060,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>Copy a note</source>
-        <translation>Скопировать заметку</translation>
+        <translation>Скопировать сообщение</translation>
     </message>
     <message>
         <source>Update to %1</source>
@@ -13132,7 +13133,7 @@ What would you like to do with %2?</source>
     </message>
     <message>
         <source>This pack carries notes of another launcher that could not be taken out, so nothing was imported.</source>
-        <translation type="unfinished"></translation>
+        <translation>В этой сборке есть служебные данные другого лаунчера, которые не удалось убрать, поэтому ничего не импортировано.</translation>
     </message>
     <message>
         <source>The settings in this zip (instance.cfg) could not be read, so nothing was imported.</source>
@@ -13293,23 +13294,23 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Instances show without the groups in it. Once a group is saved here, the file is kept next to it under another name.</source>
-        <translation type="unfinished"></translation>
+        <translation>Экземпляры показаны без групп из этого файла. Когда вы сохраните здесь группу, файл останется рядом под другим именем.</translation>
     </message>
     <message>
         <source>Your groups are in it. Another program may have it open; Portal keeps trying.</source>
-        <translation type="unfinished"></translation>
+        <translation>В нём ваши группы. Возможно, он открыт в другой программе; Portal продолжает попытки.</translation>
     </message>
     <message>
         <source>It is no longer in the library.</source>
-        <translation type="unfinished"></translation>
+        <translation>Его больше нет в библиотеке.</translation>
     </message>
     <message>
         <source>A file of the new version is open in another program. Close it, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл новой версии открыт в другой программе. Закройте её и попробуйте снова.</translation>
     </message>
     <message>
         <source>The settings you changed could not be copied somewhere safe first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось сначала сохранить копию изменённых вами настроек.</translation>
     </message>
 </context>
 <context>
@@ -13683,7 +13684,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Make a desktop shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Создать ярлык на рабочем столе</translation>
     </message>
     <message>
         <source>Duplicate</source>
@@ -13865,11 +13866,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Drop it</source>
-        <translation type="unfinished"></translation>
+        <translation>Прекратить поиск</translation>
     </message>
     <message>
         <source>Forgets the answers so far. Your mods stay as they are.</source>
-        <translation type="unfinished"></translation>
+        <translation>Забывает все ответы. Ваши моды останутся как есть.</translation>
     </message>
     <message>
         <source>Other ways</source>
@@ -14216,11 +14217,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Close the game first</source>
-        <translation type="unfinished">Сначала закройте игру</translation>
+        <translation>Сначала закройте игру</translation>
     </message>
     <message>
         <source>The version of %1 can be changed while it is not running.</source>
-        <translation type="unfinished"></translation>
+        <translation>Версию «%1» можно сменить, когда он не запущен.</translation>
     </message>
     <message>
         <source>It goes to the recycle bin, and a message right after lets you undo it.</source>
@@ -14280,7 +14281,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
-        <translation type="unfinished">«%1» перемещён в резервные копии</translation>
+        <translation>«%1» перемещён в резервные копии</translation>
     </message>
     <message>
         <source>Copy made</source>
@@ -14416,38 +14417,38 @@ Pack update available: %1</source>
     <name>InstanceServerCopies</name>
     <message numerus="yes">
         <source>%n other instance(s) have this server</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Этот сервер есть ещё в %n экземпляре</numerusform>
+            <numerusform>Этот сервер есть ещё в %n экземплярах</numerusform>
+            <numerusform>Этот сервер есть ещё в %n экземплярах</numerusform>
         </translation>
     </message>
     <message>
         <source>Take %1 out of their server lists too? A copy of each list is kept in the backups folder of its instance.</source>
-        <translation type="unfinished"></translation>
+        <translation>Убрать %1 и из их списков серверов? Копия каждого списка сохранится в папке резервных копий его экземпляра.</translation>
     </message>
     <message>
         <source>Running</source>
-        <translation type="unfinished"></translation>
+        <translation>Запущен</translation>
     </message>
     <message>
         <source>The list of an instance that is running is changed when its game has closed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Список запущенного экземпляра изменится, когда его игра закроется.</translation>
     </message>
     <message>
         <source>Leave them</source>
-        <translation type="unfinished"></translation>
+        <translation>Оставить</translation>
     </message>
     <message>
         <source>Take it out</source>
-        <translation type="unfinished"></translation>
+        <translation>Убрать</translation>
     </message>
 </context>
 <context>
     <name>InstanceServerRow</name>
     <message>
         <source>%1. Kept private</source>
-        <translation type="unfinished"></translation>
+        <translation>%1. Приватный</translation>
     </message>
     <message>
         <source>%1 of %2 players, %3 ms</source>
@@ -14463,7 +14464,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Kept private</source>
-        <translation type="unfinished"></translation>
+        <translation>Приватный</translation>
     </message>
     <message>
         <source>No answer. The server may be offline, or the address may be wrong.</source>
@@ -14479,11 +14480,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Stop keeping private</source>
-        <translation type="unfinished"></translation>
+        <translation>Снять приватность</translation>
     </message>
     <message>
         <source>Keep private</source>
-        <translation type="unfinished"></translation>
+        <translation>Сделать приватным</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -14526,7 +14527,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Read it again</source>
-        <translation type="unfinished"></translation>
+        <translation>Прочитать снова</translation>
     </message>
     <message>
         <source>No saved servers</source>
@@ -14574,7 +14575,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Make a desktop shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Создать ярлык на рабочем столе</translation>
     </message>
     <message>
         <source>Edit</source>
@@ -14582,11 +14583,11 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Stop keeping private</source>
-        <translation type="unfinished"></translation>
+        <translation>Снять приватность</translation>
     </message>
     <message>
         <source>Keep private</source>
-        <translation type="unfinished"></translation>
+        <translation>Сделать приватным</translation>
     </message>
     <message>
         <source>Remove</source>
@@ -14622,7 +14623,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Its address stays out of your other instances, statistics, exported and shared packs, and copied logs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Его адрес не попадёт в другие ваши экземпляры, статистику, экспортированные и общие сборки и скопированные журналы.</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -15658,31 +15659,31 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The instance was removed while its update was being prepared.</source>
-        <translation type="unfinished"></translation>
+        <translation>Экземпляр удалили, пока готовилось его обновление.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished">Отмена</translation>
+        <translation>Отмена</translation>
     </message>
     <message>
         <source>Waiting for the game to close</source>
-        <translation type="unfinished"></translation>
+        <translation>Ждём, пока игра закроется</translation>
     </message>
     <message>
         <source>Waiting for a copy of the instance to finish</source>
-        <translation type="unfinished"></translation>
+        <translation>Ждём, пока закончится копирование экземпляра</translation>
     </message>
     <message>
         <source>The update was not put in place, and nothing was changed. %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Обновление не установлено, ничего не изменилось. %1</translation>
     </message>
     <message>
         <source>Putting the new version in place</source>
-        <translation type="unfinished"></translation>
+        <translation>Ставим новую версию на место</translation>
     </message>
     <message>
         <source>The new version could not be put in place, so the instance stays as it was. %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось поставить новую версию на место, поэтому экземпляр остался как был. %1</translation>
     </message>
     <message>
         <source>Failed to commit instance, even after multiple retries. It is being blocked by something.</source>
@@ -16039,7 +16040,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>%1&apos;s working set</source>
-        <translation>рабочий набор (%1)</translation>
+        <translation>рабочему набору (%1)</translation>
     </message>
     <message>
         <source>the working set from %1</source>
@@ -16225,7 +16226,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Make a desktop shortcut</source>
-        <translation type="unfinished"></translation>
+        <translation>Создать ярлык на рабочем столе</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -16241,7 +16242,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>Backups</source>
-        <translation type="unfinished">Резервные копии</translation>
+        <translation>Резервные копии</translation>
     </message>
     <message>
         <source>Restore</source>
@@ -16423,7 +16424,7 @@ Pack update available: %1</source>
     </message>
     <message>
         <source>The list of files for this Java is damaged, so nothing was installed. Try again later, or pick another Java in the settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Список файлов этой Java повреждён, поэтому ничего не установлено. Повторите позже или выберите в настройках другую Java.</translation>
     </message>
     <message>
         <source>What arrived is not the Java that was published. Try again later.</source>
@@ -16952,11 +16953,11 @@ You can change the Java version in the settings later.
     <name>KeptFile</name>
     <message>
         <source>Portal is not able to read it and started a new one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal не может его прочитать и начал новый.</translation>
     </message>
     <message>
         <source>The folder could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось создать папку.</translation>
     </message>
 </context>
 <context>
@@ -17094,27 +17095,27 @@ You can change the Java version in the settings later.
     </message>
     <message>
         <source>The sign-in for %1 could not be checked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось проверить вход для %1.</translation>
     </message>
     <message>
         <source>The sign-in for %1 has run out.</source>
-        <translation type="unfinished"></translation>
+        <translation>Срок входа для %1 истёк.</translation>
     </message>
     <message>
         <source>The sign-in for %1 was made for another launcher.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вход для %1 выполнен для другого лаунчера.</translation>
     </message>
     <message>
         <source>Microsoft does not know %1 any more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Microsoft больше не знает учётную запись %1.</translation>
     </message>
     <message>
         <source>The sign-in for %1 has run out. Sign in again to play.</source>
-        <translation type="unfinished"></translation>
+        <translation>Срок входа для %1 истёк. Войдите снова, чтобы играть.</translation>
     </message>
     <message>
         <source>The sign-in for %1 was made for another launcher. Sign in again to play.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вход для %1 выполнен для другого лаунчера. Войдите снова, чтобы играть.</translation>
     </message>
     <message>
         <source>&apos;%1&apos; no longer exists on the servers; sign in with another account</source>
@@ -17208,11 +17209,11 @@ Do you want to play the demo?</source>
     </message>
     <message>
         <source>Sign in again</source>
-        <translation type="unfinished">Войти снова</translation>
+        <translation>Войти снова</translation>
     </message>
     <message>
         <source>%1 Sign in again to play.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Войдите снова, чтобы играть.</translation>
     </message>
     <message>
         <source>Error!</source>
@@ -17656,7 +17657,7 @@ You may have to fix your mods because the game is still logging to files and lik
     </message>
     <message>
         <source>Check &amp;subfolders for blocked mods</source>
-        <translation>Проверить &amp;папку на наличие заблокированных модов</translation>
+        <translation>Искать заблокированные моды и во &amp;вложенных папках</translation>
     </message>
     <message>
         <source>When enabled, it will move blocked resources instead of copying them.</source>
@@ -18005,7 +18006,7 @@ Please try again.</source>
     </message>
     <message>
         <source>Failed to extract modpack: %1</source>
-        <translation type="unfinished">Не удалось распаковать сборку: %1</translation>
+        <translation>Не удалось распаковать сборку: %1</translation>
     </message>
     <message>
         <source>Installing modpack</source>
@@ -18736,11 +18737,11 @@ Reason:
     </message>
     <message>
         <source>%1 could not be replaced. The file that was there is untouched.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось заменить %1. Прежний файл не тронут.</translation>
     </message>
     <message>
         <source>%1 could not be written: %2</source>
-        <translation type="unfinished">Не удалось записать %1: %2</translation>
+        <translation>Не удалось записать %1: %2</translation>
     </message>
 </context>
 <context>
@@ -18755,11 +18756,11 @@ Reason:
     </message>
     <message>
         <source>There was nothing to unpack in this archive.</source>
-        <translation type="unfinished"></translation>
+        <translation>В этом архиве нечего распаковывать.</translation>
     </message>
     <message>
         <source>Links to other places were left out: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ссылки на другие места пропущены: %1</translation>
     </message>
 </context>
 <context>
@@ -18856,11 +18857,11 @@ Reason:
     </message>
     <message>
         <source>There is no sign-in saved for this account. Sign in again to use it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Для этой учётной записи не сохранён вход. Войдите снова, чтобы пользоваться ею.</translation>
     </message>
     <message>
         <source>This sign-in was made for another launcher. Sign in again to use it here.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этот вход выполнен для другого лаунчера. Войдите снова, чтобы пользоваться им здесь.</translation>
     </message>
 </context>
 <context>
@@ -18895,11 +18896,11 @@ Reason:
     </message>
     <message>
         <source>Your older settings for %1 are kept</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши прежние настройки «%1» сохранены</translation>
     </message>
     <message>
         <source>The update changed the same files, so yours were copied first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Обновление изменило те же файлы, поэтому ваши сначала скопированы.</translation>
     </message>
     <message>
         <source>%1 was exported</source>
@@ -19270,19 +19271,19 @@ Reason:
     </message>
     <message>
         <source>&amp;Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Discord</translation>
     </message>
     <message>
         <source>Ask a quick question or find people to play with in the %1 Discord.</source>
-        <translation type="unfinished"></translation>
+        <translation>Задать быстрый вопрос или найти, с кем поиграть, в Discord %1.</translation>
     </message>
     <message>
         <source>%1 &amp;Help</source>
-        <translation type="unfinished"></translation>
+        <translation>&amp;Справка %1</translation>
     </message>
     <message>
         <source>Open the %1 help pages</source>
-        <translation type="unfinished"></translation>
+        <translation>Открыть справку %1</translation>
     </message>
     <message>
         <source>&amp;Matrix Space</source>
@@ -21148,23 +21149,23 @@ Are you sure you want to do this?</source>
     <name>ModHold</name>
     <message>
         <source>The search for the broken mod is still open and has some mods switched off. Finish or stop it first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск проблемного мода ещё не закончен, и некоторые моды отключены. Сначала завершите или остановите его.</translation>
     </message>
     <message>
         <source>The search for the broken mod has some mods switched off. Close the game first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск проблемного мода отключил некоторые моды. Сначала закройте игру.</translation>
     </message>
     <message>
         <source>What a search for a broken mod left to put back could not be read. Close whatever has .portal-hunt.json open, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать, что нужно вернуть после поиска проблемного мода. Закройте программу, в которой открыт .portal-hunt.json, и попробуйте снова.</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 off, and it could not be switched back on. Close whatever has the file open, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск проблемного мода отключил %1, и включить его обратно не удалось. Закройте программу, в которой открыт файл, и попробуйте снова.</translation>
     </message>
     <message>
         <source>A search for a broken mod had switched %1 mods off, and they could not be switched back on (%2). Close whatever has the files open, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск проблемного мода отключил моды, и включить их обратно не удалось (всего %1: %2). Закройте программу, в которой открыты файлы, и попробуйте снова.</translation>
     </message>
 </context>
 <context>
@@ -21318,7 +21319,7 @@ Please update %1!</source>
     </message>
     <message>
         <source>The instance was removed while its update was being prepared.</source>
-        <translation type="unfinished"></translation>
+        <translation>Экземпляр удалили, пока готовилось его обновление.</translation>
     </message>
     <message>
         <source>Download URL for %1 is not a correctly formatted URL</source>
@@ -21619,7 +21620,7 @@ Takes effect with your next push.</source>
     </message>
     <message>
         <source>&lt;b&gt;This project has been archived. It will not receive any further updates unless the author decides to unarchive the project.&lt;/b&gt;</source>
-        <translation>&lt;b&gt;Этот проект архивирован. Он не будет обновляться, пока автор не решит разблокировать его.&lt;/b&gt;</translation>
+        <translation>&lt;b&gt;Этот проект архивирован. Он больше не будет получать обновления, если автор не вернёт его из архива.&lt;/b&gt;</translation>
     </message>
     <message>
         <source>Donate information: </source>
@@ -22239,19 +22240,19 @@ Your own files are never modified.</source>
     <name>ModrinthSignIn</name>
     <message>
         <source>Signed in</source>
-        <translation type="unfinished">Вход выполнен</translation>
+        <translation>Вход выполнен</translation>
     </message>
     <message>
         <source>Not signed in</source>
-        <translation type="unfinished">Вход не выполнен</translation>
+        <translation>Вход не выполнен</translation>
     </message>
     <message>
         <source>%1 is now connected to the Modrinth account %2.&lt;br&gt;You can close this tab.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 теперь подключён к учётной записи Modrinth %2.&lt;br&gt;Эту вкладку можно закрыть.</translation>
     </message>
     <message>
         <source>Modrinth did not accept this sign-in. Go back to %1 and sign in again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modrinth не принял этот вход. Вернитесь в %1 и войдите снова.</translation>
     </message>
 </context>
 <context>
@@ -22328,26 +22329,26 @@ Your own files are never modified.</source>
     <name>Net::LineCheck</name>
     <message>
         <source>Minecraft&apos;s files</source>
-        <translation type="unfinished"></translation>
+        <translation>Файлы Minecraft</translation>
     </message>
     <message>
         <source>Minecraft sign-in</source>
-        <translation type="unfinished"></translation>
+        <translation>Вход в Minecraft</translation>
     </message>
     <message>
         <source>Version lists</source>
-        <translation type="unfinished">Списки версий</translation>
+        <translation>Списки версий</translation>
     </message>
 </context>
 <context>
     <name>Net::NetworkAccess</name>
     <message>
         <source>This address does not lead to the web, so nothing was fetched.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этот адрес ведёт не в интернет, поэтому ничего не скачано.</translation>
     </message>
     <message>
         <source>%1 has no secure connection, so your sign-in was not sent there.</source>
-        <translation type="unfinished"></translation>
+        <translation>У %1 нет защищённого соединения, поэтому данные входа туда не отправлены.</translation>
     </message>
 </context>
 <context>
@@ -22377,11 +22378,11 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>%1 sent this on to another server, so it was stopped. Try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 перенаправил запрос на другой сервер, поэтому он остановлен. Повторите позже.</translation>
     </message>
     <message>
         <source>%1 sent the download on without a secure connection, so it was stopped. Try again later.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 перенаправил загрузку на незащищённое соединение, поэтому она остановлена. Повторите позже.</translation>
     </message>
     <message>
         <source>Too many redirects</source>
@@ -22631,15 +22632,15 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>1 instance has updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Для 1 экземпляра есть обновления</translation>
     </message>
     <message>
         <source>%1 instances have updates</source>
-        <translation type="unfinished"></translation>
+        <translation>Экземпляров с обновлениями: %1</translation>
     </message>
     <message>
         <source>%1 and %2 more</source>
-        <translation type="unfinished">%1 и ещё %2</translation>
+        <translation>%1 и ещё %2</translation>
     </message>
     <message>
         <source>%1 %2 is out</source>
@@ -22663,7 +22664,7 @@ Your own files are never modified.</source>
     </message>
     <message>
         <source>Show</source>
-        <translation type="unfinished">Показать</translation>
+        <translation>Показать</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -23154,7 +23155,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You are on version %1. A newer one is still being uploaded.</source>
-        <translation>Ваша версия — %1. Более новая ещё загружается.</translation>
+        <translation>Ваша версия — %1. Владелец ещё загружает более новую.</translation>
     </message>
     <message>
         <source>Shared by %1. You are on version %2.</source>
@@ -23343,23 +23344,23 @@ Are you sure?</source>
     <name>PageTrouble</name>
     <message>
         <source>This page did not open</source>
-        <translation type="unfinished"></translation>
+        <translation>Эта страница не открылась</translation>
     </message>
     <message>
         <source>Restarting Portal usually helps. Your instances and worlds are not affected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Обычно помогает перезапуск Portal. Ваши экземпляры и миры это не затронет.</translation>
     </message>
     <message>
         <source>Your PC may be out of memory. Close something you are not using, then try again. Your instances and worlds are not affected.</source>
-        <translation type="unfinished"></translation>
+        <translation>Возможно, на ПК закончилась память. Закройте то, чем не пользуетесь, и попробуйте снова. Ваши экземпляры и миры не затронуты.</translation>
     </message>
     <message>
         <source>Restart now</source>
-        <translation type="unfinished">Перезапустить</translation>
+        <translation>Перезапустить</translation>
     </message>
     <message>
         <source>Try again</source>
-        <translation type="unfinished">Повторить</translation>
+        <translation>Повторить</translation>
     </message>
 </context>
 <context>
@@ -24007,11 +24008,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Signed in to Modrinth as %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Вы вошли в Modrinth как %1</translation>
     </message>
     <message>
         <source>Sign out</source>
-        <translation type="unfinished">Выйти</translation>
+        <translation>Выйти</translation>
     </message>
 </context>
 <context>
@@ -24037,56 +24038,56 @@ Are you sure?</source>
     <name>Portal::App</name>
     <message>
         <source>This link was not opened</source>
-        <translation type="unfinished"></translation>
+        <translation>Эта ссылка не открыта</translation>
     </message>
     <message>
         <source>It does not lead to a web page: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Она ведёт не на веб-страницу: %1</translation>
     </message>
     <message>
         <source>Your browser did not open</source>
-        <translation type="unfinished"></translation>
+        <translation>Браузер не открылся</translation>
     </message>
     <message>
         <source>The link is on your clipboard. Paste it into a browser: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ссылка в буфере обмена. Вставьте её в браузер: %1</translation>
     </message>
     <message>
         <source>This folder is not there right now</source>
-        <translation type="unfinished"></translation>
+        <translation>Сейчас этой папки нет на месте</translation>
     </message>
     <message>
         <source>The folder did not open</source>
-        <translation type="unfinished"></translation>
+        <translation>Папка не открылась</translation>
     </message>
     <message>
         <source>%1 in %2</source>
         <comment>a shortcut: the world or server, and the instance</comment>
-        <translation type="unfinished"></translation>
+        <translation>%1 в %2</translation>
     </message>
     <message>
         <source>instance</source>
-        <translation type="unfinished">экземпляра</translation>
+        <translation>экземпляра</translation>
     </message>
     <message>
         <source>world</source>
-        <translation type="unfinished">мира</translation>
+        <translation>мира</translation>
     </message>
     <message>
         <source>server</source>
-        <translation type="unfinished">сервера</translation>
+        <translation>сервера</translation>
     </message>
     <message>
         <source>Shortcut on your desktop</source>
-        <translation type="unfinished"></translation>
+        <translation>Ярлык на рабочем столе</translation>
     </message>
     <message>
         <source>It starts %1.</source>
-        <translation type="unfinished"></translation>
+        <translation>Запускает «%1».</translation>
     </message>
     <message>
         <source>It starts %1 and goes straight to %2.</source>
-        <translation type="unfinished"></translation>
+        <translation>Запускает «%1» и сразу открывает %2.</translation>
     </message>
     <message>
         <source>Choose a world</source>
@@ -24160,132 +24161,132 @@ Are you sure?</source>
     <name>Portal::Connection</name>
     <message>
         <source>As fast as possible</source>
-        <translation type="unfinished"></translation>
+        <translation>Без ограничений</translation>
     </message>
     <message>
         <source>Asking</source>
-        <translation type="unfinished">Спрашиваем</translation>
+        <translation>Спрашиваем</translation>
     </message>
     <message>
         <source>Slow, %1 s</source>
-        <translation type="unfinished"></translation>
+        <translation>Медленно, %1 с</translation>
     </message>
     <message>
         <source>Works, %1 ms</source>
-        <translation type="unfinished"></translation>
+        <translation>Работает, %1 мс</translation>
     </message>
     <message>
         <source>Its address was not found</source>
-        <translation type="unfinished"></translation>
+        <translation>Адрес не найден</translation>
     </message>
     <message>
         <source>No answer</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет ответа</translation>
     </message>
     <message>
         <source>Refused the connection</source>
-        <translation type="unfinished"></translation>
+        <translation>Отказ в подключении</translation>
     </message>
     <message>
         <source>No secure connection</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет защищённого соединения</translation>
     </message>
     <message>
         <source>The proxy did not let it through</source>
-        <translation type="unfinished"></translation>
+        <translation>Прокси не пропустил запрос</translation>
     </message>
     <message>
         <source>Everything answers, but slowly</source>
-        <translation type="unfinished"></translation>
+        <translation>Всё отвечает, но медленно</translation>
     </message>
     <message>
         <source>Downloads will work and take longer. Another download on your network, or weak Wi-Fi, is the usual reason.</source>
-        <translation type="unfinished"></translation>
+        <translation>Загрузки будут работать, но дольше. Обычно причина в другой загрузке в вашей сети или слабом Wi-Fi.</translation>
     </message>
     <message>
         <source>Your connection works</source>
-        <translation type="unfinished"></translation>
+        <translation>Подключение работает</translation>
     </message>
     <message>
         <source>Every service Portal needs answered. If a download failed a moment ago, try it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Все нужные Portal сервисы ответили. Если загрузка только что не удалась, попробуйте снова.</translation>
     </message>
     <message>
         <source>This PC is not on a network</source>
-        <translation type="unfinished"></translation>
+        <translation>Этот ПК не подключён к сети</translation>
     </message>
     <message>
         <source>Connect to Wi-Fi or plug in a cable. What is installed still plays.</source>
-        <translation type="unfinished"></translation>
+        <translation>Подключитесь к Wi-Fi или вставьте кабель. Установленное по-прежнему запускается.</translation>
     </message>
     <message>
         <source>This network wants you to sign in first</source>
-        <translation type="unfinished"></translation>
+        <translation>Эта сеть требует сначала войти</translation>
     </message>
     <message>
         <source>Open any website in your browser and sign in there, then check again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Откройте в браузере любой сайт, войдите там в сеть и проверьте снова.</translation>
     </message>
     <message>
         <source>The proxy does not let Portal through</source>
-        <translation type="unfinished"></translation>
+        <translation>Прокси не пропускает Portal</translation>
     </message>
     <message>
         <source>Check its address and sign-in under Proxy, or choose None there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Проверьте его адрес и вход в разделе «Прокси-сервер» или выберите там «Нет».</translation>
     </message>
     <message>
         <source>This PC&apos;s clock is wrong</source>
-        <translation type="unfinished"></translation>
+        <translation>Часы на этом ПК идут неверно</translation>
     </message>
     <message numerus="yes">
         <source>It is off by %n day(s), and secure connections need the right date. Set the time in your system&apos;s settings, then check again.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Расхождение — %n день, а защищённым соединениям нужна верная дата. Установите время в настройках системы и проверьте снова.</numerusform>
+            <numerusform>Расхождение — %n дня, а защищённым соединениям нужна верная дата. Установите время в настройках системы и проверьте снова.</numerusform>
+            <numerusform>Расхождение — %n дней, а защищённым соединениям нужна верная дата. Установите время в настройках системы и проверьте снова.</numerusform>
         </translation>
     </message>
     <message>
         <source>Secure connections are refused</source>
-        <translation type="unfinished"></translation>
+        <translation>Защищённые соединения отклоняются</translation>
     </message>
     <message>
         <source>Usually an antivirus that scans HTTPS, or a school or work network that reads along. Turn that scanning off, or try another network.</source>
-        <translation type="unfinished"></translation>
+        <translation>Обычно дело в антивирусе, который проверяет HTTPS, или в школьной либо рабочей сети, которая просматривает трафик. Отключите эту проверку или попробуйте другую сеть.</translation>
     </message>
     <message>
         <source>No server&apos;s address can be found</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удаётся найти адрес ни одного сервера</translation>
     </message>
     <message>
         <source>The DNS server does not answer. Restart your router, or choose another DNS server in your system&apos;s network settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>DNS-сервер не отвечает. Перезагрузите роутер или выберите другой DNS-сервер в сетевых настройках системы.</translation>
     </message>
     <message>
         <source>Nothing answers</source>
-        <translation type="unfinished"></translation>
+        <translation>Ничего не отвечает</translation>
     </message>
     <message>
         <source>This PC is on a network, but nothing gets through. Restart your router, and see whether a firewall or VPN is holding Portal back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этот ПК подключён к сети, но ничего не проходит. Перезагрузите роутер и проверьте, не блокирует ли Portal брандмауэр или VPN.</translation>
     </message>
     <message>
         <source>%1: no answer</source>
         <comment>names of services</comment>
-        <translation type="unfinished"></translation>
+        <translation>%1: нет ответа</translation>
     </message>
     <message>
         <source>The rest works, so your connection is fine. Try again in a few minutes. If it stays like this, a firewall may be blocking it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Остальное работает, значит, с подключением всё в порядке. Повторите через несколько минут. Если не пройдёт, возможно, мешает брандмауэр.</translation>
     </message>
     <message>
         <source>Portal Launcher %1, connection check, %2</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal Launcher %1, проверка подключения, %2</translation>
     </message>
     <message>
         <source>- Through a proxy</source>
-        <translation type="unfinished"></translation>
+        <translation>- Через прокси</translation>
     </message>
 </context>
 <context>
@@ -24926,15 +24927,15 @@ Are you sure?</source>
     <name>Portal::ExportSecrets</name>
     <message numerus="yes">
         <source>%n file(s) that may hold something private stayed on this PC.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>%n файл, в котором могут быть личные данные, остался на этом ПК.</numerusform>
+            <numerusform>%n файла, в которых могут быть личные данные, остались на этом ПК.</numerusform>
+            <numerusform>%n файлов, в которых могут быть личные данные, остались на этом ПК.</numerusform>
         </translation>
     </message>
     <message>
         <source>Servers you keep private were left out.</source>
-        <translation type="unfinished"></translation>
+        <translation>Приватные серверы не включены.</translation>
     </message>
 </context>
 <context>
@@ -25563,15 +25564,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 is still off</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: всё ещё отключено</translation>
     </message>
     <message>
         <source>%1 is still on</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: всё ещё включено</translation>
     </message>
     <message>
         <source>Only a file that no other program has open can be switched. A pack that is a folder cannot.</source>
-        <translation type="unfinished"></translation>
+        <translation>Переключить можно только файл, который не открыт в другой программе. Набор в виде папки переключить нельзя.</translation>
     </message>
     <message>
         <source>%1 of %2 mods on</source>
@@ -25579,7 +25580,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 files could not be switched</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось переключить файлы (%1)</translation>
     </message>
     <message>
         <source>Switched to %1</source>
@@ -25599,15 +25600,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not remove the loadout</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось удалить комплект</translation>
     </message>
     <message>
         <source>Could not undo: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось отменить: %1</translation>
     </message>
     <message>
         <source>Not put back: %1. It may be there again already, open in another program, or gone from the recycle bin.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не возвращено: %1. Возможно, файл уже на месте, открыт в другой программе или его больше нет в корзине.</translation>
     </message>
     <message>
         <source>Undone: %1</source>
@@ -25671,11 +25672,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Could not change %1</source>
-        <translation type="unfinished">Не удалось изменить «%1»</translation>
+        <translation>Не удалось изменить «%1»</translation>
     </message>
     <message>
         <source>%1 is already updating. Pick the version again once that run is done.</source>
-        <translation type="unfinished">«%1» уже обновляется. Выберите версию снова, когда это обновление закончится.</translation>
+        <translation>«%1» уже обновляется. Выберите версию снова, когда это обновление закончится.</translation>
     </message>
     <message>
         <source>Unpinned %1</source>
@@ -25821,19 +25822,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>The search for a broken mod is not finished</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск проблемного мода не закончен</translation>
     </message>
     <message>
         <source>It stopped before test %1. Some mods are still off; they are switched back on before you play.</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск остановился перед проверкой %1. Некоторые моды ещё отключены; они включатся снова, прежде чем вы начнёте играть.</translation>
     </message>
     <message>
         <source>It stopped before test %1. Your mods are all back on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск остановился перед проверкой %1. Все ваши моды снова включены.</translation>
     </message>
     <message>
         <source>Pick up the search</source>
-        <translation type="unfinished"></translation>
+        <translation>Продолжить поиск</translation>
     </message>
     <message>
         <source>%1 will not load</source>
@@ -25881,11 +25882,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>It stopped half way. Some mods are still off; they are switched back on before you play.</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск остановился на полпути. Некоторые моды ещё отключены; они включатся снова, прежде чем вы начнёте играть.</translation>
     </message>
     <message>
         <source>It stopped half way. Your mods are all back on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Поиск остановился на полпути. Все ваши моды снова включены.</translation>
     </message>
     <message>
         <source>Give it %1</source>
@@ -26017,11 +26018,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Open %1 to undo that</source>
-        <translation type="unfinished"></translation>
+        <translation>Откройте «%1», чтобы это отменить</translation>
     </message>
     <message>
         <source>The change is in its history on the Content tab.</source>
-        <translation type="unfinished"></translation>
+        <translation>Изменение есть в истории на вкладке «Содержимое».</translation>
     </message>
     <message>
         <source>%1 crashes for me on version %2 of the pack.</source>
@@ -26092,7 +26093,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The search could not be written down in the instance folder, so no mod was switched off. The disk may be full.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось записать поиск в папку экземпляра, поэтому ни один мод не отключён. Возможно, диск заполнен.</translation>
     </message>
     <message>
         <source>Some files could not be renamed. They may be open in another program.</source>
@@ -26120,7 +26121,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The mods an earlier search had switched off are back on and being read. Try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Моды, отключённые прошлым поиском, снова включены и сейчас считываются. Повторите чуть позже.</translation>
     </message>
     <message>
         <source>There have to be at least two mods on to look among.</source>
@@ -26144,7 +26145,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>That answer could not be saved in the instance folder. The search goes on, but if Portal closes now it starts from the answer before.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось сохранить этот ответ в папке экземпляра. Поиск продолжается, но если Portal сейчас закроется, он начнётся с предыдущего ответа.</translation>
     </message>
     <message>
         <source>Not finished yet</source>
@@ -26335,11 +26336,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>The server could not be kept private</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось сделать сервер приватным</translation>
     </message>
     <message>
         <source>The server is still kept private</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервер остался приватным</translation>
     </message>
 </context>
 <context>
@@ -26460,7 +26461,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Looking for private files</source>
-        <translation type="unfinished"></translation>
+        <translation>Ищем личные файлы</translation>
     </message>
     <message>
         <source>Modrinth pack (*.mrpack *.zip)</source>
@@ -26555,7 +26556,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The world could not be copied completely, so nothing was added.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось скопировать мир полностью, поэтому ничего не добавлено.</translation>
     </message>
     <message>
         <source>Copied %1</source>
@@ -26583,11 +26584,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 was not imported</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: не импортировано</translation>
     </message>
     <message>
         <source>The world could not be copied into the instance. Look whether the disk is full, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось скопировать мир в экземпляр. Проверьте, не заполнен ли диск, и попробуйте снова.</translation>
     </message>
     <message>
         <source>%1 is not a world</source>
@@ -26992,11 +26993,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Looking for private files</source>
-        <translation type="unfinished"></translation>
+        <translation>Ищем личные файлы</translation>
     </message>
     <message>
         <source>Left out of %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не вошло в «%1»</translation>
     </message>
     <message>
         <source>Writing the file</source>
@@ -27175,27 +27176,27 @@ Are you sure?</source>
     <name>Portal::ServerCopies</name>
     <message>
         <source>%1: after the game is closed</source>
-        <translation type="unfinished"></translation>
+        <translation>%1: после закрытия игры</translation>
     </message>
     <message>
         <source>The game keeps its own server list while it runs. The server is taken out when it has closed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Пока игра запущена, она хранит собственный список серверов. Сервер уберётся, когда она закроется.</translation>
     </message>
     <message numerus="yes">
         <source>Taken out of %n server list(s)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Убран из %n списка серверов</numerusform>
+            <numerusform>Убран из %n списков серверов</numerusform>
+            <numerusform>Убран из %n списков серверов</numerusform>
         </translation>
     </message>
     <message>
         <source>Each list as it was is in the backups folder of its instance.</source>
-        <translation type="unfinished"></translation>
+        <translation>Прежний вид каждого списка — в папке резервных копий его экземпляра.</translation>
     </message>
     <message>
         <source>The server list of %1 is unchanged</source>
-        <translation type="unfinished"></translation>
+        <translation>Список серверов не изменён: %1</translation>
     </message>
 </context>
 <context>
@@ -27286,11 +27287,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal is still busy</source>
-        <translation type="unfinished">Portal ещё занят</translation>
+        <translation>Portal ещё занят</translation>
     </message>
     <message>
         <source>Let the downloads finish, then change the folders.</source>
-        <translation type="unfinished"></translation>
+        <translation>Дождитесь конца загрузок, затем меняйте папки.</translation>
     </message>
     <message>
         <source>That folder does not exist</source>
@@ -27318,15 +27319,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Let the downloads finish, then restart.</source>
-        <translation type="unfinished"></translation>
+        <translation>Дождитесь конца загрузок, затем перезапустите.</translation>
     </message>
     <message>
         <source>Portal could not start again by itself</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal не смог перезапуститься сам</translation>
     </message>
     <message>
         <source>Close it and open it again to use the new settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Закройте и снова откройте Portal, чтобы применить новые настройки.</translation>
     </message>
     <message>
         <source>The launcher Portal is built on</source>
@@ -27503,7 +27504,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Some instances could not be looked at</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось проверить некоторые экземпляры</translation>
     </message>
     <message>
         <source>Sync was not turned on</source>
@@ -27519,7 +27520,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing was copied.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ничего не скопировано.</translation>
     </message>
     <message>
         <source>Some instances were left as they were</source>
@@ -27782,19 +27783,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal is still busy</source>
-        <translation type="unfinished">Portal ещё занят</translation>
+        <translation>Portal ещё занят</translation>
     </message>
     <message>
         <source>Let the downloads finish, then clear these.</source>
-        <translation type="unfinished"></translation>
+        <translation>Дождитесь конца загрузок, затем очищайте.</translation>
     </message>
     <message>
         <source>It is being copied or exported right now. Try again when that is done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Он сейчас копируется или экспортируется. Повторите, когда это закончится.</translation>
     </message>
     <message>
         <source>It is being archived right now. Stop that first to play it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Он сейчас архивируется. Чтобы играть, сначала остановите это.</translation>
     </message>
     <message>
         <source>The instance could not be moved to the recycle bin, so nothing was changed.</source>
@@ -27853,7 +27854,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The file that is there cannot be read.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удаётся прочитать имеющийся файл.</translation>
     </message>
     <message>
         <source>Pins and covers could not be saved</source>
@@ -29116,15 +29117,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>%1 cannot be read</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удаётся прочитать %1</translation>
     </message>
     <message>
         <source>%1 cannot be saved</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удаётся сохранить %1</translation>
     </message>
     <message>
         <source>%1 is from a newer Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл %1 — от более нового Portal</translation>
     </message>
     <message>
         <source>%1 was damaged</source>
@@ -29139,7 +29140,7 @@ Are you sure?</source>
     <name>PortalAccount</name>
     <message>
         <source>Minecraft player %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Игрок Minecraft %1</translation>
     </message>
     <message>
         <source>Minecraft</source>
@@ -29147,190 +29148,190 @@ Are you sure?</source>
     </message>
     <message>
         <source>launcher settings</source>
-        <translation type="unfinished"></translation>
+        <translation>настройки лаунчера</translation>
     </message>
     <message>
         <source>the look of Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>оформление Portal</translation>
     </message>
     <message>
         <source>favorites</source>
-        <translation type="unfinished"></translation>
+        <translation>избранное</translation>
     </message>
     <message>
         <source>notes about friends</source>
-        <translation type="unfinished"></translation>
+        <translation>заметки о друзьях</translation>
     </message>
     <message>
         <source>instances</source>
-        <translation type="unfinished"></translation>
+        <translation>экземпляры</translation>
     </message>
     <message>
         <source>hosting</source>
-        <translation type="unfinished"></translation>
+        <translation>вход друзей в ваш мир</translation>
     </message>
     <message>
         <source>Nothing</source>
-        <translation type="unfinished">Ничего</translation>
+        <translation>Ничего</translation>
     </message>
     <message>
         <source>Your Minecraft name and ID</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши имя и ID в Minecraft</translation>
     </message>
     <message>
         <source>Your choices</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваш выбор</translation>
     </message>
     <message>
         <source>The switches on this page</source>
-        <translation type="unfinished"></translation>
+        <translation>Переключатели на этой странице</translation>
     </message>
     <message>
         <source>People</source>
-        <translation type="unfinished"></translation>
+        <translation>Люди</translation>
     </message>
     <message>
         <source>1 friend</source>
-        <translation type="unfinished"></translation>
+        <translation>1 друг</translation>
     </message>
     <message>
         <source>%1 friends</source>
-        <translation type="unfinished"></translation>
+        <translation>друзья: %1</translation>
     </message>
     <message>
         <source>1 waiting request</source>
-        <translation type="unfinished"></translation>
+        <translation>1 заявка в ожидании</translation>
     </message>
     <message>
         <source>%1 waiting requests</source>
-        <translation type="unfinished"></translation>
+        <translation>заявки в ожидании: %1</translation>
     </message>
     <message>
         <source>1 Modrinth friend not on Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>1 друг на Modrinth, которого нет в Portal</translation>
     </message>
     <message>
         <source>%1 Modrinth friends not on Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>друзья на Modrinth, которых нет в Portal: %1</translation>
     </message>
     <message>
         <source>1 blocked player</source>
-        <translation type="unfinished"></translation>
+        <translation>1 заблокированный игрок</translation>
     </message>
     <message>
         <source>%1 blocked players</source>
-        <translation type="unfinished"></translation>
+        <translation>заблокированные игроки: %1</translation>
     </message>
     <message>
         <source>1 player you turned down</source>
-        <translation type="unfinished"></translation>
+        <translation>1 игрок, которому вы отказали</translation>
     </message>
     <message>
         <source>%1 players you turned down</source>
-        <translation type="unfinished"></translation>
+        <translation>игроки, которым вы отказали: %1</translation>
     </message>
     <message>
         <source>Where you are signed in</source>
-        <translation type="unfinished"></translation>
+        <translation>Где выполнен вход</translation>
     </message>
     <message>
         <source>1 PC or browser</source>
-        <translation type="unfinished"></translation>
+        <translation>1 ПК или браузер</translation>
     </message>
     <message>
         <source>%1 PCs and browsers</source>
-        <translation type="unfinished"></translation>
+        <translation>ПК и браузеры: %1</translation>
     </message>
     <message>
         <source>Your ID and name there, %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши ID и имя там: %1</translation>
     </message>
     <message>
         <source>Modrinth</source>
-        <translation type="unfinished">Modrinth</translation>
+        <translation>Modrinth</translation>
     </message>
     <message>
         <source>Kept for your other PCs</source>
-        <translation type="unfinished"></translation>
+        <translation>Хранится для других ваших ПК</translation>
     </message>
     <message>
         <source>1 config file</source>
-        <translation type="unfinished"></translation>
+        <translation>1 файл конфигурации</translation>
     </message>
     <message>
         <source>%1 config files</source>
-        <translation type="unfinished"></translation>
+        <translation>файлы конфигурации: %1</translation>
     </message>
     <message>
         <source>1 session</source>
-        <translation type="unfinished">1 сеанс</translation>
+        <translation>1 сеанс</translation>
     </message>
     <message>
         <source>%1 sessions</source>
-        <translation type="unfinished">Сеансов: %1</translation>
+        <translation>сеансы: %1</translation>
     </message>
     <message>
         <source>1 world</source>
-        <translation type="unfinished"></translation>
+        <translation>1 мир</translation>
     </message>
     <message>
         <source>%1 worlds</source>
-        <translation type="unfinished"></translation>
+        <translation>миры: %1</translation>
     </message>
     <message>
         <source>1 instance</source>
-        <translation type="unfinished"></translation>
+        <translation>1 экземпляр</translation>
     </message>
     <message>
         <source>%1 instances</source>
-        <translation type="unfinished">Экземпляров: %1</translation>
+        <translation>экземпляры: %1</translation>
     </message>
     <message>
         <source>from %1</source>
-        <translation type="unfinished"></translation>
+        <translation>с %1 года</translation>
     </message>
     <message>
         <source>Play statistics</source>
-        <translation type="unfinished"></translation>
+        <translation>Игровая статистика</translation>
     </message>
     <message>
         <source>Nothing, and they are turned off</source>
-        <translation type="unfinished"></translation>
+        <translation>Ничего, и она выключена</translation>
     </message>
     <message>
         <source>what kind of PC you have</source>
-        <translation type="unfinished"></translation>
+        <translation>какой у вас ПК</translation>
     </message>
     <message>
         <source>1 day of which features you used</source>
-        <translation type="unfinished"></translation>
+        <translation>1 день с данными об используемых функциях</translation>
     </message>
     <message>
         <source>%1 days of which features you used</source>
-        <translation type="unfinished"></translation>
+        <translation>дней с данными об используемых функциях: %1</translation>
     </message>
     <message>
         <source>1 crash that was counted</source>
-        <translation type="unfinished"></translation>
+        <translation>1 учтённый вылет</translation>
     </message>
     <message>
         <source>%1 crashes that were counted</source>
-        <translation type="unfinished"></translation>
+        <translation>учтённые вылеты: %1</translation>
     </message>
     <message>
         <source>Help make Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Помогать делать Portal лучше</translation>
     </message>
     <message>
         <source>Nothing, and it is not turned on</source>
-        <translation type="unfinished"></translation>
+        <translation>Ничего, и это не включено</translation>
     </message>
 </context>
 <context>
     <name>PortalAccount::AccountStore</name>
     <message>
         <source>it is damaged</source>
-        <translation type="unfinished"></translation>
+        <translation>файл повреждён</translation>
     </message>
 </context>
 <context>
@@ -29515,7 +29516,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The way into %1&apos;s world was closed before you got in. You can ask to join again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вход в мир %1 закрылся раньше, чем вы вошли. Можно попроситься снова.</translation>
     </message>
     <message>
         <source>This copy of Portal Launcher was built without the part that connects two PCs, so it cannot go into friends&apos; worlds.</source>
@@ -29558,7 +29559,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Get Portal Launcher</source>
-        <translation type="unfinished"></translation>
+        <translation>Скачать Portal Launcher</translation>
     </message>
     <message>
         <source>and %1 more</source>
@@ -29681,11 +29682,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Ask on Discord</source>
-        <translation type="unfinished"></translation>
+        <translation>Спросить в Discord</translation>
     </message>
     <message>
         <source>Opens Portal&apos;s Discord. Paste the link with your question.</source>
-        <translation type="unfinished"></translation>
+        <translation>Открывает Discord Portal. Вставьте ссылку вместе с вопросом.</translation>
     </message>
     <message>
         <source>Shared</source>
@@ -30373,31 +30374,35 @@ Nothing was installed. This can mean a corrupted download or a tampered release.
     </message>
     <message>
         <source>Part of the update could not be read, so nothing was installed. Your launcher is unchanged. Check your connection and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать часть обновления, поэтому ничего не установлено. Лаунчер не изменён. Проверьте подключение и попробуйте снова.</translation>
     </message>
     <message>
         <source>%1 is signed by Portal.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 подписан Portal.</translation>
     </message>
     <message>
         <source>Not installing %1: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 не устанавливается: %2</translation>
     </message>
     <message>
         <source>%1 Your launcher is unchanged.
 
 You can get Portal from its releases page: %2</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 Лаунчер не изменён.
+
+Portal можно скачать на странице релизов: %2</translation>
     </message>
     <message>
         <source>This build cannot check who made %1; not installing it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Эта версия не может проверить, кто создал %1; установка отменена.</translation>
     </message>
     <message>
         <source>This build of Portal cannot check who made the download, so nothing was installed and your launcher is unchanged.
 
 You can get Portal from its releases page: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Эта версия Portal не может проверить, кто создал скачанный файл, поэтому ничего не установлено и лаунчер не изменён.
+
+Portal можно скачать на странице релизов: %1</translation>
     </message>
     <message>
         <source>Could not remove the earlier download at %1</source>
@@ -30469,7 +30474,7 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     </message>
     <message>
         <source>Updating portable install at %1</source>
-        <translation>Обновление портативной сборки в %1</translation>
+        <translation>Обновление портативной версии в %1</translation>
     </message>
     <message>
         <source>Running installer file at %1</source>
@@ -30580,23 +30585,23 @@ To overwrite this lock and proceed with this update anyway, select &quot;Ignore&
     <name>PrivateServers::Store</name>
     <message>
         <source>The list of servers you keep private could not be read (%1). Until it can be, no server leaves this PC.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать список приватных серверов (%1). Пока он не прочитан, ни один сервер не покинет этот ПК.</translation>
     </message>
     <message>
         <source>The list of servers you keep private is damaged. No server leaves this PC until you choose again which ones to keep private.</source>
-        <translation type="unfinished"></translation>
+        <translation>Список приватных серверов повреждён. Ни один сервер не покинет этот ПК, пока вы снова не выберете, какие из них приватные.</translation>
     </message>
     <message>
         <source>That is no server address.</source>
-        <translation type="unfinished"></translation>
+        <translation>Это не адрес сервера.</translation>
     </message>
     <message>
         <source>The damaged list could not be set aside, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось отложить повреждённый список, поэтому ничего не изменилось.</translation>
     </message>
     <message>
         <source>Its server list could not be read.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать его список серверов.</translation>
     </message>
 </context>
 <context>
@@ -31932,7 +31937,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>What it had after the last sync could not be read. Another program may have the file open.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать, что в нём было после последней синхронизации. Возможно, файл открыт в другой программе.</translation>
     </message>
     <message>
         <source>This instance has no %1, so there is nothing to change there.</source>
@@ -31976,7 +31981,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>This instance&apos;s server list could not be read, so it was left alone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать список серверов этого экземпляра, поэтому он не тронут.</translation>
     </message>
     <message>
         <source>This instance has no game folder.</source>
@@ -32056,7 +32061,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>The history could not be saved, so nothing was undone: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось сохранить историю, поэтому ничего не отменено: %1</translation>
     </message>
     <message>
         <source>Controls</source>
@@ -32140,7 +32145,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>Settings sync did nothing: the instance it copies from is no longer there. Choose another one in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Синхронизация настроек ничего не сделала: экземпляра, из которого она копирует, больше нет. Выберите другой в «Настройках».</translation>
     </message>
     <message>
         <source>Settings sync is busy copying from the settings page, so it skipped this launch.</source>
@@ -32148,7 +32153,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>the list of settings you kept out of it cannot be read right now</source>
-        <translation type="unfinished"></translation>
+        <translation>сейчас не удаётся прочитать список настроек, которые вы исключили из синхронизации</translation>
     </message>
     <message>
         <source>Settings sync did not change this instance: %1</source>
@@ -32204,19 +32209,19 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>Close the game first, then undo.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сначала закройте игру, затем отмените.</translation>
     </message>
     <message>
         <source>1 setting was changed again since and stays as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation>1 настройка с тех пор снова изменилась и останется как есть.</translation>
     </message>
     <message>
         <source>%1 settings were changed again since and stay as they are.</source>
-        <translation type="unfinished"></translation>
+        <translation>Настройки, которые с тех пор снова изменились и останутся как есть: %1.</translation>
     </message>
     <message>
         <source>The server list was changed since and stays as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation>Список серверов с тех пор изменился и останется как есть.</translation>
     </message>
     <message>
         <source>The instance to copy from is no longer there.</source>
@@ -32224,7 +32229,7 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>Close the game first, then sync again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сначала закройте игру, затем синхронизируйте снова.</translation>
     </message>
     <message>
         <source>That sync is no longer in the history.</source>
@@ -32300,11 +32305,11 @@ This message will be displayed until you remove this from the JVM arguments.</so
     </message>
     <message>
         <source>It is not known which world this backup belongs to, so nothing was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Неизвестно, какому миру принадлежит эта резервная копия, поэтому ничего не изменилось.</translation>
     </message>
     <message>
         <source>There is no world in this backup, so nothing was changed. Try an older one.</source>
-        <translation type="unfinished"></translation>
+        <translation>В этой резервной копии нет мира, поэтому ничего не изменилось. Попробуйте более старую.</translation>
     </message>
     <message>
         <source>%1min %2s</source>
@@ -32539,7 +32544,7 @@ Error message: %3</source>
     </message>
     <message>
         <source>The folder of the instance could not be read. Is its drive connected?</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать папку экземпляра. Подключён ли его диск?</translation>
     </message>
     <message>
         <source>Could not create the archive folder</source>
@@ -32563,11 +32568,11 @@ Error message: %3</source>
     </message>
     <message>
         <source>Could not write %1: %2</source>
-        <translation type="unfinished">Не удалось записать %1: %2</translation>
+        <translation>Не удалось записать %1: %2</translation>
     </message>
     <message>
         <source>The instance is not in this archive. The archive was left as it is.</source>
-        <translation type="unfinished"></translation>
+        <translation>Экземпляра нет в этом архиве. Архив оставлен как есть.</translation>
     </message>
     <message>
         <source>The archive does not say where the instance belongs</source>
@@ -33036,107 +33041,107 @@ Update now?</source>
     </message>
     <message>
         <source>Something in this archive (%1) would land outside its own folder, so nothing was unpacked. Get the archive from somewhere you trust.</source>
-        <translation type="unfinished"></translation>
+        <translation>Содержимое этого архива (%1) попало бы за пределы своей папки, поэтому ничего не распаковано. Возьмите архив из надёжного источника.</translation>
     </message>
     <message>
         <source>Two files in this archive would become the same file here (%1), so nothing was unpacked. Whoever made it can rename one of them and pack it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Два файла из этого архива стали бы здесь одним (%1), поэтому ничего не распаковано. Автор архива может переименовать один из них и упаковать заново.</translation>
     </message>
     <message>
         <source>There is not enough room on this disk, so nothing was changed. %1 Make some room and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>На этом диске не хватает места, поэтому ничего не изменилось. %1 Освободите место и попробуйте снова.</translation>
     </message>
     <message>
         <source>This archive is damaged or incomplete. Get it again and try once more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этот архив повреждён или неполон. Скачайте его заново и попробуйте ещё раз.</translation>
     </message>
     <message>
         <source>This archive is damaged or incomplete (%1). Get it again and try once more.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этот архив повреждён или неполон (%1). Скачайте его заново и попробуйте ещё раз.</translation>
     </message>
     <message>
         <source>There are more than %1 files in this archive, more than Portal unpacks, so nothing was unpacked.</source>
-        <translation type="unfinished"></translation>
+        <translation>В этом архиве больше %1 файлов — столько Portal не распаковывает, поэтому ничего не распаковано.</translation>
     </message>
     <message>
         <source>There is a link to another place in this archive (%1), so nothing was unpacked. Whoever made it can pack the files themselves instead.</source>
-        <translation type="unfinished"></translation>
+        <translation>В этом архиве есть ссылка на другое место (%1), поэтому ничего не распаковано. Автор архива может упаковать вместо неё сами файлы.</translation>
     </message>
     <message>
         <source>There is something in this archive that is neither a file nor a folder (%1), so nothing was unpacked.</source>
-        <translation type="unfinished"></translation>
+        <translation>В этом архиве есть что-то, что не является ни файлом, ни папкой (%1), поэтому ничего не распаковано.</translation>
     </message>
     <message>
         <source>Unpacking takes %1, %2 is free, and Portal leaves %3 of it alone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Для распаковки нужно %1, свободно %2, и %3 из них Portal не занимает.</translation>
     </message>
     <message>
         <source>Unpacking takes %1, and %2 is free.</source>
-        <translation type="unfinished"></translation>
+        <translation>Для распаковки нужно %1, а свободно %2.</translation>
     </message>
     <message>
         <source>What came out of the archive took more than there is to spare.</source>
-        <translation type="unfinished"></translation>
+        <translation>Содержимое архива заняло больше места, чем можно выделить.</translation>
     </message>
     <message>
         <source>The disk filled up while the archive was unpacked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Диск заполнился во время распаковки архива.</translation>
     </message>
     <message>
         <source>%1 could not be replaced, so everything was left as it was. Another program may have it open: close the game and whatever else uses it, then try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось заменить %1, поэтому всё осталось как было. Возможно, он открыт в другой программе: закройте игру и всё, что его использует, и попробуйте снова.</translation>
     </message>
     <message>
         <source>Something kept files from being moved halfway. Nothing is lost: what was there before is in %1. Portal puts it right the next time it looks at this folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Что-то помешало переместить файлы на полпути. Ничего не потеряно: прежнее содержимое — в %1. Portal всё исправит, когда в следующий раз проверит эту папку.</translation>
     </message>
     <message>
         <source>Portal could not make a folder to unpack into, so nothing was changed. Look whether the disk is full, or whether you may write there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal не смог создать папку для распаковки, поэтому ничего не изменилось. Проверьте, не заполнен ли диск и можно ли туда записывать.</translation>
     </message>
     <message>
         <source>Stopped.</source>
-        <translation type="unfinished"></translation>
+        <translation>Остановлено.</translation>
     </message>
     <message>
         <source>%1 could not be written: %2</source>
-        <translation type="unfinished">Не удалось записать %1: %2</translation>
+        <translation>Не удалось записать %1: %2</translation>
     </message>
     <message>
         <source>the folder could not be made.</source>
-        <translation type="unfinished"></translation>
+        <translation>не удалось создать папку.</translation>
     </message>
     <message>
         <source>It could not be read, so the mods show without their groups.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать файл, поэтому моды показаны без групп.</translation>
     </message>
     <message>
         <source>It could not be read, so the saved mod sets are not there.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать файл, поэтому сохранённых комплектов модов нет.</translation>
     </message>
     <message>
         <source>%1 was written by a newer version of Portal.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 записан более новой версией Portal.</translation>
     </message>
     <message>
         <source>%1 could not be read. Another program may have it open.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать %1. Возможно, он открыт в другой программе.</translation>
     </message>
     <message>
         <source>%1 is not in this archive.</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 нет в этом архиве.</translation>
     </message>
     <message>
         <source>%1 KB/s</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 КБ/с</translation>
     </message>
     <message>
         <source>%1 MB/s</source>
-        <translation type="unfinished">%1 МБ/с</translation>
+        <translation>%1 МБ/с</translation>
     </message>
     <message>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать файл, поэтому моды больше не зафиксированы на своих версиях.</translation>
     </message>
 </context>
 <context>
@@ -33849,23 +33854,23 @@ Do you want to look up the missing dependencies and add them to this update?</so
     </message>
     <message>
         <source>Help make Portal better?</source>
-        <translation type="unfinished"></translation>
+        <translation>Поможете сделать Portal лучше?</translation>
     </message>
     <message>
         <source>Sends which features you use, what kind of PC you have, and what crashed. Change it any time in Settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Отправляет, какими функциями вы пользуетесь, какой у вас ПК и что вылетело. Изменить можно в любой момент в «Настройках».</translation>
     </message>
     <message>
         <source>Yes</source>
-        <translation type="unfinished"></translation>
+        <translation>Да</translation>
     </message>
     <message>
         <source>No</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет</translation>
     </message>
     <message>
         <source>%1, chosen</source>
-        <translation type="unfinished"></translation>
+        <translation>%1, выбрано</translation>
     </message>
     <message>
         <source>Open Portal</source>
@@ -34079,7 +34084,7 @@ Are you sure?</source>
     <name>SealedStore</name>
     <message>
         <source>The sign-ins saved in it could not be read. Sign in again to carry on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать сохранённые в нём данные входа. Войдите снова, чтобы продолжить.</translation>
     </message>
 </context>
 <context>
@@ -34093,50 +34098,50 @@ Are you sure?</source>
     <name>SecretScan</name>
     <message>
         <source>Programs keep their passwords and keys in this file</source>
-        <translation type="unfinished"></translation>
+        <translation>В этом файле программы хранят пароли и ключи</translation>
     </message>
     <message>
         <source>A private key</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрытый ключ</translation>
     </message>
     <message>
         <source>A store of keys or passwords</source>
-        <translation type="unfinished"></translation>
+        <translation>Хранилище ключей или паролей</translation>
     </message>
     <message>
         <source>A launcher keeps its signed-in accounts in this file</source>
-        <translation type="unfinished"></translation>
+        <translation>В этом файле лаунчер хранит учётные записи, в которые выполнен вход</translation>
     </message>
     <message>
         <source>Saved sign-ins</source>
-        <translation type="unfinished"></translation>
+        <translation>Сохранённые данные входа</translation>
     </message>
     <message>
         <source>A private key on line %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Закрытый ключ в строке %1</translation>
     </message>
     <message>
         <source>A Discord webhook on line %1: whoever has it can post in the channel</source>
-        <translation type="unfinished"></translation>
+        <translation>Вебхук Discord в строке %1: с ним любой может писать в канал</translation>
     </message>
     <message>
         <source>What looks like a password on line %1</source>
-        <translation type="unfinished"></translation>
+        <translation>В строке %1 что-то похожее на пароль</translation>
     </message>
     <message>
         <source>An address with a password in it on line %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Адрес с паролем в строке %1</translation>
     </message>
     <message>
         <source>What looks like a sign-in token or key on line %1</source>
-        <translation type="unfinished"></translation>
+        <translation>В строке %1 что-то похожее на токен входа или ключ</translation>
     </message>
     <message numerus="yes">
         <source>(and %n more)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>(и ещё %n)</numerusform>
+            <numerusform>(и ещё %n)</numerusform>
+            <numerusform>(и ещё %n)</numerusform>
         </translation>
     </message>
 </context>
@@ -34320,18 +34325,18 @@ Currently installed version: %1</source>
     <name>ServerPingTask</name>
     <message>
         <source>The server did not answer.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервер не ответил.</translation>
     </message>
 </context>
 <context>
     <name>ServersDat</name>
     <message>
         <source>The game&apos;s server list could not be read, so a new one was started.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать список серверов игры, поэтому начат новый.</translation>
     </message>
     <message>
         <source>The server list is open in another program.</source>
-        <translation type="unfinished"></translation>
+        <translation>Список серверов открыт в другой программе.</translation>
     </message>
 </context>
 <context>
@@ -34497,7 +34502,7 @@ Are you sure?</source>
     <name>SetAside</name>
     <message>
         <source>Another program may have it open, or the disk is full. Portal keeps trying, and your changes wait until then.</source>
-        <translation type="unfinished"></translation>
+        <translation>Возможно, он открыт в другой программе или диск заполнен. Portal продолжает попытки, а ваши изменения пока ждут.</translation>
     </message>
 </context>
 <context>
@@ -34798,7 +34803,7 @@ Are you sure?</source>
     <name>SettingsHeldList</name>
     <message>
         <source>%1: %2</source>
-        <translation type="unfinished">%1: %2</translation>
+        <translation>%1: %2</translation>
     </message>
 </context>
 <context>
@@ -35020,19 +35025,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Help</source>
-        <translation type="unfinished"></translation>
+        <translation>Справка</translation>
     </message>
     <message>
         <source>Guides and answers on portallauncher.com</source>
-        <translation type="unfinished"></translation>
+        <translation>Инструкции и ответы на portallauncher.com</translation>
     </message>
     <message>
         <source>Discord</source>
-        <translation type="unfinished">Discord</translation>
+        <translation>Discord</translation>
     </message>
     <message>
         <source>Ask a quick question or find people to play with</source>
-        <translation type="unfinished"></translation>
+        <translation>Задать быстрый вопрос или найти, с кем поиграть</translation>
     </message>
     <message>
         <source>Source code</source>
@@ -35152,7 +35157,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>One zip with Portal&apos;s logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it to a bug report or to your question in Portal&apos;s Discord.</source>
-        <translation type="unfinished"></translation>
+        <translation>Один zip с журналами и отчётами о сбоях Portal за последние пять сеансов, без имён и данных входа. Он сохраняется в «Загрузки», и ничего не отправляется: приложите его к сообщению об ошибке или к вопросу в Discord Portal.</translation>
     </message>
     <message>
         <source>One zip with Portal&apos;s logs and crash reports of the last five sessions, with names and sign-in taken out. It is saved to Downloads and nothing is sent: attach it wherever you ask for help.</source>
@@ -35208,7 +35213,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Website, help, Discord and bug reports</source>
-        <translation type="unfinished"></translation>
+        <translation>Сайт, справка, Discord и сообщения об ошибках</translation>
     </message>
     <message>
         <source>Open</source>
@@ -35259,7 +35264,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sign in again before you can play with this account.</source>
-        <translation type="unfinished"></translation>
+        <translation>Войдите снова, чтобы играть с этой учётной записью.</translation>
     </message>
     <message>
         <source>%1 account</source>
@@ -35347,23 +35352,23 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your sign-ins are sealed by Windows. Only your own Windows user on this PC can open them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Данные входа зашифрованы Windows. Открыть их может только ваш пользователь Windows на этом ПК.</translation>
     </message>
     <message>
         <source>Windows could not open the Modrinth sign-in, an API key or the proxy password saved here. It is still kept. Sign in or enter it again where you need it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Windows не удалось открыть сохранённый здесь вход в Modrinth, ключ API или пароль прокси. Они не удалены. Войдите или введите их снова там, где нужно.</translation>
     </message>
     <message>
         <source>Your sign-ins are kept in Portal&apos;s folder on this PC. Windows has not sealed all of them yet, and Portal tries again by itself.</source>
-        <translation type="unfinished"></translation>
+        <translation>Данные входа хранятся в папке Portal на этом ПК. Windows зашифровала пока не все, и Portal сам попробует снова.</translation>
     </message>
     <message>
         <source>This Portal is portable, so your sign-ins travel with its folder. Whoever has the folder can use them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Этот Portal — портативный, поэтому данные входа хранятся в его папке. Ими может воспользоваться любой, у кого есть эта папка.</translation>
     </message>
     <message>
         <source>Your sign-ins are kept in a file that only your own user on this computer can read.</source>
-        <translation type="unfinished"></translation>
+        <translation>Данные входа хранятся в файле, который может прочитать только ваш пользователь на этом компьютере.</translation>
     </message>
     <message>
         <source>Signing in did not work</source>
@@ -36367,7 +36372,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Opens the installer, to move to an older or newer version and stay on it. Older versions miss the security fixes made since.</source>
-        <translation type="unfinished"></translation>
+        <translation>Открывает установщик, чтобы перейти на более старую или новую версию и остаться на ней. В старых версиях нет вышедших с тех пор исправлений безопасности.</translation>
     </message>
     <message>
         <source>Choose another version…</source>
@@ -36375,7 +36380,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>An older Portal asks you to sign in again. The sign-ins you have now stay here for when you come back to this version.</source>
-        <translation type="unfinished"></translation>
+        <translation>Старый Portal попросит вас войти снова. Нынешние данные входа останутся здесь до вашего возвращения на эту версию.</translation>
     </message>
     <message>
         <source>Repair Portal</source>
@@ -37216,19 +37221,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Internet</source>
-        <translation type="unfinished"></translation>
+        <translation>Интернет</translation>
     </message>
     <message>
         <source>Offline</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет подключения</translation>
     </message>
     <message>
         <source>Not getting through</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет связи</translation>
     </message>
     <message>
         <source>Connected</source>
-        <translation type="unfinished"></translation>
+        <translation>Подключено</translation>
     </message>
     <message>
         <source>Proxy</source>
@@ -37256,55 +37261,55 @@ Are you sure?</source>
     </message>
     <message>
         <source>files, held to %1</source>
-        <translation type="unfinished"></translation>
+        <translation>файлов, не быстрее %1</translation>
     </message>
     <message>
         <source>Connection</source>
-        <translation type="unfinished"></translation>
+        <translation>Подключение</translation>
     </message>
     <message>
         <source>Check the connection</source>
-        <translation type="unfinished"></translation>
+        <translation>Проверить подключение</translation>
     </message>
     <message>
         <source>Asks each service Portal needs, and says what is wrong when one cannot be reached. Takes a few seconds.</source>
-        <translation type="unfinished"></translation>
+        <translation>Опрашивает каждый сервис, нужный Portal, и сообщает, в чём дело, если какой-то недоступен. Занимает несколько секунд.</translation>
     </message>
     <message>
         <source>why do downloads fail; no internet; portal cannot connect; test my connection; why is it offline</source>
-        <translation type="unfinished"></translation>
+        <translation>почему не качается; почему не удаются загрузки; нет интернета; portal не подключается; проверить подключение; почему не в сети</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="unfinished">Остановить</translation>
+        <translation>Остановить</translation>
     </message>
     <message>
         <source>Check again</source>
-        <translation type="unfinished">Проверить снова</translation>
+        <translation>Проверить снова</translation>
     </message>
     <message>
         <source>Check</source>
-        <translation type="unfinished">Проверить</translation>
+        <translation>Проверить</translation>
     </message>
     <message>
         <source>Asking the services</source>
-        <translation type="unfinished"></translation>
+        <translation>Опрашиваем сервисы</translation>
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished">Копировать</translation>
+        <translation>Копировать</translation>
     </message>
     <message>
         <source>%1: %2</source>
-        <translation type="unfinished">%1: %2</translation>
+        <translation>%1: %2</translation>
     </message>
     <message>
         <source>Result copied</source>
-        <translation type="unfinished"></translation>
+        <translation>Результат скопирован</translation>
     </message>
     <message>
         <source>Paste it where you are asking for help.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вставьте его там, где просите помощи.</translation>
     </message>
     <message>
         <source>Portal uses the proxy Windows is set up with, if there is one.</source>
@@ -37408,27 +37413,27 @@ Are you sure?</source>
     </message>
     <message>
         <source>Download speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Скорость загрузки</translation>
     </message>
     <message>
         <source>Leaves the rest of your connection to others. Covers the game, Java, mods and packs; Portal&apos;s own updates are not slowed. A change counts from the next file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Оставляет остальную скорость другим. Действует на игру, Java, моды и сборки; обновления самого Portal не замедляются. Изменение действует со следующего файла.</translation>
     </message>
     <message>
         <source>limit downloads; use less internet; lag while downloading; slow down downloads</source>
-        <translation type="unfinished"></translation>
+        <translation>ограничить загрузки; ограничить скорость; меньше интернета; лаги при загрузке; замедлить загрузки; limit downloads</translation>
     </message>
     <message>
         <source>Hold downloads to that speed</source>
-        <translation type="unfinished"></translation>
+        <translation>Когда ограничивать скорость</translation>
     </message>
     <message>
         <source>Always</source>
-        <translation type="unfinished">Всегда</translation>
+        <translation>Всегда</translation>
     </message>
     <message>
         <source>While a game runs</source>
-        <translation type="unfinished"></translation>
+        <translation>Пока запущена игра</translation>
     </message>
     <message>
         <source>Jobs at once</source>
@@ -37910,11 +37915,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Portal&apos;s service is down for everyone right now, not only on this PC. It signs you in again by itself when it is back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервис Portal сейчас не работает ни у кого, не только на этом ПК. Он сам снова выполнит вход, когда вернётся.</translation>
     </message>
     <message>
         <source>Microsoft&apos;s sign-in is down for everyone right now, not only on this PC. Portal signs you in by itself when it is back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вход Microsoft сейчас не работает ни у кого, не только на этом ПК. Portal сам войдёт, когда он вернётся.</translation>
     </message>
     <message>
         <source>Portal could not be reached.</source>
@@ -37946,7 +37951,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>See status</source>
-        <translation type="unfinished"></translation>
+        <translation>Состояние</translation>
     </message>
     <message>
         <source>Your account on the website</source>
@@ -38154,7 +38159,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Modrinth friends who have not connected theirs yet. Taking one off this list changes nothing on Modrinth.</source>
-        <translation>Друзья с Modrinth, которые ещё не подключили свой. Если убрать кого-то из этого списка, на Modrinth ничего не изменится.</translation>
+        <translation>Друзья с Modrinth, которые ещё не подключили свою учётную запись. Если убрать кого-то из этого списка, на Modrinth ничего не изменится.</translation>
     </message>
     <message>
         <source>Remove %1 from the waiting list</source>
@@ -38218,79 +38223,79 @@ Are you sure?</source>
     </message>
     <message>
         <source>On for a Portal account until you turn it off. Keeps each session with your account: when and how long, the pack and its mods, how long it took to start, the public servers you joined and the friends you played with, and Minecraft&apos;s own counts such as blocks mined and advancements earned. Never world names, seeds, coordinates or chat. You can see it on the website, and so can Portal&apos;s admin. Turning it off stops the recording, and Remove deletes what was kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>Включено для учётной записи Portal, пока вы не выключите. Сохраняет в учётной записи каждый сеанс: когда и как долго, сборку и её моды, время запуска, публичные серверы, на которые вы заходили, друзей, с которыми играли, и счётчики самого Minecraft, например добытые блоки и полученные достижения. Никаких названий миров, сидов, координат и чата. Вы видите это на сайте, и администратор Portal тоже. Если выключить, запись прекратится, а «Удалить» стирает сохранённое.</translation>
     </message>
     <message>
         <source>Deletes every session, every world and server count, and what helping make Portal better sent. The switches decide whether anything new is kept.</source>
-        <translation type="unfinished"></translation>
+        <translation>Удаляет все сеансы, все данные о мирах и серверах и всё, что отправлено, чтобы сделать Portal лучше. Будет ли храниться новое, решают переключатели.</translation>
     </message>
     <message>
         <source>Making Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Как сделать Portal лучше</translation>
     </message>
     <message>
         <source>Help make Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Помогать делать Portal лучше</translation>
     </message>
     <message>
         <source>telemetry; analytics; usage data; crash reports; diagnostics</source>
-        <translation type="unfinished"></translation>
+        <translation>телеметрия; аналитика; данные об использовании; отчёты о сбоях; диагностика; telemetry</translation>
     </message>
     <message>
         <source>New accounts start with this off. Sends how often you use Portal&apos;s features, what kind of PC you have (system, memory and how much the game gets, processor cores, graphics brand, screens, Java, Portal&apos;s version and your country), how each session ended, and when a game crashes, when it was, the Minecraft version and loader, the exit code, the mod it came down to and whether Fix it worked. Portal&apos;s admin can see it. Never files, logs or chat. It has nothing to do with your play statistics: either can be on without the other. Turning it off stops the sending; Remove my statistics deletes what was sent before.</source>
-        <translation type="unfinished"></translation>
+        <translation>У новых учётных записей это выключено. Отправляет, как часто вы пользуетесь функциями Portal, какой у вас ПК (система, память и сколько её получает игра, ядра процессора, марка видеокарты, экраны, Java, версия Portal и ваша страна), чем закончился каждый сеанс, а при вылете игры — когда он случился, версию Minecraft и загрузчик, код выхода, проблемный мод и помогло ли исправление. Это видит администратор Portal. Никаких файлов, журналов и чата. С игровой статистикой это не связано: одно может быть включено без другого. Если выключить, отправка прекратится; «Удалить мою статистику» удаляет отправленное ранее.</translation>
     </message>
     <message>
         <source>You have not answered this yet, so nothing of the kind is sent.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вы ещё не ответили на это, поэтому ничего такого не отправляется.</translation>
     </message>
     <message>
         <source>Portal&apos;s service did not take this yet. It is asked again later, and nothing is sent before then.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервис Portal это пока не принял. Portal повторит запрос позже, а до тех пор ничего не отправляется.</translation>
     </message>
     <message>
         <source>Portal&apos;s service has not heard this yet. It is told when you are connected, and nothing is sent before then.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервис Portal об этом ещё не знает. Он узнает, когда появится подключение, а до тех пор ничего не отправляется.</translation>
     </message>
     <message>
         <source>Portal&apos;s service did not take this yet. It is asked again later. This PC has stopped sending already.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервис Portal это пока не принял. Portal повторит запрос позже. С этого ПК уже ничего не отправляется.</translation>
     </message>
     <message>
         <source>Portal&apos;s service has not heard this yet. It is told when you are connected. This PC has stopped sending already.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервис Portal об этом ещё не знает. Он узнает, когда появится подключение. С этого ПК уже ничего не отправляется.</translation>
     </message>
     <message>
         <source>What Portal holds about you</source>
-        <translation type="unfinished"></translation>
+        <translation>Что Portal хранит о вас</translation>
     </message>
     <message>
         <source>What Portal has right now</source>
-        <translation type="unfinished"></translation>
+        <translation>Что сейчас есть у Portal</translation>
     </message>
     <message>
         <source>what does portal know about me; what data is stored; my data; gdpr</source>
-        <translation type="unfinished"></translation>
+        <translation>что portal знает обо мне; какие данные хранятся; мои данные; gdpr</translation>
     </message>
     <message>
         <source>Asks Portal&apos;s service what it keeps with your account. Your account on the website shows the same, and lets you download all of it.</source>
-        <translation type="unfinished"></translation>
+        <translation>Запрашивает у сервиса Portal, что он хранит с вашей учётной записью. То же самое видно в вашей учётной записи на сайте, там же всё это можно скачать.</translation>
     </message>
     <message>
         <source>Look again</source>
-        <translation type="unfinished">Проверить снова</translation>
+        <translation>Проверить снова</translation>
     </message>
     <message>
         <source>Show</source>
-        <translation type="unfinished">Показать</translation>
+        <translation>Показать</translation>
     </message>
     <message>
         <source>Portal&apos;s service did not answer. Nothing was changed; try again in a moment.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервис Portal не ответил. Ничего не изменилось; повторите чуть позже.</translation>
     </message>
     <message>
         <source>Every session, every world and server count, and what helping make Portal better sent is deleted from your account for good. Your worlds and the play time Portal shows on this PC stay.</source>
-        <translation type="unfinished"></translation>
+        <translation>Все сеансы, все данные о мирах и серверах и всё, что отправлено, чтобы сделать Portal лучше, навсегда удалятся из вашей учётной записи. Ваши миры и время в игре, которое Portal показывает на этом ПК, останутся.</translation>
     </message>
     <message>
         <source>Sessions played without a connection wait on this PC and are sent with the next one.</source>
@@ -38557,11 +38562,11 @@ Are you sure?</source>
     </message>
     <message>
         <source>Button to get Portal</source>
-        <translation type="unfinished"></translation>
+        <translation>Кнопка «Скачать Portal»</translation>
     </message>
     <message>
         <source>Friends who don&apos;t have Portal yet can get it from your card. It opens portallauncher.com.</source>
-        <translation type="unfinished"></translation>
+        <translation>Друзья, у которых ещё нет Portal, смогут скачать его с вашей карточки. Кнопка открывает portallauncher.com.</translation>
     </message>
     <message>
         <source>Also while no game runs</source>
@@ -38633,7 +38638,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You help make Portal better, so it also sends which Portal features you use, what kind of PC you have and what crashed.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вы помогаете делать Portal лучше, поэтому он также отправляет, какими функциями Portal вы пользуетесь, какой у вас ПК и что вылетело.</translation>
     </message>
     <message>
         <source>Your play statistics are kept with your Portal account</source>
@@ -38645,19 +38650,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>You help make Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Вы помогаете делать Portal лучше</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play. It also keeps your play statistics: your sessions, packs and mods, and the counts Minecraft keeps in your worlds and on servers. You and Portal&apos;s admin can see them. You can turn them off or remove them in the Portal account settings.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal обращается к Microsoft для входа, к Modrinth и CurseForge для поиска и загрузки содержимого, а к Discord — только пока включён переключатель выше. Учётная запись Portal хранит ваше имя в Minecraft, ваших друзей, а также в сети ли вы и во что играете. Ещё она хранит игровую статистику: сеансы, сборки и моды, а также счётчики, которые Minecraft ведёт в ваших мирах и на серверах. Её видите вы и администратор Portal. Выключить или удалить её можно в настройках учётной записи Portal.</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on. Your Portal account keeps your Minecraft name, your friends, and whether you are online and what you play, for as long as the account is on. Your play statistics are off, so what you play is not recorded.</source>
-        <translation type="unfinished"></translation>
+        <translation>Portal обращается к Microsoft для входа, к Modrinth и CurseForge для поиска и загрузки содержимого, а к Discord — только пока включён переключатель выше. Учётная запись Portal хранит ваше имя в Minecraft, ваших друзей, а также в сети ли вы и во что играете, — пока она включена. Игровая статистика выключена, поэтому то, во что вы играете, не записывается.</translation>
     </message>
     <message>
         <source>What Portal sends, and to whom, in Portal&apos;s help</source>
-        <translation type="unfinished"></translation>
+        <translation>Что и кому отправляет Portal — в справке Portal</translation>
     </message>
     <message>
         <source>It talks to Microsoft to sign you in, to Modrinth and CurseForge to find and download content, and to Discord only while the switch above is on.</source>
@@ -38708,7 +38713,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Statistics</source>
-        <translation type="unfinished">Статистика</translation>
+        <translation>Статистика</translation>
     </message>
     <message>
         <source>Settings</source>
@@ -38756,63 +38761,63 @@ Are you sure?</source>
     </message>
     <message>
         <source>In the skin editor</source>
-        <translation type="unfinished"></translation>
+        <translation>В редакторе скинов</translation>
     </message>
     <message>
         <source>Pencil</source>
-        <translation type="unfinished">Карандаш</translation>
+        <translation>Карандаш</translation>
     </message>
     <message>
         <source>Eraser</source>
-        <translation type="unfinished">Ластик</translation>
+        <translation>Ластик</translation>
     </message>
     <message>
         <source>Fill</source>
-        <translation type="unfinished">Заполнение</translation>
+        <translation>Заливка</translation>
     </message>
     <message>
         <source>Pick a color</source>
-        <translation type="unfinished"></translation>
+        <translation>Пипетка</translation>
     </message>
     <message>
         <source>Pick a color once, with any tool</source>
-        <translation type="unfinished"></translation>
+        <translation>Взять цвет один раз с любым инструментом</translation>
     </message>
     <message>
         <source>Line</source>
-        <translation type="unfinished">Линия</translation>
+        <translation>Линия</translation>
     </message>
     <message>
         <source>Box</source>
-        <translation type="unfinished">Прямоугольник</translation>
+        <translation>Рамка</translation>
     </message>
     <message>
         <source>Darken</source>
-        <translation type="unfinished">Затемнить</translation>
+        <translation>Затемнить</translation>
     </message>
     <message>
         <source>Lighten</source>
-        <translation type="unfinished">Осветлить</translation>
+        <translation>Осветлить</translation>
     </message>
     <message>
         <source>Grain</source>
-        <translation type="unfinished"></translation>
+        <translation>Шум</translation>
     </message>
     <message>
         <source>Mirror</source>
-        <translation type="unfinished">Зеркально</translation>
+        <translation>Зеркально</translation>
     </message>
     <message>
         <source>Smaller or larger tip</source>
-        <translation type="unfinished"></translation>
+        <translation>Кисть меньше или больше</translation>
     </message>
     <message>
         <source>Undo and redo</source>
-        <translation type="unfinished"></translation>
+        <translation>Отменить и повторить</translation>
     </message>
     <message>
         <source>Save</source>
-        <translation type="unfinished">Сохранить</translation>
+        <translation>Сохранить</translation>
     </message>
     <message>
         <source>In settings</source>
@@ -39035,7 +39040,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Sharing the files of your instances</source>
-        <translation>Общие файлы для ваших экземпляров</translation>
+        <translation>Делаем файлы экземпляров общими</translation>
     </message>
     <message>
         <source>Shared mods</source>
@@ -39932,7 +39937,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>The instance to copy from is gone</source>
-        <translation type="unfinished"></translation>
+        <translation>Экземпляра, из которого копировать, больше нет</translation>
     </message>
     <message>
         <source>Nothing to copy from yet</source>
@@ -39960,7 +39965,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Nothing is copied until you choose another one below.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ничего не копируется, пока вы не выберете другой ниже.</translation>
     </message>
     <message>
         <source>Play an instance once and Portal has settings to copy to the others.</source>
@@ -40319,7 +40324,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Help make Portal better</source>
-        <translation type="unfinished"></translation>
+        <translation>Помогать делать Portal лучше</translation>
     </message>
     <message>
         <source>First instance</source>
@@ -40783,7 +40788,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Opening the link takes them into Portal, or to its download if they don&apos;t have it yet. It works on the Modrinth App too.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ссылка откроет Portal или страницу его загрузки, если его ещё нет. В Modrinth App она тоже работает.</translation>
     </message>
     <message numerus="yes">
         <source>Send %Ln invites</source>
@@ -41144,23 +41149,23 @@ Are you sure?</source>
     <name>SharePrivateAsk</name>
     <message>
         <source>Your pack may still list a private server</source>
-        <translation type="unfinished"></translation>
+        <translation>В вашей сборке может остаться приватный сервер</translation>
     </message>
     <message>
         <source>You keep %1 private now, but it was not yet when you last sent %2. Send your changes first and it is left out.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сейчас сервер %1 приватный, но, когда вы в последний раз отправляли «%2», он таким ещё не был. Сначала отправьте изменения, и его там не будет.</translation>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished">Отмена</translation>
+        <translation>Отмена</translation>
     </message>
     <message>
         <source>Continue anyway</source>
-        <translation type="unfinished"></translation>
+        <translation>Всё равно продолжить</translation>
     </message>
     <message>
         <source>Send changes</source>
-        <translation type="unfinished"></translation>
+        <translation>Отправить изменения</translation>
     </message>
 </context>
 <context>
@@ -41191,7 +41196,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends download those from Modrinth. They are not uploaded.</source>
-        <translation>Друзья скачают их с Modrinth. Они не загружаются.</translation>
+        <translation>Друзья скачают их с Modrinth, загружать их не нужно.</translation>
     </message>
     <message>
         <source>Friends get Minecraft %1 set up the way you have it.</source>
@@ -42139,31 +42144,31 @@ Are you sure?</source>
     </message>
     <message>
         <source>Fill one face</source>
-        <translation type="unfinished"></translation>
+        <translation>Залить одну грань</translation>
     </message>
     <message>
         <source>Pick a color from the skin</source>
-        <translation type="unfinished"></translation>
+        <translation>Взять цвет со скина</translation>
     </message>
     <message>
         <source>Straight line</source>
-        <translation type="unfinished"></translation>
+        <translation>Прямая линия</translation>
     </message>
     <message>
         <source>Box outline</source>
-        <translation type="unfinished"></translation>
+        <translation>Контур рамки</translation>
     </message>
     <message>
         <source>Darken what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>Затемнить то, что есть</translation>
     </message>
     <message>
         <source>Lighten what is there</source>
-        <translation type="unfinished"></translation>
+        <translation>Осветлить то, что есть</translation>
     </message>
     <message>
         <source>Grain: nudge each pixel a little lighter or darker</source>
-        <translation type="unfinished"></translation>
+        <translation>Шум: сделать каждый пиксель чуть светлее или темнее</translation>
     </message>
     <message>
         <source>Size</source>
@@ -42377,7 +42382,7 @@ Are you sure?</source>
     <name>SkinList</name>
     <message>
         <source>It could not be read, so your saved skins have classic arms and no cape until you set them again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать файл, поэтому у сохранённых скинов классическая модель рук и нет плаща, пока вы не зададите их снова.</translation>
     </message>
     <message>
         <source>Path is empty.</source>
@@ -45105,7 +45110,7 @@ Are you sure?</source>
     <name>Sync::Service</name>
     <message>
         <source>It could not be read, so settings you kept out of the sync are not kept out anymore.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать файл, поэтому настройки, которые вы исключили из синхронизации, больше не исключены.</translation>
     </message>
 </context>
 <context>
@@ -45558,7 +45563,7 @@ Are you sure?</source>
     <name>Toasts</name>
     <message>
         <source>%1 (%2 times)</source>
-        <translation type="unfinished"></translation>
+        <translation>%1 (×%2)</translation>
     </message>
     <message>
         <source>+%1</source>
@@ -45613,7 +45618,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>You have not added them on this PC, so Portal asks you once. Let in, they come in without asking from then on.</source>
-        <translation type="unfinished"></translation>
+        <translation>Вы добавили этого друга не на этом ПК, поэтому Portal спросит один раз. Если впустить, дальше он будет заходить без запроса.</translation>
     </message>
     <message>
         <source>They come into the world you are playing now. You can send them away at any time.</source>
@@ -45785,31 +45790,31 @@ Are you sure?</source>
     </message>
     <message>
         <source>Friends you added on this PC come in without asking. Anybody else on your list asks once.</source>
-        <translation type="unfinished"></translation>
+        <translation>Друзья, которых вы добавили на этом ПК, заходят без запроса. Остальные из вашего списка спросят один раз.</translation>
     </message>
     <message>
         <source>Friends can&apos;t come into your worlds right now</source>
-        <translation type="unfinished"></translation>
+        <translation>Друзья сейчас не могут зайти в ваши миры</translation>
     </message>
     <message>
         <source>The file of Portal that opens a world to friends is missing or was changed, so your game starts without it. Your worlds are fine, and you can still join friends.</source>
-        <translation type="unfinished"></translation>
+        <translation>Файл Portal, который открывает мир для друзей, пропал или изменён, поэтому игра запускается без него. С вашими мирами всё в порядке, и вы по-прежнему можете заходить к друзьям.</translation>
     </message>
     <message>
         <source>Install Portal again to bring it back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Чтобы вернуть его, установите Portal заново.</translation>
     </message>
     <message>
         <source>When you are done playing, close Minecraft and repair Portal to bring it back.</source>
-        <translation type="unfinished"></translation>
+        <translation>Когда закончите играть, закройте Minecraft и восстановите Portal, чтобы вернуть его.</translation>
     </message>
     <message>
         <source>Repairing Portal brings it back. Portal closes while it works.</source>
-        <translation type="unfinished"></translation>
+        <translation>Восстановление Portal вернёт его. На это время Portal закроется.</translation>
     </message>
     <message>
         <source>Repair Portal</source>
-        <translation type="unfinished">Восстановить Portal</translation>
+        <translation>Восстановить Portal</translation>
     </message>
     <message>
         <source>Friends can ask to come in, and you answer each time.</source>
@@ -45884,15 +45889,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>No internet. What is installed still plays.</source>
-        <translation type="unfinished"></translation>
+        <translation>Нет интернета. Установленное по-прежнему запускается.</translation>
     </message>
     <message>
         <source>No internet connection</source>
-        <translation type="unfinished">Нет подключения к Интернету</translation>
+        <translation>Нет подключения к интернету</translation>
     </message>
     <message>
         <source>What is installed still plays. Opens the connection check.</source>
-        <translation type="unfinished"></translation>
+        <translation>Установленное по-прежнему запускается. Открывает проверку подключения.</translation>
     </message>
     <message>
         <source>Activity</source>
@@ -46702,15 +46707,15 @@ Are you sure?</source>
     </message>
     <message>
         <source>Minecraft&apos;s skin service did not answer. Check your connection and try again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервис скинов Minecraft не ответил. Проверьте подключение и попробуйте снова.</translation>
     </message>
     <message>
         <source>Your skin was changed, but the cape was not.</source>
-        <translation type="unfinished"></translation>
+        <translation>Скин изменён, а плащ — нет.</translation>
     </message>
     <message>
         <source>Your cape was changed, but the skin was not.</source>
-        <translation type="unfinished"></translation>
+        <translation>Плащ изменён, а скин — нет.</translation>
     </message>
     <message>
         <source>Minecraft&apos;s skin service could not be reached. Check your connection. Your skin was not changed.</source>
@@ -46748,7 +46753,7 @@ Are you sure?</source>
     <name>Wardrobe::SkinDrafts</name>
     <message>
         <source>It could not be read, so changes to a skin that were not saved are gone.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать файл, поэтому несохранённые изменения скина потеряны.</translation>
     </message>
 </context>
 <context>
@@ -46762,7 +46767,7 @@ Are you sure?</source>
     <name>Wardrobe::SkinNotes</name>
     <message>
         <source>It could not be read, so favourite skins are not marked.</source>
-        <translation type="unfinished"></translation>
+        <translation>Не удалось прочитать файл, поэтому избранные скины не отмечены.</translation>
     </message>
 </context>
 <context>
@@ -46821,19 +46826,19 @@ Are you sure?</source>
     </message>
     <message>
         <source>Your changes to %1 are back</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши изменения «%1» снова здесь</translation>
     </message>
     <message>
         <source>They are not saved yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>Они ещё не сохранены.</translation>
     </message>
     <message>
         <source>Your changes to %1 are kept</source>
-        <translation type="unfinished"></translation>
+        <translation>Ваши изменения «%1» целы</translation>
     </message>
     <message>
         <source>They were not saved yet.</source>
-        <translation type="unfinished"></translation>
+        <translation>Они ещё не были сохранены.</translation>
     </message>
     <message>
         <source>%1 was not saved</source>
