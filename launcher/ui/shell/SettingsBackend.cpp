@@ -452,27 +452,24 @@ void Settings::noteChanged(const QString& id)
 
 QString Settings::language() const
 {
-    const QString saved = value("Language").toString();
-    if (!saved.isEmpty())
-        return saved;
-    return appliedLanguage();
+    // Empty while Portal follows the PC's language: the pickers show that as their first choice.
+    return value("Language").toString();
 }
 
 void Settings::setLanguage(const QString& code)
 {
     TranslationsModel* model = APPLICATION->translations();
-    if (!model || code.isEmpty() || code == language())
+    if (!model || code == language())
         return;
-    bool known = false;
+    bool known = code.isEmpty();
     for (const QVariant& entry : languages())
         known = known || entry.toMap().value("code").toString() == code;
     if (!known)
         return;
-    // The same steps as the classic language page: use what is on disk now, fetch what is
-    // out of date, and remember the choice.
+    // The same steps as the classic language page: use what is there now, fetch a language that comes from Prism's
+    // translations if it has a newer file, and remember the choice (none, to follow the PC).
     model->selectLanguage(code);
-    // English is built in; there is nothing to fetch for it.
-    if (code != QLatin1String("en_US"))
+    if (!code.isEmpty())
         model->updateLanguage(code);
     put("Language", code);
     retranslate();
@@ -483,6 +480,8 @@ void Settings::retranslate()
     if (m_engine)
         m_engine->retranslate();
     emit retranslated();
+    // the names in the list are words too ("Same as this PC", "translated")
+    emit languagesChanged();
     emit changed();
 }
 
@@ -499,9 +498,22 @@ QVariantList Settings::languages() const
     TranslationsModel* model = APPLICATION->translations();
     if (!model)
         return list;
-    for (int row = 0; row < model->rowCount(); row++) {
-        const QModelIndex index = model->index(row, 0);
-        list.append(QVariantMap{ { "code", index.data(Qt::UserRole).toString() }, { "name", index.data(Qt::DisplayRole).toString() } });
+    // First, the choice to follow the PC, named with what that gives now. Then every language: Portal's own as they
+    // are, the rest with how much of Portal they cover, so nobody picks a half-translated window by surprise.
+    QString systemName;
+    const QVariantList all = model->languageList();
+    for (const QVariant& entry : all)
+        if (entry.toMap().value("code").toString() == model->systemLanguage())
+            systemName = entry.toMap().value("name").toString();
+    list.append(QVariantMap{ { "code", QString() },
+                             { "name", tr("Same as this PC (%1)").arg(systemName) },
+                             { "percent", 100 },
+                             { "complete", true } });
+    for (const QVariant& entry : all) {
+        QVariantMap map = entry.toMap();
+        if (!map.value("complete").toBool() && map.value("code").toString() != QLatin1String("en_US"))
+            map.insert("name", tr("%1 · %2% translated").arg(map.value("name").toString(), QLocale().toString(map.value("percent").toInt())));
+        list.append(map);
     }
     return list;
 }

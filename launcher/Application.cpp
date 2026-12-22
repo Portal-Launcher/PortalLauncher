@@ -543,6 +543,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         isANSIColorConsole = true;
     }
 
+    // The PC's language goes in first, so every word from here on is in it (the model below takes it over).
+    TranslationsModel::installEarly();
+
     setOrganizationName(BuildConfig.LAUNCHER_NAME);
     setOrganizationDomain(BuildConfig.LAUNCHER_DOMAIN);
     setApplicationName(BuildConfig.LAUNCHER_NAME);
@@ -1648,7 +1651,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     // load translations
     {
         m_translations.reset(new TranslationsModel("translations"));
-        m_translations->downloadIndex();
         qInfo() << "Your language is" << m_translations->selectedLanguage();
         qInfo() << "<> Translations loaded.";
     }
@@ -1905,7 +1907,11 @@ bool Application::createSetupWizard()
     }();
     bool askjava = BuildConfig.JAVA_DOWNLOADER_ENABLED && !javaRequired && !settings()->get("AutomaticJavaDownload").toBool() &&
                    !settings()->get("AutomaticJavaSwitch").toBool() && !settings()->get("UserAskedAboutAutomaticJavaDownload").toBool();
-    bool languageRequired = settings()->get("Language").toString().isEmpty();
+    // Portal follows the PC's language by itself. It asks only when the PC speaks one Portal has no full
+    // translation of, so somebody can still pick a partial one, or English, knowingly.
+    bool languageRequired = settings()->get("Language").toString().isEmpty() && m_translations &&
+                            m_translations->systemLanguage() == QLatin1String("en_US") &&
+                            !QLocale::system().uiLanguages().value(0).startsWith(QLatin1String("en"));
     bool pasteInterventionRequired = settings()->get("PastebinURL") != "";
     bool validWidgets = m_themeManager->isValidApplicationTheme(settings()->get("ApplicationTheme").toString());
     bool validIcons = m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString());

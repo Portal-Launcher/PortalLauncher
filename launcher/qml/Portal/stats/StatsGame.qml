@@ -188,7 +188,7 @@ Column {
                     value: advancements ? Words.whole(game.distinctAdvancements) : Words.countParts(kills)[0]
                     unit: advancements ? "" : Words.countParts(kills)[1]
                     detail: !advancements ? game.mostly(game.tops.killed, kills, qsTr("Most often %1, %2"), qsTr("Mostly %1"))
-                          : game.recentAdvancements > 0 ? (game.recentAdvancements === 1 ? qsTr("1 earned in the last 7 days") : qsTr("%1 earned in the last 7 days").arg(game.recentAdvancements))
+                          : game.recentAdvancements > 0 ? (qsTr("%Ln earned in the last 7 days", "", game.recentAdvancements))
                           : game.placesCounted > 1 ? qsTr("Each counted once, from %1 places").arg(Words.whole(game.placesCounted))
                           : game.all.firstAdvancement > 0 ? qsTr("Since %1").arg(Words.date(game.all.firstAdvancement)) : ""
                     detailTone: advancements && game.recentAdvancements > 0 ? Theme.positive : Theme.textDim

@@ -49,8 +49,8 @@ SetupStep {
         Repeater {
             model: [
                 { icon: "check", text: qsTr("Everything you had is here: %1 and %2, untouched.")
-                    .arg(Format.count(Setup.existing.instances, qsTr("1 instance"), qsTr("%1 instances")))
-                    .arg(Format.count(Setup.existing.accounts, qsTr("1 account"), qsTr("%1 accounts"))) },
+                    .arg(qsTr("%Ln instances", "", Setup.existing.instances))
+                    .arg(qsTr("%Ln accounts", "", Setup.existing.accounts)) },
                 { icon: "layout-grid", text: qsTr("The library, instance pages and settings are rebuilt. The game starts the way it always did.") }
             ]
 
