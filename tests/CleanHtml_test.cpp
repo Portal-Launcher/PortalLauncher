@@ -16,7 +16,7 @@
 #include "CleanHtml.h"
 #include "DesktopServices.h"
 #include "discover/DiscoverParse.h"
-#include "ui/widgets/PageView.h"
+#include "ui/widgets/PageTextView.h"
 
 namespace {
 
@@ -120,7 +120,7 @@ class CleanHtmlTest : public QObject {
     void theViewsDoNotEither()
     {
         QFETCH(QString, page);
-        PageView view;
+        PageTextView view;
         view.setHtml(page);
         QCOMPARE(foreign(Asking(view.toHtml())), QStringList());
         view.setText(page + "<br>");

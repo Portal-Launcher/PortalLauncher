@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
-#include "PageView.h"
+#include "PageTextView.h"
 
 #include "CleanHtml.h"
 
-void PageView::setHtml(const QString& html)
+void PageTextView::setHtml(const QString& html)
 {
     QTextBrowser::setHtml(CleanHtml::rebuilt(html, m_pictures ? CleanHtml::Picture([](const QString& address) { return address; }) : nullptr,
                                              CleanHtml::Sizes::Kept));
 }
 
-void PageView::setText(const QString& text)
+void PageTextView::setText(const QString& text)
 {
     if (Qt::mightBeRichText(text))
         setHtml(text);
@@ -17,7 +17,7 @@ void PageView::setText(const QString& text)
         setPlainText(text);
 }
 
-QVariant PageView::loadResource(int type, const QUrl& name)
+QVariant PageTextView::loadResource(int type, const QUrl& name)
 {
     Q_UNUSED(type)
     Q_UNUSED(name)

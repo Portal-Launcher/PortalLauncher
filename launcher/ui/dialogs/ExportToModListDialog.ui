@@ -197,7 +197,7 @@
          </widget>
         </item>
         <item>
-         <widget class="PageView" name="resultText">
+         <widget class="PageTextView" name="resultText">
           <property name="openExternalLinks">
            <bool>true</bool>
           </property>
@@ -240,9 +240,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>PageView</class>
+   <class>PageTextView</class>
    <extends>QTextBrowser</extends>
-   <header>ui/widgets/PageView.h</header>
+   <header>ui/widgets/PageTextView.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

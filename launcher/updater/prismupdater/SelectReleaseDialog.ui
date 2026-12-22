@@ -37,7 +37,7 @@
     </widget>
    </item>
    <item>
-    <widget class="PageView" name="changelogTextBrowser"/>
+    <widget class="PageTextView" name="changelogTextBrowser"/>
    </item>
    <item>
     <widget class="QDialogButtonBox" name="buttonBox">
@@ -53,9 +53,9 @@
  </widget>
  <customwidgets>
   <customwidget>
-   <class>PageView</class>
+   <class>PageTextView</class>
    <extends>QTextBrowser</extends>
-   <header>ui/widgets/PageView.h</header>
+   <header>ui/widgets/PageTextView.h</header>
   </customwidget>
  </customwidgets>
  <resources/>

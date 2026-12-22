@@ -1,16 +1,16 @@
 #pragma once
 
 #include "QObjectPtr.h"
-#include "ui/widgets/PageView.h"
+#include "ui/widgets/PageTextView.h"
 
 QT_BEGIN_NAMESPACE
 class VariableSizedImageObject;
 QT_END_NAMESPACE
 
-/** This subclasses PageView to provide additional capabilities
+/** This subclasses PageTextView to provide additional capabilities
  *  to it, like allowing for images to be shown.
  */
-class ProjectDescriptionPage final : public PageView {
+class ProjectDescriptionPage final : public PageTextView {
     Q_OBJECT
 
    public:
