@@ -16,7 +16,7 @@ Dialog {
     property var counted: null
     property var place: null
     readonly property bool figures: counted !== null && counted !== undefined && counted.state === "ok"
-    readonly property var pictures: place && host ? host.detail.screenshots.all.filter(s => s.placeKey === place.key).slice(0, 4) : []
+    readonly property var pictures: visible && place && host ? host.detail.screenshots.all.filter(s => s.placeKey === place.key).slice(0, 4) : []
 
     function show(which) {
         folder = which.folder
@@ -27,7 +27,7 @@ Dialog {
     objectName: "worldSheet"
     width: Math.min(560, roomWide - 48)
     title: world ? world.name : ""
-    subtitle: world ? [InstanceWords.mode(world.gameMode), InstanceWords.difficulty(world.difficulty), world.cheats ? qsTr("Cheats on") : ""].filter(t => t.length > 0).join("  /  ") : ""
+    subtitle: world ? [InstanceWords.mode(world.gameMode), InstanceWords.difficulty(world.difficulty).toLowerCase(), world.cheats ? qsTr("cheats on") : ""].filter(t => t.length > 0).join(", ") : ""
 
     component Fact: Item {
         id: fact

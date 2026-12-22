@@ -29,7 +29,8 @@ Item {
     readonly property bool busy: world !== null && world.busy.length > 0
     readonly property var lastBackup: world && world.backups.length > 0 ? world.backups[0] : null
 
-    implicitHeight: 132
+    implicitHeight: 124
+    readonly property int wordsX: 132
     visible: world !== null
 
     Accessible.role: Accessible.Grouping
@@ -51,19 +52,12 @@ Item {
         onTapped: card.menuRequested(more)
     }
 
-    Panel {
-        anchors.fill: parent
-        interactive: true
-        hovered: card.hot
-    }
-
     Rectangle {
         id: tile
-        x: 14
-        y: 14
-        width: 56
-        height: 56
-        radius: 10
+        y: 4
+        width: 112
+        height: 112
+        radius: Theme.radiusLg
         color: Theme.raised
 
         // A world that has no icon gets a pattern made from its folder name.
@@ -72,36 +66,39 @@ Item {
             active: card.world !== null && String(card.world.icon).length === 0
             sourceComponent: PixelGlyph {
                 name: card.world ? card.world.folder : ""
-                cornerRadius: 10
+                cornerRadius: Theme.radiusLg
             }
         }
         Cover {
             id: art
             anchors.fill: parent
-            radius: 10
+            radius: Theme.radiusLg
+            zoom: card.hot ? Theme.artZoom : 1
             visible: card.world !== null && String(card.world.icon).length > 0
             source: card.world ? card.world.icon : ""
             pixelated: true
             decodeSize: Qt.size(384, 216)
+
+            Behavior on zoom {
+                NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+            }
         }
     }
 
     Label {
-        x: 84
-        y: 14
-        width: parent.width - x - 14
+        x: card.wordsX
+        width: parent.width - x
         text: card.world ? card.world.name : ""
-        role: "title"
+        role: "heading"
     }
     Row {
-        x: 84
-        y: 37
-        spacing: 6
+        x: card.wordsX
+        y: 29
 
         // A world that a newer game has saved is the one thing worth knowing before playing it here.
         Label {
             visible: card.world !== null && card.world.newer
-            width: Math.min(implicitWidth, card.width - 84 - 14)
+            width: Math.min(implicitWidth, card.width - card.wordsX)
             text: card.world ? qsTr("Saved by %1, newer than this instance").arg(card.world.version || qsTr("another version")) : ""
             role: "small"
             font.weight: Font.Medium
@@ -124,7 +121,8 @@ Item {
         }
         Label {
             visible: card.world !== null && !card.world.newer
-            text: card.world ? [InstanceWords.difficulty(card.world.difficulty), card.world.cheats ? qsTr("Cheats on") : ""].filter(t => t.length > 0).map(t => "/  " + t).join("  ") : ""
+            text: card.world ? [InstanceWords.difficulty(card.world.difficulty).toLowerCase(), card.world.cheats ? qsTr("cheats on") : "",
+                                card.world.size >= 0 ? InstanceWords.bytes(card.world.size) : ""].filter(t => t.length > 0).map(t => ", " + t).join("") : ""
             role: "small"
             color: Theme.textMuted
         }
@@ -135,9 +133,9 @@ Item {
         id: figures
         readonly property bool ok: card.counted !== null && card.counted !== undefined && card.counted.state === "ok"
         readonly property bool unreadable: card.counted !== null && card.counted !== undefined && (card.counted.state === "unreadable" || card.counted.state === "tooBig")
-        x: 84
-        y: 56
-        width: parent.width - x - 14
+        x: card.wordsX
+        y: 49
+        width: parent.width - x
         spacing: 12
         Accessible.role: Accessible.StaticText
         Accessible.name: [played.text,
@@ -203,16 +201,16 @@ Item {
         readonly property real end: figures.childrenRect.width
         x: figures.x + end + 12
         y: figures.y
-        visible: figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width - 14
+        visible: figures.ok && card.counted.recent > 0 && x + implicitWidth <= card.width
         text: figures.ok ? Format.count(card.counted.recent, qsTr("1 new in the last 7 days"), qsTr("%1 new in the last 7 days")) : ""
         role: "small"
-        color: Theme.positive
+        color: Theme.accentText
     }
 
     Row {
         id: buttons
-        x: 14
-        y: 86
+        x: card.wordsX
+        y: 92
         spacing: 6
 
         Button {
@@ -244,22 +242,10 @@ Item {
         }
     }
 
-    // The size goes when there is no room for both. It is in About this world too.
     Label {
-        id: sizeAndBackup
-        visible: false
-        role: "small"
-        text: card.world && card.world.size >= 0 ? InstanceWords.bytes(card.world.size) + "  /  " + about.backedUp : about.backedUp
-    }
-    Label {
-        id: about
-        readonly property string backedUp: card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups")
-        anchors.left: buttons.right
-        anchors.leftMargin: 10
-        anchors.right: more.left
-        anchors.rightMargin: 6
-        anchors.verticalCenter: buttons.verticalCenter
-        horizontalAlignment: Text.AlignRight
+        x: card.wordsX
+        y: 68
+        width: parent.width - x
         role: "small"
         color: card.busy ? Theme.textMuted : Theme.textDim
         text: {
@@ -275,13 +261,13 @@ Item {
                 return qsTr("Renaming")
             if (card.world.busy === "zip")
                 return qsTr("Saving")
-            return sizeAndBackup.implicitWidth <= width ? sizeAndBackup.text : backedUp
+            return card.lastBackup ? qsTr("Backed up %1").arg(Format.ago(card.lastBackup.when).toLowerCase()) : qsTr("No backups")
         }
     }
     IconButton {
         id: more
-        anchors.right: parent.right
-        anchors.rightMargin: 10
+        anchors.left: buttons.right
+        anchors.leftMargin: 6
         anchors.verticalCenter: buttons.verticalCenter
         extent: 28
         iconName: "ellipsis"
@@ -291,10 +277,9 @@ Item {
 
     ProgressBar {
         visible: card.busy
-        x: 14
-        width: parent.width - 28
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 6
+        x: card.wordsX
+        width: Math.min(260, parent.width - x)
+        y: 122
         implicitHeight: 3
         indeterminate: card.world !== null && card.world.progress < 0
         value: card.world ? card.world.progress : 0

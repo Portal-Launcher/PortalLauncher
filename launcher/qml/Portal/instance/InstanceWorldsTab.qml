@@ -24,14 +24,15 @@ Item {
         return out
     }
     readonly property bool anyCounted: Object.values(counted).some(p => p.state === "ok")
-    readonly property int cardHeight: 132
+    readonly property int cardHeight: 124
+    readonly property int rowGap: 24
     onInstChanged: if (inst) Qt.callLater(() => { if (tab.inst) Stats.want(tab.inst.instanceId) })
     Component.onCompleted: if (inst) Stats.want(inst.instanceId)
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     readonly property int barHeight: 62
-    readonly property int gap: 16
-    readonly property int columns: Math.max(1, Math.floor((host.usable + gap) / (300 + gap)))
+    readonly property int gap: 32
+    readonly property int columns: Math.max(1, Math.floor((host.usable + gap) / (400 + gap)))
     readonly property real cardWidth: Math.floor((host.usable - (columns - 1) * gap) / columns)
     readonly property var rows: {
         const out = []
@@ -139,7 +140,7 @@ Item {
             required property var modelData
 
             width: list.width
-            height: tab.cardHeight + tab.gap
+            height: tab.cardHeight + tab.rowGap
 
             Row {
                 x: tab.host.gutter
@@ -242,7 +243,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, parent.width - x - barTools.width - tab.host.gutter - 16)
             text: tab.worlds.all.length === 0 ? qsTr("No worlds")
-                : Format.count(tab.worlds.all.length, qsTr("1 world"), qsTr("%1 worlds")) + "  /  "
+                : Format.count(tab.worlds.all.length, qsTr("1 world"), qsTr("%1 worlds")) + ", "
                   + qsTr("%1 on disk").arg(InstanceWords.bytes(tab.worlds.all.reduce((sum, w) => sum + w.size, 0)))
             color: Theme.textMuted
         }
@@ -500,7 +501,7 @@ Item {
                         }
                         Label {
                             width: parent.width
-                            text: Format.ago(backup.modelData.when) + "  /  " + InstanceWords.backupReason(backup.modelData.reason) + "  /  " + InstanceWords.bytes(backup.modelData.size)
+                            text: Format.ago(backup.modelData.when) + ", " + InstanceWords.backupReason(backup.modelData.reason) + ", " + InstanceWords.bytes(backup.modelData.size)
                             role: "small"
                             color: Theme.textDim
                         }
