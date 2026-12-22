@@ -127,6 +127,8 @@ runs:
       uses: azure/artifact-signing-action@v2.0.0
       with:
         endpoint: https://eus.codesigning.azure.net/
+        # its tools are fetched each time: a cache is something other jobs of this repository can write to
+        cache-dependencies: false
         trusted-signing-account-name: ${{ inputs.azure-signing-account }}
         certificate-profile-name: ${{ inputs.azure-cert-profile }}
         files-folder: ${{ github.workspace }}\install\
@@ -202,6 +204,8 @@ runs:
       uses: azure/artifact-signing-action@v2.0.0
       with:
         endpoint: https://eus.codesigning.azure.net/
+        # its tools are fetched each time: a cache is something other jobs of this repository can write to
+        cache-dependencies: false
         trusted-signing-account-name: ${{ inputs.azure-signing-account }}
         certificate-profile-name: ${{ inputs.azure-cert-profile }}
 

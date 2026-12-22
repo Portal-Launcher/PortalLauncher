@@ -8,6 +8,7 @@ build, and nothing is left where it would have gone.
 """
 
 import hashlib
+import http.client
 import os
 import sys
 import time
@@ -50,7 +51,7 @@ def fetch(name: str, target: str, tools: dict[str, tuple[str, str]], wait: float
             if error.code == 404:
                 fail(f"{name} is no longer at {url}. Choose its new version in .github/tools.txt")
             problem = error
-        except OSError as error:
+        except (OSError, http.client.HTTPException) as error:  # the second: it broke off half way
             problem = error
         if attempt == TRIES:
             fail(f"{name} could not be downloaded from {url}: {problem}")
