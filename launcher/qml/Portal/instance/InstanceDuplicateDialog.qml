@@ -7,14 +7,15 @@ Dialog {
     id: dialog
 
     property var instance: null
-    property var transfer: null
+    readonly property var transfer: LibraryJobs.copier
 
-    readonly property bool working: transfer !== null && transfer.busy === "copy"
+    readonly property bool working: transfer.busy === "copy"
 
     signal copied(var made)
 
     function show(inst) {
         instance = inst
+        transfer.instance = inst
         nameField.text = transfer.copyName()
         worlds.checked = true
         playtime.checked = false
@@ -99,14 +100,14 @@ Dialog {
 
             Label {
                 width: parent.width
-                text: dialog.transfer && dialog.transfer.stage.length > 0 ? dialog.transfer.stage : qsTr("Copying the files")
+                text: dialog.transfer.stage.length > 0 ? dialog.transfer.stage : qsTr("Copying the files")
                 role: "small"
                 color: Theme.textMuted
             }
             ProgressBar {
                 width: parent.width
-                value: dialog.transfer ? dialog.transfer.progress : 0
-                indeterminate: dialog.transfer !== null && dialog.transfer.progress <= 0
+                value: dialog.transfer.progress
+                indeterminate: dialog.transfer.progress <= 0
             }
         }
         Label {

@@ -29,6 +29,13 @@ class WorldEntry : public QObject {
     Q_PROPERTY(double size READ size NOTIFY changed)
     Q_PROPERTY(double lastPlayed READ lastPlayed NOTIFY changed)
     Q_PROPERTY(QVariantList backups READ backups NOTIFY changed)
+    // As the game takes it when a world is made. Empty when it could not be read.
+    Q_PROPERTY(QString seed READ seed NOTIFY changed)
+    // The version that saved it last, and whether that is newer than the one this instance plays.
+    Q_PROPERTY(QString version READ version NOTIFY changed)
+    Q_PROPERTY(bool newer READ newer NOTIFY changed)
+    // Days gone by in the world; -1 when it does not say.
+    Q_PROPERTY(int days READ days NOTIFY changed)
     Q_PROPERTY(QString busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(double progress READ progress NOTIFY busyChanged)
 
@@ -42,6 +49,12 @@ class WorldEntry : public QObject {
         double size = 0;
         double lastPlayed = 0;
         QVariantList backups;
+        QString seed;
+        QString version;
+        // Every version of the game has a higher number than the one before; its names do not sort.
+        int dataVersion = 0;
+        bool newer = false;
+        int days = -1;
     };
 
     WorldEntry(const QString& folder, QObject* parent) : QObject(parent), m_folder(folder) {}
@@ -56,6 +69,10 @@ class WorldEntry : public QObject {
     double size() const { return m_f.size; }
     double lastPlayed() const { return m_f.lastPlayed; }
     QVariantList backups() const { return m_f.backups; }
+    QString seed() const { return m_f.seed; }
+    QString version() const { return m_f.version; }
+    bool newer() const { return m_f.newer; }
+    int days() const { return m_f.days; }
     QString busy() const { return m_busy; }
     // -1 while something runs: the launcher does not report how far a backup is.
     double progress() const { return m_busy.isEmpty() ? 0 : -1; }
@@ -101,6 +118,17 @@ class InstanceWorlds : public QObject {
     Q_INVOKABLE void restore(QObject* world, const QString& backupId);
     Q_INVOKABLE void copyTo(QObject* world, QObject* target);
     Q_INVOKABLE void openFolder(QObject* world);
+    // The name the game shows. The folder keeps its own, because backups, shortcuts and statistics go by it.
+    Q_INVOKABLE void rename(QObject* world, const QString& name);
+    // A second one beside it, to try something in.
+    Q_INVOKABLE void duplicate(QObject* world, const QString& name);
+    // A name for that which no world here has.
+    Q_INVOKABLE QString copyName(QObject* world) const;
+    // Asks where, and writes a .zip any launcher can import.
+    Q_INVOKABLE void saveAs(QObject* world);
+    Q_INVOKABLE void copySeed(QObject* world);
+    // Reads the worlds again, as after a change that no folder shows.
+    Q_INVOKABLE void refresh() { m_timer.start(); }
     // Asks for a world with the system's own file dialog and brings it in.
     Q_INVOKABLE void importWorld();
     // Brings in worlds from files or folders, such as ones dropped on the page: a .zip that holds a
@@ -121,6 +149,8 @@ class InstanceWorlds : public QObject {
     void importingChanged();
     // A world the page deleted is gone, and is in `removed` now: restoreRemoved can bring it back.
     void worldRemoved(QObject* world, const QString& name);
+    // A world of the instance in `root` has another name now.
+    void worldRenamed(const QString& root, const QString& folder, const QString& formerName);
 
    private:
     QString savesDir() const;
@@ -134,9 +164,13 @@ class InstanceWorlds : public QObject {
     static QString busyWith(const QString& saves, const QString& folder);
     // Every world folder the game could read, whether or not it was made by it.
     bool holds(const QString& folder) const;
+    // Says so and answers true when the game, this launcher's or another's, has the world open.
+    bool isOpen(const WorldEntry* world, const QString& why) const;
     void work(WorldEntry* world, const QString& what, const QString& failed, std::function<QString()> job, std::function<void()> after = {});
 
     QPointer<InstanceItem> m_item;
+    // The version of the game the worlds were last held against.
+    QString m_version;
     QVariantList m_all;
     QVariantList m_removed;
     QFileSystemWatcher m_watcher;

@@ -126,3 +126,24 @@ function tint(cover, dark, window, fallback) {
     const lifted = Qt.hsla(cover.hslHue, saturation, lightness, 1)
     return contrast(lifted, window) >= 3 ? lifted : fallback
 }
+
+// Which scene each place gets ({ id: number }), all different while there are enough of them. In the order of the ids
+// and not of the list, and also for those with a picture of their own: sorting a list or taking a screenshot changes
+// nobody else's.
+function scenesFor(places, scenes) {
+    const used = {}
+    const out = {}
+    for (const place of places.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)) {
+        const name = scenes.pick(place.name, used)
+        used[name] = (used[name] || 0) + 1
+        out[place.id] = scenes.names.indexOf(name)
+    }
+    return out
+}
+
+// Short facts one after the other: "4 worlds, 42 KB on disk". Empty ones are left out.
+function listed(facts) {
+    //: Joins two short facts, or a list and its next one. Use the comma of your language.
+    const both = qsTr("%1, %2")
+    return facts.filter(fact => fact.length > 0).reduce((all, fact) => all.length > 0 ? both.replace(/%[12]/g, mark => mark === "%1" ? all : fact) : fact, "")
+}

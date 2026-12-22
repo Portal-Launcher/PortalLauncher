@@ -6033,8 +6033,16 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
         <translation>Снимки экрана</translation>
     </message>
     <message>
-        <source>World backups and the snapshots kept before mod updates</source>
-        <translation>Резервные копии миров и снимки, сохранённые перед обновлением модов</translation>
+        <source>World backups</source>
+        <translation>Резервные копии миров</translation>
+    </message>
+    <message>
+        <source>Your game settings and server list</source>
+        <translation>Ваши настройки игры и список серверов</translation>
+    </message>
+    <message>
+        <source>Mods, resource packs, shaders and configs come along too. Logs, crash reports and caches never do.</source>
+        <translation>Моды, наборы ресурсов, шейдеры и файлы конфигурации тоже попадут внутрь. Журналы, отчёты о сбоях и кэш — никогда.</translation>
     </message>
     <message>
         <source>Play time</source>
@@ -6047,10 +6055,6 @@ Launch anyway? This may cause slowdowns in the game and your system.</source>
     <message>
         <source>List switched-off mods as optional</source>
         <translation>Указать отключённые моды как необязательные</translation>
-    </message>
-    <message>
-        <source>Mods, resource packs, shaders, configs and options come along too. Logs, crash reports and caches never do.</source>
-        <translation>Моды, наборы ресурсов, шейдеры, конфигурации и настройки тоже попадут внутрь. Журналы, отчёты о сбоях и кэш — никогда.</translation>
     </message>
     <message>
         <source>Stop</source>
@@ -11212,6 +11216,13 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
+    <name>InstanceBulkBar</name>
+    <message>
+        <source>Clear selection</source>
+        <translation>Снять выделение</translation>
+    </message>
+</context>
+<context>
     <name>InstanceCard</name>
     <message>
         <source>%1 played</source>
@@ -12729,133 +12740,6 @@ What would you like to do with %2?</source>
     </message>
 </context>
 <context>
-    <name>InstanceExportDialog</name>
-    <message>
-        <source>Export %1</source>
-        <translation>Экспорт %1</translation>
-    </message>
-    <message>
-        <source>Logs, crash reports and caches are always left out.</source>
-        <translation>Журналы, отчёты о сбоях и кэш никогда не включаются.</translation>
-    </message>
-    <message>
-        <source>Portal zip</source>
-        <translation>Архив Portal</translation>
-    </message>
-    <message>
-        <source>Everything, for moving to another PC or keeping a backup</source>
-        <translation>Всё — для переноса на другой ПК или резервной копии</translation>
-    </message>
-    <message>
-        <source>Modrinth pack</source>
-        <translation>Сборка Modrinth</translation>
-    </message>
-    <message>
-        <source>A .mrpack that Modrinth and other launchers can open</source>
-        <translation>Файл .mrpack, который откроют Modrinth и другие лаунчеры</translation>
-    </message>
-    <message>
-        <source>CurseForge pack</source>
-        <translation>Сборка CurseForge</translation>
-    </message>
-    <message>
-        <source>A zip in CurseForge&apos;s pack format</source>
-        <translation>Архив zip в формате сборок CurseForge</translation>
-    </message>
-    <message>
-        <source>A copy of the whole instance in one file. Import it on another PC and it is the same instance.</source>
-        <translation>Копия всего экземпляра в одном файле. Импортируйте её на другом ПК — и это будет тот же экземпляр.</translation>
-    </message>
-    <message>
-        <source>Mods from Modrinth are listed by where they come from, everything else is packed in. Anyone can import it.</source>
-        <translation>Моды с Modrinth записываются ссылкой на источник, всё остальное упаковывается внутрь. Импортировать может кто угодно.</translation>
-    </message>
-    <message>
-        <source>Mods from CurseForge are listed by where they come from, everything else is packed in.</source>
-        <translation>Моды с CurseForge записываются ссылкой на источник, всё остальное упаковывается внутрь.</translation>
-    </message>
-    <message>
-        <source>Pack name</source>
-        <translation>Название сборки</translation>
-    </message>
-    <message>
-        <source>Version</source>
-        <translation>Версия</translation>
-    </message>
-    <message>
-        <source>Pack version</source>
-        <translation>Версия сборки</translation>
-    </message>
-    <message>
-        <source>Summary</source>
-        <translation>Сводка</translation>
-    </message>
-    <message>
-        <source>One line about the pack, optional</source>
-        <translation>Одна строка о сборке, по желанию</translation>
-    </message>
-    <message>
-        <source>Author</source>
-        <translation>Автор</translation>
-    </message>
-    <message>
-        <source>Optional</source>
-        <translation>Необязательный</translation>
-    </message>
-    <message>
-        <source>Also include</source>
-        <translation>Также включить</translation>
-    </message>
-    <message>
-        <source>Worlds and their backups</source>
-        <translation>Миры и их резервные копии</translation>
-    </message>
-    <message>
-        <source>Screenshots</source>
-        <translation>Снимки экрана</translation>
-    </message>
-    <message>
-        <source>Your game settings and server list</source>
-        <translation>Ваши настройки игры и список серверов</translation>
-    </message>
-    <message>
-        <source>Play time</source>
-        <translation>Время в игре</translation>
-    </message>
-    <message>
-        <source>The hours Portal counted for this instance.</source>
-        <translation>Часы, которые Portal насчитал для этого экземпляра.</translation>
-    </message>
-    <message>
-        <source>Packing the files</source>
-        <translation>Упаковываем файлы</translation>
-    </message>
-    <message>
-        <source>Exported</source>
-        <translation>Экспортировано</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
-    </message>
-    <message>
-        <source>Choose where to save</source>
-        <translation>Выбрать, куда сохранить</translation>
-    </message>
-    <message>
-        <source>Export</source>
-        <translation>Экспортировать</translation>
-    </message>
-    <message>
-        <source>Show in folder</source>
-        <translation>Показать в папке</translation>
-    </message>
-    <message>
-        <source>Done</source>
-        <translation>Готово</translation>
-    </message>
-</context>
-<context>
     <name>InstanceGameDialog</name>
     <message>
         <source>Minecraft version and loader</source>
@@ -13485,12 +13369,52 @@ What would you like to do with %2?</source>
         <translation>Сделать обложкой</translation>
     </message>
     <message>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Добавить в избранное</translation>
+    </message>
+    <message>
+        <source>Show all of it</source>
+        <translation>Показать полностью</translation>
+    </message>
+    <message>
+        <source>Look closer</source>
+        <translation>Рассмотреть поближе</translation>
+    </message>
+    <message>
         <source>Copy</source>
         <translation>Копировать</translation>
     </message>
     <message>
-        <source>Open the file</source>
-        <translation>Открыть файл</translation>
+        <source>Save to a folder</source>
+        <translation>Сохранить в папку</translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>Показать в папке</translation>
+    </message>
+    <message>
+        <source>Moved to the recycle bin</source>
+        <translation>Перемещено в корзину</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>%Ln снимок экрана перемещён в корзину</numerusform>
+            <numerusform>%Ln снимка экрана перемещены в корзину</numerusform>
+            <numerusform>%Ln снимков экрана перемещено в корзину</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Отменить</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>Снимок экрана, %1</translation>
     </message>
     <message>
         <source>Delete</source>
@@ -14546,25 +14470,41 @@ Pack update available: %1</source>
         <source>Deleted %1</source>
         <translation>Удалено: %1</translation>
     </message>
+    <message numerus="yes">
+        <source>Deleted %Ln screenshots</source>
+        <translation>
+            <numerusform>Удалён %Ln снимок экрана</numerusform>
+            <numerusform>Удалено %Ln снимка экрана</numerusform>
+            <numerusform>Удалено %Ln снимков экрана</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Delete this screenshot for good?</source>
+        <translation>Удалить этот снимок экрана насовсем?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots for good?</source>
+        <translation>
+            <numerusform>Удалить %Ln снимок экрана насовсем?</numerusform>
+            <numerusform>Удалить %Ln снимка экрана насовсем?</numerusform>
+            <numerusform>Удалить %Ln снимков экрана насовсем?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it. This cannot be undone.</source>
+        <translation>Корзина не смогла его принять, поэтому это нельзя отменить.</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them. This cannot be undone.</source>
+        <translation>Корзина не смогла их принять, поэтому это нельзя отменить.</translation>
+    </message>
+    <message>
+        <source>Delete for good</source>
+        <translation>Удалить насовсем</translation>
+    </message>
     <message>
         <source>Moved &quot;%1&quot; to backups</source>
         <translation>«%1» перемещён в резервные копии</translation>
-    </message>
-    <message>
-        <source>Copy made</source>
-        <translation>Копия создана</translation>
-    </message>
-    <message>
-        <source>It is in your library.</source>
-        <translation>Теперь в вашей библиотеке.</translation>
-    </message>
-    <message>
-        <source>Made %1</source>
-        <translation>Создан %1</translation>
-    </message>
-    <message>
-        <source>Open</source>
-        <translation>Открыть</translation>
     </message>
     <message>
         <source>Updating %1 to %2</source>
@@ -14644,10 +14584,6 @@ Pack update available: %1</source>
         <translation>Снимки экрана</translation>
     </message>
     <message>
-        <source>Screenshot %1</source>
-        <translation>Снимок экрана %1</translation>
-    </message>
-    <message>
         <source>Use as cover</source>
         <translation>Сделать обложкой</translation>
     </message>
@@ -14656,28 +14592,144 @@ Pack update available: %1</source>
         <translation>Сделайте снимок экрана в игре, и он появится здесь</translation>
     </message>
     <message>
+        <source>Today</source>
+        <translation>Сегодня</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Вчера</translation>
+    </message>
+    <message>
+        <source>%1 has a new picture</source>
+        <translation>У мира «%1» новая картинка</translation>
+    </message>
+    <message>
+        <source>Clear</source>
+        <translation>Снять выделение</translation>
+    </message>
+    <message>
+        <source>Select all</source>
+        <translation>Выбрать всё</translation>
+    </message>
+    <message>
         <source>Play</source>
         <translation>Играть</translation>
+    </message>
+    <message>
+        <source>No favorites from here</source>
+        <translation>Отсюда в избранном ничего нет</translation>
+    </message>
+    <message>
+        <source>No favorites yet</source>
+        <translation>В избранном пока пусто</translation>
+    </message>
+    <message>
+        <source>The star on a screenshot puts it here.</source>
+        <translation>Нажмите звёздочку на снимке, и он появится здесь.</translation>
+    </message>
+    <message>
+        <source>Show all</source>
+        <translation>Показать все</translation>
     </message>
     <message>
         <source>No screenshots</source>
         <translation>Нет снимков экрана</translation>
     </message>
     <message>
-        <source>F2 takes one in game</source>
-        <translation>В игре снимок делается клавишей F2</translation>
+        <source>Looking for screenshots</source>
+        <translation>Ищем снимки экрана</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <translation>Все</translation>
+    </message>
+    <message>
+        <source>Favorites</source>
+        <translation>Избранное</translation>
+    </message>
+    <message>
+        <source>Anywhere</source>
+        <translation>Везде</translation>
+    </message>
+    <message>
+        <source>Taken in one world or on one server</source>
+        <translation>Снимки из одного мира или с одного сервера</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln selected</source>
+        <translation>
+            <numerusform>Выбрано: %Ln</numerusform>
+            <numerusform>Выбрано: %Ln</numerusform>
+            <numerusform>Выбрано: %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Remove favorite</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Favorite</source>
+        <translation>В избранное</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Копировать</translation>
+    </message>
+    <message>
+        <source>Save to a folder</source>
+        <translation>Сохранить в папку</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Удалить</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>Deselect</source>
+        <translation>Снять выделение</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Добавить в избранное</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copy %Ln screenshots</source>
+        <translation>
+            <numerusform>Копировать %Ln снимок экрана</numerusform>
+            <numerusform>Копировать %Ln снимка экрана</numerusform>
+            <numerusform>Копировать %Ln снимков экрана</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Show in folder</source>
+        <translation>Показать в папке</translation>
+    </message>
+    <message>
+        <source>Use as a world&apos;s picture</source>
+        <translation>Сделать картинкой мира</translation>
+    </message>
+    <message numerus="yes">
+        <source>Delete %Ln screenshots</source>
+        <translation>
+            <numerusform>Удалить %Ln снимок экрана</numerusform>
+            <numerusform>Удалить %Ln снимка экрана</numerusform>
+            <numerusform>Удалить %Ln снимков экрана</numerusform>
+        </translation>
     </message>
     <message>
         <source>Open folder</source>
         <translation>Открыть папку</translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln screenshots</source>
-        <translation>
-            <numerusform>%Ln снимок экрана</numerusform>
-            <numerusform>%Ln снимка экрана</numerusform>
-            <numerusform>%Ln снимков экрана</numerusform>
-        </translation>
     </message>
 </context>
 <context>
@@ -14713,6 +14765,18 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServerRow</name>
+    <message numerus="yes">
+        <source>On now: %1 and %Ln more</source>
+        <translation>
+            <numerusform>Сейчас на сервере: %1 и ещё %Ln</numerusform>
+            <numerusform>Сейчас на сервере: %1 и ещё %Ln</numerusform>
+            <numerusform>Сейчас на сервере: %1 и ещё %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>On now: %1</source>
+        <translation>Сейчас на сервере: %1</translation>
+    </message>
     <message>
         <source>%1. Kept private</source>
         <translation>%1. Приватный</translation>
@@ -14730,36 +14794,40 @@ Pack update available: %1</source>
         <translation>Недоступен</translation>
     </message>
     <message>
+        <source>Last screenshot here: %1</source>
+        <translation>Последний снимок отсюда: %1</translation>
+    </message>
+    <message>
         <source>Kept private</source>
         <translation>Приватный</translation>
     </message>
     <message>
-        <source>No answer. The server may be offline, or the address may be wrong.</source>
-        <translation>Нет ответа. Возможно, сервер выключен или адрес неверный.</translation>
+        <source>No answer</source>
+        <translation>Нет ответа</translation>
+    </message>
+    <message>
+        <source>The server may be offline, or the address may be wrong.</source>
+        <translation>Возможно, сервер не в сети или адрес указан неверно.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Ещё</translation>
     </message>
     <message>
         <source>%1 ms</source>
         <translation>%1 мс</translation>
     </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Offline</source>
         <translation>Не в сети</translation>
-    </message>
-    <message>
-        <source>Stop keeping private</source>
-        <translation>Снять приватность</translation>
-    </message>
-    <message>
-        <source>Keep private</source>
-        <translation>Сделать приватным</translation>
-    </message>
-    <message>
-        <source>Edit</source>
-        <translation>Изменить</translation>
-    </message>
-    <message>
-        <source>Remove</source>
-        <translation>Удалить</translation>
     </message>
     <message>
         <source>Join</source>
@@ -14776,18 +14844,6 @@ Pack update available: %1</source>
 </context>
 <context>
     <name>InstanceServersTab</name>
-    <message>
-        <source>Remove &quot;%1&quot;?</source>
-        <translation>Удалить «%1»?</translation>
-    </message>
-    <message>
-        <source>It is taken off the server list of this instance. The server itself is not touched.</source>
-        <translation>Он будет убран из списка серверов этого экземпляра. Сам сервер это не затронет.</translation>
-    </message>
-    <message>
-        <source>Remove server</source>
-        <translation>Удалить сервер</translation>
-    </message>
     <message>
         <source>Servers</source>
         <translation>Серверы</translation>
@@ -14829,8 +14885,28 @@ Pack update available: %1</source>
         <translation>проверяем связь</translation>
     </message>
     <message>
-        <source>%1 online</source>
-        <translation>В сети: %1</translation>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <source>Removed %1</source>
+        <translation>Удалено: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Removed %Ln servers</source>
+        <translation>
+            <numerusform>Удалён %Ln сервер</numerusform>
+            <numerusform>Удалено %Ln сервера</numerusform>
+            <numerusform>Удалено %Ln серверов</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln online</source>
+        <translation>
+            <numerusform>%Ln в сети</numerusform>
+            <numerusform>%Ln в сети</numerusform>
+            <numerusform>%Ln в сети</numerusform>
+        </translation>
     </message>
     <message>
         <source>Ping again</source>
@@ -14841,12 +14917,32 @@ Pack update available: %1</source>
         <translation>Добавить сервер</translation>
     </message>
     <message>
+        <source>Copy address</source>
+        <translation>Скопировать адрес</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln снимок экрана отсюда</numerusform>
+            <numerusform>%Ln снимка экрана отсюда</numerusform>
+            <numerusform>%Ln снимков экрана отсюда</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Make a desktop shortcut</source>
         <translation>Создать ярлык на рабочем столе</translation>
     </message>
     <message>
         <source>Edit</source>
         <translation>Изменить</translation>
+    </message>
+    <message>
+        <source>Move up</source>
+        <translation>Переместить вверх</translation>
+    </message>
+    <message>
+        <source>Move down</source>
+        <translation>Переместить вниз</translation>
     </message>
     <message>
         <source>Stop keeping private</source>
@@ -15911,6 +16007,42 @@ Pack update available: %1</source>
     </message>
 </context>
 <context>
+    <name>InstanceShotTile</name>
+    <message>
+        <source>Yesterday, %1</source>
+        <translation>Вчера, %1</translation>
+    </message>
+    <message>
+        <source>%1 %2, %3</source>
+        <extracomment>Day, short month and time: &quot;4 Dec, 18:30&quot;</extracomment>
+        <translation>%1 %2, %3</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>Снимок экрана, %1</translation>
+    </message>
+    <message>
+        <source>favorite</source>
+        <translation>в избранном</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>Выбрать</translation>
+    </message>
+    <message>
+        <source>Use as cover</source>
+        <translation>Сделать обложкой</translation>
+    </message>
+    <message>
+        <source>Remove from favorites</source>
+        <translation>Убрать из избранного</translation>
+    </message>
+    <message>
+        <source>Add to favorites</source>
+        <translation>Добавить в избранное</translation>
+    </message>
+</context>
+<context>
     <name>InstanceStaging</name>
     <message>
         <source>Could not create staging folder</source>
@@ -16345,13 +16477,14 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> и ещё %1</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
-    <message>
-        <source>Cheats on</source>
-        <translation>Читы включены</translation>
-    </message>
     <message>
         <source>%1 in the game, %2 blocks mined, %3 advancements</source>
         <translation>В игре: %1, добыто блоков: %2, достижений: %3</translation>
@@ -16365,6 +16498,34 @@ Pack update available: %1</source>
         <translation>Не удалось прочитать статистику</translation>
     </message>
     <message>
+        <source>Playing it here can lose blocks and items this version does not know. Back it up first.</source>
+        <translation>Если играть в нём здесь, могут пропасть блоки и предметы, которых эта версия не знает. Сначала создайте копию.</translation>
+    </message>
+    <message>
+        <source>About %1</source>
+        <translation>О мире «%1»</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln снимок экрана отсюда</numerusform>
+            <numerusform>%Ln снимка экрана отсюда</numerusform>
+            <numerusform>%Ln снимков экрана отсюда</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Saved by %1, newer than this instance</source>
+        <translation>Сохранён в %1, новее этого экземпляра</translation>
+    </message>
+    <message>
+        <source>another version</source>
+        <translation>другой версии</translation>
+    </message>
+    <message>
+        <source>cheats on</source>
+        <translation>читы включены</translation>
+    </message>
+    <message>
         <source>Nothing counted yet</source>
         <translation>Пока ничего не подсчитано</translation>
     </message>
@@ -16375,6 +16536,18 @@ Pack update available: %1</source>
     <message>
         <source>Minecraft may have been saving it. It is read again when the game closes.</source>
         <translation>Возможно, Minecraft как раз его сохранял. Он будет прочитан снова, когда игра закроется.</translation>
+    </message>
+    <message>
+        <source>Time in this world</source>
+        <translation>Проведено в этом мире</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Добыто блоков</translation>
+    </message>
+    <message>
+        <source>Advancements</source>
+        <translation>Достижения</translation>
     </message>
     <message>
         <source>Play</source>
@@ -16393,6 +16566,14 @@ Pack update available: %1</source>
         <translation>Создать копию сейчас</translation>
     </message>
     <message>
+        <source>Played %1, backed up %2</source>
+        <translation>Играли %1, копия сделана %2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>Ещё не запускался, копия сделана %1</translation>
+    </message>
+    <message>
         <source>Backing up</source>
         <translation>Создание копии</translation>
     </message>
@@ -16405,12 +16586,16 @@ Pack update available: %1</source>
         <translation>Копирование</translation>
     </message>
     <message>
-        <source>Backed up %1</source>
-        <translation>Копия сделана %1</translation>
+        <source>Renaming</source>
+        <translation>Переименование</translation>
     </message>
     <message>
-        <source>No backups</source>
-        <translation>Нет резервных копий</translation>
+        <source>Saving</source>
+        <translation>Сохранение</translation>
+    </message>
+    <message>
+        <source>Backed up %1</source>
+        <translation>Копия сделана %1</translation>
     </message>
     <message>
         <source>More</source>
@@ -16423,6 +16608,137 @@ Pack update available: %1</source>
             <numerusform>+%Ln за последние 7 дней</numerusform>
             <numerusform>+%Ln за последние 7 дней</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldName</name>
+    <message>
+        <source>Duplicate &quot;%1&quot;</source>
+        <translation>Дублировать «%1»</translation>
+    </message>
+    <message>
+        <source>Rename this world</source>
+        <translation>Переименовать этот мир</translation>
+    </message>
+    <message>
+        <source>A second world with everything in this one. What you do in one does not touch the other.</source>
+        <translation>Второй мир со всем, что есть в этом. Что бы вы ни делали в одном, другой не изменится.</translation>
+    </message>
+    <message>
+        <source>The game shows the new name too. Backups and statistics stay with the world.</source>
+        <translation>Новое имя появится и в игре. Резервные копии и статистика останутся при мире.</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Another world here has this name already.</source>
+        <translation>Здесь уже есть мир с таким именем.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Дублировать</translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Переименовать</translation>
+    </message>
+</context>
+<context>
+    <name>InstanceWorldSheet</name>
+    <message>
+        <source>cheats on</source>
+        <translation>читы включены</translation>
+    </message>
+    <message>
+        <source>Screenshot, %1</source>
+        <translation>Снимок экрана, %1</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Сид</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Копировать сид</translation>
+    </message>
+    <message>
+        <source>Last saved by</source>
+        <translation>Последнее сохранение в</translation>
+    </message>
+    <message>
+        <source>%1, newer than this instance</source>
+        <translation>%1, новее этого экземпляра</translation>
+    </message>
+    <message>
+        <source>Minecraft %1</source>
+        <translation>Minecraft %1</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Последняя игра</translation>
+    </message>
+    <message>
+        <source>World day</source>
+        <translation>День в мире</translation>
+    </message>
+    <message>
+        <source>Played for</source>
+        <translation>Время в игре</translation>
+    </message>
+    <message>
+        <source>Blocks mined</source>
+        <translation>Добыто блоков</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Размер</translation>
+    </message>
+    <message>
+        <source>Backups</source>
+        <translation>Резервные копии</translation>
+    </message>
+    <message>
+        <source>None yet</source>
+        <translation>Пока нет</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln kept, last %1</source>
+        <extracomment>How many backups there are and when the last was made: &quot;3 kept, last yesterday&quot;, &quot;1 kept, last 2 hours ago&quot;</extracomment>
+        <translation>
+            <numerusform>%Ln копия, последняя %1</numerusform>
+            <numerusform>%Ln копии, последняя %1</numerusform>
+            <numerusform>%Ln копий, последняя %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Folder</source>
+        <translation>Папка</translation>
+    </message>
+    <message>
+        <source>Open folder</source>
+        <translation>Открыть папку</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots</source>
+        <translation>
+            <numerusform>%Ln снимок экрана</numerusform>
+            <numerusform>%Ln снимка экрана</numerusform>
+            <numerusform>%Ln снимков экрана</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Закрыть</translation>
+    </message>
+    <message>
+        <source>Play</source>
+        <translation>Играть</translation>
     </message>
 </context>
 <context>
@@ -16456,6 +16772,22 @@ Pack update available: %1</source>
         <translation>%1 на диске</translation>
     </message>
     <message>
+        <source>Sort by</source>
+        <translation>Сортировка</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>Последняя игра</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Имя</translation>
+    </message>
+    <message>
+        <source>Size</source>
+        <translation>Размер</translation>
+    </message>
+    <message>
         <source>Deleted %1</source>
         <translation>Удалено: %1</translation>
     </message>
@@ -16480,12 +16812,36 @@ Pack update available: %1</source>
         <translation>Играть в этом мире</translation>
     </message>
     <message>
+        <source>About this world</source>
+        <translation>Об этом мире</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots from here</source>
+        <translation>
+            <numerusform>%Ln снимок экрана отсюда</numerusform>
+            <numerusform>%Ln снимка экрана отсюда</numerusform>
+            <numerusform>%Ln снимков экрана отсюда</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Rename</source>
+        <translation>Переименовать</translation>
+    </message>
+    <message>
+        <source>Duplicate</source>
+        <translation>Дублировать</translation>
+    </message>
+    <message>
         <source>Back up now</source>
         <translation>Создать копию сейчас</translation>
     </message>
     <message>
         <source>Restore a backup</source>
         <translation>Восстановить из копии</translation>
+    </message>
+    <message>
+        <source>Save as a .zip</source>
+        <translation>Сохранить в .zip</translation>
     </message>
     <message>
         <source>Copy to another instance</source>
@@ -19481,6 +19837,22 @@ Reason:
     <message>
         <source>%1 was exported</source>
         <translation>%1 — экспортировано</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>Создано: %1</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Открыть</translation>
+    </message>
+    <message>
+        <source>Copy made</source>
+        <translation>Копия создана</translation>
+    </message>
+    <message>
+        <source>It is in your library.</source>
+        <translation>Теперь в вашей библиотеке.</translation>
     </message>
     <message>
         <source>Show in folder</source>
@@ -27290,6 +27662,26 @@ Are you sure?</source>
 <context>
     <name>Portal::InstanceScreenshots</name>
     <message>
+        <source>A private server</source>
+        <translation>Приватный сервер</translation>
+    </message>
+    <message>
+        <source>A friend&apos;s world</source>
+        <translation>Мир друга</translation>
+    </message>
+    <message>
+        <source>Realms</source>
+        <translation>Realms</translation>
+    </message>
+    <message>
+        <source>Favorites cannot be changed here</source>
+        <translation>Здесь нельзя изменить избранное</translation>
+    </message>
+    <message>
+        <source>A newer version of Portal keeps them in a way this one cannot write.</source>
+        <translation>Более новая версия Portal хранит его в формате, в который эта версия записывать не умеет.</translation>
+    </message>
+    <message>
         <source>Cover changed</source>
         <translation>Обложка изменена</translation>
     </message>
@@ -27298,20 +27690,116 @@ Are you sure?</source>
         <translation>Теперь %1 показывает этот снимок экрана в вашей библиотеке.</translation>
     </message>
     <message>
+        <source>The world&apos;s picture was not changed</source>
+        <translation>Не удалось сменить картинку мира</translation>
+    </message>
+    <message>
+        <source>The world&apos;s picture was not changed back</source>
+        <translation>Не удалось вернуть прежнюю картинку мира</translation>
+    </message>
+    <message>
+        <source>The screenshot could not be read</source>
+        <translation>Не удалось прочитать снимок экрана</translation>
+    </message>
+    <message>
         <source>Screenshot copied</source>
         <translation>Снимок экрана скопирован</translation>
     </message>
-    <message>
-        <source>Could not delete the screenshot</source>
-        <translation>Не удалось удалить снимок экрана</translation>
+    <message numerus="yes">
+        <source>%Ln screenshots copied</source>
+        <translation>
+            <numerusform>Скопирован %Ln снимок экрана</numerusform>
+            <numerusform>Скопировано %Ln снимка экрана</numerusform>
+            <numerusform>Скопировано %Ln снимков экрана</numerusform>
+        </translation>
     </message>
     <message>
-        <source>Could not restore the screenshot</source>
+        <source>Choose where to save</source>
+        <translation>Выберите, куда сохранить</translation>
+    </message>
+    <message>
+        <source>Screenshot saved</source>
+        <translation>Снимок экрана сохранён</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots saved</source>
+        <translation>
+            <numerusform>Сохранён %Ln снимок экрана</numerusform>
+            <numerusform>Сохранено %Ln снимка экрана</numerusform>
+            <numerusform>Сохранено %Ln снимков экрана</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>In %1</source>
+        <translation>В папке «%1»</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 of %Ln screenshots saved</source>
+        <translation>
+            <numerusform>Сохранено снимков экрана: %1 из %Ln</numerusform>
+            <numerusform>Сохранено снимков экрана: %1 из %Ln</numerusform>
+            <numerusform>Сохранено снимков экрана: %1 из %Ln</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The screenshot was not saved</source>
+        <translation>Снимок экрана не сохранён</translation>
+    </message>
+    <message>
+        <source>The rest could not be written to %1.</source>
+        <translation>Остальное не удалось записать в «%1».</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>Не удалось записать его в «%1».</translation>
+    </message>
+    <message>
+        <source>A screenshot could not be deleted</source>
+        <translation>Не удалось удалить снимок экрана</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln screenshots could not be deleted</source>
+        <translation>
+            <numerusform>Не удалось удалить %Ln снимок экрана</numerusform>
+            <numerusform>Не удалось удалить %Ln снимка экрана</numerusform>
+            <numerusform>Не удалось удалить %Ln снимков экрана</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take it.</source>
+        <translation>Не удалось переместить в корзину.</translation>
+    </message>
+    <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>Не удалось переместить их в корзину.</translation>
+    </message>
+    <message>
+        <source>Another program may have it open.</source>
+        <translation>Возможно, файл открыт в другой программе.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>Возможно, они открыты в другой программе.</translation>
+    </message>
+    <message>
+        <source>Could not restore a screenshot</source>
         <translation>Не удалось восстановить снимок экрана</translation>
+    </message>
+    <message numerus="yes">
+        <source>Could not restore %Ln screenshots</source>
+        <translation>
+            <numerusform>Не удалось восстановить %Ln снимок экрана</numerusform>
+            <numerusform>Не удалось восстановить %Ln снимка экрана</numerusform>
+            <numerusform>Не удалось восстановить %Ln снимков экрана</numerusform>
+        </translation>
     </message>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>Возможно, он ещё в корзине.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>Возможно, они ещё в корзине.</translation>
     </message>
 </context>
 <context>
@@ -27319,6 +27807,14 @@ Are you sure?</source>
     <message>
         <source>Could not save the server list</source>
         <translation>Не удалось сохранить список серверов</translation>
+    </message>
+    <message>
+        <source>The instance is not there any more.</source>
+        <translation>Этого экземпляра больше нет.</translation>
+    </message>
+    <message>
+        <source>Address copied</source>
+        <translation>Адрес скопирован</translation>
     </message>
     <message>
         <source>The server could not be kept private</source>
@@ -27434,56 +27930,12 @@ Are you sure?</source>
         <translation>Копирование «%1»</translation>
     </message>
     <message>
-        <source>Exporting %1</source>
-        <translation>Экспорт «%1»</translation>
-    </message>
-    <message>
         <source>Close the game first. A copy made while Minecraft is writing its files can come out broken.</source>
         <translation>Сначала закройте игру. Копия, сделанная, пока Minecraft записывает файлы, может оказаться повреждённой.</translation>
     </message>
     <message>
         <source>The copy was cancelled.</source>
         <translation>Копирование отменено.</translation>
-    </message>
-    <message>
-        <source>Looking for private files</source>
-        <translation>Ищем личные файлы</translation>
-    </message>
-    <message>
-        <source>Modrinth pack (*.mrpack *.zip)</source>
-        <translation>Сборка Modrinth (*.mrpack *.zip)</translation>
-    </message>
-    <message>
-        <source>Zip file (*.zip)</source>
-        <translation>Архив ZIP (*.zip)</translation>
-    </message>
-    <message>
-        <source>Export %1</source>
-        <translation>Экспорт %1</translation>
-    </message>
-    <message>
-        <source>The export was cancelled.</source>
-        <translation>Экспорт отменён.</translation>
-    </message>
-    <message>
-        <source>The settings of %1 (instance.cfg) could not be read, so nothing was exported.</source>
-        <translation>Не удалось прочитать настройки «%1» (instance.cfg), поэтому ничего не экспортировано.</translation>
-    </message>
-    <message>
-        <source>The instance folder could not be read.</source>
-        <translation>Не удалось прочитать папку экземпляра.</translation>
-    </message>
-    <message>
-        <source>A pack needs a name and a version.</source>
-        <translation>У сборки должны быть название и версия.</translation>
-    </message>
-    <message>
-        <source>CurseForge packs cannot be made from a snapshot.</source>
-        <translation>Сборки CurseForge нельзя делать из снапшотов.</translation>
-    </message>
-    <message>
-        <source>Unknown export format.</source>
-        <translation>Неизвестный формат экспорта.</translation>
     </message>
 </context>
 <context>
@@ -27495,6 +27947,10 @@ Are you sure?</source>
     <message>
         <source>Restoring %1</source>
         <translation>Восстановление «%1»</translation>
+    </message>
+    <message>
+        <source>Saving %1</source>
+        <translation>Сохранение «%1»</translation>
     </message>
     <message>
         <source>Copying %1</source>
@@ -27553,8 +28009,86 @@ Are you sure?</source>
         <translation>Теперь он есть и в «%1».</translation>
     </message>
     <message>
+        <source>A world cannot be renamed while Minecraft has it open.</source>
+        <translation>Мир нельзя переименовать, пока он открыт в Minecraft.</translation>
+    </message>
+    <message>
+        <source>%1 was not renamed</source>
+        <translation>Не удалось переименовать «%1»</translation>
+    </message>
+    <message>
+        <source>%1 (copy)</source>
+        <extracomment>The name of a duplicated world: &quot;Skyblock (copy)&quot;</extracomment>
+        <translation>%1 (копия)</translation>
+    </message>
+    <message>
+        <source>%1 (copy %2)</source>
+        <extracomment>The next one of the same world: &quot;Skyblock (copy 2)&quot;</extracomment>
+        <translation>%1 (копия %2)</translation>
+    </message>
+    <message>
+        <source>A world cannot be copied while Minecraft has it open.</source>
+        <translation>Мир нельзя скопировать, пока он открыт в Minecraft.</translation>
+    </message>
+    <message>
+        <source>%1 was not duplicated</source>
+        <translation>Не удалось дублировать «%1»</translation>
+    </message>
+    <message>
+        <source>Made %1</source>
+        <translation>Создано: %1</translation>
+    </message>
+    <message>
+        <source>A world cannot be saved to a file while Minecraft has it open.</source>
+        <translation>Мир нельзя сохранить в файл, пока он открыт в Minecraft.</translation>
+    </message>
+    <message>
+        <source>Save the world as</source>
+        <translation>Сохранить мир как</translation>
+    </message>
+    <message>
+        <source>%1 was not saved</source>
+        <translation>Не удалось сохранить «%1»</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and the file would be without that part.</source>
+        <translation>Часть мира — ссылка на другую папку, и в файл эта часть не попала бы.</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being saved. Close the game and try again.</source>
+        <translation>Minecraft открыл мир, пока тот сохранялся. Закройте игру и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Не удалось записать файл.</translation>
+    </message>
+    <message>
+        <source>Saved %1</source>
+        <translation>Сохранено: %1</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Сид скопирован</translation>
+    </message>
+    <message>
         <source>Choose a world</source>
         <translation>Выберите мир</translation>
+    </message>
+    <message numerus="yes">
+        <source>Imported %Ln worlds</source>
+        <translation>
+            <numerusform>Импортирован %Ln мир</numerusform>
+            <numerusform>Импортировано %Ln мира</numerusform>
+            <numerusform>Импортировано %Ln миров</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files are not worlds</source>
+        <translation>
+            <numerusform>%Ln файл — не мир</numerusform>
+            <numerusform>%Ln файла — не миры</numerusform>
+            <numerusform>%Ln файлов — не миры</numerusform>
+        </translation>
     </message>
     <message>
         <source>Worlds (*.zip)</source>
@@ -27563,10 +28097,6 @@ Are you sure?</source>
     <message>
         <source>Imported %1</source>
         <translation>Импортирован «%1»</translation>
-    </message>
-    <message>
-        <source>Imported %1 worlds</source>
-        <translation>Импортировано миров: %1</translation>
     </message>
     <message>
         <source>%1 was not imported</source>
@@ -27579,10 +28109,6 @@ Are you sure?</source>
     <message>
         <source>%1 is not a world</source>
         <translation>«%1» — не мир</translation>
-    </message>
-    <message>
-        <source>%1 files are not worlds</source>
-        <translation>Это не миры (файлов: %1)</translation>
     </message>
     <message>
         <source>A world is a folder with a level.dat in it, or a .zip of one.</source>
@@ -34637,6 +35163,58 @@ Update now?</source>
     <message>
         <source>It could not be read, so mods that were kept at a version are not anymore.</source>
         <translation>Не удалось прочитать файл, поэтому моды больше не зафиксированы на своих версиях.</translation>
+    </message>
+    <message>
+        <source>Its level.dat cannot be read right now.</source>
+        <translation>Сейчас не удаётся прочитать его level.dat.</translation>
+    </message>
+    <message>
+        <source>Its level.dat is damaged.</source>
+        <translation>Его level.dat повреждён.</translation>
+    </message>
+    <message>
+        <source>Its level.dat could not be written.</source>
+        <translation>Не удалось записать его level.dat.</translation>
+    </message>
+    <message>
+        <source>The world is not there any more.</source>
+        <translation>Этого мира больше нет.</translation>
+    </message>
+    <message>
+        <source>Part of it is a link to another folder, and both worlds would share that part.</source>
+        <translation>Часть мира — ссылка на другую папку, и эта часть была бы общей для обоих миров.</translation>
+    </message>
+    <message>
+        <source>There is not enough room on the drive for a second one.</source>
+        <translation>На диске не хватает места для второго такого мира.</translation>
+    </message>
+    <message>
+        <source>The world could not be copied completely, so nothing was added.</source>
+        <translation>Не удалось скопировать мир полностью, поэтому ничего не добавлено.</translation>
+    </message>
+    <message>
+        <source>Minecraft opened the world while it was being copied. Close the game and try again.</source>
+        <translation>Minecraft открыл мир, пока тот копировался. Закройте игру и попробуйте снова.</translation>
+    </message>
+    <message>
+        <source>The copy could not be put with the other worlds.</source>
+        <translation>Не удалось поместить копию к остальным мирам.</translation>
+    </message>
+    <message>
+        <source>The picture cannot be read.</source>
+        <translation>Не удалось прочитать картинку.</translation>
+    </message>
+    <message>
+        <source>The picture it has now cannot be read, so it was left alone.</source>
+        <translation>Не удалось прочитать нынешнюю картинку, поэтому она не тронута.</translation>
+    </message>
+    <message>
+        <source>The picture could not be made.</source>
+        <translation>Не удалось создать картинку.</translation>
+    </message>
+    <message>
+        <source>The picture could not be taken away.</source>
+        <translation>Не удалось убрать картинку.</translation>
     </message>
 </context>
 <context>
