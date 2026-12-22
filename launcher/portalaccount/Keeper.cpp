@@ -461,8 +461,10 @@ void Keeper::lineChanged()
         one->notBefore = 0;
         one->failures = 0;
     }
+    if (m_host->online() && !m_host->offered())
+        m_available = false;
     touched();
-    if (!m_host->online())
+    if (!m_host->online() || !m_host->offered())
         return;
     say({ { QStringLiteral("t"), QStringLiteral("keep.list") }, { QStringLiteral("device"), m_host->device() } }, [this, line](const Reply& reply) {
         if (line == m_line)

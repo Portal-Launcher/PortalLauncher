@@ -25,6 +25,7 @@ Item {
     signal shareRequested(string view)
     signal deleteRequested()
     signal packVersionsRequested()
+    signal reviewRequested()
 
     readonly property real c: Math.max(0, Math.min(1, collapse))
     readonly property bool onArt: banner.ready
@@ -55,6 +56,9 @@ Item {
         implicitWidth: text.length > 0 ? content.implicitWidth + 24 : Theme.controlHeight
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
         scale: down ? Theme.pressScale : 1
 
         Accessible.role: Accessible.Button
@@ -167,7 +171,7 @@ Item {
         bottomRadius: 0
         decodeSize: Qt.size(1536, 1024)
         // In the dark look the picture ends in the page itself, so the banner has no bottom edge.
-        scrim: Theme.dark ? 1.0 : 0.92
+        scrim: Theme.dark ? 1.0 : 0.985
         scrimTone: Theme.dark ? Theme.window : "black"
         // Full strength by the line the name stands on, so nothing in the picture reads through the small print under it.
         scrimFrom: 0.14
@@ -277,6 +281,8 @@ Item {
             implicitWidth: freshRow.implicitWidth
             implicitHeight: 20
             focusPolicy: Qt.TabFocus
+            Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+            Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
             hoverEnabled: true
             Accessible.role: Accessible.Link
             Accessible.name: freshLabel.text
@@ -405,6 +411,14 @@ Item {
                     text: hero.instance && hero.instance.pinned ? qsTr("Unpin from sidebar") : qsTr("Pin to sidebar")
                     iconName: hero.instance && hero.instance.pinned ? "pin-off" : "pin"
                     onTriggered: Library.togglePinned(hero.instance)
+                }
+                // Only a pack that has a page to say it on; the page says so when it is too early.
+                MenuItem {
+                    objectName: "instanceReview"
+                    visible: hero.instance !== null && !!hero.instance.pack.project && Reviews.available
+                    text: qsTr("What did you think of it?")
+                    iconName: "message-square"
+                    onTriggered: hero.reviewRequested()
                 }
                 MenuItem {
                     objectName: "instanceChangeGame"

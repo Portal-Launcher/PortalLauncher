@@ -29,13 +29,25 @@ Item {
     readonly property bool playable: instance !== null && (instance.versionKnown || !idle)
 
     implicitHeight: Theme.controlHeightLg
-    implicitWidth: launching ? 250 : running ? 116 : launch.blocked ? 204 : 162
+    // As wide as its words in any language. After a failed start the longer of the two it can show counts,
+    // so nothing moves when the pointer comes over it.
+    readonly property real wordWidth: failed ? Math.max(wordMetrics.advanceWidth(qsTr("Try again")), wordMetrics.advanceWidth(qsTr("Didn't start")))
+                                             : wordMetrics.advanceWidth(launch.word)
+    readonly property real runningWidth: Math.max(wordMetrics.advanceWidth(qsTr("Playing")), wordMetrics.advanceWidth(qsTr("Stop")) + 23)
+    implicitWidth: launching ? Math.max(250, Math.ceil(wordMetrics.advanceWidth(qsTr("Cancel launch"))) + 96)
+                 : running ? Math.max(116, Math.ceil(runningWidth) + 36)
+                 : Math.max(launch.blocked ? 204 : 162, Math.ceil(wordWidth) + 27 + 40 + caret.width + 1)
     width: implicitWidth
     enabled: playable
     opacity: playable ? 1 : 0.45
 
     Behavior on width {
         NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
+    }
+
+    FontMetrics {
+        id: wordMetrics
+        font: idleWord.font
     }
 
     T.Button {
@@ -45,6 +57,9 @@ Item {
         height: parent.height
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
         scale: down ? Theme.pressScale : 1
         // What a press would do shows under the pointer, and with the keyboard on the button.
         readonly property bool hot: hovered || visualFocus
@@ -115,6 +130,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Label {
+                    id: idleWord
                     text: launcher.failed ? (main.hot ? qsTr("Try again") : qsTr("Didn't start")) : launcher.launch.word
                     role: "title"
                     color: parent.said ? Theme.onArt : Theme.accentInk
@@ -200,6 +216,9 @@ Item {
         height: parent.height
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
+        // Qt presses a button on Space alone.
+        Keys.onReturnPressed: event => { if (!event.isAutoRepeat) click() }
+        Keys.onEnterPressed: event => { if (!event.isAutoRepeat) click() }
 
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("More ways to play")

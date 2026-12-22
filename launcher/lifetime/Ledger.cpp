@@ -227,32 +227,57 @@ Share Share::merged(const Share& one, const Share& other)
     return out;
 }
 
-Life lifeOf(const QList<Share>& shares)
+namespace {
+
+struct OfOnePc {
+    qint64 now = -1, before = -1;
+};
+// What every PC says of the same hours, by PC. The least of them counts; but each says it as it is now, and only what it
+// knows no more is taken from an earlier name.
+struct Said {
+    QHash<QString, OfOnePc> by;
+    void add(const QString& pc, qint64 n, bool closed)
+    {
+        OfOnePc& one = by[pc];
+        qint64& have = closed ? one.before : one.now;
+        have = have < 0 ? n : std::min(have, n);
+    }
+    qint64 least() const
+    {
+        qint64 out = -1;
+        for (const OfOnePc& one : by) {
+            const qint64 n = one.now >= 0 ? one.now : one.before;
+            out = out < 0 ? n : std::min(out, n);
+        }
+        return std::max<qint64>(0, out);
+    }
+};
+
+}  // namespace
+
+Life lifeOf(const QHash<QString, Share>& shares)
 {
     Life out;
     struct Sum {
-        qint64 undated = -1, counter = 0, dated = 0, mine = 0;
-        bool closed = false;  // the undated time is what a closed share says
+        Said undated;
+        qint64 counter = 0, dated = 0, mine = 0;
         bool owned = false;
         QString pack;
     };
     QHash<QString, Sum> origins;
     struct Carried {
-        qint64 brought = -1;
-        bool closed = false;
+        Said brought;
         QString pack;
         QHash<QString, double> counts;
     };
-    // The least that anybody says; but of one PC what it says now, not what it said under an earlier name.
-    const auto least = [](qint64& have, bool& closed, qint64 said, bool of) {
-        if (have < 0 || (closed && !of))
-            have = said;
-        else if (closed == of)
-            have = std::min(have, said);
-        closed = closed && of;
-    };
     QHash<QString, Carried> worlds;
-    for (const Share& share : shares) {
+    // Always in the same order, so that two PCs make the same of it.
+    QStringList names = shares.keys();
+    names.sort();
+    QSet<QString> pcs;
+    for (const QString& name : std::as_const(names)) {
+        const Share share = shares.value(name);
+        const QString pc = Ledger::pcOf(name);
         // Two PCs at the same moment are two people's worth of chairs, and rare; one PC is a union already.
         qint64 played = 0;
         for (auto it = share.months.cbegin(); it != share.months.cend(); ++it) {
@@ -261,7 +286,8 @@ Life lifeOf(const QList<Share>& shares)
             out.months[it.key()] += it.value();
         }
         out.dated += played;
-        out.pcs += played > 0 || !share.origins.isEmpty();
+        if (played > 0 || !share.origins.isEmpty())
+            pcs.insert(pc);
         out.since = earlier(out.since, share.since);
         for (auto it = share.firsts.cbegin(); it != share.firsts.cend(); ++it)
             out.firsts[it.key()] = earlier(out.firsts.value(it.key()), it.value());
@@ -269,8 +295,7 @@ Life lifeOf(const QList<Share>& shares)
         out.off += share.off;
         for (auto it = share.origins.cbegin(); it != share.origins.cend(); ++it) {
             Sum& have = origins[it.key()];
-            have.closed |= have.undated < 0;
-            least(have.undated, have.closed, it->undated, share.closed);
+            have.undated.add(pc, it->undated, share.closed);
             have.counter = std::max(have.counter, it->counter);
             have.dated += it->dated;
             have.mine += it->mine;
@@ -281,8 +306,7 @@ Life lifeOf(const QList<Share>& shares)
         for (auto it = share.worlds.cbegin(); it != share.worlds.cend(); ++it) {
             Carried& have = worlds[it.key()];
             // Where it was played, it brought nothing.
-            have.closed |= have.brought < 0;
-            least(have.brought, have.closed, it->brought, share.closed);
+            have.brought.add(pc, it->brought, share.closed);
             if (have.pack.isEmpty())
                 have.pack = it->pack;
             most(have.counts, it->counts);
@@ -290,20 +314,22 @@ Life lifeOf(const QList<Share>& shares)
     }
     for (const Sum& one : std::as_const(origins)) {
         // What the counter has beyond every session anybody wrote down.
-        const qint64 before = one.owned ? std::max(one.undated, one.counter - one.dated) : 0;
+        const qint64 before = one.owned ? std::max(one.undated.least(), one.counter - one.dated) : 0;
         out.undated += before;
         if (!one.pack.isEmpty() && one.mine + before > 0)
             out.packs[one.pack] += one.mine + before;
     }
     for (const Carried& one : std::as_const(worlds)) {
-        out.worlds += std::max<qint64>(0, one.brought);
+        const qint64 brought = one.brought.least();
+        out.worlds += brought;
         sum(out.counts, one.counts);
         if (!one.pack.isEmpty()) {
             sum(out.packCounts[one.pack], one.counts);
-            if (one.brought > 0)
-                out.packs[one.pack] += one.brought;
+            if (brought > 0)
+                out.packs[one.pack] += brought;
         }
     }
+    out.pcs = static_cast<int>(pcs.size());
     out.total = out.dated + out.undated + out.worlds;
     return out;
 }

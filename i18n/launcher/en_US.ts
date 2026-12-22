@@ -360,6 +360,16 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>FriendAvatarStack</name>
+    <message numerus="yes">
+        <source>%Ln members</source>
+        <translation>
+            <numerusform>%Ln member</numerusform>
+            <numerusform>%Ln members</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>FriendRequests</name>
     <message numerus="yes">
         <source>Show %Ln more</source>
@@ -376,6 +386,13 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>%Ln friend</numerusform>
             <numerusform>%Ln friends</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Filter %Ln friends</source>
+        <translation>
+            <numerusform>Filter %Ln friend</numerusform>
+            <numerusform>Filter %Ln friends</numerusform>
         </translation>
     </message>
 </context>
@@ -1165,6 +1182,41 @@ This may be permanent.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
+        <source>This version changes %Ln settings files, and nobody else has checked them.</source>
+        <translation>
+            <numerusform>This version changes %Ln settings file, and nobody else has checked it.</numerusform>
+            <numerusform>This version changes %Ln settings files, and nobody else has checked them.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings files come along, which nobody has checked either.</source>
+        <translation>
+            <numerusform>%Ln settings file comes along, which nobody has checked either.</numerusform>
+            <numerusform>%Ln settings files come along, which nobody has checked either.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>You changed %Ln of the settings files yourself; your version is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>%Ln file of your own is replaced; yours is kept in this instance&apos;s backups folder.</numerusform>
+            <numerusform>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
+        <translation>
+            <numerusform>%Ln mod you added yourself is switched off, because the pack has it too.</numerusform>
+            <numerusform>%Ln mods you added yourself are switched off, because the pack has them too.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <source>This version changes %Ln config files, and nobody else has checked them.</source>
         <translation>
             <numerusform>This version changes %Ln config file, and nobody else has checked it.</numerusform>
@@ -1185,20 +1237,6 @@ This may be permanent.</numerusform>
             <numerusform>You changed %Ln of the config files yourself; your versions are kept in this instance&apos;s backups folder.</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
-        <translation>
-            <numerusform>%Ln file of your own is replaced; yours is kept in this instance&apos;s backups folder.</numerusform>
-            <numerusform>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
-        <translation>
-            <numerusform>%Ln mod you added yourself is switched off, because the pack has it too.</numerusform>
-            <numerusform>%Ln mods you added yourself are switched off, because the pack has them too.</numerusform>
-        </translation>
-    </message>
 </context>
 <context>
     <name>ModrinthSharedPublishTask</name>
@@ -1214,6 +1252,13 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%Ln resource pack or shader that is a folder, not a zip file</numerusform>
             <numerusform>%Ln resource packs or shaders that are folders, not zip files</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files that are too big or not settings files</source>
+        <translation>
+            <numerusform>%Ln config file that is too big or not a settings file</numerusform>
+            <numerusform>%Ln config files that are too big or not settings files</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1273,6 +1318,13 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>%Ln config file now has the owner&apos;s settings; what you had is in this instance&apos;s backups folder</numerusform>
             <numerusform>%Ln config files now have the owner&apos;s settings; what you had is in this instance&apos;s backups folder</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Left out: %Ln files among the settings that are not settings</source>
+        <translation>
+            <numerusform>Left out: %Ln file among the settings that is not a setting</numerusform>
+            <numerusform>Left out: %Ln files among the settings that are not settings</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -1411,13 +1463,6 @@ This may be permanent.</numerusform>
 <context>
     <name>PackUpdateDialog</name>
     <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
-            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
         <source>%Ln people in this pack</source>
         <translation>
             <numerusform>%Ln person in this pack</numerusform>
@@ -1436,6 +1481,13 @@ This may be permanent.</numerusform>
         <translation>
             <numerusform>and %Ln more</numerusform>
             <numerusform>and %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Add %Ln files that are not from Modrinth?</source>
+        <translation>
+            <numerusform>Add %Ln file that is not from Modrinth?</numerusform>
+            <numerusform>Add %Ln files that are not from Modrinth?</numerusform>
         </translation>
     </message>
 </context>
@@ -2371,6 +2423,23 @@ Are you sure?</numerusform>
             <numerusform>Put %Ln evenings back?</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>and %Ln more</numerusform>
+            <numerusform>and %Ln more</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldDialog</name>
+    <message numerus="yes">
+        <source>%Ln evenings, the last %1</source>
+        <translation>
+            <numerusform>%Ln evening, %1</numerusform>
+            <numerusform>%Ln evenings, the last %1</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>SharedWorldSheets</name>
@@ -2399,6 +2468,90 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>About %Ln min left</numerusform>
             <numerusform>About %Ln min left</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln hours ago</source>
+        <translation>
+            <numerusform>%Ln hour ago</numerusform>
+            <numerusform>%Ln hours ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln days ago</source>
+        <translation>
+            <numerusform>%Ln day ago</numerusform>
+            <numerusform>%Ln days ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln weeks ago</source>
+        <translation>
+            <numerusform>%Ln week ago</numerusform>
+            <numerusform>%Ln weeks ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months ago</source>
+        <translation>
+            <numerusform>%Ln month ago</numerusform>
+            <numerusform>%Ln months ago</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>in %Ln hours</source>
+        <translation>
+            <numerusform>in %Ln hour</numerusform>
+            <numerusform>in %Ln hours</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>in %Ln days</source>
+        <translation>
+            <numerusform>in %Ln day</numerusform>
+            <numerusform>in %Ln days</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln seconds</source>
+        <translation>
+            <numerusform>%Ln second</numerusform>
+            <numerusform>%Ln seconds</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln minutes</source>
+        <translation>
+            <numerusform>%Ln minute</numerusform>
+            <numerusform>%Ln minutes</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of %1 are behind</source>
+        <translation>
+            <numerusform>%Ln of %1 is behind</numerusform>
+            <numerusform>%Ln of %1 are behind</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln crashed on version %1</source>
+        <translation>
+            <numerusform>%Ln crashed on version %1</numerusform>
+            <numerusform>%Ln crashed on version %1</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of %1 crashed on version %2</source>
+        <translation>
+            <numerusform>%Ln of %1 crashed on version %2</numerusform>
+            <numerusform>%Ln of %1 crashed on version %2</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%1, %2 and %Ln others</source>
+        <translation>
+            <numerusform>%1, %2 and %Ln other</numerusform>
+            <numerusform>%1, %2 and %Ln others</numerusform>
         </translation>
     </message>
 </context>

@@ -29,6 +29,8 @@ struct SearchRow {
     // The name of the group the row sits in, if it has one.
     QString group;
     QStringList keys;
+    // What has to be there for the row to be on the page ("searchNeeds"), when it isn't always.
+    QString needs;
     // Said by the row itself ("advanced: true").
     bool advanced = false;
 

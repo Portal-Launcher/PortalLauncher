@@ -107,6 +107,8 @@ Popover {
             ScrollBar.vertical: ScrollBar {}
 
             add: Transition {
+                // Not for what is there from the start: rows are not moved while they fade in, and end up on each other.
+                enabled: pop.opened
                 NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.normal }
             }
             remove: Transition {
@@ -129,13 +131,8 @@ Popover {
                 // New when the list came up; it does not go out under the reader's eyes.
                 property bool fresh: false
                 readonly property bool canPutAway: !heading && !fold && notice.act !== "answer"
-                readonly property bool wordy: notice.act === "fix" || notice.act === "answer"
                 readonly property bool current: ListView.isCurrentItem && list.activeFocus
                 readonly property string when: notice.at > 0 && !fold && notice.act !== "update" ? Format.ago(notice.at) : ""
-                readonly property string said: {
-                    const parts = [String(notice.detail || ""), when].filter(t => t.length > 0)
-                    return parts.join(", ")
-                }
 
                 function press() {
                     if (heading)
@@ -158,7 +155,7 @@ Popover {
                 Component.onCompleted: fresh = notice.fresh === true
 
                 width: list.width
-                height: heading ? 34 : Math.max(56, words.implicitHeight + 20)
+                height: heading ? 38 : Math.max(56, words.implicitHeight + 22)
 
                 Keys.onReturnPressed: press()
                 Keys.onEnterPressed: press()
@@ -166,7 +163,7 @@ Popover {
                 Keys.onDeletePressed: putAway()
 
                 Accessible.role: heading ? Accessible.Heading : Accessible.ListItem
-                Accessible.name: heading ? notice.title : [notice.title, said, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
+                Accessible.name: heading ? notice.title : [notice.title, notice.detail, when, fresh ? qsTr("New") : ""].filter(t => String(t).length > 0).join(", ")
                 Accessible.onPressAction: press()
 
                 Label {
@@ -257,7 +254,8 @@ Popover {
                         id: words
                         x: 62
                         anchors.verticalCenter: parent.verticalCenter
-                        width: buttons.x - x - 10
+                        // From the buttons themselves: where their row stands is only known after the list has laid itself out.
+                        width: parent.width - x - 10 - buttons.anchors.rightMargin - (away.visible ? away.extent : 0) - (away.visible && lead.visible ? buttons.spacing : 0) - (lead.visible ? lead.implicitWidth : 0) - (more.visible ? more.extent + buttons.spacing : 0)
                         spacing: 2
 
                         Label {
@@ -268,17 +266,28 @@ Popover {
                             font.weight: row.fresh ? Font.DemiBold : Font.Medium
                             color: row.fresh ? Theme.text : Theme.textMuted
                             elide: Text.ElideRight
+                            // What it says is often the whole answer. Only a list of names is cut short.
+                            wrapMode: row.fold ? Text.NoWrap : Text.WordWrap
+                            maximumLineCount: row.fold ? 1 : 2
                         }
                         Label {
                             visible: text.length > 0
                             width: parent.width
-                            text: row.said
+                            text: String(row.notice.detail || "")
                             role: "small"
                             color: Theme.textMuted
                             elide: Text.ElideRight
-                            // Something to answer or to put right has to be readable without opening it.
-                            wrapMode: row.wordy ? Text.WordWrap : Text.NoWrap
-                            maximumLineCount: row.wordy ? 3 : 1
+                            wrapMode: row.fold ? Text.NoWrap : Text.WordWrap
+                            maximumLineCount: row.fold ? 1 : 5
+                        }
+                        // On a line of its own: behind a sentence it read as part of it.
+                        Label {
+                            visible: text.length > 0
+                            width: parent.width
+                            text: row.when
+                            role: "small"
+                            color: Theme.textDim
+                            elide: Text.ElideRight
                         }
                     }
                     Row {
@@ -289,6 +298,7 @@ Popover {
                         spacing: 2
 
                         IconButton {
+                            id: away
                             objectName: "notificationPutAway"
                             // It keeps its place, so the words beside it do not jump when the pointer comes.
                             visible: row.canPutAway
@@ -305,6 +315,7 @@ Popover {
                             }
                         }
                         Button {
+                            id: lead
                             objectName: "notificationOpen"
                             visible: text.length > 0
                             focusPolicy: Qt.NoFocus
@@ -315,6 +326,7 @@ Popover {
                         }
                         // The ones inside, right here.
                         IconButton {
+                            id: more
                             objectName: "notificationUnfold"
                             visible: row.fold
                             focusPolicy: Qt.NoFocus

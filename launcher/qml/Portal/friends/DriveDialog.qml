@@ -38,7 +38,7 @@ Dialog {
 
     Column {
         width: parent ? parent.width : 0
-        spacing: 14
+        spacing: 20
 
         Repeater {
             model: [
@@ -48,42 +48,11 @@ Dialog {
                 { icon: "eye", title: qsTr("What friends may see"), text: qsTr("They fetch it from your Drive, so they may see the name, the picture and perhaps the address of your Google account.") }
             ]
 
-            Item {
-                id: point
+            IconPoint {
                 required property var modelData
-                width: parent.width
-                height: Math.max(36, pointWords.height)
-
-                Rectangle {
-                    width: 36
-                    height: 36
-                    radius: 10
-                    color: Theme.raised
-                    Icon {
-                        anchors.centerIn: parent
-                        name: point.modelData.icon
-                        size: 18
-                        color: Theme.textMuted
-                    }
-                }
-                Column {
-                    id: pointWords
-                    x: 48
-                    width: parent.width - 48
-                    spacing: 2
-                    Label {
-                        text: point.modelData.title
-                        role: "strong"
-                    }
-                    Label {
-                        width: parent.width
-                        text: point.modelData.text
-                        role: "small"
-                        color: Theme.textMuted
-                        wrapMode: Text.WordWrap
-                        elide: Text.ElideNone
-                    }
-                }
+                iconName: modelData.icon
+                title: modelData.title
+                text: modelData.text
             }
         }
     }

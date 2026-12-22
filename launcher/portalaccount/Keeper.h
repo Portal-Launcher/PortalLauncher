@@ -48,6 +48,8 @@ class KeeperHost : public QObject {
     virtual QString account() const = 0;
     virtual QString device() const = 0;
     virtual bool online() const = 0;
+    // Whether the service has shared worlds at all. One that doesn't say so is asked nothing about them.
+    virtual bool offered() const { return true; }
     virtual void ask(QObject* ctx, const QJsonObject& message, const Callback& then) = 0;
     // A folder for this account's notes about shared worlds.
     virtual QString notes() const = 0;

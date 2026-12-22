@@ -29,7 +29,7 @@ SetupStep {
 
     title: qsTr("Performance")
     lead: qsTr("Portal set these from what this PC has. Change anything that looks wrong.")
-    bodyNatural: specs.height + (specList.length > 0 ? (compact ? 6 : 14) : 0) + decisionsPanel.height
+    bodyNatural: decisionsPanel.height
 
     function primary() {
         editing = ""
@@ -132,10 +132,15 @@ SetupStep {
         }
     }
 
-    // What this PC has.
+    // What this PC has, at the head of the panel: over the picture its small words were hard to read.
     Row {
         id: specs
-        width: parent.width
+        readonly property real pad: step.specList.length > 0 ? (step.compact ? 16 : 22) : 0
+        z: 1
+        // Its icons and words stand on the same lines as those of the rows below.
+        x: 25
+        y: pad
+        width: parent.width - 49
         spacing: 12
 
         Repeater {
@@ -149,7 +154,7 @@ SetupStep {
 
                 // the memory tile says little, so the two long names get the room
                 width: modelData.small ? Math.round((specs.width - 24) * 0.2) : Math.round((specs.width - 24) * 0.4)
-                height: Math.max(step.compact ? 50 : 58, specText.height + 8)
+                height: specText.height
 
                 Icon {
                     y: 3
@@ -159,8 +164,8 @@ SetupStep {
                 }
                 Column {
                     id: specText
-                    x: 32
-                    width: parent.width - 32
+                    x: 41
+                    width: parent.width - x
                     spacing: 2
 
                     Label {
@@ -174,7 +179,7 @@ SetupStep {
                         width: parent.width
                         text: spec.modelData.detail.length > 0 ? spec.modelData.label + ", " + spec.modelData.detail : spec.modelData.label
                         role: "small"
-                        color: Theme.textDim
+                        color: Theme.textMuted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
@@ -186,13 +191,21 @@ SetupStep {
     // What was decided from it.
     Panel {
         id: decisionsPanel
-        anchors.top: specs.bottom
-        anchors.topMargin: step.specList.length > 0 ? (step.compact ? 6 : 14) : 0
         width: parent.width
-        height: decisions.height
+        height: decisions.y + decisions.height
+
+        Rectangle {
+            visible: step.specList.length > 0
+            x: 16
+            y: decisions.y
+            width: parent.width - 32
+            height: 1
+            color: Theme.line
+        }
 
         Column {
             id: decisions
+            y: step.specList.length > 0 ? specs.height + 2 * specs.pad : 0
             width: parent.width
 
             Decision {

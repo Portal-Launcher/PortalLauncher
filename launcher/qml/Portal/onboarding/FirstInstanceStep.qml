@@ -383,26 +383,22 @@ SetupStep {
             // words below, so nothing in it floats in empty space.
             readonly property real textHeight: ownText.height + 32
 
-            // Dark in both looks, like the cover on the first card, with the
-            // portal on it. It turns while the card is hovered.
-            Rectangle {
+            // An open meadow: nothing built on it yet.
+            Cover {
                 x: 1
                 y: 1
                 width: parent.width - 2
                 height: parent.height - own.textHeight - 1
-                topLeftRadius: Theme.radiusLg - 1
-                topRightRadius: Theme.radiusLg - 1
-                gradient: Gradient {
-                    GradientStop { position: 0; color: Theme.obsidian }
-                    GradientStop { position: 1; color: Theme.mix(Theme.obsidian, Theme.accent, 0.12) }
-                }
+                topRadius: Theme.radiusLg - 1
+                bottomRadius: 0
+                source: Scenes.picture(Scenes.names.indexOf("meadow-noon"))
+                decodeSize: Qt.size(960, 540)
+                fade: true
+                zoom: own.hovered ? Theme.artZoom : 1
+                scrim: 0.2
 
-                PortalArt {
-                    anchors.fill: parent
-                    anchors.margins: Theme.radiusLg
-                    darkGround: true
-                    hovered: own.hovered
-                    fill: 0.82
+                Behavior on zoom {
+                    NumberAnimation { duration: Theme.slow; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.emphasized }
                 }
             }
             Rectangle {

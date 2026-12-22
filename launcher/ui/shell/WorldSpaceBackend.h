@@ -19,8 +19,9 @@ class InstanceItem;
 class WorldSpaceView : public QObject {
     Q_OBJECT
     Q_PROPERTY(QObject* instance READ instance WRITE setInstance NOTIFY targetChanged)
-    // The world's folder in saves/.
+    // The world's folder in saves/, and what the player calls it.
     Q_PROPERTY(QString folder READ folder WRITE setFolder NOTIFY targetChanged)
+    Q_PROPERTY(QString worldName READ worldName WRITE setWorldName NOTIFY targetChanged)
 
     // "none", "listing", "ready", "missing"
     Q_PROPERTY(QString state READ state NOTIFY changed)
@@ -41,7 +42,7 @@ class WorldSpaceView : public QObject {
     Q_PROPERTY(QVariantList kinds READ kinds NOTIFY changed)
     // What there is to say or do about it: [{ kind, title, detail, bytes, action, button }]
     Q_PROPERTY(QVariantList findings READ findings NOTIFY findingsChanged)
-    // "bin" or "tighten" while something is done to the world, and how far that is.
+    // "bin" or "tighten" while something is done to this world, whichever page began it, and how far that is.
     Q_PROPERTY(QString busy READ busy NOTIFY findingsChanged)
     // What was just done about it, in a sentence.
     Q_PROPERTY(QString lately READ lately NOTIFY findingsChanged)
@@ -56,6 +57,8 @@ class WorldSpaceView : public QObject {
     QObject* instance() const;
     void setInstance(QObject* instance);
     QString folder() const { return m_folder; }
+    QString worldName() const { return m_name.isEmpty() ? m_folder : m_name; }
+    void setWorldName(const QString& name);
     void setFolder(const QString& folder);
 
     QString state() const { return m_state; }
@@ -69,10 +72,12 @@ class WorldSpaceView : public QObject {
     QVariantList dimensions() const { return m_dimensions; }
     QVariantList kinds() const { return m_kinds; }
     QVariantList findings() const { return m_findings; }
-    QString busy() const { return m_busy; }
+    QString busy() const;
     QString lately() const { return m_lately; }
-    double busyProgress() const { return m_busyProgress; }
+    double busyProgress() const;
 
+    // The chunk somebody was near for longest: { x, z, seconds, where }, or nothing.
+    Q_INVOKABLE QVariantMap longest(int dimension) const;
     // The heaviest places of a dimension: [{ x, z, bytes, why }], in blocks.
     Q_INVOKABLE QVariantList heavy(int dimension) const;
     // The chunk at a block: { x, z, bytes, lived (seconds, -1 unknown), damaged }, or nothing.
@@ -100,14 +105,16 @@ class WorldSpaceView : public QObject {
     void begin();
     void takeList();
     void find();
+    // Where a block of this dimension is, for a person: from spawn where that means something.
+    QString whereIs(int dimension, int x, int z) const;
 
     QPointer<InstanceItem> m_item;
     QString m_folder;
+    QString m_name;
     QString m_state = QStringLiteral("none");
     QString m_map;
-    QString m_busy;
     QString m_lately;
-    double m_busyProgress = 0;
+    QString m_binning;  // the world whose far view goes to the bin
     std::unique_ptr<WorldSpace::WorldScan> m_scan;
     QVariantList m_dimensions;
     QVariantList m_kinds;

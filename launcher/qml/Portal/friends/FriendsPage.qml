@@ -2,7 +2,6 @@ import QtQuick
 import Portal
 import Portal.Backend
 import "Social.js" as Social
-import "../Format.js" as Format
 
 // Friends on the left: requests first, then who is in game, online and
 // offline. Packs on the right: invites first, then everything you share or
@@ -25,6 +24,41 @@ Item {
     readonly property real railX: gutter + listWidth + 28
     readonly property real contentRight: railX + railWidth
     readonly property bool hasFriends: Friends.count > 0
+    // Name, filter and Add friend share one line where they fit; else the filter goes below the name.
+    readonly property bool oneLine: listWidth >= 540
+    // The first card is a wide picture where there is room for one.
+    readonly property bool leads: listWidth >= 480 && height >= 560
+    readonly property int leadHeight: Math.round(Math.max(212, Math.min(300, listWidth * 0.36))) + 15
+    // Two friends on a line where there is room for two: a name alone on a long line leaves the page bare.
+    readonly property int columns: listWidth >= 640 ? 2 : 1
+    // Where each group starts, for the column a friend stands in, and the pack the big card is an invite to.
+    property var starts: ({})
+    property string leadInvite: ""
+    function readRows() {
+        const found = {}
+        const kindRole = Qt.UserRole + 2
+        for (let i = 0; i < view.rows.rowCount(); i++) {
+            const at = view.rows.index(i, 0)
+            if (view.rows.data(at, kindRole) === "header")
+                found[view.rows.data(at, kindRole + 1)] = i
+        }
+        starts = found
+        const first = leads ? view.rows.get(1) : null
+        leadInvite = first && first.kind === "session" ? first.inviteId : ""
+    }
+    onLeadsChanged: Qt.callLater(page.readRows)
+    Connections {
+        target: view.rows
+        function onRowsInserted() { page.readRows() }
+        function onRowsRemoved() { page.readRows() }
+        function onRowsMoved() { page.readRows() }
+        function onModelReset() { page.readRows() }
+        function onDataChanged() { Qt.callLater(page.readRows) }
+    }
+    // Which column the row stands in; 0 for everything that has a line of its own.
+    function columnOf(index, kind, section) {
+        return columns > 1 && kind === "friend" && starts[section] !== undefined ? (index - starts[section] - 1) % columns : 0
+    }
     // True while the list is driven from the keyboard; shows the focus ring.
     property bool keyNav: false
     property int recentRows: 2
@@ -137,6 +171,7 @@ Item {
             else
                 lonelyForm.focusField()
         } else if (a.invite === true) {
+            rail.contentY = Math.max(0, Math.min(rail.contentHeight - rail.height, inviteLink.y - 60))
             inviteLink.focusField()
         } else if (a.profile !== undefined) {
             openProfile(String(a.profile), false)
@@ -151,8 +186,7 @@ Item {
         for (let i = 0; i < view.rows.count; i++) {
             const r = view.rows.get(i)
             if (page.inRow(r, userId)) {
-                list.currentIndex = i
-                list.positionViewAtIndex(i, ListView.Contain)
+                list.goTo(i)
                 page.keyNav = true
                 list.forceActiveFocus()
                 return
@@ -179,6 +213,7 @@ Item {
     Component.onCompleted: {
         ShareFlow.friendsVisible = visible
         Friends.pageShown = visible
+        readRows()
         Qt.callLater(page.offerFriend)
     }
 
@@ -298,6 +333,7 @@ Item {
     FriendsView {
         id: view
         search: search.text
+        lead: page.joinId
     }
 
     Menu {
@@ -604,7 +640,7 @@ Item {
     Item {
         id: header
         width: parent.width
-        height: Friends.signedIn && page.hasFriends ? (labels.visible ? 176 : 138) : 84
+        height: Friends.signedIn && page.hasFriends ? page.oneLine ? (labels.visible ? 132 : 92) : (labels.visible ? 176 : 138) : 84
         z: 2
         visible: !page.covered
 
@@ -627,24 +663,10 @@ Item {
         Label {
             id: title
             x: page.gutter
-            y: 26
+            y: 20
             text: qsTr("Friends")
             role: "display"
         }
-        Label {
-            id: counts
-            anchors.left: title.right
-            anchors.leftMargin: 14
-            anchors.baseline: title.baseline
-            // Drops out rather than being cut when the buttons need the room.
-            visible: Friends.signedIn && page.hasFriends && x + implicitWidth + 16 <= accountButton.x
-            // Without the presence socket nobody can be counted as online or not.
-            // The count only: the In game and Online sections below each carry their own.
-            text: qsTr("%Ln friends", "", Friends.count)
-            role: "meta"
-            color: Theme.textDim
-        }
-
         // Who you are on Modrinth, in the page's top corner where the packs
         // column ends. Adding people belongs to the list, beside its filter.
         Button {
@@ -654,7 +676,8 @@ Item {
             readonly property bool keysAfterPage: true
             readonly property int keysAfterPageOrder: 1
             visible: Friends.signedIn
-            x: page.contentRight - width
+            // Its arrow ends where the column does, its padding hanging over.
+            x: page.contentRight - width + rightPadding
             y: 28
             variant: "ghost"
             text: page.portal ? Together.name : Friends.me.name
@@ -694,7 +717,7 @@ Item {
                     enabled: visible
                     text: qsTr("Who you follow")
                     iconName: "users"
-                    onTriggered: followsDialog.open()
+                    onTriggered: followsLists.open()
                 }
                 MenuItem {
                     objectName: "accountSettings"
@@ -752,6 +775,7 @@ Item {
             variant: page.primaryKey === "add" && page.hasFriends && !addPopup.opened ? "primary" : "secondary"
             iconName: "user-plus"
             text: qsTr("Add friend")
+            size: page.oneLine ? "lg" : "md"
             onClicked: addPopup.opened ? addPopup.close() : addPopup.open()
 
             AddFriendPopup {
@@ -766,10 +790,12 @@ Item {
             objectName: "friendSearch"
             // Nobody to filter yet, so the field stays out of the empty page.
             visible: Friends.signedIn && page.hasFriends
-            x: page.gutter
-            y: 86
-            width: Math.min(280, page.listWidth)
-            placeholderText: qsTr("Filter friends")
+            large: page.oneLine
+            x: page.oneLine ? title.x + title.width + 22 : page.gutter
+            y: page.oneLine ? 22 : 86
+            width: addButton.x - x - (page.oneLine ? 14 : 12)
+            // How many there are, said where it is of use.
+            placeholderText: Friends.count > 1 ? qsTr("Filter %Ln friends", "", Friends.count) : qsTr("Filter friends")
             Keys.onDownPressed: {
                 list.forceActiveFocus()
                 list.currentIndex = Math.min(1, list.count - 1)
@@ -787,10 +813,11 @@ Item {
         onNamesChanged: if (view.label.length > 0 && !names.includes(view.label)) view.label = ""
 
         visible: Friends.signedIn && page.hasFriends && names.length > 0 && !page.covered
-        x: page.gutter
-        y: 128
+        // On a line of their own under the filter.
+        x: page.oneLine ? page.gutter : page.gutter
+        y: page.oneLine ? 84 : 128
         z: 3
-        width: page.listWidth
+        width: page.gutter + page.listWidth - x
         height: 32
         orientation: ListView.Horizontal
         spacing: 6
@@ -904,6 +931,10 @@ Item {
                 if (at >= 0 && at < stops.length - 1) {
                     stops[at + 1].forceActiveFocus(Qt.TabFocusReason)
                     event.accepted = true
+                } else if (list.rowAcross(list.currentIndex, 1) >= 0) {
+                    list.forceActiveFocus()
+                    list.goTo(list.rowAcross(list.currentIndex, 1))
+                    event.accepted = true
                 }
             } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
                 list.forceActiveFocus()
@@ -925,9 +956,54 @@ Item {
             list.rowKey(event)
         }
 
+        // The row above (-1) or below (1) in the same column; past the end of a group, whatever comes next.
+        function rowBeside(from, by) {
+            const here = page.rowAt(from)
+            const to = Math.max(0, Math.min(list.count - 1, from + by))
+            if (!here || here.kind !== "friend" || page.columns < 2)
+                return to
+            const column = page.columnOf(from, here.kind, here.section)
+            for (let i = from + by; i >= 0 && i < list.count; i += by) {
+                const row = page.rowAt(i)
+                if (row.kind !== "friend")
+                    return by > 0 && i > from + 1 ? from + 1 : i
+                if (page.columnOf(i, row.kind, row.section) === column)
+                    return i
+            }
+            return by > 0 ? Math.min(list.count - 1, from + 1) : 0
+        }
+        // The one in the other column of the same line, or -1.
+        function rowAcross(from, by) {
+            const here = page.rowAt(from)
+            const there = page.rowAt(from + by)
+            if (page.columns < 2 || !here || !there || here.kind !== "friend" || there.kind !== "friend" || here.section !== there.section)
+                return -1
+            return page.columnOf(from + by, there.kind, there.section) === page.columnOf(from, here.kind, here.section) + by ? from + by : -1
+        }
+        function menuHere() {
+            const item = list.itemAtIndex(list.currentIndex)
+            if (item)
+                page.showRowMenu(list.currentIndex, item.face, item.face.width - 230, 50)
+        }
+        function goTo(index) {
+            list.currentIndex = index
+            const row = page.rowAt(index)
+            // The right one of a line hangs on the left one, which is what has the height.
+            const line = row ? index - page.columnOf(index, row.kind, row.section) : index
+            list.positionViewAtIndex(line, ListView.Contain)
+        }
+
         function rowKey(event) {
             const last = list.count - 1
             page.keyNav = true
+            if (event.key === Qt.Key_Left) {
+                const across = list.rowAcross(list.currentIndex, -1)
+                if (across >= 0) {
+                    list.goTo(across)
+                    event.accepted = true
+                }
+                return
+            }
             if (event.key === Qt.Key_Right) {
                 const row = list.itemAtIndex(list.currentIndex)
                 const stops = row ? row.padStops() : []
@@ -938,14 +1014,14 @@ Item {
                 return
             }
             if (event.key === Qt.Key_Down) {
-                list.currentIndex = Math.min(last, list.currentIndex + 1)
+                list.currentIndex = list.rowBeside(list.currentIndex, 1)
             } else if (event.key === Qt.Key_Up) {
                 if (list.currentIndex <= 0) {
                     search.forceActiveFocus()
                     event.accepted = true
                     return
                 }
-                list.currentIndex = list.currentIndex - 1
+                list.currentIndex = list.rowBeside(list.currentIndex, -1)
             } else if (event.key === Qt.Key_Home) {
                 list.currentIndex = 0
             } else if (event.key === Qt.Key_End) {
@@ -957,7 +1033,7 @@ Item {
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
                 page.activate(list.currentIndex)
             } else if (event.key === Qt.Key_Menu || (event.key === Qt.Key_F10 && (event.modifiers & Qt.ShiftModifier))) {
-                page.showRowMenu(list.currentIndex, list.itemAtIndex(list.currentIndex), list.width - 230, 50)
+                list.menuHere()
             } else if (event.key === Qt.Key_Delete) {
                 page.askRemove(list.currentIndex)
             } else if (event.key === Qt.Key_J) {
@@ -965,11 +1041,11 @@ Item {
             } else if (event.key === Qt.Key_I) {
                 const item = list.itemAtIndex(list.currentIndex)
                 if (item)
-                    page.showInviteMenu(list.currentIndex, item)
+                    page.showInviteMenu(list.currentIndex, item.face)
             } else {
                 return
             }
-            list.positionViewAtIndex(list.currentIndex, ListView.Contain)
+            list.goTo(list.currentIndex)
             event.accepted = true
         }
 
@@ -1018,14 +1094,21 @@ Item {
             }
 
             width: list.width
-            height: kind === "header" ? 40 : kind === "session" ? 100 : 56
+            readonly property bool lead: kind === "session" && index === 1 && page.leads
+            readonly property int column: page.columnOf(index, kind, section)
+            // What a menu opened from the keyboard hangs on: the row itself, wherever it stands.
+            readonly property Item face: friendSlot.item || sessionSlot.item || slot
+            // The right one of two friends on a line takes no height of its own and hangs beside the left one.
+            height: kind === "header" ? (index > 0 ? 72 : 48) : kind === "session" ? (lead ? page.leadHeight : 112) : column > 0 ? 0 : 62
 
             ListView.onReused: opacity = 1
 
             Loader {
                 active: slot.kind === "header"
+                // A new group has air above its name.
+                y: parent.height - 48
                 width: parent.width
-                height: 40
+                height: 48
                 sourceComponent: FriendSectionHeader {
                     title: slot.name
                     count: slot.count
@@ -1041,8 +1124,9 @@ Item {
                 id: sessionSlot
                 active: slot.kind === "session"
                 width: parent.width
-                height: 100
+                height: parent.height
                 sourceComponent: SessionCard {
+                    lead: slot.lead
                     objectName: "session-" + slot.userId
                     title: slot.name
                     members: slot.members
@@ -1078,10 +1162,13 @@ Item {
             Loader {
                 id: friendSlot
                 active: slot.kind === "friend"
-                width: parent.width
-                height: 56
+                x: slot.column * width
+                y: slot.column > 0 ? -62 : 0
+                width: Math.floor(parent.width / page.columns)
+                height: 62
                 sourceComponent: FriendRow {
                     objectName: "friend-" + slot.userId
+                    grouped: true
                     primaryJoin: page.primaryKey === "join:" + slot.userId
                     userId: slot.userId
                     name: slot.name
@@ -1125,8 +1212,12 @@ Item {
         }
     }
 
-    FollowsDialog {
-        id: followsDialog
+    LazyDialog {
+        id: followsLists
+        dialog: FollowsDialog {
+            id: followsDialog
+            onChooseRequested: page.navigate("person", { id: "me", name: People.myName, edit: true })
+        }
     }
 
     // Signed in, friends exist, but the filter matches nobody.
@@ -1171,25 +1262,25 @@ Item {
                 required property int index
 
                 width: waiting.width
-                height: 56
+                height: 62
                 opacity: 1 - index * 0.14
 
                 Skeleton {
                     x: 10
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 36
-                    height: 36
+                    width: 42
+                    height: 42
                     radius: Theme.radius
                 }
                 Skeleton {
-                    x: 58
-                    y: 14
+                    x: 66
+                    y: 16
                     width: 110 + (parent.index * 37) % 90
                     height: 11
                 }
                 Skeleton {
-                    x: 58
-                    y: 33
+                    x: 66
+                    y: 37
                     width: 64 + (parent.index * 53) % 60
                     height: 9
                 }
@@ -1258,10 +1349,11 @@ Item {
         // Read column by column: the list first, then this column top to bottom.
         readonly property bool keysAfterPage: true
         visible: Friends.signedIn && !page.covered
-        x: page.railX
+        // Ten pixels to spare at the left, for the hover of a row that reaches past the column.
+        x: page.railX - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
-        width: page.railWidth + page.gutter
+        width: page.railWidth + page.gutter + 10
         contentHeight: railColumn.height + 28
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -1279,6 +1371,9 @@ Item {
 
         Column {
             id: railColumn
+            x: 10
+            // What comes first stands level with the first heading of the list.
+            topPadding: 15
             width: page.railWidth
             spacing: 10
 
@@ -1288,19 +1383,13 @@ Item {
                 width: railColumn.width
             }
 
-            // A link a friend sent over chat comes in here and lands just below, with the other invites.
-            InviteLinkField {
-                id: inviteLink
-                width: railColumn.width
-                onOpenRequested: id => page.navigate("instance", { id: id })
-                onFound: rail.contentY = 0
-            }
-
             Repeater {
                 model: Friends.invites
 
                 PackInviteCard {
                     required property var modelData
+                    // The big card on the left is this invite already, with every answer to it.
+                    visible: !(modelData.inviteId === page.leadInvite && modelData.state === "pending")
                     width: railColumn.width
                     invite: modelData
                     primary: page.primaryKey === "invite:" + modelData.inviteId
@@ -1317,25 +1406,14 @@ Item {
             Item {
                 visible: SharedWorlds.ids.length > 0
                 width: parent.width
-                height: 34
+                // Air above a heading, none where it starts the column.
+                height: (y > 16 ? 22 : 0) + 28
 
-                Row {
+                SectionHeading {
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 5
-                    spacing: 8
-
-                    Label {
-                        text: qsTr("Worlds you keep going")
-                        role: "title"
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Label {
-                        text: SharedWorlds.ids.length
-                        role: "small"
-                        tabular: true
-                        color: Theme.textDim
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
+                    width: parent.width
+                    title: qsTr("Worlds you keep going")
+                    count: SharedWorlds.ids.length
                 }
             }
             Repeater {
@@ -1361,25 +1439,14 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: 34
+                    height: waitingRail.y > 16 ? 54 : 32
 
-                    Row {
+                    SectionHeading {
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 5
-                        spacing: 8
-
-                        Label {
-                            text: qsTr("From Modrinth")
-                            role: "title"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            text: Together.waitingFor.length
-                            role: "small"
-                            tabular: true
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
+                        anchors.bottomMargin: 4
+                        width: parent.width
+                        title: qsTr("From Modrinth")
+                        count: Together.waitingFor.length
                     }
                 }
                 Label {
@@ -1428,6 +1495,7 @@ Item {
                         Button {
                             id: waitingForget
                             anchors.right: parent.right
+                            anchors.rightMargin: -rightPadding
                             anchors.verticalCenter: parent.verticalCenter
                             size: "sm"
                             variant: "ghost"
@@ -1448,38 +1516,42 @@ Item {
 
             Item {
                 width: parent.width
-                height: 34
+                height: (y > 16 ? 22 : 0) + 28
 
-                Row {
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 5
-                    spacing: 8
-
-                    Label {
-                        text: qsTr("Shared packs")
-                        role: "title"
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    Label {
-                        visible: Sharing.packs.length > 0
-                        text: Sharing.packs.length
-                        role: "small"
-                        tabular: true
-                        color: Theme.textDim
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                }
-                Button {
-                    objectName: "shareInstanceButton"
-                    visible: Sharing.packs.length > 0
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    size: "sm"
-                    variant: "ghost"
-                    iconName: "plus"
+                Label {
+                    id: shareWord
+                    visible: false
                     text: qsTr("Share an instance")
-                    onClicked: ShareFlow.share(null)
+                    role: "strong"
+                    font.weight: Font.Medium
                 }
+                SectionHeading {
+                    id: packsHeading
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    title: qsTr("Shared packs")
+                    count: Sharing.packs.length
+
+                    Button {
+                        objectName: "shareInstanceButton"
+                        // The name of the part comes first: with no room for both, the button is its icon.
+                        readonly property bool roomy: packsHeading.nameWidth + 16 + 23 + 13 + shareWord.implicitWidth <= packsHeading.width
+                        visible: Sharing.packs.length > 0
+                        variant: roomy ? "ghost" : "secondary"
+                        iconName: "plus"
+                        text: roomy ? shareWord.text : ""
+                        tip: roomy ? "" : shareWord.text
+                        onClicked: ShareFlow.share(null)
+                    }
+                }
+            }
+
+            // A link a friend sent over chat comes in here and lands at the top, with the other invites.
+            InviteLinkField {
+                id: inviteLink
+                width: railColumn.width
+                onOpenRequested: id => page.navigate("instance", { id: id })
+                onFound: rail.contentY = 0
             }
 
             Repeater {
@@ -1542,24 +1614,18 @@ Item {
             }
 
             // Nothing shared: the heading above already names the place, so it says what sharing does
-            // and offers it, in the outline a shared pack's card would take. A picture and a second
-            // title here made the rail a stack of posters under a list of people.
+            // and offers it. A picture and a second title here made the rail a stack of posters under a list of people.
             Rectangle {
                 objectName: "nothingShared"
                 visible: Sharing.packs.length === 0
                 width: parent.width
-                height: emptyColumn.height + 32
-                radius: Theme.radiusLg
+                height: emptyColumn.height
                 color: "transparent"
-                border.width: 1
-                border.color: Theme.line
 
                 Column {
                     id: emptyColumn
-                    x: 16
-                    y: 16
-                    width: parent.width - 32
-                    spacing: 12
+                    width: parent.width
+                    spacing: 14
 
                     Label {
                         width: parent.width
@@ -1596,25 +1662,14 @@ Item {
 
                 Item {
                     width: parent.width
-                    height: 40
+                    height: 58
 
-                    Row {
+                    SectionHeading {
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 5
-                        spacing: 8
-
-                        Label {
-                            text: qsTr("Played with recently")
-                            role: "title"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Label {
-                            text: Friends.recentPlayers.length
-                            role: "small"
-                            tabular: true
-                            color: Theme.textDim
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
+                        anchors.bottomMargin: 6
+                        width: parent.width
+                        title: qsTr("Played with recently")
+                        count: Friends.recentPlayers.length
                     }
                 }
                 Grid {
@@ -1669,24 +1724,28 @@ Item {
                 }
             }
 
-            // Until then, one quiet line says what will come here.
-            Row {
+            // Until then, one quiet line under the name says what will come here.
+            Column {
                 visible: Friends.recentPlayers.length === 0
-                topPadding: 8
+                width: parent.width
                 spacing: 8
 
-                Icon {
-                    name: "gamepad-2"
-                    size: 14
-                    color: Theme.textDim
-                    anchors.verticalCenter: parent.verticalCenter
+                Item {
+                    width: parent.width
+                    height: 22 + 28
+
+                    SectionHeading {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        title: qsTr("Played with recently")
+                    }
                 }
                 Label {
-                    width: railColumn.width - 22
+                    width: parent.width
                     text: qsTr("Players you meet in your game show up here.")
-                    role: "small"
-                    color: Theme.textDim
-                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.textMuted
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
                 }
             }
         }

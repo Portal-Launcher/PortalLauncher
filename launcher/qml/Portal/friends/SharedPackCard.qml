@@ -61,23 +61,27 @@ Item {
         onTapped: card.manage()
     }
 
-    Panel {
+    Rectangle {
         id: plate
         anchors.fill: parent
-        interactive: true
-        hovered: hover.hovered || card.activeFocus
+        anchors.leftMargin: -10
+        anchors.rightMargin: -10
+        radius: Theme.radiusLg
+        color: hover.hovered || card.activeFocus ? Theme.raised : "transparent"
 
+        Behavior on color {
+            ColorAnimation { duration: Theme.instant }
+        }
         FocusRing {
             visible: card.activeFocus
-            anchors.margins: 1
-            ringRadius: Theme.radiusLg - 4
+            ringRadius: Theme.radiusLg
         }
     }
 
     // The pack's picture as the library shows it. A pack that is not on this PC has none yet.
     InstanceArt {
         id: art
-        x: 12
+        x: 0
         y: 12
         width: 64
         height: 36
@@ -163,7 +167,7 @@ Item {
     IconButton {
         id: manageButton
         anchors.right: parent.right
-        anchors.rightMargin: 8
+        anchors.rightMargin: 0
         y: 8
         extent: 30
         iconName: card.owner ? "users" : "info"
@@ -181,10 +185,10 @@ Item {
         id: healthLine
         objectName: card.pack ? "packHealth-" + card.pack.packId : ""
         visible: card.showHealth
-        x: 6
+        x: -8
         y: 56
         height: 26
-        width: Math.min(card.width - 12, 8 + 13 + 6 + healthText.implicitWidth + 10)
+        width: Math.min(card.width + 8, 8 + 13 + 6 + healthText.implicitWidth + 10)
         hoverEnabled: true
         focusPolicy: Qt.StrongFocus
         onClicked: ShareFlow.share(card.instance, "members")
@@ -231,7 +235,7 @@ Item {
 
     FriendAvatarStack {
         id: faces
-        x: 12
+        x: 0
         anchors.verticalCenter: action.verticalCenter
         people: card.pack ? card.pack.members : []
         limit: 4
@@ -280,7 +284,7 @@ Item {
         id: action
         objectName: card.pack ? "packAction-" + card.pack.packId : ""
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 0
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 12
         size: "sm"
@@ -301,12 +305,12 @@ Item {
 
     Rectangle {
         visible: card.working
-        x: 12
+        x: 0
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 4
         height: 2
         radius: 1
-        width: (parent.width - 24) * (card.pack ? card.pack.progress : 0)
+        width: parent.width * (card.pack ? card.pack.progress : 0)
         color: Theme.accent
     }
 }

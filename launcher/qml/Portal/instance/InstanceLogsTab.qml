@@ -535,37 +535,38 @@ FocusScope {
         }
     }
 
-    // With no lines the console says so itself, in its own type, on the line the first one
-    // would take. An old file that is empty is not told to start the game.
-    Item {
+    // No lines: what is true, and what will put some here. An old file that is empty is not told to start the game.
+    Column {
+        id: quiet
         objectName: "noLog"
+        readonly property bool waits: !tab.log.live && !tab.log.reading && tab.log.selectedLog.length === 0
         visible: tab.log.lines.count === 0
-        anchors.fill: parent
-        anchors.topMargin: tab.host.fullInset + tab.barHeight + 8
+        x: tab.host.gutter
+        y: tab.host.fullInset + tab.barHeight + 28
+        width: tab.host.usable
+        spacing: 6
 
-        Text {
-            id: quietLine
-            x: tab.host.gutter
-            y: 1
-            width: Math.max(0, parent.width - tab.host.gutter * 2)
-            text: tab.log.reading ? qsTr("Reading the log…")
-                : tab.log.selectedLog.length > 0 ? qsTr("This file is empty, or could not be read.")
-                : tab.log.live ? qsTr("Waiting for the game's first line.")
-                : qsTr("Nothing logged yet. The game writes here once it starts.")
-            textFormat: Text.PlainText
-            font.family: Theme.fontMono
-            font.pixelSize: 12
-            color: Theme.textDim
-            wrapMode: Text.WordWrap
-
-            Accessible.role: Accessible.StaticText
-            Accessible.name: text
+        Label {
+            width: parent.width
+            text: tab.log.reading ? qsTr("Reading the log")
+                : tab.log.selectedLog.length > 0 ? qsTr("This file is empty, or could not be read")
+                : tab.log.live ? qsTr("Waiting for the game's first line")
+                : qsTr("Nothing logged yet")
+            role: "heading"
+        }
+        Label {
+            visible: quiet.waits
+            width: parent.width
+            text: qsTr("The game writes here from the moment it starts.")
+            color: Theme.textMuted
+        }
+        Item {
+            visible: quiet.waits
+            width: 1
+            height: 8
         }
         Button {
-            x: tab.host.gutter
-            y: quietLine.y + quietLine.height + 14
-            visible: !tab.log.live && !tab.log.reading && tab.log.selectedLog.length === 0
-            size: "sm"
+            visible: quiet.waits
             iconName: "play"
             text: qsTr("Play")
             onClicked: Library.launch(tab.inst)

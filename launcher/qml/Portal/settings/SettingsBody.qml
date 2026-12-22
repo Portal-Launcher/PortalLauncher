@@ -34,10 +34,10 @@ FocusScope {
 
     readonly property int gutter: Layout.gutter
     readonly property bool narrow: Layout.narrow(width)
-    readonly property int railWidth: Layout.railWidth(width)
+    readonly property int railWidth: Layout.railWidth(width, rail.wanted)
     readonly property int railGap: Layout.railGap(width)
-    readonly property real columnX: Layout.columnX(width)
-    readonly property real columnWidth: Layout.columnWidth(width)
+    readonly property real columnX: Layout.columnX(width, rail.wanted)
+    readonly property real columnWidth: Layout.columnWidth(width, rail.wanted)
     // The capitals of a section's name start level with those of the page's own.
     readonly property int topPad: 16
 
@@ -690,8 +690,8 @@ FocusScope {
         x: page.gutter
         y: 86
         width: page.railWidth
-        // The narrow rail has no room for both words and the shortcut.
-        placeholderText: Layout.narrow(page.width) ? qsTr("Search") : qsTr("Search settings")
+        // The short word where the long one would be cut.
+        placeholderText: rail.lengthOf(qsTr("Search settings")) > width - 64 ? qsTr("Search") : qsTr("Search settings")
         onTextChanged: {
             page.ensureIndex()
             if (SettingsUi.query.trim().length === 0 && text.trim().length > 0)

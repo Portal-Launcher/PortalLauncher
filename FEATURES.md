@@ -4,7 +4,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Profiles
 
-**What you get.** Everybody on Portal has a page: their skin as a lit figure, their name, badges, hours, a line of their years with the firsts on it, what they are good at, packs, capes, names, and friends in common. You choose who sees each part, and "See it as" shows your page the way a friend or a stranger gets it. Everything starts at friends only.
+**What you get.** Everybody on Portal has a page: their skin as a lit figure, their name, badges, hours, a line of their years with the firsts on it, what they are good at, packs, capes, names, and friends in common. You choose who sees each part, and "See it as" shows your page the way a friend or a stranger gets it. Nobody sees any of it until you say so once, on whichever PC; from then on everything starts at friends only.
 
 **Where.** Your face at the bottom of the sidebar, any person's face or name, and the search bar.
 
@@ -34,7 +34,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Hands on the game, and away
 
-**What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks and not by whether you moved: reading a quest book is playing, a farm left running for an hour is not. Both count, and only you see the difference.
+**What you get.** How much of the time you were at the keyboard, judged by keys, clicks and sticks and not by whether you moved: reading a quest book is playing, a farm left running for an hour is not. Both count, and no other player sees the difference. With a controller Portal can't read (on Windows one the game reads by itself, on a Mac any) a long quiet counts as neither, and on Linux nothing is measured.
 
 **Where.** Under your lifetime hours in Statistics, and beside Sessions on an instance's statistics.
 
@@ -64,7 +64,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Capes and names
 
-**What you get.** Every cape you own, from Minecraft itself, and the names Portal has seen since you began. For everything older, a button opens NameMC in your browser after saying what that tells them. Portal reads nothing from it.
+**What you get.** Every cape you wore while Portal was there, signed by Mojang so nobody can claim one they don't have, with its name, and the names Portal has seen since you began. For everything older, a button opens NameMC in your browser after saying what that tells them. Portal reads nothing from it.
 
 **Where.** On a profile.
 
@@ -94,7 +94,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## World storage
 
-**What you get.** A map of their own world, drawn from its files: the land from above, where the size is, and where somebody has been and for how long. Beside it every dimension with its size, what the bytes are (land, animals, players, maps, what mods keep), the heaviest places with what is there and where from spawn, and what can be done about it. The shape and the sizes of the whole world come first, from the first bytes of each file; the land is drawn from spawn outwards and kept, so the next time only what changed is read. It only reads, waits while a game runs, and never touches a world that is open.
+**What you get.** A map of their own world, drawn from its files: the land from above, where the size is, and where somebody has been and for how long. Beside it every dimension with its size, what the bytes are (land, animals, players, maps, what mods keep), where most time was spent, the heaviest places with what is there and where from spawn, and what can be done about it. The shape and the sizes of the whole world come first, from the first bytes of each file; the land is drawn from spawn outwards and kept, so the next time only what changed is read. It only reads, waits while a game runs, never touches a world that is open, and does not download one that is only in the cloud.
 
 **Pack tighter.** Minecraft leaves holes in its region files. When they add up to more than 64 MB and a twentieth of the world, one button closes them. The chunks stay byte for byte what they were: each file is written beside the old one, read back and compared, and swapped in one step, while the world is locked against being opened. It is only offered on drives that swap a file in one step also when the power goes, which memory sticks and network drives do not.
 
@@ -104,15 +104,15 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## World trial
 
-**What you get.** A world tried on a newer Minecraft, or on another version of its pack, in a copy. Portal starts the copy, watches it open, and says in plain words what survived and what did not: blocks and items that would vanish, mods that have no version for it, land that would be made anew. Only then it offers to change the real thing, and does exactly what it tried: a backup of the worlds, the version, the same builds of the mods, and the ones that have none switched off. The mods come as one update run, which can be undone whole. An answer holds as long as the world, the mods and the version are the ones it was made with. A trial counts in no statistics and nobody sees it.
+**What you get.** A world tried on a newer Minecraft, or on another version of its pack, in a copy. Portal starts the copy, watches it open, and says in plain words what survived and what did not: blocks and items that would vanish, biomes, structures and dimensions the game no longer knows, mods that have no version for it, land that would be made anew. A mod the world has something of and that only the player can download has to be in the test before anything is called safe; its page is one click away. What cannot be told is said to be so. Only then it offers to change the real thing, and does exactly what it tried: a backup of the worlds, the version, the same builds of the mods, and the ones that have none switched off. The mods come as one update run, which can be undone whole. The whole change is written down before it begins, so one that was cut off goes on at the next start, and Play asks first while mods are missing. An answer holds as long as the world, the mods and the version are the ones it was made with. A trial counts in no statistics and nobody sees it.
 
 **Where.** An instance, Worlds, the menu of a world, "Try on another version".
 
-**Take it out.** `launcher/worldtest/`, `launcher/worldspace/WorldIds.*`, `launcher/ui/shell/WorldTrialBackend.*`, `launcher/qml/Portal/world/WorldTrialSheet.qml`, `TrialNote.qml`, `tests/WorldTrial_test.cpp`; the lines with `isTrial` in `BaseInstance.h`, `Application.cpp`, `MinecraftInstance.cpp` and `RuntimePrepare.cpp`; the menu entry in `InstanceWorldsTab.qml`.
+**Take it out.** `launcher/worldtest/`, `launcher/worldspace/WorldIds.*`, `launcher/ui/shell/WorldTrialBackend.*`, `launcher/ui/shell/WorldMove.*`, `launcher/qml/Portal/world/WorldTrialSheet.qml`, `TrialNote.qml`, `tests/WorldTrial_test.cpp`; the lines with `isTrial` in `BaseInstance.h`, `Application.cpp`, `MinecraftInstance.cpp` and `RuntimePrepare.cpp`; `modsMissing` and `worldMods` in `launcher/playflow/` and `ShellPlay.cpp`; the menu entry in `InstanceWorldsTab.qml`.
 
 ## One copy of each mod
 
-**What you get.** A mod that several instances use is on the disk once, and Settings shows the space that really frees. Nobody can change such a file for the others by accident: writing into it is refused by the drive, and deleting or replacing it in one instance leaves the rest as they are. When a stored file turns out changed or damaged and is put right, what was there is kept in `kept-files` and the bell says so. Where a drive cannot do that, every instance keeps a copy of its own and Settings says why.
+**What you get.** A mod that several instances use is on the disk once, and Settings shows the space that really frees. Nobody can change such a file for the others by accident: writing into it is refused by the drive, and deleting or replacing it in one instance leaves the rest as they are. When a stored file turns out changed or damaged and is put right, what was there is kept in `kept-files`, the bell says so, and Settings shows it for as long as it is there. Without a connection a damaged file waits, and is fetched when there is one again. Where a drive cannot do that, every instance keeps a copy of its own and Settings says why.
 
 **Where.** By itself. Settings, Storage, "Shared mods" and "Check stored files".
 
@@ -120,7 +120,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Housekeeping
 
-**What you get.** Old downloads, and Minecraft versions, libraries, sounds and Java that no instance has needed for two weeks, go by themselves, and Settings says what went, when, and what is next. Only things Portal fetched and that are still exactly what it fetched, never anything a player made or added, never while a game runs, and nothing an instance needs that is not there right now, such as one on a drive that is not plugged in.
+**What you get.** Old downloads, and Minecraft versions, libraries, sounds and Java that no instance has needed for two weeks, go by themselves, and Settings says what went, when, and what is next. Only things Portal fetched and that are still exactly what it fetched, never anything a player made or added, never while a game runs or without a connection to fetch it again, and nothing an instance needs that is not there right now, such as one on a drive that is not plugged in.
 
 **Where.** Settings, Storage, Housekeeping. One switch.
 
@@ -130,7 +130,7 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 **What you get.** Without a connection everything on the PC works at once. A game that has been played starts, under the player's own name, and Portal says that servers may not let them in. Pages show what was last known: searches that were made before, project pages, creators, changelogs, version lists. Installs and mod updates that were under way wait and go on by themselves. One mark at the top says that there is no internet, that nothing answers, or that the network wants somebody to sign in first, and a click finds out why.
 
-**How it knows.** `launcher/net/Online.*` listens to Portal's own requests and to the system. When one gets no answer it says hello to two servers, and within five seconds it is known whether that was the line. For other code: `Net::Online::silent()` before asking a server, `Net::Online::cameBack` to fill in what was missing, and `Discovery::fetchKept()` for anything that is only read.
+**How it knows.** `launcher/net/Online.*` listens to Portal's own requests and to the system. When one gets no answer it says hello to three servers, one of them Microsoft's, and within five seconds it is known whether that was the line. Only when none of them answers does a game start without signing in. For other code: `Net::Online::silent()` before asking a server, `Net::Online::cameBack` to fill in what was missing, and `Discovery::fetchKept()` for anything that is only read.
 
 **Where.** Everywhere. Settings, Network has the check.
 
@@ -138,13 +138,13 @@ Each of these works by itself. "Take it out" says what to remove when it is not 
 
 ## Notifications
 
-**What you get.** One bell. News about the same thing is one line that changes, not ten. What needs somebody is on top, what is only good to know waits below, and nothing speaks up during a game: afterwards one line says what happened. What was seen or put away does not come back, also after a restart.
+**What you get.** One bell. News about the same thing is one line that changes, not ten. What needs somebody is on top, what is only good to know waits below, and nothing speaks up during a game: afterwards one line says what happened. What was seen or put away does not come back, also after a restart. While Portal is not in front a message goes to the desktop, also on Linux desktops that have no icons beside the clock, and a press on it leads to what it was about.
 
 **For other code.** `Portal::NoticeCentre`, or `Notices.post({...})` in QML; how is at the top of `launcher/ui/shell/NoticesBackend.h`. Group by what the person would do about it, and say nothing as long as it is not known.
 
 **Where.** The bell at the top.
 
-**Take it out.** `launcher/notices/`, `launcher/ui/shell/NoticesBackend.*`, `launcher/qml/Portal/shell/NoticeSources.qml`, `NotificationsPopover.qml`, `tests/NoticeBook_test.cpp`, and the bell in `TopBar.qml`.
+**Take it out.** `launcher/notices/`, `launcher/ui/shell/NoticesBackend.*`, `launcher/qml/Portal/shell/NoticeSources.qml`, `NotificationsPopover.qml`, `tests/NoticeBook_test.cpp`, `tests/DesktopNote_test.cpp`, and the bell in `TopBar.qml`. `launcher/ui/shell/DesktopNote.*` stays as long as `TogetherBackend.cpp` uses it.
 
 ## Worlds that friends keep going together
 
@@ -214,14 +214,66 @@ When two people changed the same mod, both sides are shown and somebody chooses;
 - **Home.** The pack you last played as one large picture with Play on it, then Keep playing, Quick play, friends and your week.
 - **Library.** Larger covers with the name under them. A pack that runs says "Playing now".
 - **Covers.** A pack shows the full picture from its own page. A pack without one gets one of fourteen painted places, one that fits its name where the name says something: a workshop for a machine pack, a dark forest for a frightening one, and keeps it.
-- **An instance's page.** A taller banner, and an overview without boxes.
+- **An instance's page.** A taller banner, and an overview without boxes. Content has larger pictures and names in its rows, and says "Everything is up to date" as a plain line. A log with nothing in it says so and offers Play.
 - **Statistics.** Your hours over the picture of the pack you played most.
 - **Settings.** The facts of a section on the page itself; the theme choice shows today's Home.
 - **Wardrobe.** The skin's name set large beside the stage.
-- **Dialogs.** A larger title and more air, every one through one shared part.
+- **Friends.** The game most worth joining leads the page as a wide picture: the friends who are in it stand there, with how long they have played and one violet Join. An invite to that pack is answered there too, and is not asked a second time beside it. Friends stand two to a line where there is room, with larger faces. Shared worlds and packs lie open on the page, a world with its picture, name, state and Play together, and their windows use the same faces and headings.
+- **While a page loads.** Its place has the shape the page will open in, and a tab that is half built is never seen.
+- **Dialogs.** A larger title and more air, every one through one shared part. The preview of a copy shows the cover the copy will have.
+- **First-run setup.** Each step stands in a painted place instead of on plain black, and one night passes on the way: evening at sign-in, dusk, stars, a workshop at night, and morning at your first instance. The titles stay on one line from step to step.
+- **Keyboard.** Enter presses the sidebar, the tabs, Play and the buttons of an instance, as Space does. Search finds the Statistics page.
 
-**Where.** Home, Library, Statistics, Settings, Wardrobe, an instance's Overview, and every dialog.
+**Where.** Home, Library, Statistics, Settings, Wardrobe, Friends and its shared worlds, an instance's Overview, Content, Statistics and Logs, first-run setup, and every dialog.
 
-**Files.** `launcher/qml/Portal/home/`, `library/`, `stats/`, `settings/`, `wardrobe/SkinDetails.qml`, `instance/InstanceHero.qml`, `instance/InstanceOverviewTab.qml`. Shared: `controls/Scenes.qml`, `controls/scenes/`, `controls/InstanceArt.qml`, `controls/PackIcon.qml`, `controls/SectionHeading.qml`, `controls/Dialog.qml`. The full pictures: `launcher/ui/shell/InstancePackArt.*`.
+**Files.** `launcher/qml/Portal/home/`, `library/`, `stats/`, `settings/`, `wardrobe/SkinDetails.qml`, `instance/InstanceHero.qml`, `instance/InstanceOverviewTab.qml`, `instance/InstanceContentTab.qml`, `instance/InstanceLogsTab.qml`. Shared: `controls/Scenes.qml`, `controls/scenes/`, `controls/InstanceArt.qml`, `controls/PackIcon.qml`, `controls/SectionHeading.qml`, `controls/Dialog.qml`. Setup: `onboarding/SetupBackdrop.qml`. Friends: `friends/`, with `friends/IconPoint.qml` new. While loading: `shell/PageSkeleton.qml`. The full pictures: `launcher/ui/shell/InstancePackArt.*`.
 
-**Take it out.** Each page has commits of its own, named after it ("Statistics…", "Settings:…", "Wardrobe:…", "Instance page:…", "Dialogs:…"): revert those, newest first. Home and Library go together with "Whole launcher: Home and Library…". For the covers alone, change `Scenes.qml` and `scenes/`; every page asks that one file.
+**Take it out.** Each page has commits of its own, named after it ("Statistics…", "Settings:…", "Wardrobe:…", "Instance page:…", "Overview:…", "Content and Logs:…", "Dialogs:…", "Setup:…", "Friends:…", "Shared worlds: the card…", "Loading:…", "Search:…", "Sidebar:…", "Enter presses…"): revert those, newest first. Home and Library go together with "Whole launcher: Home and Library…". For the covers alone, change `Scenes.qml` and `scenes/`; every page asks that one file.
+
+## Discover's front page
+
+**What you get.** Discover opens on a page that is new every day: five projects at the top with their own pictures, what is rising (grew at least twice as fast as others its size), what goes with a pack you play, collections with a cover and a line on why each project is in there (a whole one can go into favorites or an instance in one step), what is new and already loved, and quiet favorites. A section with nothing to say is left out. When a site cannot be reached, the sections it feeds stay as they were yesterday and are tried again half an hour later. Everything knows what you have: installed, update waiting, queued. The page is there at once from what was saved, also offline.
+
+**Where.** Discover, below the search, until you search or filter. The search is as it was.
+
+**Files.** `launcher/discover/FrontPicks.*`, `FrontPlan.*`, `launcher/ui/shell/StorefrontBackend.*`, `launcher/qml/Portal/discover/store/`. Service: `src/shelf.ts`, `src/rising.ts`. Website: the admin page's Discover tab, `src/js/_shelf.js`.
+
+**Take it out.** Remove those files and `StorePage` in `DiscoverPage.qml`; Discover then opens on its list of results. Without the service only "Rising", ratings and what the owner chose are missing; the rest is worked out on the PC.
+
+## Whole lists, collections and creators' pages
+
+**What you get.** "See all" opens a section as a page. A collection opens with all it holds. A maker's name, on the front page or a project's page, opens everything they made.
+
+**Where.** `store/StorePlace.qml`.
+
+**Take it out.** Remove `StorePlace.qml`, `StorePerson.qml` and `openPlace` in `DiscoverPage.qml`. Needs the front page for sections and collections; a creator's page works without it.
+
+## Following creators
+
+**What you get.** Follow whoever makes what you like. Their next release is on the front page and in your notifications. Nobody is told, no account is needed, and with a Portal account the list is on all your PCs.
+
+**Where.** The Follow button on a creator's page and beside the maker on a project's page.
+
+**Files.** `launcher/ui/shell/CreatorsBackend.*`, `store/StoreFollow.qml`, `store/StoreReleases.qml`, `store/StoreCreator.qml`.
+
+**Take it out.** Remove those files and their lines in `ShellWindow.cpp`. The front page then has no releases.
+
+## Ratings and reviews
+
+**What you get.** Loved it, Liked it or Not for me, up to three words, and a text. One answer for each person and project, after half an hour of play, for everyone, friends or nobody. "8 in 10 recommend it" from ten answers on. Reviews by friends and followed people come first, and what they loved is on the front page. A maker answers each review once. Three reports hide a text until the owner has looked.
+
+**Where.** The Reviews tab on a project's page, and "What did you think of it?" in an instance's menu.
+
+**Files.** `launcher/discover/ReviewWords.*`, `launcher/ui/shell/ReviewsBackend.*`, `launcher/qml/Portal/discover/reviews/`. Service: `src/reviews.ts`, `migrations/0009_discover.sql`. Website: Reviews and Makers in the admin page's Discover tab.
+
+**Until the service has it.** The Reviews tab, the question on an instance and every call about reviews wait until the service has answered `GET /discover` once. With a service that does not know that address nothing about reviews shows, and Rising and the ratings are left out.
+
+**Take it out.** Remove those files, the Reviews tab in `DiscoverProject.qml` and `openReview` in `InstancePage.qml`. The front page loses its row from people you know and the ratings.
+
+## Goes well with it
+
+**What you get.** Under a project's description, others that share the mods that make it what it is, or that packs with it also carry.
+
+**Where.** `store/StoreRelated.qml`, `StorefrontBackend::related`.
+
+**Take it out.** Remove `StoreRelated.qml` and its two uses in the description files.

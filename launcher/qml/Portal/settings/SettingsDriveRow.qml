@@ -8,6 +8,8 @@ import "../friends/Social.js" as Social
 SettingRow {
     id: row
 
+    // Read by the search: a row that isn't on the page isn't found either.
+    property string searchNeeds
     readonly property var drive: SharedWorlds.drive
     readonly property bool linked: drive.state === "connected"
 

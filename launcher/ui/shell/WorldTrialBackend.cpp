@@ -15,6 +15,7 @@
 #include "NoticesBackend.h"
 #include "ShellCatalog.h"
 #include "UpdatesBackend.h"
+#include "WorldMove.h"
 #include "discover/DiscoverFetch.h"
 #include "discover/DiscoverParse.h"
 #include "minecraft/MinecraftInstance.h"
@@ -22,6 +23,7 @@
 #include "settings/SettingsObject.h"
 #include "worldspace/WorldFiles.h"
 #include "worldtest/TrialFiles.h"
+#include "worldtest/TrialMods.h"
 #include "worldtest/WorldTrial.h"
 
 namespace Portal {
@@ -72,6 +74,18 @@ WorldTrialView::WorldTrialView(QObject* parent) : QObject(parent)
         if (m_shown)
             settle();
     });
+    if (WorldMove* move = WorldMove::active()) {
+        connect(move, &WorldMove::changed, this, [this](const QString& instanceId) {
+            if (m_item && instanceId == m_item->instanceId())
+                emit changed();
+        });
+        connect(move, &WorldMove::brought, this, [this](const QString& instanceId, bool all) {
+            if (!m_item || instanceId != m_item->instanceId())
+                return;
+            read();
+            emit modsBrought(all);
+        });
+    }
 }
 
 WorldTrialView::~WorldTrialView() = default;
@@ -92,7 +106,6 @@ void WorldTrialView::setInstance(QObject* instance)
     if (item == m_item)
         return;
     m_item = item;
-    anotherWorld();
     m_problem.clear();
     m_pack.clear();
     m_packState = QStringLiteral("none");
@@ -106,7 +119,6 @@ void WorldTrialView::setFolder(const QString& folder)
     if (folder == m_folder)
         return;
     m_folder = folder;
-    anotherWorld();
     m_problem.clear();
     emit targetChanged();
     read();
@@ -122,13 +134,6 @@ void WorldTrialView::setShown(bool shown)
         read();
         settle();
     }
-}
-
-void WorldTrialView::anotherWorld()
-{
-    m_round++;
-    m_bringing = false;
-    m_left = 0;
 }
 
 void WorldTrialView::settle()
@@ -194,6 +199,25 @@ bool WorldTrialView::asking() const
 QString WorldTrialView::trying() const
 {
     return m_lab.contains(QStringLiteral("trying")) ? m_lab.value(QStringLiteral("trying")).toString() : WorldTrial::get()->busy() ? WorldTrial::get()->target().name : QString();
+}
+
+bool WorldTrialView::bringing() const
+{
+    return m_item && WorldMove::active() && WorldMove::active()->bringing(m_item->instanceId());
+}
+
+int WorldTrialView::left() const
+{
+    if (m_lab.contains(QStringLiteral("left")))
+        return m_lab.value(QStringLiteral("left")).toInt();
+    const WorldMove* move = WorldMove::active();
+    return m_item && move && move->owes(m_item->instanceId()) && !move->bringing(m_item->instanceId()) ? move->left(m_item->instanceId()) : 0;
+}
+
+void WorldTrialView::letBe()
+{
+    if (m_item && WorldMove::active())
+        WorldMove::active()->drop(m_item->instanceId());
 }
 
 void WorldTrialView::start(const QString& minecraft, const QString& loader, const QString& loaderVersion)
@@ -296,14 +320,23 @@ void WorldTrialView::backUp(const QStringList& folders)
         emit backedUp(false, tr("Its mods are being updated. Try it once that is done."));
         return;
     }
-    // What the player saw is what is done, whatever is looked at meanwhile.
-    m_doing = m_bring;
-    m_left = 0;
+    // The page can have been open for hours. What was true then need not be now.
+    read();
+    const bool ofPack = !m_result.value(QStringLiteral("packVersionId")).toString().isEmpty();
+    if (m_result.isEmpty() || m_result.value(QStringLiteral("stale")).toBool()) {
+        emit backedUp(false, tr("The world, its mods or its version are others since it was tried. Try it once more first."));
+        return;
+    }
     m_backingUp = true;
     emit changed();
+    // What the player saw is what is done, whatever is looked at meanwhile.
+    const QJsonObject bring = ofPack ? QJsonObject() : m_bring;
+    const QString minecraft = m_result.value(QStringLiteral("minecraft")).toString();
     Discovery::offThread<QString>(
         this,
-        [root = instance->instanceRoot(), saves = instance->worldDir(), folders] {
+        [root = instance->instanceRoot(), saves = instance->worldDir(), folders, taken = bring.value(QStringLiteral("taken")).toArray(), hand = WorldMove::handFolder()] {
+            if (const QString mod = WorldTest::TrialMods::lost(taken, hand); !mod.isEmpty())
+                return tr("The file of %1 you downloaded is not there any more. Download it again and try the world once more.").arg(mod);
             const QString open = tr("%1 is open in Minecraft. Close it first.");
             for (const QString& folder : folders) {
                 const QString world = QDir(saves).filePath(folder);
@@ -319,7 +352,11 @@ void WorldTrialView::backUp(const QStringList& folders)
             }
             return QString();
         },
-        [this](const QString& problem) {
+        [this, id = m_item->instanceId(), folder = m_folder, minecraft, bring](const QString& backup) {
+            QString problem = backup;
+            // Written down before anything changes: from here on Portal knows what is to be done, whatever happens.
+            if (problem.isEmpty() && !bring.isEmpty())
+                problem = WorldMove::active() ? WorldMove::active()->plan(id, folder, minecraft, bring) : tr("Portal is closing.");
             m_backingUp = false;
             emit changed();
             emit backedUp(problem.isEmpty(), problem);
@@ -328,42 +365,15 @@ void WorldTrialView::backUp(const QStringList& folders)
 
 void WorldTrialView::bringMods()
 {
-    const MinecraftInstance* instance = m_item ? m_item->instance() : nullptr;
-    if (!instance || m_bringing)
-        return;
-    // Off, not gone: the file stays where it is and can be switched on again.
-    const QDir mods(instance->modsRoot());
-    int left = 0;
-    for (const QJsonValue& one : m_doing.value(QStringLiteral("off")).toArray()) {
-        const QString path = mods.filePath(one.toObject().value(QStringLiteral("file")).toString());
-        if (QFileInfo(path).isFile() && !QFile::rename(path, path + QStringLiteral(".disabled")))
-            left++;
-    }
-    UpdatesBackend* updates = UpdatesBackend::active();
-    const QJsonArray taken = m_doing.value(QStringLiteral("taken")).toArray();
-    m_doing = {};
-    const auto over = [self = QPointer<WorldTrialView>(this), left, round = m_round](int more) {
-        if (!self || self->m_round != round)
-            return;
-        self->m_bringing = false;
-        self->m_left = more < 0 ? -1 : left + more;
-        self->read();
-        emit self->modsBrought(self->m_left == 0);
-    };
-    if (taken.isEmpty() || !updates) {
-        over(taken.isEmpty() ? 0 : -1);
-        return;
-    }
-    m_bringing = true;
-    emit changed();
-    updates->bringAlong(m_item->instanceId(), taken, over);
+    if (m_item && WorldMove::active())
+        WorldMove::active()->bring(m_item->instanceId(), m_shown);
 }
 
 void WorldTrialView::lab(const QVariantMap& command)
 {
-    if (command.contains(QStringLiteral("left")))
-        m_left = command.value(QStringLiteral("left")).toInt();
     m_lab = command.value(QStringLiteral("working")).toMap();
+    if (command.contains(QStringLiteral("left")))
+        m_lab.insert(QStringLiteral("left"), command.value(QStringLiteral("left")));
     if (command.contains(QStringLiteral("result")))
         m_result = command.value(QStringLiteral("result")).toMap();
     if (command.contains(QStringLiteral("problem")))

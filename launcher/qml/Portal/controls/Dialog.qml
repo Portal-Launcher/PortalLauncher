@@ -158,6 +158,7 @@ T.Popup {
             // A body taller than the window scrolls; the title and the buttons stay put.
             Flickable {
                 id: bodyFlick
+                readonly property bool more: contentY + height < contentHeight - 1
                 width: parent.width
                 height: Math.min(bodyColumn.height, layout.bodyRoom)
                 contentWidth: width
@@ -177,6 +178,25 @@ T.Popup {
                     width: bodyFlick.width - 56
                     spacing: 12
                 }
+                // The last line goes out softly where more comes below it, so half a sentence does not look like all of it.
+                Rectangle {
+                    parent: bodyFlick
+                    z: 1
+                    anchors.bottom: parent.bottom
+                    x: 1
+                    width: parent.width - 2
+                    height: 44
+                    opacity: bodyFlick.more ? 1 : 0
+                    visible: opacity > 0
+                    gradient: Gradient {
+                        GradientStop { position: 0; color: Theme.alpha(Theme.surface, 0) }
+                        GradientStop { position: 1; color: Theme.surface }
+                    }
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: Theme.fast }
+                    }
+                }
             }
 
             Item {
@@ -187,7 +207,7 @@ T.Popup {
 
                 // Also says that the body goes on below.
                 Rectangle {
-                    visible: footBlock.used || bodyFlick.contentY + bodyFlick.height < bodyFlick.contentHeight - 1
+                    visible: footBlock.used || bodyFlick.more
                     x: 28
                     y: footBlock.used ? 14 : 0
                     width: parent.width - 56

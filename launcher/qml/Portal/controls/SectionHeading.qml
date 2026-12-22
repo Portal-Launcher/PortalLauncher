@@ -8,6 +8,10 @@ Item {
 
     property string title: ""
     property string reason: ""
+    // How many there are, beside the name; below 0 says nothing.
+    property int count: -1
+    // What the name and the count take when nothing is cut.
+    readonly property real nameWidth: name.implicitWidth + (amount.visible ? amount.width + 10 : 0)
     property bool more: false
     property bool paged: false
     property bool canBack: false
@@ -26,12 +30,25 @@ Item {
         spacing: 3
 
         Label {
-            width: parent.width
+            id: name
+            width: Math.min(implicitWidth, parent.width - (amount.visible ? amount.width + 10 : 0))
             text: heading.title
             role: "heading"
             Accessible.role: Accessible.Heading
-            Accessible.name: heading.title
+            Accessible.name: heading.count > 0 ? qsTr("%1, %2").arg(heading.title).arg(heading.count) : heading.title
             Accessible.description: heading.reason
+
+            Label {
+                id: amount
+                visible: heading.count > 0
+                anchors.left: parent.right
+                anchors.leftMargin: 10
+                text: heading.count
+                role: "heading"
+                font.weight: Font.Normal
+                tabular: true
+                color: Theme.textDim
+            }
         }
         Label {
             visible: heading.reason.length > 0
@@ -42,7 +59,10 @@ Item {
     }
     Row {
         id: right
+        // A word without a plate ends where the page does, its padding hanging over.
+        readonly property Item last: heading.paged ? null : heading.more ? seeAll : own.children.length > 0 ? own.children[own.children.length - 1] : null
         anchors.right: parent.right
+        anchors.rightMargin: heading.paged ? -10 : last !== null && last.variant === "ghost" ? -last.rightPadding : 0
         y: heading.reason.length > 0 ? 6 : -4
         spacing: 4
 
@@ -51,6 +71,7 @@ Item {
             spacing: 4
         }
         Button {
+            id: seeAll
             visible: heading.more
             variant: "ghost"
             text: qsTr("See all")

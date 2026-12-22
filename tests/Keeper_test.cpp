@@ -322,6 +322,7 @@ class Host : public KeeperHost {
     QString account() const override { return m_account; }
     QString device() const override { return m_account.first(20); }
     bool online() const override { return m_online; }
+    bool offered() const override { return has; }
     void ask(QObject* ctx, const QJsonObject& message, const Callback& then) override
     {
         const auto answer = [ctx = QPointer<QObject>(ctx), then](const Reply& reply) {
@@ -374,6 +375,8 @@ class Host : public KeeperHost {
         emit lineChanged();
     }
     bool running = false;
+    // What the service says it has.
+    bool has = true;
     QString rules;
     QString name = "pack";
     QString data = "data";
@@ -589,6 +592,26 @@ class KeeperTest : public QObject {
             QSKIP("built without the connection library");
     }
     void cleanupTestCase() { PeerLink::endAll(); }
+
+    // A service without shared worlds is asked nothing, and nothing of them is offered.
+    void aServiceThatHasNone()
+    {
+        FakeService service;
+        Pc ann(&service, kAnn);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+        ann.host->has = false;
+        ann.host->setOnline(false);
+        service.asked.clear();
+        ann.host->setOnline(true);
+        QVERIFY(!ann.keeper->available());
+        QTest::qWait(500);
+        QCOMPARE(service.asked, QStringList());
+        // The day it has them, the next line is enough.
+        ann.host->has = true;
+        ann.host->setOnline(false);
+        ann.host->setOnline(true);
+        QTRY_VERIFY_WITH_TIMEOUT(ann.keeper->available(), kWait);
+    }
 
     void anEveningGoesRound()
     {

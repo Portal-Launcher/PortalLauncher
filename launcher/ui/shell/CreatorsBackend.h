@@ -78,7 +78,7 @@ class CreatorsBackend : public QObject {
     void loadReleases();
     void saveReleases() const;
     void set(const QString& key, const QJsonValue& value);
-    void take(const QList<Release>& found);
+    void take(const std::shared_ptr<Round>& round);
     void announce(const Release& release, const QString& name) const;
     void readVersions(const std::shared_ptr<Round>& round);
     void showPage(const QString& state);
@@ -91,8 +91,8 @@ class CreatorsBackend : public QObject {
     QJsonObject m_all;
     QList<Release> m_releases;
     double m_checked = 0;
-    // Releases up to here have been announced.
-    double m_said = 0;
+    // For each creator, how far their releases have been told: one who could not be asked is caught up on later.
+    QJsonObject m_told;
     bool m_checking = false;
     QTimer m_clock;
     QVariantMap m_page;

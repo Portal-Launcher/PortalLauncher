@@ -70,16 +70,18 @@ T.AbstractButton {
             color: Theme.textMuted
         }
     }
-    IconButton {
-        visible: tile.pinning
+    Loader {
+        active: tile.pinning
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 2
-        extent: 24
-        iconSize: 12
-        iconName: "pin"
-        active: tile.pinned
-        tip: tile.pinned ? qsTr("Wear what is on the account") : qsTr("Always wear this one here")
-        onClicked: tile.pinToggled()
+        sourceComponent: IconButton {
+            extent: 24
+            iconSize: 12
+            iconName: "pin"
+            active: tile.pinned
+            tip: tile.pinned ? qsTr("Wear what is on the account") : qsTr("Always wear this one here")
+            onClicked: tile.pinToggled()
+        }
     }
 }

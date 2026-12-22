@@ -1027,6 +1027,10 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
         <translation>Omitir actualización</translation>
     </message>
     <message>
+        <source>%1 can&apos;t be started yet</source>
+        <translation>%1 aún no se puede iniciar</translation>
+    </message>
+    <message>
         <source>Shared pack updated</source>
         <translation>Pack compartido actualizado</translation>
     </message>
@@ -1662,12 +1666,12 @@ Puede resolver este problema volviendo a montar /tmp como &apos;exec&apos; o est
         <translation>Minecraft</translation>
     </message>
     <message>
-        <source>%1 is playing %2 on %3. Get the same pack and Join works from then on.</source>
-        <translation>%1 está jugando %2 en %3. Consigue el mismo pack y Unirse funcionará desde entonces.</translation>
-    </message>
-    <message>
         <source>a pack</source>
         <translation>un pack</translation>
+    </message>
+    <message>
+        <source>%1 is playing %2 on %3. Portal can get you the same version of it, and asks again as soon as it is ready.</source>
+        <translation>%1 está jugando a %2 en %3. Portal puede conseguirte la misma versión y volverá a preguntarte en cuanto esté lista.</translation>
     </message>
     <message>
         <source>%1 is playing on %2, and none of your instances has that game version. Make one with the same version and loader. Portal asks again as soon as it is ready.</source>
@@ -3322,6 +3326,22 @@ Are you sure?</source>
 <context>
     <name>Discover</name>
     <message>
+        <source>An earlier change to this instance stopped half way, and a file that has to go back is held by another program. Close the game, then try again.</source>
+        <translation>Un cambio anterior en esta instancia se detuvo a medias, y otro programa está usando un archivo que hay que restaurar. Cierra el juego e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>%1 is in use, most likely by the game. Close the game, then try again. Nothing was changed.</source>
+        <translation>%1 está en uso, seguramente por el juego. Cierra el juego e inténtalo de nuevo. No se cambió nada.</translation>
+    </message>
+    <message>
+        <source>%1 was taken away right after it arrived, most likely by a virus scanner. Nothing was changed.</source>
+        <translation>%1 desapareció justo después de descargarse, seguramente por un antivirus. No se cambió nada.</translation>
+    </message>
+    <message>
+        <source>The new files could not be put in place. Check that the drive has room, then try again. Nothing was changed.</source>
+        <translation>No se pudieron colocar los archivos nuevos. Comprueba que la unidad tenga espacio e inténtalo de nuevo. No se cambió nada.</translation>
+    </message>
+    <message>
         <source>%1 is not available for download from here (error %2).</source>
         <translation>%1 no se puede descargar desde aquí (error %2).</translation>
     </message>
@@ -3340,6 +3360,10 @@ Are you sure?</source>
     <message>
         <source>%1 could not be downloaded. Check your connection.</source>
         <translation>No se pudo descargar %1. Revisa tu conexión.</translation>
+    </message>
+    <message>
+        <source>The download of %1 broke off before all of it was here. Check your connection, then try again.</source>
+        <translation>La descarga de %1 se cortó antes de terminar. Revisa tu conexión e inténtalo de nuevo.</translation>
     </message>
     <message>
         <source>%1 could not be downloaded (error %2).</source>
@@ -3700,6 +3724,10 @@ Are you sure?</source>
     <message>
         <source>Modrinth did not answer. The pack itself can still be installed.</source>
         <translation>Modrinth no respondió. El pack se puede instalar de todos modos.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
     </message>
     <message>
         <source>What is inside</source>
@@ -4308,6 +4336,10 @@ Are you sure?</source>
         <translation>Actualizar a %1</translation>
     </message>
     <message>
+        <source>Change to %1</source>
+        <translation>Cambiar a %1</translation>
+    </message>
+    <message>
         <source>Install</source>
         <translation>Instalar</translation>
     </message>
@@ -4427,6 +4459,10 @@ Are you sure?</source>
     <message>
         <source>%1 only</source>
         <translation>Solo %1</translation>
+    </message>
+    <message>
+        <source>Open its page</source>
+        <translation>Abrir su página</translation>
     </message>
     <message>
         <source>Include what doesn&apos;t fit %1</source>
@@ -4613,8 +4649,8 @@ Are you sure?</source>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <source>Back to the results (Esc)</source>
-        <translation>Volver a los resultados (Esc)</translation>
+        <source>Back to the results</source>
+        <translation>Volver a los resultados</translation>
     </message>
     <message>
         <source>Previous result</source>
@@ -5029,6 +5065,10 @@ Are you sure?</source>
         <translation>Volver a %1</translation>
     </message>
     <message>
+        <source>Added to %1. Still needs %2</source>
+        <translation>Añadido a %1. Aún necesita %2</translation>
+    </message>
+    <message>
         <source>Ready to play</source>
         <translation>Listo para jugar</translation>
     </message>
@@ -5043,22 +5083,6 @@ Are you sure?</source>
     <message>
         <source>Queued</source>
         <translation>En cola</translation>
-    </message>
-    <message>
-        <source>Resume (P)</source>
-        <translation>Reanudar (P)</translation>
-    </message>
-    <message>
-        <source>Pause (P)</source>
-        <translation>Pausar (P)</translation>
-    </message>
-    <message>
-        <source>Dismiss (Delete)</source>
-        <translation>Descartar (Supr)</translation>
-    </message>
-    <message>
-        <source>Cancel (Delete)</source>
-        <translation>Cancelar (Supr)</translation>
     </message>
     <message>
         <source>%1 in %2</source>
@@ -5192,6 +5216,26 @@ Are you sure?</source>
         <translation>Mostrarlos</translation>
     </message>
     <message>
+        <source>The rest could not be loaded without a connection.</source>
+        <translation>No se pudo cargar el resto sin conexión.</translation>
+    </message>
+    <message>
+        <source>%1 asked for a short break. There is more to see.</source>
+        <translation>Breve pausa a petición de %1. Hay más por ver.</translation>
+    </message>
+    <message>
+        <source> and </source>
+        <translation> y </translation>
+    </message>
+    <message>
+        <source>%1 stopped answering. There is more to see.</source>
+        <translation>Sin respuesta de %1. Hay más por ver.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
         <source>Loading more</source>
         <translation>Cargando más</translation>
     </message>
@@ -5202,6 +5246,22 @@ Are you sure?</source>
     <message>
         <source>Nothing fits these filters</source>
         <translation>Nada coincide con estos filtros</translation>
+    </message>
+    <message>
+        <source>Portal cannot open that link</source>
+        <translation>Portal no puede abrir ese enlace</translation>
+    </message>
+    <message>
+        <source>Its page opens for %1. Nothing is added until you say so there.</source>
+        <translation>Su página se abre para %1. No se añade nada hasta que lo confirmes allí.</translation>
+    </message>
+    <message>
+        <source>Nothing is downloaded until you say so on the next page.</source>
+        <translation>No se descarga nada hasta que lo confirmes en la página siguiente.</translation>
+    </message>
+    <message>
+        <source>Links to a project on Modrinth or CurseForge open here, and so does a link that ends in .mrpack or .zip. For anything else, search by its name.</source>
+        <translation>Aquí se abren los enlaces a proyectos de Modrinth o CurseForge, y también los que terminan en .mrpack o .zip. Para todo lo demás, busca por nombre.</translation>
     </message>
     <message>
         <source>%1 on %2</source>
@@ -5404,6 +5464,10 @@ Are you sure?</source>
     <message>
         <source>What changes</source>
         <translation>Qué cambia</translation>
+    </message>
+    <message>
+        <source>Modrinth did not answer, so what changes is not known</source>
+        <translation>Modrinth no respondió, así que no se sabe qué cambia</translation>
     </message>
     <message>
         <source>Comparing the two versions</source>
@@ -5629,12 +5693,44 @@ Are you sure?</source>
         <translation>Descargando</translation>
     </message>
     <message>
+        <source>Waiting for this instance&apos;s update</source>
+        <translation>Esperando la actualización de esta instancia</translation>
+    </message>
+    <message>
+        <source>The instance this was going into is no longer in the library.</source>
+        <translation>La instancia de destino ya no está en la biblioteca.</translation>
+    </message>
+    <message>
         <source>The folder %1 could not be created.</source>
         <translation>No se pudo crear la carpeta %1.</translation>
     </message>
     <message>
+        <source>%1 could not be saved in %2.</source>
+        <translation>No se pudo guardar %1 en %2.</translation>
+    </message>
+    <message>
+        <source>%1 could not be copied into the instance.</source>
+        <translation>No se pudo copiar %1 en la instancia.</translation>
+    </message>
+    <message>
+        <source>This needs %1, and %2 has only %3 left. Free some space, then try again. Nothing was changed.</source>
+        <translation>Se necesitan %1 y en %2 solo quedan %3. Libera espacio e inténtalo de nuevo. No se cambió nada.</translation>
+    </message>
+    <message>
         <source>A file</source>
         <translation>Un archivo</translation>
+    </message>
+    <message>
+        <source>The file you downloaded for %1 is not the one that was asked for. Download it again from its page. Nothing was changed.</source>
+        <translation>El archivo que descargaste para %1 no es el que se pedía. Descárgalo de nuevo desde su página. No se cambió nada.</translation>
+    </message>
+    <message>
+        <source>Portal could not write down where %1 came from, so nothing was changed. Check that the drive has room, then try again.</source>
+        <translation>Portal no pudo anotar de dónde vino %1, así que no se cambió nada. Comprueba que la unidad tenga espacio e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>Waiting for a copy of the instance to finish</source>
+        <translation>Esperando a que termine una copia de la instancia</translation>
     </message>
 </context>
 <context>
@@ -7821,6 +7917,57 @@ Are you sure you want to do this?</source>
     </message>
 </context>
 <context>
+    <name>FriendNotesDialog</name>
+    <message>
+        <source>Your notes on %1</source>
+        <translation>Tus notas sobre %1</translation>
+    </message>
+    <message>
+        <source>Only you see these. They follow your Portal account to your other PCs.</source>
+        <translation>Solo tú ves esto. Te acompaña en tus otros PC con tu cuenta de Portal.</translation>
+    </message>
+    <message>
+        <source>What you call them</source>
+        <translation>Apodo que le das</translation>
+    </message>
+    <message>
+        <source>That is as long as it can be: %1 letters. Their Minecraft name stays next to it.</source>
+        <translation>No puede ser más largo: %1 letras. Su nombre de Minecraft se sigue viendo al lado.</translation>
+    </message>
+    <message>
+        <source>Their Minecraft name stays next to it, and is the one shown when they ask to join your world.</source>
+        <translation>Su nombre de Minecraft se sigue viendo al lado, y es el que aparece cuando pide unirse a tu mundo.</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>Etiquetas</translation>
+    </message>
+    <message>
+        <source>New label, such as School</source>
+        <translation>Nueva etiqueta, por ejemplo Escuela</translation>
+    </message>
+    <message>
+        <source>Eight labels are the most for one person</source>
+        <translation>Máximo ocho etiquetas por persona</translation>
+    </message>
+    <message>
+        <source>New label</source>
+        <translation>Nueva etiqueta</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Añadir</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Guardar</translation>
+    </message>
+</context>
+<context>
     <name>FriendProfile</name>
     <message>
         <source>Deleted account</source>
@@ -7879,6 +8026,10 @@ Are you sure you want to do this?</source>
         <translation>Amigo en Modrinth</translation>
     </message>
     <message>
+        <source>You call them %1</source>
+        <translation>Apodo que le das: %1</translation>
+    </message>
+    <message>
         <source>Not on your friends list any more</source>
         <translation>Ya no está en tu lista de amigos</translation>
     </message>
@@ -7921,6 +8072,22 @@ Are you sure you want to do this?</source>
     <message>
         <source>Adds it to your wardrobe under %1&apos;s name</source>
         <translation>La añade a tu armario con el nombre de %1</translation>
+    </message>
+    <message>
+        <source>Remove from favourites</source>
+        <translation>Quitar de favoritos</translation>
+    </message>
+    <message>
+        <source>Add to favourites</source>
+        <translation>Añadir a favoritos</translation>
+    </message>
+    <message>
+        <source>Stop telling me about their world</source>
+        <translation>No avisarme más de su mundo</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>Avisarme cuando pueda unirme a su mundo</translation>
     </message>
     <message>
         <source>More</source>
@@ -8167,6 +8334,10 @@ Are you sure you want to do this?</source>
         <translation>Copiar UUID de Minecraft</translation>
     </message>
     <message>
+        <source>Name and labels...</source>
+        <translation>Apodo y etiquetas...</translation>
+    </message>
+    <message>
         <source>Ask Minecraft again</source>
         <translation>Volver a consultar a Minecraft</translation>
     </message>
@@ -8276,6 +8447,14 @@ Are you sure you want to do this?</source>
         <translation>Cuenta eliminada</translation>
     </message>
     <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Favourite. %1</source>
+        <translation>Favorito. %1</translation>
+    </message>
+    <message>
         <source>Account deleted</source>
         <translation>Cuenta eliminada</translation>
     </message>
@@ -8325,18 +8504,6 @@ Are you sure you want to do this?</source>
 </context>
 <context>
     <name>FriendsOverlay</name>
-    <message>
-        <source>Sign in with Modrinth to share</source>
-        <translation>Inicia sesión con Modrinth para compartir</translation>
-    </message>
-    <message>
-        <source>A shared pack is kept on Modrinth, so sharing needs a Modrinth account. Connect one on the Friends page.</source>
-        <translation>Un pack compartido se guarda en Modrinth, así que para compartir necesitas una cuenta de Modrinth. Conecta una en la página Amigos.</translation>
-    </message>
-    <message>
-        <source>Sharing uses your Modrinth account. Sign in on the Friends page.</source>
-        <translation>Compartir usa tu cuenta de Modrinth. Inicia sesión en la página Amigos.</translation>
-    </message>
     <message>
         <source>Friends, without a second account</source>
         <translation>Amigos, sin una segunda cuenta</translation>
@@ -8390,6 +8557,30 @@ Are you sure you want to do this?</source>
         <translation>%1 se unió a %2</translation>
     </message>
     <message>
+        <source>Sharing a pack uses Modrinth</source>
+        <translation>Para compartir un pack se usa Modrinth</translation>
+    </message>
+    <message>
+        <source>The pack is kept on Modrinth, and your friends&apos; launchers get it and its updates from there. You need a free Modrinth account for it, and so does everybody who joins the pack.</source>
+        <translation>El pack se guarda en Modrinth, y los launchers de tus amigos lo descargan y actualizan desde allí. Necesitas una cuenta gratuita de Modrinth, igual que todos los que se unan al pack.</translation>
+    </message>
+    <message>
+        <source>Finish signing in in your browser. Portal goes on by itself.</source>
+        <translation>Termina de iniciar sesión en tu navegador. Portal sigue solo.</translation>
+    </message>
+    <message>
+        <source>Your friends list and joining each other&apos;s worlds do not need it.</source>
+        <translation>Para tu lista de amigos y para unirse a los mundos de los demás no hace falta.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Sign in with Modrinth</source>
+        <translation>Iniciar sesión con Modrinth</translation>
+    </message>
+    <message>
         <source>You are on Portal as %1</source>
         <translation>Estás en Portal como %1</translation>
     </message>
@@ -8425,6 +8616,26 @@ Are you sure you want to do this?</source>
         <translation>Ver perfil</translation>
     </message>
     <message>
+        <source>Remove from favourites</source>
+        <translation>Quitar de favoritos</translation>
+    </message>
+    <message>
+        <source>Add to favourites</source>
+        <translation>Añadir a favoritos</translation>
+    </message>
+    <message>
+        <source>Name and labels...</source>
+        <translation>Apodo y etiquetas...</translation>
+    </message>
+    <message>
+        <source>Stop telling me about their world</source>
+        <translation>No avisarme más de su mundo</translation>
+    </message>
+    <message>
+        <source>Tell me when I can join their world</source>
+        <translation>Avisarme cuando pueda unirme a su mundo</translation>
+    </message>
+    <message>
         <source>Invite to a pack...</source>
         <translation>Invitar a un pack...</translation>
     </message>
@@ -8455,6 +8666,18 @@ Are you sure you want to do this?</source>
     <message>
         <source>Remove friend...</source>
         <translation>Quitar amigo...</translation>
+    </message>
+    <message>
+        <source>You will hear when %1&apos;s world is open to you</source>
+        <translation>Portal te avisará cuando el mundo de %1 esté abierto para ti</translation>
+    </message>
+    <message>
+        <source>Not while you are in a game yourself.</source>
+        <translation>Pero no mientras estés en una partida.</translation>
+    </message>
+    <message>
+        <source>Don&apos;t show this player</source>
+        <translation>No mostrar a este jugador</translation>
     </message>
     <message>
         <source>You are not sharing a pack yet</source>
@@ -8593,20 +8816,36 @@ Are you sure you want to do this?</source>
         <translation>Filtrar amigos</translation>
     </message>
     <message>
+        <source>Favourites</source>
+        <translation>Favoritos</translation>
+    </message>
+    <message>
         <source>Nobody matches &quot;%1&quot;</source>
         <translation>Nadie coincide con &quot;%1&quot;</translation>
+    </message>
+    <message>
+        <source>Nobody here right now</source>
+        <translation>No hay nadie aquí ahora mismo</translation>
+    </message>
+    <message>
+        <source>Nobody here matches &quot;%1&quot;</source>
+        <translation>Aquí nadie coincide con &quot;%1&quot;</translation>
     </message>
     <message>
         <source>Check the spelling, or search by the pack someone is playing.</source>
         <translation>Revisa cómo se escribe o busca por el pack al que está jugando alguien.</translation>
     </message>
     <message>
-        <source>Clear filter</source>
-        <translation>Borrar filtro</translation>
-    </message>
-    <message>
         <source>Loading your friends</source>
         <translation>Cargando tus amigos</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t be reached</source>
+        <translation>No se puede conectar con Portal</translation>
+    </message>
+    <message>
+        <source>It can be your connection, or Portal itself. Your friends are still your friends. They show up here by themselves as soon as it answers, and your games keep working.</source>
+        <translation>Puede ser tu conexión o el propio Portal. Tus amigos siguen siendo tus amigos: aparecerán aquí solos en cuanto responda, y tus juegos siguen funcionando.</translation>
     </message>
     <message>
         <source>No friends yet</source>
@@ -8643,6 +8882,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>Shared packs</source>
         <translation>Packs compartidos</translation>
+    </message>
+    <message>
+        <source>The file that says which shared pack this is got damaged, so it gets no updates. The instance and your worlds are fine. Let go of the pack to share it again, or to join again with a new invite.</source>
+        <translation>El archivo que indica qué pack compartido es este se dañó, así que no recibe actualizaciones. La instancia y tus mundos están bien. Desvincula el pack para volver a compartirlo o para unirte de nuevo con otra invitación.</translation>
+    </message>
+    <message>
+        <source>Let go of the pack</source>
+        <translation>Desvincular el pack</translation>
     </message>
     <message>
         <source>Share an instance and friends get the same mods you have. When you change something, their copy follows.</source>
@@ -8763,6 +9010,14 @@ Are you sure you want to do this?</source>
     <message>
         <source>Try again</source>
         <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Only part of your friends is shown.</source>
+        <translation>Solo se muestra una parte de tus amigos.</translation>
+    </message>
+    <message>
+        <source>Show everybody</source>
+        <translation>Mostrar a todos</translation>
     </message>
     <message>
         <source>Signing in</source>
@@ -9844,6 +10099,14 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
         <translation>Conectando</translation>
     </message>
     <message>
+        <source>Go back in</source>
+        <translation>Volver a entrar</translation>
+    </message>
+    <message>
+        <source>Matching mods</source>
+        <translation>Comparando mods</translation>
+    </message>
+    <message>
         <source>Starting</source>
         <translation>Iniciando</translation>
     </message>
@@ -9862,6 +10125,10 @@ Modrinth no revisa las instancias compartidas: acepta invitaciones solo de perso
     <message>
         <source>That did not work. Try again.</source>
         <translation>No funcionó. Inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>Copies the address of %1&apos;s world for Direct Connection in Multiplayer</source>
+        <translation>Copia la dirección del mundo de %1 para usarla en Conexión directa, en Multijugador</translation>
     </message>
     <message>
         <source>%1 has been asked. They answer in their Portal.</source>
@@ -15564,6 +15831,10 @@ Actualización del pack disponible: %1</translation>
         <translation>Esperando a que termine una copia de la instancia</translation>
     </message>
     <message>
+        <source>Waiting for another change to this instance</source>
+        <translation>Esperando otro cambio en esta instancia</translation>
+    </message>
+    <message>
         <source>The update was not put in place, and nothing was changed. %1</source>
         <translation>La actualización no se aplicó y no se cambió nada. %1</translation>
     </message>
@@ -16748,6 +17019,10 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
         <translation>Esperando</translation>
     </message>
     <message>
+        <source>Go back in</source>
+        <translation>Volver a entrar</translation>
+    </message>
+    <message>
         <source>Connecting</source>
         <translation>Conectando</translation>
     </message>
@@ -16758,6 +17033,10 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
     <message>
         <source>Didn&apos;t join</source>
         <translation>No pudiste unirte</translation>
+    </message>
+    <message>
+        <source>Matching mods</source>
+        <translation>Comparando mods</translation>
     </message>
     <message>
         <source>Join</source>
@@ -16790,6 +17069,10 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
     <message>
         <source>%1 %2</source>
         <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Copies the address of %1&apos;s world for Direct Connection in Multiplayer</source>
+        <translation>Copia la dirección del mundo de %1 para usarla en Conexión directa, en Multijugador</translation>
     </message>
     <message>
         <source>You are in %1&apos;s world</source>
@@ -16834,6 +17117,248 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
     <message>
         <source>Starts %1</source>
         <translation>Inicia %1</translation>
+    </message>
+</context>
+<context>
+    <name>JoinModsDialog</name>
+    <message>
+        <source>%1 becomes %2 there.</source>
+        <translation>Ahí, %1 pasa a ser %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods</source>
+        <translation>
+            <numerusform>%Ln mod</numerusform>
+            <numerusform>%Ln mods</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Modrinth</source>
+        <translation>Modrinth</translation>
+    </message>
+    <message>
+        <source>CurseForge</source>
+        <translation>CurseForge</translation>
+    </message>
+    <message>
+        <source>Download on CurseForge&apos;s page</source>
+        <translation>Se descarga en la página de CurseForge</translation>
+    </message>
+    <message>
+        <source>Could not be checked</source>
+        <translation>No se pudo comprobar</translation>
+    </message>
+    <message>
+        <source>Not listed anywhere</source>
+        <translation>No figura en ningún sitio</translation>
+    </message>
+    <message>
+        <source>Looking at what %1&apos;s world runs</source>
+        <translation>Mirando qué usa el mundo de %1</translation>
+    </message>
+    <message>
+        <source>Getting ready for %1&apos;s world</source>
+        <translation>Preparando todo para el mundo de %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods have to be downloaded by you</source>
+        <translation>
+            <numerusform>Tienes que descargar %Ln mod a mano</numerusform>
+            <numerusform>Tienes que descargar %Ln mods a mano</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The mods are not all here yet</source>
+        <translation>Aún faltan mods</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world runs mods you don&apos;t have</source>
+        <translation>El mundo de %1 usa mods que no tienes</translation>
+    </message>
+    <message>
+        <source>The mod sites could not be asked</source>
+        <translation>No se pudieron consultar los sitios de mods</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t get a mod of %1&apos;s world</source>
+        <translation>Portal no puede obtener un mod del mundo de %1</translation>
+    </message>
+    <message>
+        <source>Portal can&apos;t get the mods of %1&apos;s world</source>
+        <translation>Portal no puede obtener los mods del mundo de %1</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world has changed</source>
+        <translation>El mundo de %1 ha cambiado</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world needs another instance</source>
+        <translation>El mundo de %1 necesita otra instancia</translation>
+    </message>
+    <message>
+        <source>It runs %1. Portal is asking Modrinth and CurseForge for the mods you don&apos;t have.</source>
+        <translation>Usa %1. Portal está consultando en Modrinth y CurseForge los mods que no tienes.</translation>
+    </message>
+    <message>
+        <source>The game starts by itself when everything is here. Your own instances stay as they are.</source>
+        <translation>El juego se iniciará solo cuando esté todo listo. Tus propias instancias se quedan como están.</translation>
+    </message>
+    <message>
+        <source>Its author only allows downloads from CurseForge itself. Open its page and download the file; Portal finds it in your Downloads folder and goes on by itself.</source>
+        <translation>Su autor solo permite descargarlo desde CurseForge. Abre su página y descarga el archivo; Portal lo encontrará en tu carpeta Descargas y seguirá solo.</translation>
+    </message>
+    <message>
+        <source>Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.</source>
+        <translation>Sus autores solo permiten descargarlos desde CurseForge. Abre cada página y descarga el archivo; Portal lo encontrará en tu carpeta Descargas y seguirá solo.</translation>
+    </message>
+    <message>
+        <source>It runs %1. Portal can put the same mods into an instance of its own, &quot;%2&quot;. Your other instances stay as they are.</source>
+        <translation>Usa %1. Portal puede poner los mismos mods en una instancia aparte, &quot;%2&quot;. Tus otras instancias se quedan como están.</translation>
+    </message>
+    <message>
+        <source>It runs %1, and something changed since you last played there. Portal brings &quot;%2&quot; up to date.</source>
+        <translation>Usa %1, y algo cambió desde la última vez que jugaste allí. Portal pone &quot;%2&quot; al día.</translation>
+    </message>
+    <message>
+        <source>Your other instances stay as they are.</source>
+        <translation>Tus otras instancias se quedan como están.</translation>
+    </message>
+    <message>
+        <source>Modrinth or CurseForge did not answer, so Portal can&apos;t say where these mods come from.</source>
+        <translation>Modrinth o CurseForge no respondió, así que Portal no puede decir de dónde vienen estos mods.</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge lists the mod it needs. Ask %1 where it comes from.</source>
+        <translation>Ni Modrinth ni CurseForge tienen el mod que necesita. Pregúntale a %1 de dónde viene.</translation>
+    </message>
+    <message>
+        <source>Neither Modrinth nor CurseForge lists them. Ask %1 where they come from.</source>
+        <translation>Ni Modrinth ni CurseForge los tienen. Pregúntale a %1 de dónde vienen.</translation>
+    </message>
+    <message>
+        <source>Something changed since you last played there. Portal brings &quot;%1&quot; up to date.</source>
+        <translation>Algo cambió desde la última vez que jugaste allí. Portal pone &quot;%1&quot; al día.</translation>
+    </message>
+    <message>
+        <source>It runs %1. Portal makes an instance for it, &quot;%2&quot;, and takes you there.</source>
+        <translation>Usa %1. Portal crea una instancia para él, &quot;%2&quot;, y te lleva allí.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of them are on neither Modrinth nor CurseForge, and Portal doesn&apos;t fetch what they don&apos;t list. You may not get in without them. Ask %1 for them.</source>
+        <translation>
+            <numerusform>%Ln de ellos no está ni en Modrinth ni en CurseForge, y Portal no descarga lo que no figura allí. Puede que no logres entrar sin él. Pídeselo a %1.</numerusform>
+            <numerusform>%Ln de ellos no están ni en Modrinth ni en CurseForge, y Portal no descarga lo que no figura allí. Puede que no logres entrar sin ellos. Pídeselos a %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln of them could not be looked up, because a mod site did not answer.</source>
+        <translation>
+            <numerusform>No se pudo buscar %Ln de ellos porque un sitio de mods no respondió.</numerusform>
+            <numerusform>No se pudieron buscar %Ln de ellos porque un sitio de mods no respondió.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Joining without them uses &quot;%1&quot; as it is, and the world may turn you away.</source>
+        <translation>Si te unes sin ellos, se usa &quot;%1&quot; tal como está, y puede que el mundo no te deje entrar.</translation>
+    </message>
+    <message>
+        <source>Mods of %1&apos;s world</source>
+        <translation>Mods del mundo de %1</translation>
+    </message>
+    <message>
+        <source>Found in your Downloads folder</source>
+        <translation>Encontrado en tu carpeta Descargas</translation>
+    </message>
+    <message>
+        <source>you have %1, the world %2</source>
+        <translation>tienes %1, el mundo %2</translation>
+    </message>
+    <message>
+        <source>another build</source>
+        <translation>otra compilación</translation>
+    </message>
+    <message>
+        <source>left out</source>
+        <translation>omitido</translation>
+    </message>
+    <message>
+        <source>optional</source>
+        <translation>opcional</translation>
+    </message>
+    <message>
+        <source>Open page</source>
+        <translation>Abrir página</translation>
+    </message>
+    <message>
+        <source>Open the page of %1</source>
+        <translation>Abrir la página de %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Also the %Ln optional mods</source>
+        <translation>
+            <numerusform>También %Ln mod opcional</numerusform>
+            <numerusform>También los %Ln mods opcionales</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>They only change your own game, such as performance, maps and lighting. You get in without them.</source>
+        <translation>Solo cambian tu propio juego: rendimiento, mapas, iluminación y cosas así. Puedes entrar sin ellos.</translation>
+    </message>
+    <message>
+        <source>Also get the optional mods</source>
+        <translation>Obtener también los mods opcionales</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <source>Not now</source>
+        <translation>Ahora no</translation>
+    </message>
+    <message>
+        <source>Join as it is</source>
+        <translation>Unirse tal como está</translation>
+    </message>
+    <message>
+        <source>Join without them</source>
+        <translation>Unirse sin ellos</translation>
+    </message>
+    <message>
+        <source>With &quot;%1&quot; as it is now</source>
+        <translation>Con &quot;%1&quot; tal como está ahora</translation>
+    </message>
+    <message>
+        <source>Get the whole pack</source>
+        <translation>Obtener el pack completo</translation>
+    </message>
+    <message>
+        <source>%1 plays a published pack. This opens the same version of it, with its settings and not only its mods.</source>
+        <translation>%1 juega a un pack publicado. Esto abre la misma versión, con sus ajustes y no solo sus mods.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Reintentar</translation>
+    </message>
+    <message>
+        <source>Make it and join</source>
+        <translation>Crearla y unirse</translation>
+    </message>
+    <message>
+        <source>Update it and join</source>
+        <translation>Actualizarla y unirse</translation>
+    </message>
+    <message>
+        <source>Show the download page</source>
+        <translation>Mostrar la página de descarga</translation>
+    </message>
+    <message>
+        <source>Show the download pages</source>
+        <translation>Mostrar las páginas de descarga</translation>
+    </message>
+    <message>
+        <source>Get %1, %2</source>
+        <translation>Obtener %1, %2</translation>
     </message>
 </context>
 <context>
@@ -16925,6 +17450,13 @@ Puedes cambiar la versión de Java más tarde en los ajustes.
     <message>
         <source>Select the language to use in %1</source>
         <translation>Selecciona el idioma para usar en %1</translation>
+    </message>
+</context>
+<context>
+    <name>LaunchAsk</name>
+    <message>
+        <source>Portal can fix this</source>
+        <translation>Portal puede arreglarlo</translation>
     </message>
 </context>
 <context>
@@ -18405,6 +18937,45 @@ Motivo:
             <numerusform>%Ln instancia</numerusform>
             <numerusform>%Ln instancias</numerusform>
         </translation>
+    </message>
+</context>
+<context>
+    <name>LineQuality</name>
+    <message>
+        <source>No answer</source>
+        <translation>Sin respuesta</translation>
+    </message>
+    <message>
+        <source>%1 ms</source>
+        <translation>%1 ms</translation>
+    </message>
+    <message>
+        <source>Same network</source>
+        <translation>Misma red</translation>
+    </message>
+    <message>
+        <source>Through a relay</source>
+        <translation>Por un servidor intermedio</translation>
+    </message>
+    <message>
+        <source>Straight to %1</source>
+        <translation>Directo a %1</translation>
+    </message>
+    <message>
+        <source>Nothing is coming through right now. Portal keeps trying for a moment before it gives up.</source>
+        <translation>Ahora mismo no llega nada. Portal lo sigue intentando un momento antes de rendirse.</translation>
+    </message>
+    <message>
+        <source>The line got slower than it was. A download or a video call on either side is a common reason.</source>
+        <translation>La conexión va más lenta que antes. Suele ser por una descarga o una videollamada en alguno de los dos lados.</translation>
+    </message>
+    <message>
+        <source>The way through the relay is long, so things in the world answer late.</source>
+        <translation>El camino por el servidor intermedio es largo, así que las cosas del mundo responden con retraso.</translation>
+    </message>
+    <message>
+        <source>It is a long way to %1, so things in the world answer late.</source>
+        <translation>La conexión con %1 recorre mucha distancia, así que las cosas del mundo responden con retraso.</translation>
     </message>
 </context>
 <context>
@@ -21530,8 +22101,32 @@ Se aplica en tu próxima publicación.</translation>
         <translation>No se envían credenciales a %1</translation>
     </message>
     <message>
-        <source>%1 %2 failed (HTTP %3): %4</source>
-        <translation>%1 %2 falló (HTTP %3): %4</translation>
+        <source>Modrinth could not be reached. Check your connection.</source>
+        <translation>No se pudo conectar con Modrinth. Revisa tu conexión.</translation>
+    </message>
+    <message>
+        <source>Your Modrinth sign-in has run out. Sign in again on the Friends page.</source>
+        <translation>Tu sesión de Modrinth caducó. Vuelve a iniciar sesión en la página Amigos.</translation>
+    </message>
+    <message>
+        <source>Modrinth does not have that any more.</source>
+        <translation>Modrinth ya no lo tiene.</translation>
+    </message>
+    <message>
+        <source>Modrinth gets too many questions right now. Try again in a minute.</source>
+        <translation>Modrinth está recibiendo demasiadas consultas. Inténtalo de nuevo en un minuto.</translation>
+    </message>
+    <message>
+        <source>Modrinth has a problem of its own right now. Try again in a few minutes.</source>
+        <translation>Modrinth tiene un problema propio ahora mismo. Inténtalo de nuevo en unos minutos.</translation>
+    </message>
+    <message>
+        <source>Modrinth did not accept that.</source>
+        <translation>Modrinth no lo aceptó.</translation>
+    </message>
+    <message>
+        <source>Modrinth did not accept that: %1</source>
+        <translation>Modrinth no lo aceptó: %1</translation>
     </message>
     <message>
         <source>Token validation failed: %1</source>
@@ -21549,9 +22144,106 @@ Se aplica en tu próxima publicación.</translation>
         <source>Could not open %1 for upload</source>
         <translation>No se pudo abrir %1 para subirlo</translation>
     </message>
+</context>
+<context>
+    <name>ModrinthShared::PackQuestion</name>
+    <message numerus="yes">
+        <source>Add %Ln files that are not from Modrinth?</source>
+        <translation>
+            <numerusform>¿Añadir %Ln archivo que no es de Modrinth?</numerusform>
+            <numerusform>¿Añadir %Ln archivos que no son de Modrinth?</numerusform>
+        </translation>
+    </message>
     <message>
-        <source>PUT %1 failed (HTTP %2): %3</source>
-        <translation>PUT %1 falló (HTTP %2): %3</translation>
+        <source>Take the owner&apos;s settings?</source>
+        <translation>¿Usar los ajustes del propietario?</translation>
+    </message>
+    <message>
+        <source>Make room for the pack&apos;s version?</source>
+        <translation>¿Dejar paso a la versión del pack?</translation>
+    </message>
+    <message>
+        <source>The owner uploaded it, and nobody else has checked it.</source>
+        <translation>Lo subió el propietario y nadie más lo ha comprobado.</translation>
+    </message>
+    <message>
+        <source>The owner uploaded them, and nobody else has checked them.</source>
+        <translation>Los subió el propietario y nadie más los ha comprobado.</translation>
+    </message>
+    <message numerus="yes">
+        <source>This version changes %Ln settings files, and nobody else has checked them.</source>
+        <translation>
+            <numerusform>Esta versión cambia %Ln archivo de ajustes y nadie más lo ha comprobado.</numerusform>
+            <numerusform>Esta versión cambia %Ln archivos de ajustes y nadie más los ha comprobado.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln settings files come along, which nobody has checked either.</source>
+        <translation>
+            <numerusform>También viene %Ln archivo de ajustes, que tampoco ha comprobado nadie.</numerusform>
+            <numerusform>También vienen %Ln archivos de ajustes, que tampoco ha comprobado nadie.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Only say yes if you trust whoever shares this pack.</source>
+        <translation>Acepta solo si confías en quien comparte este pack.</translation>
+    </message>
+    <message numerus="yes">
+        <source>You changed %Ln of the settings files yourself; your versions are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>Cambiaste %Ln de los archivos de ajustes; tu versión se guarda en la carpeta de copias de seguridad de esta instancia.</numerusform>
+            <numerusform>Cambiaste %Ln de los archivos de ajustes; tus versiones se guardan en la carpeta de copias de seguridad de esta instancia.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln files of your own are replaced; yours are kept in this instance&apos;s backups folder.</source>
+        <translation>
+            <numerusform>Se reemplaza %Ln archivo tuyo; tu versión se guarda en la carpeta de copias de seguridad de esta instancia.</numerusform>
+            <numerusform>Se reemplazan %Ln archivos tuyos; tus versiones se guardan en la carpeta de copias de seguridad de esta instancia.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln mods you added yourself are switched off, because the pack has them too.</source>
+        <translation>
+            <numerusform>Se desactiva %Ln mod que añadiste tú, porque el pack también lo trae.</numerusform>
+            <numerusform>Se desactivan %Ln mods que añadiste tú, porque el pack también los trae.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Add the file and update</source>
+        <translation>Añadir el archivo y actualizar</translation>
+    </message>
+    <message>
+        <source>Add the files and update</source>
+        <translation>Añadir los archivos y actualizar</translation>
+    </message>
+    <message>
+        <source>Take them and update</source>
+        <translation>Usarlos y actualizar</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>Actualizar</translation>
+    </message>
+    <message>
+        <source>Not from Modrinth</source>
+        <translation>No es de Modrinth</translation>
+    </message>
+    <message>
+        <source>Yours, replaced</source>
+        <translation>Tuyo, reemplazado</translation>
+    </message>
+    <message>
+        <source>Yours, switched off</source>
+        <translation>Tuyo, desactivado</translation>
+    </message>
+    <message>
+        <source>%1 (yours, replaced)</source>
+        <translation>%1 (tuyo, reemplazado)</translation>
+    </message>
+    <message>
+        <source>%1 (yours, switched off)</source>
+        <translation>%1 (tuyo, desactivado)</translation>
     </message>
 </context>
 <context>
@@ -21580,6 +22272,14 @@ Se aplica en tu próxima publicación.</translation>
         <translation>No has iniciado sesión en Modrinth.</translation>
     </message>
     <message>
+        <source>Waiting for the update that is running already…</source>
+        <translation>Esperando a la actualización que ya está en marcha…</translation>
+    </message>
+    <message>
+        <source>The file that says which shared pack this is could not be read, so nothing was sent. Try again in a moment; if it stays that way, the Friends page has a way out.</source>
+        <translation>No se pudo leer el archivo que indica qué pack compartido es este, así que no se envió nada. Inténtalo de nuevo en un momento; si sigue igual, en la página Amigos hay una solución.</translation>
+    </message>
+    <message>
         <source>Only the owner of a shared instance can push updates.</source>
         <translation>Solo el propietario de una instancia compartida puede publicar actualizaciones.</translation>
     </message>
@@ -21598,6 +22298,10 @@ Se aplica en tu próxima publicación.</translation>
     <message>
         <source>Scanning instance content…</source>
         <translation>Analizando el contenido de la instancia…</translation>
+    </message>
+    <message>
+        <source>%1 could not be read, so nothing was sent. Another program may be using it; try again in a moment.</source>
+        <translation>No se pudo leer %1, así que no se envió nada. Puede que otro programa lo esté usando; inténtalo de nuevo en un momento.</translation>
     </message>
     <message>
         <source>Matching files against Modrinth…</source>
@@ -21647,6 +22351,27 @@ Se aplica en tu próxima publicación.</translation>
         <source>Pushed version %1.</source>
         <translation>Se publicó la versión %1.</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln mods in folders inside the mods folder</source>
+        <translation>
+            <numerusform>%Ln mod en una subcarpeta de la carpeta de mods</numerusform>
+            <numerusform>%Ln mods en subcarpetas de la carpeta de mods</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln resource packs or shaders that are folders, not zip files</source>
+        <translation>
+            <numerusform>%Ln paquete de recursos o shaders que es una carpeta, no un archivo zip</numerusform>
+            <numerusform>%Ln paquetes de recursos o shaders que son carpetas, no archivos zip</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files that are too big or not settings files</source>
+        <translation>
+            <numerusform>%Ln archivo de configuración demasiado grande o que no es de ajustes</numerusform>
+            <numerusform>%Ln archivos de configuración demasiado grandes o que no son de ajustes</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>ModrinthSharedSyncTask</name>
@@ -21663,20 +22388,32 @@ Se aplica en tu próxima publicación.</translation>
         <translation>No se pudieron leer los componentes de la instancia, así que no se actualizó el pack compartido: %1</translation>
     </message>
     <message>
-        <source>Not signed in to Modrinth - skipping shared-pack update check.</source>
-        <translation>No has iniciado sesión en Modrinth: se omite la búsqueda de actualizaciones del pack compartido.</translation>
-    </message>
-    <message>
         <source>Checking for shared pack updates…</source>
         <translation>Buscando actualizaciones del pack compartido…</translation>
     </message>
     <message>
-        <source>The shared instance was deleted by its owner.</source>
-        <translation>El propietario eliminó la instancia compartida.</translation>
+        <source>%1 The files of this pack are not here yet, so there is nothing to play. Press Play to try again.</source>
+        <translation>%1 Los archivos de este pack aún no están aquí, así que no hay nada que jugar. Pulsa Jugar para intentarlo de nuevo.</translation>
     </message>
     <message>
-        <source>Your access to this shared instance was revoked (or the session expired).</source>
-        <translation>Se revocó tu acceso a esta instancia compartida (o la sesión caducó).</translation>
+        <source>%1 You still have the version from before, all of it.</source>
+        <translation>%1 Sigues teniendo la versión anterior completa.</translation>
+    </message>
+    <message>
+        <source>Waiting for the update that is running already…</source>
+        <translation>Esperando a la actualización que ya está en marcha…</translation>
+    </message>
+    <message>
+        <source>A change to this instance&apos;s files stopped half way, and a file that has to go back is held by another program. Close what may be using it and try again: the files are put right first.</source>
+        <translation>Un cambio en los archivos de esta instancia se detuvo a medias, y otro programa está usando un archivo que hay que restaurar. Cierra lo que pueda estar usándolo e inténtalo de nuevo: primero se arreglan los archivos.</translation>
+    </message>
+    <message>
+        <source>You are signed out of Modrinth, which shared packs come through.</source>
+        <translation>No tienes la sesión iniciada en Modrinth, por donde llegan los packs compartidos.</translation>
+    </message>
+    <message>
+        <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
+        <translation>Este pack ya no se comparte contigo, o su propietario lo retiró. No recibirá más actualizaciones. Conservas la instancia y tus mundos.</translation>
     </message>
     <message>
         <source>The shared-instances service returned an invalid version.</source>
@@ -21691,8 +22428,24 @@ Se aplica en tu próxima publicación.</translation>
         <translation>El pack compartido está al día.</translation>
     </message>
     <message>
+        <source>The owner sent version %1 while you were looking at version %2. Have a look at the new one first.</source>
+        <translation>El propietario envió la versión %1 mientras mirabas la versión %2. Echa primero un vistazo a la nueva.</translation>
+    </message>
+    <message>
+        <source>Version %1 was left out, as you chose.</source>
+        <translation>Se omitió la versión %1, como elegiste.</translation>
+    </message>
+    <message>
         <source>Updating shared pack to version %1…</source>
         <translation>Actualizando el pack compartido a la versión %1…</translation>
+    </message>
+    <message>
+        <source>Modrinth&apos;s answer about the mods of this pack made no sense.</source>
+        <translation>La respuesta de Modrinth sobre los mods de este pack no tenía sentido.</translation>
+    </message>
+    <message>
+        <source>The owner&apos;s list of optional mods arrived damaged.</source>
+        <translation>La lista de mods opcionales del propietario llegó dañada.</translation>
     </message>
     <message>
         <source>The instance&apos;s components could not be read, so the shared pack was not updated.</source>
@@ -21718,71 +22471,176 @@ Se aplica en tu próxima publicación.</translation>
         <source>Removed: %1</source>
         <translation>Quitado: %1</translation>
     </message>
+    <message numerus="yes">
+        <source>Not there: %Ln mods of this pack are not on Modrinth any more</source>
+        <translation>
+            <numerusform>Falta %Ln mod de este pack que ya no está en Modrinth</numerusform>
+            <numerusform>Faltan %Ln mods de este pack que ya no están en Modrinth</numerusform>
+        </translation>
+    </message>
     <message>
-        <source>Shared config files updated</source>
-        <translation>Archivos de configuración compartidos actualizados</translation>
+        <source>The update needs %1 and the drive has %2 left.</source>
+        <translation>La actualización necesita %1 y en la unidad quedan %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Downloading %Ln files…</source>
+        <translation>
+            <numerusform>Descargando %Ln archivo…</numerusform>
+            <numerusform>Descargando %Ln archivos…</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not every file arrived. Your connection or Modrinth stopped answering.</source>
+        <translation>No llegaron todos los archivos. Tu conexión o Modrinth dejó de responder.</translation>
+    </message>
+    <message>
+        <source>Checking the new files…</source>
+        <translation>Comprobando los archivos nuevos…</translation>
+    </message>
+    <message>
+        <source>The shared config files could not be read.</source>
+        <translation>No se pudieron leer los archivos de configuración compartidos.</translation>
+    </message>
+    <message>
+        <source>Still off: %1, which you switched off</source>
+        <translation>Sigue desactivado: %1, que desactivaste tú</translation>
+    </message>
+    <message>
+        <source>The pack was not installed.</source>
+        <translation>El pack no se instaló.</translation>
+    </message>
+    <message>
+        <source>Full change list:
+%1</source>
+        <translation>Lista completa de cambios:
+%1</translation>
+    </message>
+    <message>
+        <source>Copying your worlds first…</source>
+        <translation>Copiando primero tus mundos…</translation>
+    </message>
+    <message>
+        <source>This update changes what your worlds are made of, and they could not be copied first: %1</source>
+        <translation>Esta actualización cambia contenido del que dependen tus mundos, y primero había que copiarlos, pero no se pudo: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>Copied your %Ln worlds first</source>
+        <translation>
+            <numerusform>Primero se copió %Ln mundo tuyo</numerusform>
+            <numerusform>Primero se copiaron %Ln mundos tuyos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Waiting for a copy of the instance to finish</source>
+        <translation>Esperando a que termine una copia de la instancia</translation>
+    </message>
+    <message>
+        <source>The game is running. The update goes in the next time you start it.</source>
+        <translation>El juego está en marcha. La actualización se aplicará la próxima vez que lo inicies.</translation>
+    </message>
+    <message>
+        <source>The files of this instance keep changing. Close the program that has them open, then update again.</source>
+        <translation>Los archivos de esta instancia no dejan de cambiar. Cierra el programa que los tiene abiertos y vuelve a actualizar.</translation>
+    </message>
+    <message>
+        <source>Your own version of %1 could not be put away first.</source>
+        <translation>No se pudo guardar primero tu propia versión de %1.</translation>
+    </message>
+    <message>
+        <source>The shared config files could not be written.</source>
+        <translation>No se pudieron escribir los archivos de configuración compartidos.</translation>
+    </message>
+    <message>
+        <source>%1 is in use by another program, so nothing was changed.</source>
+        <translation>Otro programa está usando %1, así que no se cambió nada.</translation>
+    </message>
+    <message>
+        <source>%1 was fetched and is not there any more. A virus scanner may have taken it.</source>
+        <translation>%1 se descargó, pero ya no está. Puede que un antivirus lo haya quitado.</translation>
+    </message>
+    <message>
+        <source>The folder of this instance cannot be written to. The drive may be full.</source>
+        <translation>No se puede escribir en la carpeta de esta instancia. Puede que la unidad esté llena.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Updated: %Ln config files</source>
+        <translation>
+            <numerusform>Se actualizó %Ln archivo de configuración</numerusform>
+            <numerusform>Se actualizaron %Ln archivos de configuración</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Kept: %Ln config files you changed yourself</source>
+        <translation>
+            <numerusform>Se conservó %Ln archivo de configuración que cambiaste tú</numerusform>
+            <numerusform>Se conservaron %Ln archivos de configuración que cambiaste tú</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files now have the owner&apos;s settings; what you had is in this instance&apos;s backups folder</source>
+        <translation>
+            <numerusform>%Ln archivo de configuración ahora tiene los ajustes del propietario; el que tenías está en la carpeta de copias de seguridad de esta instancia</numerusform>
+            <numerusform>%Ln archivos de configuración ahora tienen los ajustes del propietario; los que tenías están en la carpeta de copias de seguridad de esta instancia</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1 now has the owner&apos;s settings; yours is in this instance&apos;s backups folder</source>
+        <translation>%1 ahora tiene los ajustes del propietario; el tuyo está en la carpeta de copias de seguridad de esta instancia</translation>
+    </message>
+    <message>
+        <source>Kept: %1, which you changed yourself</source>
+        <translation>Se conservó %1, que cambiaste tú</translation>
+    </message>
+    <message>
+        <source>%1 is the owner&apos;s now; yours is in this instance&apos;s backups folder</source>
+        <translation>%1 ahora es el del propietario; el tuyo está en la carpeta de copias de seguridad de esta instancia</translation>
+    </message>
+    <message>
+        <source>Left out: %1, which is not a settings file</source>
+        <translation>Se omitió %1, que no es un archivo de ajustes</translation>
+    </message>
+    <message numerus="yes">
+        <source>Left out: %Ln files among the settings that are not settings</source>
+        <translation>
+            <numerusform>Se omitió %Ln archivo que venía con los ajustes y no es de ajustes</numerusform>
+            <numerusform>Se omitieron %Ln archivos que venían con los ajustes y no son de ajustes</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Switched off your own copy of %1, because the pack has it too</source>
+        <translation>Se desactivó tu propia copia de %1, porque el pack también lo trae</translation>
+    </message>
+    <message>
+        <source>The instance&apos;s components could not be read.</source>
+        <translation>No se pudieron leer los componentes de la instancia.</translation>
+    </message>
+    <message>
+        <source>Mod loader removed: the pack has no mods any more</source>
+        <translation>Se quitó el loader de mods: el pack ya no tiene mods</translation>
+    </message>
+    <message>
+        <source>The new version could not be written down.</source>
+        <translation>No se pudo anotar la versión nueva.</translation>
     </message>
     <message>
         <source>Update skipped - the shared pack was left at version %1.</source>
         <translation>Actualización omitida: el pack compartido se quedó en la versión %1.</translation>
     </message>
     <message>
-        <source>none</source>
-        <translation>ninguno</translation>
-    </message>
-    <message>
-        <source>The owner&apos;s update for &quot;%1&quot; adds files that are not verified by Modrinth:
-
-%2
-
-</source>
-        <translation>La actualización del propietario para &quot;%1&quot; añade archivos que Modrinth no ha verificado:
-
-%2
-
-</translation>
-    </message>
-    <message>
-        <source>Full change list:
-%1
-
-</source>
-        <translation>Lista completa de cambios:
-%1
-
-</translation>
-    </message>
-    <message>
-        <source>Only apply updates from owners you trust. Apply this update?</source>
-        <translation>Aplica solo actualizaciones de propietarios de confianza. ¿Aplicar esta actualización?</translation>
-    </message>
-    <message>
-        <source>Apply shared pack update?</source>
-        <translation>¿Aplicar la actualización del pack compartido?</translation>
-    </message>
-    <message>
-        <source>Could not remove %1 (file in use) - it will be retried next time</source>
-        <translation>No se pudo quitar %1 (archivo en uso): se volverá a intentar la próxima vez</translation>
-    </message>
-    <message>
         <source>Shared pack update</source>
         <translation>Actualización del pack compartido</translation>
     </message>
     <message>
+        <source>The folder of this instance cannot be written to.</source>
+        <translation>No se puede escribir en la carpeta de esta instancia.</translation>
+    </message>
+    <message>
+        <source>Looking for mods you have already…</source>
+        <translation>Buscando mods que ya tienes…</translation>
+    </message>
+    <message>
         <source>Could not create a temporary folder for the shared config files.</source>
         <translation>No se pudo crear una carpeta temporal para los archivos de configuración compartidos.</translation>
-    </message>
-    <message>
-        <source>Downloading %1 files…</source>
-        <translation>Descargando %1 archivos…</translation>
-    </message>
-    <message>
-        <source>Applying shared configs…</source>
-        <translation>Aplicando la configuración compartida…</translation>
-    </message>
-    <message>
-        <source>The shared config files could not be applied. The update will run again next time.</source>
-        <translation>No se pudieron aplicar los archivos de configuración compartidos. La actualización se volverá a ejecutar la próxima vez.</translation>
     </message>
     <message numerus="yes">
         <source>Added %n server(s) to your server list</source>
@@ -21790,10 +22648,6 @@ Se aplica en tu próxima publicación.</translation>
             <numerusform>Se añadió %n servidor a tu lista de servidores</numerusform>
             <numerusform>Se añadieron %n servidores a tu lista de servidores</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>The instance&apos;s components could not be read, so the new game version was not recorded.</source>
-        <translation>No se pudieron leer los componentes de la instancia, así que no se guardó la nueva versión del juego.</translation>
     </message>
     <message>
         <source>Minecraft: %1 to %2</source>
@@ -21806,10 +22660,6 @@ Se aplica en tu próxima publicación.</translation>
     <message>
         <source>Loader switched to %1 %2</source>
         <translation>Loader cambiado a %1 %2</translation>
-    </message>
-    <message>
-        <source>The update was applied, but recording it failed (is the instance folder writable?). It will re-apply on the next launch.</source>
-        <translation>Se aplicó la actualización, pero no se pudo registrar (¿se puede escribir en la carpeta de la instancia?). Se volverá a aplicar en el próximo inicio.</translation>
     </message>
     <message>
         <source>Shared pack updated to version %1.</source>
@@ -22282,6 +23132,13 @@ Tus propios archivos nunca se modifican.</translation>
     <message>
         <source>Secure connection to %1 failed. Check the PC&apos;s clock, or HTTPS scanning in your antivirus.</source>
         <translation>Falló la conexión segura con %1. Revisa el reloj del PC o el análisis HTTPS de tu antivirus.</translation>
+    </message>
+</context>
+<context>
+    <name>Net::SizeValidator</name>
+    <message>
+        <source>The file is larger than the site says it is, so the download was stopped.</source>
+        <translation>El archivo es más grande de lo que dice el sitio, así que se detuvo la descarga.</translation>
     </message>
 </context>
 <context>
@@ -22987,10 +23844,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Actualización para %1</translation>
     </message>
     <message>
-        <source>These did not come from Modrinth. %1 uploaded them, and nobody else has checked them. Only add them if you trust whoever shares this pack.</source>
-        <translation>Estos no vienen de Modrinth. %1 los subió y nadie más los ha revisado. Añádelos solo si confías en quien comparte este pack.</translation>
-    </message>
-    <message>
         <source>You are on version %1, the newest one.</source>
         <translation>Tienes la versión %1, la más reciente.</translation>
     </message>
@@ -22999,12 +23852,16 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Conservas la instancia y tus mundos. Deja de actualizarse y pasa a ser una instancia normal.</translation>
     </message>
     <message>
-        <source>Your worlds and settings are not touched.</source>
-        <translation>Tus mundos y ajustes no se tocan.</translation>
+        <source>Your worlds and your own mods stay. Nothing changes until everything is here.</source>
+        <translation>Tus mundos y tus propios mods se quedan. No cambia nada hasta que se haya descargado todo.</translation>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading. Version %1 is the newest.</source>
         <translation>El pack está en tu biblioteca, pero sus archivos no terminaron de descargarse. La versión %1 es la más reciente.</translation>
+    </message>
+    <message>
+        <source>You said no to version %1, so Play leaves it alone. You can still bring it in here.</source>
+        <translation>Rechazaste la versión %1, así que al pulsar Jugar no se instala. Aún puedes instalarla aquí.</translation>
     </message>
     <message>
         <source>%1 pushed version %2 %3. It comes in the next time you play, or update now and look it over first.</source>
@@ -23013,6 +23870,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>%1 pushed version %2. It comes in the next time you play, or update now and look it over first.</source>
         <translation>%1 publicó la versión %2. Llega la próxima vez que juegues, o actualiza ahora y revísala antes.</translation>
+    </message>
+    <message>
+        <source>This pack is not shared with you any more, or its owner took it down. It gets no more updates. You keep the instance and your worlds.</source>
+        <translation>Este pack ya no se comparte contigo, o su propietario lo retiró. No recibirá más actualizaciones. Conservas la instancia y tus mundos.</translation>
+    </message>
+    <message>
+        <source>You are on version %1. Whether there is a newer one could not be found out just now.</source>
+        <translation>Tienes la versión %1. Ahora mismo no se pudo averiguar si hay una más nueva.</translation>
     </message>
     <message>
         <source>You are on version %1. A newer one is still being uploaded.</source>
@@ -23067,6 +23932,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Salir del pack</translation>
     </message>
     <message>
+        <source>The owner&apos;s settings come along. You are asked before any of them change.</source>
+        <translation>También vienen los ajustes del propietario. Portal te pregunta antes de cambiar cualquiera.</translation>
+    </message>
+    <message>
         <source>Not now</source>
         <translation>Ahora no</translation>
     </message>
@@ -23079,32 +23948,31 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Abrir instancia</translation>
     </message>
     <message>
-        <source>Continue</source>
-        <translation>Continuar</translation>
+        <source>What this version brings and replaces</source>
+        <translation>Qué trae y qué reemplaza esta versión</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
     <message>
         <source>Update now</source>
         <translation>Actualizar ahora</translation>
     </message>
     <message>
-        <source>Back</source>
-        <translation>Volver</translation>
-    </message>
-    <message>
         <source>Do not update</source>
         <translation>No actualizar</translation>
     </message>
     <message>
-        <source>Add the file and update</source>
-        <translation>Añadir el archivo y actualizar</translation>
-    </message>
-    <message>
-        <source>Add the files and update</source>
-        <translation>Añadir los archivos y actualizar</translation>
-    </message>
-    <message>
         <source>Ready to play with everyone again.</source>
         <translation>Listo para volver a jugar con todos.</translation>
+    </message>
+    <message numerus="yes">
+        <source>and %Ln more</source>
+        <translation>
+            <numerusform>y %Ln más</numerusform>
+            <numerusform>y %Ln más</numerusform>
+        </translation>
     </message>
     <message>
         <source>Play</source>
@@ -23129,13 +23997,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>The instance is still in your library.</source>
         <translation>La instancia sigue en tu biblioteca.</translation>
-    </message>
-    <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>¿Añadir %Ln archivo que no es de Modrinth?</numerusform>
-            <numerusform>¿Añadir %Ln archivos que no son de Modrinth?</numerusform>
-        </translation>
     </message>
     <message numerus="yes">
         <source>%Ln people in this pack</source>
@@ -23774,16 +24635,12 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Jugar sin la actualización</translation>
     </message>
     <message>
-        <source>Add them and play</source>
-        <translation>Añadirlos y jugar</translation>
+        <source>Update and play</source>
+        <translation>Actualizar y jugar</translation>
     </message>
     <message>
-        <source>The owner&apos;s update adds a file that did not come from Modrinth, so nobody has checked it. Only add it if you trust whoever shares this pack.</source>
-        <translation>La actualización del propietario añade un archivo que no viene de Modrinth, así que nadie lo ha revisado. Añádelo solo si confías en quien comparte este pack.</translation>
-    </message>
-    <message>
-        <source>The owner&apos;s update adds %1 files that did not come from Modrinth, so nobody has checked them. Only add them if you trust whoever shares this pack.</source>
-        <translation>La actualización del propietario añade %1 archivos que no vienen de Modrinth, así que nadie los ha revisado. Añádelos solo si confías en quien comparte este pack.</translation>
+        <source>If you say no, Portal will not ask about this version again. It stays on the Friends page.</source>
+        <translation>Si dices que no, Portal no volverá a preguntar por esta versión. La seguirás teniendo en la página Amigos.</translation>
     </message>
     <message>
         <source>The update changes %1 things in all.</source>
@@ -23792,6 +24649,26 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Updating the shared pack</source>
         <translation>Actualizando el pack compartido</translation>
+    </message>
+    <message>
+        <source>Looking at the mods</source>
+        <translation>Revisando los mods</translation>
+    </message>
+    <message>
+        <source>Show the mods</source>
+        <translation>Mostrar los mods</translation>
+    </message>
+    <message>
+        <source>Getting the mods ready</source>
+        <translation>Preparando los mods</translation>
+    </message>
+    <message>
+        <source>That did not work</source>
+        <translation>No funcionó</translation>
+    </message>
+    <message>
+        <source>Nothing was left half installed.</source>
+        <translation>No quedó nada instalado a medias.</translation>
     </message>
     <message>
         <source>Sending your changes</source>
@@ -23821,13 +24698,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <source>Repair files</source>
         <translation>Reparar archivos</translation>
     </message>
-    <message numerus="yes">
-        <source>Add %Ln files that are not from Modrinth?</source>
-        <translation>
-            <numerusform>¿Añadir %Ln archivo que no es de Modrinth?</numerusform>
-            <numerusform>¿Añadir %Ln archivos que no son de Modrinth?</numerusform>
-        </translation>
-    </message>
 </context>
 <context>
     <name>Portal::Accounts</name>
@@ -23846,6 +24716,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>%1 can still play offline. Check your connection and try again.</source>
         <translation>%1 aún puede jugar sin conexión. Revisa tu conexión e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>%1 could not be checked just now</source>
+        <translation>No se pudo comprobar %1 ahora mismo</translation>
+    </message>
+    <message>
+        <source>Microsoft gave no useful answer. The saved sign-in is kept; try again in a few minutes.</source>
+        <translation>Microsoft no dio una respuesta útil. Se conserva la sesión guardada; inténtalo de nuevo en unos minutos.</translation>
     </message>
     <message>
         <source>%1 needs to sign in again</source>
@@ -24535,6 +25413,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>No es una instancia de Minecraft</translation>
     </message>
     <message>
+        <source>Not this version</source>
+        <translation>Esta versión no</translation>
+    </message>
+    <message>
+        <source>%1 is made for another Minecraft version or loader.</source>
+        <translation>%1 es para otra versión de Minecraft u otro loader.</translation>
+    </message>
+    <message>
         <source>installed</source>
         <translation>instalado</translation>
     </message>
@@ -24623,6 +25509,18 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Añadido a %1, con %2</translation>
     </message>
     <message>
+        <source>Switched on %1, which it needs.</source>
+        <translation>También se activó lo que necesita: %1.</translation>
+    </message>
+    <message>
+        <source>It also needs %1, and nothing in this instance loads mods. Add a mod loader on the instance&apos;s page first.</source>
+        <translation>También necesita %1, y en esta instancia no hay nada que cargue mods. Añade primero un loader de mods en la página de la instancia.</translation>
+    </message>
+    <message>
+        <source>It also needs %1, which has nothing that fits this instance.</source>
+        <translation>También necesita %1, sin ninguna versión compatible con esta instancia.</translation>
+    </message>
+    <message>
         <source>Nothing new for %1</source>
         <translation>Nada nuevo para %1</translation>
     </message>
@@ -24639,8 +25537,16 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Ya estaba todo.</translation>
     </message>
     <message>
+        <source>The others were there already.</source>
+        <translation>Los demás ya estaban.</translation>
+    </message>
+    <message>
         <source>With %1, which they need.</source>
         <translation>Con %1, que necesitan.</translation>
+    </message>
+    <message>
+        <source>Switched on %1, which they need.</source>
+        <translation>También se activó lo que necesitan: %1.</translation>
     </message>
     <message>
         <source>Left out, with no build for it: %1.</source>
@@ -24655,6 +25561,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>%1 son betas, las únicas compilaciones que hay.</translation>
     </message>
     <message>
+        <source>Some of them also need %1, which has nothing that fits this instance.</source>
+        <translation>Algunos también necesitan %1, sin ninguna versión compatible con esta instancia.</translation>
+    </message>
+    <message>
         <source>Open instance</source>
         <translation>Abrir instancia</translation>
     </message>
@@ -24665,6 +25575,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Resolving</source>
         <translation>Resolviendo</translation>
+    </message>
+    <message>
+        <source>None of them can go into this instance: %1.</source>
+        <translation>Ninguno de ellos puede ir en esta instancia: %1.</translation>
     </message>
     <message>
         <source>Already there</source>
@@ -24685,6 +25599,18 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>%1 has no version for Minecraft %2.</source>
         <translation>%1 no tiene versión para Minecraft %2.</translation>
+    </message>
+    <message>
+        <source>This instance has no mod loader.</source>
+        <translation>Esta instancia no tiene loader de mods.</translation>
+    </message>
+    <message>
+        <source>something its page does not name</source>
+        <translation>algo que su página no nombra</translation>
+    </message>
+    <message>
+        <source>%1 needs %2. %3</source>
+        <translation>%1 necesita %2. %3</translation>
     </message>
     <message>
         <source>None of them has a build for this instance: %1.</source>
@@ -24721,14 +25647,6 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Resuming</source>
         <translation>Reanudando</translation>
-    </message>
-    <message>
-        <source>The folder %1 could not be created.</source>
-        <translation>No se pudo crear la carpeta %1.</translation>
-    </message>
-    <message>
-        <source>%1 could not be copied into the instance.</source>
-        <translation>No se pudo copiar %1 en la instancia.</translation>
     </message>
     <message>
         <source>Reading pack</source>
@@ -25019,6 +25937,34 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Modrinth rechazó tu token</translation>
     </message>
     <message>
+        <source>Your friend stays on your list</source>
+        <translation>Tu amigo sigue en tu lista</translation>
+    </message>
+    <message>
+        <source>That was with your other account</source>
+        <translation>Eso fue con tu otra cuenta</translation>
+    </message>
+    <message>
+        <source>Switch back to it to change it.</source>
+        <translation>Vuelve a esa cuenta para cambiarlo.</translation>
+    </message>
+    <message>
+        <source>%1 is not shown here any more</source>
+        <translation>%1 ya no se muestra aquí</translation>
+    </message>
+    <message>
+        <source>Also when you meet them again.</source>
+        <translation>Tampoco cuando vuelvas a encontrarte con esta persona.</translation>
+    </message>
+    <message>
+        <source>Could not reach Modrinth</source>
+        <translation>No se pudo conectar con Modrinth</translation>
+    </message>
+    <message>
+        <source>Portal tries again by itself.</source>
+        <translation>Portal vuelve a intentarlo solo.</translation>
+    </message>
+    <message>
         <source>Check it under Settings, APIs.</source>
         <translation>Revísalo en Ajustes, API.</translation>
     </message>
@@ -25089,6 +26035,22 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>You stop seeing each other online.</source>
         <translation>Dejan de verse en línea mutuamente.</translation>
+    </message>
+    <message>
+        <source>This Portal is too old to talk to friends</source>
+        <translation>Este Portal es demasiado antiguo para conectar con tus amigos</translation>
+    </message>
+    <message>
+        <source>Portal could not be reached just now</source>
+        <translation>No se pudo conectar con Portal ahora mismo</translation>
+    </message>
+    <message>
+        <source>They are off your list here, and the rest follows once Portal is updated.</source>
+        <translation>Aquí ya no está en tu lista, y el resto se hará cuando actualices Portal.</translation>
+    </message>
+    <message>
+        <source>They are off your list here, and Portal is told as soon as it answers.</source>
+        <translation>Aquí ya no está en tu lista, y se avisará a Portal en cuanto responda.</translation>
     </message>
     <message>
         <source>Could not remove the friend</source>
@@ -25711,6 +26673,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Keep the newer one</source>
         <translation>Conservar el más reciente</translation>
+    </message>
+    <message>
+        <source>The game would stop before it opens.</source>
+        <translation>El juego se detendría antes de abrirse.</translation>
     </message>
     <message>
         <source>%1 may not match this instance</source>
@@ -26525,6 +27491,81 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     </message>
 </context>
 <context>
+    <name>Portal::JoinMods</name>
+    <message>
+        <source>Getting ready</source>
+        <translation>Preparando</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world</source>
+        <translation>Mundo de %1</translation>
+    </message>
+    <message>
+        <source>Minecraft %1 is not in Portal&apos;s version list, or the list could not be loaded.</source>
+        <translation>Minecraft %1 no está en la lista de versiones de Portal, o no se pudo cargar la lista.</translation>
+    </message>
+    <message>
+        <source>%1 %2 is not in Portal&apos;s version list, or the list could not be loaded.</source>
+        <translation>%1 %2 no está en la lista de versiones de Portal, o no se pudo cargar la lista.</translation>
+    </message>
+    <message>
+        <source>The instance for %1&apos;s world is no longer in your library. Join again, and Portal makes a new one.</source>
+        <translation>La instancia para el mundo de %1 ya no está en tu biblioteca. Vuelve a unirte y Portal creará una nueva.</translation>
+    </message>
+    <message>
+        <source>%1 is running. Close it, then try again.</source>
+        <translation>%1 está en marcha. Ciérralo e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>%1 could not be moved to %2 %3.</source>
+        <translation>No se pudo pasar %1 a %2 %3.</translation>
+    </message>
+    <message>
+        <source>Making the instance</source>
+        <translation>Creando la instancia</translation>
+    </message>
+    <message>
+        <source>The instance was made, but Portal could not note whose world it is for. Check that the drive has room, then try again.</source>
+        <translation>La instancia se creó, pero Portal no pudo anotar para el mundo de quién es. Comprueba que la unidad tenga espacio e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The instance could not be made.</source>
+        <translation>No se pudo crear la instancia.</translation>
+    </message>
+    <message>
+        <source>The instance is no longer in your library.</source>
+        <translation>La instancia ya no está en tu biblioteca.</translation>
+    </message>
+    <message>
+        <source>Portal could not write to %1. Check that the drive has room, then try again.</source>
+        <translation>Portal no pudo escribir en %1. Comprueba que la unidad tenga espacio e inténtalo de nuevo.</translation>
+    </message>
+    <message>
+        <source>The mods of %1&apos;s world</source>
+        <translation>Los mods del mundo de %1</translation>
+    </message>
+    <message>
+        <source>It could not be added to the install list.</source>
+        <translation>No se pudo añadir a la lista de instalación.</translation>
+    </message>
+    <message>
+        <source>The download was stopped.</source>
+        <translation>La descarga se detuvo.</translation>
+    </message>
+    <message>
+        <source>The download did not finish.</source>
+        <translation>La descarga no terminó.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world is not open to you any more</source>
+        <translation>El mundo de %1 ya no está abierto para ti</translation>
+    </message>
+    <message>
+        <source>Portal stopped fetching its mods.</source>
+        <translation>Portal dejó de descargar sus mods.</translation>
+    </message>
+</context>
+<context>
     <name>Portal::Library</name>
     <message>
         <source>Ungrouped</source>
@@ -26710,6 +27751,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>%1 tiene la última versión del propietario</translation>
     </message>
     <message>
+        <source>The update for %1 did not finish</source>
+        <translation>La actualización de %1 no terminó</translation>
+    </message>
+    <message>
         <source>Your changes to %1 were not sent</source>
         <translation>No se enviaron tus cambios a %1</translation>
     </message>
@@ -26741,13 +27786,34 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <source>It is still starting from somewhere else. Stopping it now loses nothing.</source>
         <translation>Todavía se está iniciando desde otro lugar. Detenerlo ahora no hace perder nada.</translation>
     </message>
-    <message>
-        <source>This pack brings a file that did not come from Modrinth or CurseForge, so neither site has checked it. Only put it in if you trust where the pack came from.</source>
-        <translation>Este pack trae un archivo que no viene de Modrinth ni de CurseForge, así que ninguno de los dos sitios lo ha revisado. Añádelo solo si confías en el origen del pack.</translation>
+    <message numerus="yes">
+        <source>This pack brings %Ln files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</source>
+        <translation>
+            <numerusform>Este pack trae %Ln archivo que no viene de Modrinth ni de CurseForge, así que ninguno de los dos lo ha comprobado. Añádelo solo si confías en el origen del pack.</numerusform>
+            <numerusform>Este pack trae %Ln archivos que no vienen de Modrinth ni de CurseForge, así que ninguno de los dos los ha comprobado. Añádelos solo si confías en el origen del pack.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln things would stop the game before it opens</source>
+        <translation>
+            <numerusform>%Ln problema impediría que el juego se abra</numerusform>
+            <numerusform>%Ln problemas impedirían que el juego se abra</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can put %Ln of them right by itself.</source>
+        <translation>
+            <numerusform>Portal puede arreglar %Ln de ellos por su cuenta.</numerusform>
+            <numerusform>Portal puede arreglar %Ln de ellos por su cuenta.</numerusform>
+        </translation>
     </message>
     <message>
-        <source>This pack brings %1 files that did not come from Modrinth or CurseForge, so neither site has checked them. Only put them in if you trust where the pack came from.</source>
-        <translation>Este pack trae %1 archivos que no vienen de Modrinth ni de CurseForge, así que ninguno de los dos sitios los ha revisado. Añádelos solo si confías en el origen del pack.</translation>
+        <source>Portal found no version that fits. Turn it off to play without it.</source>
+        <translation>Portal no encontró ninguna versión compatible. Desactívalo para jugar sin él.</translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Arreglar lo que Portal pueda</translation>
     </message>
     <message>
         <source>Don&apos;t install</source>
@@ -26916,12 +27982,20 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>La instancia ya no existe.</translation>
     </message>
     <message>
+        <source>Waiting for your answer</source>
+        <translation>Esperando tu respuesta</translation>
+    </message>
+    <message>
         <source>Getting the files</source>
         <translation>Obteniendo los archivos</translation>
     </message>
     <message>
         <source>Downloading files</source>
         <translation>Descargando archivos</translation>
+    </message>
+    <message>
+        <source>The pack is in your library without its files. Press Play on it to be asked again, or delete it.</source>
+        <translation>El pack está en tu biblioteca sin sus archivos. Pulsa Jugar en él para que se te vuelva a preguntar, o elimínalo.</translation>
     </message>
     <message>
         <source>The pack is in your library, but its files did not finish downloading: %1</source>
@@ -26934,6 +28008,251 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Getting the files of %1</source>
         <translation>Obteniendo los archivos de %1</translation>
+    </message>
+</context>
+<context>
+    <name>Portal::PlayMods</name>
+    <message>
+        <source>It could not be added to the install list.</source>
+        <translation>No se pudo añadir a la lista de instalación.</translation>
+    </message>
+    <message>
+        <source>The install was taken off the list.</source>
+        <translation>La instalación se quitó de la lista.</translation>
+    </message>
+    <message>
+        <source>The download did not finish.</source>
+        <translation>La descarga no terminó.</translation>
+    </message>
+    <message>
+        <source>One of the files has to be fetched by hand, because its author allows downloads only from the site. It waits in the install list.</source>
+        <translation>Hay que descargar a mano uno de los archivos, porque su autor solo permite descargarlo desde el sitio. Te espera en la lista de instalación.</translation>
+    </message>
+    <message>
+        <source>Getting the mods ready</source>
+        <translation>Preparando los mods</translation>
+    </message>
+    <message>
+        <source>Portal found nothing that puts it right by itself. The mod&apos;s own page may say more.</source>
+        <translation>Portal no encontró nada que lo arregle por su cuenta. Puede que la página del mod diga más.</translation>
+    </message>
+    <message>
+        <source>%1 and %2</source>
+        <translation>%1 y %2</translation>
+    </message>
+    <message>
+        <source>%1, %2 and 1 more</source>
+        <translation>%1, %2 y 1 más</translation>
+    </message>
+    <message>
+        <source>%1, %2 and %3 more</source>
+        <translation>%1, %2 y %3 más</translation>
+    </message>
+    <message>
+        <source>Add it and play</source>
+        <translation>Añadirlo y jugar</translation>
+    </message>
+    <message>
+        <source>Add them and play</source>
+        <translation>Añadirlos y jugar</translation>
+    </message>
+    <message>
+        <source>Switch it on and play</source>
+        <translation>Activarlo y jugar</translation>
+    </message>
+    <message>
+        <source>Switch them on and play</source>
+        <translation>Activarlos y jugar</translation>
+    </message>
+    <message>
+        <source>Update it and play</source>
+        <translation>Actualizarlo y jugar</translation>
+    </message>
+    <message>
+        <source>Update them and play</source>
+        <translation>Actualizarlos y jugar</translation>
+    </message>
+    <message>
+        <source>Switch it off and play</source>
+        <translation>Desactivarlo y jugar</translation>
+    </message>
+    <message>
+        <source>Switch them off and play</source>
+        <translation>Desactivarlos y jugar</translation>
+    </message>
+    <message>
+        <source>Fix it and play</source>
+        <translation>Arreglarlo y jugar</translation>
+    </message>
+    <message>
+        <source>%1 is missing</source>
+        <translation>Falta %1</translation>
+    </message>
+    <message>
+        <source>%1 need it, and it is not in this instance.</source>
+        <translation>%1 lo necesitan, y no está en esta instancia.</translation>
+    </message>
+    <message>
+        <source>%1 needs it, and it is not in this instance.</source>
+        <translation>%1 lo necesita, y no está en esta instancia.</translation>
+    </message>
+    <message>
+        <source>%1 need version %2 or newer, and it is not in this instance.</source>
+        <translation>%1 necesitan la versión %2 o posterior, y no está en esta instancia.</translation>
+    </message>
+    <message>
+        <source>%1 needs version %2 or newer, and it is not in this instance.</source>
+        <translation>%1 necesita la versión %2 o posterior, y no está en esta instancia.</translation>
+    </message>
+    <message>
+        <source>%1 is switched off</source>
+        <translation>%1 está desactivado</translation>
+    </message>
+    <message>
+        <source>%1 cannot run without it.</source>
+        <translation>Sin él no se puede usar %1.</translation>
+    </message>
+    <message>
+        <source>%1 is the wrong version</source>
+        <translation>%1 no tiene la versión adecuada</translation>
+    </message>
+    <message>
+        <source>%1 need another version than the %2 that is here.</source>
+        <translation>%1 necesitan una versión distinta de la %2 que hay aquí.</translation>
+    </message>
+    <message>
+        <source>%1 needs another version than the %2 that is here.</source>
+        <translation>%1 necesita una versión distinta de la %2 que hay aquí.</translation>
+    </message>
+    <message>
+        <source>%1 need %2 or newer, and %3 is here.</source>
+        <translation>%1 necesitan la versión %2 o posterior, y aquí está la %3.</translation>
+    </message>
+    <message>
+        <source>%1 needs %2 or newer, and %3 is here.</source>
+        <translation>%1 necesita la versión %2 o posterior, y aquí está la %3.</translation>
+    </message>
+    <message>
+        <source>%1 can&apos;t run here</source>
+        <translation>No se puede usar %1 aquí</translation>
+    </message>
+    <message>
+        <source>They are made for another Minecraft version. This instance runs %1.</source>
+        <translation>Son para otra versión de Minecraft. Esta instancia usa la %1.</translation>
+    </message>
+    <message>
+        <source>It is made for another Minecraft version. This instance runs %1.</source>
+        <translation>Es para otra versión de Minecraft. Esta instancia usa la %1.</translation>
+    </message>
+    <message>
+        <source>They need another version of %1 than the %2 this instance has.</source>
+        <translation>Necesitan una versión de %1 distinta de la %2 que tiene esta instancia.</translation>
+    </message>
+    <message>
+        <source>It needs another version of %1 than the %2 this instance has.</source>
+        <translation>Necesita una versión de %1 distinta de la %2 que tiene esta instancia.</translation>
+    </message>
+    <message>
+        <source>They need %1 %2 or newer, and this instance has %3.</source>
+        <translation>Necesitan %1 %2 o posterior, y esta instancia tiene la %3.</translation>
+    </message>
+    <message>
+        <source>It needs %1 %2 or newer, and this instance has %3.</source>
+        <translation>Necesita %1 %2 o posterior, y esta instancia tiene la %3.</translation>
+    </message>
+    <message>
+        <source>%1 and %2 don&apos;t run together</source>
+        <translation>%1 y %2 no funcionan juntos</translation>
+    </message>
+    <message>
+        <source>%1 says so itself: the game does not start while both are switched on.</source>
+        <translation>Lo dice el propio %1: el juego no se inicia si los dos están activados.</translation>
+    </message>
+    <message>
+        <source>%1 is missing, for %2</source>
+        <translation>Falta %1, necesario para %2</translation>
+    </message>
+    <message>
+        <source>%1 is switched off, and %2 can&apos;t run without it</source>
+        <translation>%1 está desactivado y es necesario para %2</translation>
+    </message>
+    <message>
+        <source>%1 %2 is the wrong version for %3</source>
+        <translation>%1 %2 no es la versión adecuada para %3</translation>
+    </message>
+    <message>
+        <source>%1 %2 is too old for %3</source>
+        <translation>%1 %2 es demasiado antiguo para %3</translation>
+    </message>
+    <message>
+        <source>%1 is not made for Minecraft %2</source>
+        <translation>Esta versión de %1 no es para Minecraft %2</translation>
+    </message>
+    <message>
+        <source>%1 needs another version of %2</source>
+        <translation>Hace falta otra versión de %2 para %1</translation>
+    </message>
+    <message>
+        <source>Portal didn&apos;t find it. Add it yourself, or turn off what needs it.</source>
+        <translation>Portal no lo encontró. Añádelo tú o desactiva lo que lo necesita.</translation>
+    </message>
+    <message>
+        <source>Turn it on yourself, or turn off what needs it.</source>
+        <translation>Actívalo tú o desactiva lo que lo necesita.</translation>
+    </message>
+    <message>
+        <source>Portal found no version that fits. Turn it off to play without it.</source>
+        <translation>Portal no encontró ninguna versión compatible. Desactívalo para jugar sin él.</translation>
+    </message>
+    <message>
+        <source>One of the two has to go, and which one is up to you.</source>
+        <translation>Uno de los dos tiene que irse, y tú decides cuál.</translation>
+    </message>
+    <message>
+        <source>The game would stop before it opens.</source>
+        <translation>El juego se detendría antes de abrirse.</translation>
+    </message>
+    <message>
+        <source>Its page asks for %1.</source>
+        <translation>Su página pide %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln things would stop the game before it opens</source>
+        <translation>
+            <numerusform>%Ln problema impediría que el juego se abra</numerusform>
+            <numerusform>%Ln problemas impedirían que el juego se abra</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Portal can put %Ln of them right by itself.</source>
+        <translation>
+            <numerusform>Portal puede arreglar %Ln de ellos por su cuenta.</numerusform>
+            <numerusform>Portal puede arreglar %Ln de ellos por su cuenta.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fix what Portal can</source>
+        <translation>Arreglar lo que Portal pueda</translation>
+    </message>
+    <message>
+        <source>Add it</source>
+        <translation>Añadirlo</translation>
+    </message>
+    <message>
+        <source>Turn it on</source>
+        <translation>Activarlo</translation>
+    </message>
+    <message>
+        <source>Update it</source>
+        <translation>Actualizarlo</translation>
+    </message>
+    <message>
+        <source>Update or turn off</source>
+        <translation>Actualizar o desactivar</translation>
+    </message>
+    <message>
+        <source>Update or turn it off</source>
+        <translation>Actualizarlo o desactivarlo</translation>
     </message>
 </context>
 <context>
@@ -27466,6 +28785,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
 <context>
     <name>Portal::Sharing</name>
     <message>
+        <source>Mod loader</source>
+        <translation>Loader de mods</translation>
+    </message>
+    <message>
+        <source>none</source>
+        <translation>ninguno</translation>
+    </message>
+    <message>
         <source>Mod</source>
         <translation>Mod</translation>
     </message>
@@ -27526,6 +28853,33 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>No se pudo quitarlos del pack</translation>
     </message>
     <message>
+        <source>%1 stayed on this PC</source>
+        <translation>%1 se quedó en este PC</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files of %1 stayed on this PC</source>
+        <translation>
+            <numerusform>%Ln archivo de configuración de %1 se quedó en este PC</numerusform>
+            <numerusform>%Ln archivos de configuración de %1 se quedaron en este PC</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>%1. Friends of %2 play without that file&apos;s changes. You can send it from the pack&apos;s window.</source>
+        <translation>%1. Tus amigos juegan a %2 sin los cambios de ese archivo. Puedes enviarlo desde la ventana del pack.</translation>
+    </message>
+    <message>
+        <source>They look like they hold passwords or keys. You can see them in the pack&apos;s window.</source>
+        <translation>Parece que contienen contraseñas o claves. Puedes verlos en la ventana del pack.</translation>
+    </message>
+    <message>
+        <source>That could not be written down</source>
+        <translation>No se pudo guardar</translation>
+    </message>
+    <message>
+        <source>The pack&apos;s folder cannot be written to right now. Try again in a moment.</source>
+        <translation>No se puede escribir en la carpeta del pack ahora mismo. Inténtalo de nuevo en un momento.</translation>
+    </message>
+    <message>
         <source>Comparing with the last update</source>
         <translation>Comparando con la última actualización</translation>
     </message>
@@ -27536,6 +28890,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Friends get it the next time they play.</source>
         <translation>Tus amigos la reciben la próxima vez que jueguen.</translation>
+    </message>
+    <message>
+        <source>Friends get it the next time they play. Not in it: %1.</source>
+        <translation>Tus amigos lo recibirán la próxima vez que jueguen. No incluye: %1.</translation>
     </message>
     <message>
         <source>%1 was already up to date</source>
@@ -27562,6 +28920,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Obteniendo la actualización</translation>
     </message>
     <message>
+        <source>Waiting for you</source>
+        <translation>Esperándote</translation>
+    </message>
+    <message>
         <source>Could not update %1</source>
         <translation>No se pudo actualizar %1</translation>
     </message>
@@ -27570,8 +28932,36 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Actualizando %1 desde lo compartido</translation>
     </message>
     <message>
+        <source>Putting it in</source>
+        <translation>Aplicando</translation>
+    </message>
+    <message>
+        <source>Another program is using that file</source>
+        <translation>Otro programa está usando ese archivo</translation>
+    </message>
+    <message>
+        <source>Try again in a moment.</source>
+        <translation>Inténtalo de nuevo en un momento.</translation>
+    </message>
+    <message>
         <source>Taking the pack down</source>
         <translation>Retirando el pack</translation>
+    </message>
+    <message>
+        <source>%1 is still shared</source>
+        <translation>%1 se sigue compartiendo</translation>
+    </message>
+    <message>
+        <source>Your Modrinth sign-in has run out. Sign in again, then stop sharing.</source>
+        <translation>Tu sesión de Modrinth caducó. Vuelve a iniciar sesión y luego deja de compartir.</translation>
+    </message>
+    <message>
+        <source>Another Modrinth account shares it. Sign in with that one to take it down, or let go of it on this PC only.</source>
+        <translation>Lo comparte otra cuenta de Modrinth. Inicia sesión con ella para retirarlo, o desvincúlalo solo en este PC.</translation>
+    </message>
+    <message>
+        <source>Let go here</source>
+        <translation>Desvincular aquí</translation>
     </message>
     <message>
         <source>Could not stop sharing %1</source>
@@ -27823,6 +29213,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Responde en la página Amigos de Portal.</translation>
     </message>
     <message>
+        <source>%1&apos;s world is open to you</source>
+        <translation>El mundo de %1 está abierto para ti</translation>
+    </message>
+    <message>
+        <source>Portal needs to know which instance to start.</source>
+        <translation>Portal necesita saber qué instancia iniciar.</translation>
+    </message>
+    <message>
         <source>%1 asks to join your world</source>
         <translation>%1 pide unirse a tu mundo</translation>
     </message>
@@ -27978,6 +29376,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Discord muestra a qué juegas</translation>
     </message>
     <message>
+        <source>friends you let into your world are told which mods it runs</source>
+        <translation>los amigos a los que dejas entrar en tu mundo saben qué mods usa</translation>
+    </message>
+    <message>
         <source>beta versions of Portal are installed</source>
         <translation>se instalan las versiones beta de Portal</translation>
     </message>
@@ -28096,6 +29498,22 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>No se pudo abrir el pack</translation>
     </message>
     <message>
+        <source>%1&apos;s world runs mods you don&apos;t have</source>
+        <translation>El mundo de %1 usa mods que no tienes</translation>
+    </message>
+    <message>
+        <source>Open Portal to see them and get them.</source>
+        <translation>Abre Portal para verlos y obtenerlos.</translation>
+    </message>
+    <message>
+        <source>One question before you join %1</source>
+        <translation>Una pregunta antes de unirte a %1</translation>
+    </message>
+    <message>
+        <source>Open Portal to answer it.</source>
+        <translation>Abre Portal para responder.</translation>
+    </message>
+    <message>
         <source>The instance that was chosen is not in your library any more.</source>
         <translation>La instancia elegida ya no está en tu biblioteca.</translation>
     </message>
@@ -28173,6 +29591,14 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Ready to put in place</source>
         <translation>Listo para colocar en su sitio</translation>
+    </message>
+    <message>
+        <source>Waits until %1 has been copied</source>
+        <translation>Esperando a que se copie %1</translation>
+    </message>
+    <message>
+        <source>Waits for another change to %1</source>
+        <translation>Esperando otro cambio en %1</translation>
     </message>
     <message>
         <source>Putting the new files in place</source>
@@ -28471,6 +29897,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Undo works once it has finished.</source>
         <translation>Deshacer funciona cuando haya terminado.</translation>
+    </message>
+    <message>
+        <source>Another change to %1 is still going</source>
+        <translation>Aún hay otro cambio en marcha en %1</translation>
     </message>
     <message>
         <source>Put back as it was</source>
@@ -29158,8 +30588,35 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
 <context>
     <name>PortalAccount::AccountStore</name>
     <message>
-        <source>it is damaged</source>
-        <translation>está dañado</translation>
+        <source>Your Portal sign-in was in it. It is made again by itself the next time you are online.</source>
+        <translation>Contenía tu inicio de sesión de Portal. Se vuelve a crear solo la próxima vez que tengas conexión.</translation>
+    </message>
+    <message>
+        <source>Your Portal sign-in is safe in it, and Portal keeps trying. Another program may be using it, or your PC does not let Portal read it.</source>
+        <translation>Tu inicio de sesión de Portal está a salvo en él, y Portal lo sigue intentando. Puede que otro programa lo esté usando o que tu PC no deje a Portal leerlo.</translation>
+    </message>
+</context>
+<context>
+    <name>PortalAccount::PeerLink</name>
+    <message>
+        <source>%1&apos;s launcher did not answer. They may have just closed it or lost their connection.</source>
+        <translation>El launcher de %1 no respondió. Puede que acabe de cerrarlo o que haya perdido la conexión.</translation>
+    </message>
+    <message>
+        <source>Your network blocks direct connections. School, work and hotel networks often do, and some VPNs. Turning the VPN off or using your phone&apos;s hotspot usually works.</source>
+        <translation>Tu red bloquea las conexiones directas. Pasa a menudo en redes de escuelas, trabajos y hoteles, y con algunas VPN. Suele funcionar si desactivas la VPN o usas el punto de acceso de tu teléfono.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s network blocks direct connections. It usually works when they turn off their VPN or use a phone&apos;s hotspot.</source>
+        <translation>La red de %1 bloquea las conexiones directas. Suele funcionar si desactiva su VPN o usa el punto de acceso de un teléfono.</translation>
+    </message>
+    <message>
+        <source>Your router and %1&apos;s do not let the two PCs meet. It is enough when one of you uses a phone&apos;s hotspot or another network.</source>
+        <translation>Tu router y el de %1 no dejan que los dos PC se conecten. Basta con que uno de los dos use el punto de acceso de un teléfono u otra red.</translation>
+    </message>
+    <message>
+        <source>Your PCs could not reach each other. A phone&apos;s hotspot or another network often works.</source>
+        <translation>Tu PC y el de tu amigo no pudieron conectarse entre sí. Suele funcionar con el punto de acceso de un teléfono o con otra red.</translation>
     </message>
 </context>
 <context>
@@ -29178,6 +30635,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>Minecraft&apos;s sign-in could not be reached, so Portal cannot tell who you are yet. It tries again by itself.</source>
         <translation>No se pudo conectar con el inicio de sesión de Minecraft, así que Portal aún no sabe quién eres. Lo vuelve a intentar solo.</translation>
+    </message>
+    <message>
+        <source>Minecraft&apos;s sign-in could not be checked just now, so Portal cannot tell who you are yet. It tries again by itself.</source>
+        <translation>No se pudo comprobar el inicio de sesión de Minecraft ahora mismo, así que Portal aún no sabe quién eres. Lo vuelve a intentar solo.</translation>
     </message>
     <message>
         <source>Sign in to your Minecraft account again. Portal uses it to know who you are.</source>
@@ -29233,6 +30694,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>%1 did not answer.</source>
         <translation>%1 no respondió.</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world was kept open for half an hour, and the way in is closed now. Join again when you are ready.</source>
+        <translation>El mundo de %1 se mantuvo abierto media hora y el acceso ya está cerrado. Vuelve a unirte cuando quieras.</translation>
     </message>
     <message>
         <source>Nothing connected to the address in time, so the way into %1&apos;s world was closed. Join again when you are ready.</source>
@@ -29335,6 +30800,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Pueden volver a pedirlo.</translation>
     </message>
     <message>
+        <source>%1 is not on your friends list any more, so the way into their world was closed.</source>
+        <translation>%1 ya no está en tu lista de amigos, así que se cerró el acceso a su mundo.</translation>
+    </message>
+    <message>
         <source>The invite was not sent</source>
         <translation>No se envió la invitación</translation>
     </message>
@@ -29355,12 +30824,12 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>Portal aceptó sin un acceso al mundo de %1. Vuelve a unirte para intentarlo otra vez.</translation>
     </message>
     <message>
-        <source>Your PCs could not reach each other. Some networks do not allow direct connections; a phone&apos;s hotspot or another network often works.</source>
-        <translation>Tus PC no pudieron conectarse entre sí. Algunas redes no permiten conexiones directas; la zona Wi-Fi de un teléfono u otra red suele funcionar.</translation>
-    </message>
-    <message>
         <source>The connection to %1 was lost.</source>
         <translation>Se perdió la conexión con %1.</translation>
+    </message>
+    <message>
+        <source>The instance that was chosen is not in your library any more.</source>
+        <translation>La instancia elegida ya no está en tu biblioteca.</translation>
     </message>
     <message>
         <source>Minecraft could not be started.</source>
@@ -32968,6 +34437,13 @@ Al actualizar, el launcher se recompila desde el código fuente con todas sus fu
         <source>Seen %1</source>
         <translation>Visto %1</translation>
     </message>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln día</numerusform>
+            <numerusform>%Ln días</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Linked to %1. Seen in %2, %3.</source>
         <translation>Vinculado a %1. Visto en %2, %3.</translation>
@@ -34291,6 +35767,14 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Find this pack</source>
         <translation>Buscar este pack</translation>
+    </message>
+    <message>
+        <source>Get this pack</source>
+        <translation>Obtener este pack</translation>
+    </message>
+    <message>
+        <source>Opens %1 in Discover, at the version they play</source>
+        <translation>Abre %1 en Descubrir, en la versión a la que juega</translation>
     </message>
     <message>
         <source>Search Discover for %1</source>
@@ -37996,10 +39480,6 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
         <translation>Tus amigos entran sin preguntar. El mundo se abre para el primero que lo haga, y solo esa persona puede acceder.</translation>
     </message>
     <message>
-        <source>Friends can ask, and you answer each time in Portal. Until you let someone in, the world is not open at all.</source>
-        <translation>Tus amigos pueden pedir unirse y tú respondes cada vez en Portal. Hasta que dejes entrar a alguien, el mundo no está abierto en absoluto.</translation>
-    </message>
-    <message>
         <source>A friend who joins connects straight to this PC, so the two of you can see each other&apos;s internet address. Minecraft still checks that they own the game. A world with a friend in it no longer pauses when you open the menu.</source>
         <translation>Un amigo que se une se conecta directamente a este PC, así que ambos pueden ver la dirección de internet del otro. Minecraft sigue comprobando que tenga el juego. Un mundo con un amigo dentro ya no se pausa al abrir el menú.</translation>
     </message>
@@ -38094,6 +39574,10 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Sessions played without a connection wait on this PC and are sent with the next one.</source>
         <translation>Las sesiones jugadas sin conexión esperan en este PC y se envían cuando vuelva a haberla.</translation>
+    </message>
+    <message>
+        <source>Friends can ask, and you answer in Portal. A yes counts until you leave that world. Until you let someone in, it is not open at all.</source>
+        <translation>Tus amigos pueden pedirlo y tú respondes en Portal. Un sí vale hasta que salgas de ese mundo. Mientras no dejes entrar a nadie, no está abierto en absoluto.</translation>
     </message>
     <message>
         <source>See my year</source>
@@ -38411,6 +39895,14 @@ Esta acción es permanente y los servidores desaparecerán de tu lista para siem
     <message>
         <source>Friends see the name of the instance you are playing. Off, they only see that you are online.</source>
         <translation>Tus amigos ven el nombre de la instancia que estás jugando. Si lo desactivas, solo ven que estás en línea.</translation>
+    </message>
+    <message>
+        <source>Which mods my world runs</source>
+        <translation>Qué mods usa mi mundo</translation>
+    </message>
+    <message>
+        <source>Only for a friend you let into your world: their Portal compares its mods with theirs and can get the missing ones. It sees each mod&apos;s file name and version. Off, they have to find out what is missing themselves.</source>
+        <translation>Solo para un amigo al que dejes entrar en tu mundo: su Portal compara los mods del mundo con los suyos y puede obtener los que faltan. Ve el nombre de archivo y la versión de cada mod. Si lo desactivas, tendrá que averiguar por su cuenta qué falta.</translation>
     </message>
     <message>
         <source>Sharing packs</source>
@@ -40626,16 +42118,27 @@ Are you sure?</source>
         <translation>Invitar</translation>
     </message>
     <message>
+        <source>%1 stays on this PC. %2.</source>
+        <translation>%1 se queda en este PC. %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln config files stay on this PC, because they look like they hold passwords or keys: %1</source>
+        <translation>
+            <numerusform>%Ln archivo de configuración se queda en este PC, porque parece que contiene contraseñas o claves: %1</numerusform>
+            <numerusform>%Ln archivos de configuración se quedan en este PC, porque parece que contienen contraseñas o claves: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Send it anyway</source>
+        <translation>Enviarlo de todos modos</translation>
+    </message>
+    <message>
+        <source>Send them anyway</source>
+        <translation>Enviarlos de todos modos</translation>
+    </message>
+    <message>
         <source>Changed since version %1</source>
         <translation>Cambiado desde la versión %1</translation>
-    </message>
-    <message>
-        <source>1 change since version %1</source>
-        <translation>1 cambio desde la versión %1</translation>
-    </message>
-    <message>
-        <source>%1 changes since version %2</source>
-        <translation>%1 cambios desde la versión %2</translation>
     </message>
     <message>
         <source>Last pushed %1</source>
@@ -40834,6 +42337,13 @@ Are you sure?</source>
         <translation>
             <numerusform>%Ln archivo nuevo no está en Modrinth. A los miembros se les pregunta antes de añadirlo.</numerusform>
             <numerusform>%Ln archivos nuevos no están en Modrinth. A los miembros se les pregunta antes de añadirlos.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln changes since version %1</source>
+        <translation>
+            <numerusform>%Ln cambio desde la versión %1</numerusform>
+            <numerusform>%Ln cambios desde la versión %1</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -41243,6 +42753,10 @@ Are you sure?</source>
         <translation>Versión %1</translation>
     </message>
     <message>
+        <source>Not shared with you any more</source>
+        <translation>Ya no se comparte contigo</translation>
+    </message>
+    <message>
         <source>Not downloaded yet</source>
         <translation>Aún sin descargar</translation>
     </message>
@@ -41283,6 +42797,10 @@ Are you sure?</source>
         <translation>Qué versión tiene cada uno y a quién se le cerró el juego</translation>
     </message>
     <message>
+        <source>Working</source>
+        <translation>En curso</translation>
+    </message>
+    <message>
         <source>All pushed</source>
         <translation>Todo publicado</translation>
     </message>
@@ -41293,6 +42811,10 @@ Are you sure?</source>
     <message>
         <source>Owner is uploading</source>
         <translation>El propietario está subiendo</translation>
+    </message>
+    <message>
+        <source>Version %1, not checked</source>
+        <translation>Versión %1, sin comprobar</translation>
     </message>
     <message>
         <source>Push update</source>
@@ -42675,6 +44197,14 @@ Are you sure?</source>
 </context>
 <context>
     <name>SocialToasts</name>
+    <message>
+        <source>You can ask to join %1</source>
+        <translation>Puedes pedir unirte a %1</translation>
+    </message>
+    <message>
+        <source>%1&apos;s world is open to you</source>
+        <translation>El mundo de %1 está abierto para ti</translation>
+    </message>
     <message>
         <source>%1 started playing</source>
         <translation>%1 empezó a jugar</translation>
@@ -45392,12 +46922,20 @@ Are you sure?</source>
         <translation>Conectando con %1</translation>
     </message>
     <message>
+        <source>Matching mods with %1</source>
+        <translation>Comparando mods con %1</translation>
+    </message>
+    <message>
         <source>Ready to join %1</source>
         <translation>Listo para entrar en el mundo de %1</translation>
     </message>
     <message>
         <source>Starting %1</source>
         <translation>Iniciando %1</translation>
+    </message>
+    <message>
+        <source>You left %1&apos;s world</source>
+        <translation>Saliste del mundo de %1</translation>
     </message>
     <message>
         <source>You are in %1&apos;s world</source>
@@ -45420,6 +46958,10 @@ Are you sure?</source>
         <translation>Creando una línea directa entre tu PC y el suyo. Por ella, cada uno puede ver la dirección de internet del otro.</translation>
     </message>
     <message>
+        <source>The world only takes a game with the same mods, so Portal compares them first. The way in stays open for half an hour.</source>
+        <translation>El mundo solo acepta juegos con los mismos mods, así que Portal los compara primero. El acceso sigue abierto media hora.</translation>
+    </message>
+    <message>
         <source>%1 is already running. In Multiplayer, choose Direct Connection and paste this address.</source>
         <translation>%1 ya está en marcha. En Multijugador, elige Conexión directa y pega esta dirección.</translation>
     </message>
@@ -45428,12 +46970,12 @@ Are you sure?</source>
         <translation>El juego se abre y entra solo. No hay que escribir nada.</translation>
     </message>
     <message>
-        <source>If the game loses the world, the address below still leads there.</source>
-        <translation>Si el juego pierde el mundo, la dirección de abajo sigue llevando a él.</translation>
+        <source>Your game is still open, and so is the way back. In Multiplayer, choose Direct Connection and paste this address.</source>
+        <translation>Tu juego sigue abierto, y el camino de vuelta también. En Multijugador, elige Conexión directa y pega esta dirección.</translation>
     </message>
     <message>
-        <source>The line runs straight between your two PCs.</source>
-        <translation>La línea va directa entre tu PC y el suyo.</translation>
+        <source>If the game loses the world, the address below still leads there.</source>
+        <translation>Si el juego pierde el mundo, la dirección de abajo sigue llevando a él.</translation>
     </message>
     <message>
         <source>Something went wrong on the way.</source>
@@ -45532,6 +47074,34 @@ Are you sure?</source>
         <translation>Los amigos que añadiste en este PC entran sin preguntar. Los demás de tu lista preguntan una vez.</translation>
     </message>
     <message>
+        <source>Friends can ask to come in. A yes counts until you leave this world.</source>
+        <translation>Tus amigos pueden pedir entrar. Un sí vale hasta que salgas de este mundo.</translation>
+    </message>
+    <message>
+        <source>connecting</source>
+        <translation>conectando</translation>
+    </message>
+    <message>
+        <source>getting the mods, %1%</source>
+        <translation>obteniendo los mods, %1 %</translation>
+    </message>
+    <message>
+        <source>looking at the mods</source>
+        <translation>revisando los mods</translation>
+    </message>
+    <message>
+        <source>left the world, can come back</source>
+        <translation>salió del mundo, puede volver</translation>
+    </message>
+    <message>
+        <source>starting the game</source>
+        <translation>iniciando el juego</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
         <source>Friends can&apos;t come into your worlds right now</source>
         <translation>Tus amigos no pueden entrar en tus mundos ahora mismo</translation>
     </message>
@@ -45556,10 +47126,6 @@ Are you sure?</source>
         <translation>Reparar Portal</translation>
     </message>
     <message>
-        <source>Friends can ask to come in, and you answer each time.</source>
-        <translation>Tus amigos pueden pedir entrar y tú respondes cada vez.</translation>
-    </message>
-    <message>
         <source>Who can join</source>
         <translation>Quién puede unirse</translation>
     </message>
@@ -45578,10 +47144,6 @@ Are you sure?</source>
     <message>
         <source>Friends</source>
         <translation>Amigos</translation>
-    </message>
-    <message>
-        <source>%1, on the way in</source>
-        <translation>%1, entrando</translation>
     </message>
     <message>
         <source>Send away</source>

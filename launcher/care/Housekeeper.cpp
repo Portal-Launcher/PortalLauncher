@@ -26,9 +26,11 @@
 #include "minecraft/update/LibrariesTask.h"
 #include "settings/InstanceDirList.h"
 #include "settings/SettingsObject.h"
+#include "net/Online.h"
 #include "store/FolderMove.h"
 #include "ui/shell/ActivityLedger.h"
 #include "ui/shell/NoticesBackend.h"
+#include "worldspace/WorldFiles.h"
 
 namespace Care {
 
@@ -36,6 +38,7 @@ namespace {
 
 constexpr int AGAIN_MS = 6 * 60 * 60 * 1000;   // looks at everything this often
 constexpr int LATER_MS = 10 * 60 * 1000;       // when something else was going on
+constexpr int BACK_MS = 60 * 1000;             // when the connection is back
 constexpr int CACHE_DAYS = 30;
 constexpr int PICTURE_DAYS = 60;
 constexpr qint64 PICTURES_MOST = 200LL << 20;
@@ -81,6 +84,15 @@ Housekeeper::Housekeeper(InstanceList* instances, QObject* parent)
                 pause();
         });
     }
+
+    connect(Net::Online::get(), &Net::Online::changed, this, [this] {
+        if (Net::Online::silent())
+            pause();
+    });
+    connect(Net::Online::get(), &Net::Online::cameBack, this, [this] {
+        if (m_waits && !m_running)
+            m_timer.start(BACK_MS);
+    });
 
     // Two Portals on one data folder is rare, and then neither may remove what the other is about to start.
     const QString folder = QDir(dataRoot()).filePath(QStringLiteral("portal/open"));
@@ -193,6 +205,14 @@ void Housekeeper::look()
         m_timer.start(LATER_MS);
         return;
     }
+    // What goes can be fetched again. While that is not so, nothing goes.
+    if (Net::Online::silent()) {
+        m_waits = true;
+        m_timer.start(LATER_MS);
+        emit changed();
+        return;
+    }
+    m_waits = false;
     load();
     m_running = true;
     m_gate = std::make_shared<Gate>();
@@ -361,8 +381,10 @@ void Housekeeper::tidy()
             if (name == QLatin1String("content") || name == QLatin1String("world-maps") || name == QLatin1String("block-colours"))
                 continue;
             const bool pictures = name == QLatin1String("discover-images");
-            // Discover's front page as it was last: small, and what it opens with when there is no internet, for however long.
-            const QStringList keep = name == QLatin1String("discover") ? QStringList{ QStringLiteral("front"), QStringLiteral("store-") } : QStringList();
+            // Discover's pages as they were last are what it opens with when there is no internet, for however long that is.
+            // They are small and have a limit of their own, where the ones opened longest ago go first.
+            const QStringList keep = name == QLatin1String("discover") ? QStringList{ QStringLiteral("front"), QStringLiteral("store-"), QStringLiteral("projects"), QStringLiteral("answers") }
+                                                                       : QStringList();
             result.downloads += trim(part.filePath(), pictures ? PICTURE_DAYS : CACHE_DAYS, pictures ? PICTURES_MOST : 0, *gate, keep);
         }
         for (const GameLedger::Thing& thing : due) {
@@ -428,8 +450,8 @@ void Housekeeper::done(const Result& result)
             notice.weight = Notices::Weight::Quiet;
             notice.icon = QStringLiteral("brush-cleaning");
             notice.title = tr("Portal tidied up");
-            notice.detail = tr("%1 GB of game files that no instance had used for two weeks are gone. They come back when something needs them.")
-                                .arg(QLocale().toString(static_cast<double>(result.games.bytes) / (1 << 30), 'f', 1));
+            notice.detail = tr("%1 of game files that no instance had used for two weeks are gone. They come back when something needs them.")
+                                .arg(WorldSpace::sizeWord(result.games.bytes));
             notice.button = tr("See what");
             notice.page = QStringLiteral("settings");
             notice.args = { { "section", "storage" } };
@@ -493,6 +515,7 @@ QVariantMap Housekeeper::about() const
     }
     return { { "on", on() },
              { "running", m_running },
+             { "offline", m_waits },
              { "lookedAt", static_cast<double>(m_lookedAt) },
              { "history", m_history },
              { "next", next },

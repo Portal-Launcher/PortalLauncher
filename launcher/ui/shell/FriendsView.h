@@ -29,6 +29,8 @@ class FriendsView : public QAbstractListModel {
     Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
     // Only people with this label; "*" for favourites, empty for everybody.
     Q_PROPERTY(QString label READ label WRITE setLabel NOTIFY labelChanged)
+    // The friend whose game stands first among the ones being played: the one most worth joining.
+    Q_PROPERTY(QString lead READ lead WRITE setLead NOTIFY leadChanged)
     Q_PROPERTY(QVariantMap folded READ folded NOTIFY foldedChanged)
     Q_PROPERTY(QAbstractItemModel* rows READ rows CONSTANT)
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -79,6 +81,8 @@ class FriendsView : public QAbstractListModel {
     void setSearch(const QString& search);
     QString label() const { return m_label; }
     void setLabel(const QString& label);
+    QString lead() const { return m_lead; }
+    void setLead(const QString& userId);
     QVariantMap folded() const { return m_folded; }
     QAbstractItemModel* rows() { return this; }
     int count() const { return static_cast<int>(m_rows.size()); }
@@ -100,6 +104,7 @@ class FriendsView : public QAbstractListModel {
    signals:
     void searchChanged();
     void labelChanged();
+    void leadChanged();
     void foldedChanged();
     void countChanged();
     void settledChanged();
@@ -152,6 +157,7 @@ class FriendsView : public QAbstractListModel {
     QPointer<Friends> m_source;
     QString m_search;
     QString m_label;
+    QString m_lead;
     QStringList m_words;
     QVariantMap m_folded;
     QList<Row> m_rows;

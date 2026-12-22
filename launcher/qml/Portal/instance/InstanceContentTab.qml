@@ -14,10 +14,10 @@ FocusScope {
     readonly property real scrollY: list.visible ? list.contentY - list.originY + list.topMargin : 0
 
     // The toolbar grows by a strip while updates are waiting, and the list starts below it.
-    readonly property int barHeight: 100 + (updates.shown ? 52 : 0)
+    readonly property int barHeight: 102 + (updates.shown ? (updates.plain ? 40 : 54) : 0)
     // How tall a row is: the two densities, kept between runs like the way of grouping.
     property bool compact: Library.pref("content.compact", false) === true
-    readonly property int rowHeight: compact ? 34 : 56
+    readonly property int rowHeight: compact ? 34 : 64
     // The file whose details are open under its row; one at a time.
     property string openId: ""
     // What the sort is by decides which fact gets the spare column.
@@ -140,7 +140,7 @@ FocusScope {
             return
         withUndo(() => content.setEnabled(asked, on), () => {
             const moved = asked.filter(it => it.enabled === on)
-            const what = moved.length === 1 ? moved[0].name : qsTr("%1 files").arg(moved.length)
+            const what = moved.length === 1 ? moved[0].name : qsTr("%Ln files", "", moved.length)
             return on ? qsTr("Turned on %1").arg(what) : qsTr("Turned off %1").arg(what)
         })
     }
@@ -258,7 +258,7 @@ FocusScope {
         withUndo(() => keepScroll(() => content.remove(items)), () => {
             const gone = asked.filter(f => content.byId(f.id) === null)
             clearSelection()
-            return gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length)
+            return gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %Ln files", "", gone.length)
         })
     }
 
@@ -981,8 +981,30 @@ FocusScope {
             }
         }
 
+        // What the line can hold is worked out from the words themselves, in whatever language they are: first the
+        // buttons keep only their pictures, the ones used least before Add content, then the tabs lose theirs.
+        FontMetrics {
+            id: lineMetrics
+            font: lineSample.font
+        }
+        Label {
+            id: lineSample
+            visible: false
+            role: "strong"
+            font.weight: Font.DemiBold
+        }
+        readonly property real kindsWidth: kinds.tabs.reduce((sum, t) => sum + lineMetrics.advanceWidth(t.label) + lineMetrics.advanceWidth(String(t.count ?? "")) + 24 + 15 + 14 + 4, 0)
+        // Loadout with its name, and the other buttons as pictures.
+        readonly property real buttonsWidth: 38 + (loadoutButton.visible ? loadoutButton.width + 8 : 0) + (favoritesButton.visible ? 38 + 8 : 0) + 38 + 8
+        readonly property real spare: width - 2 * tab.host.gutter + 12 - kindsWidth - buttonsWidth - 20
+        readonly property real addWord: lineMetrics.advanceWidth(qsTr("Add content")) + 14
+        readonly property real favoritesWord: favoritesButton.visible ? lineMetrics.advanceWidth(qsTr("Add favorites")) + 14 : 0
+        readonly property real historyWord: lineMetrics.advanceWidth(qsTr("History")) + 14
+
         Tabs {
             id: kinds
+            pictures: bar.spare >= 0
+            ruled: false
             accent: tab.host.tint
             objectName: "contentKinds"
             x: tab.host.gutter - 12
@@ -1013,7 +1035,7 @@ FocusScope {
                 objectName: "contentHistory"
                 variant: "ghost"
                 iconName: "history"
-                text: tab.width > 1000 ? qsTr("History") : ""
+                text: bar.spare >= bar.addWord + bar.favoritesWord + bar.historyWord ? qsTr("History") : ""
                 tip: qsTr("Changes you can undo")
                 onClicked: history.open()
 
@@ -1029,6 +1051,7 @@ FocusScope {
             Button {
                 id: loadoutButton
                 objectName: "contentLoadout"
+                width: Math.min(implicitWidth, 220)
                 visible: view.kind === "mod"
                 iconName: "layers"
                 trailingIconName: "chevron-down"
@@ -1063,18 +1086,19 @@ FocusScope {
             }
             // The usual mods in one go: Favorites aimed at this instance, with what fits already worked out.
             Button {
+                id: favoritesButton
                 objectName: "addFavorites"
                 visible: Favorites.count > 0 && App.pages.indexOf("discover") >= 0 && tab.inst !== null
                 // A plain star would read as starring this instance; the plus says it adds.
                 iconName: "star-plus"
-                text: tab.width > 1120 ? qsTr("Add favorites") : ""
+                text: bar.spare >= bar.addWord + bar.favoritesWord ? qsTr("Add favorites") : ""
                 tip: qsTr("Add favorites to this instance in one go")
                 onClicked: tab.addFavorites()
             }
             Button {
                 objectName: "addContent"
                 iconName: "plus"
-                text: tab.width > 900 ? qsTr("Add content") : ""
+                text: bar.spare >= bar.addWord ? qsTr("Add content") : ""
                 tip: qsTr("Browse Modrinth and CurseForge for this instance")
                 onClicked: tab.host.addContent(view.kind)
             }
@@ -1303,6 +1327,8 @@ FocusScope {
         }
         // Nothing to update in an instance with no mods, so no word about updates either.
         readonly property bool shown: view.kind === "mod" && !tab.content.loading && tab.inst !== null && (tab.content.counts.mod || 0) > 0
+        // Nothing to do about it: a line of text. Anything that wants an answer gets a plate.
+        readonly property bool plain: mode === "current" || mode === "unknown" || mode === "checking"
         readonly property bool reviewing: view.filter === "updates"
         readonly property color tone: mode === "failed" || mode === "failedRun" ? Theme.danger : mode === "current" ? Theme.positive : mode === "unfinished" ? Theme.warning : tab.host.tint
 
@@ -1324,17 +1350,16 @@ FocusScope {
         x: tab.host.gutter
         y: tab.host.inset + 100
         width: tab.host.usable
-        height: 44
+        height: plain ? 32 : 46
 
         Accessible.role: Accessible.StatusBar
         Accessible.name: headline.text + ". " + detailLine.text
 
         Rectangle {
+            visible: !updates.plain
             anchors.fill: parent
             radius: Theme.radius
-            color: updates.mode === "current" || updates.mode === "unknown" ? Theme.raised : Theme.alpha(updates.tone, Theme.dark ? 0.1 : 0.08)
-            border.width: updates.mode === "current" || updates.mode === "unknown" ? 1 : 0
-            border.color: Theme.line
+            color: Theme.alpha(updates.tone, Theme.dark ? 0.1 : 0.08)
         }
         // A run's progress along the foot of the strip.
         Rectangle {
@@ -1348,9 +1373,9 @@ FocusScope {
             color: tab.host.tint
         }
         Row {
-            x: 12
+            x: updates.plain ? 0 : 14
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 24 - buttons.width
+            width: parent.width - x * 2 - buttons.width
             spacing: 10
 
             Item {
@@ -1483,7 +1508,8 @@ FocusScope {
         Row {
             id: buttons
             anchors.right: parent.right
-            anchors.rightMargin: 6
+            // A word without a plate ends where the page does.
+            anchors.rightMargin: updates.plain ? -10 : 8
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
 

@@ -40,7 +40,7 @@ QtObject {
             const s = Updates.stateFor(instance.instanceId)
             const mods = s.count || 0
             const pack = (s.packUpdate || "").length > 0
-            const more = mods === 1 ? qsTr("1 mod update") : qsTr("%1 mod updates").arg(mods)
+            const more = qsTr("%Ln mod updates", "", mods)
             return { key: "updates." + instance.instanceId,
                      // One more mod in a pack of two hundred is not news again; a new version of the pack is.
                      stamp: pack ? String(s.packUpdate) : "mods",
@@ -56,8 +56,8 @@ QtObject {
         act: "update", weight: "soon", ownRow: true, title: qsTr("Portal %1").arg(PortalUpdate.version) }]
 
     // Before the first of a profile goes to friends, its owner is told and can choose.
-    readonly property var profile: People.life === undefined || People.life.tell !== true ? [] : [{ key: "profile", act: "answer", weight: "soon",
-        title: qsTr("Friends get to see your profile"), detail: qsTr("Have a look first, and choose who sees what."), icon: "user-round",
+    readonly property var profile: People.life === undefined || People.life.tell !== true || !(People.life.total >= 3600) ? [] : [{ key: "profile", act: "answer", weight: "soon",
+        title: qsTr("Show your profile to your friends?"), detail: qsTr("Nobody sees it until you say so. Have a look, and choose who sees what."), icon: "user-round",
         button: qsTr("Look"), page: "person", args: { id: "me" } }]
     onProfileChanged: Notices.publish("profile", profile)
 

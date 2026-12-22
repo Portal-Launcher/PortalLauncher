@@ -132,7 +132,6 @@ class PlayStats : public QObject {
     // this account, kept on this PC. A test brings its own.
     void setAgentAllowed(std::function<bool()> allowed) { m_agentAllowed = std::move(allowed); }
 
-   public:
     // Whether this account has statistics switched on. Asked of the service when it has answered, and
     // remembered on this PC, so a session played with no connection is kept for later like any other.
     bool wanted(const QString& account) const;

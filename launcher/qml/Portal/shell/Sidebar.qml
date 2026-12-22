@@ -325,6 +325,7 @@ Item {
 
             Accessible.role: Accessible.Button
             Accessible.name: needsSignIn ? qsTr("Account: %1").arg(block.title) : qsTr("Account: %1").arg(Accounts.active ? Accounts.active.name : qsTr("not signed in"))
+            Accessible.description: here ? qsTr("Online") : ""
             Accessible.onPressAction: press()
 
             Keys.onReturnPressed: press()
@@ -371,6 +372,8 @@ Item {
                     ColorAnimation { duration: Theme.fast }
                 }
             }
+            // Friends see this account and can join it: Portal's own service has it signed in now.
+            readonly property bool here: Accounts.active !== null && Together.available && Together.enabled && Together.online
             // The account as its own figure, head and shoulders from its skin; the
             // face, or its first letter, until that is drawn or when there is no skin.
             readonly property var skin: Accounts.active && Busts.revision >= 0 ? Busts.account(Accounts.active.profileId) : ({})
@@ -429,7 +432,7 @@ Item {
                 }
                 Label {
                     width: parent.width
-                    text: account.needsSignIn ? account.block.word : Accounts.active ? qsTr("%1 account").arg(Accounts.active.kind) : qsTr("Add a Minecraft account")
+                    text: account.needsSignIn ? account.block.word : account.here ? (Together.prefs.presence === "nobody" ? qsTr("Hidden from friends") : qsTr("Online")) : Accounts.active ? qsTr("%1 account").arg(Accounts.active.kind) : qsTr("Add a Minecraft account")
                     role: "caption"
                     color: account.needsSignIn ? Theme.warning : Theme.textDim
                 }

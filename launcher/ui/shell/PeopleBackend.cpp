@@ -15,6 +15,7 @@
 #include <cstdlib>
 #include <utility>
 
+#include "Application.h"
 #include "FriendsPlayers.h"
 #include "NoticesBackend.h"
 #include "ShellApp.h"
@@ -23,6 +24,7 @@
 #include "discover/DiscoverParse.h"
 #include "lifetime/LifeKeeper.h"
 #include "lifetime/Traits.h"
+#include "minecraft/auth/AccountList.h"
 #include "portalaccount/Service.h"
 #include "portalsocial/PlayerLog.h"
 
@@ -81,6 +83,14 @@ PeopleBackend::PeopleBackend(App* app, QObject* parent) : QObject(parent), m_app
         bump();
     });
     connect(at, &Service::meChanged, this, &PeopleBackend::accountChanged);
+    // Statistics were turned on or off, here or on another PC: what is said about who sees them turns with it.
+    connect(at, &Service::meChanged, this, [this, at] {
+        const Lifetime::LifeKeeper* keeper = Lifetime::LifeKeeper::get();
+        if (m_life.isEmpty() || (m_life.value(str("kept")).toBool() == (!available() || keeper->sharing(at->id())) && m_life.value(str("tell")).toBool() == keeper->tellDue()))
+            return;
+        m_life.clear();
+        emit lifeChanged();
+    });
     // Somebody came, went or was blocked: what they show this player is another thing now.
     connect(at, &Service::heard, this, [this](const QJsonObject& message) {
         const QString kind = message.value(str("t")).toString();
@@ -123,8 +133,10 @@ void PeopleBackend::startOver()
     m_mine.clear();
     m_mineKept.clear();
     m_saving.clear();
+    m_sending = 0;
     m_follows.clear();
     m_followsAsking = false;
+    m_capesTold.clear();
     emit mineChanged();
     emit followsChanged();
     emit comparesChanged();
@@ -276,7 +288,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
         bump();
     };
     show(on);
-    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, account = m_account](const Reply& reply) {
+    service()->call(this, on ? "PUT" : "DELETE", str("/follows/") + plain, {}, [this, show, on, name, plain, account = m_account](const Reply& reply) {
         if (account != m_account)
             return;
         if (!reply.ok) {
@@ -284,6 +296,7 @@ void PeopleBackend::follow(const QString& id, const QString& name, bool on)
             sayProblem(on ? tr("You could not follow %1").arg(name) : tr("%1 is still followed").arg(name), reply);
             return;
         }
+        emit followed(plain, on);
         if (on)
             say(str("success"), tr("Following %1").arg(name), tr("Their public reviews come first in Discover. They can see that you follow them."));
         if (!m_follows.isEmpty())
@@ -388,7 +401,23 @@ QVariantMap PeopleBackend::comparison(const QString& id)
     const auto known = m_comparisons.constFind(plain);
     if (known == m_comparisons.cend() || (!known->asking && now() - known->asked > kFreshMs))
         ask(m_comparisons, plain, str("/compares/") + plain);
-    return show(m_comparisons.value(plain), {});
+    QVariantMap out = show(m_comparisons.value(plain), {});
+    // Your side is on this PC, and newer than the service's copy: the sum has to be that of the two profiles beside it.
+    // Only what you let friends see, as there.
+    QVariantMap me = out.value(str("me")).toMap();
+    if (!me.isEmpty() && m_mine.value(str("state")).toString() == QLatin1String("ready")) {
+        const QVariantMap who = m_mine.value(str("who")).toMap();
+        const auto seen = [&who](const char* part) { return who.value(QLatin1String(part)).toString() != QLatin1String("nobody"); };
+        const QVariantMap card = Lifetime::LifeKeeper::get()->ownCard().toVariantMap();
+        for (const char* part : { "hours", "stats" }) {
+            if (seen(part) && card.contains(QLatin1String(part)))
+                me.insert(QLatin1String(part), card.value(QLatin1String(part)));
+        }
+        if (seen("packs") && seen("hours") && seen("stats") && card.contains(str("packs")))
+            me.insert(str("packs"), card.value(str("packs")));
+        out.insert(str("me"), me);
+    }
+    return out;
 }
 
 // A friend who asks waits for an answer, so it is on the bell until there is one.
@@ -420,10 +449,45 @@ void PeopleBackend::takeMine(const QVariantMap& body)
 {
     m_mineKept = body;
     m_mineKept.insert(str("state"), str("ready"));
+    nameCapes();
     showMine();
     m_views.clear();
     emit mineChanged();
     bump();
+}
+
+// What a cape is called is only known to those who own it: their account says. Shown on your own page at once, and told
+// to the service, which calls it that for everybody once three owners' accounts agree.
+void PeopleBackend::nameCapes()
+{
+    AccountList* accounts = APPLICATION->accounts();
+    const int row = accounts->findAccountByProfileId(m_account);
+    if (row < 0)
+        return;
+    QHash<QString, QString> called;
+    for (const ::Cape& cape : std::as_const(accounts->at(row)->accountData()->minecraftProfile.capes))
+        called.insert(cape.url.section(QLatin1Char('/'), -1), cape.alias);
+    QVariantMap profile = m_mineKept.value(str("profile")).toMap();
+    QVariantList capes = profile.value(str("capes")).toList();
+    QJsonObject told;
+    for (QVariant& one : capes) {
+        QVariantMap cape = one.toMap();
+        const QString hash = cape.value(str("hash")).toString();
+        const QString name = called.value(hash);
+        if (name.isEmpty() || !cape.value(str("name")).toString().isEmpty())
+            continue;
+        cape.insert(str("name"), name);
+        one = cape;
+        // Once in each run is plenty: the service counts each owner once.
+        if (!m_capesTold.contains(hash)) {
+            m_capesTold.insert(hash);
+            told.insert(hash, name);
+        }
+    }
+    profile.insert(str("capes"), capes);
+    m_mineKept.insert(str("profile"), profile);
+    if (!told.isEmpty())
+        service()->call(this, "PATCH", str("/people/me"), { { str("capeNames"), told } }, [](const Reply&) {});
 }
 
 void PeopleBackend::loadMine()
@@ -434,8 +498,14 @@ void PeopleBackend::loadMine()
         m_mine = { { str("state"), str("loading") } };
         emit mineChanged();
     }
-    service()->call(this, "GET", str("/people/me"), {}, [this, account = m_account](const Reply& reply) {
+    // Asked who may see it while another PC may have the answer already.
+    if (Lifetime::LifeKeeper::get()->tellDue())
+        service()->refreshMe();
+    service()->call(this, "GET", str("/people/me"), {}, [this, account = m_account, choice = m_choice](const Reply& reply) {
         if (account != m_account)
+            return;
+        // Asked before a choice was made since, whose own answer is newer.
+        if (reply.ok && choice != m_choice)
             return;
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
@@ -476,27 +546,46 @@ void PeopleBackend::change(const QVariantMap& change)
         return;
     if (m_mineKept.isEmpty())
         m_mineKept = m_mine;
-    const int id = ++m_choice;
-    m_saving.append({ id, change });
+    m_saving.append({ ++m_choice, change });
     showMine();
     emit mineChanged();
+    sendChoice();
+}
+
+// One at a time and in the order they were made: two on the way together could each be written over what the other found.
+void PeopleBackend::sendChoice()
+{
+    if (m_sending > 0 || m_saving.isEmpty())
+        return;
+    const auto [id, change] = m_saving.first();
+    m_sending = id;
     QVariantMap body = change;
     // Pins are kept whole, so one changed pin goes with the others.
-    if (change.contains(str("pins")))
-        body.insert(str("pins"), m_mine.value(str("pins")));
-    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, id, account = m_account](const Reply& reply) {
-        if (account != m_account)
+    if (change.contains(str("pins"))) {
+        QVariantMap pins = m_mineKept.value(str("pins")).toMap();
+        pins.insert(change.value(str("pins")).toMap());
+        body.insert(str("pins"), pins);
+    }
+    service()->call(this, "PATCH", str("/people/me"), QJsonObject::fromVariantMap(body), [this, sent = id](const Reply& reply) {
+        // Another account since, or signed out and in again: nobody waits for this one any more.
+        if (sent != m_sending)
             return;
-        m_saving.removeIf([id](const auto& one) { return one.first == id; });
+        m_sending = 0;
+        m_saving.removeFirst();
         if (reply.ok) {
             takeMine(reply.body.toVariantMap());
-            return;
+        } else {
+            // Nobody knows whether it got there: until the account has been read again, what is here is only what was.
+            m_mineKept.insert(str("state"), str("loading"));
+            showMine();
+            // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take
+            // that for the answer.
+            emit refused(reply.status == 0 ? tr("Portal did not answer. What you chose is being read again.") : reply.message);
+            emit mineChanged();
+            if (m_saving.isEmpty())
+                loadMine();
         }
-        showMine();
-        // Said before the old choice is back on the screen: whoever waits for a choice to be saved must not take that
-        // for the answer.
-        emit refused(reply.status == 0 ? tr("Portal could not be reached. Nothing was changed.") : reply.message);
-        emit mineChanged();
+        sendChoice();
     });
 }
 
@@ -526,6 +615,23 @@ QVariantMap PeopleBackend::pack(const QString& key)
     return { { str("state"), str("loading") } };
 }
 
+namespace {
+// The picture a pack's makers put on its page, before the others.
+QJsonObject featuredFirst(QJsonObject project)
+{
+    QJsonArray gallery = project.value(str("gallery")).toArray();
+    for (qsizetype i = 0; i < gallery.size(); i++) {
+        QJsonObject one = gallery.at(i).toObject();
+        if (one.value(str("featured")).toBool()) {
+            one.insert(str("ordering"), -1e9);
+            gallery[i] = one;
+        }
+    }
+    project.insert(str("gallery"), gallery);
+    return project;
+}
+}  // namespace
+
 void PeopleBackend::lookUpPacks()
 {
     QStringList modrinth;
@@ -552,8 +658,10 @@ void PeopleBackend::lookUpPacks()
         if (reply.ok)
             bump();
     };
-    const auto entry = [](const QVariantMap& hit) {
-        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) } };
+    // `shots`: its gallery, the best first. The small copy that lists use is not enough for a picture as wide as a page.
+    const auto entry = [](const QVariantMap& hit, const QVariantList& shots) {
+        const QVariant picture = shots.isEmpty() ? hit.value(str("cover")) : shots.first().toMap().value(str("url"));
+        return QVariantMap{ { str("state"), str("ready") }, { str("title"), hit.value(str("title")) }, { str("icon"), hit.value(str("icon")) }, { str("picture"), picture } };
     };
     if (!modrinth.isEmpty()) {
         const QString ids = QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(modrinth)).toJson(QJsonDocument::Compact));
@@ -565,7 +673,7 @@ void PeopleBackend::lookUpPacks()
             QHash<QString, QVariantMap> found;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).array()) {
                 const QJsonObject project = value.toObject();
-                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack"))));
+                found.insert(str("modrinth:") + project.value(str("id")).toString(), entry(Discovery::modrinthProject(project, str("modpack")), Discovery::modrinthGallery(featuredFirst(project))));
             }
             take(keys, found, reply);
         });
@@ -579,7 +687,7 @@ void PeopleBackend::lookUpPacks()
             QHash<QString, QVariantMap> found;
             for (const QJsonValue& value : QJsonDocument::fromJson(reply.body).object().value(str("data")).toArray()) {
                 const QJsonObject project = value.toObject();
-                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack"))));
+                found.insert(str("curseforge:") + QString::number(project.value(str("id")).toInteger()), entry(Discovery::curseforgeProject(project, str("modpack")), Discovery::curseforgeGallery(project)));
             }
             take(keys, found, reply);
         });
@@ -756,6 +864,7 @@ QVariantMap PeopleBackend::life() const
                { str("card"), Lifetime::cardOf(life).toVariantMap() },
                { str("doubts"), doubts },
                { str("folder"), QVariantMap{ { str("there"), keeper->ownFolderThere() }, { str("on"), keeper->ownFolder() } } },
+               { str("kept"), !available() || keeper->sharing(service()->id()) },
                { str("tell"), keeper->tellDue() } };
     return m_life;
 }
@@ -782,7 +891,12 @@ void PeopleBackend::readOwnFolder(bool on)
 
 void PeopleBackend::toldWhoSees()
 {
-    Lifetime::LifeKeeper::get()->setTold();
+    if (!available())
+        return;
+    service()->setPref(this, str("told"), true, [this](const Reply& reply) {
+        if (!reply.ok)
+            emit refused(reply.status == 0 ? tr("Portal did not answer. Whether your friends see your page is read again as soon as it does.") : reply.message);
+    });
 }
 
 #ifdef LAUNCHER_UI_DRIVER

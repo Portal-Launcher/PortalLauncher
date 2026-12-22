@@ -117,6 +117,11 @@ bool LauncherHost::online() const
     return Service::get()->online();
 }
 
+bool LauncherHost::offered() const
+{
+    return Service::get()->keepsWorlds();
+}
+
 void LauncherHost::ask(QObject* ctx, const QJsonObject& message, const Callback& then)
 {
     Service::get()->ask(ctx, message, then);

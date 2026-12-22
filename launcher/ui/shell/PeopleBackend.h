@@ -123,6 +123,8 @@ class PeopleBackend : public QObject {
     void changed();
     void mineChanged();
     void followsChanged();
+    // Somebody is followed from now on, or no longer.
+    void followed(const QString& id, bool on);
     void comparesChanged();
     void lifeChanged();
     void openRequested(const QString& id, const QString& name);
@@ -147,6 +149,7 @@ class PeopleBackend : public QObject {
     void say(const QString& kind, const QString& title, const QString& detail = {});
     void sayProblem(const QString& title, const PortalAccount::Reply& reply);
     void takeMine(const QVariantMap& body);
+    void nameCapes();
     void lookUpPacks();
     void noticeAsking();
 
@@ -161,7 +164,9 @@ class PeopleBackend : public QObject {
     QVariantMap m_mineKept;
     QList<QPair<int, QVariantMap>> m_saving;  // choices on their way, in order
     int m_choice = 0;
+    int m_sending = 0;  // the one the account is asked about right now
     void showMine();
+    void sendChoice();
     QVariantMap m_follows;
     bool m_followsAsking = false;
     QHash<QString, QVariantMap> m_packs;
@@ -169,6 +174,7 @@ class PeopleBackend : public QObject {
     QTimer m_packsSoon;
     QHash<QString, QUrl> m_capes;
     QSet<QString> m_capesAsked;
+    QSet<QString> m_capesTold;
     QHash<QString, QVariantMap> m_lights;
     mutable QVariantMap m_life;
 #ifdef LAUNCHER_UI_DRIVER

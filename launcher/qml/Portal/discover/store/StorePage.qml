@@ -18,9 +18,15 @@ ListView {
     readonly property string type: host.type
     readonly property real rightGutter: host.gutter
     readonly property real usable: Math.max(240, width - rightGutter)
-    readonly property var page: Storefront.revision >= 0 ? Storefront.page(type) : null
+    // Taken again only when it is another page, not each time something about it is said.
+    readonly property int stamp: Storefront.revision >= 0 ? Storefront.stampOf(type) : 0
+    readonly property var page: stamp >= 0 ? Storefront.page(type) : null
     readonly property var sections: page ? page.sections : []
     readonly property bool loading: sections.length === 0 && Storefront.state === "loading"
+
+    // Another page is put up from the top down, a section a frame: the first is there at once and
+    // the window never stops for the ones below it.
+    property var waiting: []
 
     // `origin` is what it was opened from, when that has an icon and a name to hand on.
     signal opened(var hit, var origin)
@@ -105,6 +111,8 @@ ListView {
 
     onTypeChanged: Qt.callLater(positionViewAtBeginning)
 
+    // Room above the first section that scrolls away with it, so nothing is cut off short of the line above.
+    header: Item { width: 1; height: 24 }
     clip: true
     boundsBehavior: Flickable.StopAtBounds
     spacing: 44
@@ -116,6 +124,14 @@ ListView {
 
     SmoothWheel {
         flickable: front
+    }
+    FrameAnimation {
+        running: front.waiting.length > 0
+        onTriggered: {
+            const next = front.waiting.reduce((a, b) => b.index < a.index ? b : a)
+            front.waiting = front.waiting.filter(p => p !== next)
+            next.put()
+        }
     }
     DiscoverFocusScroll {
         id: scroller
@@ -129,10 +145,40 @@ ListView {
 
         required property int index
         readonly property var section: front.loading ? null : front.sections[index]
+        readonly property bool waits: front.waiting.indexOf(place) >= 0
+        property string form: ""
+        property string type: ""
+
+        // The same place can be given another section when the page changes under it.
+        function put() {
+            const next = section ? front.forms[section.form] || "" : ""
+            type = front.type
+            if (next !== "" && next === form && built.item) {
+                built.item.section = section
+                return
+            }
+            form = next
+            if (next === "")
+                built.source = ""
+            else
+                built.setSource(next, { section: section, front: front })
+        }
+        // What only changed on the page being read changes where it stands.
+        function take() {
+            if (index === 0 || !section || (type === front.type && form === front.forms[section.form]))
+                put()
+            else if (!waits)
+                front.waiting = front.waiting.concat([place])
+        }
 
         width: front.usable
         height: section === null ? (index === 0 ? Math.round(Math.max(300, Math.min(520, width * 0.35))) : 340)
             : built.item ? built.item.heightFor(width) : 340
+
+        // One scrolled to is built as it comes: its height has to be right from the start.
+        Component.onCompleted: front.waiting.length > 0 ? take() : put()
+        Component.onDestruction: if (front && waits) front.waiting = front.waiting.filter(p => p !== place)
+        onSectionChanged: take()
 
         Skeleton {
             visible: place.section === null
@@ -142,10 +188,7 @@ ListView {
         Loader {
             id: built
             anchors.fill: parent
-            Component.onCompleted: {
-                if (place.section !== null && front.forms[place.section.form])
-                    setSource(front.forms[place.section.form], { section: place.section, front: front })
-            }
+            visible: !place.waits
         }
     }
 }

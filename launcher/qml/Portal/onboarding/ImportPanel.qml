@@ -146,45 +146,15 @@ Item {
                 color: Theme.textMuted
             }
         }
-        // Where it looked, one tag per launcher, so the list reads at a glance
+        // Where it looked, as a sentence: a tag for each looked like something to press.
         Label {
             visible: !panel.looking
-            text: qsTr("Looked for")
-            role: "group"
-            color: Theme.textDim
-        }
-        Item {
-            visible: !panel.looking
-            width: 1
-            height: 10
-        }
-        Flow {
-            visible: !panel.looking
-            width: Math.min(parent.width, 720)
-            spacing: 6
-
-            Repeater {
-                model: panel.backend.notFound
-
-                Rectangle {
-                    required property string modelData
-
-                    width: tag.implicitWidth + 20
-                    height: 28
-                    radius: Theme.radius
-                    color: Theme.raised
-                    border.width: 1
-                    border.color: Theme.line
-
-                    Label {
-                        id: tag
-                        anchors.centerIn: parent
-                        text: parent.modelData
-                        role: "small"
-                        color: Theme.textMuted
-                    }
-                }
-            }
+            width: Math.min(parent.width, 660)
+            text: qsTr("Looked for %1.").arg(panel.backend.notFound.join(", "))
+            color: Theme.textMuted
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+            lineHeight: 1.35
         }
         Item {
             visible: !panel.looking
