@@ -28,6 +28,7 @@
 #include "portalaccount/PeerLink.h"
 #include "portalaccount/People.h"
 #include "portalaccount/PeopleApi.h"
+#include "portalaccount/HeldWords.h"
 #include "portalaccount/Later.h"
 #include "portalaccount/PlayLedger.h"
 #include "portalaccount/PlaySession.h"
@@ -267,6 +268,8 @@ class FakeAccount : public PortalAccount::Account {
     QJsonArray plays;
     // Every round of what can wait, as it was sent.
     QList<QJsonObject> bundles;
+    // The service takes no change of a choice.
+    bool refuse = false;
     // The service says to hold what can wait, until then.
     bool holdLater = false;
     double holdUntil = 0;
@@ -300,6 +303,9 @@ class FakeAccount : public PortalAccount::Account {
                 kept.insert(slot, { current.first + 1, body.value("body").toObject() });
                 reply.body = QJsonObject{ { "rev", current.first + 1 } };
             }
+        } else if (verb == "PATCH" && refuse) {
+            reply.status = 503;
+            return reply;
         } else if (path == "/me/later") {
             if (holdLater) {
                 reply.status = 503;
@@ -1282,6 +1288,7 @@ class PortalAccountTest : public QObject {
         game.minecraft = "1.21.1";
         FakeAccount account(dir.filePath("box.json"));
         account.box().setNote(who, "stats:on", true);
+        account.box().setNote(who, "help:on", true);
         account.offlineAs(who);
         PortalAccount::Later later(&account);
         PortalAccount::PlayStats stats(&account, &later);
@@ -1318,12 +1325,13 @@ class PortalAccountTest : public QObject {
         const QString dashedWho("069a79f4-44e9-4726-a5be-fca90e38aaf5");
         const QString other("11111111-2222-3333-4444-555555555555");
         const QString offline = MinecraftAccount::uuidFromUsername("Steve").toString(QUuid::WithoutBraces);
-        const QJsonObject statsOn{ { "prefs", QJsonObject{ { "stats", true } } } };
+        const QJsonObject statsOn{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } };
         PortalAccount::Game game;
         game.name = "Cobblestone Nights";
         game.minecraft = "1.21.1";
         FakeAccount account(dir.filePath("box.json"));
         account.box().setNote(who, "stats:on", true);
+        account.box().setNote(who, "help:on", true);
         account.offlineAs(who);
         PortalAccount::Later later(&account);
         later.setSpread(0, 0);
@@ -1407,6 +1415,7 @@ class PortalAccountTest : public QObject {
         const QString who("069a79f444e94726a5befca90e38aaf5");
         FakeAccount account(dir.filePath("box.json"));
         account.box().setNote(who, "stats:on", true);
+        account.box().setNote(who, "help:on", true);
         account.offlineAs(who);
         PortalAccount::Later later(&account);
         later.setSpread(0, 0);
@@ -1432,7 +1441,7 @@ class PortalAccountTest : public QObject {
         const QJsonObject instance{ { "instance", QString(40, 'a') }, { "pack", "Cobblestone Nights" }, { "minecraft", "1.21.1" }, { "loader", "fabric" }, { "mods", QJsonArray() } };
         ledger->describe(who, instance);
 
-        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
         later.sendNow();
         // The day's total stays on this PC, as the service has it.
         QTRY_COMPARE(account.box().note(who, "stats:usesTaken").toObject().value(today), account.box().note(who, "stats:uses").toObject().value(today));
@@ -1474,13 +1483,14 @@ class PortalAccountTest : public QObject {
         const QString who("069a79f444e94726a5befca90e38aaf5");
         FakeAccount account(dir.filePath("box.json"));
         account.box().setNote(who, "stats:on", true);
+        account.box().setNote(who, "help:on", true);
         PortalAccount::Later later(&account);
         later.setSpread(0, 0);
         PortalAccount::PlayStats stats(&account, &later);
         PortalAccount::PlayLedger* ledger = stats.ledger();
         QString today = "2026-12-01";
         ledger->setToday([&today] { return today; });
-        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
         const auto uses = [&account, &who] { return account.box().note(who, "stats:uses").toObject(); };
         const auto taken = [&account, &who] { return account.box().note(who, "stats:usesTaken").toObject(); };
         // The uses of every round sent since `from`, one after another.
@@ -1528,7 +1538,7 @@ class PortalAccountTest : public QObject {
 
         // Back: both go, oldest first, and the old one is let go of once taken.
         from = account.bundles.size();
-        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
         later.sendNow();
         QTRY_COMPARE(uses().keys(), (QStringList{ "2026-12-20" }));
         QCOMPARE(sentSince(from), (QJsonArray{ day("2026-12-05", { { "search.used", 1 } }), day("2026-12-20", { { "discover.open", 1 } }) }));
@@ -1546,7 +1556,7 @@ class PortalAccountTest : public QObject {
         PortalAccount::Later later(&account);
         PortalAccount::PlayStats stats(&account, &later);
         stats.setAgentAllowed([] { return true; });
-        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
         const QDir program(QCoreApplication::applicationDirPath());
         PutFor beside(program.filePath("portal-stats-agent.jar"), "PK\x03\x04 not the agent");
         PutFor inJars(program.filePath("jars/portal-stats-agent.jar"), "PK\x03\x04 not the agent either");
@@ -1572,7 +1582,7 @@ class PortalAccountTest : public QObject {
             FakeAccount account(dir.filePath("box.json"));
             PortalAccount::Later later(&account);
             PortalAccount::PlayStats stats(&account, &later);
-            account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+            account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
             QString why = "unchanged";
             QCOMPARE(stats.agentArgument(who, false, 21, &why), added);
             QCOMPARE(why, QString());
@@ -1593,7 +1603,7 @@ class PortalAccountTest : public QObject {
             FakeAccount account(dir.filePath("box.json"));
             PortalAccount::Later later(&account);
             PortalAccount::PlayStats stats(&account, &later);
-            account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+            account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
             QVERIFY(stats.agentArgument(who, false, 21).isEmpty());
             PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "hello" } });
             QCOMPARE(stats.agentArgument(who, false, 21), added);
@@ -1615,7 +1625,7 @@ class PortalAccountTest : public QObject {
         FakeAccount account(dir.filePath("box.json"));
         PortalAccount::Later later(&account);
         PortalAccount::PlayStats stats(&account, &later);
-        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
         PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "hello" }, { "statsAgent", true } });
         QCOMPARE(stats.agentArgument(who, false, 21), added);
         PortalAccount::StatsAgent::hear(account, QJsonObject{ { "t", "statsAgent" }, { "on", false } });
@@ -1646,6 +1656,298 @@ class PortalAccountTest : public QObject {
         QCOMPARE(account.box().note(who, "stats:on").toBool(false), true);
         account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", false }, { "statsChosen", true } } } });
         QCOMPARE(account.box().note(who, "stats:on").toBool(true), false);
+    }
+
+    // "Help make Portal better": nothing of the kind is kept or sent until somebody answers, whatever the year says.
+    void helpsOnlyAfterAYes()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        const auto said = [](bool year, const QJsonValue& help) { return QJsonObject{ { "prefs", QJsonObject{ { "stats", year }, { "help", help } } } }; };
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        stats.ledger()->setSetup(QJsonObject{ { "osBuild", "Windows 11 Home" }, { "ramGb", 16 } });
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+        PortalAccount::Game game;
+        game.name = "Cobblestone Nights";
+        game.minecraft = "1.21.1";
+        game.loader = "Fabric";
+        const auto crash = [&](const QString& instance) {
+            PortalAccount::PlayStats::Launch launch;
+            launch.memoryMb = 4096;
+            launch.java = 21;
+            stats.started(instance, game, dir.path());
+            stats.launched(instance, launch);
+            stats.gameUp(instance);
+            clock += 60 * 1000;
+            stats.exited(instance, 1, false, true);
+            stats.stopped(instance, true);
+        };
+        const auto sent = [&account](const QString& part) {
+            return std::any_of(account.bundles.cbegin(), account.bundles.cend(), [&part](const QJsonObject& one) { return one.contains(part); });
+        };
+
+        QSignalSpy rounds(&later, &PortalAccount::Later::sent);
+
+        // Nobody has answered: the session is kept for the year, without that it crashed or what it ran with.
+        account.signIn(who, said(true, QJsonValue::Null));
+        QVERIFY(stats.helpAnswer().isNull());
+        PortalAccount::PlayLedger::count("discover.open");
+        crash("one");
+        const QStringList ofACrash = account.box().note(who, "stats:waiting").toArray().at(0).toObject().keys();
+        later.sendNow();
+        // Until the first round is answered, no second one goes out.
+        QTRY_COMPARE(rounds.size(), 1);
+        QCOMPARE(account.plays.size(), 1);
+        const QJsonObject play = account.plays.at(0).toObject();
+        QCOMPARE(play.value("pack").toString(), QString("Cobblestone Nights"));
+        for (const char* key : { "crashed", "crash", "ended", "fixed", "memoryMb", "java" })
+            QVERIFY2(!play.contains(key), key);
+        // Nor does what is missing tell which one crashed: a session that ended well has the same fields.
+        stats.started("well", game, dir.path());
+        stats.launched("well", [] {
+            PortalAccount::PlayStats::Launch launch;
+            launch.memoryMb = 4096;
+            launch.java = 21;
+            return launch;
+        }());
+        stats.gameUp("well");
+        // Not even on this PC, while the game is up.
+        const QJsonObject open = account.box().note(who, "stats:open").toObject();
+        QCOMPARE(open.size(), 1);
+        QVERIFY(!open.begin().value().toObject().contains("memoryMb") && !open.begin().value().toObject().contains("java"));
+        clock += 60 * 1000;
+        stats.exited("well", 0, false, false);
+        stats.stopped("well", false);
+        const QJsonArray waiting = account.box().note(who, "stats:waiting").toArray();
+        QCOMPARE(waiting.size(), 1);
+        QCOMPARE(waiting.at(0).toObject().keys(), ofACrash);
+        QVERIFY(!sent("uses") && !sent("setup") && !sent("crashes"));
+        QVERIFY(account.box().note(who, "stats:uses").toObject().isEmpty());
+
+        // A yes with the year off: use, the PC, and a crash by itself, which says nothing about what was played.
+        account.bundles.clear();
+        account.plays = {};
+        account.signIn(who, said(false, true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        PortalAccount::PlayLedger::count("discover.open");
+        crash("two");
+        const QJsonArray alone = account.box().note(who, "help:crashes").toArray();
+        QCOMPARE(alone.size(), 1);
+        QCOMPARE(alone.at(0).toObject().value("minecraft").toString(), QString("1.21.1"));
+        QVERIFY(!QJsonDocument(alone).toJson().contains("Cobblestone"));
+        later.sendNow();
+        QTRY_VERIFY(sent("uses") && sent("setup") && sent("crashes"));
+        QTRY_VERIFY(account.box().note(who, "help:crashes").toArray().isEmpty());
+        QVERIFY(account.plays.isEmpty() && !sent("worlds") && !sent("instances"));
+
+        // No: what waited goes with it, and nothing more is counted.
+        PortalAccount::PlayLedger::count("discover.open");
+        QVERIFY(!account.box().note(who, "stats:uses").toObject().isEmpty());
+        account.signIn(who, said(true, false));
+        QVERIFY(account.box().note(who, "stats:uses").toObject().isEmpty());
+        PortalAccount::PlayLedger::count("discover.open");
+        QVERIFY(account.box().note(who, "stats:uses").toObject().isEmpty());
+        QCOMPARE(account.box().note(who, "stats:on").toBool(false), true);
+    }
+
+    // An answer from setup, before anybody is signed in: it waits, counts for nothing yet, and is told once.
+    void anAnswerWaitsForTheAccount()
+    {
+        QTemporaryDir dir;
+        const QString who("069a79f444e94726a5befca90e38aaf5");
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        qint64 clock = 5000;
+        stats.setClock([&clock] { return clock; });
+        QSignalSpy changed(&stats, &PortalAccount::PlayStats::helpChanged);
+        QVERIFY(stats.helpAnswer().isNull());
+        stats.answerHelp(true);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        QVERIFY(changed.size() > 0);
+        QCOMPARE(account.count("PATCH", "/me"), 0);
+
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", QJsonValue::Null } } } });
+        QTRY_COMPARE(account.count("PATCH", "/me"), 1);
+        QCOMPARE(std::find_if(account.calls.cbegin(), account.calls.cend(), [](const FakeAccount::Call& one) { return one.verb == "PATCH"; })->body,
+                 (QJsonObject{ { "help", true } }));
+        QVERIFY(!account.box().note("pc", "help:answer").isBool());
+        QTRY_VERIFY(!account.box().note(who, "help:answer").isBool());
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        QCOMPARE(account.count("PATCH", "/me"), 1);
+
+        // Changed twice in a row: the last one is what the account hears last.
+        const auto last = [&account] {
+            return std::find_if(account.calls.crbegin(), account.calls.crend(), [](const FakeAccount::Call& one) { return one.verb == "PATCH"; })->body;
+        };
+        stats.answerHelp(false);
+        stats.answerHelp(true);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        QTRY_VERIFY(!account.box().note(who, "help:answer").isBool());
+        QCOMPARE(account.count("PATCH", "/me"), 3);
+        QCOMPARE(last(), (QJsonObject{ { "help", true } }));
+
+        // Refused: the answer is kept and holds here, and is not offered again each time the account is read.
+        account.refuse = true;
+        stats.answerHelp(false);
+        QTRY_COMPARE(account.count("PATCH", "/me"), 4);
+        QTest::qWait(20);
+        for (int i = 0; i < 5; ++i)
+            account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), 4);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QVERIFY2(stats.helpWaiting(), "Settings says the service has not taken it");
+        account.refuse = false;
+        clock += 11 * 60 * 1000;
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } });
+        QTRY_VERIFY(!account.box().note(who, "help:answer").isBool());
+        QCOMPARE(last(), (QJsonObject{ { "help", false } }));
+        QVERIFY(!stats.helpWaiting());
+
+        // A service from before the question is never asked about it.
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true } } } });
+        const int before = account.count("PATCH", "/me");
+        stats.answerHelp(true);
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), before);
+
+        // Another person's account on this PC is asked about by nobody: it has not answered, and the answer that still
+        // waits is not theirs.
+        account.signIn(QString(32, 'b'), QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", QJsonValue::Null } } } });
+        QVERIFY(stats.helpAnswer().isNull());
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), before);
+        // The first person's reaches their own account.
+        account.signIn(who, QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", QJsonValue::Null } } } });
+        QTRY_COMPARE(account.count("PATCH", "/me"), before + 1);
+        QCOMPARE(last(), (QJsonObject{ { "help", true } }));
+    }
+
+    // One PC, two people. What one answers is never the other's, and a no is not lost on the way.
+    void anAnswerStaysWithWhoeverGaveIt()
+    {
+        QTemporaryDir dir;
+        const QString anna(32, 'a');
+        const QString ben(32, 'b');
+        const auto said = [](const QJsonValue& help) { return QJsonObject{ { "prefs", QJsonObject{ { "stats", true }, { "help", help } } } }; };
+        FakeAccount account(dir.filePath("box.json"));
+        PortalAccount::Later later(&account);
+        later.setSpread(0, 0);
+        PortalAccount::PlayStats stats(&account, &later);
+        const auto last = [&account] {
+            return std::find_if(account.calls.crbegin(), account.calls.crend(), [](const FakeAccount::Call& one) { return one.verb == "PATCH"; })->body;
+        };
+
+        // Anna helps, and says no with no connection.
+        account.signIn(anna, said(true));
+        account.offlineAs(anna);
+        QVERIFY(stats.helpKnown());
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        stats.answerHelp(false);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QVERIFY(stats.helpWaiting());
+
+        // Ben is chosen next: his yes is his own.
+        account.signIn(ben, said(true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+        QVERIFY(!stats.helpWaiting());
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), 0);
+
+        // Anna comes back, and her no reaches her account.
+        account.signIn(anna, said(true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QTRY_COMPARE(account.count("PATCH", "/me"), 1);
+        QCOMPARE(last(), (QJsonObject{ { "help", false } }));
+        QTRY_VERIFY(!account.box().note(anna, "help:answer").isBool());
+
+        // Chosen away while an answer is out: the reply is about Anna, and Ben's own goes after it.
+        account.signIn(anna, said(false));
+        stats.answerHelp(true);
+        account.offlineAs(ben);
+        stats.answerHelp(false);
+        account.signIn(ben, said(true));
+        QTRY_COMPARE(account.count("PATCH", "/me"), 3);
+        QCOMPARE(last(), (QJsonObject{ { "help", false } }));
+        QTRY_VERIFY(!account.box().note(ben, "help:answer").isBool());
+        QVERIFY(!account.box().note(anna, "help:answer").isBool());
+
+        // Answered with no account: only one that has not answered takes it, and it is used once.
+        account.offlineAs({});
+        stats.answerHelp(true);
+        account.signIn(ben, said(false));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), 3);
+        account.signIn(anna, said(QJsonValue::Null));
+        QVERIFY(stats.helpAnswer().isNull());
+        QTest::qWait(20);
+        QCOMPARE(account.count("PATCH", "/me"), 3);
+
+        // A no given with no account counts for whoever signs in, also where the service holds a yes: it holds one for
+        // everybody who had statistics on before this was a question.
+        account.offlineAs({});
+        stats.answerHelp(false);
+        account.offlineAs(ben);
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        account.signIn(ben, said(true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(false));
+        QTRY_COMPARE(account.count("PATCH", "/me"), 4);
+        QCOMPARE(last(), (QJsonObject{ { "help", false } }));
+        QTRY_VERIFY(!account.box().note(ben, "help:answer").isBool());
+        // What the account took is known at the next start without a connection.
+        QCOMPARE(account.box().note(ben, "help:on"), QJsonValue(false));
+        // Used once: the next account keeps its own.
+        account.signIn(anna, said(true));
+        QCOMPARE(stats.helpAnswer(), QJsonValue(true));
+
+        // An account whose choices nobody has read yet is not asked as if it had none.
+        account.offlineAs(QString(32, 'c'));
+        QVERIFY(!stats.helpKnown());
+    }
+
+    // The two switches: what goes along with `stats` never says what this PC remembers of the other one.
+    void switchesOneWithoutTheOther()
+    {
+        using PortalAccount::Service;
+        for (const QJsonValue& help : { QJsonValue(true), QJsonValue(false), QJsonValue(QJsonValue::Null) })
+            QCOMPARE(Service::prefChange("stats", false, QJsonObject{ { "stats", true }, { "help", help } }),
+                     (QJsonObject{ { "stats", false }, { "help", QJsonValue::Null } }));
+        // a service from before the second switch
+        QCOMPARE(Service::prefChange("stats", false, QJsonObject{ { "stats", true } }), (QJsonObject{ { "stats", false } }));
+        QCOMPARE(Service::prefChange("presence", "nobody", QJsonObject{ { "help", true } }), (QJsonObject{ { "presence", "nobody" } }));
+    }
+
+    void saysWhatPortalHolds()
+    {
+        const auto what = [](const QVariantList& all, int i) { return all.at(i).toMap().value("what").toString(); };
+        const QJsonObject me{ { "name", "Steve" }, { "links", QJsonArray{ QJsonObject{ { "name", "steve-mods" } } } }, { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } };
+        const QJsonObject one;
+        const QVariantList full = PortalAccount::heldWords(
+            me, QJsonObject{ { "friends", QJsonArray{ one, one } }, { "incoming", QJsonArray{ one } }, { "blocked", QJsonArray{ one } } },
+            QJsonObject{ { "sessions", QJsonArray{ one } } },
+            QJsonObject{ { "documents", QJsonArray{ QJsonObject{ { "key", "packs" } }, QJsonObject{ { "key", "brand-new" } } } }, { "files", QJsonObject{ { "files", 3 } } } },
+            QJsonObject{ { "years", QJsonArray{ 2026, 2025 } }, { "used", QJsonObject{ { "plays", 12 }, { "worlds", 1 }, { "pc", true }, { "uses", 2 }, { "crashes", 1 } } } });
+        QCOMPARE(full.size(), 8);
+        QCOMPARE(what(full, 0), QString("Steve"));
+        QCOMPARE(what(full, 2), QString("2 friends, 1 waiting request, 1 blocked player"));
+        QCOMPARE(what(full, 3), QString("1 PC or browser"));
+        QCOMPARE(what(full, 5), QString("instances, brand-new, 3 config files"));
+        QCOMPARE(what(full, 6), QString("12 sessions, 1 world, from 2025"));
+        QCOMPARE(what(full, 7), QString("what kind of PC you have, 2 days of which features you used, 1 crash that was counted"));
+
+        const QVariantList empty = PortalAccount::heldWords(QJsonObject{ { "name", "Steve" }, { "prefs", QJsonObject{ { "stats", false }, { "help", QJsonValue::Null } } } }, {}, {}, {}, {});
+        QCOMPARE(empty.size(), full.size());
+        QCOMPARE(what(empty, 4), QString("Nothing"));
+        QCOMPARE(what(empty, 6), QString("Nothing, and they are turned off"));
+        QCOMPARE(what(empty, 7), QString("Nothing, and it is not turned on"));
     }
 
     // ---- one PC, several accounts; several PCs, one account
@@ -1761,7 +2063,7 @@ class PortalAccountTest : public QObject {
     {
         QTemporaryDir dir;
         const QString who("069a79f444e94726a5befca90e38aaf5");
-        const QJsonObject statsOn{ { "prefs", QJsonObject{ { "stats", true } } } };
+        const QJsonObject statsOn{ { "prefs", QJsonObject{ { "stats", true }, { "help", true } } } };
         PortalAccount::Game game;
         game.name = "Cobblestone Nights";
         game.minecraft = "1.21.1";
@@ -1844,6 +2146,7 @@ class PortalAccountTest : public QObject {
         {
             FakeAccount account(dir.filePath("box.json"));
             account.box().setNote(who, "stats:on", true);
+            account.box().setNote(who, "help:on", true);
             account.offlineAs(who);
             PortalAccount::Later later(&account);
             PortalAccount::PlayStats stats(&account, &later);

@@ -1158,6 +1158,8 @@ SET(LAUNCHER_SOURCES
     portalaccount/AccountSync.cpp
     portalaccount/PlayStats.h
     portalaccount/PlayStats.cpp
+    portalaccount/HeldWords.h
+    portalaccount/HeldWords.cpp
     portalaccount/InstallChoice.h
     portalaccount/InstallChoice.cpp
     portalaccount/PlaySession.h
