@@ -250,7 +250,7 @@ class ModrinthSharedTest : public QObject {
         question.settings = 2;
         QVERIFY(!question.nothing());
         QVERIFY(question.title().contains("settings"));
-        QVERIFY(question.detail().contains("2 settings files"));
+        QVERIFY(question.detail().contains("2 config files"));
         question.ownSettings = 1;
         QVERIFY(question.detail().contains("backups"));
         question.files = { "secret.jar" };

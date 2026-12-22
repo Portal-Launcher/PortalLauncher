@@ -146,7 +146,7 @@ void hideIndex([[maybe_unused]] const QString& path)
 
 QString stillHalfWay()
 {
-    return say(QT_TRANSLATE_NOOP("Discover", "An earlier change to this instance stopped half way, and a file that has to go back is held by another program. Close the game, then try again."));
+    return say(QT_TRANSLATE_NOOP("Discover", "An earlier change to this instance stopped halfway, and a file that has to go back is held by another program. Close the game, then try again."));
 }
 
 QString swapProblem(ContentSwap::Trouble trouble, const QString& file)

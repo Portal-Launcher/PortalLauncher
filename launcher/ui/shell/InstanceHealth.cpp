@@ -843,8 +843,8 @@ void InstanceHealth::findWaysOut()
                 way.insert(QStringLiteral("label"), tr("Pick up the search at test %1").arg(m_hunt->pausedTest()));
                 way.insert(QStringLiteral("icon"), QStringLiteral("search"));
                 way.insert(QStringLiteral("detail"), ModHold::held(inst->instanceRoot())
-                                                             ? tr("It stopped half way. Some mods are still off; they are switched back on before you play.")
-                                                             : tr("It stopped half way. Your mods are all back on."));
+                                                             ? tr("It stopped halfway. Some mods are still off; they are switched back on before you play.")
+                                                             : tr("It stopped halfway. Your mods are all back on."));
             } else if (key == QLatin1String("memory")) {
                 way.insert(QStringLiteral("label"), tr("Give it %1").arg(gigabytes(memoryTo)));
                 way.insert(QStringLiteral("icon"), QStringLiteral("memory-stick"));

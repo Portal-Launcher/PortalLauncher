@@ -7,7 +7,7 @@
 
 namespace Wardrobe {
 
-SkinNotes::SkinNotes(const QString& path, QObject* parent) : QObject(parent), m_path(path), m_file(path, tr("It could not be read, so favourite skins are not marked."))
+SkinNotes::SkinNotes(const QString& path, QObject* parent) : QObject(parent), m_path(path), m_file(path, tr("It could not be read, so favorite skins are not marked."))
 {
     m_saveTimer.setSingleShot(true);
     m_saveTimer.setInterval(400);
