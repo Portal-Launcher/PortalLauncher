@@ -412,6 +412,7 @@ Dialog {
                     Button {
                         id: back
                         anchors.right: parent.right
+                        anchors.rightMargin: -rightPadding
                         anchors.verticalCenter: parent.verticalCenter
                         size: "sm"
                         variant: "ghost"
