@@ -170,11 +170,23 @@ QVariantMap Library::playAgainAfterUpdate(const QVariantMap& target, const QStri
     return again;
 }
 
+void Library::press(QObject* object)
+{
+    InstanceItem* item = cast(object);
+    if (!item)
+        return;
+    if (!item->running() && !item->launching())
+        launch(object);
+    else if (!item->justAsked())
+        stop(object);
+}
+
 void Library::launch(QObject* object, const QVariantMap& target)
 {
     InstanceItem* item = cast(object);
     if (!item || !item->instance() || item->running() || item->launching() || m_runs.value(item->instanceId()))
         return;
+    item->noteAsked();
     const QString instanceId = item->instanceId();
     // Files still coming in the background (a new instance): the launch fetches what is missing itself.
     if (item->fetching())

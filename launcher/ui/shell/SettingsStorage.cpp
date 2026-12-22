@@ -196,19 +196,17 @@ Storage::Storage(App* app, Library* library, QObject* parent) : QObject(parent),
     connect(m_library, &Library::changed, this, &Storage::scheduleRebuild);
     // The library moves an instance on another thread and says afterwards how it went.
     // What this page asked to have removed is kept as { id: { name, bytes, root } } until then.
-    connect(m_library, &Library::leftLibrary, this, [this](const QString& id, const QString&, bool undoable) {
-        // The library's undo takes back the newest thing it removed. Once something else has been
-        // removed, an instance this page sent to the recycle bin earlier is no longer that.
-        m_recycled.removeIf([](const Recycled& entry) { return !entry.archive; });
+    connect(m_library, &Library::leftLibrary, this, [this](const QString& id, const QString&, int removal) {
         QVariantMap binning = property(kBinning).toMap();
         if (!binning.contains(id))
             return;
         const QVariantMap asked = binning.take(id).toMap();
         setProperty(kBinning, binning);
-        if (!undoable)
+        if (removal == 0)
             return;
         Recycled entry;
         entry.id = id;
+        entry.removal = removal;
         entry.name = asked.value(QStringLiteral("name")).toString();
         entry.bytes = asked.value(QStringLiteral("bytes")).toDouble();
         entry.root = asked.value(QStringLiteral("root")).toString();
@@ -1043,9 +1041,8 @@ void Storage::undoMove(const QString& id)
             return;
         }
     } else {
-        // The window's own Undo may have brought it back already; a second undo would take back something older.
-        if (!QFileInfo::exists(entry.root))
-            m_library->undoRemove();
+        // The window's own Undo may have brought it back already; there is nothing left to do then.
+        m_library->undoRemove(entry.removal);
         scheduleRebuild();
     }
     emit movedBack(entry.id, entry.name, entry.bytes);
