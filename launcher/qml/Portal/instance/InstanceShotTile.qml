@@ -42,7 +42,10 @@ Item {
         if (days <= 0)
             return Format.ago(ms)
         const time = d.toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
-        return days === 1 ? qsTr("Yesterday, %1").arg(time) : qsTr("%1 %2, %3").arg(d.getDate()).arg(Qt.locale().monthName(d.getMonth(), Locale.ShortFormat)).arg(time)
+        if (days === 1)
+            return qsTr("Yesterday, %1").arg(time)
+        //: Day, short month and time: "4 Dec, 18:30"
+        return qsTr("%1 %2, %3").arg(d.getDate()).arg(Qt.locale().monthName(d.getMonth(), Locale.ShortFormat)).arg(time)
     }
 
     Accessible.name: shot ? qsTr("Screenshot, %1").arg(when(shot.taken)) + (shot.world.length > 0 ? ", " + shot.world : "") + (starred ? ", " + qsTr("favorite") : "") : ""

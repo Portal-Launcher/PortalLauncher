@@ -601,9 +601,11 @@ QString InstanceWorlds::copyName(QObject* world) const
     QStringList taken;
     for (const QVariant& value : m_all)
         taken.append(value.value<WorldEntry*>()->name());
+    //: The name of a duplicated world: "Skyblock copy"
     QString name = tr("%1 copy").arg(entry->name());
     for (int n = 2; taken.contains(name, Qt::CaseInsensitive); n++)
-        name = tr("%1 copy %2").arg(entry->name()).arg(n);
+        //: The next one of the same world: "Skyblock copy 2"
+        name = tr("%1 copy %2").arg(entry->name(), QString::number(n));
     return name;
 }
 

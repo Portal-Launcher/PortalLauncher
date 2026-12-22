@@ -198,7 +198,8 @@ Dialog {
         Fact {
             label: qsTr("Backups")
             value: !sheet.world ? "" : sheet.world.backups.length === 0 ? qsTr("None yet")
-                 : qsTr("%Ln, the last %1", "", sheet.world.backups.length).arg(Format.agoInside(sheet.world.backups[0].when))
+                 //: How many backups there are and when the last was made: "3 kept, last yesterday", "1 kept, last 2 hours ago"
+                 : qsTr("%Ln kept, last %1", "", sheet.world.backups.length).arg(Format.agoInside(sheet.world.backups[0].when))
         }
         Fact {
             label: qsTr("Folder")
