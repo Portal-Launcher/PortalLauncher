@@ -744,6 +744,16 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>InstanceLightbox</name>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>Moved %Ln screenshot to the recycle bin</numerusform>
+            <numerusform>Moved %Ln screenshots to the recycle bin</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>InstanceLogsTab</name>
     <message numerus="yes">
         <source>%Ln older lines are not shown here. The log file has the rest.</source>
@@ -915,6 +925,13 @@ Are you sure?</numerusform>
         <translation>
             <numerusform>On now: %1 and %Ln more</numerusform>
             <numerusform>On now: %1 and %Ln more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Last screenshot here: %1. %Ln in all</numerusform>
+            <numerusform>Last screenshot here: %1. %Ln in all</numerusform>
         </translation>
     </message>
 </context>

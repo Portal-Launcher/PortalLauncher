@@ -13213,12 +13213,14 @@ What would you like to do with %2?</source>
         <translation>폴더에서 보기</translation>
     </message>
     <message>
-        <source>Moved %1 to the recycle bin</source>
-        <translation>%1개를 휴지통으로 옮겼어요</translation>
-    </message>
-    <message>
         <source>Moved to the recycle bin</source>
         <translation>휴지통으로 옮겼어요</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>스크린샷 %Ln개를 휴지통으로 옮겼어요</numerusform>
+        </translation>
     </message>
     <message>
         <source>Undo</source>
@@ -14566,10 +14568,6 @@ Pack update available: %1</source>
         <translation>여기서 찍은 마지막 스크린샷: %1</translation>
     </message>
     <message>
-        <source>%1 in all</source>
-        <translation>총 %1개</translation>
-    </message>
-    <message>
         <source>Kept private</source>
         <translation>비공개</translation>
     </message>
@@ -14588,6 +14586,12 @@ Pack update available: %1</source>
     <message>
         <source>%1 ms</source>
         <translation>%1ms</translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>여기서 찍은 마지막 스크린샷: %1. 총 %Ln개</numerusform>
+        </translation>
     </message>
     <message>
         <source>Offline</source>
@@ -16231,6 +16235,11 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> 외 %1개</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -16315,6 +16324,10 @@ Pack update available: %1</source>
     <message>
         <source>Played %1, backed up %2</source>
         <translation>%1 플레이, %2 백업됨</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>플레이한 적 없음, %1 백업됨</translation>
     </message>
     <message>
         <source>Backing up</source>
@@ -16425,12 +16438,8 @@ Pack update available: %1</source>
         <translation>마지막 플레이</translation>
     </message>
     <message>
-        <source>Time in the world</source>
-        <translation>세계 속 날짜</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation>%1일째</translation>
+        <source>World day</source>
+        <translation>세계 일수</translation>
     </message>
     <message>
         <source>Played for</source>
@@ -27349,8 +27358,16 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>The screenshot was not saved</source>
+        <translation>스크린샷을 저장하지 못했어요</translation>
+    </message>
+    <message>
         <source>The rest could not be written to %1.</source>
         <translation>나머지는 %1에 저장하지 못했어요.</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>%1에 저장하지 못했어요.</translation>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
@@ -27367,7 +27384,15 @@ Are you sure?</source>
         <translation>휴지통으로 옮기지 못했어요.</translation>
     </message>
     <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>휴지통으로 옮기지 못했어요.</translation>
+    </message>
+    <message>
         <source>Another program may have it open.</source>
+        <translation>다른 프로그램이 열고 있을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
         <translation>다른 프로그램이 열고 있을 수 있어요.</translation>
     </message>
     <message>
@@ -27382,6 +27407,10 @@ Are you sure?</source>
     </message>
     <message>
         <source>It may still be in the recycle bin.</source>
+        <translation>아직 휴지통에 있을 수 있어요.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
         <translation>아직 휴지통에 있을 수 있어요.</translation>
     </message>
 </context>

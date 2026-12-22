@@ -13397,12 +13397,16 @@ What would you like to do with %2?</source>
         <translation>Показать в папке</translation>
     </message>
     <message>
-        <source>Moved %1 to the recycle bin</source>
-        <translation>Перемещено в корзину: %1</translation>
-    </message>
-    <message>
         <source>Moved to the recycle bin</source>
         <translation>Перемещено в корзину</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>%Ln снимок экрана перемещён в корзину</numerusform>
+            <numerusform>%Ln снимка экрана перемещены в корзину</numerusform>
+            <numerusform>%Ln снимков экрана перемещено в корзину</numerusform>
+        </translation>
     </message>
     <message>
         <source>Undo</source>
@@ -14794,10 +14798,6 @@ Pack update available: %1</source>
         <translation>Последний снимок отсюда: %1</translation>
     </message>
     <message>
-        <source>%1 in all</source>
-        <translation>Всего %1</translation>
-    </message>
-    <message>
         <source>Kept private</source>
         <translation>Приватный</translation>
     </message>
@@ -14816,6 +14816,14 @@ Pack update available: %1</source>
     <message>
         <source>%1 ms</source>
         <translation>%1 мс</translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
+            <numerusform>Последний снимок отсюда: %1. Всего: %Ln</numerusform>
+        </translation>
     </message>
     <message>
         <source>Offline</source>
@@ -16469,6 +16477,11 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> и ещё %1</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -16555,6 +16568,10 @@ Pack update available: %1</source>
     <message>
         <source>Played %1, backed up %2</source>
         <translation>Играли %1, копия сделана %2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>Ещё не запускался, копия сделана %1</translation>
     </message>
     <message>
         <source>Backing up</source>
@@ -16667,12 +16684,8 @@ Pack update available: %1</source>
         <translation>Последняя игра</translation>
     </message>
     <message>
-        <source>Time in the world</source>
-        <translation>Время в мире</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation>День %1</translation>
+        <source>World day</source>
+        <translation>День в мире</translation>
     </message>
     <message>
         <source>Played for</source>
@@ -27729,8 +27742,16 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>The screenshot was not saved</source>
+        <translation>Снимок экрана не сохранён</translation>
+    </message>
+    <message>
         <source>The rest could not be written to %1.</source>
         <translation>Остальное не удалось записать в «%1».</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>Не удалось записать его в «%1».</translation>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
@@ -27749,8 +27770,16 @@ Are you sure?</source>
         <translation>Не удалось переместить в корзину.</translation>
     </message>
     <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>Не удалось переместить их в корзину.</translation>
+    </message>
+    <message>
         <source>Another program may have it open.</source>
         <translation>Возможно, файл открыт в другой программе.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>Возможно, они открыты в другой программе.</translation>
     </message>
     <message>
         <source>Could not restore a screenshot</source>
@@ -27767,6 +27796,10 @@ Are you sure?</source>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>Возможно, он ещё в корзине.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>Возможно, они ещё в корзине.</translation>
     </message>
 </context>
 <context>

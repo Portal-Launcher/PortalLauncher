@@ -13305,12 +13305,15 @@ What would you like to do with %2?</source>
         <translation>Mostrar en la carpeta</translation>
     </message>
     <message>
-        <source>Moved %1 to the recycle bin</source>
-        <translation>Se movieron %1 a la papelera de reciclaje</translation>
-    </message>
-    <message>
         <source>Moved to the recycle bin</source>
         <translation>Se movió a la papelera de reciclaje</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>%Ln captura movida a la papelera de reciclaje</numerusform>
+            <numerusform>%Ln capturas movidas a la papelera de reciclaje</numerusform>
+        </translation>
     </message>
     <message>
         <source>Undo</source>
@@ -14680,10 +14683,6 @@ Actualización del pack disponible: %1</translation>
         <translation>Última captura aquí: %1</translation>
     </message>
     <message>
-        <source>%1 in all</source>
-        <translation>%1 en total</translation>
-    </message>
-    <message>
         <source>Kept private</source>
         <translation>En privado</translation>
     </message>
@@ -14702,6 +14701,13 @@ Actualización del pack disponible: %1</translation>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Última captura aquí: %1. %Ln en total</numerusform>
+            <numerusform>Última captura aquí: %1. %Ln en total</numerusform>
+        </translation>
     </message>
     <message>
         <source>Offline</source>
@@ -16350,6 +16356,11 @@ Actualización del pack disponible: %1</translation>
         <source> and %1 more</source>
         <translation> y %1 más</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -16435,6 +16446,10 @@ Actualización del pack disponible: %1</translation>
     <message>
         <source>Played %1, backed up %2</source>
         <translation>Jugado %1, copia hecha %2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>Nunca se jugó, copia hecha %1</translation>
     </message>
     <message>
         <source>Backing up</source>
@@ -16546,12 +16561,8 @@ Actualización del pack disponible: %1</translation>
         <translation>Jugado por última vez</translation>
     </message>
     <message>
-        <source>Time in the world</source>
-        <translation>Fecha en el mundo</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation>Día %1</translation>
+        <source>World day</source>
+        <translation>Día del mundo</translation>
     </message>
     <message>
         <source>Played for</source>
@@ -27539,8 +27550,16 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         </translation>
     </message>
     <message>
+        <source>The screenshot was not saved</source>
+        <translation>No se guardó la captura</translation>
+    </message>
+    <message>
         <source>The rest could not be written to %1.</source>
         <translation>No se pudo guardar el resto en %1.</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>No se pudo guardar en %1.</translation>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
@@ -27558,8 +27577,16 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
         <translation>No se pudo mover a la papelera de reciclaje.</translation>
     </message>
     <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>No se pudieron mover a la papelera de reciclaje.</translation>
+    </message>
+    <message>
         <source>Another program may have it open.</source>
         <translation>Puede que otro programa tenga abierto el archivo.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>Puede que otro programa las tenga abiertas.</translation>
     </message>
     <message>
         <source>Could not restore a screenshot</source>
@@ -27575,6 +27602,10 @@ Este registro se enviará a tu %2 si es posible; de lo contrario, se eliminará 
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>Puede que siga en la papelera de reciclaje.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>Puede que sigan en la papelera de reciclaje.</translation>
     </message>
 </context>
 <context>

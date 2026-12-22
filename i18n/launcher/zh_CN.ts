@@ -13213,12 +13213,14 @@ What would you like to do with %2?</source>
         <translation>在文件夹中显示</translation>
     </message>
     <message>
-        <source>Moved %1 to the recycle bin</source>
-        <translation>已将 %1 张截图移到回收站</translation>
-    </message>
-    <message>
         <source>Moved to the recycle bin</source>
         <translation>已移到回收站</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>已将 %Ln 张截图移到回收站</numerusform>
+        </translation>
     </message>
     <message>
         <source>Undo</source>
@@ -14566,10 +14568,6 @@ Pack update available: %1</source>
         <translation>在这里的最近一张截图：%1</translation>
     </message>
     <message>
-        <source>%1 in all</source>
-        <translation>共 %1 张</translation>
-    </message>
-    <message>
         <source>Kept private</source>
         <translation>私密</translation>
     </message>
@@ -14588,6 +14586,12 @@ Pack update available: %1</source>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>在这里的最近一张截图：%1。共 %Ln 张</numerusform>
+        </translation>
     </message>
     <message>
         <source>Offline</source>
@@ -16231,6 +16235,11 @@ Pack update available: %1</source>
         <source> and %1 more</source>
         <translation> 以及另外 %1 项</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1，%2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -16315,6 +16324,10 @@ Pack update available: %1</source>
     <message>
         <source>Played %1, backed up %2</source>
         <translation>%1玩过，%2备份</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>从未玩过，%1备份</translation>
     </message>
     <message>
         <source>Backing up</source>
@@ -16425,12 +16438,8 @@ Pack update available: %1</source>
         <translation>上次游玩</translation>
     </message>
     <message>
-        <source>Time in the world</source>
-        <translation>世界内时间</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation>第 %1 天</translation>
+        <source>World day</source>
+        <translation>世界天数</translation>
     </message>
     <message>
         <source>Played for</source>
@@ -27348,8 +27357,16 @@ Are you sure?</source>
         </translation>
     </message>
     <message>
+        <source>The screenshot was not saved</source>
+        <translation>截图未保存</translation>
+    </message>
+    <message>
         <source>The rest could not be written to %1.</source>
         <translation>其余截图无法写入 %1。</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>无法写入 %1。</translation>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
@@ -27366,8 +27383,16 @@ Are you sure?</source>
         <translation>无法移入回收站。</translation>
     </message>
     <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>无法将它们移入回收站。</translation>
+    </message>
+    <message>
         <source>Another program may have it open.</source>
         <translation>可能有其他程序正打开着文件。</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
+        <translation>可能有其他程序正打开着它们。</translation>
     </message>
     <message>
         <source>Could not restore a screenshot</source>
@@ -27382,6 +27407,10 @@ Are you sure?</source>
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>它可能仍在回收站中。</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>它们可能还在回收站里。</translation>
     </message>
 </context>
 <context>

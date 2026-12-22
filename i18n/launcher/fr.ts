@@ -13305,12 +13305,15 @@ Que souhaitez-vous faire avec %2&#x202f;?</translation>
         <translation>Afficher dans le dossier</translation>
     </message>
     <message>
-        <source>Moved %1 to the recycle bin</source>
-        <translation>%1 mises à la corbeille</translation>
-    </message>
-    <message>
         <source>Moved to the recycle bin</source>
         <translation>Mise à la corbeille</translation>
+    </message>
+    <message numerus="yes">
+        <source>Moved %Ln screenshots to the recycle bin</source>
+        <translation>
+            <numerusform>%Ln capture d’écran mise à la corbeille</numerusform>
+            <numerusform>%Ln captures d’écran mises à la corbeille</numerusform>
+        </translation>
     </message>
     <message>
         <source>Undo</source>
@@ -14680,10 +14683,6 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Dernière capture d’écran ici&#xa0;: %1</translation>
     </message>
     <message>
-        <source>%1 in all</source>
-        <translation>%1 au total</translation>
-    </message>
-    <message>
         <source>Kept private</source>
         <translation>Gardé privé</translation>
     </message>
@@ -14702,6 +14701,13 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
     <message>
         <source>%1 ms</source>
         <translation>%1 ms</translation>
+    </message>
+    <message numerus="yes">
+        <source>Last screenshot here: %1. %Ln in all</source>
+        <translation>
+            <numerusform>Dernière capture d’écran ici&#xa0;: %1. %Ln en tout</numerusform>
+            <numerusform>Dernière capture d’écran ici&#xa0;: %1. %Ln en tout</numerusform>
+        </translation>
     </message>
     <message>
         <source>Offline</source>
@@ -16350,6 +16356,11 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <source> and %1 more</source>
         <translation> et %1 de plus</translation>
     </message>
+    <message>
+        <source>%1, %2</source>
+        <extracomment>Joins two short facts, or a list and its next one. Use the comma of your language.</extracomment>
+        <translation>%1, %2</translation>
+    </message>
 </context>
 <context>
     <name>InstanceWorldCard</name>
@@ -16435,6 +16446,10 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
     <message>
         <source>Played %1, backed up %2</source>
         <translation>Joué %1, sauvegardé %2</translation>
+    </message>
+    <message>
+        <source>Never played, backed up %1</source>
+        <translation>Jamais joué, sauvegardé %1</translation>
     </message>
     <message>
         <source>Backing up</source>
@@ -16546,12 +16561,8 @@ Mise à jour du pack disponible&#xa0;: %1</translation>
         <translation>Dernière partie</translation>
     </message>
     <message>
-        <source>Time in the world</source>
-        <translation>Date dans le monde</translation>
-    </message>
-    <message>
-        <source>Day %1</source>
-        <translation>Jour %1</translation>
+        <source>World day</source>
+        <translation>Jour dans le monde</translation>
     </message>
     <message>
         <source>Played for</source>
@@ -27539,8 +27550,16 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         </translation>
     </message>
     <message>
+        <source>The screenshot was not saved</source>
+        <translation>Impossible d’enregistrer la capture d’écran</translation>
+    </message>
+    <message>
         <source>The rest could not be written to %1.</source>
         <translation>Les autres n’ont pas pu être enregistrées dans %1.</translation>
+    </message>
+    <message>
+        <source>It could not be written to %1.</source>
+        <translation>Impossible de l’enregistrer dans %1.</translation>
     </message>
     <message>
         <source>A screenshot could not be deleted</source>
@@ -27558,7 +27577,15 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
         <translation>La mise à la corbeille n’a pas fonctionné.</translation>
     </message>
     <message>
+        <source>The recycle bin did not take them.</source>
+        <translation>La mise à la corbeille n’a pas fonctionné.</translation>
+    </message>
+    <message>
         <source>Another program may have it open.</source>
+        <translation>Un autre programme s’en sert peut-être.</translation>
+    </message>
+    <message>
+        <source>Another program may have them open.</source>
         <translation>Un autre programme s’en sert peut-être.</translation>
     </message>
     <message>
@@ -27575,6 +27602,10 @@ Ce journal sera envoyé vers votre %2 si possible&#x202f;; dans le cas contraire
     <message>
         <source>It may still be in the recycle bin.</source>
         <translation>Elle est peut-être encore dans la corbeille.</translation>
+    </message>
+    <message>
+        <source>They may still be in the recycle bin.</source>
+        <translation>Elles sont peut-être encore dans la corbeille.</translation>
     </message>
 </context>
 <context>
