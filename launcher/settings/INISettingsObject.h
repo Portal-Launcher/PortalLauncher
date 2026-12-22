@@ -103,6 +103,9 @@ class INISettingsObject : public SettingsObject {
     INIFile::Load read(INIFile& into, int tries);
     // Puts what was not saved yet on top of what the file says.
     void layOver(INIFile& ini) const;
+    // Goes on with what was just read, with that on top.
+    void take(INIFile fresh);
+    void settleBeforeSaving();
     void remember(const Setting& setting, const QVariant& value);
     bool tryToRead();
     bool folderIsThere() const;
@@ -132,6 +135,6 @@ class INISettingsObject : public SettingsObject {
     SealedStore* m_sealed = nullptr;
     QStringList m_sealedIds;
     bool m_settled = false;
-    // Taken out of m_ini, but the file was not saved since.
+    // What the file on the disk has for a sealed setting, where that is not what m_ini says.
     QHash<QString, QByteArray> m_leaving;
 };
