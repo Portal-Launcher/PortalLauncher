@@ -24,7 +24,7 @@ SettingsSection {
             id: languageRow
             label: qsTr("Language")
             description: qsTr("The language Portal speaks, switched as soon as you pick one. Minecraft keeps its own language setting.")
-            keywords: "translation locale english deutsch francais espanol"
+            keywords: "translation locale language english deutsch français español português русский 中文 日本語 한국어"
             store: Settings
             settingKey: "language"
             selectName: "languageSelect"
@@ -86,7 +86,7 @@ SettingsSection {
             searchName: qsTr("Check for updates")
             answers: qsTr("what version do i have; is portal up to date; update portal; new version")
             description: phase === "unopened" ? qsTr("A start since the update closed before it opened. If it happens again, go back to %1 and stay there until a fixed version is out.").arg(PortalUpdate.backTo)
-                       : notIn && PortalUpdate.repaired ? qsTr("Something went wrong half way, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
+                       : notIn && PortalUpdate.repaired ? qsTr("Something went wrong halfway, so the installer repaired Portal. You're on %1.").arg(PortalUpdate.running)
                        : notIn ? qsTr("It was undone, so nothing on this PC changed. You're still on %1.").arg(PortalUpdate.running)
                        : back && phase === "failed" ? qsTr("Nothing on this PC was changed.")
                        : back ? qsTr("You stay on it until you choose to go back to updates.")

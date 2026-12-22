@@ -14,6 +14,8 @@
 #include <QtConcurrent>
 
 #include <algorithm>
+#include <exception>
+#include <optional>
 #include <utility>
 
 #include "KeptFile.h"
@@ -181,13 +183,35 @@ template <typename Work, typename Then>
 void Shelf::work(QObject* ctx, Work job, Then then)
 {
     using Out = std::invoke_result_t<Work>;
-    auto* watcher = new QFutureWatcher<Out>(ctx);
-    connect(watcher, &QFutureWatcherBase::finished, ctx, [watcher, then] {
+    auto* watcher = new QFutureWatcher<std::optional<Out>>(ctx);
+    connect(watcher, &QFutureWatcherBase::finished, ctx, [this, ctx, watcher, then] {
         watcher->deleteLater();
-        if (watcher->future().isValid() && watcher->future().resultCount() > 0)
-            then(watcher->future().takeResult());
+        if (!watcher->future().isValid() || watcher->future().resultCount() == 0)
+            return;
+        if (auto out = watcher->future().takeResult())
+            then(std::move(*out));
+        else
+            broke(ctx);
     });
-    watcher->setFuture(QtConcurrent::run(&m_pool, std::move(job)));
+    watcher->setFuture(QtConcurrent::run(&m_pool, [job = std::move(job)]() mutable -> std::optional<Out> {
+        try {
+            return job();
+        } catch (const std::exception& why) {
+            qCWarning(shelfLog) << "a job did not end:" << why.what();
+            return std::nullopt;
+        }
+    }));
+}
+
+// There was no room for it in memory, say. Whoever waits for it hears that it came to nothing.
+void Shelf::broke(QObject* ctx)
+{
+    if (m_run && m_run->ctx == ctx)
+        return failed(Answer{ .trouble = Trouble::Away });
+    for (auto it = m_gets.cbegin(); it != m_gets.cend(); ++it) {
+        if (it.value() && it.value()->ctx == ctx)
+            return placeFailed(QString(it.key()), true);
+    }
 }
 
 void Shelf::open(const QString& notes, const QString& device)
@@ -964,7 +988,7 @@ void Shelf::sent(const Answer& answer)
         what->at = answer.received;
         emit changed(m_run->world);
         if (m_gently) {
-            QTimer::singleShot(kGentleWait, m_run->ctx, [this] { sendPart(); });
+            QTimer::singleShot(kGentleWait, m_run->ctx.data(), [this] { sendPart(); });
             return;
         }
         return sendPart();
@@ -1193,7 +1217,7 @@ void Shelf::fetchMore(const QString& world)
                     if (!m_gently)
                         return fetchMore(world);
                     // As much as fits beside a game.
-                    QTimer::singleShot(kGentleWait * 2, get->ctx, [this, world, round] {
+                    QTimer::singleShot(kGentleWait * 2, get->ctx.data(), [this, world, round] {
                         if (current(world, round))
                             fetchMore(world);
                     });

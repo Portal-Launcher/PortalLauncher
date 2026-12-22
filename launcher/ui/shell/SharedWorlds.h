@@ -81,6 +81,7 @@ class SharedWorlds : public QObject {
     Q_INVOKABLE void useEvening(const QString& id);
     Q_INVOKABLE void leaveEvening(const QString& id);
     Q_INVOKABLE void again(const QString& id);
+    Q_INVOKABLE void letGo(const QString& id);
     Q_INVOKABLE void keepAsOwn(const QString& id);
     Q_INVOKABLE void forget(const QString& id);
     // Answers with pastKnown.

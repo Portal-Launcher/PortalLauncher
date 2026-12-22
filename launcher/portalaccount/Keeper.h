@@ -60,6 +60,8 @@ class KeeperHost : public QObject {
     // This player's own Google Drive, nothing when this build has none to offer. It is the account's before
     // accountChanged() is said.
     virtual GoogleDrive* drive() const { return nullptr; }
+    // Whether a game, and not Portal itself, is seen to have a world open. Runs on a worker.
+    virtual std::function<bool(const QString& world)> opened() const;
 
    signals:
     // Signed in as somebody else or not at all; the line came or went.
@@ -188,6 +190,8 @@ class Keeper : public QObject {
     void keepAsOwn(const QString& world);
     void forget(const QString& world);
     void again(const QString& world);
+    // The folder of an evening is gone. The world goes on from what was put away before it.
+    void letGo(const QString& world);
 
     // ---- what the game does
     void worldEntered(const QString& instanceId);
@@ -202,6 +206,8 @@ class Keeper : public QObject {
     void changed();
     // Which world is open in an instance is known now, or is another. Empty: look at all of them.
     void openChanged(const QString& instanceId);
+    // A world has been open for a while and it can't be seen which: nobody comes in until it can. Portal goes on looking.
+    void cannotTell(const QString& instanceId);
     // The world lies in this instance and can be opened. `running`: that game is up, so the player opens it there.
     void start(const QString& world, const QString& instanceId, const QString& folder, bool running);
     // What the world runs isn't what is in this instance. `owner` may go on all the same.
@@ -211,6 +217,7 @@ class Keeper : public QObject {
     void news(const QString& kind, const QString& world, const QString& detail);
 
    private:
+    void tellApart(const QString& instanceId, int pause);
     // What a worker found on the drive.
     struct Drive {
         bool found = false;       // the instance, and in it this very copy
@@ -221,6 +228,7 @@ class Keeper : public QObject {
         QString folder;           // where the game has it
         QString picture;
         bool untouched = false;
+        bool lost = false;        // the folder is nowhere any more
         QList<QByteArray> waiting;
         QList<QByteArray> marks;  // of what is complete here, newest first
         // The newest of those that count, and the one that is waiting to.
@@ -266,6 +274,7 @@ class Keeper : public QObject {
         QElapsedTimer since;
         QString problem;
         Wish wish = Wish::None;
+        qint64 wishedAt = 0;
         bool other = false;
         QByteArray back;
         // What the game does with it.

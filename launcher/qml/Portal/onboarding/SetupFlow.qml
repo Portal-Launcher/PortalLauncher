@@ -4,7 +4,7 @@ import Portal
 import Portal.Backend
 
 // First run. Covers the shell until setup is finished or skipped, then opens
-// like a portal onto it. A new user walks seven short steps; someone whose
+// like a portal onto it. A new user walks a few short steps; someone whose
 // instances and accounts are already here gets a single screen.
 //
 // Keyboard focus stays in here: Tab and Shift+Tab cycle through this layer's
@@ -16,13 +16,14 @@ FocusScope {
     focus: true
 
     readonly property bool returning: Setup.variant === "returning"
-    readonly property var steps: returning ? ["returning"] : ["welcome", "signin", "import", "appearance", "performance", "first", "done"]
+    readonly property var steps: returning ? ["returning"] : ["welcome", "signin", "import", "appearance", "performance", "help", "first", "done"]
     readonly property var sources: ({
         "welcome": "WelcomeStep.qml",
         "signin": "SignInStep.qml",
         "import": "ImportStep.qml",
         "appearance": "AppearanceStep.qml",
         "performance": "PerformanceStep.qml",
+        "help": "HelpStep.qml",
         "first": "FirstInstanceStep.qml",
         "done": "DoneStep.qml",
         "returning": "ReturningStep.qml"
@@ -33,6 +34,7 @@ FocusScope {
         "import": qsTr("Import"),
         "appearance": qsTr("How Portal looks"),
         "performance": qsTr("Performance"),
+        "help": qsTr("Help make Portal better"),
         "first": qsTr("First instance"),
         "done": qsTr("Done"),
         "returning": qsTr("Welcome back")
@@ -88,7 +90,19 @@ FocusScope {
         return out
     }
 
-    onStepChanged: if (cinematic) scene = step
+    onStepChanged: {
+        if (cinematic)
+            scene = step
+        if (step === "help")
+            helpAsked = true
+    }
+
+    // Asked once. With no Portal account nothing could be sent, and an account that has answered is not asked again;
+    // what was answered on the way through can still be gone back to.
+    property bool helpAsked: false
+    function skips(key) {
+        return key === "help" && !helpAsked && (!Together.available || !Together.enabled || Together.helpAnswer.length > 0)
+    }
 
     function next() {
         if (leaving)
@@ -98,14 +112,20 @@ FocusScope {
             return
         }
         direction = 1
-        index++
+        let to = index + 1
+        while (to < steps.length - 1 && skips(steps[to]))
+            to++
+        index = to
     }
 
     function back() {
         if (leaving || index === 0)
             return
         direction = -1
-        index--
+        let to = index - 1
+        while (to > 0 && skips(steps[to]))
+            to--
+        index = to
     }
 
     function primary() {
@@ -334,6 +354,10 @@ FocusScope {
             primaryButton.forceActiveFocus(Qt.TabFocusReason)
             return
         }
+        // A question with nothing chosen beforehand gives no answer the keyboard to start with: Enter pressed once
+        // too often on the step before must not answer it.
+        if (current && current.question)
+            return
         const stops = tabStops()
         if (stops.length > 0)
             stops[0].forceActiveFocus(Qt.TabFocusReason)

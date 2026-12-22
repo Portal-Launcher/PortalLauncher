@@ -3,7 +3,6 @@ import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "Social.js" as Social
-import "../Format.js" as Format
 
 // One pack you share or joined: your role, who is in it, when it last
 // changed, whether you are current, and the one thing to do next. For a pack
@@ -269,7 +268,7 @@ Item {
                 if (card.suggested > 0)
                     return Format.count(card.suggested, qsTr("1 suggestion"), qsTr("%1 suggestions"))
                 if (card.owner)
-                    return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? Format.count(card.pack.changeCount, qsTr("1 change"), qsTr("%1 changes")) : qsTr("Changes to push")
+                    return card.pack.changeCount === 0 ? qsTr("All pushed") : card.pack.changesKnown ? qsTr("%Ln changes", "", card.pack.changeCount) : qsTr("Changes to push")
                 return card.pack.updateAvailable ? qsTr("Version %1").arg(card.pack.update.version) : card.pack.ownerUploading ? qsTr("Owner is uploading") : card.pack.unchecked ? qsTr("Version %1, not checked").arg(card.pack.version) : qsTr("Version %1").arg(card.pack.version)
             }
             role: "small"

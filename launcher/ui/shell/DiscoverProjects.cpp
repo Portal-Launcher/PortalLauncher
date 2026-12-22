@@ -1398,7 +1398,7 @@ QVariantList Discover::targets(const QString& projectId, const QString& versionI
         if (fit.ok && !picked.isEmpty() &&
             !Discovery::versionFits(typeOf(projectId), picked.value(QStringLiteral("gameVersions")).toStringList(), picked.value(QStringLiteral("loaders")).toStringList(), targetOf(item))) {
             fit.ok = false;
-            fit.reason = tr("Not this version");
+            fit.reason = tr("Doesn't fit this instance");
             fit.detail = tr("%1 is made for another Minecraft version or loader.").arg(picked.value(QStringLiteral("number")).toString());
         }
         const auto content = m_content.constFind(item->instanceId());

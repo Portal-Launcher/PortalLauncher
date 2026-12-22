@@ -73,7 +73,7 @@ Dialog {
         }
         Label {
             width: parent.width
-            text: qsTr("A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed half way, and only the change you choose is made.")
+            text: qsTr("A mod is never switched off without the mods that need it. When the search ends, every mod is back the way it is now, even if Portal is closed halfway, and only the change you choose is made.")
             color: Theme.textMuted
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
