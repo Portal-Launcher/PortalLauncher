@@ -297,6 +297,9 @@ bool InstanceTransfer::leftOutOfZip(const QString& relative, const QString& game
     // Everything but what another PC has no use for.
     if (Export::staysHere(relative))
         return true;
+    const QString half = game + QStringLiteral("/.portal-swap");
+    if (relative == half || relative.startsWith(half + QLatin1Char('/')))
+        return true;
     // The launcher's backups sit next to the game folder. The old mod files and options it keeps for undo
     // are no use on another PC; the world backups go along with the worlds.
     for (const char* undo : { "backups/good-sets", "backups/mod-updates", "backups/options", "backups/servers" }) {

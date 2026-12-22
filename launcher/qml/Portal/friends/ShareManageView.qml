@@ -97,10 +97,33 @@ Item {
         onPicked: key => view.tab = key
     }
 
+    // Files that look like they hold a password never went out. The owner sees which, and may send them.
+    SettingsNote {
+        id: heldNote
+        objectName: "shareHeld"
+
+        readonly property var files: view.pack ? view.pack.held : []
+
+        visible: !view.showDetail && view.tab === "update" && files.length > 0 && !view.pushing
+        anchors.top: tabs.bottom
+        anchors.topMargin: 14
+        tone: "warning"
+        text: files.length === 0 ? "" : files.length === 1 ? qsTr("%1 stays on this PC. %2.").arg(files[0].path).arg(files[0].why)
+            : qsTr("%Ln config files stay on this PC, because they look like they hold passwords or keys: %1", "", files.length).arg(files.slice(0, 3).map(file => file.path).join(", ") + (files.length > 3 ? ", …" : ""))
+        actionText: files.length === 1 ? qsTr("Send it anyway") : qsTr("Send them anyway")
+        actionName: "shareHeldSend"
+        onTriggered: {
+            Sharing.letHeldGo(view.pack)
+            Sharing.push(view.pack, Sharing.capabilities.changelog ? changelog.text.trim() : "")
+            view.justPushed = true
+            changelog.clear()
+        }
+    }
+
     Item {
         id: content
         visible: !view.showDetail
-        anchors.top: tabs.bottom
+        anchors.top: heldNote.visible ? heldNote.bottom : tabs.bottom
         anchors.topMargin: 16
         anchors.bottom: footer.top
         anchors.bottomMargin: 16
@@ -118,7 +141,7 @@ Item {
 
                 Label {
                     id: changesTitle
-                    text: !view.pack ? "" : !view.pack.changesKnown ? qsTr("Changed since version %1").arg(view.pack.version) : view.pack.changeCount === 1 ? qsTr("1 change since version %1").arg(view.pack.version) : qsTr("%1 changes since version %2").arg(view.pack.changeCount).arg(view.pack.version)
+                    text: !view.pack ? "" : !view.pack.changesKnown ? qsTr("Changed since version %1").arg(view.pack.version) : qsTr("%Ln changes since version %1", "", view.pack.changeCount).arg(view.pack.version)
                     role: "title"
                 }
                 Label {

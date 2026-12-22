@@ -45,11 +45,17 @@ T.Popup {
         if (next.length > 5) {
             const spare = next.findIndex(m => m.actionLabel.length === 0 && (m.kind === "success" || m.kind === "info"))
             if (spare >= 0)
-                next.splice(spare, 1)
+                next.splice(spare, 1).forEach(host.left)
         }
         queue = next
         if (current === null)
             advance()
+    }
+
+    // It cannot be pressed any more. What waited for that goes ahead now, and not by a clock of its own.
+    function left(message) {
+        if (message !== null && message.actionKey.length > 0)
+            App.toastLeft(message.actionKey)
     }
 
     function same(a, b) {
@@ -62,6 +68,7 @@ T.Popup {
     readonly property string heading: current === null ? "" : current.times > 1 ? qsTr("%1 (%2 times)").arg(current.title).arg(current.times) : current.title
 
     function advance() {
+        left(current)
         if (queue.length === 0) {
             current = null
             close()
@@ -82,7 +89,9 @@ T.Popup {
     // Takes back the messages whose button key starts with `prefix`, shown or waiting: what
     // they say is seen somewhere else now, or is no longer true.
     function withdraw(prefix) {
+        const taken = queue.filter(m => m.actionKey.startsWith(prefix))
         queue = queue.filter(m => !m.actionKey.startsWith(prefix))
+        taken.forEach(host.left)
         if (current !== null && current.actionKey.startsWith(prefix))
             advance()
     }
@@ -105,8 +114,9 @@ T.Popup {
         if (current === null || !hasAction)
             return
         const key = current.actionKey
-        dismiss()
+        // Pressed before it leaves, so that leaving does not count as letting it go by.
         App.toastActionTriggered(key)
+        dismiss()
     }
 
     parent: T.Overlay.overlay

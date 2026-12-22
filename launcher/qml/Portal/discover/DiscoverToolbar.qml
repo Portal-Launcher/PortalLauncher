@@ -21,7 +21,7 @@ Column {
             id: countLabel
             anchors.verticalCenter: parent.verticalCenter
             // Nothing found is said by the page below; a lone zero in the display face is not.
-            visible: !host.busy && !host.failed && Discover.total > 0
+            visible: !host.busy && !host.failed && !host.address && Discover.total > 0
             text: Discover.total.toLocaleString(Qt.locale(), "f", 0)
             role: "display"
             font.pixelSize: 24
@@ -33,7 +33,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, Math.min(implicitWidth, parent.width - tools.width - (countLabel.visible ? countLabel.width + 10 : 0) - 16))
             // Nothing found is said once, by the page below.
-            visible: !host.failed && (host.busy || Discover.total > 0)
+            visible: !host.failed && !host.address && (host.busy || Discover.total > 0)
             text: host.busy ? qsTr("Searching %1").arg(host.sourceText)
                 : (Discover.total === 0 ? qsTr("No results") : Discover.total === 1 ? qsTr("result") : qsTr("results")) + (host.appliedQuery !== "" ? qsTr(" for \"%1\"").arg(host.appliedQuery) : "")
             role: "meta"

@@ -436,7 +436,9 @@ bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account,
             auto newAccount = MSALoginDialog::newAccount(m_parentWidget);
 
             if (newAccount != nullptr) {
-                accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));
+                // The same person again takes the old one's place by itself; nobody has signed out then.
+                if (newAccount->profileId() != account->profileId())
+                    accounts->removeAccount(accounts->index(accounts->findAccountByProfileId(account->profileId())));
                 accounts->addAccount(newAccount);
 
                 if (isDefault) {

@@ -87,6 +87,7 @@
 #include "modplatform/ManagedPackUpdateTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedPublishTask.h"
 #include "modplatform/modrinth/shared/ModrinthSharedSyncTask.h"
+#include "modplatform/modrinth/shared/ModrinthSharedTurn.h"
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/instanceview/AccessibleInstanceView.h"
 
@@ -1303,6 +1304,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         m_settings->registerSetting("PortalDirectTold", false);
         // Who may come into a singleplayer world: off, ask (each time) or friends.
         m_settings->registerSetting("WorldHosting", "ask");
+        // Friends who were let into it are told which mods it runs, by file name, so their launcher can get the same ones.
+        m_settings->registerSetting("TellFriendsMods", true);
 
         // Update channel: also offer GitHub pre-releases when set
         m_settings->registerSetting("UpdaterBetaChannel", false);
@@ -2476,7 +2479,13 @@ bool Application::launch(MinecraftInstance* instance,
 
         // Shared instances: joined packs pull the owner's latest changes right
         // before launch; owners with auto-push publish their changes. Failures
-        // never block playing, and nothing runs when signed out.
+        // never block playing what is whole, and nothing runs when signed out.
+        const auto refuse = [this, instance](const QString& why) {
+            QMessageBox::warning(m_mainWindow, tr("%1 can't be started yet").arg(instance->name()), why);
+            return false;
+        };
+        if (const QString half = InstanceReady::whole(instance); !half.isEmpty())
+            return refuse(half);
         if (!test && ModrinthShared::isSignedIn()) {
             if (auto attachment = ModrinthShared::Attachment::load(instance->instanceRoot())) {
                 if (attachment->isMember()) {
@@ -2484,6 +2493,8 @@ bool Application::launch(MinecraftInstance* instance,
                     ProgressDialog syncDialog(m_mainWindow);
                     syncDialog.showSkipButton(tr("Skip update"));
                     syncDialog.execWithTask(&syncTask);
+                    if (!syncTask.mustNotPlay().isEmpty())
+                        return refuse(syncTask.mustNotPlay());
                     if (syncTask.updated() && !syncTask.changeLog().isEmpty()) {
                         // Show what the owner changed before the game starts.
                         QMessageBox changesBox(m_mainWindow);
