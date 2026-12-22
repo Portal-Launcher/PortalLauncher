@@ -298,7 +298,7 @@ FocusScope {
             x: tab.host.gutter
             anchors.verticalCenter: parent.verticalCenter
             text: tab.servers.all.length === 0 ? qsTr("No servers")
-                : Format.count(tab.servers.all.length, qsTr("1 server"), qsTr("%1 servers")) + "  /  "
+                : qsTr("%Ln servers", "", tab.servers.all.length) + "  /  "
                   + (tab.servers.pinging ? qsTr("pinging") : qsTr("%1 online").arg(tab.servers.all.filter(s => s.status === "online").length))
             color: Theme.textMuted
         }
