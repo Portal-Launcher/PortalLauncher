@@ -13,6 +13,8 @@
 #pragma once
 
 #include <QByteArray>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QList>
 #include <QMap>
 #include <QString>
@@ -72,14 +74,22 @@ bool fabricRangeAllows(const QString& range, const QString& version);
 /** Maven's ranges, which Forge and NeoForge use: "[21.1.218,)", "[1.21,1.21.1]", "(,2.0)". */
 bool mavenRangeAllows(const QString& range, const QString& version);
 
+/** "0.16.10 or newer" for a range that only has a lower end, else the ranges as they are. */
+QString rangeInWords(const QStringList& ranges);
+/** A dependency's ranges, any one of which is enough. Empty for a shape that is not read, and so not judged. */
+QStringList rangesOf(const QJsonValue& value);
+/** Fabric reads its file leniently, and some have raw line breaks inside text. */
+QJsonObject lenientObject(QByteArray contents);
+
 /** `length` bytes of a file from `from` on, or nothing when they could not be read. */
 using RangeReader = std::function<std::optional<QByteArray>(qint64 from, qint64 length)>;
 
 /**
  * Takes single files out of a zip by reading its index and then only them, so looking into a jar on
- * a server costs some kilobytes instead of the whole jar. Files that are not in it are left out.
+ * a server costs some kilobytes instead of the whole jar. Files that are not in it, and
+ * those of more than `most` bytes, are left out.
  * Nothing when a read failed; an empty map when the bytes are not a zip this can read.
  */
-std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names);
+std::optional<QMap<QString, QByteArray>> readFromZip(const RangeReader& read, qint64 size, const QStringList& names, qint64 most = 1024 * 1024);
 
 }  // namespace Runtime

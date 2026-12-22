@@ -434,6 +434,8 @@ set(RUNTIME_SOURCES
     minecraft/runtime/LoaderNeeds.h
     minecraft/runtime/McVersion.cpp
     minecraft/runtime/McVersion.h
+    minecraft/runtime/ModCheck.cpp
+    minecraft/runtime/ModCheck.h
     minecraft/runtime/ModResolver.cpp
     minecraft/runtime/ModResolver.h
     minecraft/runtime/ModTable.cpp
