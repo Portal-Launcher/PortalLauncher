@@ -82,7 +82,8 @@ Dialog {
 
     // The whole instance is everything; a pack is for other people, so what is yours stays home unless asked for.
     function resetChoices() {
-        const state = pack ? Qt.Unchecked : Qt.Checked
+        // Asked of the format itself: while the choice changes, `pack` can still say what was chosen before.
+        const state = format === "zip" ? Qt.Checked : Qt.Unchecked
         worlds.checkState = state
         screenshots.checkState = state
         backups.checkState = state
