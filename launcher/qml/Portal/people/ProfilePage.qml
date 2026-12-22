@@ -798,6 +798,23 @@ FocusScope {
                 Item { width: 1; height: 36 }
             }
 
+            // ---- What they think of what they played. Discover's own part, where this Portal has it: it takes no room
+            // while there is nothing the reader may see.
+
+            Loader {
+                id: reviews
+                objectName: "personReviews"
+                width: parent.width
+                height: item && item.visible ? item.implicitHeight + 36 : 0
+                visible: height > 0
+                active: typeof Reviews !== "undefined" && page.personId !== ""
+                source: active ? "../discover/reviews/PersonReviews.qml" : ""
+                onLoaded: {
+                    item.personId = Qt.binding(() => page.personId)
+                    item.opened.connect(hit => page.navigate("discover", { projectId: hit.id, type: hit.type }))
+                }
+            }
+
             // ---- Friends in common, on your own page while you edit: what it does and who may see it
 
             ProfileSection {

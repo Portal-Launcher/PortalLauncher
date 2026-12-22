@@ -40,6 +40,7 @@ if (process.argv.includes('--pack')) {
     }
     try {
       res.setHeader('content-type', types[name.split('.').pop()] || 'application/octet-stream');
+      res.setHeader('cache-control', 'no-store'); // a drawing changed a moment ago is the one to draw
       res.end(readFileSync(join(here, name)));
     } catch {
       res.statusCode = 404;
