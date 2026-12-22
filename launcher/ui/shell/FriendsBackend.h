@@ -63,9 +63,9 @@ class Friends : public QObject {
     // What the service can tell, so the page shows nothing it would have to make up:
     // { presenceSince, lastSeen, inviteSender, inviteDetails }
     Q_PROPERTY(QVariantMap capabilities READ capabilities NOTIFY sessionChanged)
-    // The page says when it is on screen. Friends' Minecraft profiles are only looked at then.
     // What the player keeps about their friends for themselves: favourites, names, labels, whose world to hear about.
     Q_PROPERTY(QObject* notes READ notes CONSTANT)
+    // The page says when it is on screen. Friends' Minecraft profiles are only looked at then.
     Q_PROPERTY(bool pageShown READ pageShown WRITE setPageShown NOTIFY pageShownChanged)
 
    public:

@@ -27,6 +27,29 @@ QString tidy(const QString& text, int length)
     return text.simplified().left(length).trimmed();
 }
 
+// One entry for each thing noted about each person, "<who>/<what>". The account keeps the newest of every entry, so a
+// star given on one PC and a name given on another at the same time both stay.
+QJsonObject eachByItself(const QJsonObject& people)
+{
+    QJsonObject out;
+    for (auto who = people.begin(); who != people.end(); ++who) {
+        const QJsonObject one = who.value().toObject();
+        for (auto what = one.begin(); what != one.end(); ++what)
+            out.insert(who.key() + QLatin1Char('/') + what.key(), what.value());
+    }
+    return out;
+}
+
+void put(QJsonObject& people, const QString& entry, const QJsonValue& value)
+{
+    const qsizetype cut = entry.lastIndexOf(QLatin1Char('/'));
+    if (cut <= 0)
+        return;
+    QJsonObject one = people.value(entry.left(cut)).toObject();
+    one.insert(entry.mid(cut + 1), value);
+    people.insert(entry.left(cut), one);
+}
+
 }  // namespace
 
 FriendNotes* FriendNotes::on(Store* store)
@@ -57,13 +80,14 @@ void FriendNotes::followAccount()
     source.key = QStringLiteral("people");
     // The player wrote these about people on purpose, like a pack they saved: not one of the launcher's settings.
     source.always = true;
-    source.read = [this, service] { return service->signedIn() ? all(service->id()) : QJsonObject(); };
+    source.chosen = true;
+    source.read = [this, service] { return service->signedIn() ? eachByItself(all(service->id())) : QJsonObject(); };
     source.apply = [this, service](const QJsonObject& news) {
         if (!service->signedIn())
             return;
         QJsonObject now = all(service->id());
         for (auto it = news.begin(); it != news.end(); ++it)
-            now.insert(it.key(), it.value());
+            put(now, it.key(), it.value());
         write(service->id(), now);
     };
     sync->add(source);
@@ -101,13 +125,10 @@ void FriendNotes::change(const QString& userId, const QString& field, const QJso
         return;
     QJsonObject now = all(m_account);
     QJsonObject one = now.value(userId).toObject();
-    if (value.isUndefined())
-        one.remove(field);
-    else
-        one.insert(field, value);
-    if (one.isEmpty() && !now.contains(userId))
+    // Taken off again, it stays there as nothing: that has to reach the other PCs as well.
+    if (value.isUndefined() && !one.contains(field))
         return;
-    // Left there when it says nothing any more: that it was emptied has to reach the other PCs as well.
+    one.insert(field, value.isUndefined() ? QJsonValue(QJsonValue::Null) : value);
     now.insert(userId, one);
     write(m_account, now);
 }
