@@ -736,6 +736,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         return;
     }
     m_dataPath = dataPath;
+    INIFile::workIn(dataPath);
 
     // Asked from a terminal, a launch says at once when it cannot be: no window is needed for that.
     Cli::Answer launching;
