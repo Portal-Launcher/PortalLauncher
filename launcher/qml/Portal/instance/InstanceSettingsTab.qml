@@ -944,16 +944,35 @@ Item {
                             stepSize: 512
                             snapMode: T.Slider.SnapAlways
                             value: tab.prefs.memoryMb
-                            onMoved: {
-                                tab.prefs.memoryMb = value
+
+                            // Written once the handle is let go: each step on the way there would write the instance's settings again.
+                            property bool dragged: false
+                            readonly property int shownMb: dragged ? value : tab.prefs.memoryMb
+
+                            function take() {
+                                const mb = value
+                                dragged = false
                                 value = Qt.binding(() => tab.prefs.memoryMb)
+                                tab.prefs.memoryMb = mb
+                            }
+
+                            onMoved: {
+                                if (pressed)
+                                    dragged = true
+                                else
+                                    take()
+                            }
+                            onPressedChanged: {
+                                if (!pressed && dragged)
+                                    take()
                             }
                             Accessible.name: qsTr("Memory")
+                            Accessible.description: tab.gigabytes(shownMb)
                         }
                         Label {
                             anchors.right: parent.right
                             anchors.verticalCenter: memory.verticalCenter
-                            text: tab.gigabytes(tab.prefs.memoryMb)
+                            text: tab.gigabytes(memory.shownMb)
                             role: "heading"
                             tabular: true
                         }
@@ -976,10 +995,10 @@ Item {
                             onClicked: tab.prefs.memoryMb = tab.prefs.memoryRecommendedMb
                         }
                         Label {
-                            visible: tab.prefs.memoryMb > tab.prefs.systemMemoryMb * 0.75
+                            visible: memory.shownMb > tab.prefs.systemMemoryMb * 0.75
                             anchors.right: parent.right
                             y: 38
-                            text: qsTr("Leaves only %1 for everything else").arg(tab.gigabytes(tab.prefs.systemMemoryMb - tab.prefs.memoryMb))
+                            text: qsTr("Leaves only %1 for everything else").arg(tab.gigabytes(tab.prefs.systemMemoryMb - memory.shownMb))
                             role: "small"
                             color: Theme.warning
                         }

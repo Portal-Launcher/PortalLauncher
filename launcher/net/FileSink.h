@@ -53,6 +53,7 @@ class FileSink : public Sink {
     void abort() override;
 
     auto hasLocalData() -> bool override;
+    bool keepsFile() const override { return true; }
 
    protected:
     virtual InitResult initCache(QNetworkRequest&) { return InitType::Ok; }

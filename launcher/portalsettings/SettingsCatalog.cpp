@@ -66,8 +66,10 @@ const QList<CatalogEntry>& launcherCatalog()
         // Downloads and the network
         { "concurrentDownloads", "NumberOfConcurrentDownloads", Kind::Number, B, 1, 32 },
         { "concurrentTasks", "NumberOfConcurrentTasks", Kind::Number, A, 1, 32 },
-        { "downloadRetries", "NumberOfManualRetries", Kind::Number, A, 0, 10 },
+        { "downloadRetries", "NetworkRetryLimit", Kind::Number, A, 0, 10 },
         { "requestTimeout", "RequestTimeout", Kind::Number, A, 5, 600 },
+        { "downloadLimit", "DownloadLimit", Kind::Number, B, 0, 1 << 20 },
+        { "downloadLimitWhen", "DownloadLimitWhen", Kind::Choice, B, 0, 0, "always=always;playing=playing" },
         { "proxyType", "ProxyType", Kind::Choice, B, 0, 0, "Default=system;None=none;SOCKS5=socks5;HTTP=http" },
         { "proxyAddress", "ProxyAddr", Kind::Text, A },
         { "proxyPort", "ProxyPort", Kind::Number, A, 1, 65535 },

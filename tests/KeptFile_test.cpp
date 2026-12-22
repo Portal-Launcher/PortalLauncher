@@ -265,6 +265,50 @@ class KeptFileTest : public QObject {
         QTRY_VERIFY_WITH_TIMEOUT(bytesOf(path).contains("MaxMemAlloc=6000"), 15000);
     }
 
+    // An instance that goes away with a change still to save says nothing to whoever listens: they are half gone.
+    void savingAtTheEndIsSilent()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("instance.cfg");
+        put(path, "[General]\nConfigVersion=1.3\nname=Before\ntheirs=1\n");
+        int told = 0;
+        {
+            INISettingsObject settings(path);
+            settings.registerSetting("name", "");
+            {
+                const Held held(path);
+                if (!held.works())
+                    QSKIP("Nothing can be held here.");
+                settings.set("name", "After");
+            }
+            // Meanwhile somebody else wrote a setting of their own.
+            put(path, "[General]\nConfigVersion=1.3\nname=Before\ntheirs=2\n");
+            connect(&settings, &SettingsObject::SettingChanged, this, [&told] { told++; });
+            connect(&settings, &SettingsObject::readAgain, this, [&told] { told++; });
+        }
+        QCOMPARE(told, 0);
+        QVERIFY(bytesOf(path).contains("name=After"));
+        QVERIFY(bytesOf(path).contains("theirs=2"));
+    }
+
+    // A damaged settings file used to be found, copied and told about again by every start.
+    void damageIsToldOnce()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("instance.cfg");
+        put(path, QByteArray("[General]\nConfigVersion=1.3\nname=Mine\n") + QByteArray(300, '\0'));
+        {
+            INISettingsObject settings(path);
+            settings.registerSetting("name", "");
+            QTRY_VERIFY_WITH_TIMEOUT(!bytesOf(path).contains('\0'), 5000);
+        }
+        const int copies = static_cast<int>(QDir(dir.path()).entryList(QDir::Files).size());
+        INISettingsObject again(path);
+        again.registerSetting("name", "");
+        QTest::qWait(50);
+        QCOMPARE(static_cast<int>(QDir(dir.path()).entryList(QDir::Files).size()), copies);
+    }
+
     // Reading again used to write every default into the file, so a better default never reached anybody.
     void readingAgainSaysWhatChangedAndStoresNothing()
     {
