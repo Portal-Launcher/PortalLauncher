@@ -153,7 +153,7 @@ LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash
             item.remove(str("laid"));
             const auto change = PackChange::read(item);
             const Stands stands = change ? howItStands(*change, trial) : Stands::Differs;
-            bool fits = change && change->is == PackChange::Is::Live && stands != Stands::Differs;
+            bool fits = change && change->is == PackChange::Is::Live && stands != Stands::Differs && (change->until <= 0 || remote.version < change->until);
             if (fits && stands == Stands::Fits && (change->what == PackChange::Do::Add || change->what == PackChange::Do::Set)) {
                 const auto facts = known.constFind(change->version);
                 // The very file that was named, and nothing Modrinth took down. A pack that moved to another Minecraft
@@ -188,6 +188,11 @@ LaidOver layOver(const QJsonObject& version, const QJsonArray& live, const QHash
     return out;
 }
 
+bool wouldLose(const ModrinthShared::Attachment& here, int newest)
+{
+    return here.appliedVersion >= 0 && newest != here.appliedVersion && !liveMark(here.live).isEmpty();
+}
+
 void withLive(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonObject& version, const Laid& then)
 {
     using PortalAccount::Service;
@@ -195,24 +200,34 @@ void withLive(QObject* ctx, const ModrinthShared::Attachment& here, const QJsonO
     if (!version.value(str("ready")).toBool(true) || !word.match(here.crew).hasMatch())
         return then(version, {});
     // Without an answer they stay over the version they are over already. A newer one of the owner's can have settled any
-    // of them, so nothing is laid over that until Portal says what still counts.
-    const QJsonArray known = version.value(str("version")).toInt(-1) == here.appliedVersion ? here.live : QJsonArray();
+    // of them, so nothing is laid over that until Portal says what still counts, and it is said that this isn't known.
+    const auto unanswered = [ctx, here, version, then] {
+        const int newest = version.value(str("version")).toInt(-1);
+        QJsonObject bare = version;
+        if (wouldLose(here, newest))
+            bare.insert(str("portal_unsure"), true);
+        lay(ctx, here, bare, newest == here.appliedVersion ? here.live : QJsonArray(), then);
+    };
     if (!Service::available() || !Service::get()->signedIn())
-        return lay(ctx, here, version, known, then);
+        return unanswered();
     // The first of the two counts: the answer, or the end of the patience for it.
     auto open = std::make_shared<bool>(true);
     const auto answered = [open, ctx, here, version, then](const QJsonArray& live) {
         if (std::exchange(*open, false))
             lay(ctx, here, version, live, then);
     };
-    Service::get()->call(ctx, "GET", str("/packs/") + here.crew + str("/live"), {}, [answered, here, known](const PortalAccount::Reply& reply) {
-        // The owner ended the list, or somebody blocked somebody: nothing of it counts any more.
-        if (reply.status == 404)
-            return answered({});
+    Service::get()->call(ctx, "GET", str("/packs/") + here.crew + str("/live"), {}, [answered, unanswered, open, here](const PortalAccount::Reply& reply) {
         const bool ours = reply.ok && reply.body.value(str("share")).toString() == here.id;
-        answered(ours ? reply.body.value(str("items")).toArray() : known);
+        // The owner ended the list, somebody blocked somebody, or it is another pack's: nothing of it counts any more.
+        if (reply.ok || reply.status == 404)
+            answered(ours ? reply.body.value(str("items")).toArray() : QJsonArray());
+        else if (std::exchange(*open, false))
+            unanswered();
     });
-    QTimer::singleShot(kPatience, ctx, [answered, known] { answered(known); });
+    QTimer::singleShot(kPatience, ctx, [open, unanswered] {
+        if (std::exchange(*open, false))
+            unanswered();
+    });
 }
 
 }  // namespace PortalSocial

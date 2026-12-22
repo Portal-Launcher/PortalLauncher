@@ -125,7 +125,7 @@ class HelpDesk : public QObject {
     QList<const Letter*> comparisons(const Letter& one) const;
     const Letter* calledFor(const Letter& one) const;
     QString instanceFor(const Letter& one) const;
-    void gather(const QString& instanceId, bool withPack, const std::function<void(const QString& problem, const PortalSocial::HelpReport&)>& then);
+    void gather(const QString& instanceId, const std::function<void(const QString& problem, const PortalSocial::HelpReport&)>& then);
     void call(const QByteArray& verb, const QString& path, const QJsonObject& body, const QString& what, const std::function<void()>& then = {});
     void show(const QString& instanceId, const PortalSocial::HelpReport& report);
     void mark(const QString& key, const QString& state, const QString& problem = {});

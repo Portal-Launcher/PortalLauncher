@@ -123,6 +123,28 @@ class PackLiveTest : public QObject {
         QCOMPARE(ids(out), (QStringList{ QStringLiteral("fabapi01"), QStringLiteral("iris0001"), QStringLiteral("sodium01") }));
     }
 
+    void afterGoingBackItCountsNoMore()
+    {
+        const QJsonObject iris = add(4, "YL57xq9U", "iris0001", '4');
+        // The owner goes back with version 4. Until that is out everybody keeps it.
+        QCOMPARE(liveMark(layOver(kVersion, { with(iris, "u", 4) }, kKnown, kListed).live), QStringLiteral("4.0"));
+        QVERIFY(liveMark(layOver(kVersion, { with(iris, "u", 3) }, kKnown, kListed).live).isEmpty());
+        QVERIFY(liveMark(layOver(with(kVersion, "version", 5), { with(iris, "u", 4) }, kKnown, kListed).live).isEmpty());
+    }
+
+    void aNewerVersionTakesNothingOutUnasked()
+    {
+        ModrinthShared::Attachment here;
+        here.appliedVersion = 3;
+        QVERIFY(!wouldLose(here, 4));
+        here.live = { with(add(4, "YL57xq9U", "iris0001", '4'), "laid", true) };
+        QVERIFY(wouldLose(here, 4));
+        QVERIFY(!wouldLose(here, 3));
+        // One that never went in is nothing to lose.
+        here.live = { add(4, "YL57xq9U", "iris0001", '4') };
+        QVERIFY(!wouldLose(here, 4));
+    }
+
     void nothingIsNothing()
     {
         const LaidOver out = layOver(kVersion, {}, kKnown, kListed);

@@ -502,7 +502,7 @@ QVariantList HelpDesk::friendsFor(const QString& instanceId) const
 // ---------------------------------------------------------------------------
 // How it runs here
 
-void HelpDesk::gather(const QString& instanceId, bool withPack, const std::function<void(const QString&, const HelpReport&)>& then)
+void HelpDesk::gather(const QString& instanceId, const std::function<void(const QString&, const HelpReport&)>& then)
 {
     InstanceItem* item = m_library->itemFor(instanceId);
     MinecraftInstance* instance = item ? item->instance() : nullptr;
@@ -527,10 +527,8 @@ void HelpDesk::gather(const QString& instanceId, bool withPack, const std::funct
     const bool shared = pack != nullptr;
     const QString root = instance->gameRoot();
     (void)QtConcurrent::run([report, instanceId, own = instance->instanceRoot(), mods = instance->modsRoot(), running = item->running() || item->launching(), root, played = item->lastPlayed(), launches = RuntimeLaunch::dataDir(str("launches"))] { return measure(report, instanceId, own, running, root, mods, played, launches); })
-        .then(this, [this, instanceId, root, shared, withPack, then](const Measured& found) {
+        .then(this, [this, instanceId, root, shared, then](const Measured& found) {
             HelpReport out = found.report;
-            if (!withPack)
-                return then({}, out);
             if (!shared) {
                 // No pack to compare with. What a crash points at still gets its name.
                 if (found.suspects.isEmpty())
@@ -557,6 +555,7 @@ void HelpDesk::gather(const QString& instanceId, bool withPack, const std::funct
                         (off ? out.off : out.less).append(project);
                     }
                 }
+                out.compared = true;
                 out.others = static_cast<int>(apart.what.unlisted.size());
                 nameSuspects(suspects, apart.now.files, &out);
                 then({}, out);
@@ -566,7 +565,7 @@ void HelpDesk::gather(const QString& instanceId, bool withPack, const std::funct
 
 void HelpDesk::prepare(const QString& instanceId)
 {
-    gather(instanceId, true, [this, instanceId](const QString& problem, const HelpReport& report) {
+    gather(instanceId, [this, instanceId](const QString& problem, const HelpReport& report) {
         if (problem.isEmpty())
             show(instanceId, report);
         else
@@ -603,7 +602,7 @@ void HelpDesk::look(const QString& id)
     const QString instanceId = instanceFor(*one);
     if (instanceId.isEmpty())
         return;
-    gather(instanceId, false, [this, id](const QString& problem, const HelpReport& report) {
+    gather(instanceId, [this, id](const QString& problem, const HelpReport& report) {
         if (!problem.isEmpty())
             return;
         m_here.insert(id, report);

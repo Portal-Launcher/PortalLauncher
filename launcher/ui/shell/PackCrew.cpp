@@ -246,7 +246,9 @@ void PackCrew::call(const QByteArray& verb, const QString& path, const QJsonObje
         emit told(share, what, tr("Sign in to Portal first."));
         return;
     }
-    Service::get()->call(this, verb, path, body, [this, share, what, then](const Reply& reply) {
+    Service::get()->call(this, verb, path, body, [this, share, what, then, keyed = body.contains(str("key"))](const Reply& reply) {
+        if (keyed)
+            answeredFor(reply);
         if (!reply.ok) {
             emit told(share, what, !reply.message.isEmpty() ? reply.message : tr("Portal could not be reached. Try again in a moment."));
             return;
@@ -255,6 +257,22 @@ void PackCrew::call(const QByteArray& verb, const QString& path, const QJsonObje
             then();
         emit told(share, what, {});
     });
+}
+
+// The word one call is known by. As long as nobody knows whether it arrived, the same thing sent once more has the same
+// word, and Portal keeps it once. Sent again after an answer it is a new one.
+QString PackCrew::keyFor(const QString& list, const QJsonObject& what)
+{
+    const QByteArray text = list.toLatin1() + QJsonDocument(what).toJson(QJsonDocument::Compact);
+    if (m_said.first != text || m_said.second.isEmpty())
+        m_said = { text, newWord() };
+    return m_said.second;
+}
+
+void PackCrew::answeredFor(const Reply& reply)
+{
+    if (reply.ok || (reply.status >= 400 && reply.status < 500))
+        m_said = {};
 }
 
 void PackCrew::refresh()
@@ -890,6 +908,19 @@ void PackCrew::apart(const QString& instanceId, const std::function<void(const A
         // The pack as this version of it was, not as it is here.
         Apart out;
         out.now = now;
+        // Its owner has no list of what came with it. What went out is asked for.
+        if (!shared->isMember()) {
+            if (shared->appliedVersion < 1)
+                return failed(tr("This pack has not gone out yet."));
+            versionOf(shared->id, shared->appliedVersion, now, [then, failed, out](const Version& sent) mutable {
+                if (!sent.problem.isEmpty())
+                    return failed(sent.problem);
+                out.before = sent.what;
+                out.what = packDifference(out.before, out.now);
+                then(out);
+            });
+            return;
+        }
         out.before.loader = shared->packLoader.section(QLatin1Char('/'), 0, 0);
         out.before.loaderVersion = shared->packLoader.section(QLatin1Char('/'), 1);
         // A pack from before Portal wrote that down: nothing is said about the loader.
@@ -1107,6 +1138,7 @@ void PackCrew::suggest(const QString& instanceId, const QList<int>& which, const
     QJsonObject body{ { str("items"), items }, { str("why"), why.simplified().left(200) } };
     if (!apart.test.isEmpty())
         body.insert(str("test"), apart.test);
+    body.insert(str("key"), keyFor(one->id, body));
     call("POST", QStringLiteral("/packs/%1/changes").arg(one->id), body, apart.share, str("suggest"), [this, instanceId, chosen, apart] {
         m_compared.remove(instanceId);
         if (apart.test.isEmpty())
@@ -1227,7 +1259,9 @@ void PackCrew::sendLive(Sending sending)
     QJsonObject body{ { str("rev"), one->rev }, { str("base"), std::max(0, shared->version()) }, { str("items"), items }, { str("why"), sending.why } };
     if (!sending.ends.isEmpty())
         body.insert(str("ends"), sending.ends);
+    body.insert(str("key"), keyFor(one->id, { { str("items"), items } }));
     Service::get()->call(this, "POST", QStringLiteral("/packs/%1/live").arg(one->id), body, [this, sending, share, list = one->id](const Reply& reply) mutable {
+        answeredFor(reply);
         if (reply.ok) {
             m_compared.remove(sending.instanceId);
             lookAt(list);
@@ -1273,22 +1307,24 @@ void PackCrew::tryOut(const Sending& sending)
     PackNow wanted = sending.before;
     for (const PackChange& change : sending.changes)
         apply(change, &wanted);
-    const auto done = [this, turn = m_turn, next](const QStringList& troubles) {
+    const auto done = [this, turn = m_turn, next](const std::optional<QStringList>& troubles) {
         if (turn != m_turn)
             return;
-        if (troubles.isEmpty()) {
+        if (troubles && troubles->isEmpty()) {
             m_work = {};
             emit workChanged();
             return sendLive(next);
         }
         m_held = next;
-        m_work.troubles = troubles;
+        // Nothing goes out unchecked without its sender knowing.
+        m_work.unchecked = !troubles;
+        m_work.troubles = troubles ? *troubles : QStringList{ tr("Not all of the pack's files are here, or Modrinth did not answer just now.") };
         phase(str("trouble"));
         emit told(next.share, str("held"), {});
     };
     scan(sending.from, [this, done, wanted, had = sending.before, id = sending.from, mods = instance->modsRoot(), game = instance->gameRoot(), facts = gameFactsOf(item)](bool ok, const PackNow& here) {
         if (!ok)
-            return done({});
+            return done(std::nullopt);
         QStringList files;
         bool whole = true;
         for (const SnapshotFile& file : wanted.files) {
@@ -1302,8 +1338,8 @@ void PackCrew::tryOut(const Sending& sending)
         }
         // Without all of its files nothing can be said about it.
         if (!whole)
-            return done({});
-        (void)QtConcurrent::run([files, id, mods, game, facts] {
+            return done(std::nullopt);
+        (void)QtConcurrent::run([files, id, mods, game, facts]() -> std::optional<QStringList> {
             const QTemporaryDir beside(game + str("/.portal-check-XXXXXX"));
             for (const QString& file : files) {
                 QString name = fileName(file);
@@ -1313,13 +1349,13 @@ void PackCrew::tryOut(const Sending& sending)
                 std::error_code failed;
                 std::filesystem::create_hard_link(StringUtils::toStdString(file), StringUtils::toStdString(to), failed);
                 if (failed && !QFile::copy(file, to))
-                    return QStringList();
+                    return std::nullopt;
             }
+            if (!beside.isValid())
+                return std::nullopt;
             QStringList out;
-            if (beside.isValid()) {
-                for (const ModTrouble& one : modTroubles({}, beside.path(), game, facts, {}).list)
-                    out.append(one.title);
-            }
+            for (const ModTrouble& one : modTroubles({}, beside.path(), game, facts, {}).list)
+                out.append(one.title);
             return out;
         }).then(this, done);
     });
@@ -1347,6 +1383,8 @@ void PackCrew::settle(const QList<int>& mine)
     next.changes = keep;
     next.against.clear();
     next.tries = 0;
+    // It is another set now, over other mods.
+    next.checked = false;
     if (keep.isEmpty()) {
         emit told(next.share, str("change"), {});
         return;
@@ -1554,6 +1592,7 @@ void PackCrew::wish(const QString& share, const QList<PackChange>& changes, cons
     QJsonObject body{ { str("items"), items }, { str("why"), why } };
     if (!ends.isEmpty())
         body.insert(str("ends"), ends);
+    body.insert(str("key"), keyFor(one->id, body));
     call("POST", QStringLiteral("/packs/%1/changes").arg(one->id), body, share, str("suggest"));
 }
 
@@ -1656,7 +1695,7 @@ QVariantMap PackCrew::work() const
     const InstanceItem* item = m_library->itemFor(m_work.instanceId);
     return { { str("share"), m_work.share },   { str("instanceId"), m_work.instanceId }, { str("name"), item ? item->name() : QString() }, { str("phase"), m_work.phase },
              { str("stage"), m_work.stage },   { str("progress"), m_work.progress },     { str("problem"), m_work.problem },               { str("troubles"), m_work.troubles },
-             { str("test"), m_work.note.has_value() }, { str("count"), static_cast<int>(m_work.changes.size()) } };
+             { str("unchecked"), m_work.unchecked },   { str("test"), m_work.note.has_value() }, { str("count"), static_cast<int>(m_work.changes.size()) } };
 }
 
 void PackCrew::phase(const QString& phase, const QString& stage, double progress)
@@ -1906,7 +1945,8 @@ void PackCrew::goOut()
         return stop(tr("This pack is not shared any more."));
     phase(str("sending"), tr("Making the new version"));
     if (const Pack* one = packOf(m_work.share); one && m_work.stopLive > 0) {
-        Service::get()->call(this, "DELETE", QStringLiteral("/packs/%1/live/%2").arg(one->id).arg(m_work.stopLive), {}, [this, turn = m_turn](const Reply& reply) {
+        // They count up to that version and not over it, so nobody loses anything should it never get there.
+        Service::get()->call(this, "PUT", QStringLiteral("/packs/%1/live/%2").arg(one->id).arg(m_work.stopLive), { { str("version"), std::max(0, shared->version()) + 1 } }, [this, turn = m_turn](const Reply& reply) {
             if (turn != m_turn)
                 return;
             // Without this their changes would lie over the earlier version.
@@ -1989,11 +2029,12 @@ void PackCrew::sent(const QString& share, int version, bool beforeKnown, const P
             if (change.is != PackChange::Is::Open && !live)
                 continue;
             const Stands stands = howItStands(change, after);
-            if (stands == Stands::Done || (live && reached.contains(change.subject()))) {
+            const bool over = live && change.until > 0 && change.until <= version;
+            if (stands == Stands::Done || (live && !over && reached.contains(change.subject()))) {
                 in.append(index);
                 theirs.append(change.subject());
-            } else if (live && stands == Stands::Differs) {
-                // The version has something else there, and the owner's word counts.
+            } else if (live && (over || stands == Stands::Differs)) {
+                // The version has something else there, or the owner went back with it, and their word counts.
                 out.append(index);
             }
         }
@@ -2199,20 +2240,20 @@ void PackCrew::tryTest(const QString& share, const QString& test)
 void PackCrew::makeTest(const Note& note)
 {
     const SharedPack* shared = pack(note.share);
-    if (!shared || m_library->creating() || m_trying) {
+    if (!shared || m_library->creating() || m_trying || m_planned) {
         emit told(note.share, str("test"), tr("Another instance is being made. Try again when it is done."));
         return;
     }
-    m_trying = note;
+    m_planned = true;
     // Measured against the pack, not against this copy of it: what is different here already is seen in the test too.
     asShared(note.share, [this, note, instanceId = shared->instanceId()](const QString& problem, const PackNow& now) {
-        if (!m_trying)
-            return;
+        m_planned = false;
         if (!problem.isEmpty() || m_library->creating()) {
-            m_trying.reset();
             emit told(note.share, str("test"), problem.isEmpty() ? tr("Another instance is being made. Try again when it is done.") : problem);
             return;
         }
+        // Only from here on is the next instance that gets ready the one for it.
+        m_trying = note;
         m_trying->then = now;
         m_library->create({ { str("from"), str("instance") }, { str("sourceId"), instanceId }, { str("name"), tr("%1 (%2)").arg(note.packName, note.name) }, { str("copyWorlds"), false }, { str("testNote"), noteText(*m_trying) } });
     });

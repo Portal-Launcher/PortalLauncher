@@ -31,6 +31,8 @@ struct HelpReport {
     QStringList less;
     QStringList off;
     QStringList apart;
+    // Whether these lists were worked out at all. Without it their being empty says nothing.
+    bool compared = false;
     // Files here that no site knows. Counted, never named.
     int others = 0;
     int mods = 0;

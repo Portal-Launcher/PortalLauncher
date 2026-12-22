@@ -174,6 +174,7 @@ class HelpReportTest : public QObject {
         one.less = QStringList{ QStringLiteral("m:BBBBBBB1") };
         one.off = QStringList{ QStringLiteral("m:CCCCCCC1") };
         one.apart = QStringList{ QStringLiteral("m:DDDDDDD1") };
+        one.compared = true;
         one.others = 2;
         one.mods = 143;
         one.processor = QStringLiteral("AMD Ryzen 7 5800X");
@@ -204,7 +205,7 @@ class HelpReportTest : public QObject {
         const QJsonObject body = all.json();
         QCOMPARE(HelpReport::read(body), all);
         // Every field a report has is in this one: a new one has to be added here, and to a line.
-        QCOMPARE(body.size(), 33);
+        QCOMPARE(body.size(), 34);
         const QStringList shown = text(all);
         // Six added mods are six names, not four "and more".
         for (const QString& project : all.more)
@@ -281,7 +282,10 @@ class HelpReportTest : public QObject {
         one.ended = QStringLiteral("crash");
         one.more = QStringList{ QStringLiteral("m:AANobbMI"), QStringLiteral("m:YL57xq9U") };
         const auto why = [&](const HelpReport& other) { return helpCauses(one, {}, nameOf, { other }).constFirst().why; };
-        const HelpReport plain = laptop();
+        HelpReport plain = laptop();
+        // Nobody looked at what is added there, so nothing is said about it.
+        QVERIFY(!why(plain).contains(QLatin1String("only the pack")));
+        plain.compared = true;
         QVERIFY(why(plain).contains(QLatin1String("only the pack")));
         HelpReport more = plain;
         more.more = QStringList{ QStringLiteral("m:P7dR8mSH") };
