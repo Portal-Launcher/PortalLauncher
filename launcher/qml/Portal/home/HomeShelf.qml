@@ -1,7 +1,6 @@
 import QtQuick
 import Portal
 import Portal.Backend
-import "../Format.js" as Format
 
 // Keep playing: the next recent instances as one row of cover cards that
 // scrolls sideways. The row runs to the edge of the page and the arrows in
@@ -182,8 +181,6 @@ FocusScope {
             objectName: "homeCard" + index
             width: shelf.cardWidth
             instance: modelData
-            // What somebody going back to something wants to know: when they left it, or what is new.
-            note: !modelData ? "" : modelData.running ? qsTr("Playing now") : modelData.lastPlayed > 0 ? Format.ago(modelData.lastPlayed) : qsTr("Not played yet")
             selected: list.activeFocus && ListView.isCurrentItem
             menuOpen: shelf.menuInstance !== null && shelf.menuInstance === modelData
             onClicked: shelf.opened(modelData)

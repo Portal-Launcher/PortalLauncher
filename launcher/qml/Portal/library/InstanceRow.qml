@@ -58,7 +58,7 @@ Item {
 
     Accessible.role: Accessible.ListItem
     Accessible.name: instance ? instance.name : ""
-    Accessible.description: InstanceWords.spoken(instance)
+    Accessible.description: InstanceWords.spoken(instance) + (instance === null || instance.running ? "" : ". " + (instance.lastPlayed > 0 ? qsTr("Played %1").arg(Format.ago(instance.lastPlayed).toLowerCase()) : qsTr("Not played yet")))
     Accessible.selected: selected || picked
     Accessible.onPressAction: row.clicked(0)
 
