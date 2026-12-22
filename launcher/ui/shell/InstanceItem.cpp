@@ -20,6 +20,7 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "InstanceList.h"
+#include "InstanceScreenshots.h"
 #include "ShellLibrary.h"
 #include "UpdatesBackend.h"
 #include "ContentImageProvider.h"
@@ -323,6 +324,8 @@ InstanceItem::InstanceItem(MinecraftInstance* instance, Library* library)
             setActivity(false, false);
             // A session usually leaves new screenshots and a new mod set behind.
             refreshDetails();
+            if (m_instance)
+                InstanceScreenshots::afterGame(m_instance->instanceRoot(), m_instance->gameRoot());
             emit changed();
         }
     });

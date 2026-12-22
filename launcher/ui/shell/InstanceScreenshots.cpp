@@ -41,6 +41,9 @@ namespace {
 // Logs from years of play: the newest ones are read, and only when a picture is waiting for them.
 constexpr qsizetype kLogsAtMost = 400;
 
+// Every page there is: each holds the book of the instance it shows.
+QList<InstanceScreenshots*> s_pages;
+
 QString idOf(const QVariant& shot)
 {
     return shot.toMap().value(QStringLiteral("shotId")).toString();
@@ -97,6 +100,7 @@ QList<Shots::Book::World> worldsIn(const QString& game)
 
 InstanceScreenshots::InstanceScreenshots(QObject* parent) : QObject(parent), m_watcher(this)
 {
+    s_pages.append(this);
     m_timer.setSingleShot(true);
     m_timer.setInterval(600);
     connect(&m_timer, &QTimer::timeout, this, &InstanceScreenshots::reload);
@@ -111,6 +115,7 @@ InstanceScreenshots::InstanceScreenshots(QObject* parent) : QObject(parent), m_w
 
 InstanceScreenshots::~InstanceScreenshots()
 {
+    s_pages.removeOne(this);
     if (m_book && m_saving.isActive())
         m_book->save();
 }
@@ -274,6 +279,91 @@ void InstanceScreenshots::reload()
     });
 }
 
+namespace {
+
+struct Heard {
+    QHash<QString, Shots::Place> said;
+    QHash<QString, Shots::Book::Stamp> read;
+};
+
+// What the logs say that were written to since `oldest` and are not known yet, the newest first. Runs on a worker.
+Heard hear(const QString& logs, const QHash<QString, Shots::Book::Stamp>& known, double oldest)
+{
+    static const QRegularExpression packed(QStringLiteral("^\\d{4}-\\d{2}-\\d{2}-\\d+\\.log\\.gz$"));
+    Heard heard;
+    qsizetype left = kLogsAtMost;
+    for (const QFileInfo& info : QDir(logs).entryInfoList({ QStringLiteral("latest.log"), QStringLiteral("*.log.gz") }, QDir::Files, QDir::Time)) {
+        const QString name = info.fileName();
+        if (name != QLatin1String("latest.log") && !packed.match(name).hasMatch())
+            continue;
+        const Shots::Book::Stamp stamp{ info.size(), info.lastModified().toMSecsSinceEpoch() };
+        // Written to for the last time before the first picture without a place was taken.
+        if (stamp.modified + 60'000 < oldest || --left < 0)
+            break;
+        if (known.value(name) == stamp)
+            continue;
+        bool ok = false;
+        const auto places = Shots::readLog(info.absoluteFilePath(), &ok);
+        if (!ok)
+            continue;
+        heard.read.insert(name, stamp);
+        for (auto it = places.begin(); it != places.end(); ++it) {
+            if (!heard.said.contains(it.key()))
+                heard.said.insert(it.key(), it.value());
+        }
+    }
+    return heard;
+}
+
+// Also one whose world was not certain: the game may have said more since.
+bool placeOpen(const Shots::Book::Kept& kept)
+{
+    return kept.place.kind == Shots::Place::Kind::None || (kept.place.kind == Shots::Place::Kind::World && kept.folder.isEmpty());
+}
+
+}  // namespace
+
+void InstanceScreenshots::afterGame(const QString& instanceRoot, const QString& gameRoot)
+{
+    const auto shown = [instanceRoot] {
+        return std::any_of(s_pages.cbegin(), s_pages.cend(), [&instanceRoot](const InstanceScreenshots* page) { return page->m_root == instanceRoot; });
+    };
+    // The page that shows it reads it by itself, and holds the book.
+    if (instanceRoot.isEmpty() || gameRoot.isEmpty() || shown())
+        return;
+    // Only looked at here; what is learnt goes into a fresh one, which nobody else has changed meanwhile.
+    auto before = std::make_shared<Shots::Book>(instanceRoot);
+    before->load();
+    (void)QtConcurrent::run([before, instanceRoot, gameRoot, shown] {
+        QStringList folders;
+        QHash<QString, qint64> pictures;
+        double oldest = 0;
+        for (const Shot& shot : scan(FS::PathCombine(gameRoot, "screenshots"), &folders)) {
+            pictures.insert(shot.id, static_cast<qint64>(shot.taken));
+            if (placeOpen(before->kept(shot.id)) && (oldest <= 0 || shot.taken < oldest))
+                oldest = shot.taken;
+        }
+        if (oldest <= 0)
+            return;
+        const Heard heard = hear(FS::PathCombine(gameRoot, "logs"), before->logs(), oldest);
+        if (heard.read.isEmpty())
+            return;
+        const QList<Shots::Book::World> worlds = worldsIn(gameRoot);
+        QMetaObject::invokeMethod(
+            qApp,
+            [instanceRoot, shown, heard, pictures, worlds] {
+                if (shown())
+                    return;
+                Shots::Book book(instanceRoot);
+                book.load();
+                book.learn(heard.said, heard.read, pictures, worlds);
+                // When something has the file, the page reads the logs again the next time it is opened.
+                book.save();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
 // The pictures are on screen by now; where they were taken comes after.
 void InstanceScreenshots::readLogs(int generation)
 {
@@ -283,10 +373,7 @@ void InstanceScreenshots::readLogs(int generation)
     QHash<QString, qint64> pictures;
     for (const Shot& shot : std::as_const(m_shots)) {
         pictures.insert(shot.id, static_cast<qint64>(shot.taken));
-        // Also one whose world was not certain: the game may have said more since.
-        const Shots::Book::Kept kept = m_book->kept(shot.id);
-        const bool open = kept.place.kind == Shots::Place::Kind::None || (kept.place.kind == Shots::Place::Kind::World && kept.folder.isEmpty());
-        if (open && (oldest <= 0 || shot.taken < oldest))
+        if (placeOpen(m_book->kept(shot.id)) && (oldest <= 0 || shot.taken < oldest))
             oldest = shot.taken;
     }
     if (oldest <= 0)
@@ -295,40 +382,17 @@ void InstanceScreenshots::readLogs(int generation)
     const QHash<QString, Shots::Book::Stamp> known = m_book->logs();
     QPointer<InstanceScreenshots> self(this);
     (void)QtConcurrent::run([self, logs, known, oldest, pictures, generation] {
-        static const QRegularExpression packed(QStringLiteral("^\\d{4}-\\d{2}-\\d{2}-\\d+\\.log\\.gz$"));
-        QHash<QString, Shots::Place> said;
-        QHash<QString, Shots::Book::Stamp> read;
-        qsizetype left = kLogsAtMost;
-        for (const QFileInfo& info : QDir(logs).entryInfoList({ QStringLiteral("latest.log"), QStringLiteral("*.log.gz") }, QDir::Files, QDir::Time)) {
-            const QString name = info.fileName();
-            if (name != QLatin1String("latest.log") && !packed.match(name).hasMatch())
-                continue;
-            const Shots::Book::Stamp stamp{ info.size(), info.lastModified().toMSecsSinceEpoch() };
-            // Written to for the last time before the first picture without a place was taken.
-            if (stamp.modified + 60'000 < oldest || --left < 0)
-                break;
-            if (known.value(name) == stamp)
-                continue;
-            bool ok = false;
-            const auto places = Shots::readLog(info.absoluteFilePath(), &ok);
-            if (!ok)
-                continue;
-            read.insert(name, stamp);
-            for (auto it = places.begin(); it != places.end(); ++it) {
-                if (!said.contains(it.key()))
-                    said.insert(it.key(), it.value());
-            }
-        }
-        if (read.isEmpty())
+        const Heard heard = hear(logs, known, oldest);
+        if (heard.read.isEmpty())
             return;
         QMetaObject::invokeMethod(
             qApp,
-            [self, said, read, pictures, generation] {
+            [self, heard, pictures, generation] {
                 if (!self || generation != self->m_generation || !self->m_book)
                     return;
-                self->m_book->learn(said, read, pictures, self->m_worlds);
+                self->m_book->learn(heard.said, heard.read, pictures, self->m_worlds);
                 self->keep();
-                if (!said.isEmpty())
+                if (!heard.said.isEmpty())
                     self->show();
             },
             Qt::QueuedConnection);
@@ -394,6 +458,14 @@ void InstanceScreenshots::show()
             place = { { "key", key }, { "kind", kindWord(kept.place.kind) }, { "name", name }, { "folder", folder }, { "count", 0 }, { "last", all.last() } };
         }
         place["count"] = place.value("count").toInt() + 1;
+    }
+    m_worldPictures.clear();
+    for (const Shots::Book::World& world : std::as_const(m_worlds)) {
+        const QString chosen = m_book ? m_book->pictureOf(world.folder, world.seed) : QString();
+        if (chosen.isEmpty())
+            continue;
+        const QString file = pathFor(chosen);
+        m_worldPictures.insert(world.folder, file.isEmpty() ? QUrl() : ContentImageProvider::shotUrl(file));
     }
     m_all = all;
     m_places.clear();
@@ -486,7 +558,11 @@ int InstanceScreenshots::useForWorld(const QVariant& shot, const QString& folder
         say(QStringLiteral("error"), tr("The world's picture was not changed"), why);
         return 0;
     }
-    m_pictures.insert(++m_lastToken, { world, before });
+    const auto known = std::find_if(m_worlds.cbegin(), m_worlds.cend(), [&folder](const Shots::Book::World& one) { return one.folder == folder; });
+    const QString seed = known != m_worlds.cend() ? known->seed : QString();
+    m_pictures.insert(++m_lastToken, { world, before, m_root, folder, seed, m_book ? m_book->pictureOf(folder, seed) : QString() });
+    inBook(m_root, [&](Shots::Book& book) { book.pictured(folder, seed, idOf(shot)); });
+    show();
     return m_lastToken;
 }
 
@@ -498,6 +574,11 @@ bool InstanceScreenshots::takePictureBack(int token)
     const QString why = WorldEdit::putPictureBack(was.worldDir, was.before);
     if (!why.isEmpty())
         say(QStringLiteral("error"), tr("The world's picture was not changed back"), why);
+    if (why.isEmpty()) {
+        inBook(was.root, [&was](Shots::Book& book) { book.pictured(was.folder, was.seed, was.chosen); });
+        if (was.root == m_root)
+            show();
+    }
     return why.isEmpty();
 }
 

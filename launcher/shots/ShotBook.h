@@ -67,6 +67,10 @@ class Book {
     void learn(const QHash<QString, Place>& said, const QHash<QString, Stamp>& logs, const QHash<QString, qint64>& pictures, const QList<World>& worlds);
     // A world gets another name; logs that are read later still call it by this one.
     void renamed(const QString& folder, const QString& formerName, qint64 when);
+    // Which picture the player chose for a world: what the world itself keeps of it is only 64 dots wide. An empty path
+    // takes the choice back.
+    void pictured(const QString& folder, const QString& seed, const QString& path);
+    QString pictureOf(const QString& folder, const QString& seed) const;
     // A picture that is gone for good, and one that has moved.
     void forget(const QStringList& paths);
 
@@ -93,6 +97,11 @@ class Book {
     QHash<QString, Kept> m_places;
     QHash<QString, Stamp> m_logs;
     QHash<QString, QList<Former>> m_former;
+    struct Chosen {
+        QString seed;
+        QString path;
+    };
+    QHash<QString, Chosen> m_chosen;
     // The seeds of every world Portal has seen by a name, for the names people think of themselves.
     QHash<QString, QSet<QString>> m_met;
 };
