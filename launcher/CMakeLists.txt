@@ -73,6 +73,8 @@ set(CORE_SOURCES
     FileSystem.cpp
 
     # Damaged settings files are copied aside before anything writes over them
+    KeptFile.h
+    KeptFile.cpp
     SetAside.h
     SetAside.cpp
 

@@ -112,11 +112,17 @@ QVariantList toVariants(const QList<InstanceItem*>& items)
 }
 
 // Copies of covers that nothing points to any more: a pick that was replaced, or the cover of an
-// instance that was deleted. Left alone when the store could not be read, as its covers are then unknown.
+// instance that was deleted. Left alone while the store could not be read, as its covers are then unknown, and for two
+// months after one was damaged: whoever puts the kept copy back wants the pictures with it.
 void sweepCovers(const Store* store)
 {
-    if (!store->setAsidePath().isEmpty())
+    if (!store->isRead() || !store->setAsidePath().isEmpty())
         return;
+    const QFileInfo file(store->path());
+    for (const QFileInfo& bad : file.dir().entryInfoList({ file.fileName() + QStringLiteral("*.bad") }, QDir::Files, QDir::Time)) {
+        if (bad.birthTime().daysTo(QDateTime::currentDateTime()) < 60 || bad.lastModified().daysTo(QDateTime::currentDateTime()) < 60)
+            return;
+    }
     QSet<QString> kept;
     for (const QString& cover : store->covers())
         kept.insert(QFileInfo(cover).fileName());
@@ -211,6 +217,14 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
         }
     });
     sweepCovers(m_store);
+    // Pins, covers and looks that could not be read at the start.
+    connect(m_store, &Store::readAgain, this, [this] {
+        for (InstanceItem* item : std::as_const(m_items)) {
+            item->notifyPinned();
+            item->notifyCover();
+        }
+        touch();
+    });
     rebuild();
 }
 

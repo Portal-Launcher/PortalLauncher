@@ -138,12 +138,20 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
     // The instance list may have given it one already, see InstanceList::loadInstance.
     m_settings->getOrRegisterSetting("uuid", QString());
 
-    const auto savedUUID = m_settings->get("uuid").toString();
-    if (savedUUID.isEmpty()) {
-        regenerateUuid();
-    } else {
-        m_uuid = savedUUID;
-    }
+    const auto takeUuid = [this] {
+        const auto savedUUID = m_settings->get("uuid").toString();
+        if (!savedUUID.isEmpty()) {
+            m_uuid = savedUUID;
+        } else if (m_settings->isRead()) {
+            regenerateUuid();
+        }
+    };
+    takeUuid();
+    // The name and everything else come with the file, once it can be read.
+    connect(m_settings.get(), &SettingsObject::readAgain, this, [this, takeUuid] {
+        takeUuid();
+        emit propertiesChanged();
+    });
 
     // Game time override
     auto gameTimeOverride = m_settings->registerSetting("OverrideGameTime", false);
@@ -287,9 +295,9 @@ void BaseInstance::setLinkedInstances(const QStringList& list)
 
 void BaseInstance::addLinkedInstanceId(const QString& id)
 {
-    auto linkedInstances = getLinkedInstances();
-    linkedInstances.append(id);
-    setLinkedInstances(linkedInstances);
+    m_settings->update("linkedInstances", [id](const QVariant& was) {
+        return Json::fromStringList(Json::toStringList(was.toString()) << id);
+    });
 }
 
 bool BaseInstance::removeLinkedInstanceId(const QString& id)
@@ -379,8 +387,9 @@ void BaseInstance::setMinecraftRunning(bool running)
     } else if (timeStarted.isValid()) {
         // The clock can be set back while the game is up; that never takes time away.
         const qint64 secondsPlayed = qMax<qint64>(0, timeStarted.secsTo(QDateTime::currentDateTime()));
-        qint64 current = settings()->get("totalTimePlayed").toLongLong();
-        settings()->set("totalTimePlayed", current + secondsPlayed);
+        settings()->update("totalTimePlayed", [secondsPlayed](const QVariant& was) {
+            return qMax<qint64>(0, was.toLongLong()) + secondsPlayed;
+        });
         settings()->set("lastTimePlayed", secondsPlayed);
 
         emit propertiesChanged();

@@ -12,7 +12,6 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
 #include <QUrl>
 
 #include <algorithm>
@@ -80,27 +79,36 @@ bool SkinHistory::load()
     m_wearing.clear();
     m_setAside.clear();
     m_dirty = false;
-    QFile file(filePath());
-    if (!file.exists())
+    m_file = KeptFile(filePath());
+    const auto data = m_file.read();
+    if (!data)
+        return m_file.state() == KeptFile::State::Missing;
+    if (parse(*data))
         return true;
-    QByteArray data;
-    const bool readable = file.open(QIODevice::ReadOnly);
-    if (readable)
-        data = file.readAll();
-    file.close();
-    if (readable && parse(data))
-        return true;
-
-    m_entries.clear();
-    m_wearing.clear();
-    // Moved out of the way before anything is written over it, so what was in it can still be looked at.
-    QString target = filePath() + QStringLiteral(".bad");
-    for (int attempt = 1; QFile::exists(target); attempt++)
-        target = filePath() + QStringLiteral(".%1.bad").arg(attempt);
-    if (QFile::rename(filePath(), target))
-        m_setAside = target;
+    m_file.damaged();
+    m_setAside = m_file.keptAs();
     qWarning() << "The skin history" << filePath() << "could not be read; starting it again." << m_setAside;
     return false;
+}
+
+bool SkinHistory::readyToSave()
+{
+    // Made and written without load(): the caller knows that there is nothing.
+    if (m_file.path().isEmpty())
+        m_file = KeptFile(filePath());
+    return m_file.ready([this](const QByteArray& data) {
+        SkinHistory there(m_folder);
+        if (!there.parse(data))
+            return false;
+        for (const HistoryEntry& entry : there.entries()) {
+            if (!find(entry.key))
+                m_entries.append(entry);
+        }
+        if (m_wearing.isEmpty())
+            m_wearing = there.wearing();
+        sort();
+        return true;
+    });
 }
 
 bool SkinHistory::parse(const QByteArray& data)
@@ -173,22 +181,14 @@ QByteArray SkinHistory::serialize() const
 
 bool SkinHistory::writeWhole(const QString& path, const QByteArray& data)
 {
-    QDir().mkpath(QFileInfo(path).absolutePath());
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly))
-        return false;
-    if (file.write(data) != data.size()) {
-        file.cancelWriting();
-        return false;
-    }
-    return file.commit();
+    return KeptFile::save(path, data).isEmpty();
 }
 
 bool SkinHistory::save()
 {
     if (!m_dirty)
         return true;
-    if (!writeWhole(filePath(), serialize()))
+    if (!readyToSave() || !m_file.write(serialize()).isEmpty())
         return false;
     m_dirty = false;
     return true;

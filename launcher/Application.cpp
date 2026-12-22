@@ -159,6 +159,7 @@
 #include "tools/JProfiler.h"
 #include "tools/JVisualVM.h"
 
+#include "SetAside.h"
 #include "settings/INISettingsObject.h"
 #include "cli/CliLibrary.h"
 #include "cli/CliOutput.h"
@@ -316,6 +317,28 @@ QString logLine(QtMsgType type, const QMessageLogContext& context, const QString
 // QFile is not made for several threads at once.
 static std::mutex s_loggerMutex;
 static bool s_logClosed = false;
+// The settings are there but cannot be read. True: try again (or go on, with the old file under another name). False: close.
+static bool askAboutUnreadableSettings(const QString& folder)
+{
+    const QString file = QDir(folder).filePath(BuildConfig.LAUNCHER_CONFIGFILE);
+    QMessageBox box(QMessageBox::Warning, BuildConfig.LAUNCHER_DISPLAYNAME,
+                    Application::tr("%1 cannot read its settings right now.").arg(BuildConfig.LAUNCHER_DISPLAYNAME) + "\n\n" +
+                        Application::tr("Another program may have the file open. Close it and try again. Nothing has been changed.") + "\n\n" +
+                        QDir::toNativeSeparators(file));
+    QPushButton* again = box.addButton(Application::tr("Try again"), QMessageBox::AcceptRole);
+    QPushButton* fresh = QFileInfo::exists(file) ? box.addButton(Application::tr("Start with new settings"), QMessageBox::DestructiveRole) : nullptr;
+    if (fresh)
+        fresh->setToolTip(Application::tr("The old file is kept next to the new one."));
+    QPushButton* close = box.addButton(Application::tr("Close"), QMessageBox::RejectRole);
+    box.setDefaultButton(again);
+    box.setEscapeButton(close);
+    box.setWindowFlag(Qt::WindowStaysOnTopHint, true);
+    box.exec();
+    if (fresh && box.clickedButton() == fresh)
+        SetAside::moveAside(file, Application::tr("It could not be read, so Portal started with new settings."));
+    return box.clickedButton() != close;
+}
+
 // The copy of an older launcher's data was not finished, and the player chose to close (handleDataMigration).
 static bool s_leaveAfterMigration = false;
 
@@ -1008,8 +1031,17 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     {
         // Fallbacks are copied to the new name on first start: prismlauncher.cfg
         // is what Portal 2.0.1 and earlier wrote, the others are for PolyMC/MultiMC.
-        m_settings.reset(
-            new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+        for (;;) {
+            m_settings.reset(
+                new INISettingsObject({ BuildConfig.LAUNCHER_CONFIGFILE, "prismlauncher.cfg", "polymc.cfg", "multimc.cfg" }, this));
+            if (m_settings->isRead())
+                break;
+            // Where the instances are is in there. Without it Portal would open on an empty library.
+            if (!askAboutUnreadableSettings(m_dataPath)) {
+                m_status = Application::Succeeded;
+                return;
+            }
+        }
         // The updater's own settings were renamed along with the binary
         if (!QFileInfo::exists("portallauncher_update.cfg") && QFileInfo::exists("prismlauncher_update.cfg")) {
             QFile::copy("prismlauncher_update.cfg", "portallauncher_update.cfg");

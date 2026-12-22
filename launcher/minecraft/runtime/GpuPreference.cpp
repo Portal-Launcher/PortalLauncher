@@ -7,7 +7,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QSaveFile>
+
+#include "KeptFile.h"
+#include "SetAside.h"
 
 namespace Runtime {
 
@@ -102,24 +104,21 @@ GpuPrefValue GpuPreference::valueFrom(const QString& pref)
     return GpuPrefValue::Other;
 }
 
-auto GpuPreference::loadStore() const -> QMap<QString, Entry>
+auto GpuPreference::loadStore(bool* readable) const -> QMap<QString, Entry>
 {
     QMap<QString, Entry> entries;
-    QFile file(m_storePath);
-    if (!file.exists())
+    KeptFile::State state = KeptFile::State::NotRead;
+    const auto bytes = KeptFile::bytesOf(m_storePath, &state);
+    if (readable)
+        *readable = state != KeptFile::State::Unreadable;
+    if (!bytes)
         return entries;
     QJsonParseError parse;
-    QByteArray bytes;
-    if (file.open(QIODevice::ReadOnly))
-        bytes = file.readAll();
-    file.close();
-    const QJsonDocument doc = QJsonDocument::fromJson(bytes, &parse);
+    const QJsonDocument doc = QJsonDocument::fromJson(*bytes, &parse);
     if (parse.error != QJsonParseError::NoError || !doc.isObject() ||
         doc.object().value(QLatin1String("formatVersion")).toInt() != StoreVersion) {
         // keep the evidence, but out of the way of the next save
-        const QString bad = m_storePath + QLatin1String(".bad");
-        QFile::remove(bad);
-        QFile::copy(m_storePath, bad);
+        SetAside::keep(m_storePath, {});
         return entries;
     }
     for (const QJsonValue& value : doc.object().value(QLatin1String("programs")).toArray()) {
@@ -147,15 +146,7 @@ bool GpuPreference::saveStore(const QMap<QString, Entry>& entries, QString* erro
         });
     }
     const QJsonObject root{ { QLatin1String("formatVersion"), StoreVersion }, { QLatin1String("programs"), programs } };
-    QString problem;
-    if (!QDir().mkpath(QFileInfo(m_storePath).absolutePath())) {
-        problem = QStringLiteral("could not create the folder");
-    } else {
-        QSaveFile file(m_storePath);
-        const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Indented);
-        if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
-            problem = file.errorString();
-    }
+    const QString problem = KeptFile::save(m_storePath, QJsonDocument(root).toJson(QJsonDocument::Indented));
     if (problem.isEmpty())
         return true;
     if (error)
@@ -191,7 +182,14 @@ QStringList GpuPreference::programsSetByPortal() const
 GpuPrefResult GpuPreference::setHighPerformance(const QString& exePath)
 {
     GpuPrefResult result;
-    QMap<QString, Entry> store = loadStore();
+    bool readable = true;
+    QMap<QString, Entry> store = loadStore(&readable);
+    if (!readable) {
+        // It holds what to put back for every other program.
+        result.state = stateFor(exePath, store);
+        result.message = QStringLiteral("Portal's note of the GPU preferences cannot be read right now, so nothing was changed.");
+        return result;
+    }
     const QString exe = normalizedExePath(exePath);
     GpuPrefState before = stateFor(exePath, store);
 
@@ -244,7 +242,14 @@ GpuPrefResult GpuPreference::setHighPerformance(const QString& exePath)
 GpuPrefResult GpuPreference::clear(const QString& exePath)
 {
     GpuPrefResult result;
-    QMap<QString, Entry> store = loadStore();
+    bool readable = true;
+    QMap<QString, Entry> store = loadStore(&readable);
+    if (!readable) {
+        // It holds what to put back for every other program.
+        result.state = stateFor(exePath, store);
+        result.message = QStringLiteral("Portal's note of the GPU preferences cannot be read right now, so nothing was changed.");
+        return result;
+    }
     const QString key = storeKey(exePath);
     const QString exe = normalizedExePath(exePath);
     const auto found = store.constFind(key);

@@ -14,37 +14,58 @@
  */
 
 #include "INISettingsObject.h"
+#include "FileSystem.h"
+#include "SetAside.h"
 #include "Setting.h"
 
 #include <QCoreApplication>
 #include <QDebug>
 #include <QFile>
+#include <QFileInfo>
 #include <QPointer>
-#include <QThreadPool>
+#include <QtConcurrentRun>
+#include <algorithm>
+#include <utility>
 
 INISettingsObject::INISettingsObject(QStringList paths, QObject* parent) : SettingsObject(parent)
 {
-    auto first_path = paths.constFirst();
-    for (auto path : paths) {
-        if (!QFile::exists(path))
-            continue;
-
-        if (path != first_path && QFile::exists(path)) {
-            // Copy the fallback to the preferred path.
-            QFile::copy(path, first_path);
-            qDebug() << "Copied settings from" << path << "to" << first_path;
-            break;
-        }
-    }
-
-    m_filePath = first_path;
-    m_ini.loadFile(first_path);
+    m_filePath = paths.takeFirst();
+    m_olderPaths = std::move(paths);
+    m_unread = read(m_ini, 5) == INIFile::Load::Unreadable;
+    if (m_unread)
+        retryLater();
 }
 
-INISettingsObject::INISettingsObject(QString path, QObject* parent) : SettingsObject(parent)
+INISettingsObject::INISettingsObject(QString path, QObject* parent) : INISettingsObject(QStringList{ std::move(path) }, parent) {}
+
+INISettingsObject::~INISettingsObject()
 {
-    m_filePath = path;
-    m_ini.loadFile(path);
+    // A write still going on a worker would land after this one and undo it.
+    m_writing.waitForFinished();
+    if (m_unsaved.isEmpty() || !folderIsThere())
+        return;
+    if (m_unread && !tryToRead()) {
+        qWarning() << m_filePath << "could not be read to the end, so these changes are lost:" << m_unsaved.keys();
+        return;
+    }
+    if (!m_ini.saveFile(m_filePath))
+        qWarning() << m_filePath << "could not be saved to the end. These changes are lost:" << m_unsaved.keys();
+}
+
+INIFile::Load INISettingsObject::read(INIFile& into, int tries)
+{
+    if (!QFile::exists(m_filePath)) {
+        const auto older = std::ranges::find_if(m_olderPaths, [](const QString& path) { return QFile::exists(path); });
+        if (older != m_olderPaths.end()) {
+            // Starting without them would write a new file, and then nobody looks at the older one again.
+            if (!FS::copyWhole(*older, m_filePath)) {
+                qWarning() << "Could not copy settings from" << *older << "to" << m_filePath;
+                return INIFile::Load::Unreadable;
+            }
+            qDebug() << "Copied settings from" << *older << "to" << m_filePath;
+        }
+    }
+    return into.load(m_filePath, tries);
 }
 
 void INISettingsObject::setFilePath(const QString& filePath)
@@ -52,21 +73,87 @@ void INISettingsObject::setFilePath(const QString& filePath)
     m_filePath = filePath;
 }
 
+void INISettingsObject::layOver(INIFile& ini) const
+{
+    for (const Unsaved& unsaved : m_unsaved) {
+        QVariant value;
+        for (const QString& key : unsaved.keys) {
+            if (ini.contains(key)) {
+                value = ini[key];
+                break;
+            }
+        }
+        for (const Change& change : unsaved.changes)
+            value = change(value);
+        for (const QString& key : unsaved.keys)
+            ini.remove(key);
+        if (value.isValid())
+            ini.set(unsaved.keys.first(), value);
+    }
+}
+
 bool INISettingsObject::reload()
 {
-    if (!m_ini.loadFile(m_filePath)) {
-        return false;
+    INIFile fresh;
+    const auto result = read(fresh, 5);
+    if (result == INIFile::Load::Unreadable) {
+        // What was read earlier is still good to go on with, and can be saved again.
+        return !m_unread;
     }
+    if (result == INIFile::Load::Missing)
+        return false;
+    const auto before = values();
+    layOver(fresh);
+    m_ini = std::move(fresh);
+    const bool first = std::exchange(m_unread, false);
+    announceChanges(before);
+    if (first)
+        emit readAgain();
+    return true;
+}
 
-    bool suspendSavePrev = m_suspendSave;
-    bool doSavePrev = m_doSave;
+bool INISettingsObject::tryToRead()
+{
+    INIFile fresh;
+    if (read(fresh, 1) == INIFile::Load::Unreadable)
+        return false;
+    qInfo() << m_filePath << "can be read again.";
+    const auto before = values();
+    layOver(fresh);
+    m_ini = std::move(fresh);
+    m_unread = false;
+    announceChanges(before);
+    emit readAgain();
+    return true;
+}
 
-    m_suspendSave = true;
-    bool result = SettingsObject::reload();
+bool INISettingsObject::folderIsThere() const
+{
+    // Saving makes the folder too, and one that was deleted meanwhile must not come back with nothing else in it.
+    return QFileInfo(QFileInfo(m_filePath).absolutePath()).isDir();
+}
 
-    m_suspendSave = suspendSavePrev;
-    m_doSave = doSavePrev;
-    return result;
+// A second, then longer, never more than a minute.
+void INISettingsObject::retryLater()
+{
+    if (!m_retry) {
+        m_retry = new QTimer(this);
+        m_retry->setSingleShot(true);
+        connect(m_retry, &QTimer::timeout, this, [this] {
+            if (m_unread && !tryToRead()) {
+                SetAside::waiting(m_filePath, tr("Another program may have it open. Portal keeps trying, and what you change waits until then."));
+                retryLater();
+                return;
+            }
+            if (!m_unsaved.isEmpty() && folderIsThere())
+                doSave();
+        });
+    }
+    // Changes that come in while it waits do not push it further away.
+    if (m_retry->isActive())
+        return;
+    m_failures++;
+    m_retry->start(std::min(60000, 1000 << std::min(m_failures - 1, 6)));
 }
 
 void INISettingsObject::suspendSave()
@@ -86,32 +173,48 @@ void INISettingsObject::resumeSave()
 
 void INISettingsObject::setInBackground(const QString& id, const QVariant& value)
 {
-    // Somebody holds the saves already; the value goes out with theirs.
-    if (m_suspendSave) {
+    // Somebody holds the saves already, or there is nothing to save onto yet; the value goes out with theirs.
+    if (m_suspendSave || m_unread) {
         set(id, value);
         return;
     }
     m_suspendSave = true;
     set(id, value);
     m_doSave = false;
-    QPointer<INISettingsObject> self(this);
-    QThreadPool::globalInstance()->start([self, ini = m_ini, path = m_filePath]() mutable {
-        ini.saveFile(path);
-        if (QCoreApplication* app = QCoreApplication::instance()) {
-            QMetaObject::invokeMethod(
-                app,
-                [self] {
-                    if (self)
-                        self->resumeSave();
-                },
-                Qt::QueuedConnection);
-        }
+    m_writing = QtConcurrent::run([ini = m_ini, path = m_filePath]() mutable { return ini.saveFile(path); });
+    m_writing.then(this, [this](bool saved) {
+        // Whatever changed since goes out now, and so does this when it did not work.
+        if (saved && !m_doSave)
+            m_unsaved.clear();
+        m_doSave = m_doSave || !saved;
+        resumeSave();
     });
+}
+
+void INISettingsObject::update(const QString& id, const Change& change)
+{
+    m_change = change;
+    set(id, change(get(id)));
+    m_change = {};
+}
+
+void INISettingsObject::remember(const Setting& setting, const QVariant& value)
+{
+    Unsaved& unsaved = m_unsaved[setting.id()];
+    unsaved.keys = setting.configKeys();
+    if (m_change) {
+        unsaved.changes.append(m_change);
+    } else {
+        unsaved.changes = { [value](const QVariant&) { return value; } };
+    }
 }
 
 void INISettingsObject::changeSetting(const Setting& setting, QVariant value)
 {
+    if (m_announcing == &setting)
+        return;
     if (contains(setting.id())) {
+        remember(setting, value);
         // valid value -> set the main config, remove all the sysnonyms
         if (value.isValid()) {
             auto list = setting.configKeys();
@@ -132,16 +235,34 @@ void INISettingsObject::doSave()
 {
     if (m_suspendSave) {
         m_doSave = true;
-    } else {
-        qDebug() << "Saving INI settings to" << m_filePath;
-        m_ini.saveFile(m_filePath);
+        return;
     }
+    m_doSave = false;
+    if (m_unread && !tryToRead()) {
+        retryLater();
+        return;
+    }
+    qDebug() << "Saving INI settings to" << m_filePath;
+    // The first time it waits a moment for whoever has the file; after that the timer does the waiting.
+    if (!m_ini.saveFile(m_filePath, m_failures > 0 ? 1 : 5)) {
+        qWarning() << m_filePath << "could not be saved. The changes are kept and tried again.";
+        retryLater();
+        return;
+    }
+    m_unsaved.clear();
+    m_failures = 0;
+    if (m_retry)
+        m_retry->stop();
 }
 
 void INISettingsObject::resetSetting(const Setting& setting)
 {
+    if (m_announcing == &setting)
+        return;
     // if we have the setting, remove all the synonyms. ALL OF THEM
     if (contains(setting.id())) {
+        m_change = {};
+        remember(setting, {});
         for (auto iter : setting.configKeys())
             m_ini.remove(iter);
         doSave();

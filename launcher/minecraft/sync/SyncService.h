@@ -25,6 +25,7 @@
 #include <functional>
 #include <memory>
 
+#include "KeptFile.h"
 #include "minecraft/sync/SettingsSync.h"
 #include "minecraft/sync/SyncServerList.h"
 #include "minecraft/sync/SyncTypes.h"
@@ -182,11 +183,13 @@ class Service : public QObject {
     Review checkFirst(const Options& options, const QList<Facts>& instances);
     void settle(const QString& instanceId, QList<Change>& planned, const QSet<QString>& declined, bool honourHolds);
     void loadBatches();
-    void saveBatches() const;
+    void saveBatches();
+    bool takeInBatches(const QByteArray& data);
     void refreshBatches();
     void recordBatch(const Batch& batch);
     void loadHolds();
-    void saveHolds() const;
+    void saveHolds();
+    bool takeInHolds(const QByteArray& data);
     QString sourceNameOf(const QList<Change>& changes) const;
     void load();
     void save() const;
@@ -200,8 +203,10 @@ class Service : public QObject {
     ServersDatMerger m_merger;
     mutable QMutex m_batchLock;
     QList<Batch> m_batches;
+    KeptFile m_batchFile;
     mutable QMutex m_holdLock;
     QHash<QString, QList<Hold>> m_holds;  // by instance id
+    KeptFile m_holdFile;
 };
 
 }  // namespace Sync

@@ -65,9 +65,27 @@ AccountList::AccountList(QObject* parent) : QAbstractListModel(parent)
     m_nextTimer = new QTimer(this);
     m_nextTimer->setSingleShot(true);
     connect(m_nextTimer, &QTimer::timeout, this, &AccountList::tryNext);
+    m_retry.setSingleShot(true);
+    connect(&m_retry, &QTimer::timeout, this, [this] {
+        if (m_unsaved) {
+            saveList();
+            return;
+        }
+        if (!m_file.tryAgain([this](const QByteArray& data) { return takeIn(data); })) {
+            m_retry.start(5000);
+            return;
+        }
+        emit listChanged();
+        emit defaultAccountChanged();
+    });
 }
 
-AccountList::~AccountList() noexcept {}
+AccountList::~AccountList() noexcept
+{
+    // The last chance for a sign-in that could not be saved so far.
+    if (m_unsaved)
+        saveList();
+}
 
 int AccountList::findAccountByProfileId(const QString& profileId) const
 {
@@ -434,26 +452,30 @@ bool AccountList::loadList()
         return false;
     }
 
-    QFile file(m_listFilePath);
-
-    // Try to open the file and fail if we can't.
-    // TODO: We should probably report this error to the user.
-    if (!file.open(QIODevice::ReadOnly)) {
-        qCritical() << QString("Failed to read the account list file %1 (%2).").arg(m_listFilePath).arg(file.errorString()).toUtf8();
+    const auto jsonData = m_file.read();
+    if (!jsonData) {
+        if (m_file.state() == KeptFile::State::Unreadable) {
+            qCritical() << "The account list" << m_listFilePath << "is there but cannot be read. It is tried again.";
+            SetAside::waiting(m_listFilePath, tr("Your accounts are in it. Another program may have it open; Portal keeps trying."));
+            m_retry.start(2000);
+        }
         return false;
     }
+    if (takeIn(*jsonData))
+        return true;
+    // Signing in again rewrites this file, so the damaged one is kept first and the window says so.
+    m_file.damaged();
+    return false;
+}
 
-    // Read the file and close it.
-    QByteArray jsonData = file.readAll();
-    file.close();
-
-    auto jsonDoc = Json::requireObject(jsonData, "account list file");
+// Adds the accounts in `data` to the ones that are here already. False when it is not an account list.
+bool AccountList::takeIn(const QByteArray& data)
+{
+    auto jsonDoc = Json::requireObject(data, "account list file");
 
     // Fail if the JSON is invalid or the root is not an object.
     if (!jsonDoc) {
         qCritical() << "Failed to parse account list file:" << jsonDoc.error();
-        // Signing in again rewrites this file, so the damaged one is kept first and the window says so.
-        SetAside::keep(m_listFilePath, tr("It could not be read, so you are signed out. Sign in again to carry on."));
         return false;
     }
 
@@ -465,10 +487,7 @@ bool AccountList::loadList()
         return loadV3(root);
     }
 
-    QString newName = "accounts-old.json";
-    qWarning() << "Unknown format version when loading account list. Existing one will be renamed to" << newName;
-    // Attempt to rename the old version.
-    file.rename(newName);
+    qWarning() << "Unknown format version when loading account list:" << listVersion;
     return false;
 }
 
@@ -489,7 +508,8 @@ bool AccountList::loadV3(QJsonObject& root)
             connect(account.get(), &MinecraftAccount::changed, this, &AccountList::accountChanged);
             connect(account.get(), &MinecraftAccount::activityChanged, this, &AccountList::accountActivityChanged);
             m_accounts.append(account);
-            if (accountObj.value("active").toBool(false)) {
+            // Somebody who signed in while the file could not be read chose that account.
+            if (!m_defaultAccount && accountObj.value("active").toBool(false)) {
                 m_defaultAccount = account;
             }
         } else {
@@ -518,6 +538,13 @@ bool AccountList::saveList()
         badDir.removeRecursively();
     }
 
+    if (!m_file.ready([this](const QByteArray& data) { return takeIn(data); })) {
+        qWarning() << "The account list" << m_listFilePath << "cannot be read yet, so it is not written either.";
+        m_unsaved = true;
+        m_retry.start(2000);
+        return false;
+    }
+
     qDebug() << "Writing account list to" << m_listFilePath;
 
     qDebug() << "Building JSON data structure.";
@@ -544,31 +571,23 @@ bool AccountList::saveList()
     QJsonDocument doc(root);
 
     // Now that we're done building the JSON object, we can write it to the file.
-    qDebug() << "Writing account list to file.";
-    QSaveFile file(m_listFilePath);
-
-    // Try to open the file and fail if we can't.
-    // TODO: We should probably report this error to the user.
-    if (!file.open(QIODevice::WriteOnly)) {
-        qCritical() << QString("Failed to save the account list file %1 (%2).").arg(m_listFilePath).arg(file.errorString()).toUtf8();
-        return false;
-    }
-
-    // Write the JSON to the file.
-    file.write(doc.toJson());
-    file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser);
-    if (file.commit()) {
+    const QString why = m_file.write(doc.toJson(), QFile::ReadOwner | QFile::WriteOwner | QFile::ReadUser | QFile::WriteUser);
+    if (why.isEmpty()) {
         qDebug() << "Saved account list to" << m_listFilePath;
+        m_unsaved = false;
         return true;
-    } else {
-        qDebug() << "Failed to save accounts to" << m_listFilePath << "error:" << file.errorString();
-        return false;
     }
+    // A sign-in that is only in memory is gone with the next start.
+    qCritical() << "Failed to save accounts to" << m_listFilePath << "error:" << why << "- trying again later";
+    m_unsaved = true;
+    m_retry.start(5000);
+    return false;
 }
 
 void AccountList::setListFilePath(QString path, bool autosave)
 {
     m_listFilePath = path;
+    m_file = KeptFile(path, tr("It could not be read, so you are signed out. Sign in again to carry on."));
     m_autosave = autosave;
 }
 
