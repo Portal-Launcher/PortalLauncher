@@ -2597,12 +2597,20 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>Minecraft 时长</translation>
     </message>
     <message>
+        <source>%1 in 100 hours</source>
+        <translation>%1（每 100 小时）</translation>
+    </message>
+    <message>
         <source>Who was there first</source>
         <translation>谁先到达</translation>
     </message>
     <message>
         <source>Hours, year by year</source>
         <translation>历年时长</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date</source>
+        <translation>更早或没有日期</translation>
     </message>
     <message>
         <source>%1% farther</source>
@@ -2656,13 +2664,29 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <source>a day</source>
         <translation>一天</translation>
     </message>
-    <message>
-        <source>%1 days</source>
-        <translation>%1 天</translation>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln 天</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months</source>
+        <translation>
+            <numerusform>%Ln 个月</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 months</source>
-        <translation>%1 个月</translation>
+        <source>In 100 hours, %1</source>
+        <translation>按每 100 小时算：%1</translation>
+    </message>
+    <message>
+        <source>In an hour, %1</source>
+        <translation>按每小时算：%1</translation>
+    </message>
+    <message>
+        <source>Counted over the hours in your own worlds, without servers.</source>
+        <translation>按在自己世界里的小时数计算，不含服务器。</translation>
     </message>
     <message>
         <source>%1 years</source>
@@ -2713,10 +2737,6 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
         <translation>那一年 %1 玩的时间%2。</translation>
     </message>
     <message>
-        <source>By the hours in your own worlds.</source>
-        <translation>按在自己世界里的小时数计算。</translation>
-    </message>
-    <message>
         <source>Between you: %1</source>
         <translation>相差：%1</translation>
     </message>
@@ -2742,8 +2762,8 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
 <context>
     <name>CompareView</name>
     <message>
-        <source>Everything you played</source>
-        <translation>玩过的所有内容</translation>
+        <source>Everything</source>
+        <translation>全部</translation>
     </message>
     <message>
         <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
@@ -2820,6 +2840,10 @@ You may solve this issue by remounting /tmp as &apos;exec&apos; or setting the j
     <message>
         <source>Portal can&apos;t be reached right now.</source>
         <translation>目前无法连接到 Portal。</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>重试</translation>
     </message>
     <message>
         <source>There is nothing to compare here yet.</source>
@@ -27035,6 +27059,10 @@ Are you sure?</source>
         <translation>从伦敦到巴黎 %1 趟</translation>
     </message>
     <message>
+        <source>Farther than from London to Paris</source>
+        <translation>比从伦敦到巴黎还远</translation>
+    </message>
+    <message>
         <source>From Paris to Berlin</source>
         <translation>从巴黎到柏林</translation>
     </message>
@@ -27045,6 +27073,10 @@ Are you sure?</source>
     <message>
         <source>%1 times from Paris to Berlin</source>
         <translation>从巴黎到柏林 %1 趟</translation>
+    </message>
+    <message>
+        <source>Farther than from Paris to Berlin</source>
+        <translation>比从巴黎到柏林还远</translation>
     </message>
     <message>
         <source>From Berlin to Rome</source>
@@ -27059,6 +27091,10 @@ Are you sure?</source>
         <translation>从柏林到罗马 %1 趟</translation>
     </message>
     <message>
+        <source>Farther than from Berlin to Rome</source>
+        <translation>比从柏林到罗马还远</translation>
+    </message>
+    <message>
         <source>From New York to Los Angeles</source>
         <translation>从纽约到洛杉矶</translation>
     </message>
@@ -27071,6 +27107,10 @@ Are you sure?</source>
         <translation>从纽约到洛杉矶 %1 趟</translation>
     </message>
     <message>
+        <source>Farther than from New York to Los Angeles</source>
+        <translation>比从纽约到洛杉矶还远</translation>
+    </message>
+    <message>
         <source>From London to Tokyo</source>
         <translation>从伦敦到东京</translation>
     </message>
@@ -27081,6 +27121,10 @@ Are you sure?</source>
     <message>
         <source>%1 times from London to Tokyo</source>
         <translation>从伦敦到东京 %1 趟</translation>
+    </message>
+    <message>
+        <source>Farther than from London to Tokyo</source>
+        <translation>比从伦敦到东京还远</translation>
     </message>
     <message>
         <source>Once around the Earth</source>
@@ -27101,6 +27145,10 @@ Are you sure?</source>
     <message>
         <source>%1 times to the Moon</source>
         <translation>到月球 %1 趟</translation>
+    </message>
+    <message>
+        <source>Farther than from here to the Moon</source>
+        <translation>比从这里到月球还远</translation>
     </message>
     <message>
         <source>blocks mined</source>

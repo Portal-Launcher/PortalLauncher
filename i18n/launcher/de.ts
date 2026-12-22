@@ -2599,12 +2599,20 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>Stunden in Minecraft</translation>
     </message>
     <message>
+        <source>%1 in 100 hours</source>
+        <translation>%1 in 100 Stunden</translation>
+    </message>
+    <message>
         <source>Who was there first</source>
         <translation>Wer zuerst da war</translation>
     </message>
     <message>
         <source>Hours, year by year</source>
         <translation>Stunden, Jahr für Jahr</translation>
+    </message>
+    <message>
+        <source>Earlier, or without a date</source>
+        <translation>Früher oder ohne Datum</translation>
     </message>
     <message>
         <source>%1% farther</source>
@@ -2658,13 +2666,31 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <source>a day</source>
         <translation>einen Tag</translation>
     </message>
-    <message>
-        <source>%1 days</source>
-        <translation>%1 Tage</translation>
+    <message numerus="yes">
+        <source>%Ln days</source>
+        <translation>
+            <numerusform>%Ln Tag</numerusform>
+            <numerusform>%Ln Tage</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%Ln months</source>
+        <translation>
+            <numerusform>%Ln Monat</numerusform>
+            <numerusform>%Ln Monate</numerusform>
+        </translation>
     </message>
     <message>
-        <source>%1 months</source>
-        <translation>%1 Monate</translation>
+        <source>In 100 hours, %1</source>
+        <translation>In 100 Stunden: %1</translation>
+    </message>
+    <message>
+        <source>In an hour, %1</source>
+        <translation>In einer Stunde: %1</translation>
+    </message>
+    <message>
+        <source>Counted over the hours in your own worlds, without servers.</source>
+        <translation>Gerechnet auf die Stunden in euren eigenen Welten, ohne Server.</translation>
     </message>
     <message>
         <source>%1 years</source>
@@ -2715,10 +2741,6 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
         <translation>In dem Jahr hat %1 %2 gespielt.</translation>
     </message>
     <message>
-        <source>By the hours in your own worlds.</source>
-        <translation>Gerechnet auf die Stunden in euren eigenen Welten.</translation>
-    </message>
-    <message>
         <source>Between you: %1</source>
         <translation>Unterschied: %1</translation>
     </message>
@@ -2744,8 +2766,8 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
 <context>
     <name>CompareView</name>
     <message>
-        <source>Everything you played</source>
-        <translation>Alles, was ihr gespielt habt</translation>
+        <source>Everything</source>
+        <translation>Alles</translation>
     </message>
     <message>
         <source>Your play statistics are not kept with your account, so there is nothing to put against theirs.</source>
@@ -2822,6 +2844,10 @@ Du kannst das beheben, indem du /tmp mit &apos;exec&apos; neu einhängst oder da
     <message>
         <source>Portal can&apos;t be reached right now.</source>
         <translation>Portal ist gerade nicht erreichbar.</translation>
+    </message>
+    <message>
+        <source>Try again</source>
+        <translation>Erneut versuchen</translation>
     </message>
     <message>
         <source>There is nothing to compare here yet.</source>
@@ -27230,6 +27256,10 @@ Bist du sicher?</translation>
         <translation>%1-mal von London nach Paris</translation>
     </message>
     <message>
+        <source>Farther than from London to Paris</source>
+        <translation>Weiter als von London nach Paris</translation>
+    </message>
+    <message>
         <source>From Paris to Berlin</source>
         <translation>Von Paris nach Berlin</translation>
     </message>
@@ -27240,6 +27270,10 @@ Bist du sicher?</translation>
     <message>
         <source>%1 times from Paris to Berlin</source>
         <translation>%1-mal von Paris nach Berlin</translation>
+    </message>
+    <message>
+        <source>Farther than from Paris to Berlin</source>
+        <translation>Weiter als von Paris nach Berlin</translation>
     </message>
     <message>
         <source>From Berlin to Rome</source>
@@ -27254,6 +27288,10 @@ Bist du sicher?</translation>
         <translation>%1-mal von Berlin nach Rom</translation>
     </message>
     <message>
+        <source>Farther than from Berlin to Rome</source>
+        <translation>Weiter als von Berlin nach Rom</translation>
+    </message>
+    <message>
         <source>From New York to Los Angeles</source>
         <translation>Von New York nach Los Angeles</translation>
     </message>
@@ -27266,6 +27304,10 @@ Bist du sicher?</translation>
         <translation>%1-mal von New York nach Los Angeles</translation>
     </message>
     <message>
+        <source>Farther than from New York to Los Angeles</source>
+        <translation>Weiter als von New York nach Los Angeles</translation>
+    </message>
+    <message>
         <source>From London to Tokyo</source>
         <translation>Von London nach Tokio</translation>
     </message>
@@ -27276,6 +27318,10 @@ Bist du sicher?</translation>
     <message>
         <source>%1 times from London to Tokyo</source>
         <translation>%1-mal von London nach Tokio</translation>
+    </message>
+    <message>
+        <source>Farther than from London to Tokyo</source>
+        <translation>Weiter als von London nach Tokio</translation>
     </message>
     <message>
         <source>Once around the Earth</source>
@@ -27296,6 +27342,10 @@ Bist du sicher?</translation>
     <message>
         <source>%1 times to the Moon</source>
         <translation>%1-mal zum Mond</translation>
+    </message>
+    <message>
+        <source>Farther than from here to the Moon</source>
+        <translation>Weiter als von hier bis zum Mond</translation>
     </message>
     <message>
         <source>blocks mined</source>

@@ -29,7 +29,7 @@ Item {
     readonly property color fillLight: light.fill ? light.fill : keyLight
     // As ink. Two skins of nearly one colour would read as one player, so the second keeps clear of the first.
     property color apartFrom: "transparent"
-    readonly property color ownTone: Theme.dark ? Theme.mix(keyLight, Theme.onArt, 0.12) : Theme.mix(keyLight, Theme.text, 0.42)
+    readonly property color ownTone: Theme.dark ? Theme.mix(keyLight, Theme.onArt, 0.12) : Theme.mix(keyLight, Theme.text, 0.62)
     readonly property color tone: {
         const near = 60 / 360
         const away = apartFrom.a > 0 && apartFrom.hslSaturation > 0.12 && ownTone.hslSaturation > 0.12 ? ((ownTone.hslHue - apartFrom.hslHue + 1.5) % 1) - 0.5 : 1
@@ -55,6 +55,8 @@ Item {
         pose: figure.act.length > 0 && !figure.wings ? figure.act : "idle"
         showElytra: figure.wings
         elytraSpread: figure.wings
+        // Half open, both wings are on the stage and look like wings.
+        wingReach: 0.27
         wingColor: Theme.mix(Theme.accent, Theme.inkPale, 0.8)
         turntable: false
         interactive: false
@@ -64,13 +66,20 @@ Item {
         floor: true
         insetTop: figure.headroom
         insetBottom: 8
-        // Open wings go out behind them; they stay where they stand, over their name.
-        readonly property real spill: figure.wings ? 10 : 0
-        insetLeft: (figure.first ? 0 : figure.width - figure.stand) - spill
-        insetRight: (figure.first ? figure.width - figure.stand : 0) - spill
+        // They keep their size and their place, whatever they do. Around somebody who stands there is air: it is let go of.
+        steady: true
+        readonly property real spill: figure.stand * 0.16
+        // Who sits has a hand out to the side, and it stays off the numbers.
+        property real aside: figure.act === "sit" ? figure.stand * 0.06 : 0
+        Behavior on aside { enabled: !Theme.reduceMotion; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+        insetLeft: (figure.first ? -aside : figure.width - figure.stand + aside) - spill
+        insetRight: (figure.first ? figure.width - figure.stand + aside : -aside) - spill
         // The light is between them.
         keyRight: figure.first
-        yaw: figure.first ? 30 : -30
+        // With wings they turn further to each other, or the near one would reach over the numbers.
+        property real turn: figure.wings ? 44 : 30
+        Behavior on turn { enabled: !Theme.reduceMotion; NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+        yaw: figure.first ? turn : -turn
         homeYaw: yaw
         pitch: 6
         homePitch: 6
@@ -82,5 +91,20 @@ Item {
         fadeDuration: Theme.reduceMotion ? 0 : 440
         Accessible.role: Accessible.Graphic
         Accessible.name: qsTr("%1 in their skin").arg(figure.name)
+    }
+    // A wing that reaches past the page goes into the dark instead of being cut off.
+    Rectangle {
+        x: figure.first ? 0 : figure.width - width
+        width: Math.round(figure.stand * 0.12)
+        height: figure.height
+        topLeftRadius: figure.first ? 14 : 0
+        opacity: figure.wings ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { enabled: !Theme.reduceMotion; NumberAnimation { duration: 420 } }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: figure.first ? 0 : 1; color: Theme.window }
+            GradientStop { position: figure.first ? 1 : 0; color: Theme.alpha(Theme.window, 0) }
+        }
     }
 }

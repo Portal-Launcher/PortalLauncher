@@ -26,9 +26,10 @@ FocusScope {
     readonly property var other: answer.them || null
     readonly property var both: me && other ? Compare.packsOfBoth(me, other) : []
     readonly property var packs: {
-        const out = [{ key: "", title: qsTr("Everything you played") }]
+        const out = [{ key: "", title: qsTr("Everything") }]
         for (const key of both) {
-            const about = People.pack(key)
+            // Its name comes from where it is published, a moment later.
+            const about = People.revision >= 0 ? People.pack(key) : ({})
             if (about.state === "ready")
                 out.push({ key: key, title: about.title })
         }
@@ -58,18 +59,25 @@ FocusScope {
             : qsTr("Your numbers are on their way to your account. They will be here the next time you look."))
         : !theirsThere ? qsTr("%1 shows no statistics yet.").arg(them) : ""
 
-    readonly property bool low: width < 900
+    readonly property bool low: width < 840
     readonly property int gutter: 28
-    readonly property int mid: Math.round(low ? width - 2 * gutter : Math.max(450, Math.min(620, width * 0.47)))
+    // The number of whoever is behind: there to read, and never louder than the other.
+    readonly property color quiet: Theme.dark ? Theme.textMuted : Theme.textDim
+    readonly property int mid: Math.round(low ? width - 2 * gutter : Math.max(440, Math.min(620, width * 0.47)))
     readonly property int side: Math.round(low ? width * 0.25 : (width - mid) / 2)
-    readonly property int stageHeight: low ? 268 : height
+    readonly property int stageHeight: low ? 240 : height
 
     // What the figures do for it. Not for ever: a walk that never ends is not looked at, and costs.
     property string act: ""
     function play() {
-        act = duel && !Theme.reduceMotion ? duel.act || "" : ""
-        if (act.length > 0)
+        const next = duel ? duel.act || "" : ""
+        const moves = next === "walk" || next === "jump"
+        // Sitting and wings are how somebody is, and stay as long as their number does.
+        act = moves && Theme.reduceMotion ? "" : next
+        if (moves)
             enough.restart()
+        else
+            enough.stop()
     }
     onDuelChanged: Qt.callLater(play)
     onRowsChanged: if (picked.length === 0 && rows.length > 0) picked = Compare.opening(chapters) || rows[0].key
@@ -115,6 +123,8 @@ FocusScope {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
+        // What lies under it is not pointed at either.
+        hoverEnabled: true
         onWheel: wheel => wheel.accepted = true
     }
 
@@ -135,7 +145,8 @@ FocusScope {
             ends: true
             keyLight: lamp.tint
             fillLight: lamp.tint
-            opacity: 0.7
+            // On a light page it takes more to see where it stands.
+            amount: Theme.dark ? 0.7 : 1.8
         }
     }
     CompareFigure {
@@ -170,48 +181,77 @@ FocusScope {
         fragmentShader: "../shaders/grain.frag.qsb"
     }
 
+    // Both names are one size: as large as the longer one can be.
     Repeater {
+        id: names
+        readonly property real fit: count < 2 ? 1 : Math.min(itemAt(0)?.fit ?? 1, itemAt(1)?.fit ?? 1)
         model: [
             { left: true, name: People.myName || qsTr("You"), n: view.score.me, hours: view.rows.length > 0 && view.rows[0].key === "hours" ? view.rows[0].me : null },
             { left: false, name: view.them, n: view.score.them, hours: view.rows.length > 0 && view.rows[0].key === "hours" ? view.rows[0].them : null }
         ]
 
-        Column {
+        Item {
             id: who
             required property var modelData
-            readonly property int edge: modelData.left ? Text.AlignLeft : Text.AlignRight
             x: modelData.left ? view.gutter : view.width - width - view.gutter
-            y: view.low ? view.stageHeight + 8 : 66
-            width: view.low ? Math.round(view.width * 0.4) : view.side - view.gutter - 6
-            spacing: view.low ? 0 : 4
+            y: view.low ? view.stageHeight + 4 : 66
+            width: view.low ? Math.round((view.width - 2 * view.gutter - 24) / 2) : view.side - view.gutter - 6
+            height: view.low ? 32 : 100
 
+            readonly property real fit: Math.min(1, (view.low ? width - 24 - whoHours.implicitWidth - whoAhead.implicitWidth : width) / Math.max(1, whole.advanceWidth + 2))
+            TextMetrics {
+                id: whole
+                font.family: whoName.font.family
+                font.weight: whoName.font.weight
+                font.letterSpacing: whoName.font.letterSpacing
+                font.capitalization: whoName.font.capitalization
+                font.pixelSize: view.low ? 24 : 42
+                text: who.modelData.name
+            }
+
+            // One under the other; where there is little height, side by side from the outer edge inwards.
+            function after(item, own) {
+                return modelData.left ? item.x + item.width + 12 : item.x - 12 - own.width
+            }
             Label {
-                width: parent.width
+                id: whoName
+                x: who.modelData.left ? 0 : who.width - width
                 height: view.low ? 30 : 48
-                horizontalAlignment: who.edge
                 verticalAlignment: Text.AlignBottom
                 text: who.modelData.name
                 role: "display"
-                font.pixelSize: view.low ? 24 : 42
-                fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 14
+                font.pixelSize: Math.max(13, Math.floor((view.low ? 24 : 42) * names.fit))
                 Accessible.role: Accessible.Heading
             }
             Label {
-                width: parent.width
-                horizontalAlignment: who.edge
-                visible: who.modelData.hours !== null && !view.low
-                text: PeopleWords.hoursLong(who.modelData.hours || 0)
-                role: "title"
+                id: whoHours
+                x: view.low ? who.after(whoName, whoHours) : who.modelData.left ? 0 : who.width - width
+                y: view.low ? 12 : 52
+                visible: who.modelData.hours !== null
+                text: visible ? PeopleWords.hoursLong(who.modelData.hours) : ""
+                role: view.low ? "strong" : "title"
                 color: Theme.mix(who.modelData.left ? mineFigure.tone : theirFigure.tone, Theme.text, 0.2)
             }
             Label {
-                width: parent.width
-                horizontalAlignment: who.edge
+                id: whoAhead
+                x: view.low ? who.after(whoHours, whoAhead) : who.modelData.left ? 0 : who.width - width
+                y: view.low ? 12 : 75
                 visible: view.mineThere && view.theirsThere && who.modelData.n > 0
-                text: qsTr("Ahead in %1").arg(who.modelData.n)
+                text: visible ? qsTr("Ahead in %1").arg(who.modelData.n) : ""
                 color: Theme.textMuted
             }
+        }
+    }
+
+    // Above a list the floor ends before it, softly.
+    Rectangle {
+        visible: view.low
+        y: view.stageHeight - height
+        width: parent.width
+        height: 72
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(Theme.window, 0) }
+            GradientStop { position: 1; color: Theme.window }
         }
     }
 
@@ -268,6 +308,8 @@ FocusScope {
 
     Item {
         id: headline
+        // Where there is little height and a choice to make, why it is needed comes before what the number says.
+        readonly property string says: view.low && view.choosing ? "" : Compare.sentence(view.duel, view.them)
         x: view.low ? view.side : (view.width - width) / 2
         y: 66
         width: view.low ? view.width - 2 * view.side : view.mid
@@ -282,7 +324,7 @@ FocusScope {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 visible: view.duel !== null
-                text: view.duel ? view.hourly && view.duel.kind === "count" ? qsTr("%1, for every hour").arg(view.duel.name) : view.duel.name : ""
+                text: view.duel ? view.hourly && view.duel.kind === "count" && !view.duel.rare ? qsTr("%1, for every hour").arg(view.duel.name) : view.duel.name : ""
                 role: "heading"
                 font.pixelSize: 17
                 fontSizeMode: Text.HorizontalFit
@@ -291,7 +333,7 @@ FocusScope {
             Item {
                 id: numbers
                 width: parent.width
-                height: view.low ? 68 : 88
+                height: view.low ? 74 : 94
                 visible: view.duel !== null
                 readonly property int between: view.low ? 26 : 44
                 readonly property real room: (width - between) / 2
@@ -311,7 +353,7 @@ FocusScope {
 
                 component Large: Label {
                     // On one baseline, whatever their sizes.
-                    y: numbers.height - 10 - baselineOffset
+                    y: numbers.height - 16 - baselineOffset
                     width: numbers.room
                     role: "hero"
                     font.capitalization: Font.MixedCase
@@ -321,21 +363,21 @@ FocusScope {
                     horizontalAlignment: Text.AlignRight
                     text: numbers.mine
                     font.pixelSize: Math.max(18, Math.floor(numbers.mineAt * numbers.fit))
-                    color: numbers.lead === "them" ? Theme.textMuted : mineFigure.tone
+                    color: numbers.lead === "them" ? view.quiet : mineFigure.tone
                 }
                 Large {
                     x: numbers.width - width
                     horizontalAlignment: Text.AlignLeft
                     text: numbers.theirs
                     font.pixelSize: Math.max(18, Math.floor(numbers.theirAt * numbers.fit))
-                    color: numbers.lead === "me" ? Theme.textMuted : theirFigure.tone
+                    color: numbers.lead === "me" ? view.quiet : theirFigure.tone
                 }
             }
             Label {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 visible: text.length > 0
-                text: view.missing || Compare.sentence(view.duel, view.them)
+                text: headline.says || view.missing
                 font.pixelSize: 15
                 wrapMode: Text.WordWrap
                 maximumLineCount: 3
@@ -344,8 +386,8 @@ FocusScope {
                 width: parent.width
                 topPadding: 4
                 horizontalAlignment: Text.AlignHCenter
-                visible: text.length > 0 && view.missing.length === 0
-                text: Compare.gap(view.duel)
+                visible: text.length > 0
+                text: view.missing.length === 0 ? Compare.gap(view.duel) : headline.says.length > 0 ? view.missing : ""
                 color: Theme.textMuted
                 wrapMode: Text.WordWrap
                 maximumLineCount: 2
@@ -383,6 +425,13 @@ FocusScope {
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
         }
+        Button {
+            objectName: "compareAgain"
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: view.answer.state === "offline" || view.answer.state === "failed"
+            text: qsTr("Try again")
+            onClicked: People.refresh(view.page.personId)
+        }
     }
     Label {
         anchors.centerIn: parent
@@ -400,7 +449,7 @@ FocusScope {
         id: list
         objectName: "compareList"
         x: Math.round((view.width - width) / 2)
-        y: view.low ? view.stageHeight + 56 : headline.y + headline.height + 6
+        y: view.low ? view.stageHeight + 46 : headline.y + headline.height + 6
         width: view.mid + 24
         height: Math.max(0, view.height - y)
         contentHeight: tape.height + 32
@@ -477,6 +526,7 @@ FocusScope {
                             them: view.them
                             myTone: mineFigure.tone
                             theirTone: theirFigure.tone
+                            quiet: view.quiet
                             grow: view.grow
                             picked: view.duel !== null && view.duel.key === key
                             ringed: picked && tape.activeFocus
