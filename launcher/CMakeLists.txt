@@ -473,6 +473,8 @@ set(TASKS_SOURCES
     tasks/ConcurrentTask.cpp
     tasks/WorkerTask.h
     tasks/WorkerTask.cpp
+    Leaving.h
+    Leaving.cpp
     tasks/SequentialTask.h
     tasks/SequentialTask.cpp
     tasks/MultipleOptionsTask.h
@@ -1832,8 +1834,6 @@ set(LAUNCHER_SOURCES
 # off, and logs that can leave the PC without the person in them.
 set(LAUNCHER_SOURCES
     ${LAUNCHER_SOURCES}
-    Leaving.cpp
-    Leaving.h
     crashfix/CrashHunt.cpp
     crashfix/CrashHunt.h
     crashfix/CrashLadder.cpp
