@@ -125,6 +125,40 @@ class GameStatsTest : public QObject {
         QVERIFY(place.entries > 10);
     }
 
+    // Minecraft 26.1 moved the players' files, and a world that is opened there takes them along.
+    void readsAWorldOf26AndAfter()
+    {
+        QTemporaryDir root;
+        const QString world = root.filePath("saves/New");
+        const QString before = world + "/stats/" + kMe + ".json";
+        writeJson(before, modernFile());
+        const GameStats::Place old = GameStats::readWorld(world, { kMe });
+        QCOMPARE(old.totals.value("mined"), 105.0);
+
+        const QString now = world + "/players/stats/" + kMe + ".json";
+        QVERIFY(QDir().mkpath(world + "/players/stats"));
+        QVERIFY(QFile::rename(before, now));
+        writeJson(world + "/players/advancements/" + kMe + ".json",
+                  advancementsFile({ { "minecraft:story/mine_diamond", "2026-04-20 12:00:00 +0000" } }));
+        const GameStats::Place place = GameStats::readWorld(world, { kMe }, &old);
+        QCOMPARE(place.state, QStringLiteral("ok"));
+        QCOMPARE(place.totals.value("mined"), 105.0);
+        QCOMPARE(place.advancements.size(), 1);
+
+        // Both are there: the one the game wrote last counts, whichever it is.
+        writeJson(before, QJsonObject{ { "stats", QJsonObject{ { "minecraft:mined", counts({ { "minecraft:dirt", 7 } }) } } } });
+        const auto date = [](const QString& path, int hoursAgo) {
+            QFile file(path);
+            return file.open(QIODevice::ReadWrite) &&
+                   file.setFileTime(QDateTime::currentDateTime().addSecs(-3600 * hoursAgo), QFileDevice::FileModificationTime);
+        };
+        QVERIFY(date(before, 5));
+        QVERIFY(date(now, 1));
+        QCOMPARE(GameStats::readWorld(world, { kMe }).totals.value("mined"), 105.0);
+        QVERIFY(date(now, 9));
+        QCOMPARE(GameStats::readWorld(world, { kMe }).totals.value("mined"), 7.0);
+    }
+
     void readsTheFlatFileOfBefore113()
     {
         QTemporaryDir root;

@@ -51,6 +51,7 @@
 
 #include <QCoreApplication>
 
+#include <algorithm>
 #include <optional>
 
 #include "Filter.h"
@@ -531,6 +532,33 @@ void World::loadFromLevelDat(QByteArray data)
 
     m_gameType = read_gametype(val, "GameType");
     m_hardcore = read_flag(val, "hardcore");
+    m_cheats = read_flag(val, "allowCommands");
+    m_difficulty.clear();
+    auto& fields = val.as<nbt::tag_compound>();
+    if (fields.has_key("difficulty_settings", nbt::tag_type::Compound)) {
+        // Since 26.1.
+        auto& settings = fields.at("difficulty_settings");
+        m_hardcore = m_hardcore || read_flag(settings, "hardcore");
+        if (settings.as<nbt::tag_compound>().has_key("difficulty", nbt::tag_type::String))
+            m_difficulty = read_string(settings, "difficulty").value_or(QString());
+    } else if (fields.has_key("Difficulty", nbt::tag_type::Byte)) {
+        static const char* const levels[] = { "peaceful", "easy", "normal", "hard" };
+        const int level = fields.at("Difficulty").as<nbt::tag_byte>().get();
+        if (level >= 0 && level < 4)
+            m_difficulty = QString::fromLatin1(levels[level]);
+    }
+
+    m_dataVersion = fields.has_key("DataVersion", nbt::tag_type::Int) ? fields.at("DataVersion").as<nbt::tag_int>().get() : 0;
+    m_savedBy.clear();
+    if (fields.has_key("Version", nbt::tag_type::Compound)) {
+        auto& version = fields.at("Version");
+        if (version.as<nbt::tag_compound>().has_key("Name", nbt::tag_type::String))
+            m_savedBy = read_string(version, "Name").value_or(QString()).left(40);
+    }
+    // A day is 24,000 ticks, slept through or not.
+    m_days = -1;
+    if (fields.has_key("DayTime", nbt::tag_type::Long))
+        m_days = static_cast<int>(std::clamp<int64_t>(fields.at("DayTime").as<nbt::tag_long>().get() / 24000, 0, 10'000'000));
 
     optional<int64_t> randomSeed;
     try {

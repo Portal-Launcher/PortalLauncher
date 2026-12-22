@@ -437,7 +437,7 @@ Item {
         readonly property var backups: world ? world.backups : []
 
         objectName: "restoreDialog"
-        width: Math.min(520, parent.width - 48)
+        width: Math.min(520, roomWide - 48)
         title: world ? qsTr("Restore \"%1\"").arg(world.name) : ""
         subtitle: qsTr("Pick a moment to go back to. The world as it is now is saved as a new backup first.")
 
