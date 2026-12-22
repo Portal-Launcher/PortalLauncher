@@ -754,6 +754,34 @@ class PortalAccountTest : public QObject {
 
     // ---- the world in the game
 
+    // A mod can enter a world while the one before is still being saved. The two are never taken for one.
+    void theNextWorldEndsTheOneBefore()
+    {
+        QTemporaryDir keys;
+        AgentWorld world;
+        QString error;
+        QVERIFY2(world.listen(keys.path(), &error), qPrintable(error));
+        const QStringList options = world.agentOptions().split(QLatin1Char(','));
+        QFile keyFile(options.at(0).section(QLatin1Char('='), 1));
+        QVERIFY(keyFile.open(QIODevice::ReadOnly));
+        const QByteArray token = keyFile.readAll();
+        keyFile.close();
+        QList<bool> said;
+        connect(&world, &AgentWorld::playingChanged, this, [&] { said.append(world.playing()); });
+        QTcpSocket game;
+        game.connectToHost(QHostAddress::LocalHost, options.at(1).section(QLatin1Char('='), 1).toUShort());
+        QVERIFY(game.waitForConnected());
+        game.write("hello " + token + "\nworld open\n");
+        QTRY_COMPARE(said, QList<bool>{ true });
+        world.open();
+        QTRY_VERIFY(game.canReadLine());
+        game.write("port 54321\n");
+        QTRY_COMPARE(world.port(), 54321);
+        game.write("world open\n");
+        QTRY_COMPARE(said, (QList<bool>{ true, false, true }));
+        QCOMPARE(world.port(), 0);
+    }
+
     void opensTheWorldOnlyForItsOwnGame()
     {
         QTemporaryDir keys;
