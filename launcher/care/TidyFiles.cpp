@@ -194,12 +194,12 @@ Freed trim(const QString& folder, int days, qint64 most, Gate& gate, const QStri
         for (const QFileInfo& info : dir.entryInfoList(QDir::Files | QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot)) {
             if (info.isSymLink() || info.isJunction())
                 continue;
+            if (first && std::any_of(keep.cbegin(), keep.cend(), [&info](const QString& start) { return info.fileName().startsWith(start); }))
+                continue;
             if (info.isDir()) {
                 folders.append(info.filePath());
                 continue;
             }
-            if (first && std::any_of(keep.cbegin(), keep.cend(), [&info](const QString& start) { return info.fileName().startsWith(start); }))
-                continue;
             all.append({ info.filePath(), info.size(), info.lastModified() });
             held += info.size();
         }

@@ -378,6 +378,12 @@ SettingsSection {
                     visible: shareGroup.check.done === true && (shareGroup.check.lost ?? []).length > 0
                     tone: "danger"
                     text: qsTr("Damaged and not found online: %1. Reinstall them from the Content tab of the instances that use them.").arg((shareGroup.check.lost ?? []).join(", "))
+                },
+                SettingsNote {
+                    visible: shareGroup.check.done === true && (shareGroup.check.waiting ?? []).length > 0
+                    tone: "warning"
+                    iconName: "wifi-off"
+                    text: qsTr("Damaged, and there is no connection to fetch a good copy: %1. Portal does it as soon as there is one.").arg((shareGroup.check.waiting ?? []).join(", "))
                 }
             ]
         }
@@ -400,7 +406,8 @@ SettingsSection {
         Button {
             objectName: "clearCache-" + cacheRow.cacheKey
             size: "sm"
-            enabled: cacheRow.bytes > 0
+            // Old logs can go at any time.
+            enabled: cacheRow.bytes > 0 && (cacheRow.cacheKey === "logs" || !getBack.cutOff)
             text: qsTr("Clear")
             onClicked: Storage.clearCache(cacheRow.cacheKey)
         }
@@ -460,6 +467,11 @@ SettingsSection {
 
             notes: [
                 SettingsNote {
+                    visible: tidyGroup.tidy.on === true && tidyGroup.tidy.offline === true
+                    iconName: "wifi-off"
+                    text: qsTr("Nothing goes while there is no connection, because nothing could come back.")
+                },
+                SettingsNote {
                     visible: tidyGroup.tidy.on === true && String(tidyGroup.tidy.why ?? "").length > 0
                     iconName: "pause"
                     text: qsTr("Game files are left alone for now. %1").arg(tidyGroup.tidy.why ?? "")
@@ -492,13 +504,18 @@ SettingsSection {
     }
 
     SettingsGroup {
+        id: getBack
+
+        // What cannot be fetched again now is not thrown away now.
+        readonly property bool cutOff: Connection.offline || Connection.troubled
+
         title: qsTr("Get space back")
 
         SettingsCacheRow {
             cacheKey: "downloads"
             label: qsTr("Downloaded packs and pictures")
             keywords: "cache clear delete free space temporary downloads modpack files icons"
-            description: qsTr("Modpack files Portal fetched to install them, and the icons shown while you browse. They download again when they are needed.")
+            description: qsTr("Modpack files Portal fetched to install them, what you saw while browsing, and the maps drawn of your worlds. All of it comes back when it is needed; a big world's map takes a few minutes.")
         }
         SettingsCacheRow {
             cacheKey: "metadata"
@@ -515,12 +532,13 @@ SettingsSection {
 
         SettingRow {
             label: qsTr("Clear every cache")
-            description: qsTr("Does all of the above in one go. Portal fetches what it needs again, so the next start of a game has to be online.")
+            description: getBack.cutOff ? qsTr("There is no connection right now, and most of this could not be fetched again.")
+                                        : qsTr("Does all of the above in one go. Portal fetches what it needs again, so the next start of a game has to be online.")
             keywords: "cache clear all delete free space"
 
             Button {
                 objectName: "clearAllCaches"
-                enabled: Storage.cachesBytes > 0
+                enabled: Storage.cachesBytes > 0 && !getBack.cutOff
                 iconName: "brush-cleaning"
                 text: Storage.cachesBytes > 0 ? qsTr("Clear %1").arg(SettingsText.bytes(Storage.cachesBytes)) : qsTr("All clear")
                 onClicked: Storage.clearAllCaches()

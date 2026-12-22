@@ -80,7 +80,7 @@ class Storage : public QObject {
     // { known, entries, storeBytes, sharedFiles, sharedBytes, savedBytes, heldBytes, heldByBackups, heldElsewhere,
     //   unusedBytes, linked, freed, apart: [{ folder, why }], waitingOnGames }. known is false until it has looked once.
     Q_PROPERTY(QVariantMap sharing READ sharing NOTIFY storeChanged)
-    // The last "check files": { done, entries, bytes, damaged, repaired, lost: [file names] }.
+    // The last "check files": { done, entries, bytes, damaged, repaired, lost: [file names], waiting: [those for a connection] }.
     Q_PROPERTY(QVariantMap fileCheck READ fileCheck NOTIFY storeChanged)
     // Goes up whenever who uses what changes, so a binding on alsoIn() reads it again.
     Q_PROPERTY(int storeRevision READ storeRevision NOTIFY storeChanged)

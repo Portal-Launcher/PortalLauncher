@@ -475,7 +475,22 @@ void Library::launch(QObject* object, const QVariantMap& target)
         if (guard && guard->running())
             run->gameCameUp();
     });
-    run->begin();
+    // Whether there is really no way to sign in is asked once more, if that was not just now. It rarely takes a second.
+    Net::Online* line = Net::Online::get();
+    if (offline || !line->worthAsking()) {
+        run->begin();
+        return;
+    }
+    const auto begin = [run] {
+        if (run->phase() == PlayRun::Phase::Idle && !run->property("begun").toBool()) {
+            run->setProperty("begun", true);
+            run->begin();
+        }
+    };
+    item->setPlayStage(tr("Looking for a connection"), -1);
+    connect(line, &Net::Online::asked, run, begin);
+    QTimer::singleShot(2500, run, begin);
+    line->wonder();
 }
 
 #ifdef LAUNCHER_UI_DRIVER
