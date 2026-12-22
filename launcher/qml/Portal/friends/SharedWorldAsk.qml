@@ -75,7 +75,7 @@ Dialog {
             }
         case "undo":
             return {
-                title: !extra || extra.saves === 1 ? qsTr("Put that evening back?") : qsTr("Put %1 back?").arg(Words.evenings(extra.saves)),
+                title: !extra || extra.saves === 1 ? qsTr("Put that evening back?") : qsTr("Put %Ln evenings back?", "", extra.saves),
                 text: qsTr("%1 goes on from where it was before somebody went on without it, for everybody. What was played since is kept beside it in the same way, so you can change your mind.").arg(name),
                 stay: qsTr("Cancel"), go: qsTr("Put back"), look: "primary"
             }

@@ -3,7 +3,7 @@
 // What is said about a world friends keep going together. `w` is what SharedWorlds.world() returns.
 
 function evenings(n) {
-    return n === 1 ? qsTr("1 evening") : qsTr("%1 evenings").arg(n)
+    return qsTr("%Ln evenings", "", n)
 }
 
 // The day and time something can be done from.

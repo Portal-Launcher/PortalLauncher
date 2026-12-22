@@ -14,7 +14,7 @@ SettingRow {
     present: drive.offered === true
     description: drive.state === "connecting" ? qsTr("Waiting for you to finish in your browser.")
                : drive.state === "lost" ? qsTr("Google ended the connection to %1. Friends can play on only while your PC is on.").arg(drive.address)
-               : linked && drive.worlds > 0 ? qsTr("Connected as %1. %2 there from this PC, %3.").arg(drive.address).arg(drive.worlds === 1 ? qsTr("1 world lies") : qsTr("%1 worlds lie").arg(drive.worlds)).arg(Social.bytes(drive.bytes))
+               : linked && drive.worlds > 0 ? qsTr("Connected as %1. %Ln worlds lie there from this PC, %2.", "", drive.worlds).arg(drive.address).arg(Social.bytes(drive.bytes))
                : linked ? qsTr("Connected as %1. Worlds you keep going with friends go there by themselves.").arg(drive.address)
                : qsTr("Optional. Lets friends carry on a world you keep going together while your PC is off.")
     leadWidth: 36

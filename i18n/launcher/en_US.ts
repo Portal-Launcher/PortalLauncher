@@ -1823,6 +1823,16 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>SettingsDriveRow</name>
+    <message numerus="yes">
+        <source>Connected as %1. %Ln worlds lie there from this PC, %2.</source>
+        <translation>
+            <numerusform>Connected as %1. %Ln world lies there from this PC, %2.</numerusform>
+            <numerusform>Connected as %1. %Ln worlds lie there from this PC, %2.</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>SettingsFilterHeader</name>
     <message numerus="yes">
         <source>%Ln settings differ from their defaults</source>
@@ -2208,6 +2218,26 @@ Are you sure?</numerusform>
     </message>
 </context>
 <context>
+    <name>SharedWorldAsk</name>
+    <message numerus="yes">
+        <source>Put %Ln evenings back?</source>
+        <translation>
+            <numerusform>Put %Ln evening back?</numerusform>
+            <numerusform>Put %Ln evenings back?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SharedWorldSheets</name>
+    <message numerus="yes">
+        <source>Delete %1 with the last evening in %Ln worlds?</source>
+        <translation>
+            <numerusform>Delete %1 with the last evening in %Ln world?</numerusform>
+            <numerusform>Delete %1 with the last evening in %Ln worlds?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>SkinEditor</name>
     <message numerus="yes">
         <source>%Ln parts hidden</source>
@@ -2331,6 +2361,13 @@ Are you sure?</numerusform>
             <numerusform>ends in %n min</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <source>%1, with %Ln friends in it</source>
+        <translation>
+            <numerusform>%1, with %Ln friend in it</numerusform>
+            <numerusform>%1, with %Ln friends in it</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>TopBar</name>
@@ -2427,6 +2464,16 @@ Are you sure?</numerusform>
 These worlds may be gone forever (A LONG TIME).
 
 Are you sure?</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>WorldWords</name>
+    <message numerus="yes">
+        <source>%Ln evenings</source>
+        <translation>
+            <numerusform>%Ln evening</numerusform>
+            <numerusform>%Ln evenings</numerusform>
         </translation>
     </message>
 </context>
