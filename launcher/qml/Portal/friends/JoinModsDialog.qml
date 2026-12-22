@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Templates as T
 import Portal
 import Portal.Backend
 import "Social.js" as Social
@@ -17,6 +18,8 @@ Dialog {
     readonly property bool wholePack: shownPhase === "offer" && JoinMods.targetNew && String((Together.visit.game || {}).pack || "").length > 0
     readonly property string friendName: JoinMods.friendName
     readonly property var rows: phase === "byHand" ? JoinMods.manual : JoinMods.rows
+    // How many files are still to be fetched by hand; it counts down as Portal finds them.
+    readonly property int toFetch: phase === "byHand" ? Math.max(1, rows.filter(one => one.state !== "found").length) : 1
     readonly property int coming: JoinMods.fetchable + JoinMods.byHand
     readonly property bool listed: (phase === "offer" || phase === "byHand") && rows.length > 0
     // The words stay up while the window fades out, when there is nothing behind it any more.
@@ -51,10 +54,12 @@ Dialog {
     }
 
     objectName: "joinModsDialog"
+    // A press beside it would stop what is on its way.
+    closePolicy: shownPhase === "getting" || shownPhase === "byHand" ? T.Popup.CloseOnEscape : T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
     width: Math.min(560, parent ? parent.width - 48 : 560)
     title: shownPhase === "asking" ? qsTr("Looking at what %1's world runs").arg(friendName)
          : shownPhase === "getting" ? qsTr("Getting ready for %1's world").arg(friendName)
-         : shownPhase === "byHand" ? (rows.length === 1 ? qsTr("One mod has to be downloaded by you") : qsTr("%1 mods have to be downloaded by you").arg(rows.length))
+         : shownPhase === "byHand" ? (toFetch === 1 ? qsTr("One mod has to be downloaded by you") : qsTr("%1 mods have to be downloaded by you").arg(toFetch))
          : shownPhase === "failed" ? qsTr("The mods are not all here yet")
          : coming > 0 ? qsTr("%1's world runs mods you don't have").arg(friendName)
          : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
