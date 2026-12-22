@@ -934,8 +934,8 @@ Item {
                 rightPadding: 8
                 // The count only. Hours summed over every instance were a figure to look at, not to
                 // act on; playtime is read per instance and on Home's week.
-                text: !Library.loaded ? page.loadingText : page.filtering ? qsTr("%1 of %2").arg(lib.matchCount).arg(Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances")))
-                                                                          : Format.count(Library.count, qsTr("1 instance"), qsTr("%1 instances"))
+                text: !Library.loaded ? page.loadingText : page.filtering ? qsTr("%1 of %2").arg(lib.matchCount).arg(qsTr("%Ln instances", "", Library.count))
+                                                                          : qsTr("%Ln instances", "", Library.count)
                 tabular: true
                 color: Theme.textMuted
             }
@@ -1371,7 +1371,7 @@ Item {
             Library.setGroupMany(what, target)
             const group = Library.groups.find(g => g.name === target)
             App.toast("success", what.length === 1 ? qsTr("%1 moved to %2").arg(what[0].name).arg(group ? group.title : target)
-                                                   : qsTr("%1 instances moved to %2").arg(what.length).arg(group ? group.title : target), "")
+                                                   : qsTr("%Ln instances moved to %1", "", what.length).arg(group ? group.title : target), "")
         } else if (kind === "group" && target !== null) {
             const names = Library.groups.map(g => g.name).filter(n => n.length > 0 && n !== what)
             // Dropped on Ungrouped, which is always last, it goes just above it.

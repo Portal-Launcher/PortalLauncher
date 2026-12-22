@@ -137,7 +137,7 @@ function spoken(inst) {
     if (inst.needsAttention)
         said.push(qsTr("Needs attention"))
     if (inst.updateCount > 0)
-        said.push(inst.updateCount === 1 ? qsTr("1 update") : qsTr("%1 updates").arg(inst.updateCount))
+        said.push(qsTr("%Ln updates", "", inst.updateCount))
     if (inst.pinned)
         said.push(qsTr("Pinned"))
     if (inst.shareRole === "owner")

@@ -59,7 +59,7 @@ FocusScope {
             return ""
         const when = e.until && Words.date(e.until) !== Words.date(e.at) ? qsTr("%1 to %2").arg(Words.date(e.at)).arg(Words.date(e.until)) : Words.date(e.at)
         if (e.kind === "crash") {
-            const crashed = (e.count || 1) === 1 ? qsTr("crashed") : qsTr("crashed %1 times").arg(e.count)
+            const crashed = (e.count || 1) === 1 ? qsTr("crashed") : qsTr("crashed %Ln times", "", e.count)
             return e.fixed ? qsTr("%1: %2, then a game closed cleanly").arg(when).arg(crashed) : qsTr("%1: %2, no clean game since").arg(when).arg(crashed)
         }
         const parts = []

@@ -140,7 +140,7 @@ FocusScope {
             return
         withUndo(() => content.setEnabled(asked, on), () => {
             const moved = asked.filter(it => it.enabled === on)
-            const what = moved.length === 1 ? moved[0].name : qsTr("%1 files").arg(moved.length)
+            const what = moved.length === 1 ? moved[0].name : qsTr("%Ln files", "", moved.length)
             return on ? qsTr("Turned on %1").arg(what) : qsTr("Turned off %1").arg(what)
         })
     }
@@ -258,7 +258,7 @@ FocusScope {
         withUndo(() => keepScroll(() => content.remove(items)), () => {
             const gone = asked.filter(f => content.byId(f.id) === null)
             clearSelection()
-            return gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %1 files").arg(gone.length)
+            return gone.length === 1 ? qsTr("Removed %1").arg(gone[0].name) : qsTr("Removed %Ln files", "", gone.length)
         })
     }
 
