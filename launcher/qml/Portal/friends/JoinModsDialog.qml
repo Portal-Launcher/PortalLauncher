@@ -58,6 +58,7 @@ Dialog {
          : shownPhase === "failed" ? qsTr("The mods are not all here yet")
          : coming > 0 ? qsTr("%1's world runs mods you don't have").arg(friendName)
          : JoinMods.unknown > 0 ? qsTr("The mod sites could not be asked")
+         : JoinMods.notListed === 1 ? qsTr("Portal can't get a mod of %1's world").arg(friendName)
          : JoinMods.notListed > 0 ? qsTr("Portal can't get the mods of %1's world").arg(friendName)
          : qsTr("%1's world needs another instance").arg(friendName)
     subtitle: shownPhase === "asking" ? qsTr("It runs %1. Portal is asking Modrinth and CurseForge for the mods you don't have.").arg(JoinMods.game)
@@ -67,6 +68,7 @@ Dialog {
             : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can put the same mods into an instance of its own, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
                                                : qsTr("It runs %1, and something changed since you last played there. Portal brings \"%2\" up to date. Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target))
             : JoinMods.unknown > 0 ? qsTr("Modrinth or CurseForge did not answer, so Portal can't say where these mods come from.")
+            : JoinMods.notListed === 1 ? qsTr("Neither Modrinth nor CurseForge lists the mod it needs. Ask %1 where it comes from.").arg(friendName)
             : JoinMods.notListed > 0 ? qsTr("Neither Modrinth nor CurseForge lists them. Ask %1 where they come from.").arg(friendName)
             : qsTr("It runs %1. Portal makes an instance for it, \"%2\", and takes you there.").arg(JoinMods.game).arg(JoinMods.target)
 
@@ -286,7 +288,7 @@ Dialog {
         Button {
             objectName: "joinModsAsIs"
             visible: JoinMods.chosen.length > 0 && (dialog.shownPhase === "offer" || dialog.shownPhase === "failed" || dialog.shownPhase === "asking")
-            text: qsTr("Go in with %1").arg(Social.clip(JoinMods.chosen, 22))
+            text: qsTr("Go in with %1").arg(Social.clip(JoinMods.chosen, 20))
             onClicked: JoinMods.goAnyway()
         },
         Button {
