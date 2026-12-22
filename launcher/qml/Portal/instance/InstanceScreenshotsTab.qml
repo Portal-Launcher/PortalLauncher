@@ -700,7 +700,7 @@ FocusScope {
         readonly property var picked: shown ? tab.ids() : []
         readonly property bool allStarred: picked.length > 0 && picked.every(id => tab.shots.favorites[id] === true)
         shown: tab.selectionCount > 0
-        text: qsTr("%1 selected").arg(InstanceWords.count(tab.selectionCount))
+        text: qsTr("%Ln selected", "", tab.selectionCount)
         onCleared: tab.clearSelection()
 
         Button {
@@ -757,7 +757,7 @@ FocusScope {
         }
         MenuSeparator {}
         MenuItem {
-            text: shotMenu.many ? qsTr("Copy %1 screenshots").arg(shotMenu.ids.length) : qsTr("Copy")
+            text: shotMenu.many ? qsTr("Copy %Ln screenshots", "", shotMenu.ids.length) : qsTr("Copy")
             iconName: "copy"
             onTriggered: tab.shots.copy(tab.acting(shotMenu.target))
         }
@@ -804,7 +804,7 @@ FocusScope {
         MenuSeparator {}
         MenuItem {
             objectName: "shotMenuDelete"
-            text: shotMenu.many ? qsTr("Delete %1 screenshots").arg(shotMenu.ids.length) : qsTr("Delete")
+            text: shotMenu.many ? qsTr("Delete %Ln screenshots", "", shotMenu.ids.length) : qsTr("Delete")
             iconName: "trash-2"
             destructive: true
             onTriggered: tab.shots.remove(tab.acting(shotMenu.target))

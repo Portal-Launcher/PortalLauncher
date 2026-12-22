@@ -15,6 +15,7 @@
 
 #include "INISettingsObject.h"
 #include "FileSystem.h"
+#include "SealedStore.h"
 #include "SetAside.h"
 #include "Setting.h"
 
@@ -26,6 +27,13 @@
 #include <QtConcurrentRun>
 #include <algorithm>
 #include <utility>
+
+namespace {
+QString entryName(const QString& id)
+{
+    return QStringLiteral("setting:") + id;
+}
+}  // namespace
 
 INISettingsObject::INISettingsObject(QStringList paths, QObject* parent) : SettingsObject(parent)
 {
@@ -56,7 +64,11 @@ INISettingsObject::~INISettingsObject()
     INIFile last;
     const auto result = read(last, 5);
     if (result == INIFile::Load::Read) {
-        layOver(last);
+        const bool first = std::exchange(m_unread, false);
+        take(std::move(last));
+        if (first)
+            settleBeforeSaving();
+        last = m_ini;
     } else if (m_retired || (m_unread && result == INIFile::Load::Unreadable)) {
         qWarning() << m_filePath << "could not be read to the end, so these changes are lost:" << m_unsaved.keys();
         return;
@@ -107,6 +119,26 @@ void INISettingsObject::layOver(INIFile& ini) const
     }
 }
 
+void INISettingsObject::take(INIFile fresh)
+{
+    // Of what is sealed, the store has to know what the file has at this moment, and not what is about to be laid over it.
+    for (const QString& id : std::as_const(m_sealedIds)) {
+        const auto unsaved = m_unsaved.constFind(id);
+        if (unsaved == m_unsaved.constEnd())
+            continue;
+        QByteArray plain;
+        for (const QString& key : unsaved->keys) {
+            if (fresh.contains(key)) {
+                plain = fresh.value(key).toString().toUtf8();
+                break;
+            }
+        }
+        m_leaving.insert(id, plain);
+    }
+    layOver(fresh);
+    m_ini = std::move(fresh);
+}
+
 bool INISettingsObject::reload()
 {
     INIFile fresh;
@@ -118,8 +150,7 @@ bool INISettingsObject::reload()
     if (result == INIFile::Load::Missing)
         return false;
     const auto before = values();
-    layOver(fresh);
-    m_ini = std::move(fresh);
+    take(std::move(fresh));
     const bool first = std::exchange(m_unread, false);
     announceChanges(before);
     if (first)
@@ -134,9 +165,10 @@ bool INISettingsObject::tryToRead()
         return false;
     qInfo() << m_filePath << "can be read again.";
     const auto before = values();
-    layOver(fresh);
-    m_ini = std::move(fresh);
+    take(std::move(fresh));
     m_unread = false;
+    // Before anybody hears of it: whoever changes something then saves all of it.
+    settleBeforeSaving();
     announceChanges(before);
     emit readAgain();
     return true;
@@ -199,8 +231,10 @@ void INISettingsObject::setInBackground(const QString& id, const QVariant& value
     m_writing = QtConcurrent::run([ini = m_ini, path = m_filePath]() mutable { return ini.saveFile(path); });
     m_writing.then(this, [this](bool saved) {
         // Whatever changed since goes out now, and so does this when it did not work.
-        if (saved && !m_doSave)
+        if (saved && !m_doSave) {
             m_unsaved.clear();
+            m_leaving.clear();
+        }
         m_doSave = m_doSave || !saved;
         resumeSave();
     });
@@ -224,11 +258,142 @@ void INISettingsObject::remember(const Setting& setting, const QVariant& value)
     }
 }
 
+void INISettingsObject::setSealed(SealedStore* store, const QStringList& ids)
+{
+    m_sealed = store;
+    m_sealedIds = ids;
+    // What was entered while the file could not be read went into the file with the rest.
+    connect(this, &SettingsObject::readAgain, this, [this] {
+        if (m_settled)
+            settleSealed();
+    }, Qt::QueuedConnection);
+}
+
+QVariant INISettingsObject::plainValue(const Setting& setting) const
+{
+    for (const QString& key : setting.configKeys()) {
+        if (m_ini.contains(key))
+            return m_ini.value(key);
+    }
+    return {};
+}
+
+QByteArray INISettingsObject::plainOnDisk(const Setting& setting) const
+{
+    const auto leaving = m_leaving.constFind(setting.id());
+    return leaving != m_leaving.constEnd() ? *leaving : plainValue(setting).toString().toUtf8();
+}
+
+bool INISettingsObject::seal(const Setting& setting, const QString& value)
+{
+    const QString name = entryName(setting.id());
+    const SealedStore::State state = m_sealed->find(name).state;
+    // What the file has for it is not known, and the store has to know which one it replaces.
+    if (m_unread)
+        return false;
+    if (value.isEmpty()) {
+        // One that cannot be opened reads as empty too: a page that writes back what it shows must not take it away.
+        if (state == SealedStore::State::Open)
+            m_sealed->forget({ name });
+        return false;
+    }
+    if (!m_settled && state != SealedStore::State::Open)
+        return false;
+    const QByteArray plain = plainOnDisk(setting);
+    const SealedStore::Item item{ .name = name, .value = value.toUtf8(), .replaces = plain };
+    if (!m_sealed->keep(QList<SealedStore::Item>{ item }).contains(name))
+        return false;
+    if (!plain.isEmpty())
+        m_leaving.insert(setting.id(), plain);
+    return true;
+}
+
+void INISettingsObject::settleSealed()
+{
+    if (!m_sealed)
+        return;
+    m_settled = true;
+    if (m_unread)
+        return;
+    bool changed = false;
+    for (const QString& id : std::as_const(m_sealedIds)) {
+        const auto setting = getSetting(id);
+        if (!setting)
+            continue;
+        const QString value = retrieveValue(*setting).toString();
+        const QString plain = plainValue(*setting).toString();
+        if (value.isEmpty())
+            continue;
+        if (seal(*setting, value)) {
+            for (const QString& key : setting->configKeys()) {
+                if (m_ini.remove(key) == 0)
+                    continue;
+                remember(*setting, {});
+                changed = true;
+            }
+        } else if (plain != value) {
+            // A portable copy takes it along in its own file.
+            m_ini.set(setting->configKeys().first(), value);
+            remember(*setting, value);
+            changed = true;
+        }
+    }
+    if (changed)
+        doSave();
+}
+
+// A password entered while the file could not be read is in m_ini. It goes to the store first, so that the file never has it.
+void INISettingsObject::settleBeforeSaving()
+{
+    if (!m_sealed || !m_settled)
+        return;
+    const bool wanted = m_doSave;
+    m_holds++;
+    settleSealed();
+    m_holds--;
+    m_doSave = wanted;
+}
+
+bool INISettingsObject::allSealed() const
+{
+    if (!m_sealed)
+        return false;
+    for (const QString& id : m_sealedIds) {
+        const auto setting = getSetting(id);
+        if (setting && !plainValue(*setting).toString().isEmpty())
+            return false;
+    }
+    return true;
+}
+
+bool INISettingsObject::anyClosed() const
+{
+    if (!m_sealed)
+        return false;
+    for (const QString& id : m_sealedIds) {
+        const auto setting = getSetting(id);
+        // One that was entered again but could not be sealed is in the file, and nothing is missing then.
+        if (setting && plainValue(*setting).toString().isEmpty() &&
+            m_sealed->find(entryName(id)).state == SealedStore::State::Closed)
+            return true;
+    }
+    return false;
+}
+
 void INISettingsObject::changeSetting(const Setting& setting, QVariant value)
 {
     if (m_announcing == &setting)
         return;
     if (contains(setting.id())) {
+        if (m_sealed && m_sealedIds.contains(setting.id()) && seal(setting, value.toString())) {
+            // In the file it is gone, also when that cannot be saved before the next try.
+            m_change = {};
+            remember(setting, {});
+            for (const QString& key : setting.configKeys())
+                m_ini.remove(key);
+            doSave();
+            return;
+        }
         remember(setting, value);
         // valid value -> set the main config, remove all the sysnonyms
         if (value.isValid()) {
@@ -278,6 +443,7 @@ void INISettingsObject::doSave()
         return;
     }
     m_unsaved.clear();
+    m_leaving.clear();
     m_failures = 0;
     if (m_retry)
         m_retry->stop();
@@ -291,6 +457,8 @@ void INISettingsObject::resetSetting(const Setting& setting)
     if (contains(setting.id())) {
         m_change = {};
         remember(setting, {});
+        if (m_sealed && m_sealedIds.contains(setting.id()))
+            m_sealed->forget({ entryName(setting.id()) });
         for (auto iter : setting.configKeys())
             m_ini.remove(iter);
         doSave();
@@ -301,6 +469,11 @@ QVariant INISettingsObject::retrieveValue(const Setting& setting)
 {
     // if we have the setting, return value of the first matching synonym
     if (contains(setting.id())) {
+        if (m_sealed && m_sealedIds.contains(setting.id())) {
+            const QVariant plain = plainValue(setting);
+            const SealedStore::Entry entry = m_sealed->find(entryName(setting.id()));
+            return entry.replaced(plain.toString().toUtf8()) ? QVariant(QString::fromUtf8(entry.value)) : plain;
+        }
         for (auto iter : setting.configKeys()) {
             if (m_ini.contains(iter))
                 return m_ini[iter];

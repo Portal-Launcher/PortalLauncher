@@ -16,6 +16,7 @@
 #pragma once
 
 #include <QFuture>
+#include <QHash>
 #include <QObject>
 #include <QTimer>
 #include <functional>
@@ -23,6 +24,9 @@
 #include "settings/INIFile.h"
 
 #include "settings/SettingsObject.h"
+
+class Setting;
+class SealedStore;
 
 /*!
  * \brief A settings object that stores its settings in an INIFile.
@@ -64,12 +68,22 @@ class INISettingsObject : public SettingsObject {
     void suspendSave() override;
     void resumeSave() override;
 
-    // Sets a value and writes the file on a worker thread. Saves asked for meanwhile
-    // wait for that write and follow it, so the file never goes back to an older state.
     // The folder is no longer this one's to write in. Values can still be read and set, for whoever is not done with them.
     void stopSaving();
 
+    // Sets a value and writes the file on a worker thread. Saves asked for meanwhile
+    // wait for that write and follow it, so the file never goes back to an older state.
     void setInBackground(const QString& id, const QVariant& value);
+
+    // The values of these settings are kept sealed in `store` instead of in the file. Whoever reads or sets them notices
+    // nothing. One that cannot be sealed stays in the file, and one that cannot be opened reads as not set.
+    // What is in the file already is left there until settleSealed().
+    void setSealed(SealedStore* store, const QStringList& ids);
+    // Portal has opened, so nobody goes back to the version before because of this one: what is still in the file moves.
+    void settleSealed();
+    // Whether the file is without all of them, and whether one of them could not be opened.
+    bool allSealed() const;
+    bool anyClosed() const;
 
    protected slots:
     virtual void changeSetting(const Setting& setting, QVariant value) override;
@@ -89,10 +103,19 @@ class INISettingsObject : public SettingsObject {
     INIFile::Load read(INIFile& into, int tries);
     // Puts what was not saved yet on top of what the file says.
     void layOver(INIFile& ini) const;
+    // Goes on with what was just read, with that on top.
+    void take(INIFile fresh);
+    void settleBeforeSaving();
     void remember(const Setting& setting, const QVariant& value);
     bool tryToRead();
     bool folderIsThere() const;
     void retryLater();
+
+    // False when the value has to be in the file after all.
+    bool seal(const Setting& setting, const QString& value);
+    // What the file on the disk still has for it.
+    QByteArray plainOnDisk(const Setting& setting) const;
+    QVariant plainValue(const Setting& setting) const;
 
    protected:
     INIFile m_ini;
@@ -108,4 +131,10 @@ class INISettingsObject : public SettingsObject {
     bool m_retired = false;
     QTimer* m_retry = nullptr;
     QFuture<bool> m_writing;
+
+    SealedStore* m_sealed = nullptr;
+    QStringList m_sealedIds;
+    bool m_settled = false;
+    // What the file on the disk has for a sealed setting, where that is not what m_ini says.
+    QHash<QString, QByteArray> m_leaving;
 };

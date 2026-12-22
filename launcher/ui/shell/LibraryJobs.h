@@ -8,6 +8,9 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <functional>
+
+#include "ExportSift.h"
 #include "tasks/Task.h"
 
 class BaseInstance;
@@ -15,6 +18,7 @@ class BaseInstance;
 namespace Portal {
 
 class App;
+class ExportSecrets;
 class InstanceExportFiles;
 class InstanceTransfer;
 class Library;
@@ -32,6 +36,8 @@ class LibraryJobs : public QObject {
     Q_PROPERTY(QObject* files READ files CONSTANT)
     // Makes a copy of an instance (an InstanceTransfer).
     Q_PROPERTY(QObject* copier READ copier CONSTANT)
+    // What of it may hold something private (ExportSecrets). Empty until lookForSecrets().
+    Q_PROPERTY(QObject* secrets READ secrets CONSTANT)
 
    public:
     LibraryJobs(Library* library, App* app, QObject* parent = nullptr);
@@ -41,6 +47,7 @@ class LibraryJobs : public QObject {
     QString exportStage() const { return m_stage; }
     QObject* files() const;
     QObject* copier() const;
+    QObject* secrets() const;
 
     // What the export dialog starts from: { name, version, summary, author, optionalFiles,
     // formats: [{ key, label, available, why }] }
@@ -49,10 +56,14 @@ class LibraryJobs : public QObject {
     Q_INVOKABLE QString chooseExportFile(QObject* instance, const QString& format, const QString& name);
     // spec: { format, output, name, version, summary, author, optionalFiles, worlds, screenshots, backups, settings,
     // playtime }
-    // What was unticked in `files` stays out too, when they were looked at for this instance and format.
-    // Ends in `exported` or `exportFailed`.
+    // What was unticked in `files` stays out too, when they were looked at for this instance and format, and
+    // so does what `secrets` names and was not included there.
+    // Ends in `exported`, in `exportFailed`, or in `exportUndecided` with nothing written: something private turned up
+    // that the dialog has not shown yet.
     Q_INVOKABLE void exportInstance(QObject* instance, const QVariantMap& spec);
     Q_INVOKABLE void lookAtFiles(QObject* instance, const QString& format);
+    // Looks for something private in what an export with this spec would take.
+    Q_INVOKABLE void lookForSecrets(QObject* instance, const QVariantMap& spec);
     // Forgets the files and what was ticked.
     Q_INVOKABLE void forgetFiles();
     Q_INVOKABLE void cancelExport();
@@ -66,9 +77,13 @@ class LibraryJobs : public QObject {
     void exportProgressChanged();
     void exported(const QString& name, const QString& path);
     void exportFailed(const QString& name, const QString& reason);
+    void exportUndecided();
 
    private:
-    void run(Task* task, const QString& name, const QString& output);
+    void run(Task* task, const QString& name, const QString& output, const QString& stayed);
+    ExportSift::Ask askFor(const BaseInstance* instance, const QVariantMap& spec) const;
+    // The last look before writing. `then` runs when there is nothing left to ask.
+    void sift(const ExportSift::Ask& ask, BaseInstance* instance, const QString& name, std::function<void(const ExportSift::Answer& answer)> then);
     // What was unticked, relative to the instance folder.
     QSet<QString> unticked(const BaseInstance* instance, const QString& format) const;
     void finish();
@@ -76,11 +91,11 @@ class LibraryJobs : public QObject {
 
     InstanceExportFiles* m_files;
     InstanceTransfer* m_copier;
+    ExportSecrets* m_secrets;
     QString m_filesFor;
     Library* m_library;
     App* m_app;
     bool m_exporting = false;
-    bool m_cancelled = false;
     double m_progress = -1;
     QString m_stage;
     QPointer<Task> m_task;

@@ -68,6 +68,14 @@ bool newer(const QString& a, const QString& b)
     return (lm.hasMatch() ? lm.captured(1).toLongLong() : 0) > (rm.hasMatch() ? rm.captured(1).toLongLong() : 0);
 }
 
+QString pageOf(const QString& notesBase, const QString& version)
+{
+    static const QRegularExpression plain(QStringLiteral("^[0-9]+(\\.[0-9]+){0,3}(-[0-9A-Za-z]+([.-][0-9A-Za-z]+)*)?\\z"));
+    if (!notesBase.startsWith(QLatin1String("https://github.com/")) || version.size() > 40 || !plain.match(version).hasMatch())
+        return {};
+    return notesBase + version;
+}
+
 QString summaryOf(const QString& notes)
 {
     // Release notes are Markdown: headings, lists and the generated sha256 comment are no summary.

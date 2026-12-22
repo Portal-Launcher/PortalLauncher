@@ -22,6 +22,9 @@ struct Rules {
 // `path` is relative to the instance folder, with forward slashes. `game` is the
 // name of the game folder inside it ("minecraft" or ".minecraft").
 bool excluded(const QString& path, const QString& game, const Rules& rules);
+// Whether a path in the game folder is one of the player's own settings, or a copy of them: servers.dat_old, or one that
+// was damaged.
+bool isSettings(const QString& path);
 // The launcher's own notes about the instance on this PC. In no export, whichever way it is made.
 bool staysHere(const QString& path);
 

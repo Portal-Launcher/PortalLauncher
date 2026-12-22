@@ -27,6 +27,7 @@
 
 #include "BaseInstance.h"
 #include "FileSystem.h"
+#include "SafeNames.h"
 #include "minecraft/mod/Mod.h"
 #include "minecraft/mod/ModFolderModel.h"
 #include "store/StoreFiles.h"
@@ -229,8 +230,7 @@ std::optional<ModUpdateBackup> ModUpdateBackup::load(const QString& snapshotPath
     // snapshot folder; a manifest from an untrusted instance (e.g. inside an
     // imported zip) must not be able to reach outside them.
     auto isSafeManifestName = [](const QString& name) {
-        return name.isEmpty() ||
-               (!name.contains('/') && !name.contains('\\') && !name.contains("..") && !name.startsWith('.'));
+        return name.isEmpty() || (SafeNames::isPlain(name) && !name.startsWith('.'));
     };
 
     // Be lenient here: a partially written manifest should still allow reverting whatever it does describe

@@ -13,58 +13,71 @@
 
 #include <utility>
 
-#ifdef Q_OS_WIN
-// clang-format off
-#include <windows.h>
-// The launcher is built with WIN32_LEAN_AND_MEAN, which leaves this out of windows.h.
-#include <wincrypt.h>
-#include <dpapi.h>
-// clang-format on
-#endif
+#include "SealedStore.h"
+#include "SetAside.h"
 
 namespace PortalAccount {
 
-namespace {
-
-#ifdef Q_OS_WIN
-QByteArray run(QByteArray in, bool seal)
-{
-    DATA_BLOB from{ static_cast<DWORD>(in.size()), reinterpret_cast<BYTE*>(in.data()) };
-    DATA_BLOB to{};
-    const BOOL done = seal ? CryptProtectData(&from, L"Portal Launcher", nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &to)
-                           : CryptUnprotectData(&from, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &to);
-    if (!done)
-        return {};
-    const QByteArray out(reinterpret_cast<const char*>(to.pbData), static_cast<qsizetype>(to.cbData));
-    LocalFree(to.pbData);
-    return out;
-}
-#else
-QByteArray run(QByteArray in, bool)
-{
-    return in;
-}
-#endif
-
-}  // namespace
-
 AccountStore::AccountStore(const QString& path) : m_path(path)
 {
-    QFile file(path);
-    if (file.open(QIODevice::ReadOnly))
-        m_all = QJsonDocument::fromJson(file.readAll()).object();
+    read();
+}
+
+void AccountStore::read()
+{
+    QFile file(m_path);
+    m_held = file.exists();
+    QJsonObject kept;
+    if (m_held) {
+        if (!file.open(QIODevice::ReadOnly)) {
+            qWarning() << "The Portal sign-ins could not be read:" << file.errorString();
+            return;
+        }
+        const QByteArray bytes = file.readAll();
+        if (file.error() != QFileDevice::NoError) {
+            qWarning() << "The Portal sign-ins could not be read whole:" << file.errorString();
+            return;
+        }
+        file.close();
+        const QJsonDocument doc = QJsonDocument::fromJson(bytes);
+        // Damaged: written over only when a copy of it is safe.
+        if (!doc.isObject() && !SetAside::keep(m_path, QCoreApplication::translate("PortalAccount::AccountStore", "it is damaged")))
+            return;
+        kept = doc.object();
+        m_held = false;
+    }
+    for (auto account = m_since.constBegin(); account != m_since.constEnd(); ++account) {
+        QJsonObject entry = kept.value(account.key()).toObject();
+        const QJsonObject changes = account.value().toObject();
+        for (auto one = changes.constBegin(); one != changes.constEnd(); ++one) {
+            if (one.value().isNull())
+                entry.remove(one.key());
+            else
+                entry.insert(one.key(), one.value());
+        }
+        kept.insert(account.key(), entry);
+    }
+    m_since = {};
+    m_all = kept;
+}
+
+bool AccountStore::mayWrite()
+{
+    if (m_held)
+        read();
+    return !m_held;
 }
 
 QString AccountStore::token(const QString& profileId) const
 {
     const QString kept = m_all.value(profileId).toObject().value(QStringLiteral("token")).toString();
-    return kept.isEmpty() ? QString() : QString::fromUtf8(run(QByteArray::fromBase64(kept.toLatin1()), false));
+    return kept.isEmpty() ? QString() : QString::fromUtf8(Sealing::open(QByteArray::fromBase64(kept.toLatin1())).value_or(QByteArray()));
 }
 
 void AccountStore::setToken(const QString& profileId, const QString& token)
 {
     setNote(profileId, QStringLiteral("token"),
-            token.isEmpty() ? QJsonValue() : QJsonValue(QString::fromLatin1(run(token.toUtf8(), true).toBase64())));
+            token.isEmpty() ? QJsonValue() : QJsonValue(QString::fromLatin1(Sealing::seal(token.toUtf8()).value_or(QByteArray()).toBase64())));
     // A sign-in is not left waiting.
     flush();
 }
@@ -121,8 +134,10 @@ void AccountStore::saveSoon()
 
 void AccountStore::flush()
 {
-    if (!std::exchange(m_dirty, false))
+    // What cannot be written yet waits for the next change, or for the launcher to close.
+    if (!m_dirty || !mayWrite())
         return;
+    m_dirty = false;
     if (!m_writer)
         m_writer = std::make_shared<Writer>();
     m_writer->write(m_path, QJsonDocument(m_all).toJson(QJsonDocument::Compact), ++m_written);
@@ -130,8 +145,9 @@ void AccountStore::flush()
 
 void AccountStore::flushAside()
 {
-    if (!std::exchange(m_dirty, false))
+    if (!m_dirty || !mayWrite())
         return;
+    m_dirty = false;
     if (!m_writer)
         m_writer = std::make_shared<Writer>();
     (void)QtConcurrent::run([writer = m_writer, path = m_path, bytes = QJsonDocument(m_all).toJson(QJsonDocument::Compact), turn = ++m_written] {
@@ -148,8 +164,15 @@ void AccountStore::setNote(const QString& profileId, const QString& key, const Q
 {
     if (profileId.isEmpty())
         return;
+    const bool gone = value.isNull() || value.isUndefined();
+    if (m_held) {
+        QJsonObject changes = m_since.value(profileId).toObject();
+        changes.insert(key, gone ? QJsonValue(QJsonValue::Null) : value);
+        m_since.insert(profileId, changes);
+        saveSoon();
+    }
     QJsonObject entry = m_all.value(profileId).toObject();
-    if (value.isNull() || value.isUndefined())
+    if (gone)
         entry.remove(key);
     else
         entry.insert(key, value);

@@ -24,6 +24,7 @@
 #include "DesktopServices.h"
 #include "FileSystem.h"
 #include "InstanceItem.h"
+#include "PrivateServers.h"
 #include "ShellBin.h"
 #include "ShellLibrary.h"
 #include "ShellNotice.h"
@@ -78,6 +79,19 @@ QString kindWord(Shots::Place::Kind kind)
             break;
     }
     return {};
+}
+
+// Whether nobody can say which servers are kept private. Nothing new is written down about one until that is known.
+bool privacyUnknown()
+{
+    return !PrivateServers::Store::get().trouble().isEmpty();
+}
+
+// The address of a server that is kept private stays out of the file. The game may write another port than the one in
+// the list, so its host alone counts.
+bool withoutPrivate(Shots::Book& book)
+{
+    return !privacyUnknown() && book.hideServers([](const QString& address) { return PrivateServers::Store::get().hidesHost(address); });
 }
 
 // Every world there is, by folder, with the name it goes by now. Runs on a worker.
@@ -205,6 +219,8 @@ void InstanceScreenshots::look(const QString& instanceRoot, const QString& gameR
     if (!m_root.isEmpty()) {
         m_book = std::make_unique<Shots::Book>(m_root);
         m_book->load();
+        if (withoutPrivate(*m_book))
+            keep();
     }
     show();
     showFavorites();
@@ -329,7 +345,7 @@ void InstanceScreenshots::afterGame(const QString& instanceRoot, const QString& 
         return std::any_of(s_pages.cbegin(), s_pages.cend(), [&instanceRoot](const InstanceScreenshots* page) { return page->m_root == instanceRoot; });
     };
     // The page that shows it reads it by itself, and holds the book.
-    if (instanceRoot.isEmpty() || gameRoot.isEmpty() || shown())
+    if (instanceRoot.isEmpty() || gameRoot.isEmpty() || privacyUnknown() || shown())
         return;
     // Only looked at here; what is learnt goes into a fresh one, which nobody else has changed meanwhile.
     auto before = std::make_shared<Shots::Book>(instanceRoot);
@@ -352,13 +368,58 @@ void InstanceScreenshots::afterGame(const QString& instanceRoot, const QString& 
         QMetaObject::invokeMethod(
             qApp,
             [instanceRoot, shown, heard, pictures, worlds] {
-                if (shown())
+                if (privacyUnknown() || shown())
                     return;
                 Shots::Book book(instanceRoot);
                 book.load();
                 book.learn(heard.said, heard.read, pictures, worlds);
+                withoutPrivate(book);
                 // When something has the file, the page reads the logs again the next time it is opened.
                 book.save();
+            },
+            Qt::QueuedConnection);
+    });
+}
+
+void InstanceScreenshots::hidePrivate(const QStringList& instanceRoots, int tries)
+{
+    QStringList closed = instanceRoots;
+    // A page holds the book of what it shows.
+    for (InstanceScreenshots* page : std::as_const(s_pages)) {
+        closed.removeAll(page->m_root);
+        if (page->m_book && withoutPrivate(*page->m_book)) {
+            page->keep();
+            page->show();
+        }
+    }
+    if (closed.isEmpty() || privacyUnknown())
+        return;
+    (void)QtConcurrent::run([closed, tries] {
+        QStringList some;
+        for (const QString& root : closed) {
+            QFile file(QDir(root).filePath(QString::fromLatin1(Shots::Book::kFile)));
+            // One that cannot be read now is looked at again.
+            if (file.exists() && (!file.open(QIODevice::ReadOnly) || file.readAll().contains("\"server\"")))
+                some.append(root);
+        }
+        if (some.isEmpty())
+            return;
+        QMetaObject::invokeMethod(
+            qApp,
+            [some, tries] {
+                QStringList left;
+                for (const QString& root : some) {
+                    if (std::any_of(s_pages.cbegin(), s_pages.cend(), [&root](const InstanceScreenshots* page) { return page->m_root == root; }))
+                        continue;
+                    Shots::Book book(root);
+                    book.load();
+                    withoutPrivate(book);
+                    // Also when nothing was found: a file that could not be read says so only here.
+                    if (!book.save().isEmpty())
+                        left.append(root);
+                }
+                if (!left.isEmpty() && tries > 1)
+                    QTimer::singleShot(5000, qApp, [left, tries] { hidePrivate(left, tries - 1); });
             },
             Qt::QueuedConnection);
     });
@@ -367,7 +428,7 @@ void InstanceScreenshots::afterGame(const QString& instanceRoot, const QString& 
 // The pictures are on screen by now; where they were taken comes after.
 void InstanceScreenshots::readLogs(int generation)
 {
-    if (!m_book)
+    if (!m_book || privacyUnknown())
         return;
     double oldest = 0;
     QHash<QString, qint64> pictures;
@@ -388,9 +449,10 @@ void InstanceScreenshots::readLogs(int generation)
         QMetaObject::invokeMethod(
             qApp,
             [self, heard, pictures, generation] {
-                if (!self || generation != self->m_generation || !self->m_book)
+                if (!self || generation != self->m_generation || !self->m_book || privacyUnknown())
                     return;
                 self->m_book->learn(heard.said, heard.read, pictures, self->m_worlds);
+                withoutPrivate(*self->m_book);
                 self->keep();
                 if (!heard.said.isEmpty())
                     self->show();
@@ -429,6 +491,12 @@ void InstanceScreenshots::show()
                 }
                 break;
             case Shots::Place::Kind::Server:
+                // One that is kept private: its address was not written down.
+                if (kept.place.name.isEmpty()) {
+                    key = QStringLiteral("private:");
+                    name = tr("A private server");
+                    break;
+                }
                 key = serverKey(kept.place.name);
                 name = m_serverNames.value(key, kept.place.name);
                 break;
@@ -611,7 +679,7 @@ void InstanceScreenshots::copy(const QStringList& ids)
     auto* data = new QMimeData;
     data->setUrls(urls);
     QGuiApplication::clipboard()->setMimeData(data);
-    say(QStringLiteral("success"), tr("%1 screenshots copied").arg(urls.size()));
+    say(QStringLiteral("success"), tr("%Ln screenshots copied", nullptr, static_cast<int>(urls.size())));
 }
 
 void InstanceScreenshots::saveTo(const QStringList& ids)
@@ -644,9 +712,9 @@ void InstanceScreenshots::saveTo(const QStringList& ids)
             [saved, asked, to] {
                 const QString where = QFileInfo(to).fileName().isEmpty() ? QDir::toNativeSeparators(to) : QFileInfo(to).fileName();
                 if (saved == asked)
-                    say(QStringLiteral("success"), saved == 1 ? tr("Screenshot saved") : tr("%1 screenshots saved").arg(saved), tr("In %1").arg(where));
+                    say(QStringLiteral("success"), saved == 1 ? tr("Screenshot saved") : tr("%Ln screenshots saved", nullptr, saved), tr("In %1").arg(where));
                 else
-                    say(QStringLiteral("error"), tr("%1 of %2 screenshots saved").arg(saved).arg(asked), tr("The rest could not be written to %1.").arg(where));
+                    say(QStringLiteral("error"), tr("%1 of %Ln screenshots saved", nullptr, static_cast<int>(asked)).arg(saved), tr("The rest could not be written to %1.").arg(where));
             },
             Qt::QueuedConnection);
     });
@@ -781,7 +849,7 @@ void InstanceScreenshots::binned(const QString& root, const QList<Binned>& gone,
     if (stayed.isEmpty())
         return;
     if (root != m_root) {
-        say(QStringLiteral("error"), stayed.size() == 1 ? tr("A screenshot could not be deleted") : tr("%1 screenshots could not be deleted").arg(stayed.size()), tr("The recycle bin did not take it."));
+        say(QStringLiteral("error"), stayed.size() == 1 ? tr("A screenshot could not be deleted") : tr("%Ln screenshots could not be deleted", nullptr, static_cast<int>(stayed.size())), tr("The recycle bin did not take it."));
         return;
     }
     QStringList ids;
@@ -819,7 +887,7 @@ void InstanceScreenshots::removeForGood(const QStringList& ids)
         emit removed(name, static_cast<int>(gone.size()), 0);
     }
     if (stayed > 0)
-        say(QStringLiteral("error"), stayed == 1 ? tr("A screenshot could not be deleted") : tr("%1 screenshots could not be deleted").arg(stayed), tr("Another program may have it open."));
+        say(QStringLiteral("error"), stayed == 1 ? tr("A screenshot could not be deleted") : tr("%Ln screenshots could not be deleted", nullptr, static_cast<int>(stayed)), tr("Another program may have it open."));
 }
 
 bool InstanceScreenshots::undoRemove(int token)
@@ -849,7 +917,7 @@ bool InstanceScreenshots::undoRemove(int token)
     reload();
     if (!left.isEmpty()) {
         m_binned.insert(token, left);
-        say(QStringLiteral("error"), left.size() == 1 ? tr("Could not restore a screenshot") : tr("Could not restore %1 screenshots").arg(left.size()), tr("It may still be in the recycle bin."));
+        say(QStringLiteral("error"), left.size() == 1 ? tr("Could not restore a screenshot") : tr("Could not restore %Ln screenshots", nullptr, static_cast<int>(left.size())), tr("It may still be in the recycle bin."));
     }
     return left.size() < list.size();
 }

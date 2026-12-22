@@ -59,6 +59,9 @@ class InstanceScreenshots : public QObject {
     // A game has closed. Its log says where the new pictures were taken, and the next game writes over it, so it is read
     // now and not only when somebody opens the page.
     static void afterGame(const QString& instanceRoot, const QString& gameRoot);
+    // Takes the addresses of servers that are kept private out of what is remembered in these instances. A file that
+    // something else has open is tried again a few times.
+    static void hidePrivate(const QStringList& instanceRoots, int tries = 5);
 
     // The key a world or a server has in `places`.
     Q_INVOKABLE static QString worldKey(const QString& folder);

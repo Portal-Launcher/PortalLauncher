@@ -31,10 +31,12 @@
 #include "InstanceImportTask.h"
 #include "InstanceGoodSets.h"
 #include "InstanceItem.h"
+#include "InstanceScreenshots.h"
 #include "InstanceList.h"
 #include "LaunchMode.h"
 #include "Leaving.h"
 #include "LibraryView.h"
+#include "PrivateServers.h"
 #include "ShellCatalog.h"
 #include "discover/DiscoverPrompts.h"
 #include "ui/dialogs/BlockedModsDialog.h"
@@ -157,6 +159,16 @@ Library::Library(Store* store, QObject* parent) : ItemSource(parent), m_store(st
 
     // Play says on every button when the default account cannot play.
     watchAccounts();
+
+    // Which server a screenshot was taken on is written down in every instance.
+    connect(&PrivateServers::Store::get(), &PrivateServers::Store::changed, this, [this] {
+        QStringList roots;
+        for (const InstanceItem* item : std::as_const(m_items)) {
+            if (item->instance())
+                roots.append(item->instance()->instanceRoot());
+        }
+        InstanceScreenshots::hidePrivate(roots);
+    });
 
     InstanceList* list = APPLICATION->instances();
     connect(list, &QAbstractItemModel::rowsInserted, this, &Library::rowsArrived);

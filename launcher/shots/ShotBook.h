@@ -6,6 +6,7 @@
 #include <QString>
 #include <QStringList>
 
+#include <functional>
 #include <optional>
 
 #include "KeptFile.h"
@@ -71,6 +72,9 @@ class Book {
     // takes the choice back.
     void pictured(const QString& folder, const QString& seed, const QString& path);
     QString pictureOf(const QString& folder, const QString& seed) const;
+    // Forgets the address of every server `hidden` answers yes for. Its pictures are still from a server, only not from
+    // which. True when there was one.
+    bool hideServers(const std::function<bool(const QString& address)>& hidden);
     // A picture that is gone for good, and one that has moved.
     void forget(const QStringList& paths);
 

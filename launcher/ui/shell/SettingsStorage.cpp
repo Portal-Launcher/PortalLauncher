@@ -26,6 +26,7 @@
 #include "ShellApp.h"
 #include "ShellBin.h"
 #include "ShellLibrary.h"
+#include "archive/Staging.h"
 #include "minecraft/FolderSwap.h"
 #include "minecraft/sync/SyncService.h"
 #include "portalsettings/DiskScan.h"
@@ -742,6 +743,17 @@ void Storage::measureDelete(const QString& instanceId)
 void Storage::reloadArchives()
 {
     m_archives = PortalSettings::listArchives(PortalSettings::archiveFolder(APPLICATION->dataRoot()), APPLICATION->instances()->primaryDir());
+    // A restore that was cut off leaves gigabytes nobody would find.
+    QSet<QString> folders;
+    for (const auto& info : std::as_const(m_archives))
+        folders.insert(info.instancesDir);
+    folders.remove(QString());
+    if (!folders.isEmpty()) {
+        (void)QtConcurrent::run([folders] {
+            for (const QString& folder : folders)
+                MMCZip::Staging::settle(folder);
+        });
+    }
     emit archivesChanged();
     emit measured();
 }
@@ -943,7 +955,7 @@ void Storage::restore(const QString& asked)
     (void)QtConcurrent::run([self, info, archiveId] {
         QString error;
         const bool ok = PortalSettings::restoreArchive(info, &error);
-        // Unpacked and counted, the archive has done its work. The recycle bin keeps it a while longer.
+        // Unpacked and checked, the archive has done its work. The recycle bin keeps it a while longer.
         if (ok) {
             for (const QString& path : PortalSettings::filesOfArchive(info)) {
                 if (!Bin::toBin(path))

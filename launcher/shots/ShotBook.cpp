@@ -228,6 +228,18 @@ QString Book::pictureOf(const QString& folder, const QString& seed) const
     return chosen.seed == seed ? chosen.path : QString();
 }
 
+bool Book::hideServers(const std::function<bool(const QString& address)>& hidden)
+{
+    bool any = false;
+    for (Kept& kept : m_places) {
+        if (kept.place.kind != Place::Kind::Server || kept.place.name.isEmpty() || !hidden(kept.place.name))
+            continue;
+        kept.place.name.clear();
+        any = true;
+    }
+    return any;
+}
+
 void Book::forget(const QStringList& paths)
 {
     star(paths, false);

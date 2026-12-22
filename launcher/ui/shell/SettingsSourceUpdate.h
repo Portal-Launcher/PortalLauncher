@@ -8,7 +8,8 @@ namespace Portal {
 
 // The update check of a build that has no updater program of its own. Two kinds do:
 //  - a build made from source on this PC, where "updating" means running the upgrade
-//    script somebody pointed the launcher at, which rebuilds it from the newest release;
+//    script somebody pointed the launcher at, which rebuilds it from the newest release.
+//    Only in a build made with the CMake option Launcher_SOURCE_UPDATES, so never in a release;
 //  - a Mac release, which has no Sparkle feed yet, where updating means downloading the
 //    newest disk image.
 // This asks GitHub what the newest release is and says the answer in the settings page;
@@ -17,7 +18,7 @@ class SourceUpdate : public QObject {
     Q_OBJECT
     // True on a build that updates this way (an upgrade script is set and there, or a Mac release).
     Q_PROPERTY(bool offered READ offered CONSTANT)
-    // "script" (rebuild from source) or "download" (fetch the new disk image)
+    // "script" (rebuild from source), "download" (fetch the new disk image), or empty for a build that has neither
     Q_PROPERTY(QString way READ way CONSTANT)
     // idle, checking, current, available, failed
     Q_PROPERTY(QString state READ state NOTIFY changed)

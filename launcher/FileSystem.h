@@ -351,6 +351,12 @@ bool move(const QString& source, const QString& dest);
 bool rename(const QString& source, const QString& dest);
 
 /**
+ * The absolute path the way Windows itself takes it, also one that is longer than the 260 characters it takes by default.
+ * Qt does this on its own; this is for whoever asks Windows or the standard library. Elsewhere the absolute path.
+ */
+QString pathForSystem(const QString& path);
+
+/**
  * Copies a file or folder to a name that is free, all of it or none of it: until everything is there it has another name.
  */
 bool copyWhole(const QString& source, const QString& dest);

@@ -22,6 +22,7 @@
 #include <QPainter>
 
 #include "FileSystem.h"
+#include "SafeNames.h"
 #include "ui/shell/skin/SkinImage.h"
 #include "wardrobe/WearPlan.h"
 
@@ -184,7 +185,10 @@ SkinModel::SkinModel(QString path) : m_path(path), m_model(Model::CLASSIC)
 SkinModel::SkinModel(QDir skinDir, QJsonObject obj)
     : m_capeId(obj["capeId"].toString()), m_model(Model::CLASSIC), m_url(obj["url"].toString())
 {
+    // The list may have come with somebody else's folder: a name in it is a picture in this one.
     auto name = obj["name"].toString();
+    if (!SafeNames::isPlain(name + ".png"))
+        name = SafeNames::plain(name);
 
     if (auto model = obj["model"].toString(); model == "SLIM") {
         m_model = Model::SLIM;
@@ -201,6 +205,8 @@ QString SkinModel::name() const
 
 bool SkinModel::rename(QString newName)
 {
+    if (!SafeNames::isPlain(newName + ".png"))
+        return false;
     auto info = QFileInfo(m_path);
     auto new_path = FS::PathCombine(info.absolutePath(), newName + ".png");
     if (QFileInfo::exists(new_path)) {

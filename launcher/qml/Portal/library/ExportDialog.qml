@@ -13,6 +13,8 @@ Dialog {
     property string format: "zip"
     property bool optionalFiles: true
     property string error: ""
+    // Where to save, once chosen, while something private still has to be looked at.
+    property string chosenFile: ""
 
     readonly property bool pack: format !== "zip"
     readonly property bool busy: LibraryJobs.exporting
@@ -38,10 +40,14 @@ Dialog {
     // only when the window runs out below.
     property real openTop: -1
     y: Math.max(24, Math.min(openTop >= 0 ? openTop : Math.round((roomHigh - height - picker.room) / 2), roomHigh - 24 - height))
-    onOpened: openTop = y
+    onOpened: {
+        openTop = y
+        privacy.restart()
+    }
 
     onAboutToShow: {
         error = ""
+        chosenFile = ""
         format = "zip"
         LibraryJobs.forgetFiles()
         resetChoices()
@@ -54,13 +60,22 @@ Dialog {
         authorField.text = defaults.author || ""
         openTop = -1
     }
+    // Looked at again a moment after what goes in has changed.
+    Timer {
+        id: privacy
+        interval: 300
+        onTriggered: if (dialog.visible && !dialog.busy) LibraryJobs.lookForSecrets(dialog.instance, dialog.spec(""))
+    }
     onFormatChanged: {
+        chosenFile = ""
         LibraryJobs.forgetFiles()
         resetChoices()
         picker.startOver(true)
+        privacy.restart()
     }
     // A big instance is a long list, and nobody needs it any more.
     onClosed: {
+        privacy.stop()
         picker.startOver(false)
         LibraryJobs.forgetFiles()
     }
@@ -90,6 +105,7 @@ Dialog {
             picker.follow(screenshots, ["screenshots"])
             picker.follow(backups, ["backups"])
             picker.follow(settings, ["settings"])
+            privacy.restart()
         }
     }
 
@@ -97,10 +113,16 @@ Dialog {
         if (!canExport)
             return
         error = ""
-        const output = LibraryJobs.chooseExportFile(instance, format, nameField.text.trim() + (pack ? " " + versionField.text.trim() : ""))
+        const output = chosenFile.length > 0 ? chosenFile : LibraryJobs.chooseExportFile(instance, format, nameField.text.trim() + (pack ? " " + versionField.text.trim() : ""))
         if (output.length === 0)
             return
-        LibraryJobs.exportInstance(instance, {
+        privacy.stop()
+        chosenFile = output
+        LibraryJobs.exportInstance(instance, spec(output))
+    }
+
+    function spec(output) {
+        return {
             format: format,
             output: output,
             name: nameField.text.trim(),
@@ -114,7 +136,7 @@ Dialog {
             backups: backups.checkState !== Qt.Unchecked,
             settings: settings.checkState !== Qt.Unchecked,
             playtime: playtime.checked
-        })
+        }
     }
 
     Connections {
@@ -125,6 +147,7 @@ Dialog {
             dialog.close()
         }
         function onExportFailed(name, reason) {
+            dialog.chosenFile = ""
             // Without a reason it was stopped by the person, who knows.
             dialog.error = reason
         }
@@ -261,6 +284,7 @@ Dialog {
             text: qsTr("Worlds")
             nextCheckState: () => worlds.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["worlds"], checkState === Qt.Checked)
+            onCheckStateChanged: privacy.restart()
         }
         CheckBox {
             id: screenshots
@@ -269,6 +293,7 @@ Dialog {
             text: qsTr("Screenshots")
             nextCheckState: () => screenshots.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["screenshots"], checkState === Qt.Checked)
+            onCheckStateChanged: privacy.restart()
         }
         CheckBox {
             id: backups
@@ -278,6 +303,7 @@ Dialog {
             text: qsTr("World backups")
             nextCheckState: () => backups.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["backups"], checkState === Qt.Checked)
+            onCheckStateChanged: privacy.restart()
         }
         CheckBox {
             id: settings
@@ -287,6 +313,7 @@ Dialog {
             text: qsTr("Your game settings and server list")
             nextCheckState: () => settings.checkState === Qt.Checked ? Qt.Unchecked : Qt.Checked
             onClicked: picker.setGroups(["settings"], checkState === Qt.Checked)
+            onCheckStateChanged: privacy.restart()
         }
         Column {
             visible: !dialog.pack
@@ -337,6 +364,14 @@ Dialog {
         onWanted: dialog.lookAtFiles()
     }
 
+    ExportPrivate {
+        objectName: "exportPrivate"
+        width: parent.width
+        enabled: !dialog.busy
+        secrets: LibraryJobs.secrets
+        asking: dialog.chosenFile.length > 0 && !dialog.busy
+    }
+
     Column {
         visible: dialog.busy
         width: parent.width
@@ -374,7 +409,7 @@ Dialog {
             objectName: "exportConfirm"
             variant: "primary"
             iconName: "package"
-            text: qsTr("Choose where to save")
+            text: dialog.chosenFile.length > 0 ? qsTr("Export") : qsTr("Choose where to save")
             busy: dialog.busy
             enabled: dialog.canExport
             onClicked: dialog.submit()

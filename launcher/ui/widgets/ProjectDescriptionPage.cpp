@@ -4,7 +4,7 @@
 
 #include <QDebug>
 
-ProjectDescriptionPage::ProjectDescriptionPage(QWidget* parent) : QTextBrowser(parent), m_image_text_object(new VariableSizedImageObject)
+ProjectDescriptionPage::ProjectDescriptionPage(QWidget* parent) : PageTextView(true, parent), m_image_text_object(new VariableSizedImageObject)
 {
     m_image_text_object->setParent(this);
     document()->documentLayout()->registerHandler(QTextFormat::ImageObject, m_image_text_object.get());
