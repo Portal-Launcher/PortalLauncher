@@ -93,6 +93,8 @@ class PackCrew : public QObject {
     Q_INVOKABLE void choose(const QString& share, int number, int index);
     // Everything that counts already and is in no version yet, into the owner's own copy and out as a version.
     Q_INVOKABLE void takeLive(const QString& share);
+    // The owner had started going back, that never went out, and what friends changed is to stay after all.
+    Q_INVOKABLE void keepLive(const QString& share);
     // It is in the instance and would not start like this; the owner knows better, or put it right.
     Q_INVOKABLE void sendAnyway();
     Q_INVOKABLE void dismiss();
@@ -299,7 +301,7 @@ class PackCrew : public QObject {
     void noteVersion(const QString& share, int version);
     void answer(const QString& list, const QList<QJsonObject>& bodies, int tries = 0);
     QString keyFor(const QString& list, const QJsonObject& what);
-    void answeredFor(const PortalAccount::Reply& reply);
+    void answeredFor(const QString& key, const PortalAccount::Reply& reply);
     void sent(const QString& share, int version, bool beforeKnown, const PortalSocial::PackNow& before, const PortalSocial::PackNow& after);
 
     QVariantMap changeMap(const PortalSocial::PackChange& change) const;
@@ -353,8 +355,8 @@ class PackCrew : public QObject {
     std::optional<Note> m_trying;
     // And one that is being looked up for that, before there is an instance to wait for.
     bool m_planned = false;
-    // The last call that made something new, and the word it went out with, until it was answered.
-    std::pair<QByteArray, QString> m_said;
+    // The calls that made something new and have no answer yet, each with the word it went out with.
+    QHash<QByteArray, QString> m_said;
     bool m_asked = false;
     bool m_lab = false;
 };

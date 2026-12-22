@@ -56,6 +56,9 @@ Dialog {
     readonly property bool here: job.share === share && job.phase.length > 0 && !job.test
     readonly property bool jobRuns: job.phase.length > 0 && ["failed", "done", "trouble"].indexOf(job.phase) < 0
     readonly property int ownChanges: owner && shared ? shared.changeCount : 0
+    // Going back got as far as the owner's own copy and no further.
+    readonly property bool unsent: back.ready && ownChanges > 0 && back.changes.length === 0 && back.live === 0
+    readonly property bool ending: owner && !jobRuns && pack.already.some(s => s.ending)
     readonly property var chosen: {
         const out = []
         if (mineNow)
@@ -343,7 +346,7 @@ Dialog {
                         width: parent.width
                         text: dialog.back.problem.length > 0 ? dialog.back.problem
                             : !dialog.back.ready ? qsTr("Looking at that version")
-                            : dialog.back.changes.length === 0 && dialog.back.live === 0 ? qsTr("The pack is like that already.")
+                            : dialog.back.changes.length === 0 && dialog.back.live === 0 ? (dialog.unsent ? qsTr("Your own copy is like that already, but it has not gone out to your friends.") : qsTr("The pack is like that already."))
                             : dialog.owner ? qsTr("These changes go out as a new version, so this can be undone the same way. Worlds and settings stay as they are.")
                             : dialog.direct ? qsTr("Everybody gets these changes the next time they play. Worlds and settings stay as they are.")
                             : qsTr("This goes to %1 as a suggestion.").arg(dialog.pack.owner.name || qsTr("the owner"))
@@ -411,8 +414,8 @@ Dialog {
                             size: "sm"
                             variant: "primary"
                             busy: dialog.working
-                            enabled: dialog.back.ready && !dialog.jobRuns && (dialog.back.changes.length > 0 || dialog.back.live > 0)
-                            text: dialog.owner || dialog.direct ? qsTr("Go back") : qsTr("Suggest it")
+                            enabled: dialog.back.ready && !dialog.jobRuns && (dialog.back.changes.length > 0 || dialog.back.live > 0 || dialog.unsent)
+                            text: dialog.unsent ? qsTr("Send it to everybody") : dialog.owner || dialog.direct ? qsTr("Go back") : qsTr("Suggest it")
                             onClicked: {
                                 const version = dialog.backVersion
                                 if (dialog.owner)
@@ -578,6 +581,21 @@ Dialog {
                     color: Theme.textMuted
                     wrapMode: Text.WordWrap
                     elide: Text.ElideNone
+                }
+                Label {
+                    visible: dialog.ending
+                    width: parent.width
+                    text: qsTr("You started going back to an earlier version, and that has not gone out yet. Once your next version is out, nobody has these any more.")
+                    color: Theme.warning
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideNone
+                }
+                Button {
+                    objectName: "crewKeepLive"
+                    visible: dialog.ending
+                    size: "sm"
+                    text: qsTr("Keep them")
+                    onClicked: Crew.keepLive(dialog.share)
                 }
                 Repeater {
                     model: dialog.pack.already
