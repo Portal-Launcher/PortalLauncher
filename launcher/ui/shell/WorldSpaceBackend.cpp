@@ -423,7 +423,7 @@ QVariantList WorldSpaceView::heavy(int dimension) const
                                 { "deep", one.deep * 16 },
                                 { "bytes", static_cast<double>(one.bytes) },
                                 { "why", why },
-                                { "where", !home ? tr("At %1").arg(at) : fromSpawn(x - home->x(), z - home->y()) + QStringLiteral("  ·  ") + at } });
+                                { "where", !home ? tr("At %1").arg(at) : tr("%1 (%2)").arg(fromSpawn(x - home->x(), z - home->y()), at) } });
     }
     return out;
 }

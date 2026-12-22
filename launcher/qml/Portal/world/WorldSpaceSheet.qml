@@ -268,8 +268,8 @@ T.Popup {
                             const u = map.under
                             if (!u)
                                 return ""
-                            return [qsTr("%1, %2").arg(u.x).arg(u.z), u.damaged ? qsTr("cannot be read") : InstanceWords.bytes(u.bytes),
-                                    u.lived === 0 ? qsTr("no time noted") : sheet.span(u.lived)].filter(t => t.length > 0).join("  ·  ")
+                            return qsTr("%1, %2: ").arg(u.x).arg(u.z) + [u.damaged ? qsTr("cannot be read") : InstanceWords.bytes(u.bytes),
+                                    u.lived === 0 ? qsTr("no time noted") : sheet.span(u.lived)].filter(t => t.length > 0).join(", ")
                         }
                     }
                 }
