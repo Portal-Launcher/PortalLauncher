@@ -280,6 +280,9 @@ ecm_add_test(Favorites_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJ
 ecm_add_test(CrashJava_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME CrashJava)
 
+ecm_add_test(Restart_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME Restart)
+
 ecm_add_test(ModrinthSharedJoin_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME ModrinthSharedJoin)
 

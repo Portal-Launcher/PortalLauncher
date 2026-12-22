@@ -81,6 +81,10 @@ set(CORE_SOURCES
     SafeNames.h
     SafeNames.cpp
 
+    # Portal starting itself again
+    Restart.h
+    Restart.cpp
+
     # Damaged settings files are copied aside before anything writes over them
     SetAside.h
     SetAside.cpp

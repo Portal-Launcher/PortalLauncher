@@ -42,6 +42,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "Restart.h"
 
 #include "DesktopIntegration.h"
 #include "DataMigrationTask.h"
@@ -462,6 +463,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
           { "classic", "Use the classic main window for this run" },
           { "safe-mode", "Open with simpler graphics and without friends, play statistics and Discord, for a start that would not open" },
           { "after-crash", "Started again by a start that went down while opening (it offers safe mode)" },
+          { Restart::kOption, "Started again by a Portal that is closing; waits until that process has ended", "process" },
           { { "I", "import" }, "Import instance or resource from specified local path or URL", "url" },
           { "show", "Opens the window for the specified instance (by instance ID)", "show" } });
     // Has to be positional for some OS to handle that properly
