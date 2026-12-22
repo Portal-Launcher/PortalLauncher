@@ -46,24 +46,24 @@ Item {
 
     component Side: Item {
         id: side
-        property bool left: true
-        readonly property bool leads: row.about.lead === (left ? "me" : "them")
-        readonly property var amount: left ? row.about.me : row.about.them
-        readonly property string says: (left ? row.about.mine : row.about.theirs) || ""
-        readonly property color tone: left ? row.myTone : row.theirTone
+        property bool mine: true
+        readonly property bool leads: row.about.lead === (mine ? "me" : "them")
+        readonly property var amount: mine ? row.about.me : row.about.them
+        readonly property string says: (mine ? row.about.mine : row.about.theirs) || ""
+        readonly property color tone: mine ? row.myTone : row.theirTone
         // Nobody ahead: both stand in their own light, a little lower.
         readonly property color ink: leads ? tone : row.about.lead ? Theme.textMuted : Theme.mix(tone, Theme.text, 0.25)
 
         width: row.half
         height: row.height
-        x: left ? 12 : row.width - width - 12
+        x: mine ? 12 : row.width - width - 12
 
         Label {
-            x: side.left ? 0 : side.width - width
+            x: side.mine ? 0 : side.width - width
             width: Math.round((row.width - 24 - row.middle) / 2)
             y: row.first ? 0 : 5
             height: row.first ? parent.height : 28
-            horizontalAlignment: side.left ? Text.AlignLeft : Text.AlignRight
+            horizontalAlignment: side.mine ? Text.AlignLeft : Text.AlignRight
             verticalAlignment: Text.AlignVCenter
             text: side.says
             role: row.first ? "strong" : "display"
@@ -83,13 +83,13 @@ Item {
             width: share > 0 ? Math.max(4, Math.round(row.half * share * row.grow)) : 0
             height: 7
             radius: 2
-            x: side.left ? side.width - width : 0
+            x: side.mine ? side.width - width : 0
             y: 38
             color: side.leads || !row.about.lead ? side.tone : Theme.mix(side.tone, Theme.window, Theme.dark ? 0.46 : 0.42)
         }
     }
-    Side { left: true }
-    Side { left: false }
+    Side {}
+    Side { mine: false }
 
     Column {
         anchors.horizontalCenter: parent.horizontalCenter
