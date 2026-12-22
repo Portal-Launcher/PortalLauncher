@@ -2800,6 +2800,16 @@ class PortalAccountTest : public QObject {
         const auto mined = [](const QJsonValue& world) {
             return world.toObject().value("stats").toObject().value("minecraft:mined").toObject().value("minecraft:stone").toInt();
         };
+        // A game writes its files by the PC's clock, which is this test's own here.
+        const auto writtenNow = [&wall](const QString& path) {
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadWrite));
+            QVERIFY(file.setFileTime(QDateTime::fromMSecsSinceEpoch(wall), QFileDevice::FileModificationTime));
+        };
+        const auto mineIt = [&](const QString& root, int stone) {
+            writeWorld(root, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":" + QByteArray::number(stone) + "}}}", {}, levelDat(0, false));
+            writtenNow(root + "/saves/Mine/stats/" + dashedWho + ".json");
+        };
         const auto play = [&](const QString& id, const QString& root) {
             PortalAccount::PlayStats::Launch launch;
             launch.player = dashedWho;
@@ -2819,7 +2829,7 @@ class PortalAccountTest : public QObject {
         const qint64 began = wall;
         play("one", one);
         pass(90, 480);
-        writeWorld(one, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":12}}}", {}, levelDat(0, false));
+        mineIt(one, 12);
         stop("one", 1);
         QCOMPARE(waiting().last().toObject().value("seconds").toInt(), 90 * 60);
         QCOMPARE(waiting().last().toObject().value("start").toDouble(), static_cast<double>(began));
@@ -2848,10 +2858,10 @@ class PortalAccountTest : public QObject {
 
         // The same world opened twice in one session is one world, with the numbers it had at the end.
         play("one", one);
-        writeWorld(one, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":20}}}", {}, levelDat(0, false));
+        mineIt(one, 20);
         stats.gameLine("one", "[12:00:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
         stats.gameLine("one", "[12:10:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21.1");
-        writeWorld(one, "Mine", dashedWho, "{\"stats\":{\"minecraft:mined\":{\"minecraft:stone\":31}}}", {}, levelDat(0, false));
+        mineIt(one, 31);
         pass(20);
         stop("one", 4);
         QTRY_COMPARE(mined(worlds().value(mine)), 31);
@@ -2865,6 +2875,8 @@ class PortalAccountTest : public QObject {
             QVERIFY(out.open(QIODevice::WriteOnly));
             out.write(QJsonDocument(QJsonObject{ { "v", 1 }, { "kind", "server" }, { "uuid", dashedWho }, { "host", "mc.hypixel.net" }, { "at", static_cast<double>(at) },
                                                  { "stats", QJsonObject{ { "minecraft:mined", QJsonObject{ { "minecraft:stone", stone } } } } } }).toJson());
+            out.close();
+            writtenNow(root + "/.portal/stats/server-d4e5f6.json");
         };
         play("one", one);
         play("two", two);
