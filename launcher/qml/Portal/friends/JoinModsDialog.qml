@@ -68,6 +68,7 @@ Dialog {
          : qsTr("%1's world needs another instance").arg(friendName)
     subtitle: shownPhase === "asking" ? qsTr("It runs %1. Portal is asking Modrinth and CurseForge for the mods you don't have.").arg(JoinMods.game)
             : shownPhase === "getting" ? qsTr("The game starts by itself when everything is here. Your own instances stay as they are.")
+            : shownPhase === "byHand" && toFetch === 1 ? qsTr("Its author only allows downloads from CurseForge itself. Open its page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
             : shownPhase === "byHand" ? qsTr("Their authors only allow downloads from CurseForge itself. Open each page and download the file; Portal finds it in your Downloads folder and goes on by itself.")
             : shownPhase === "failed" ? JoinMods.problem
             : coming > 0 ? (JoinMods.targetNew ? qsTr("It runs %1. Portal can put the same mods into an instance of its own, \"%2\". Your other instances stay as they are.").arg(JoinMods.game).arg(JoinMods.target)
