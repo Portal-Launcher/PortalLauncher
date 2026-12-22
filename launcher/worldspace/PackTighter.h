@@ -46,15 +46,21 @@ QByteArray withoutGaps(const QByteArray& region);
 // Whether both hold the same chunks, each byte for byte, saved at the same times.
 bool sameChunks(const QByteArray& one, const QByteArray& other);
 
+// Whether this drive puts a file in the place of another in one step that a power cut cannot split. Memory sticks and
+// network drives do not, so no world is packed there.
+bool changesNamesInOneStep(const QString& path);
+
 // One file: the new one is written beside it, read back and compared, and takes its place in one step. At any moment,
-// also when the power goes, the old one or the new one is there whole. `saved` is how much smaller it is.
+// also when the power goes, the old one or the new one is there whole, on a drive where the above is so.
+// `saved` is how much smaller it is.
 Packing packRegion(const QString& path, qint64* saved);
 
 struct Packed {
     enum class End { Whole, Stopped, WorldOpen, NoRoom } end = End::Whole;
     qint64 saved = 0;
     int files = 0;
-    int leftAlone = 0;
+    int leftAlone = 0;  // cannot be followed for certain
+    int notNow = 0;     // in use by another program, or not to be written just then
 };
 // All of a world's region files but those of a dimension that was left behind. `told` hears how far it is, 0 to 1.
 Packed packWorld(const QString& world, const std::atomic_bool& stop, const std::function<void(double)>& told = {});
