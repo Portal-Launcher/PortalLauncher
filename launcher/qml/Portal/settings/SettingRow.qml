@@ -244,7 +244,8 @@ FocusScope {
         visible: !row.first
         x: 16
         width: parent.width - 32
-        height: 1
+        // One whole step of the screen, wherever the row ends: at 125% a line of 1 is one step here and two there.
+        height: Math.max(1, Math.floor(Screen.devicePixelRatio)) / Math.max(1, Screen.devicePixelRatio)
         color: Theme.line
     }
 

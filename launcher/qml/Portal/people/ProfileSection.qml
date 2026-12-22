@@ -36,24 +36,26 @@ Column {
         Label {
             anchors.left: heading.right
             anchors.leftMargin: 10
-            anchors.right: chip.visible ? chip.left : parent.right
-            anchors.rightMargin: chip.visible ? 8 : 0
+            anchors.right: chip.active ? chip.left : parent.right
+            anchors.rightMargin: chip.active ? 8 : 0
             anchors.baseline: heading.baseline
             text: section.note
             role: "small"
             color: Theme.textDim
         }
-        AudienceChip {
+        Loader {
             id: chip
-            objectName: "audience-" + section.part
-            visible: section.mine
+            active: section.mine
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            about: section.about
-            usual: section.page ? section.page.usual : ""
-            audience: section.mine ? (section.page.who[section.part] || "friends") : "friends"
-            onPicked: audience => section.page.choose(section.part, audience)
-            onAskEveryone: section.page.askEveryone([section.part], section.about)
+            sourceComponent: AudienceChip {
+                objectName: "audience-" + section.part
+                about: section.about
+                usual: section.page ? section.page.usual : ""
+                audience: section.mine ? (section.page.who[section.part] || "friends") : "friends"
+                onPicked: audience => section.page.choose(section.part, audience)
+                onAskEveryone: section.page.askEveryone([section.part], section.about)
+            }
         }
     }
     Item { width: 1; height: 8; visible: section.empty }

@@ -91,7 +91,7 @@ Dialog {
 
         Rectangle {
             width: parent.width
-            height: 72
+            height: 28
             gradient: Gradient {
                 GradientStop { position: 0; color: Theme.surface }
                 GradientStop { position: 1; color: Theme.alpha(Theme.surface, 0) }
