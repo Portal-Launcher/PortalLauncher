@@ -34,6 +34,9 @@ Dialog {
     readonly property bool mineOff: People.life.kept === false
     readonly property bool mineHidden: People.mine.state === "ready" && (People.mine.who || {}).stats === "nobody"
     readonly property bool mineMissing: story !== null && story.me.length === 0 && !mineOff && (untold || mineHidden)
+    // Before both sides have hours to add up, what there is stands there alone, and where the other's would go.
+    readonly property var sums: !story ? [] : story.together.length > 0 ? story.together
+        : other.hours && !pack ? [{ number: PeopleWords.hours(other.hours.total), label: mineMissing ? qsTr("hours so far, all of them %1's.\nYours go here too.").arg(them) : qsTr("hours so far, all of them %1's").arg(them) }] : []
 
     title: qsTr("You and %1").arg(them)
     width: Math.min(900, parent ? parent.width - 48 : 900)
@@ -143,7 +146,7 @@ Dialog {
             }
             Repeater {
                 // A low stage holds two sums; a third would run out of it at both ends.
-                model: sheet.story ? sheet.story.together.slice(0, stage.height < 260 ? 2 : 3) : []
+                model: sheet.sums.slice(0, stage.height < 260 ? 2 : 3)
 
                 Column {
                     id: sum
@@ -152,9 +155,32 @@ Dialog {
                     width: parent.width
                     topPadding: index === 0 ? 0 : 12
 
-                    HoverHandler {
-                        enabled: sum.modelData.key === "flown"
-                        onHoveredChanged: sheet.flying = hovered
+                    // What the two flew together: both show their wings while it is looked at.
+                    readonly property bool wings: modelData.key === "flown"
+                    readonly property bool looked: wings && (over.hovered || activeFocus)
+                    activeFocusOnTab: wings
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: modelData.number + " " + modelData.label
+                    onLookedChanged: {
+                        if (looked)
+                            rest.restart()
+                        else if (wings) {
+                            rest.stop()
+                            sheet.flying = false
+                        }
+                    }
+                    Timer { id: rest; interval: 180; onTriggered: sheet.flying = true }
+                    HoverHandler { id: over; enabled: sum.wings }
+
+                    Item {
+                        width: parent.width
+                        height: 0
+                        Item {
+                            y: -4
+                            width: sum.width
+                            height: sum.height - sum.topPadding + 8
+                            FocusRing { visible: sum.activeFocus }
+                        }
                     }
 
                     Label {

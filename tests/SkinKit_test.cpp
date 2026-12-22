@@ -1636,6 +1636,14 @@ class SkinKitTest : public QObject {
         const QImage wings = plainWings(QColor(120, 120, 140));
         QCOMPARE(wings.size(), QSize(64, 32));
         QCOMPARE(qAlpha(wings.pixel(30, 10)), 255);
+        // Both faces are one wing: pale along the edge they share, and cut in steps at the tip.
+        for (int y = 2; y < 22; y++) {
+            for (int u = 0; u < 10; u++)
+                QCOMPARE(wings.pixel(33 - u, y), wings.pixel(36 + u, y));
+        }
+        QVERIFY(qGray(wings.pixel(36, 10)) > qGray(wings.pixel(44, 10)));
+        QCOMPARE(qAlpha(wings.pixel(36, 21)), 255);
+        QCOMPARE(qAlpha(wings.pixel(45, 21)), 0);
         // The cape's own corner of the sheet stays empty.
         QCOMPARE(qAlpha(wings.pixel(5, 5)), 0);
     }
