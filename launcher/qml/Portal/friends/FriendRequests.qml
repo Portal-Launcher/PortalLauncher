@@ -24,6 +24,8 @@ Column {
 
     visible: total > 0
     spacing: 0
+    // Air above the heading, as over every other heading in this column.
+    topPadding: 14
 
     component Line: Item {
         id: line
@@ -35,7 +37,9 @@ Column {
         property bool quiet: false
         default property alias buttons: buttonRow.data
 
-        width: parent.width
+        // The hover reaches past the column, so a face stands right under the heading.
+        x: -10
+        width: parent.width + 20
         height: 62
 
         HoverHandler {

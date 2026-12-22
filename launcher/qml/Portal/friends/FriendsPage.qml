@@ -775,7 +775,7 @@ Item {
             large: page.oneLine
             x: page.oneLine ? title.x + title.width + 22 : page.gutter
             y: page.oneLine ? 22 : 86
-            width: page.oneLine ? addButton.x - x - 14 : Math.min(280, addButton.x - x - 12)
+            width: addButton.x - x - (page.oneLine ? 14 : 12)
             placeholderText: qsTr("Filter friends")
             Keys.onDownPressed: {
                 list.forceActiveFocus()
@@ -1269,10 +1269,11 @@ Item {
         // Read column by column: the list first, then this column top to bottom.
         readonly property bool keysAfterPage: true
         visible: Friends.signedIn && !page.covered
-        x: page.railX
+        // Ten pixels to spare at the left, for the hover of a row that reaches past the column.
+        x: page.railX - 10
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
-        width: page.railWidth + page.gutter
+        width: page.railWidth + page.gutter + 10
         contentHeight: railColumn.height + 28
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -1290,6 +1291,9 @@ Item {
 
         Column {
             id: railColumn
+            x: 10
+            // The field stands level with the first heading of the list.
+            topPadding: 10
             width: page.railWidth
             spacing: 10
 

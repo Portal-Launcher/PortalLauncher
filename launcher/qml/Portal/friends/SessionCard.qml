@@ -122,9 +122,10 @@ Item {
         id: art
         // A narrow list keeps its room for the names.
         visible: card.lead || card.width >= 480
-        x: card.lead ? 0 : 10
+        // The room a row's hover takes at each side is kept clear, so the big picture ends where the rows do.
+        x: 10
         y: card.lead ? 4 : Math.round((card.height - height) / 2)
-        width: card.lead ? card.width : 160
+        width: card.lead ? card.width - 20 : 160
         height: card.lead ? card.height - 8 : 90
         radius: card.lead ? Theme.radiusLg : Theme.radius
         decodeSize: card.lead ? Qt.size(1600, 900) : Qt.size(384, 216)
@@ -149,6 +150,8 @@ Item {
     Rectangle {
         id: wash
         anchors.fill: parent
+        anchors.leftMargin: card.lead ? 10 : 0
+        anchors.rightMargin: anchors.leftMargin
         anchors.topMargin: 4
         anchors.bottomMargin: 4
         radius: Theme.radiusLg
@@ -163,6 +166,8 @@ Item {
         }
     }
     FocusRing {
+        anchors.leftMargin: card.lead ? 10 : 0
+        anchors.rightMargin: anchors.leftMargin
         anchors.topMargin: 4
         anchors.bottomMargin: 4
         visible: card.current && !card.inside
@@ -171,7 +176,7 @@ Item {
 
     Column {
         id: body
-        x: card.lead ? 24 : art.visible ? art.x + art.width + 18 : 10
+        x: card.lead ? 34 : art.visible ? art.x + art.width + 18 : 10
         y: card.lead ? card.height - 26 - height : Math.round((card.height - height) / 2)
         width: action.x - x - 14
         spacing: card.lead ? 10 : 6
@@ -328,7 +333,7 @@ Item {
     Item {
         id: action
         anchors.right: parent.right
-        anchors.rightMargin: card.lead ? 24 : 10
+        anchors.rightMargin: card.lead ? 34 : 10
         y: card.lead ? card.height - 26 - height : Math.round((card.height - height) / 2)
         width: card.canJoin ? join.width : find.width
         height: card.canJoin ? join.height : find.height
